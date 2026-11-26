@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- The dashboard shows a warning when the replication reports a hint, with a link to System → Replication, and that
+  tab shows the hint as a warning above the status. The hint covers syncs that have stopped succeeding, a second
+  process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
+  The hint is part of the replication status from kestrel 6.1; with an older kestrel the status carries none and
+  nothing shows. The kestrel range stays `^6.0.0`.
+
+### Fixed
+
+- System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the
+  blobstore is unreachable. The status stays visible and the points list shows its own error.
+
 ## 3.0.1 – 2026-11-18
 
 ### Added

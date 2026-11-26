@@ -745,12 +745,22 @@ The instance lock of `persistence-sqlite` (§10) reports through the same hook: 
 over, or the lock file is gone after the process did not renew it for longer than the TTL, the module reports
 `restartRequired: true` and `/api/health` answers 503. A heartbeat that cannot be written (a full disk, a
 read-only mount) changes nothing visible: both probes, `/api/health` and `/api/ready`, stay at 200, carry no hint,
-and nothing is logged. Monitor the free space and the write access of the data directory yourself; if the
+and nothing is logged. With the `replication` feature, the hint of the lock reaches the dashboard and System →
+Replication (see below). Monitor the free space and the write access of the data directory yourself; if the
 heartbeats stay away for longer than the TTL, a second process can take the lock. The 503 is a signal for
 whatever polls it: the process itself keeps serving and writing beside the new holder until something replaces
 it. `Restart=on-failure` in the unit of §5 reacts only to the process exiting and does not see the 503, which is
 why that section adds a timer that restarts the unit on it. An orchestrator's liveness probe or a platform
 health check on `/api/health` does the same.
+
+`replication-sqlite` reports three conditions the same way, as a hint with health staying `ok`: no sync has succeeded
+for several sync intervals, another process writes to the same replica, and a restore is prepared. The probes carry
+none of them, because a platform that restarts an instance on a failing probe would throw away what the replica
+does not hold yet. With kestrel 6.1 or later, the dashboard shows a warning that links to System → Replication
+whenever the hint is set, and that tab shows its text; both are visible to users who may manage the system. The
+server also logs one warning when the syncs fall behind and one line when a sync succeeds again; alert on the
+warning `replication/sqlite: no sync has succeeded for several sync intervals`. With an older kestrel the status
+carries no hint and nothing shows.
 
 A write that touches an atomic group (creating, updating or deleting a page, deleting a user) holds
 SQLite's single connection for the group's duration; a second such request arriving while it is open
@@ -765,7 +775,10 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
 - **Replication.** The `replication` feature adds `@michaelthielemann/kestrel-replication-sqlite`, a
   `replicate` pipeline on a one-minute cron that streams the database into the blobstore, and
   **System → Replication** with the restore points, a manual snapshot and a restore, either to the time of a
-  listed point or to a time you enter; the restored database takes effect on the next start. Its prefix,
+  listed point or to a time you enter; the restored database takes effect on the next start. A sync that keeps
+  failing, a second writer on the replica or a prepared restore appears as a warning on the dashboard and on that
+  tab (§8), and as a log line for the failing sync, so a replica that has stopped following is noticed before an
+  unplanned restart on a fresh disk restores it. Its prefix,
   `restoreOnStart` and `retentionSeconds` are set through
   `overrides["@michaelthielemann/kestrel-replication-sqlite"]` (§3 of the consuming guide); the prefix
   defaults to `replica/` and must stay outside `site/` (§3). With an S3 blobstore this puts database and

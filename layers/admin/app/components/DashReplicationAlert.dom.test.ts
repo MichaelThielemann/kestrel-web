@@ -1,0 +1,92 @@
+import { computed } from 'vue'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { AdminSchema, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
+import DashReplicationAlert from './DashReplicationAlert.vue'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } },
+}
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+const status: ReplicationStatusWithNote = {
+  generation: '3',
+  lineage: 1,
+  shippedFrames: 42,
+  lastSyncAt: Date.UTC(2026, 8, 19, 9, 0, 0),
+  lastSnapshotAt: Date.UTC(2026, 8, 19, 8, 0, 0),
+  lastCheckpointAt: Date.UTC(2026, 8, 19, 9, 30, 0),
+  walBytes: 1024,
+  pendingRestore: null,
+}
+
+describe('DashReplicationAlert', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+  })
+
+  it('links to System › Replication and shows the fixed line and the note, with an icon', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    const link = wrapper.get('a')
+    expect(link.attributes('href')).toBe('/admin/system?tab=replication')
+    expect(link.text()).toContain(en['dash.replicationNote'])
+    expect(link.text()).toContain('no sync has succeeded since 2026-09-19T09:00:00.000Z')
+    expect(link.find('svg').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['a null note', { ...status, note: null }],
+    ['a status from a kestrel without the field', status],
+  ])('renders nothing for %s', async (_name, body) => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => body }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('p').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('renders nothing when a consumer excluded the pipeline', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 404
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('p').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('reports any other load error as an alert', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.get('[role="alert"]').text()).toContain('boom')
+    wrapper.unmount()
+  })
+})

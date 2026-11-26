@@ -265,6 +265,9 @@ export interface RetryStaleReport { retried: number }
 
 export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
 
+/** The replication status as an older kestrel sends it (no `note`) or a current one (`note` is the health hint or null). */
+export type ReplicationStatusWithNote = ReplicationStatus & { note?: string | null }
+
 export type ReplicationPoint = ResponseOf<'replicationPoints', 200>[number]
 
 export type RestorePointKind = ReplicationPoint['kind']

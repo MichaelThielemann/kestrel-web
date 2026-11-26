@@ -103,6 +103,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
     </NuxtLink>
     <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
     <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
+    <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
     <KestrelUiEmptyState
       v-if="!hasAnyCard"
       icon="layout-grid"

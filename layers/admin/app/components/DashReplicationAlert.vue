@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
+
+const { t } = useT()
+const api = useAdminApi()
+const capabilities = useCapabilities()
+
+const note = ref<string | null>(null)
+const loadError = ref<string | null>(null)
+
+try {
+  const status = await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus'))
+  if (typeof status.note === 'string') note.value = status.note
+} catch (e) {
+  if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorText(t, e, t('replication.dashLoadError'))
+}
+</script>
+
+<template>
+  <p v-if="loadError" class="dash__alert" role="alert">
+    <KestrelUiIcon name="triangle-alert" :size="18" />
+    <span>{{ loadError }}</span>
+  </p>
+  <NuxtLink v-else-if="note !== null" to="/admin/system?tab=replication" class="dash__alert dash-replication">
+    <KestrelUiIcon name="triangle-alert" :size="18" />
+    <span class="dash-replication__text">
+      <span>{{ t('dash.replicationNote') }}</span>
+      <span class="dash-replication__detail">{{ note }}</span>
+    </span>
+  </NuxtLink>
+</template>
+
+<style lang="scss">
+.dash__alert.dash-replication {
+  align-items: flex-start;
+  max-width: 100%;
+
+  .ui-icon {
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+}
+
+.dash-replication {
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  &__detail {
+    font-weight: var(--weight-regular, 400);
+    overflow-wrap: anywhere;
+  }
+}
+</style>

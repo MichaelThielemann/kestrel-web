@@ -108,3 +108,48 @@ describe('admin dashboard empty state', () => {
     wrapper.unmount()
   })
 })
+
+describe('admin dashboard replication hint', () => {
+  const unregisterAll: (() => void)[] = []
+  const withReplication: AdminSchema = { ...authorSchema, capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } } }
+  const status = { generation: '3', lineage: 1, shippedFrames: 42, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null }
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+  })
+
+  async function mountWith(schema: AdminSchema, body: unknown) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 3 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => body }))
+    await useSchema().load()
+    return mountSuspended(DashboardPage)
+  }
+
+  it('shows the hint with a link to System › Replication when the status carries a note', async () => {
+    const wrapper = await mountWith(withReplication, { ...status, note: 'replication/sqlite: a restore is prepared' })
+
+    const alert = wrapper.get('.dash-replication')
+    expect(alert.attributes('href')).toBe('/admin/system?tab=replication')
+    expect(alert.text()).toContain(en['dash.replicationNote'])
+    expect(alert.text()).toContain('a restore is prepared')
+    wrapper.unmount()
+  })
+
+  it('shows nothing when the note is null or missing', async () => {
+    for (const body of [{ ...status, note: null }, status]) {
+      const wrapper = await mountWith(withReplication, body)
+      expect(wrapper.find('.dash__alert').exists()).toBe(false)
+      wrapper.unmount()
+      unregisterAll.splice(0).forEach((unregister) => unregister())
+    }
+  })
+
+  it('shows nothing without the replicationStatus capability, even if the endpoint would answer a note', async () => {
+    const wrapper = await mountWith(authorSchema, { ...status, note: 'replication/sqlite: a restore is prepared' })
+
+    expect(wrapper.find('.dash__alert').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

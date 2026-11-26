@@ -3,7 +3,7 @@ import { readBody } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
-import type { AdminSchema, ReplicationStatus } from '#kestrel-admin/types/api'
+import type { AdminSchema, ReplicationStatus, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import SystemReplication from './SystemReplication.vue'
 
@@ -62,6 +62,49 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication)
 
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+    expect(wrapper.text()).toContain(String(status.generation))
+    expect(wrapper.find('.u-scroll').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows the replication note as a warning, and no warning without one', async () => {
+    let current: ReplicationStatusWithNote = { ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z; the last one failed: 503' }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => current }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const noted = await mountSuspended(SystemReplication)
+    const alert = noted.get('.replication__note')
+    expect(alert.classes()).toContain('ui-alert--warning')
+    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.text()).toContain('the last one failed: 503')
+    noted.unmount()
+
+    for (const quiet of [{ ...status, note: null }, status]) {
+      current = quiet
+      const wrapper = await mountSuspended(SystemReplication)
+      expect(wrapper.find('.replication__note').exists()).toBe(false)
+      wrapper.unmount()
+    }
+  })
+
+  it('still shows the status and its note when only the restore points fail to load', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 500
+        return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+
+    expect(wrapper.get('.replication__note').text()).toContain('no sync has succeeded')
+    expect(wrapper.get('.ui-alert--error').text()).toContain(en['replication.pointsLoadError'].slice(0, -1))
     expect(wrapper.text()).toContain(String(status.generation))
     expect(wrapper.find('.u-scroll').exists()).toBe(false)
     wrapper.unmount()

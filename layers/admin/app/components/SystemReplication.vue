@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReplicationStatus, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
+import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { humanizeSize } from '#kestrel-admin/utils/library'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
@@ -12,10 +12,11 @@ const canSnapshot = computed(() => deps.capabilities.has('replicationSnapshot'))
 const canRestore = computed(() => deps.capabilities.has('replicationRestore'))
 const canPoints = computed(() => deps.capabilities.has('replicationPoints'))
 
-const status = ref<ReplicationStatus | null>(null)
+const status = ref<ReplicationStatusWithNote | null>(null)
 const points = ref<ReplicationPoint[]>([])
 const notFound = ref(false)
 const loadError = ref<string | null>(null)
+const pointsError = ref<string | null>(null)
 const snapshotBusy = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
@@ -23,14 +24,22 @@ const restoreAt = ref('')
 const confirmPoint = ref<ReplicationPoint | null>(null)
 const resultAlert = ref<{ $el: Element } | null>(null)
 
+async function loadPoints(): Promise<ReplicationPoint[]> {
+  pointsError.value = null
+  if (!canPoints.value) return []
+  try {
+    return await deps.api<ReplicationPoint[]>(deps.capabilities.route('replicationPoints'))
+  } catch (e) {
+    if (apiErrorCode(e) !== 'NOT_FOUND') pointsError.value = apiErrorText(t, e, t('replication.pointsLoadError'))
+    return []
+  }
+}
+
 async function load() {
   loadError.value = null
   notFound.value = false
   try {
-    const [s, p] = await Promise.all([
-      deps.api<ReplicationStatus>(deps.capabilities.route('replicationStatus')),
-      canPoints.value ? deps.api<ReplicationPoint[]>(deps.capabilities.route('replicationPoints')) : Promise.resolve([]),
-    ])
+    const [s, p] = await Promise.all([deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')), loadPoints()])
     status.value = s
     points.value = p
   } catch (e) {
@@ -105,6 +114,11 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <KestrelUiAlert v-if="status.pendingRestore" variant="warning" :title="status.pendingRestore">{{ t('replication.pendingRestore') }}</KestrelUiAlert>
 
+      <KestrelUiAlert v-if="typeof status.note === 'string'" class="replication__note" variant="warning">
+        <template #title>{{ t('replication.noteTitle') }}</template>
+        {{ status.note }}
+      </KestrelUiAlert>
+
       <div class="replication__status">
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.generation') }}</span>
@@ -154,7 +168,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <p>{{ t('replication.restoreHintCommand') }} <code class="replication__command">kestrel restore</code></p>
       </KestrelUiAlert>
 
-      <div v-if="canPoints" class="u-scroll replication__points">
+      <KestrelUiAlert v-if="pointsError" variant="error">{{ pointsError }}</KestrelUiAlert>
+      <div v-else-if="canPoints" class="u-scroll replication__points">
         <KestrelUiTable>
           <template #head>
             <th>{{ t('replication.colWhen') }}</th>
@@ -271,6 +286,11 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       border-color: var(--color-primary);
       color: var(--color-primary-text);
     }
+  }
+
+  &__note {
+    flex: 0 0 auto;
+    overflow-wrap: anywhere;
   }
 
   &__restore-hint {
