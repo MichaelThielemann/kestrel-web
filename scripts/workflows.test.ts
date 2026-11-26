@@ -78,6 +78,16 @@ describe("the release workflow", () => {
     expect(publish).toContain("node scripts/release.mjs publish");
   });
 
+  it("smoke-tests the packed layer in a job of its own, before the build, without an id token", () => {
+    const smoke = job(release, "smoke");
+    expect(smoke).toMatch(/permissions:\n\s+contents: read\n/);
+    expect(smoke).not.toContain("id-token");
+    expect(smoke).toContain("pnpm install --frozen-lockfile");
+    expect(smoke).toContain("./scripts/smoke-consumer.sh");
+    expect(job(release, "build")).toMatch(/needs: smoke\n/);
+    expect(job(release, "publish")).toMatch(/needs: build\n/);
+  });
+
   it("installs no dependency in the publish job", () => {
     const publish = job(release, "publish");
     expect(publish).not.toMatch(/pnpm (?:install|i|add)\b|npm (?:install|ci|i)\b|yarn install|pnpm run|pnpm (?:lint|test|build)/);
@@ -103,6 +113,37 @@ describe("the ci workflow", () => {
 
   it("checks out without persisting the token", () => {
     for (const name of jobs(ci).keys()) expect(job(ci, name), name).toMatch(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false/);
+  });
+});
+
+describe("the static export job of the ci workflow", () => {
+  const exportJob = job(workflow("ci.yml"), "static-export");
+
+  it("builds the playground from the source tree and runs the export suite on a playground built from the source tree", () => {
+    expect(exportJob).toMatch(/runs-on: ubuntu-latest/);
+    expect(exportJob).toMatch(/timeout-minutes: 40\n/);
+    expect(exportJob).toMatch(/- run: pnpm vitest run layers\/public\/static-export\.e2e\.test\.ts\n\s+env:\n\s+KESTREL_STATIC_E2E: "1"/);
+    expect(exportJob).toContain("pnpm install --frozen-lockfile");
+  });
+});
+
+describe("the smoke workflow", () => {
+  const smoke = workflow("smoke.yml");
+
+  it("starts only by hand and publishes nothing", () => {
+    expect(smoke).toMatch(/^on:\n {2}workflow_dispatch:\n(?! {2}\S)/m);
+    expect(smoke).not.toMatch(/^\s+(?:push|pull_request|schedule|workflow_run):/m);
+    expect(smoke).not.toContain("id-token");
+    expect(smoke).not.toMatch(/release\.mjs|pnpm publish|npm publish|environment:/);
+  });
+
+  it("grants no permission at the top level, reads the contents only and keeps no token", () => {
+    expect(topLevel(smoke, "permissions")).toEqual(["{}"]);
+    for (const name of jobs(smoke).keys()) {
+      expect(job(smoke, name), name).toMatch(/permissions:\n\s+contents: read\n/);
+      expect(job(smoke, name), name).toMatch(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false/);
+    }
+    expect(job(smoke, "smoke")).toContain("./scripts/smoke-consumer.sh");
   });
 });
 
