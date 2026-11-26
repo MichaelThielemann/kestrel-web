@@ -33,6 +33,8 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
      run. A flaky job is re-run with `gh run rerun <id> --failed`, and the failed `release` run after it with
      `gh run rerun <id>`. `ci` also starts on pushes to `v[0-9]*` and `hotfix/**` branches and with `gh workflow run
      ci.yml --ref <branch>`, so a commit that is not on `main` can get a run before it is tagged.
+     A hotfix branch cut from a release before the `gate` job carries neither the triggers nor the job: cherry-pick
+     the commits that add them onto that line before its first release.
    - `smoke` (read-only token, no id token) checks out without keeping the token, installs and runs
      `./scripts/smoke-consumer.sh`. It installs its consumer without the lockfile and runs the code it
      resolves, so it shares no job with the build that packs the tarballs. `build` waits for it.
