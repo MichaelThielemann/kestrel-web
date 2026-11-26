@@ -25,11 +25,18 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    changed, and run `node scripts/create-kestrel-versions.mjs` so the ranges it writes into a
    scaffolded `package.json` follow the layer version of this release.
 5. Commit, tag `v<version>`, push the commit and the tag.
-6. The `release` workflow runs on the tag in three jobs:
+6. The `release` workflow runs on the tag in four jobs:
+   - `gate` (read-only token and `actions: read`, no id token) waits with `node scripts/wait-for-ci.mjs` until every
+     `ci` workflow run of the tagged commit (pushes and manual runs; pull request runs do not count) has finished
+     and fails when one did not succeed, when none appears within ten minutes or when one is still running after
+     ninety. The commit and the tag usually arrive together, so the `ci` run starts a few seconds after the release
+     run. A flaky job is re-run with `gh run rerun <id> --failed`, and the failed `release` run after it with
+     `gh run rerun <id>`. `ci` also starts on pushes to `v[0-9]*` and `hotfix/**` branches and with `gh workflow run
+     ci.yml --ref <branch>`, so a commit that is not on `main` can get a run before it is tagged.
    - `smoke` (read-only token, no id token) checks out without keeping the token, installs and runs
      `./scripts/smoke-consumer.sh`. It installs its consumer without the lockfile and runs the code it
      resolves, so it shares no job with the build that packs the tarballs. `build` waits for it.
-   - `build` (read-only token, no id token, after `smoke`) checks out without keeping the token, installs, verifies
+   - `build` (read-only token, no id token, after `gate` and `smoke`) checks out without keeping the token, installs, verifies
      that the tag matches the root package version and that the scaffolder pins this workspace's
      versions, repeats lint, typecheck, tests, the playground build and `build:packages`, and packs the
      release with `node scripts/release.mjs plan`: the layer and the renderer must carry the tag version;
