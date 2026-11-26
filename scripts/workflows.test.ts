@@ -84,6 +84,7 @@ describe("the release workflow", () => {
     expect(smoke).not.toContain("id-token");
     expect(smoke).toContain("pnpm install --frozen-lockfile");
     expect(smoke).toContain("./scripts/smoke-consumer.sh");
+    expect(smoke).toMatch(/timeout-minutes: 30\n/);
     expect(job(release, "build")).toMatch(/needs: smoke\n/);
     expect(job(release, "publish")).toMatch(/needs: build\n/);
   });
@@ -144,6 +145,7 @@ describe("the smoke workflow", () => {
       expect(job(smoke, name), name).toMatch(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false/);
     }
     expect(job(smoke, "smoke")).toContain("./scripts/smoke-consumer.sh");
+    expect(job(smoke, "smoke")).toMatch(/timeout-minutes: 30\n/);
   });
 });
 
