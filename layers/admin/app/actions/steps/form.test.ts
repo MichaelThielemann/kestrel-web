@@ -46,6 +46,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     setBlockErrors: () => {},
     setFormError: (message: string) => { state.formError = message },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
+    sessionExpired: () => state.sessionExpired,
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,
@@ -207,6 +208,21 @@ describe('formMapErrors', () => {
     expect(state.sessionExpired).toBe(true)
     expect(state.formError).toBe('')
     expect(state.fieldErrors).toEqual({})
+  })
+
+  it('takes the sign-in notice away when the save fails for another reason', () => {
+    const { form, state } = fakeForm()
+    state.sessionExpired = true
+    const t = vi.fn((key: string) => key)
+    const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+    void formMapErrors<Input>().run({
+      input: { deps, form },
+      result: { record: null, events: null, failed: true, failure: { status: 409, code: 'CONFLICT', retryable: false, message: '' } },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    })
+    expect(state.sessionExpired).toBe(false)
+    expect(state.formError).not.toBe('')
   })
 
   it('gives 413 and 415 their own messages, with the HTTP status and the error id', () => {

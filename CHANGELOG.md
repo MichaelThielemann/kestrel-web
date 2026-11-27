@@ -23,6 +23,8 @@
   different account, the editor takes over that account's permissions after the save. Without unsaved changes, a
   request with an expired session still leads to the sign-in page. A redirect to sign-in that is cancelled no
   longer signs the editor out.
+- An admin request refused because the session expired, such as a delete from the editor, reads "Session expired —
+  sign in again in another tab, then try again" instead of the server message with its HTTP status and error id.
 - System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the
   blobstore is unreachable. The status stays visible and the points list shows its own error.
 

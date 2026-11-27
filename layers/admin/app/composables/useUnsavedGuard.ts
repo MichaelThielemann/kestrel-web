@@ -26,10 +26,12 @@ export function confirmDiscard(message: string): boolean {
 export function useUnsavedGuard(isDirty: () => boolean, message: () => string, skip: () => boolean = () => false): void {
   dirtyChecks.add(isDirty)
   onUnmounted(() => dirtyChecks.delete(isDirty))
-  const guard = () => {
-    if (takeBypass()) return
-    if (!skip() && isDirty() && !confirm(message())) return false
-  }
-  onBeforeRouteLeave(guard)
-  onBeforeRouteUpdate(guard)
+  const allowed = () => takeBypass() || skip() || !isDirty() || confirm(message())
+  onBeforeRouteLeave(() => {
+    if (!allowed()) return false
+    dirtyChecks.delete(isDirty)
+  })
+  onBeforeRouteUpdate(() => {
+    if (!allowed()) return false
+  })
 }

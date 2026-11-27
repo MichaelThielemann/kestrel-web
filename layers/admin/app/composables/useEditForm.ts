@@ -142,6 +142,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     rebaseline(record)
   }
 
+  let mounted = true
+  onUnmounted(() => { mounted = false })
+  const editorOpen = () => mounted && auth.authenticated.value
+  const sessionNotice = computed(() => sessionExpired.value && auth.authenticated.value)
+
   async function recheckSession(): Promise<void> {
     await auth.checkSession()
     await schemaStore.load()
@@ -177,6 +182,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
+    editorOpen,
+    toasts: useToast(),
   })
 
   const ready = init()
@@ -211,7 +218,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowErrors,
     following,
     formError,
-    sessionExpired,
+    sessionNotice,
     dirty,
     canSave,
     canWrite,

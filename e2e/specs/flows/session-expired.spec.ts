@@ -44,6 +44,12 @@ test("a save after the session expired keeps the editor's input and goes through
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeEnabled();
   expect(discardQuestions).toEqual([]);
 
+  const sessionToast = page.locator(".ui-toast--error").filter({ hasText: "Anmeldung abgelaufen" });
+  await expect(sessionToast).toHaveCount(1);
+  expect((await submitSave(page)).status()).toBe(401);
+  await expect(sessionToast).toHaveCount(1);
+  await expect(notice).toBeVisible();
+
   const opened = page.waitForEvent("popup");
   await signInLink.click();
   const signInTab = await opened;
@@ -55,6 +61,7 @@ test("a save after the session expired keeps the editor's input and goes through
 
   await save(page);
   await expect(notice).toBeHidden();
+  await expect(sessionToast).toHaveCount(0);
   await page.reload();
   await expect(title).toHaveValue("Sitzungsprobe, überarbeitet");
 

@@ -728,8 +728,13 @@ collection, the expected filter and the fix in the message.
   (`hasUnsavedChanges()` of `useUnsavedGuard`), a 401 neither navigates nor resets, so the editor stays
   mounted with its input and undo history. A save or status change that met the 401 shows a
   `role="alert"` notice in the editor that asks to sign in again in another tab, with a link to the
-  sign-in page (`target="_blank"`), and toasts the same text; a 401 from any other request of the editor
-  shows only that request's own error. When the next save or status change goes through after that
+  sign-in page (`target="_blank"`), and toasts the same text. Another save while still signed out keeps
+  that notice in place and replaces its toast; a save that fails for another reason replaces the notice
+  with its form error. A 401 from any other request of the editor shows only that request's own error,
+  which `failureText()` words for every kestrel refusal with `UNAUTHENTICATED` as the request to sign in
+  again, without the server message, the HTTP status or the error id. A confirmed leave of the editor
+  removes its dirty check from `hasUnsavedChanges()` right away, so a 401 on the next page redirects
+  even while the old editor is still mounted. When the next save or status change goes through after that
   notice, the editor calls `useAuth().checkSession()` and then `useSchema().load()`: if the other tab
   signed in a different account, `checkSession()` clears the schema and `load()` fetches the new
   account's schema and capabilities, which remounts the editor after the save. The server checks every
@@ -1426,7 +1431,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 | port | stands for |
 |---|---|
 | `ActionDeps` (`api`, `t`, `toast`, `capabilities`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
-| `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, cleared by `clearErrors`), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
+| `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
 | `ConfirmPort` | `confirmDiscard` from `useUnsavedGuard`. |
@@ -1486,7 +1491,7 @@ listed name is never registered.
 | `form.setStatus` | `steps/form.ts` | Writes the requested status into the form before the save. |
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
-| `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty. |
+| `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
 | `form.revealError` | `steps/form.ts` | Scrolls the first flagged block into view. |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
 | `toast.success` | `steps/notify.ts` | One success toast, skipped when the picker returns `null`. |

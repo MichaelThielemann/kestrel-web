@@ -174,6 +174,18 @@ describe('failureText', () => {
       .toBe(t('error.notReceived', { reference: `HTTP 408 · ${id('f0e1d2c3b4a5')}` }))
   })
 
+  it('reads a refusal for an expired session as the request to sign in again, without the server message, the status or the error id', () => {
+    expect(failureText(t, 'editor.deleteFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.sessionExpired')
+    expect(apiErrorText(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
+      .toBe('error.sessionExpired')
+  })
+
+  it('keeps the status of a 401 that no kestrel answer carried', () => {
+    expect(failureText(t, 'editor.deleteFailed', { status: 401, code: 'INTERNAL', requestId: 'a1b2c3d4e5f6' }))
+      .toBe(t('error.withReference', { message: 'editor.deleteFailed', reference: `HTTP 401 · ${id('a1b2c3d4e5f6')}` }))
+  })
+
   it('drops a trailing period of the message in front of the reference', () => {
     expect(failureText(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }))
       .toBe(t('error.withReference', { message: 'Save failed', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))

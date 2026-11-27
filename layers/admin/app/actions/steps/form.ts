@@ -163,16 +163,14 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
   return defineUiStep<I, SaveOutcome>('form.mapErrors', (ctx) => {
     const { deps, form } = ctx.input
     const failure = saveOutcome(ctx, 'form.mapErrors').failure
+    form.setSessionExpired(failure?.code === 'UNAUTHENTICATED')
     if (!failure) return
     const { code, retryable, message, details } = failure
     const { t } = deps
     const setFormError = (text: string) => form.setFormError(failureText(t, text, failure))
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
-    if (code === 'UNAUTHENTICATED') {
-      form.setSessionExpired(true)
-      return
-    }
+    if (code === 'UNAUTHENTICATED') return
 
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)

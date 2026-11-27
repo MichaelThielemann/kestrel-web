@@ -39,6 +39,8 @@ export interface UseEditFormActionsOptions {
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
   onTranslationCopied: () => void
   recheckSession: () => Promise<void>
+  editorOpen: () => boolean
+  toasts: { error: (message: string) => number, dismiss: (id: number) => void }
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -46,6 +48,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, sessionExpired, errors, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
     validateAll, validateBlocksClientSide, applySaved, loadDelivery, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    editorOpen, toasts,
   } = opts
 
   let revealErrorFn: (() => void) | null = null
@@ -78,7 +81,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       setField: (name, value) => setField(name, value),
       clearErrors: () => {
         formError.value = ''
-        sessionExpired.value = false
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
         for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
       },
@@ -93,10 +95,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       },
       setFormError: (message) => {
         formError.value = message
+        if (message) sessionExpired.value = false
       },
       setSessionExpired: (on) => {
         sessionExpired.value = on
       },
+      sessionExpired: () => sessionExpired.value && editorOpen(),
       setSaving: (on) => {
         saving.value = on
         setInFlightSnapshot(on ? snapshotValues(values) : null)
@@ -112,10 +116,19 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     }
   }
 
+  let sessionToast: number | null = null
+
+  function dismissSessionToast() {
+    if (sessionToast !== null) toasts.dismiss(sessionToast)
+    sessionToast = null
+  }
+
   async function write(run: () => Promise<ActionResult<SaveOutcome>>): Promise<SubmitResult> {
     const afterExpiry = sessionExpired.value
     const result = await run()
     toastUnexpected(deps, result)
+    dismissSessionToast()
+    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.error(deps.t('editor.sessionExpiredHelp'))
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
   }

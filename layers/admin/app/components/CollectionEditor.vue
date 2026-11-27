@@ -16,7 +16,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, sessionExpired, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading,
+  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError,
 } = f
 
@@ -112,9 +112,12 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
-    <p v-if="sessionExpired" class="editor__error editor__session" role="alert">
+    <p v-if="sessionNotice" class="editor__error editor__session" role="alert">
       <KestrelUiIcon name="triangle-alert" :size="16" />
-      <span>{{ t('editor.sessionExpiredHelp') }} <a href="/admin/login" target="_blank" rel="noopener">{{ t('editor.signInNewTab') }}</a></span>
+      <span class="editor__session-body">
+        <span>{{ t('editor.sessionExpiredHelp') }}</span>
+        <a href="/admin/login" target="_blank" rel="noopener">{{ t('editor.signInNewTab') }}</a>
+      </span>
     </p>
     <KestrelTranslationCopyBanner
       v-if="showCopyTranslation"
@@ -163,6 +166,12 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     border-radius: var(--radius-sm);
     color: var(--color-danger);
     font-size: var(--text-sm);
+  }
+  &__session-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
   }
   &__session {
     justify-content: flex-start;

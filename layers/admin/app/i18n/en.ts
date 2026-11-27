@@ -88,6 +88,7 @@ export const en = {
   'toast.dismiss': 'Dismiss',
   'toast.withAction': '{message}. {action} available in the notifications.',
   'error.withReference': '{message} ({reference})',
+  'error.sessionExpired': 'Session expired — sign in again in another tab, then try again',
   'error.id': 'error ID {id}',
   'error.noAnswer': 'no answer',
   'error.unreached': 'The request did not reach the server or was refused in front of it ({reference})',

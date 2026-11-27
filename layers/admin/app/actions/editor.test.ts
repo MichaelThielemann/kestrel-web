@@ -83,6 +83,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setBlockErrors: (errors) => { state.blockErrors = errors },
     setFormError: (message) => { state.formError = message },
     setSessionExpired: (on) => { state.sessionExpired = on },
+    sessionExpired: () => state.sessionExpired,
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
     validateAll: () => opts.valid !== false,
     validateBlocks: () => opts.blockProblems ?? 0,
@@ -221,7 +222,7 @@ describe('saveRecord', () => {
     expect(toast.error).toHaveBeenCalledWith(state.formError, 0)
   })
 
-  it('toasts the expired session instead of a failed save and keeps the form error empty', async () => {
+  it('leaves an expired session to the editor that stayed open, with no toast of its own and an empty form error', async () => {
     const { deps, toast } = fakeDeps([apiError(401, 'not authenticated')])
     const { form, state } = fakeForm()
 
@@ -230,8 +231,16 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect(state.sessionExpired).toBe(true)
     expect(state.formError).toBe('')
-    expect(toast.error).toHaveBeenCalledWith('editor.sessionExpiredHelp')
-    expect(toast.error).not.toHaveBeenCalledWith('editor.saveFailed')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('toasts a failed save without status or error id when the expired session took the editor to the sign-in page', async () => {
+    const { deps, toast } = fakeDeps([apiError(401, 'not authenticated')])
+    const { form } = fakeForm({ sessionExpired: () => false })
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(toast.error).toHaveBeenCalledWith('editor.saveFailed')
   })
 
   it('passes the response through untouched', async () => {
@@ -384,7 +393,7 @@ describe('setStatus', () => {
     expect(calls[0]).toMatchObject({ route: { method: 'PATCH', path: '/pages/p1' }, body: { status: 'published' } })
   })
 
-  it('toasts the expired session when the status change meets one', async () => {
+  it('shows the sign-in notice when the status change meets an expired session', async () => {
     const { deps, toast } = fakeDeps([apiError(401, 'not authenticated')])
     const { form, state } = fakeForm({ dirtyKeys: () => ['status'] })
 
@@ -392,7 +401,7 @@ describe('setStatus', () => {
 
     expect(result.ok).toBe(false)
     expect(state.sessionExpired).toBe(true)
-    expect(toast.error).toHaveBeenCalledWith('editor.sessionExpiredHelp')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('leaves a running save alone', async () => {

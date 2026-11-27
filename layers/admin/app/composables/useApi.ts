@@ -159,9 +159,11 @@ const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '
  * A failure message with the HTTP status and the error id of its request. When no server answered the request,
  * the message is followed by the note that the request did not reach the server or was refused in front of it,
  * after a timeout or a 504 that the server may still have processed it, and after a 408 that its body did not
- * arrive in time.
+ * arrive in time. A request kestrel refused because the session expired reads as the request to sign in again in
+ * another tab, without the message, the HTTP status or the error id.
  */
 export function failureText(t: Translate, message: string, trace: FailureTrace): string {
+  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t('error.sessionExpired')
   const reference = failureReference(t, trace)
   if (trace.reached === false) {
     const hint = t(hintKey(trace), { reference })

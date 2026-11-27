@@ -38,6 +38,30 @@ afterEach(() => {
 })
 
 describe('useUnsavedGuard', () => {
+  it('stops counting the editor as unsaved once leaving it was granted, while it is still mounted', async () => {
+    const { hasUnsavedChanges, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, () => 'discard?')
+    expect(hasUnsavedChanges()).toBe(true)
+
+    expect(leaveGuard()()).toBeUndefined()
+    expect(hasUnsavedChanges()).toBe(false)
+  })
+
+  it('keeps counting the editor as unsaved when leaving it was refused or the route only updated', async () => {
+    const { hasUnsavedChanges, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, () => 'discard?')
+
+    answer = false
+    expect(leaveGuard()()).toBe(false)
+    expect(hasUnsavedChanges()).toBe(true)
+
+    answer = true
+    const update = registered.update[0]
+    if (!update) throw new Error('no update guard registered')
+    expect(update()).toBeUndefined()
+    expect(hasUnsavedChanges()).toBe(true)
+  })
+
   it('lets the navigation that follows a confirmed discard pass without asking again', async () => {
     const { confirmDiscard, useUnsavedGuard } = await load()
     useUnsavedGuard(() => true, () => 'discard?')
@@ -112,11 +136,16 @@ describe('useUnsavedGuard', () => {
     expect(asked).toBe(1)
   })
 
-  it('registers the same guard for leave and update', async () => {
+  it('asks on a route update as it does on a leave', async () => {
     const { useUnsavedGuard } = await load()
     useUnsavedGuard(() => true, () => 'discard?')
+    const update = registered.update[0]
+    if (!update) throw new Error('no update guard registered')
 
-    expect(registered.update[0]).toBe(registered.leave[0])
+    answer = false
+    expect(update()).toBe(false)
+    expect(leaveGuard()()).toBe(false)
+    expect(asked).toBe(2)
   })
 })
 

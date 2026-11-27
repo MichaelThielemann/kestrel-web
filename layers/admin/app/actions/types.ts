@@ -75,6 +75,8 @@ export interface EditFormPort {
   setFormError: (message: string) => void
   /** Shows or hides the editor's notice that the session expired and the user should sign in again in another tab. */
   setSessionExpired: (on: boolean) => void
+  /** Whether the editor stayed open with the expired-session notice: false once it was left for the sign-in page. */
+  sessionExpired: () => boolean
   setSaving: (on: boolean) => void
   validateAll: () => boolean
   validateBlocks: () => number

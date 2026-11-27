@@ -90,6 +90,7 @@ export const de: Record<CatalogKey, string> = {
   'toast.dismiss': 'Schließen',
   'toast.withAction': '{message}. {action} in den Benachrichtigungen verfügbar.',
   'error.withReference': '{message} ({reference})',
+  'error.sessionExpired': 'Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut versuchen',
   'error.id': 'Fehler-ID {id}',
   'error.noAnswer': 'keine Antwort',
   'error.unreached': 'Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt ({reference})',

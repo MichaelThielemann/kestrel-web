@@ -31,6 +31,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     setBlockErrors: () => {},
     setFormError: () => {},
     setSessionExpired: () => {},
+    sessionExpired: () => false,
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,

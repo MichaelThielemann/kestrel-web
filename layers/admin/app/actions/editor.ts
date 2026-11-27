@@ -93,10 +93,7 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     defineUiStep<I, SaveOutcome>('toast.error', (ctx) => {
       if (!ctx.result?.failed) return
       const { deps, form } = ctx.input
-      if (ctx.result.failure?.code === 'UNAUTHENTICATED') {
-        deps.toast.error(deps.t('editor.sessionExpiredHelp'))
-        return
-      }
+      if (form.sessionExpired()) return
       toastFailureText(deps, form.formError() || deps.t('editor.saveFailed'), ctx.result.failure ?? {})
     }),
   ]
