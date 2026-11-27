@@ -38,16 +38,39 @@ const LAYER_APP_AND_SERVER_DIRS = ["layers/core/app", "layers/core/server", "lay
 
 const ROUTE_CLASSIFIERS: ReadonlySet<string> = new Set(["layers/core/server/utils/ip-allowlist.ts"]);
 
-const BUILT_MEDIA_URL = /\/media\/\$\{[^}]*\}\/|\/api\/media/;
+const MEDIA_URL_FROM_ID = /\/media\/\$\{[^}]*\}\//;
+const MEDIA_API_PATH = /\/api\/media/;
+
+function builtMediaUrlOffenders(relative: string, source: string): { line: string; i: number }[] {
+  const patterns = ROUTE_CLASSIFIERS.has(relative) ? [MEDIA_URL_FROM_ID] : [MEDIA_URL_FROM_ID, MEDIA_API_PATH];
+  return source.split("\n").map((line, i) => ({ line, i })).filter(({ line }) => patterns.some((pattern) => pattern.test(line)));
+}
 
 describe("no layer code builds a media file URL from an id", () => {
   for (const file of sourceFiles(LAYER_APP_AND_SERVER_DIRS)) {
     const relative = file.slice(ROOT.length);
-    if (ROUTE_CLASSIFIERS.has(relative)) continue;
     it(`${relative} does not contain a built media URL`, () => {
-      const source = readFileSync(file, "utf-8");
-      const offenders = source.split("\n").map((line, i) => ({ line, i })).filter(({ line }) => BUILT_MEDIA_URL.test(line));
+      const offenders = builtMediaUrlOffenders(relative, readFileSync(file, "utf-8"));
       expect(offenders, JSON.stringify(offenders)).toEqual([]);
     });
   }
+});
+
+describe("the guard against built media URLs", () => {
+  const [classifier = ""] = ROUTE_CLASSIFIERS;
+
+  it("lets a route classifier name the media route but still catches a URL built from an id there", () => {
+    expect(builtMediaUrlOffenders(classifier, 'const isLibrary = pathname === "/api/media";')).toEqual([]);
+    expect(builtMediaUrlOffenders(classifier, "const url = `/api/media/${id}/file`;")).toHaveLength(1);
+    expect(builtMediaUrlOffenders(classifier, "const url = `/media/${id}/file`;")).toHaveLength(1);
+  });
+
+  it("catches both patterns in any other file", () => {
+    expect(builtMediaUrlOffenders("layers/core/server/utils/other.ts", 'const isLibrary = pathname === "/api/media";')).toHaveLength(1);
+    expect(builtMediaUrlOffenders("layers/core/server/utils/other.ts", "const url = `/media/${id}/file`;")).toHaveLength(1);
+  });
+
+  it("scans the classifier files it exempts", () => {
+    for (const file of ROUTE_CLASSIFIERS) expect(sourceFiles(LAYER_APP_AND_SERVER_DIRS).map((path) => path.slice(ROOT.length))).toContain(file);
+  });
 });

@@ -6,60 +6,59 @@ import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { bootFailure } from "../../utils/boot-failure";
-import { logSchemaRequest, SCHEMA_PIPELINE } from "../../utils/schema-log";
+import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
 import { llmsFullOf, maxCascadeOf, robotsOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
 import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler((event) => {
   const begin = performance.now();
   const headers: Record<string, string> = {};
   for (const [key, value] of Object.entries(getRequestHeaders(event))) {
     if (typeof value === "string") headers[key.toLowerCase()] = value;
   }
   const { ip } = accessLists().resolve(event.node.req);
-  const logLine = (status: number, runId: string | undefined, reason?: string): void =>
-    logSchemaRequest(consoleLogger, { runId, requestId: requestIdOf(headers["x-request-id"]), method: event.method, path: getRequestURL(event).pathname, status, begin, ip, reason });
+  const request = { requestId: requestIdOf(headers["x-request-id"]), method: event.method, path: getRequestURL(event).pathname, begin, ip };
 
-  const kestrel = await getKestrel().catch(() => undefined);
-  if (kestrel === undefined) {
-    const failure = bootFailure(getKestrelState(), probeDetailsSetting());
-    logLine(failure.statusCode, undefined, "kestrel is not running");
-    throw createError(failure);
-  }
+  return logSchemaOutcome(consoleLogger, request, async (outcome) => {
+    const kestrel = await getKestrel().catch(() => undefined);
+    if (kestrel === undefined) throw createError(bootFailure(getKestrelState(), probeDetailsSetting()));
 
-  const run = await kestrel.run(SCHEMA_PIPELINE, {
-    trigger: { kind: "http", name: TRIGGER_NAME },
-    headers,
-    ...(ip === undefined ? {} : { ip }),
+    const run = await kestrel.run(SCHEMA_PIPELINE, {
+      trigger: { kind: "http", name: TRIGGER_NAME },
+      headers,
+      ...(ip === undefined ? {} : { ip }),
+    });
+    outcome.runId = run.runId;
+    if (run.status >= 400) {
+      const response = responseForRun(run);
+      outcome.status = response.status;
+      if (run.error !== undefined) outcome.reason = run.error;
+      setResponseStatus(event, response.status);
+      setResponseHeaders(event, response.headers);
+      return response.body;
+    }
+
+    const schema = schemaFromRun(run, {
+      collectionsUi,
+      features,
+      prefixPrimary,
+      homeSlug,
+      locales,
+      defaultLocale,
+      customTypes: customFieldTypes(contentTypes, fieldTypes),
+      collections: contentTypes,
+      maxCascade: maxCascadeOf(config.modules),
+      llmsFull: llmsFullOf(config.modules),
+      robots: robotsOf(config.modules),
+      sitemap: sitemapOf(config.modules),
+      triggers: kestrel.describe().triggers.http,
+    });
+
+    outcome.status = schema.status;
+    setResponseStatus(event, schema.status);
+    setResponseHeaders(event, { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-kestrel-run-id": run.runId });
+    return schema.body;
   });
-  if (run.status >= 400) {
-    const response = responseForRun(run);
-    logLine(response.status, run.runId, run.error);
-    setResponseStatus(event, response.status);
-    setResponseHeaders(event, response.headers);
-    return response.body;
-  }
-
-  const schema = schemaFromRun(run, {
-    collectionsUi,
-    features,
-    prefixPrimary,
-    homeSlug,
-    locales,
-    defaultLocale,
-    customTypes: customFieldTypes(contentTypes, fieldTypes),
-    collections: contentTypes,
-    maxCascade: maxCascadeOf(config.modules),
-    llmsFull: llmsFullOf(config.modules),
-    robots: robotsOf(config.modules),
-    sitemap: sitemapOf(config.modules),
-    triggers: kestrel.describe().triggers.http,
-  });
-
-  logLine(schema.status, run.runId);
-  setResponseStatus(event, schema.status);
-  setResponseHeaders(event, { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-kestrel-run-id": run.runId });
-  return schema.body;
 });
