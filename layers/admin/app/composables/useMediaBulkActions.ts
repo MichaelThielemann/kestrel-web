@@ -135,7 +135,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
     removed([...report.done, ...goneIds(report)])
-    const problems = reportProblems(t, report, nameOf, 'media.trash.trashFailed')
+    const problems = reportProblems(t, report, nameOf, 'media.trash.trashFailed', refsOf)
     const left = hasProblems(problems)
     const outcome = trashOutcome(targets, report, before)
     if (outcome.moved || outcome.emptied) undo.offer(trashMessage(outcome), outcome.undoIds, new Map(entries.map((e) => [e.id, e.name])), { hold: left })

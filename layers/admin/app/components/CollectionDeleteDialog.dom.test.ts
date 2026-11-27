@@ -137,17 +137,36 @@ describe('CollectionDeleteDialog', () => {
     expect(deleteButton?.disabled).toBe(false)
   })
 
-  it('shows a warning with the pages instead of the error when the server refused after the check', async () => {
+  it('turns into a result that names each refused record with its pages, without a delete button', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', conflict: [{ type: 'pages', id: 'p1', field: 'body' }] },
+      props: {
+        open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', collection: 'pages', outcome: { done: 0, total: 2 },
+        conflicts: [{ id: 'a', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }, { id: 'b', refs: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p3', field: 'body' }] }],
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
-    const warning = document.body.querySelector('.ui-alert--warning.collection-delete__warn')
-    expect(warning?.textContent).toContain(en['refs.conflictAfterPrecheck'])
-    expect(warning?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
-    expect(document.body.textContent).not.toContain('HTTP 409')
+    const body = document.body
+    expect(body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteRefusedTitle'])
+    expect(body.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefusedPlural'].replace('{n}', '2'))
+    const rows = Array.from(body.querySelectorAll('.collection-refused__row'))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/p1')
+    expect(rows[1]?.querySelectorAll('a')).toHaveLength(2)
+    const buttons = Array.from(body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())
+    expect(buttons).toEqual([en['list.close']])
+    expect(body.textContent).not.toContain('HTTP 409')
+    expect(body.textContent).not.toContain(en['common.delete'] + '?')
+  })
+
+  it('counts what was deleted in the title when only some records were refused', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 2, total: 3 }, conflicts: [{ id: 'a', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }] },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe('2 of 3 deleted')
   })
 })

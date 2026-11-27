@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import type { ReferenceTo } from '#kestrel-admin/types/api'
+import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { uniquePages } from '../utils/media-removal'
 
@@ -18,12 +18,19 @@ const props = withDefaults(defineProps<{
   translation?: TranslationScope
   canDeleteAll?: boolean
   sessionExpired?: boolean
-  conflict?: ReferenceTo[]
+  collection?: string
+  conflicts?: DeleteConflict[]
+  outcome?: { done: number; total: number } | null
 }>(), { canDeleteAll: true })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
 const REF_PREVIEW = 5
+const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
+const title = computed(() => {
+  if (!refused.value) return t('common.delete')
+  return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
+})
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
@@ -53,32 +60,37 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('common.delete')" @update:open="(v) => emit('update:open', v)">
-    <template v-if="translation">
-      <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-      <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+  <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
+    <template v-if="refused && collection && conflicts">
+      <KestrelUiAlert variant="warning" class="collection-delete__warn">
+        {{ conflicts.length === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n: conflicts.length }) }}
+      </KestrelUiAlert>
+      <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
-    <p v-if="report">{{ t('list.deleteSummary', { n: report.count }) }}</p>
-    <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
-      <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
-      <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: uniquePages(report.references).length }) }}</p>
-      <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
-    </KestrelUiAlert>
-
-    <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
     <template v-else>
-      <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
-        {{ t('list.deleteRefsUnverified') }}
+      <template v-if="translation">
+        <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+      </template>
+      <p v-if="report">{{ t('list.deleteSummary', { n: report.count }) }}</p>
+      <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
+        <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
+        <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: uniquePages(report.references).length }) }}</p>
+        <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="conflict?.length" variant="warning" class="collection-delete__warn">
-        <p class="collection-delete__refs">{{ t('refs.conflictAfterPrecheck') }}</p>
-        <KestrelReferrerList :refs="conflict" :limit="REF_PREVIEW" />
-      </KestrelUiAlert>
-      <KestrelUiAlert v-else-if="error" variant="error">{{ error }}</KestrelUiAlert>
+
+      <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
+      <template v-else>
+        <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
+          {{ t('list.deleteRefsUnverified') }}
+        </KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      </template>
     </template>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <template v-if="canDeleteTranslationOnly">
+      <KestrelUiButton :variant="refused ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ refused ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
+      <template v-if="refused" />
+      <template v-else-if="canDeleteTranslationOnly">
         <KestrelUiButton variant="danger" :disabled="blocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>

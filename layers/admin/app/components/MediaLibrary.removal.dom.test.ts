@@ -486,7 +486,7 @@ describe('MediaLibrary final delete without the trash', () => {
 
     const label = text('media.remove.confirm.deleteUnusedPlural', { n: 2 })
     await vi.waitFor(() => expect(dialogButton(label)).toBeDefined())
-    expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(text('media.remove.someInUse', { used: 1, total: 3 }))
+    expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(text('media.remove.someInUseOne', { total: 3 }))
     expect(dialog()?.querySelector('.media-removal-list__row')?.textContent).toContain('b.jpg')
     dialogButton(label)?.click()
 
@@ -573,6 +573,7 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(rows[0]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
     expect(dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled).toBe(true)
     expect(dialog()?.textContent).not.toContain(en['media.deleteHint'])
+    expect(dialog()?.querySelector('.media-remove__recursive')).toBeNull()
   })
 
   it('drops the picks below a deleted folder, so they are never confirmed into the field', async () => {

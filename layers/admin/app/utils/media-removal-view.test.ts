@@ -37,7 +37,7 @@ describe('removalView before a final delete', () => {
 
     expect(view.blocked).toBe(false)
     expect(view.confirmLabel).toBe('Delete 2 unused files')
-    expect(view.alerts).toEqual([{ variant: 'warning', text: '1 of 3 files are still in use and will not be deleted.' }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: 'One of 3 files is still in use and will not be deleted.' }])
     expect(view.rows.map((r) => r.id)).toEqual(['b', 'a', 'c'])
     expect(view.rows[0]?.refs).toEqual([page('p1')])
   })
@@ -47,7 +47,7 @@ describe('removalView before a final delete', () => {
 
     expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
     expect(view.blocked).toBe(false)
-    expect(view.alerts[0]?.text).toBe('1 of 3 selected items are still in use or hold files that are in use, and will not be deleted.')
+    expect(view.alerts[0]?.text).toBe('One of 3 selected items is still in use or holds files that are in use, and will not be deleted.')
   })
 
   it('never blocks while the check is unknown or failed, and keeps the warning', () => {
@@ -137,5 +137,32 @@ describe('removalView with folders', () => {
     expect(view.rows.map((r) => r.id)).toEqual(['archive', 'x'])
     expect(view.blocked).toBe(false)
     expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
+  })
+})
+
+describe('removalView after trash, purge and empty', () => {
+  it('shows a file kept because pages use it like the delete result does, with its pages', () => {
+    const view = removalView(t, removalState('trash', {
+      files: 2, entries: [entry('a'), entry('b')], finished: true,
+      skipped: [{ id: 'b', name: 'b.jpg', reason: 'x', inUse: true, refs: [page('p1')] }],
+    }))
+
+    expect(view.rows[0]).toMatchObject({ id: 'b', tone: 'warning', status: { text: 'In use' }, refs: [page('p1')] })
+    expect(view.rows[0]?.message).toBeUndefined()
+    expect(view.alerts).toEqual([])
+  })
+
+  it('keeps the reason of a kept file whose pages are not known', () => {
+    const view = removalView(t, removalState('purge', { files: 1, entries: [entry('a')], finished: true, skipped: [{ id: 'a', name: 'a.jpg', reason: 'Still in use by a page', inUse: true }] }))
+
+    expect(view.rows[0]).toMatchObject({ tone: 'warning', status: { text: 'In use' }, message: 'Still in use by a page' })
+  })
+
+  it('words a failed empty about the trash and a stopped move about the trash', () => {
+    const emptied = removalView(t, removalState('empty', { finished: true, failures: [{ id: '*', name: 'Trash', reason: 'x' }] }))
+    const stopped = removalView(t, removalState('trash', { finished: true, cancelled: true }))
+
+    expect(emptied.alerts).toEqual([{ variant: 'error', text: en['media.remove.emptyFailed'] }])
+    expect(stopped.alerts).toEqual([{ variant: 'info', text: en['media.remove.cancelledTrash'] }])
   })
 })

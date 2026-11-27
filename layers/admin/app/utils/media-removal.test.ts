@@ -101,6 +101,20 @@ describe('reportProblems', () => {
   })
 })
 
+describe('reportProblems', () => {
+  it('names a file kept because pages use it, with its pages when they are known', () => {
+    const refs = [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p1', field: 'body' }]
+
+    const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced' }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, 'lead', (id) => (id === 'a' ? refs : []))
+
+    expect(problems.skipped).toEqual([
+      { id: 'a', name: 'a.png', reason: 'media.trash.reason.referenced', inUse: true, refs: [refs[0]] },
+      { id: 'b', name: 'b.png', reason: 'media.trash.reason.referenced', inUse: true },
+      { id: 'c', name: 'c.png', reason: 'media.trash.reason.notFound', gone: true },
+    ])
+  })
+})
+
 describe('uniquePages', () => {
   it('names each page once however many fields use the file', () => {
     expect(uniquePages([

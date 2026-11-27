@@ -5,6 +5,9 @@ import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 
+/** A record the server refused to delete, with the records that refer to it. */
+export interface DeleteConflict { id: string; refs: ReferenceTo[] }
+
 export function useListBatchActions(
   collection: ComputedRef<string>,
   refetch: () => void | Promise<void>,
@@ -24,12 +27,14 @@ export function useListBatchActions(
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
   const deleteIds = ref<string[]>([])
-  const deleteConflict = ref<ReferenceTo[]>([])
+  const deleteConflicts = ref<DeleteConflict[]>([])
+  const deleteOutcome = ref<{ done: number; total: number } | null>(null)
 
   async function askDelete(ids: string[]) {
     if (!ids.length) return
     deleteIds.value = ids
-    deleteConflict.value = []
+    deleteConflicts.value = []
+    deleteOutcome.value = null
     const capability = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities.referrers
     const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability })
     toastUnexpected(deps, r)
@@ -38,13 +43,14 @@ export function useListBatchActions(
   }
 
   async function confirmDelete() {
-    deleteConflict.value = []
+    deleteConflicts.value = []
     const r = await runAction(bulkDelete, {
       deps, collection: collection.value, ids: deleteIds.value, confirmed: true, ops, refresh: refetch,
-      onConflict: (refs) => { deleteConflict.value = refs },
+      onConflict: (id, refs) => { deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
     })
     toastUnexpected(deps, r)
-    if (r.ok) deleteOpen.value = false
+    deleteOutcome.value = { done: r.ok ? (r.result?.succeeded ?? 0) : 0, total: deleteIds.value.length }
+    if (r.ok && !deleteConflicts.value.length) deleteOpen.value = false
   }
 
   async function setStatus(ids: string[], live: boolean, locale?: string) {
@@ -54,5 +60,5 @@ export function useListBatchActions(
     toastUnexpected(deps, r)
   }
 
-  return { busy, error, deleteOpen, deleteReport, deleteConflict, askDelete, confirmDelete, setStatus }
+  return { busy, error, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
 }

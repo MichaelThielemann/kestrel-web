@@ -36,7 +36,7 @@ watch(() => props.state, (next, prev) => {
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
       <p v-if="view.hint" class="media-remove__muted">{{ view.hint }}</p>
-      <label v-if="state.mode === 'delete' && state.nonEmptyFolders && !state.finished" class="media-remove__recursive">
+      <label v-if="state.mode === 'delete' && state.nonEmptyFolders && !state.finished && !view.blocked" class="media-remove__recursive">
         <KestrelUiCheckbox v-model="recursive" :disabled="busy" />
         <span>{{ t('media.deleteRecursive') }}</span>
       </label>

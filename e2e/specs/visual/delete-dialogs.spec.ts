@@ -227,16 +227,23 @@ for (const setup of SETUPS) {
     });
 
     test("a refusal after the check", async ({ page, seed }) => {
-      await page.route(`**/api/admin/references/to/pages/${seed.projects}`, (route) => route.fulfill({ json: [] }));
-      await page.route(`**/api/pages/${seed.projects}`, (route) => (route.request().method() === "DELETE"
-        ? route.fulfill({ status: 409, json: { error: "pages is referenced", code: "CONFLICT", retryable: false, details: { referrers: [{ type: "pages", id: seed.home, field: "body" }, { type: "pages", id: seed.news, field: "body" }] } } })
+      const refuse = (id: string, referrers: string[]) => page.route(`**/api/pages/${id}`, (route) => (route.request().method() === "DELETE"
+        ? route.fulfill({ status: 409, json: { error: "pages is referenced", code: "CONFLICT", retryable: false, details: { referrers: referrers.map((ref) => ({ type: "pages", id: ref, field: "body" })) } } })
         : route.fallback()));
+      for (const id of [seed.projects, seed.news]) await page.route(`**/api/admin/references/to/pages/${id}`, (route) => route.fulfill({ json: [] }));
+      await refuse(seed.projects, [seed.home, seed.news, seed.about, seed.team]);
+      await refuse(seed.news, [seed.home]);
       await page.goto("/admin/pages");
-      await page.getByRole("button", { name: "Projekte löschen" }).click();
+      await page.getByRole("button", { name: "Liste", exact: true }).click();
+      await page.getByRole("checkbox", { name: "Projekte auswählen" }).check();
+      await page.getByRole("checkbox", { name: "Aktuelles auswählen" }).check();
+      await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
-      await expect(dialog.locator(".ui-alert--warning a").first()).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nicht gelöscht" })).toBeVisible();
+      await expect(dialog.locator(".collection-refused__row")).toHaveCount(2);
       await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
+      await expect(dialog.locator(".ui-dialog__footer").getByRole("button", { name: "Schließen" })).toBeVisible();
       await expect(dialog).toHaveScreenshot(`collection-refused-${setup.name}.png`);
     });
   });

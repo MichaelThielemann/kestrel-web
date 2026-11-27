@@ -72,8 +72,10 @@
   its "Close" button is the default one. A folder is one row with its icon and file count, and it blocks the delete,
   with a notice, when any file inside is in use. A run that is stopped names the files it left undeleted, and a run
   under way shows "1 of 3". The pages are listed in the same order everywhere, sorted by title. A record the server
-  refuses to delete because of pages that refer to it shows a warning with those pages in the collection delete
-  dialog, in place of an error toast with internal keys. The new `KestrelUiReferenceList` kit component renders the
+  refuses to delete because of pages that refer to it turns the collection delete dialog into a result that names each
+  refused record with its pages, in place of an error toast with internal keys. A file kept in the trash dialogs
+  because a page uses it shows "In use" with those pages, and the toasts and notices of the media dialogs say "file"
+  and "deleted" throughout. The new `KestrelUiReferenceList` kit component renders the
   chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
 
 ### Fixed

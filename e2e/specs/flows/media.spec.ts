@@ -139,7 +139,7 @@ test("several unused files go to the trash at once without a dialog and come bac
   await expect(page.getByRole("button", { name: /^erstes\.png/ })).toBeHidden();
   await expect(page.getByRole("button", { name: /^zweites\.png/ })).toBeHidden();
 
-  const toast = page.getByRole("region", { name: "Benachrichtigungen" }).getByText("2 Elemente in den Papierkorb verschoben");
+  const toast = page.getByRole("region", { name: "Benachrichtigungen" }).getByText("2 Dateien in den Papierkorb verschoben");
   await expect(toast).toBeVisible();
   await page.getByRole("region", { name: "Benachrichtigungen" }).getByRole("button", { name: "Rückgängig" }).click();
   await expect(page.getByRole("button", { name: /^erstes\.png/ })).toBeVisible();

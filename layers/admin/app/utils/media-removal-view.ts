@@ -74,24 +74,27 @@ function problemRow(t: Translate, state: RemovalDialogState, problem: RemovalPro
   const entry = state.entries.find((e) => e.id === problem.id) ?? null
   const base = { id: problem.id, name: problem.name, entry, refs: problem.refs ?? [] }
   if (failed) return { ...base, tone: 'danger', message: problem.reason, status: { text: t('media.remove.failed'), icon: 'circle-x', tone: 'danger' }, ...(problem.requestId ? { requestId: problem.requestId } : {}) }
-  if (base.refs.length) return { ...base, tone: 'warning', status: inUseStatus(t) }
+  if (base.refs.length || problem.inUse) return { ...base, tone: 'warning', status: inUseStatus(t), ...(base.refs.length ? {} : { message: problem.reason }) }
   return { ...base, tone: 'default', message: problem.reason, ...(problem.gone ? {} : { status: { text: t('media.remove.kept'), icon: 'info', tone: 'muted' } satisfies ProgressRowStatus }) }
+}
+
+function someInUse(t: Translate, key: string, used: number, total: number): string {
+  return used === 1 ? t(`${key}One`, { total }) : t(key, { used, total })
 }
 
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
   const alerts: RemovalAlert[] = []
   if (state.finished) {
-    const kept = state.skipped.filter((p) => p.refs?.length).length
+    const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length).length : 0
     if (kept) alerts.push({ variant: 'warning', text: plural(t, 'media.remove.keptInUse', kept) })
-    if (state.failures.length) alerts.push({ variant: 'error', text: plural(t, 'media.remove.someFailed', state.failures.length) })
-    if (state.cancelled) alerts.push({ variant: 'info', text: t('media.remove.cancelled') })
+    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, 'media.remove.someFailed', state.failures.length) })
+    if (state.cancelled) alerts.push({ variant: 'info', text: t(state.mode === 'trash' ? 'media.remove.cancelledTrash' : 'media.remove.cancelled') })
     return alerts
   }
   const items = state.files + state.folders
   const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   if (blocked) alerts.push({ variant: 'warning', text: state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems') })
-  else if (partlyUsed && state.folders === 0) alerts.push({ variant: 'warning', text: t('media.remove.someInUse', { used: items - deletable, total: items }) })
-  else if (partlyUsed) alerts.push({ variant: 'warning', text: t('media.remove.someInUseItems', { used: items - deletable, total: items }) })
+  else if (partlyUsed) alerts.push({ variant: 'warning', text: someInUse(t, state.folders === 0 ? 'media.remove.someInUse' : 'media.remove.someInUseItems', items - deletable, items) })
   if (state.unverified) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
   return alerts
 }

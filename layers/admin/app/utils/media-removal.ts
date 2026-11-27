@@ -17,8 +17,8 @@ export interface RemovalEntry { id: string; name: string; path: string | null; c
 /** A folder the removal dialog lists: how many files it holds (null while not looked up) and the pages that use any of them. */
 export interface RemovalFolder { path: string; files: number | null; refs: ReferenceTo[] }
 
-/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `refs` are the pages that still use a file that was therefore kept. */
-export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string; refs?: ReferenceTo[] }
+/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
+export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -83,10 +83,15 @@ const REASON_KEYS: Record<string, string> = {
   not_trashed: 'media.trash.reason.notTrashed',
 }
 
-function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string): RemovalProblem[] {
+function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, refsOf: (id: string) => readonly ReferenceTo[] = () => []): RemovalProblem[] {
   return report.skipped.map((s) => {
     const key = REASON_KEYS[s.reason]
-    return { id: s.id, name: nameOf(s.id), reason: key ? t(key) : s.reason, ...(s.reason === NOT_FOUND ? { gone: true } : {}) }
+    const inUse = s.reason === 'referenced'
+    const refs = inUse ? uniquePages(refsOf(s.id)) : []
+    return {
+      id: s.id, name: nameOf(s.id), reason: key ? t(key) : s.reason,
+      ...(s.reason === NOT_FOUND ? { gone: true } : {}), ...(inUse ? { inUse } : {}), ...(refs.length ? { refs } : {}),
+    }
   })
 }
 
@@ -96,10 +101,10 @@ export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */
-export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, leadKey: string): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled'> {
+export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, leadKey: string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled'> {
   return {
     failures: report.failed.map((f) => ({ id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, t(leadKey)), ...(f.requestId ? { requestId: f.requestId } : {}) })),
-    skipped: skippedProblems(t, report, nameOf),
+    skipped: skippedProblems(t, report, nameOf, refsOf),
     cancelled: report.cancelled,
   }
 }
