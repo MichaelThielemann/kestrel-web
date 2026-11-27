@@ -24,8 +24,6 @@ let inFlight = false
 async function load() {
   if (inFlight) return
   inFlight = true
-  loadError.value = null
-  notFound.value = false
   try {
     const [s, d] = await Promise.all([
       deps.api<EventsQueueStatus>(deps.capabilities.route('eventsQueueStatus')),
@@ -33,9 +31,16 @@ async function load() {
     ])
     status.value = s
     dead.value = d.items
+    notFound.value = false
+    loadError.value = null
   } catch (e) {
-    if (apiErrorCode(e) === 'NOT_FOUND') notFound.value = true
-    else loadError.value = apiErrorText(t, e, t('events.dashLoadError'))
+    if (apiErrorCode(e) === 'NOT_FOUND') {
+      notFound.value = true
+      loadError.value = null
+    } else {
+      notFound.value = false
+      loadError.value = apiErrorText(t, e, t('events.dashLoadError'))
+    }
   } finally {
     inFlight = false
   }

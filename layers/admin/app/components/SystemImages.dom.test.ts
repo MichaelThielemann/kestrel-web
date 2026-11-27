@@ -1,9 +1,15 @@
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, ImagesStatus } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import SystemImages from './SystemImages.vue'
+
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await flushPromises()
+}
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -22,12 +28,26 @@ const status: ImagesStatus = {
   orphaned: { sizes: [], variants: 0 },
 }
 
+const runningJob: NonNullable<ImagesStatus['job']> = {
+  id: 'job-1',
+  state: 'running',
+  done: 3,
+  total: 9,
+  failed: 0,
+  cursor: '',
+  error: null,
+  startedAt: Date.UTC(2026, 8, 19, 10, 0, 0),
+  updatedAt: Date.UTC(2026, 8, 19, 10, 0, 5),
+  finishedAt: null,
+}
+
 describe('SystemImages retry of failed variants', () => {
   const unregisterAll: (() => void)[] = []
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
+    vi.useRealTimers()
   })
 
   it('asks without promising that every failed variant is put back to pending', async () => {
@@ -44,6 +64,63 @@ describe('SystemImages retry of failed variants', () => {
     const text = document.querySelector('.ui-dialog__content')?.textContent ?? ''
     expect(text).toContain(en['images.retryFailedConfirm'].replace('{variants}', '28'))
     expect(text).not.toContain('Put 28 failed variant(s) back to pending')
+    wrapper.unmount()
+  })
+
+  it('keeps the same error region across polls while a failure persists and hides the stale job in between', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const running: ImagesStatus = { ...status, job: runningJob }
+    const calls = { status: 0 }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        calls.status += 1
+        if (calls.status === 1) return running
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    expect(wrapper.text()).toContain('3 of 9 processed')
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    const firstAlert = wrapper.get('[role="alert"]').element
+    expect(wrapper.text()).not.toContain('3 of 9 processed')
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(calls.status).toBeGreaterThanOrEqual(3))
+    await settle()
+    expect(wrapper.get('[role="alert"]').element).toBe(firstAlert)
+    expect(wrapper.text()).not.toContain('3 of 9 processed')
+    wrapper.unmount()
+  })
+
+  it('removes the error region once a poll succeeds again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const running: ImagesStatus = { ...status, job: runningJob }
+    const calls = { status: 0 }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        calls.status += 1
+        if (calls.status === 2) {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        }
+        return running
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(false))
+    expect(wrapper.text()).toContain('3 of 9 processed')
     wrapper.unmount()
   })
 })

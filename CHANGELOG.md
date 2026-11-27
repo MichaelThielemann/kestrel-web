@@ -136,6 +136,9 @@
 
 ### Fixed
 
+- System → Events and System → Images no longer clear their load error before each poll. A lasting failure stays
+  one alert instead of being removed, replaced by the last counts and inserted again every few seconds, which a screen
+  reader announced anew each time. The error now disappears when a poll succeeds.
 - A check that fails after `boot()` returned, the admin bootstrap routes, the status filters, the media paths or the
   delivery build check, now stops the booted instance before the boot failure is recorded. Before, its
   cron and event triggers, database connection and instance lock stayed in place behind the `failed` state, under
