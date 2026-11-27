@@ -1,4 +1,5 @@
-import { boot, type BootInput, type Kestrel } from "@michaelthielemann/kestrel";
+import { boot, consoleLogger, type BootInput, type Kestrel } from "@michaelthielemann/kestrel";
+import { stopAfterFailedBoot } from "./boot-failure";
 import { ADMIN_BOOTSTRAP_ROUTES, ADMIN_OPTIONAL_BOOTSTRAP_ROUTES } from "../../fixed-routes";
 
 export interface BootstrapHttpTrigger {
@@ -33,10 +34,15 @@ export function assertAdminBootstrapRoutes(kestrel: Kestrel): void {
 
 /**
  * Boots and checks the admin bootstrap routes as one call, so a caller cannot skip the check while
- * still obtaining a `Kestrel` instance.
+ * still obtaining a `Kestrel` instance. An instance that fails the check is stopped before the error is thrown.
  */
 export async function bootWithAdminBootstrapCheck(input: BootInput): Promise<Kestrel> {
   const kestrel = await boot(input);
-  assertAdminBootstrapRoutes(kestrel);
+  try {
+    assertAdminBootstrapRoutes(kestrel);
+  } catch (err) {
+    await stopAfterFailedBoot(kestrel, input.logger ?? consoleLogger);
+    throw err;
+  }
   return kestrel;
 }

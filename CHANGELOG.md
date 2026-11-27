@@ -119,6 +119,12 @@
 
 ### Fixed
 
+- A check that fails after `boot()` returned, the admin bootstrap routes, the status filters, the media paths or the
+  delivery build check, now stops the booted instance before the boot failure is recorded. Before, its
+  cron and event triggers, database connection and instance lock stayed in place behind the `failed` state, under
+  `nuxt dev` until the process ended. The stop gets at most 3 s; a failing or late `stop()` is logged and does not replace the boot error. The check of the stored
+  bodies starts only after the delivery build check passed. The media
+  path check runs before `kestrel.start()`, so a failing one no longer starts the triggers or the HTTP listener.
 - `kestrel update` plans and rehearses the content migrations of a project whose `features` cannot be read statically
   (an import or function call in `shared/model.ts` or `kestrel.config.ts`, a spread of an imported array, an element
   that is no string literal): the upgrade hook reports the ids of the files in `migrations/` for it. Before, such a

@@ -20,7 +20,7 @@ import { projectStatusFilterFailure } from "../utils/status-filter";
 import { projectLinkCheckFailure } from "../utils/link-checks";
 import { bootWithAdminBootstrapCheck } from "../utils/admin-bootstrap";
 import { withFieldGrantHint } from "../utils/field-grant-hint";
-import { reportBootFailure, type KestrelState, type KestrelStatus } from "../utils/boot-failure";
+import { reportBootFailure, stopAfterFailedBoot, type KestrelState, type KestrelStatus } from "../utils/boot-failure";
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
 import { migrationsNotWired } from "../utils/migrations-wiring";
@@ -75,24 +75,26 @@ export function probeDetailsAccess(): ProbeDetailsAccess {
 
 export function getKestrel(): Promise<Kestrel> {
   instance ??= (async () => {
+    let kestrel: Kestrel | undefined;
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
-      const kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas }), logger: consoleLogger });
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas }), logger: consoleLogger });
       assertStatusFilters(kestrel);
-      await kestrel.start();
       assertMediaPaths(kestrel, modules, config.modules);
+      await kestrel.start();
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) consoleLogger.warn?.(mismatch);
       const unwired = migrationsNotWired(config.modules, migrationFiles);
       if (unwired !== undefined) consoleLogger.warn?.(unwired);
-      void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger: consoleLogger });
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger: consoleLogger });
+      void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger: consoleLogger });
       state = "ready";
       return kestrel;
     } catch (err) {
       const hinted = withFieldGrantHint(err);
+      if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, consoleLogger);
       recordBootFailure(hinted);
       throw hinted;
     }

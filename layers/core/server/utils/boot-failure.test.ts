@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { KestrelBootError } from "@michaelthielemann/kestrel";
-import { BOOT_FAILED_MESSAGE, bootBanner, bootFailure, reportBootFailure } from "./boot-failure";
+import { BOOT_FAILED_MESSAGE, bootBanner, bootFailure, reportBootFailure, stopAfterFailedBoot } from "./boot-failure";
 
 describe("bootFailure", () => {
   it("answers 503 with the state and the reason as data", () => {
@@ -165,5 +165,33 @@ describe("reportBootFailure", () => {
     const prod = recordingLogger();
     reportBootFailure(new KestrelBootError("persistence/sqlite", LOCKED_REASON, "instance-locked"), { logger: prod.logger, dev: false, exit: () => {} });
     expect(prod.lines.join("\n")).not.toContain("development server");
+  });
+});
+
+describe("stopAfterFailedBoot", () => {
+  it("stops the instance with a short deadline and logs nothing when it stops", async () => {
+    const stop = vi.fn((_options?: { timeoutMs?: number }) => Promise.resolve({ drained: true }));
+    const error = vi.fn();
+    await stopAfterFailedBoot({ stop }, { error });
+    expect(stop).toHaveBeenCalledTimes(1);
+    const timeoutMs = stop.mock.calls[0]?.[0]?.timeoutMs ?? 0;
+    expect(timeoutMs).toBeGreaterThan(0);
+    expect(timeoutMs).toBeLessThanOrEqual(5000);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("logs the reason and returns when stop fails", async () => {
+    const error = vi.fn();
+    await stopAfterFailedBoot({ stop: () => Promise.reject(new Error("the teardown failed")) }, { error });
+    expect(error).toHaveBeenCalledWith(expect.any(String), { reason: "the teardown failed" });
+  });
+
+  it("logs and returns once the limit passes while stop is still running", async () => {
+    const error = vi.fn();
+    const started = Date.now();
+    await stopAfterFailedBoot({ stop: () => new Promise(() => undefined) }, { error }, 30);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0]?.[0])).toContain("did not stop");
   });
 });

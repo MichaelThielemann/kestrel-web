@@ -1,4 +1,4 @@
-import { isKestrelBootError, type Logger } from "@michaelthielemann/kestrel";
+import { isKestrelBootError, type Kestrel, type Logger } from "@michaelthielemann/kestrel";
 import type { ProbeDetails } from "./probe-details";
 
 export type KestrelState = "booting" | "ready" | "failed";
@@ -19,6 +19,36 @@ export const BOOT_FAILED_MESSAGE = "Kestrel failed to boot";
 /** The 503 every route answers while the instance is booting or failed; under `probeDetails: "admin"` its data carries the state alone. */
 export function bootFailure(status: KestrelStatus, details: ProbeDetails = "all"): BootFailure {
   return { statusCode: 503, statusMessage: BOOT_FAILED_MESSAGE, data: details === "all" ? status : { state: status.state } };
+}
+
+const FAILED_BOOT_STOP_MS = 2000;
+const FAILED_BOOT_STOP_LIMIT_MS = 3000;
+
+/**
+ * Stops an instance that booted but failed a later check, so its triggers, database connection and instance lock are
+ * released. It waits at most `limitMs` (3 s by default) and gives running work `FAILED_BOOT_STOP_MS` to finish, so a
+ * stop that hangs never keeps the failure from being recorded. A failing or late stop is logged and never replaces
+ * the failure that led here.
+ */
+export async function stopAfterFailedBoot(kestrel: Pick<Kestrel, "stop">, logger: Pick<Logger, "error">, limitMs = FAILED_BOOT_STOP_LIMIT_MS): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stopping = Promise.resolve()
+    .then(() => kestrel.stop({ timeoutMs: Math.min(FAILED_BOOT_STOP_MS, limitMs) }))
+    .then(
+      () => "stopped" as const,
+      (err: unknown) => {
+        logger.error("kestrel failed to stop after a failed boot", { reason: err instanceof Error ? err.message : String(err) });
+        return "failed" as const;
+      },
+    );
+  const limit = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), limitMs);
+  });
+  try {
+    if ((await Promise.race([stopping, limit])) === "timeout") logger.error("kestrel did not stop within the limit after a failed boot", { limitMs });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export interface BootBannerInput {

@@ -231,7 +231,11 @@ regardless of the consumer's trigger list (`ADMIN_BOOTSTRAP_ROUTES`, `layers/cor
 A failed boot is loud: `server/plugins/kestrel.ts` logs it through the Kestrel `consoleLogger`
 (`module` + `reason` from `KestrelBootError`), keeps the state observable via its exported
 `getKestrelState()`, answers every `/api/*` request with 503 instead of 500, and — outside `nuxt dev` —
-exits the process with code 1. The `close` hook skips `stop()` after a failed boot.
+exits the process with code 1. When a check fails after `boot()` returned, the boot path stops the instance itself
+before it records the failure (best effort, for at most 3 s: a failing or late `stop()` is logged and does not replace the boot error), so no
+trigger, database connection or instance lock outlives the failed boot; the `close` hook therefore skips `stop()`
+after a failed boot. The media path check runs before `kestrel.start()`, so a failing one leaves no cron or event
+trigger running and no HTTP listener open.
 
 `reportBootFailure` (`server/utils/boot-failure.ts`) prints a multi-line banner in every mode (`module`,
 `reason` and a hint) through the same `consoleLogger`, one line per call, so a broken config does not scroll
