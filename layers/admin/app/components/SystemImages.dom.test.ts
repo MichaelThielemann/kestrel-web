@@ -123,4 +123,22 @@ describe('SystemImages retry of failed variants', () => {
     expect(wrapper.text()).toContain('3 of 9 processed')
     wrapper.unmount()
   })
+
+  it('names the warning icon of an orphaned size without placeholders, and keeps the counted hint above the table', async () => {
+    const orphaned: ImagesStatus = {
+      ...status,
+      sizes: [{ name: 'banner-old', width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, used: false, variants: { done: 4, pending: 0, error: 0, failed: 0 } }],
+      orphaned: { sizes: ['banner-old'], variants: 4 },
+    }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => orphaned }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    const icon = wrapper.get('tbody tr.images__row--orphaned [role="img"]')
+    expect(icon.attributes('aria-label')).toBe(en['images.orphanedSize'])
+    expect(icon.attributes('aria-label')).not.toContain('{')
+    expect(wrapper.get('.images__orphan-hint').text()).toBe('1 orphaned size(s), 4 variant file(s).')
+    wrapper.unmount()
+  })
 })

@@ -136,6 +136,8 @@
 
 ### Fixed
 
+- The warning icon of an orphaned image size in System → Images is announced as "Orphaned size" ("Verwaiste Größe")
+  instead of the unfilled sentence with `{sizes}` and `{variants}` that the hint above the table uses.
 - System → Events and System → Images no longer clear their load error before each poll. A lasting failure stays
   one alert instead of being removed, replaced by the last counts and inserted again every few seconds, which a screen
   reader announced anew each time. The error now disappears when a poll succeeds.

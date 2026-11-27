@@ -1145,6 +1145,7 @@ export const en = {
   'images.colVariants': 'Done / pending / error / failed',
   'images.defaultUnused': 'Unused default',
   'images.orphaned': '{sizes} orphaned size(s), {variants} variant file(s).',
+  'images.orphanedSize': 'Orphaned size',
   'images.pruneOrphans': 'Remove orphaned',
   'images.pruneConfirm': 'Remove {variants} variant file(s) for the orphaned size(s): {sizes}?',
   'images.pruneDone': 'Orphaned variants removed.',

@@ -1147,6 +1147,7 @@ export const de: Record<CatalogKey, string> = {
   'images.colVariants': 'Fertig / ausstehend / Fehler / fehlgeschlagen',
   'images.defaultUnused': 'Unbenutzter Standard',
   'images.orphaned': '{sizes} verwaiste Größe(n), {variants} Variantendatei(en).',
+  'images.orphanedSize': 'Verwaiste Größe',
   'images.pruneOrphans': 'Verwaiste entfernen',
   'images.pruneConfirm': '{variants} Variantendatei(en) für die verwaisten Größe(n) entfernen: {sizes}?',
   'images.pruneDone': 'Verwaiste Varianten entfernt.',

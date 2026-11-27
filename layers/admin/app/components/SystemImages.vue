@@ -221,7 +221,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <template #body>
             <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
               <td>
-                <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphaned')" />
+                <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
                 {{ row.name }}
               </td>
               <td>{{ dimensions(row) }}</td>
