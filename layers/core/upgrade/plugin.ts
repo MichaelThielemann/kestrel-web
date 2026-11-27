@@ -36,9 +36,9 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
  * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets and page bodies against the block schema.
- * `ops` (plugin API 6) answers {@link layerOpsFacts}: the readiness route, how a local copy starts, the export check,
- * the variables that hold secrets and the migration switches, which `kestrel update` reads, and the blob store and
- * database file a deployed environment's variables select.
+ * `ops` (plugin API 6) answers {@link layerOpsFacts}: how a local copy starts, the variables that hold secrets and the
+ * ids of the content migrations, which `kestrel update` reads, the blob store and database file a deployed
+ * environment's variables select, and a readiness route, an export check and the migration switches, which it does not read.
  */
 export function createLayerPlugin(): UpgradePlugin {
   return {

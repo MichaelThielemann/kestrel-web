@@ -8,7 +8,7 @@ import { MOUNT_PATH } from "../mount-path";
 import { presetDatabaseFile } from "../pipelines/config";
 import { contentMigrationIds } from "./contentMigrations";
 import { namedExportArray } from "./edits";
-import { resolvedArrayValues } from "./ruleHelpers";
+import { featuresUnreadable, resolvedArrayValues } from "./ruleHelpers";
 
 const LOOPBACK = "127.0.0.1";
 const FEATURE_FILES: readonly string[] = [join("shared", "model.ts"), "kestrel.config.ts"];
@@ -26,16 +26,22 @@ function dataDir(env: OpsEnv, root: string): string {
   return resolve(root, kestrelDataDir(env, root));
 }
 
-function declaredFeatures(root: string): string[] {
-  const values: string[] = [];
+interface DeclaredFeatures {
+  values: string[];
+  unreadable: boolean;
+}
+
+function declaredFeatures(root: string): DeclaredFeatures {
+  const declared: DeclaredFeatures = { values: [], unreadable: false };
   for (const file of FEATURE_FILES) {
     const path = join(root, file);
     if (!existsSync(path)) continue;
     const source = readFileSync(path, "utf8");
     const features = namedExportArray(source, "features");
-    if (features !== undefined) values.push(...resolvedArrayValues(source, features));
+    if (features !== undefined) declared.values.push(...resolvedArrayValues(source, features));
+    if (featuresUnreadable(source)) declared.unreadable = true;
   }
-  return values;
+  return declared;
 }
 
 function configReadsContentSwitch(root: string): boolean {
@@ -64,15 +70,17 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
  * `KESTREL_DATABASE_FILE` and `KESTREL_BLOBS_DIR` add the database copy and blob directory of that start; `llms.txt`,
  * which every render of the export writes, when the `features` that `shared/model.ts` or `kestrel.config.ts`
  * declare include `delivery` as a string the source spells out, and no export check otherwise; the ids of the content
- * migration files, when those `features` include `migrations`; the blob store and database file a deployed environment's variables
+ * migration files, when those `features` include `migrations` or cannot be read statically (an element that is no
+ * string literal and no spread of an array declared in the file, or a value that is no array literal); the blob store and database file a deployed environment's variables
  * select, read from the given map and resolved against `root`; the variables that hold secrets; and the migration
  * switches: `KESTREL_STORAGE_MIGRATIONS` always, `KESTREL_MIGRATIONS` only when `kestrel.config.ts` reads it, since
  * the preset passes no content migrations mode of its own and the migrations module otherwise applies pending
  * content migrations at every start. The answer holds no value of this process's environment.
  */
 export function layerOpsFacts(root: string): OpsFacts {
-  const features = declaredFeatures(root);
-  const contentMigrations = features.includes("migrations") ? contentMigrationIds(root) : [];
+  const declared = declaredFeatures(root);
+  const features = declared.values;
+  const contentMigrations = features.includes("migrations") || declared.unreadable ? contentMigrationIds(root) : [];
   return {
     readyPath: `${MOUNT_PATH}/ready`,
     localBootEnv: {

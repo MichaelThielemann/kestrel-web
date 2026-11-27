@@ -518,22 +518,21 @@ A second alias, independent of the preset, for what every deployment needs anywa
 `env` is a map of variable names to values, `process.env` when it is left out; the helpers read nothing
 else from the environment then. The layer's upgrade plugin answers kestrel's `ops` hook through them: from a
 deployed environment's variables it derives that environment's blob store and database file, with relative
-paths resolved against the project root. `kestrel update prepare` and `bundle` read the hook's readiness
-route, local start environment, export check, secret variable names and migration switches; `kestrel status`,
-`backup` and `restore` take an environment's storage, prefixes and target from `kestrel.environments.json`.
-The export check is `llms.txt` when the `features` array in `shared/model.ts` or `kestrel.config.ts` names
-`delivery` as a string literal, directly or through a spread of another array in the same file; a project
-without delivery renders no export and gets no export check, and neither does one whose features come only from
-an expression the hook cannot read without running it.
+paths resolved against the project root. `kestrel update` reads from the hook the environment of a local start of
+the release, the names of the secret variables and the release's content migrations; `kestrel status`, `backup` and
+`restore` take an environment's storage, prefixes and target from `kestrel.environments.json`. The hook also
+answers a readiness route, an export check and the migration switches; `kestrel update` reads none of them.
 The release's content migrations are the ids of the migration files, `migrations/*.ts` or the directory
-`kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` include `migrations`; `kestrel update`
-plans and rehearses those the database's ledger does not hold. A migration file whose default export has no
-`id` written as a string literal makes the hook fail with the file's name.
-The migration switches are `KESTREL_STORAGE_MIGRATIONS` and, when `kestrel.config.ts` reads it, as the module
-entry in `docs/migrations.md` does, `KESTREL_MIGRATIONS`. The preset passes no content migrations mode of its
-own: in a project that does not wire the variable, such as one from the starter template, the migrations
-module applies pending content migrations at every start whatever `KESTREL_MIGRATIONS` says, and the hook names
-no content switch.
+`kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` in `shared/model.ts` or `kestrel.config.ts`
+include `migrations` or cannot be read statically: a value that is no array literal, or an element that is neither
+a string literal nor a spread of an array declared in the same file (a spread of the `features` export of
+`shared/model`, whatever name it is imported under, counts as read, since that file is read on its own). `kestrel update` plans and rehearses those the database's ledger does not hold.
+Features that are readable and leave `migrations` out name none, whatever `migrations/` holds. A migration file
+whose default export has no `id` written as a string literal, and a `kestrel.migrationsDir` that is no string
+literal, make the hook fail with the file's name, once the ids are collected.
+A project that does not wire `KESTREL_MIGRATIONS` into the migrations module's `mode`, such as one from the
+starter template, applies pending content migrations at every start whatever the variable says: the preset passes
+no content migrations mode of its own.
 
 - `s3` (`KESTREL_BLOBSTORE=s3`) → `blobstore-s3`, reading `KESTREL_S3_BUCKET`, `_ENDPOINT`, `_REGION`,
   `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` (each via `requiredEnv`) with `forcePathStyle: true`.

@@ -884,16 +884,19 @@ so the app is down between its stop and its first ready answer.
 facts of the project through kestrel's `ops` hook; the other `update` commands load no plugin. The hook
 answers:
 
-- the readiness route, `/api/ready`;
 - the environment of a local start of the release, with `NODE_ENV=production`, loopback as host, the
   filesystem blob store, `KESTREL_STORAGE_MIGRATIONS=check`, `KESTREL_MIGRATIONS=apply`, `KESTREL_ROBOTS_POLICY=disallow`
   and public development stand-ins for `KESTREL_ADMIN_PASSWORD_HASH` and `KESTREL_MFA_KEY`, so the start needs
   none of the deployment's secrets;
-- `llms.txt` as the export check when the `features` name `delivery`;
+- the variables that hold secrets;
 - the ids of the files in `migrations/` (or the directory `kestrel.migrationsDir` names) as the release's content
-  migrations when the `features` include `migrations`;
-- the variables that hold secrets, and the migration switches: `KESTREL_STORAGE_MIGRATIONS` always and
-  `KESTREL_MIGRATIONS` only when `kestrel.config.ts` reads it.
+  migrations when the `features` include `migrations` or cannot be read statically (a value that is no array literal,
+  or an element that is neither a string literal nor a spread of an array declared in the same file; a spread of
+  the `features` export of `shared/model` counts as read); the hook fails with the file's name for a migration
+  without a literal `id` and for a `migrationsDir` that is no string literal.
+
+It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
+read.
 
 The blob store, the prefixes and the target come from `kestrel.environments.json`, not from the hook.
 `node .kestrel-ops/run.mjs deploy` and `node .kestrel-ops/run.mjs update prepare` load no plugin: they use the

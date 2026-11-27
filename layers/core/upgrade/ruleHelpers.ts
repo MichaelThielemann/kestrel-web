@@ -1,10 +1,10 @@
 import { join } from "node:path";
-import { isAstNode, stringValue } from "@michaelthielemann/kestrel-upgrade/codemods";
+import { isArrayExpression, isAstNode, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { Edit, Finding, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { PresetOptions } from "../pipelines/checkPreset";
-import { namedExportArray } from "./edits";
+import { namedExportArray, unwrapTsWrapper } from "./edits";
 import { layerProjectData } from "./load";
 
 export function docsAnchor(anchor: string): string {
@@ -70,6 +70,59 @@ export function resolvedArrayValues(source: string, array: { elements: readonly 
     if (spread !== undefined) values.push(...resolvedArrayValues(source, spread));
   }
   return values;
+}
+
+const SHARED_MODEL_SOURCE = /(^|\/)shared\/model(\.ts)?$/;
+
+function sharedModelImports(root: AstNode): Set<string> {
+  const names = new Set<string>();
+  walk(root, (node) => {
+    if (node.type !== "ImportDeclaration" || !isAstNode(node.source)) return;
+    const from = stringValue(node.source);
+    if (from === undefined || !SHARED_MODEL_SOURCE.test(from) || !Array.isArray(node.specifiers)) return;
+    for (const specifier of node.specifiers) {
+      if (!isAstNode(specifier) || !isAstNode(specifier.imported) || !isAstNode(specifier.local)) continue;
+      if (specifier.imported.name === "features" && typeof specifier.local.name === "string") names.add(specifier.local.name);
+    }
+  });
+  return names;
+}
+
+function unresolvedElements(source: string, array: { elements: readonly AstNode[] }, fromSharedModel: ReadonlySet<string>, seen: Set<string>): boolean {
+  for (const el of array.elements) {
+    if (stringValue(el) !== undefined) continue;
+    if (el.type !== "SpreadElement") return true;
+    const arg = el.argument;
+    if (!isAstNode(arg) || arg.type !== "Identifier" || typeof arg.name !== "string") return true;
+    if (fromSharedModel.has(arg.name)) continue;
+    const spread = seen.has(arg.name) ? undefined : namedExportArray(source, arg.name);
+    if (spread === undefined || unresolvedElements(source, spread, fromSharedModel, seen.add(arg.name))) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether `source` declares a `features` that `resolvedArrayValues` cannot read completely: its value is no array
+ * literal, or an element is neither a string literal nor a spread of an array declared in the file. A spread of the
+ * `features` export of `shared/model`, under whatever local name it is imported, counts as read, since that file is
+ * read on its own. `false` for a file that declares no
+ * `features`.
+ */
+export function featuresUnreadable(source: string): boolean {
+  const root = parseTs(source);
+  const fromSharedModel = sharedModelImports(root);
+  let unreadable = false;
+  walk(root, (node) => {
+    if (node.type !== "VariableDeclarator" || !isAstNode(node.id) || node.id.name !== "features") return;
+    const array = unwrapTsWrapper(node.init);
+    if (array === undefined || !isArrayExpression(array)) {
+      unreadable = true;
+      return;
+    }
+    const literal = namedExportArray(source, "features");
+    if (literal === undefined || unresolvedElements(source, literal, fromSharedModel, new Set(["features"]))) unreadable = true;
+  });
+  return unreadable;
 }
 
 /** Whether `shared/model.ts`'s `features` statically resolves to include `"delivery"` (the feature `presetModuleConfig()` always maps to `@michaelthielemann/kestrel-delivery-static`). */

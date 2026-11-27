@@ -3,6 +3,15 @@ import { basename, join, relative, resolve } from "node:path";
 import { isAstNode, objectProperty, parseTs, propertyKeyName, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { MIGRATIONS_DIR_DEFAULT, listMigrationFiles } from "../modules/migrations/scan";
+import { unwrapTsWrapper } from "./edits";
+
+function plainTemplateText(node: AstNode): string | undefined {
+  if (node.type !== "TemplateLiteral" || !Array.isArray(node.expressions) || node.expressions.length > 0 || !Array.isArray(node.quasis) || node.quasis.length !== 1) return undefined;
+  const quasi: unknown = node.quasis[0];
+  const value = isAstNode(quasi) ? quasi.value : undefined;
+  const cooked = typeof value === "object" && value !== null ? Reflect.get(value, "cooked") : undefined;
+  return typeof cooked === "string" ? cooked : undefined;
+}
 
 function configuredMigrationsDir(root: string): string {
   const path = join(root, "nuxt.config.ts");
@@ -10,8 +19,10 @@ function configuredMigrationsDir(root: string): string {
   let dir: string | undefined;
   walk(parseTs(readFileSync(path, "utf8")), (node) => {
     if (node.type !== "ObjectProperty" || propertyKeyName(node) !== "migrationsDir") return;
-    const value = isAstNode(node.value) ? stringValue(node.value) : undefined;
-    if (value !== undefined) dir = value;
+    const value = unwrapTsWrapper(node.value);
+    const text = value === undefined ? undefined : (stringValue(value) ?? plainTemplateText(value));
+    if (text === undefined) throw new Error(`${relative(root, path)}: kestrel.migrationsDir must be a string literal`);
+    dir = text;
   });
   return dir ?? MIGRATIONS_DIR_DEFAULT;
 }

@@ -15,7 +15,7 @@ export function bumpPackageJsonDependency(file: string, source: string, name: st
   return { file, start: valueStart, end: valueStart + value.length, text: range };
 }
 
-function unwrapTsWrapper(node: unknown): AstNode | undefined {
+export function unwrapTsWrapper(node: unknown): AstNode | undefined {
   let current = node;
   for (;;) {
     if (!isAstNode(current)) return undefined;

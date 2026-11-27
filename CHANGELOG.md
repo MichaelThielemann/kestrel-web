@@ -119,6 +119,14 @@
 
 ### Fixed
 
+- `kestrel update` plans and rehearses the content migrations of a project whose `features` cannot be read statically
+  (an import or function call in `shared/model.ts` or `kestrel.config.ts`, a spread of an imported array, an element
+  that is no string literal): the upgrade hook reports the ids of the files in `migrations/` for it. Before, such a
+  project got no content migration in its plan and none was rehearsed. A project with readable `features` that leave
+  out `migrations` is not affected. A migration directory that `kestrel.migrationsDir` in `nuxt.config.ts` names with
+  anything but a string literal now makes the hook fail with the file name, when it collects the ids, instead of
+  falling back to `migrations/`. A project that has migration files, unreadable `features` and no wired migrations
+  module now fails `kestrel update prepare` on the local start.
 - A project that `create-kestrel` scaffolds with the `migrations` feature passes the scanned `#kestrel/migrations` list
   to `presetModuleConfig()`. Before, `kestrel.config.ts` carried `migrations: { migrations: [] }`, so the migrations
   module never received a migration, whatever lay in `migrations/`. A project scaffolded earlier changes its

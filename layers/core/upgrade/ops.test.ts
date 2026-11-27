@@ -227,6 +227,91 @@ describe("the content migrations of the release", () => {
     expect(layerOpsFacts(resolve(import.meta.dirname, "../../../playground"))).not.toHaveProperty("contentMigrations");
   });
 
+  describe("when the features cannot be read statically", () => {
+    const one = migration("one");
+
+    it("are named for features that spread an imported array", () => {
+      const root = project({ "shared/model.ts": 'import { base } from "./base";\nexport const features = [...base] as const;\n', "migrations/one.ts": one });
+      expect(layerOpsFacts(root).contentMigrations).toEqual(["one"]);
+    });
+
+    it("are named for features that come from a function call", () => {
+      const root = project({ "shared/model.ts": 'export const features = defineFeatures(["migrations"]);\n', "migrations/one.ts": one });
+      expect(layerOpsFacts(root).contentMigrations).toEqual(["one"]);
+    });
+
+    it("are named for a spread element of an array declared in the file next to an unresolved one", () => {
+      const root = project({ "shared/model.ts": 'import { base } from "./base";\nconst more = ["images", ...base];\nexport const features = ["references", ...more];\n', "migrations/one.ts": one });
+      expect(layerOpsFacts(root).contentMigrations).toEqual(["one"]);
+    });
+
+    it("are named when only kestrel.config.ts spreads an array from another file than the shared model", () => {
+      const root = project({
+        "shared/model.ts": 'export const features = ["references"] as const;\n',
+        "kestrel.config.ts": 'import { extra } from "./extra";\nconst features = [...extra, "delivery"];\nexport default { features };\n',
+        "migrations/one.ts": one,
+      });
+      expect(layerOpsFacts(root).contentMigrations).toEqual(["one"]);
+    });
+
+    it("are not named when there are no migration files", () => {
+      const root = project({ "shared/model.ts": 'export const features = defineFeatures(["migrations"]);\n' });
+      expect(layerOpsFacts(root)).not.toHaveProperty("contentMigrations");
+    });
+
+    it("are refused, naming the file, when a migration's id is no string literal", () => {
+      const root = project({ "shared/model.ts": 'export const features = defineFeatures(["migrations"]);\n', "migrations/computed.ts": 'const id = "computed";\nexport default { id, collection: "pages", up: () => null };\n' });
+      expect(() => layerOpsFacts(root)).toThrow("migrations/computed.ts: the id of the migration must be a string literal");
+    });
+
+    it("stay unnamed for readable features without migrations, spreading the features of the shared model included", () => {
+      const root = project({
+        "shared/model.ts": 'export const features = ["references"] as const;\n',
+        "kestrel.config.ts": 'import { features as modelFeatures } from "./shared/model";\nconst features = [...modelFeatures, "delivery"] as const;\nexport default { features };\n',
+        "migrations/one.ts": one,
+      });
+      expect(layerOpsFacts(root)).not.toHaveProperty("contentMigrations");
+    });
+
+    it("are named when kestrel.config.ts spreads another export of the shared model, which the hook does not read", () => {
+      const root = project({
+        "shared/model.ts": 'export const baseFeatures = ["migrations"] as const;\nexport const features = ["references"] as const;\n',
+        "kestrel.config.ts": 'import { baseFeatures } from "./shared/model";\nconst features = [...baseFeatures, "delivery"] as const;\nexport default { features };\n',
+        "migrations/one.ts": one,
+      });
+      expect(layerOpsFacts(root).contentMigrations).toEqual(["one"]);
+    });
+
+    it("stay unnamed for a project that declares no features at all", () => {
+      const root = project({ "kestrel.config.ts": "export default {};\n", "migrations/one.ts": one });
+      expect(layerOpsFacts(root)).not.toHaveProperty("contentMigrations");
+    });
+  });
+
+  describe("the directory kestrel.migrationsDir names", () => {
+    const features = 'export const features = ["migrations"] as const;\n';
+    const nuxt = (value: string): string => `export default defineNuxtConfig({ kestrel: { migrationsDir: ${value} } });\n`;
+
+    it("is read from a string literal, a template literal without substitution and either wrapped in a type assertion", () => {
+      for (const value of ['"app/migrations"', "`app/migrations`", '"app/migrations" as const', '"app/migrations" satisfies string']) {
+        const root = project({ "shared/model.ts": features, "nuxt.config.ts": nuxt(value), "app/migrations/moved.ts": migration("moved") });
+        expect(layerOpsFacts(root).contentMigrations, value).toEqual(["moved"]);
+      }
+    });
+
+    it("is refused, naming nuxt.config.ts, when it is no literal", () => {
+      for (const value of ["dir", "`${base}/migrations`", 'join("app", "migrations")']) {
+        const root = project({ "shared/model.ts": features, "nuxt.config.ts": `const dir = "app/migrations";\n${nuxt(value)}`, "app/migrations/moved.ts": migration("moved") });
+        expect(() => layerOpsFacts(root), value).toThrow("nuxt.config.ts: kestrel.migrationsDir must be a string literal");
+      }
+    });
+
+    it("is not read when the features are readable and leave migrations out", () => {
+      const root = project({ "shared/model.ts": 'export const features = ["references"] as const;\n', "nuxt.config.ts": nuxt("dir") });
+      expect(layerOpsFacts(root)).not.toHaveProperty("contentMigrations");
+    });
+  });
+
   it("are refused, naming the file, when a migration's id is no string literal", () => {
     const root = project({ "shared/model.ts": features, "migrations/computed.ts": 'const id = "computed";\nexport default { id, collection: "pages", up: () => null };\n' });
     expect(() => layerOpsFacts(root)).toThrow("migrations/computed.ts: the id of the migration must be a string literal");
