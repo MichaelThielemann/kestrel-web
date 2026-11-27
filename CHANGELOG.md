@@ -4,6 +4,9 @@
 
 ### Added
 
+- The deployment guide describes how to reset the second factor or the password of the only administrator while the
+  server keeps running, with a script for a second process on the SQLite file, and recommends two administrator
+  accounts; the scaffolded `README.md` does too.
 - The alias `#kestrel/migration-files` is a server-safe twin of `#kestrel/migrations`: its only export,
   `migrationFiles: string[]`, lists the file names under `migrations/` and imports nothing.
 - `create-kestrel` lists `NUXT_KESTREL_ACCESS_TRUST_PROXY`, `NUXT_KESTREL_ACCESS_PROXY_HOPS` and

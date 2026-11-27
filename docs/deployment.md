@@ -477,9 +477,12 @@ Points that matter:
   once; when it is lost or mistyped, **Issue enrollment code** in the same row menu (offered while the account
   has no factor set up) replaces it, and the earlier code stops working. Ten wrong codes in a
   row lock the factor for 15 minutes, each further lock twice as long. When the only administrator is
-  locked out, stop the server and remove that account's row from `mfa_factors` in the SQLite database
-  (`DELETE FROM mfa_factors WHERE "userId" = '<id>';`); the account sets up a new factor at its next
-  sign-in.
+  locked out, see "Locked-out administrator" below.
+- **Administrator accounts.** Keep at least two accounts that hold the `users.manage` permission, which
+  the `admin` role of a scaffolded site carries. An administrator who loses the device and the recovery codes, or forgets the
+  password, is reset by the other one under **System → Users**; with a single administrator, user
+  management, System and Restore stay blocked until someone edits the database as described below.
+  Editors keep working and publishing meanwhile. Create the second account right after the first sign-in.
 - **Known devices.** With the `ratelimit` feature, ten wrong passwords for an account within five minutes
   block it for every browser that has not signed in to it before, for up to 15 minutes at a time. A browser
   that has keeps the `__Host-kestrel_device` cookie from its last successful sign-in (`HttpOnly`, `Secure`,
@@ -553,6 +556,91 @@ deployment with a closed `NUXT_KESTREL_ACCESS_ADMIN` still answers its probes. A
 `{ "ok": … }` or `{ "ready": … }` alone instead, with the probe's own status code: a platform check whose
 address you do not know keeps working, and anyone who reaches the server learns that it exists and whether it
 is up, nothing more.
+
+### Locked-out administrator
+
+When the only administrator has lost the device and the recovery codes, is locked, or has forgotten the
+password, nobody can reset the account through the admin: a reset refuses the caller's own account, and
+the bootstrap user from `KESTREL_ADMIN_PASSWORD_HASH` is created only while the user table is empty. With the
+SQLite database a second process can fix the account while the server keeps running. The server reads
+accounts and factors from the file on every request, so the change applies at once and needs no restart,
+and the `replication` feature ships the second writer's changes like any other. The process needs the Node.js
+that runs the server (22.18 or later) and the path of the database file, `<dataDir>/kestrel.db` (§3).
+
+This procedure has run against a local instance. It has not run on Cloud Foundry yet, where the process
+would start in the container through `cf ssh <app>`.
+
+1. Make the new password hash on your own machine, so the password never reaches the shell of the server, and
+   keep it as private as the database:
+   `node -e 'const c = require("node:crypto"); const s = c.randomBytes(16); console.log("scrypt$" + s.toString("hex") + "$" + c.scryptSync(process.argv[1], s, 64).toString("hex"))' -- '<new password>'`.
+   Skip this when only the second factor is lost.
+2. Save the script below as `recover.mjs` on the host, for example with a heredoc in the shell, and list the
+   accounts with `node recover.mjs <database file>` to find the account's id.
+3. Run it for that account: `FACTOR=delete NEW_PASSWORD_HASH='scrypt$…' node recover.mjs <database file> <user id>`.
+   `FACTOR=delete` removes the second factor, and the account sets up a new one at its next sign-in;
+   `FACTOR=unlock` lifts the lock after wrong codes and keeps the factor. `NEW_PASSWORD_HASH` sets the password
+   and ends the account's sessions in the same transaction. Either variable alone is fine. (`FACTOR=clear`
+   is for a `mfa` setup that sets `requireEnrollmentCode`, which the preset does not.)
+
+Each change and its audit entry are written in one short transaction. The entry (`user.secondFactorReset`,
+`user.secondFactorUnlocked` or `user.passwordSet`, with `via: "database"` and the account's id in `params`, no
+actor) joins the `audit_entries` of §11, "Security events"; the script skips it, with a note, when the database has
+no `audit_entries` collection. `node:sqlite` prints an `ExperimentalWarning`; it is not an error.
+
+```js
+import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+
+const [file, userId] = process.argv.slice(2);
+const { FACTOR: factor, NEW_PASSWORD_HASH: hash } = process.env;
+if (!file) throw new Error("usage: [FACTOR=delete|clear|unlock] [NEW_PASSWORD_HASH=scrypt$...] node recover.mjs <database file> [<user id>]");
+if (factor !== undefined && !["delete", "clear", "unlock"].includes(factor)) throw new Error("FACTOR must be delete, clear or unlock");
+if (hash !== undefined && !/^scrypt\$[0-9a-f]+\$[0-9a-f]+$/.test(hash)) throw new Error("NEW_PASSWORD_HASH must look like scrypt$<salt>$<hash>");
+
+const db = new DatabaseSync(file);
+db.exec("PRAGMA busy_timeout = 10000");
+
+if (userId === undefined) {
+  for (const row of db.prepare('SELECT "id", "username", "active", "roles" FROM authn_users ORDER BY "username"').all()) console.log(row.id, row.username, row.active ? "active" : "inactive", row.roles);
+  process.exit(0);
+}
+if (!factor && !hash) throw new Error("nothing to do: set FACTOR and/or NEW_PASSWORD_HASH");
+if (!db.prepare('SELECT 1 FROM authn_users WHERE "id" = ?').get(userId)) throw new Error(`no account with id ${userId}`);
+
+const audited = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_entries'").get() !== undefined;
+if (!audited) console.log("no audit_entries collection: the changes are not recorded");
+
+function change(event, work) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    work();
+    if (audited) {
+      db.prepare('INSERT INTO audit_entries ("id", "eventId", "event", "at", "identityId", "ip", "params") VALUES (?, NULL, ?, ?, NULL, NULL, ?)').run(randomUUID(), event, Date.now(), JSON.stringify({ id: userId, via: "database" }));
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  console.log(`done: ${event}`);
+}
+
+if (factor === "delete") change("user.secondFactorReset", () => db.prepare('DELETE FROM mfa_factors WHERE "userId" = ?').run(userId));
+if (factor === "clear") change("user.secondFactorReset", () => db.prepare(`UPDATE mfa_factors SET "secret" = '', "confirmed" = 0, "recovery" = '[]', "enrollment" = NULL, "rev" = "rev" + 1 WHERE "userId" = ?`).run(userId));
+if (factor === "unlock") change("user.secondFactorUnlocked", () => db.prepare('UPDATE mfa_factors SET "failures" = 0, "locks" = 0, "lockedUntil" = 0, "rev" = "rev" + 1 WHERE "userId" = ?').run(userId));
+if (hash) {
+  change("user.passwordSet", () => {
+    db.prepare('UPDATE authn_users SET "passwordHash" = ? WHERE "id" = ?').run(hash, userId);
+    db.prepare('DELETE FROM authn_sessions WHERE "userId" = ?').run(userId);
+  });
+}
+```
+
+On a host with a fixed disk, stopping the server first works too, with the same statements in any SQLite shell:
+`DELETE FROM mfa_factors WHERE "userId" = '<id>';`, `UPDATE mfa_factors SET "failures" = 0, "locks" = 0,
+"lockedUntil" = 0, "rev" = "rev" + 1 WHERE "userId" = '<id>';`, and for the password `UPDATE authn_users SET
+"passwordHash" = '<hash>' WHERE "id" = '<id>';` followed by `DELETE FROM authn_sessions WHERE "userId" = '<id>';`.
+On Cloud Foundry, do not stop the app: the file lives on the container's disk and goes with it.
 
 ## 7.5 Scaling public traffic
 

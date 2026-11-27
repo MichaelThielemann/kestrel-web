@@ -12,7 +12,10 @@ __DEV_COMMAND__
 
 Open <http://localhost:3000/admin> and log in with the admin user and the password you chose while
 scaffolding. The hash of that password is in `.env` as `KESTREL_ADMIN_PASSWORD_HASH`; `.env` is
-git-ignored and never leaves the machine. Create further users under **System → Users**.
+git-ignored and never leaves the machine. Create further users under **System → Users**, and give a second
+person the `admin` role before the site goes live: the only administrator who loses a password or a second-factor
+device blocks user management, System and Restore, and only a second administrator (or an edit of the database, described in the deployment guide,
+<https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/deployment.md>) gets them back.
 
 `__BUILD_COMMAND__` produces a self-contained `.output`. `.env` is a development convenience — on a
 server, set `KESTREL_ADMIN_PASSWORD_HASH`, `KESTREL_BLOBSTORE` and the `KESTREL_S3_*` variables in the
