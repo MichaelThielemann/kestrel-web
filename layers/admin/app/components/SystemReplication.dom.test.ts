@@ -89,6 +89,36 @@ describe('SystemReplication', () => {
     }
   })
 
+  it('shows one warning for a staged restore and a note, the staged restore line above the note', async () => {
+    const staged: ReplicationStatusWithNote = { ...status, pendingRestore: '/data/kestrel.db.restore', note: 'replication/sqlite: a restore is prepared' }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => staged }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+
+    expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
+    const text = wrapper.get('.replication__note').text()
+    expect(text).toContain(en['replication.noteTitle'])
+    expect(text.indexOf(en['replication.pendingRestore'])).toBeGreaterThan(-1)
+    expect(text.indexOf('a restore is prepared')).toBeGreaterThan(text.indexOf(en['replication.pendingRestore']))
+    wrapper.unmount()
+  })
+
+  it('shows the staged restore line alone when there is no note', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, pendingRestore: '/data/kestrel.db.restore', note: null }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+
+    expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
+    expect(wrapper.get('.ui-alert--warning').text()).toBe(en['replication.pendingRestore'])
+    wrapper.unmount()
+  })
+
   it('still shows the status and its note when only the restore points fail to load', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))

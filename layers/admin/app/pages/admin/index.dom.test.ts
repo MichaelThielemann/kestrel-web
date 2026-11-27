@@ -131,7 +131,7 @@ describe('admin dashboard replication hint', () => {
     const wrapper = await mountWith(withReplication, { ...status, note: 'replication/sqlite: a restore is prepared' })
 
     const alert = wrapper.get('.dash-replication')
-    expect(alert.attributes('href')).toBe('/admin/system?tab=replication')
+    expect(alert.get('a').attributes('href')).toBe('/admin/system?tab=replication')
     expect(alert.text()).toContain(en['dash.replicationNote'])
     expect(alert.text()).toContain('a restore is prepared')
     wrapper.unmount()

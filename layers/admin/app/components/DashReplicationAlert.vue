@@ -7,6 +7,7 @@ const capabilities = useCapabilities()
 
 const note = ref<string | null>(null)
 const loadError = ref<string | null>(null)
+const detailId = useId()
 
 try {
   const status = await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus'))
@@ -21,13 +22,13 @@ try {
     <KestrelUiIcon name="triangle-alert" :size="18" />
     <span>{{ loadError }}</span>
   </p>
-  <NuxtLink v-else-if="note !== null" to="/admin/system?tab=replication" class="dash__alert dash-replication">
+  <div v-else-if="note !== null" class="dash__alert dash-replication">
     <KestrelUiIcon name="triangle-alert" :size="18" />
     <span class="dash-replication__text">
-      <span>{{ t('dash.replicationNote') }}</span>
-      <span class="dash-replication__detail">{{ note }}</span>
+      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="detailId">{{ t('dash.replicationNote') }}</NuxtLink>
+      <span :id="detailId" class="dash-replication__detail">{{ note }}</span>
     </span>
-  </NuxtLink>
+  </div>
 </template>
 
 <style lang="scss">
@@ -49,8 +50,14 @@ try {
     min-width: 0;
   }
 
+  &__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   &__detail {
-    font-weight: var(--weight-regular, 400);
+    font-weight: var(--weight-normal);
     overflow-wrap: anywhere;
   }
 }

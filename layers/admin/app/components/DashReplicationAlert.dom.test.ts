@@ -37,15 +37,17 @@ describe('DashReplicationAlert', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
   })
 
-  it('links to System › Replication and shows the fixed line and the note, with an icon', async () => {
+  it('links the fixed line to System › Replication and keeps the note outside the link, with an icon', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/admin/system?tab=replication')
-    expect(link.text()).toContain(en['dash.replicationNote'])
-    expect(link.text()).toContain('no sync has succeeded since 2026-09-19T09:00:00.000Z')
-    expect(link.find('svg').exists()).toBe(true)
+    expect(link.text()).toBe(en['dash.replicationNote'])
+    const detail = wrapper.get(`#${link.attributes('aria-describedby') ?? 'missing'}`)
+    expect(detail.text()).toBe('replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z')
+    expect(link.element.contains(detail.element)).toBe(false)
+    expect(wrapper.find('svg').exists()).toBe(true)
     wrapper.unmount()
   })
 

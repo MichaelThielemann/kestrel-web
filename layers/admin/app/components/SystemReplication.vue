@@ -17,6 +17,7 @@ const points = ref<ReplicationPoint[]>([])
 const notFound = ref(false)
 const loadError = ref<string | null>(null)
 const pointsError = ref<string | null>(null)
+const note = computed(() => (typeof status.value?.note === 'string' ? status.value.note : null))
 const snapshotBusy = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
@@ -112,11 +113,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absolute(restoreResult.at), file: restoreResult.file }) }}
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="status.pendingRestore" variant="warning" :title="status.pendingRestore">{{ t('replication.pendingRestore') }}</KestrelUiAlert>
-
-      <KestrelUiAlert v-if="typeof status.note === 'string'" class="replication__note" variant="warning">
-        <template #title>{{ t('replication.noteTitle') }}</template>
-        {{ status.note }}
+      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning" :title="status.pendingRestore ?? undefined">
+        <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
+        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }}</p>
+        <p v-if="note !== null">{{ note }}</p>
       </KestrelUiAlert>
 
       <div class="replication__status">
@@ -291,6 +291,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
   &__note {
     flex: 0 0 auto;
     overflow-wrap: anywhere;
+
+    p + p {
+      margin-top: var(--space-1);
+    }
   }
 
   &__restore-hint {
