@@ -80,4 +80,40 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'EN'))
     expect(document.body.textContent).toContain(en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'))
   })
+
+  it('shows the sign-in notice instead of the unverified warning and blocks deleting while the session is expired', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ checked: false, verifiable: true, sessionExpired: true }), error: 'Delete failed' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).toContain(en['error.sessionExpired'])
+    expect(document.body.textContent).not.toContain(en['list.deleteRefsUnverified'])
+    expect(document.body.textContent).not.toContain('Delete failed')
+    const link = document.body.querySelector<HTMLAnchorElement>('.session-notice a')
+    expect(link?.getAttribute('href')).toBe('/admin/login')
+    expect(link?.getAttribute('target')).toBe('_blank')
+    expect(link?.getAttribute('rel')).toBe('noopener')
+    const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
+    expect(deleteButton?.disabled).toBe(true)
+  })
+
+  it('asks for a new check when the window is focused again while the session is expired, and not otherwise', async () => {
+    const expired = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), sessionExpired: true },
+      attachTo: document.body,
+    })
+    window.dispatchEvent(new Event('focus'))
+    expect(expired.emitted('recheck')).toHaveLength(1)
+    expired.unmount()
+
+    const signedIn = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => signedIn.unmount())
+    window.dispatchEvent(new Event('focus'))
+    expect(signedIn.emitted('recheck')).toBeUndefined()
+  })
 })

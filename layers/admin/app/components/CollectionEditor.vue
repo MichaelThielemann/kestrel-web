@@ -112,13 +112,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
-    <p v-if="sessionNotice" class="editor__error editor__session" role="alert">
-      <KestrelUiIcon name="triangle-alert" :size="16" />
-      <span class="editor__session-body">
-        <span>{{ t('editor.sessionExpiredHelp') }}</span>
-        <a href="/admin/login" target="_blank" rel="noopener">{{ t('editor.signInNewTab') }}</a>
-      </span>
-    </p>
+    <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
     <KestrelTranslationCopyBanner
       v-if="showCopyTranslation"
       :locale="locale"
@@ -166,33 +160,6 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     border-radius: var(--radius-sm);
     color: var(--color-danger);
     font-size: var(--text-sm);
-  }
-  &__session-body {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-  }
-  &__session {
-    justify-content: flex-start;
-    align-items: flex-start;
-    gap: var(--space-2);
-
-    .ui-icon {
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    a {
-      color: inherit;
-      font-weight: var(--weight-medium);
-      text-decoration: underline;
-
-      &:focus-visible {
-        outline: 2px solid var(--color-focus);
-        outline-offset: 2px;
-      }
-    }
   }
   &__error-action {
     flex-shrink: 0;

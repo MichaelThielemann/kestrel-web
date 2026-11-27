@@ -730,9 +730,15 @@ collection, the expected filter and the fix in the message.
   `role="alert"` notice in the editor that asks to sign in again in another tab, with a link to the
   sign-in page (`target="_blank"`), and toasts the same text. Another save while still signed out keeps
   that notice in place and replaces its toast; a save that fails for another reason replaces the notice
-  with its form error. A 401 from any other request of the editor shows only that request's own error,
-  which `failureText()` words for every kestrel refusal with `UNAUTHENTICATED` as the request to sign in
-  again, without the server message, the HTTP status or the error id. A confirmed leave of the editor
+  with its form error. A 401 from any other request of the editor shows only that request's own error.
+  `failureText()` words every kestrel refusal with `UNAUTHENTICATED` without the server message, the HTTP
+  status or the error id: as the request to sign in again in another tab while `hasUnsavedChanges()` keeps
+  the view open, and as "Session expired" alone once the interceptor has left for the sign-in page, whose
+  layout shows the toasts that were still open. The delete dialog shows the same notice in place of the
+  reference warning when the reference check or the delete met an expired session, keeps its delete
+  buttons disabled, and asks for a new check (`recheck`) when the window gets focus again. The notice with
+  its sign-in link is `SessionExpiredNotice.vue`, shared by the editor, the delete dialog and the upload
+  panel. A confirmed leave of the editor
   removes its dirty check from `hasUnsavedChanges()` right away, so a 401 on the next page redirects
   even while the old editor is still mounted. When the next save or status change goes through after that
   notice, the editor calls `useAuth().checkSession()` and then `useSchema().load()`: if the other tab

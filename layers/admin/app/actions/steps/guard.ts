@@ -46,6 +46,7 @@ export function guardAnySucceeded<I extends WithDeps & { ops: BusyPort }>(leadKe
     const report = ctx.result
     if (!report || report.succeeded > 0 || report.failed === 0) return
     ctx.input.ops.setError?.(lastFailureText(ctx.input.deps.t, report, leadKey))
+    ctx.input.ops.setSessionExpired?.(report.results.some((item) => !item.ok && item.code === 'UNAUTHENTICATED'))
     ctx.fail(report.lastMessage || 'guard.anySucceeded')
   })
 }

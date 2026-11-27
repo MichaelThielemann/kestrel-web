@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 
 export interface TranslationScope {
@@ -15,8 +15,9 @@ const props = withDefaults(defineProps<{
   error?: string | null
   translation?: TranslationScope
   canDeleteAll?: boolean
+  sessionExpired?: boolean
 }>(), { canDeleteAll: true })
-const emit = defineEmits<{ confirm: []; confirmTranslation: []; 'update:open': [boolean] }>()
+const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
 const REF_PREVIEW = 5
@@ -27,6 +28,21 @@ const canDeleteTranslationOnly = computed(() => (props.translation?.others.lengt
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
 const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others] : []))
 const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.toUpperCase()).join(', '))
+
+const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
+const blocked = computed(() => props.busy || signedOut.value)
+
+function recheckWhenBack() {
+  if (props.open && signedOut.value && document.visibilityState === 'visible') emit('recheck')
+}
+onMounted(() => {
+  window.addEventListener('focus', recheckWhenBack)
+  document.addEventListener('visibilitychange', recheckWhenBack)
+})
+onUnmounted(() => {
+  window.removeEventListener('focus', recheckWhenBack)
+  document.removeEventListener('visibilitychange', recheckWhenBack)
+})
 </script>
 
 <template>
@@ -43,21 +59,24 @@ const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.t
       <p v-if="extraRefs > 0" class="collection-delete__more">{{ t('refs.referencedByMore', { n: extraRefs }) }}</p>
     </div>
 
-    <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
-      {{ t('list.deleteRefsUnverified') }}
-    </KestrelUiAlert>
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
+    <template v-else>
+      <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
+        {{ t('list.deleteRefsUnverified') }}
+      </KestrelUiAlert>
+      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    </template>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <template v-if="canDeleteTranslationOnly">
-        <KestrelUiButton variant="danger" :disabled="busy" @click="emit('confirmTranslation')">
+        <KestrelUiButton variant="danger" :disabled="blocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
-        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :disabled="busy" @click="emit('confirm')">
+        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :disabled="blocked" @click="emit('confirm')">
           {{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}
         </KestrelUiButton>
       </template>
-      <KestrelUiButton v-else-if="canDeleteAll" variant="danger" :disabled="busy" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="canDeleteAll" variant="danger" :disabled="blocked" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

@@ -49,6 +49,8 @@ export interface BusyPort {
   busy: () => boolean
   setError?: (message: string | null) => void
   setConflict?: (refs: ReferenceTo[] | null) => void
+  /** Marks the operation as refused because the session expired, see `guardAnySucceeded`. */
+  setSessionExpired?: (on: boolean) => void
 }
 
 export interface EditFormPort {
@@ -137,6 +139,8 @@ export interface PrecheckReport {
   checked: boolean
   forbidden: boolean
   verifiable: boolean
+  /** The check stopped because the session expired. */
+  sessionExpired?: boolean
 }
 
 export interface SaveFailure {

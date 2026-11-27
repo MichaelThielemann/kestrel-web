@@ -8,6 +8,8 @@ export interface BatchDeleteReport {
   references: ReferenceTo[]
   checked: boolean
   verifiable: boolean
+  /** The reference check stopped because the session expired; nothing may be deleted until it is signed in again. */
+  sessionExpired?: boolean
 }
 
 export function buildDeleteReport(ids: string[], referencesById: Map<string, ReferenceTo[]> = new Map(), checked = false, collection?: string, verifiable = true): BatchDeleteReport {

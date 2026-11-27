@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as useApiModule from './useApi'
 import { answeredByServer, answeredMessage, ApiError, refuseAnswerFromFront, apiErrorCode, apiErrorMessage, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorText, failureText, retryableMessage, serverDetail, toApiError } from './useApi'
+
+const unsaved = vi.hoisted(() => ({ value: false }))
+
+vi.mock('./useUnsavedGuard', () => ({ hasUnsavedChanges: () => unsaved.value }))
 
 describe('useApi.ts exports', () => {
   it('never exports mediaFileUrl, which would build a download URL without the downloadMedia capability', () => {
@@ -174,11 +178,21 @@ describe('failureText', () => {
       .toBe(t('error.notReceived', { reference: `HTTP 408 · ${id('f0e1d2c3b4a5')}` }))
   })
 
-  it('reads a refusal for an expired session as the request to sign in again, without the server message, the status or the error id', () => {
-    expect(failureText(t, 'editor.deleteFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.sessionExpired')
-    expect(apiErrorText(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
-      .toBe('error.sessionExpired')
+  it('asks to sign in again in another tab when unsaved changes keep the view open after an expired session', () => {
+    unsaved.value = true
+    try {
+      expect(failureText(t, 'editor.deleteFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
+        .toBe('error.sessionExpired')
+      expect(apiErrorText(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
+        .toBe('error.sessionExpired')
+    } finally {
+      unsaved.value = false
+    }
+  })
+
+  it('names only the expired session, without status or error id, when the view was left for the sign-in page', () => {
+    expect(failureText(t, 'list.bulkFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.sessionExpiredShort')
   })
 
   it('keeps the status of a 401 that no kestrel answer carried', () => {

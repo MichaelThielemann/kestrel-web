@@ -304,7 +304,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(link.attributes('href')).toBe('/admin/login')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener')
-    expect(link.text()).toBe(en['editor.signInNewTab'])
+    expect(link.text()).toBe(en['session.signInNewTab'])
     expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
     expect(wrapper.get('input').element.value).toBe('New title')
     expect(sessionToasts()).toHaveLength(1)

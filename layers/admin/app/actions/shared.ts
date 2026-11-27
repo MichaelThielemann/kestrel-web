@@ -21,7 +21,8 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         ids: (ctx) => ctx.input.ids,
         onError: 'stop',
         onDone: (ctx, report) => {
-          ctx.result = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable)
+          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable)
+          ctx.result = report.sessionExpired === true ? { ...built, sessionExpired: true } : built
         },
       }),
     ],

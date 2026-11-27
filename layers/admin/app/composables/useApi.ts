@@ -4,6 +4,7 @@ import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { isStaticDelivery } from '#kestrel-core/app/utils/static-delivery'
 import type { Translate } from '../actions/types'
 import { headerOf, REQUEST_ID_HEADER, requestIdOfFetchError, setRequestId } from '../utils/request-id'
+import { hasUnsavedChanges } from './useUnsavedGuard'
 
 /** Where a failed request can be found again: the id it was sent with, and whether a server behind the proxy answered it. */
 export interface ApiErrorTrace {
@@ -159,11 +160,12 @@ const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '
  * A failure message with the HTTP status and the error id of its request. When no server answered the request,
  * the message is followed by the note that the request did not reach the server or was refused in front of it,
  * after a timeout or a 504 that the server may still have processed it, and after a 408 that its body did not
- * arrive in time. A request kestrel refused because the session expired reads as the request to sign in again in
- * another tab, without the message, the HTTP status or the error id.
+ * arrive in time. A request kestrel refused because the session expired reads, without the message, the HTTP status
+ * or the error id, as the request to sign in again in another tab while unsaved changes keep the view open, and
+ * only as the expired session once the admin client has left the view for the sign-in page.
  */
 export function failureText(t: Translate, message: string, trace: FailureTrace): string {
-  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t('error.sessionExpired')
+  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort')
   const reference = failureReference(t, trace)
   if (trace.reached === false) {
     const hint = t(hintKey(trace), { reference })

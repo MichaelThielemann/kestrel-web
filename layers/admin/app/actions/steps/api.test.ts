@@ -213,6 +213,17 @@ describe('references.precheck', () => {
     expect(result.result.byId.size).toBe(0)
   })
 
+  it('stops and marks the report when the session expired', async () => {
+    const { deps, calls } = fakeDeps([[], apiError(401, 'not authenticated'), []])
+
+    const result = await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
+    if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
+
+    expect(calls).toHaveLength(2)
+    expect(result.result).toMatchObject({ checked: false, forbidden: false, sessionExpired: true })
+    expect(result.result.byId.size).toBe(0)
+  })
+
   it('skips the reference check for a collection without a referrers route', async () => {
     const { deps, calls } = fakeDeps([])
 

@@ -80,6 +80,7 @@ export function opsBusy<I extends { ops: BusyPort }, R = unknown>(on: boolean): 
     if (on) {
       ctx.input.ops.setBusy(true)
       ctx.input.ops.setError?.(null)
+      ctx.input.ops.setSessionExpired?.(false)
       ctx.input.ops.setConflict?.(null)
       return
     }

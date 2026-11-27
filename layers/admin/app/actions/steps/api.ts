@@ -151,6 +151,10 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
           opts.onDone(ctx, { byId: new Map(), checked: false, forbidden: true, verifiable: true })
           return
         }
+        if (apiErrorCode(e) === 'UNAUTHENTICATED') {
+          opts.onDone(ctx, { byId: new Map(), checked: false, forbidden: false, verifiable: true, sessionExpired: true })
+          return
+        }
         if (opts.onError === 'stop') break
       }
     }

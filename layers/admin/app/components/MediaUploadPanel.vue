@@ -86,10 +86,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
         <KestrelUiButton size="sm" variant="secondary" :aria-label="endAction.label" @click="endAction.run">{{ endAction.text }}</KestrelUiButton>
       </div>
       <KestrelUiProgress class="media-upload-panel__overall" :value="run.bar.value" :label="t('media.upload.overall')" :value-text="countText" :tone="run.bar.tone" />
-      <p v-if="sessionExpired" class="media-upload-panel__alert" role="alert">
-        <KestrelUiIcon name="triangle-alert" :size="16" />
-        <span>{{ t('media.upload.sessionExpiredHelp') }} <a href="/admin/login" target="_blank" rel="noopener">{{ t('media.upload.signInNewTab') }}</a></span>
-      </p>
+      <KestrelSessionExpiredNotice v-if="sessionExpired" class="media-upload-panel__alert" :text="t('media.upload.sessionExpiredHelp')" />
     </header>
     <ul ref="list" class="media-upload-panel__list" tabindex="0" :aria-label="t('media.upload.panelLabel')">
       <li v-for="item in items" :key="item.id" :data-upload-id="item.id" tabindex="-1">
@@ -179,21 +176,6 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 .media-upload-panel__overall,
 .media-upload-panel__alert {
   flex-basis: 100%;
-}
-
-.media-upload-panel__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-danger);
-
-  a {
-    display: block;
-    color: inherit;
-    font-weight: var(--weight-medium);
-  }
 }
 
 .media-upload-panel__list {

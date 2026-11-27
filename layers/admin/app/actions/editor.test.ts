@@ -499,6 +499,18 @@ describe('deleteRecord', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('marks the operation as refused for an expired session and stays in the editor', async () => {
+    const { deps } = fakeDeps([apiError(401, 'not authenticated')])
+    const setSessionExpired = vi.fn()
+    const { input, navigate } = deleteInput(deps, ['p1'])
+
+    const result = await runAction(deleteRecord, { ...input, ops: { ...input.ops, setSessionExpired } })
+
+    expect(result.ok).toBe(false)
+    expect(setSessionExpired.mock.calls).toEqual([[false], [true]])
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('deletes, toasts and leaves the editor', async () => {
     const { deps, calls, toast } = fakeDeps([null])
     const { input, ops, navigate, bypassGuard } = deleteInput(deps, ['p1'])

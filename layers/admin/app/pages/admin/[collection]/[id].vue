@@ -65,12 +65,14 @@ const bypassGuard = () => { skipGuard.value = true }
 
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
+const deleteSessionExpired = ref(false)
 const deleteOpen = ref(false)
 const deleteReport = ref<BatchDeleteReport | null>(null)
 const deleteOps = {
   setBusy: (on: boolean) => { deleting.value = on },
   busy: () => deleting.value,
   setError: (message: string | null) => { deleteError.value = message },
+  setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
 }
 
 const canDeleteWhole = computed(() => id !== 'new' && capabilities.hasVerb(collection, 'delete'))
@@ -130,6 +132,8 @@ async function toList() {
 }
 
 async function onDelete() {
+  deleteError.value = null
+  deleteSessionExpired.value = false
   const r = await runAction(previewDeleteRecord, { deps, collection, ids: [id], capability: def.value?.capabilities.referrers })
   toastUnexpected(deps, r)
   deleteReport.value = r.ok ? (r.result ?? null) : null
@@ -217,7 +221,9 @@ async function confirmDeleteTranslation() {
       :error="deleteError"
       :translation="translationScope"
       :can-delete-all="canDeleteWhole"
+      :session-expired="deleteSessionExpired"
       @update:open="deleteOpen = $event"
+      @recheck="onDelete"
       @confirm="confirmDelete"
       @confirm-translation="confirmDeleteTranslation"
     />
