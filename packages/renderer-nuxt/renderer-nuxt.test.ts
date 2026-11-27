@@ -3,7 +3,7 @@ import { rendererContractTests } from "@michaelthielemann/kestrel-contracts/rend
 import { expectErr, expectOk } from "@michaelthielemann/kestrel-contracts/testing/result";
 import { createRendererNuxt, type Config } from "./impl.ts";
 import type { NuxtTarget } from "./registry.ts";
-import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY } from "./static-marker.ts";
+import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderProblemsCount } from "./static-marker.ts";
 
 const config: Config = { assets: true };
 
@@ -219,6 +219,12 @@ describe("renderer/nuxt with blocks the render left out", () => {
     const failure = expectErr(result, "RENDER_FAILED");
     expect(failure.message).toContain("/kontakt");
     expect(failure.message).toContain("2 block");
+    expect(renderProblemsCount(failure.message)).toBe(2);
+  });
+
+  it("reads no block count from any other reason", () => {
+    expect(renderProblemsCount("renderer/nuxt: /kontakt responded 404")).toBeUndefined();
+    expect(renderProblemsCount(null)).toBeUndefined();
   });
 
   it("returns the page as before when failOnRenderProblems is off or left out", async () => {

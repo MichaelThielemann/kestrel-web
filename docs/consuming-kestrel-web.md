@@ -1706,9 +1706,10 @@ validates the stored body of `pages` and of every mounted collection without its
 block type and prop, with the documents and locales and the migration helper to use (`renameBlock`,
 `renameProp`, `omit`; see `docs/migrations.md`). Blocks that only a further layer of your project ships are
 not known to this check and show as unknown types. When the schema cannot be built, a single
-`data/block-body` warning says why the bodies were not checked. The server runs the same check against the
-bundled `pages.body` schema after every start, without delaying it, and logs one warning with the number of
-documents that do not match.
+`data/block-body` warning says why the bodies were not checked. After every start the server checks the stored
+body of every collection its validator has a `<collection>.body` schema for, in every locale, with that
+validator and its limits, without delaying the start, and logs one warning with the number of documents that do
+not match.
 
 ### Layouts and the editor preview
 

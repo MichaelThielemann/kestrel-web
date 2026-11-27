@@ -71,7 +71,7 @@ export function getKestrel(): Promise<Kestrel> {
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) consoleLogger.warn?.(mismatch);
-      void warnAboutStoredBodies(kestrel, { bundle: bundledSchemas, types: contentTypes, locales, root: process.env.KESTREL_APP_ROOT ?? process.cwd(), logger: consoleLogger });
+      void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger: consoleLogger });
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger: consoleLogger });
       state = "ready";
       return kestrel;

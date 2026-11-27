@@ -2,7 +2,7 @@ import { err, failure, ok, type Result } from "@michaelthielemann/kestrel-contra
 import { renderFailed } from "@michaelthielemann/kestrel-contracts/helpers/renderer";
 import type { RenderAsset, RenderInput, RenderOutput, Renderer, RendererError } from "@michaelthielemann/kestrel-contracts/renderer";
 import { nuxtTarget, type NuxtBuildAssets, type NuxtTarget } from "./registry.ts";
-import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY } from "./static-marker.ts";
+import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderProblemsReason } from "./static-marker.ts";
 
 export interface Config {
   assets: boolean;
@@ -106,7 +106,7 @@ function checkPayload(html: string, path: string): void {
 function checkRenderProblems(response: Response, path: string): void {
   const count = response.headers.get(RENDER_PROBLEMS_HEADER);
   if (count === null || count === "") return;
-  throw new Error(`renderer/nuxt: ${path} rendered without ${count} block(s) that threw or have no component in app/blocks/; the server log names them`);
+  throw new Error(renderProblemsReason(path, count));
 }
 
 function markStatic(html: string, path: string): string {

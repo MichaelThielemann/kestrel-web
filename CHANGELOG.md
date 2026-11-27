@@ -16,8 +16,9 @@
   `schemas/<name>.body.json`, in every locale, against the block schema the project's `app/blocks/*.vue` build, and
   reports mismatches as the warning `data/block-body`: unknown block types with the `renameBlock` helper, props a
   block no longer declares with `renameProp` and `omit`, and every other mismatch, each with the documents and
-  locales. The exit code stays `0` for these warnings. The server runs the same check against the bundled schema
-  after every start, without delaying it, and logs one warning with the number of documents that do not match.
+  locales. The exit code stays `0` for these warnings. After every start the server checks the stored body of every
+  collection its validator has a `<collection>.body` schema for, with that validator, without delaying the start,
+  and logs one warning with the number of documents that do not match.
 - The build warns about every `.vue` file in a subfolder of `app/blocks/`, which the scan does not read, so a block
   moved into a subfolder no longer vanishes from the picker, the schema and the published pages without a word.
 
@@ -66,7 +67,13 @@
 ### Fixed
 
 - The message the editor preview shows in place of a block that cannot render keeps a readable contrast in dark
-  mode: the public stylesheet defines `--color-danger` for both colour schemes.
+  mode: the public stylesheet defines `--color-danger` for both colour schemes, and the notice falls back to a light
+  red on a dark scheme without it. It has the padding and text size of the hint for an unknown block type.
+- A stored block whose type is the name of an object member, such as `constructor` or `toString`, counts as an unknown
+  type. Before, the page renderer looked such a type up on the object prototype and tried to render what it found.
+- The editor status explains a publish the renderer refused for blocks the page left out in German and English, with
+  the number of blocks and whether the previous version stays online; the renderer's own reason follows as a muted
+  line. "Open page" stays while a failed publish leaves the previous version online.
 - Screen readers announce each version in the page history once instead of twice. The visible row text is hidden
   from assistive technology and the row's spoken sentence stays the option's name.
 - New fields of a custom field type get their own copy of the type's `empty` value. Before, every new form, block

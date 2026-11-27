@@ -83,11 +83,16 @@ const select = (node: BlockNode): void => {
     outline-offset: -2px;
   }
   &__error {
+    --_danger: var(--color-danger, #b91c1c);
     margin: 0;
-    padding: var(--space-3, 0.75rem);
-    border: 1px dashed var(--color-danger, #b91c1c);
-    color: var(--color-danger, #b91c1c);
-    font-size: 0.875rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--_danger);
+    color: var(--_danger);
+    font-size: var(--text-sm);
+
+    @media (prefers-color-scheme: dark) {
+      --_danger: var(--color-danger, #f87171);
+    }
   }
 
   &__unknown {

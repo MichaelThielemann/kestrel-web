@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 
@@ -46,8 +47,16 @@ const publishedAtLabel = computed(() => {
 })
 
 const deliveryEntry = computed<DeliveryEntry | null>(() => props.delivery?.find((d) => d.locale === props.locale) ?? null)
+const online = computed(() => deliveryEntry.value?.state === 'live' || (deliveryEntry.value?.state === 'error' && !!deliveryEntry.value.publishedAt))
 
-const live = computed<{ tone: LiveTone; word: string; detail: string; when?: string; error?: string } | null>(() => {
+const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
+  const count = renderProblemsCount(entry.error)
+  if (count === undefined) return undefined
+  const blocks = count === 1 ? t('editorStatus.live.renderProblem') : t('editorStatus.live.renderProblems', { count: String(count) })
+  return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
+}
+
+const live = computed<{ tone: LiveTone; word: string; detail: string; note?: string; when?: string; error?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
   if (!entry) {
@@ -57,8 +66,10 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; when?: str
   }
   if (entry.state !== 'draft' && entry.staleFailed)
     return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed', { error: entry.staleError ?? '' }) }
-  if (entry.state === 'error')
-    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), error: entry.error ?? '' }
+  if (entry.state === 'error') {
+    const note = renderProblemsNote(entry)
+    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), error: entry.error ?? '', ...(note === undefined ? {} : { note }) }
+  }
   if (entry.state === 'draft')
     return { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   if (entry.stale)
@@ -91,7 +102,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; when?: str
     </KestrelUiTooltip>
 
     <KestrelUiTooltip v-if="live" side="bottom">
-      <span class="editor-status-live" tabindex="0" :data-tone="live.tone" :aria-label="`${live.word} — ${live.detail}`">
+      <span class="editor-status-live" tabindex="0" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
         <span class="editor-status-live__dot" aria-hidden="true" />
         <span class="editor-status-live__word">{{ live.word }}</span>
       </span>
@@ -99,12 +110,13 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; when?: str
         <span class="editor-status-tip">
           <strong class="editor-status-tip__detail">{{ live.detail }}</strong>
           <span v-if="live.when" class="editor-status-tip__when">{{ live.when }}</span>
-          <span v-if="live.tone === 'red' && live.error" class="editor-status-tip__err">{{ live.error }}</span>
+          <span v-if="live.note" class="editor-status-tip__note">{{ live.note }}</span>
+          <span v-if="live.tone === 'red' && live.error" :class="live.note ? 'editor-status-tip__reason' : 'editor-status-tip__err'">{{ live.error }}</span>
         </span>
       </template>
     </KestrelUiTooltip>
 
-    <a v-if="deliveryEntry?.state === 'live' && publicUrl" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
+    <a v-if="online && publicUrl" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />
       <span>{{ t('editorStatus.openPage') }}</span>
     </a>
@@ -204,6 +216,15 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; when?: str
   }
   &__err {
     color: var(--color-danger);
+    font-size: var(--text-xs);
+    word-break: break-word;
+  }
+  &__note {
+    color: var(--color-danger);
+    font-size: var(--text-xs);
+  }
+  &__reason {
+    color: var(--color-text-muted);
     font-size: var(--text-xs);
     word-break: break-word;
   }

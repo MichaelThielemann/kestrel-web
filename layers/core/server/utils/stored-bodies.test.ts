@@ -6,33 +6,48 @@ import type { Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { PERSISTENCE, type Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import { VALIDATE, type Validate } from "@michaelthielemann/kestrel-contracts/validate";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
+import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { blockSchema } from "../../block-schema";
 import { warnAboutStoredBodies } from "./stored-bodies";
 
 const dirs: string[] = [];
+const closers: (() => void)[] = [];
 afterEach(() => {
+  for (const close of closers.splice(0)) close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const schema = blockSchema([{ name: "hero", fields: { heading: { type: "text" } } }]);
+const pagesSchema = blockSchema([{ name: "hero", fields: { heading: { type: "text" } } }]);
+const newsSchema = { type: "array", items: { type: "object", properties: { type: { const: "teaser" } }, required: ["type"] } };
 const types = {
   pages: { kind: "multi", fields: { body: { type: "json", localized: true } } },
-  news: { kind: "multi", mount: true, fields: { body: { type: "json" } } },
+  news: { kind: "multi", fields: { body: { type: "json" } } },
+  notes: { kind: "multi", fields: { body: { type: "json" } } },
 };
 
-async function seeded(rows: Record<string, Array<Record<string, unknown>>>): Promise<{ db: ReturnType<typeof createPersistenceSqlite>; root: string }> {
+async function seeded(rows: Record<string, Array<Record<string, unknown>>>): Promise<Persistence> {
   const root = mkdtempSync(join(tmpdir(), "kestrel-stored-bodies-"));
   dirs.push(root);
   const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+  closers.push(() => db.close());
   await db.ensureCollection("pages", { body__de: "json", body__en: "json" });
   await db.ensureCollection("news", { body: "json" });
+  await db.ensureCollection("notes", { body: "json" });
   for (const [collection, list] of Object.entries(rows)) for (const row of list) await db.createOne(collection, row);
-  return { db, root };
+  return db;
 }
 
-function host(db: Persistence | undefined): Pick<Kestrel, "contracts"> {
-  return boundaryCast<Pick<Kestrel, "contracts">>({ contracts: { find: (contract: unknown) => (contract === PERSISTENCE ? db : undefined), names: () => [] } }, "host");
+async function validator(schemas: Record<string, Record<string, unknown>>, limits = { maxDepth: 32, maxNodes: 20_000 }): Promise<Validate> {
+  const created = await createValidator({ schemas, ...limits }, process.cwd(), silentLogger);
+  closers.push(() => created.close());
+  return created;
+}
+
+function host(contracts: { db?: Persistence; validate?: Validate }): Pick<Kestrel, "contracts"> {
+  const find = (contract: unknown): unknown => (contract === PERSISTENCE ? contracts.db : contract === VALIDATE ? contracts.validate : undefined);
+  return boundaryCast<Pick<Kestrel, "contracts">>({ contracts: { find, names: () => [] } }, "host");
 }
 
 function logger() {
@@ -40,67 +55,58 @@ function logger() {
 }
 
 describe("the boot check of stored page bodies", () => {
-  it("warns once with the number of documents whose body does not match the bundled block schema", async () => {
-    const { db, root } = await seeded({
+  it("warns once with the number of documents whose body does not match its target in the running validator", async () => {
+    const db = await seeded({
       pages: [
         { id: "p1", body__de: [{ type: "banner" }], body__en: [{ type: "hero", props: { subtitle: "x" } }] },
         { id: "p2", body__de: [{ type: "hero", props: { heading: "Hi" } }] },
       ],
-      news: [{ id: "n1", body: [{ type: "teaser" }] }],
+      news: [{ id: "n1", body: [{ type: "hero" }] }, { id: "n2", body: [{ type: "teaser" }] }],
+      notes: [{ id: "o1", body: [{ type: "anything" }] }],
     });
     const log = logger();
-    try {
-      await warnAboutStoredBodies(host(db), { bundle: { mode: "inline", schemas: { "pages.body": schema } }, types, locales: ["de", "en"], root, logger: log });
-      expect(log.warn).toHaveBeenCalledTimes(1);
-      expect(log.warn.mock.calls[0]?.[0]).toContain("2 stored document(s)");
-      expect(log.warn.mock.calls[0]?.[1]).toEqual({ documents: 2, collections: ["pages", "news"] });
-      expect(log.error).not.toHaveBeenCalled();
-    } finally {
-      db.close();
-    }
+    await warnAboutStoredBodies(host({ db, validate: await validator({ "pages.body": pagesSchema, "news.body": newsSchema, "settings.navigation": {} }) }), { types, locales: ["de", "en"], logger: log });
+
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn.mock.calls[0]?.[0]).toContain("2 stored document(s)");
+    expect(log.warn.mock.calls[0]?.[1]).toEqual({ documents: 2, collections: ["pages", "news"] });
+    expect(log.error).not.toHaveBeenCalled();
   });
 
-  it("does not check a mounted collection with its own bundled schema", async () => {
-    const { db, root } = await seeded({ news: [{ id: "n1", body: [{ type: "teaser" }] }] });
+  it("applies the limits of the running validator", async () => {
+    const db = await seeded({ pages: [{ id: "p1", body__de: Array.from({ length: 30 }, () => ({ type: "hero", props: { heading: "Hi" } })) }] });
     const log = logger();
-    try {
-      await warnAboutStoredBodies(host(db), { bundle: { mode: "inline", schemas: { "pages.body": schema, "news.body": {} } }, types, locales: ["de", "en"], root, logger: log });
-      expect(log.warn).not.toHaveBeenCalled();
-    } finally {
-      db.close();
-    }
+    await warnAboutStoredBodies(host({ db, validate: await validator({ "pages.body": pagesSchema }, { maxDepth: 32, maxNodes: 200 }) }), { types, locales: ["de"], logger: log });
+    expect(log.warn).not.toHaveBeenCalled();
+
+    await warnAboutStoredBodies(host({ db, validate: await validator({ "pages.body": pagesSchema }, { maxDepth: 32, maxNodes: 50 }) }), { types, locales: ["de"], logger: log });
+    expect(log.warn).toHaveBeenCalledTimes(1);
   });
 
   it("warns nothing when every stored body matches", async () => {
-    const { db, root } = await seeded({ pages: [{ id: "p1", body__de: [{ type: "hero", props: { heading: "Hi" } }], body__en: null }] });
+    const db = await seeded({ pages: [{ id: "p1", body__de: [{ type: "hero", props: { heading: "Hi" } }], body__en: null }] });
     const log = logger();
-    try {
-      await warnAboutStoredBodies(host(db), { bundle: { mode: "inline", schemas: { "pages.body": schema } }, types, locales: ["de", "en"], root, logger: log });
-      expect(log.warn).not.toHaveBeenCalled();
-      expect(log.error).not.toHaveBeenCalled();
-    } finally {
-      db.close();
-    }
+    await warnAboutStoredBodies(host({ db, validate: await validator({ "pages.body": pagesSchema }) }), { types, locales: ["de", "en"], logger: log });
+    expect(log.warn).not.toHaveBeenCalled();
+    expect(log.error).not.toHaveBeenCalled();
   });
 
-  it("reads nothing when the bundle has no pages.body", async () => {
-    const find = vi.fn();
+  it("reads nothing without a validator or without a body target", async () => {
+    const findMany = vi.fn();
+    const db = boundaryCast<Persistence>({ findMany }, "host");
     const log = logger();
-    await warnAboutStoredBodies(boundaryCast<Pick<Kestrel, "contracts">>({ contracts: { find, names: () => [] } }, "host"), { bundle: { mode: "inline", schemas: {} }, types, locales: [], root: "/", logger: log });
-    expect(find).not.toHaveBeenCalled();
+    await warnAboutStoredBodies(host({ db }), { types, locales: [], logger: log });
+    await warnAboutStoredBodies(host({ db, validate: await validator({ "settings.navigation": {} }) }), { types, locales: [], logger: log });
+    expect(findMany).not.toHaveBeenCalled();
     expect(log.warn).not.toHaveBeenCalled();
+    expect(log.error).not.toHaveBeenCalled();
   });
 
   it("logs a check that fails and resolves instead of throwing", async () => {
-    const { db, root } = await seeded({ pages: [{ id: "p1", body__de: [{ type: "banner" }] }] });
+    const db = boundaryCast<Persistence>({ findMany: () => Promise.reject(new Error("disk gone")) }, "host");
     const log = logger();
-    try {
-      await expect(warnAboutStoredBodies(host(db), { bundle: { mode: "inline", schemas: { "pages.body": { type: 12 } } }, types, locales: ["de"], root, logger: log })).resolves.toBeUndefined();
-      expect(log.error).toHaveBeenCalledTimes(1);
-      expect(log.error.mock.calls[0]?.[0]).toContain("could not be checked");
-      expect(log.warn).not.toHaveBeenCalled();
-    } finally {
-      db.close();
-    }
+    await expect(warnAboutStoredBodies(host({ db, validate: await validator({ "pages.body": pagesSchema }) }), { types, locales: ["de"], logger: log })).resolves.toBeUndefined();
+    expect(log.error).toHaveBeenCalledWith("blocks: the stored page bodies could not be checked against the schemas of this build", { reason: "disk gone" });
+    expect(log.warn).not.toHaveBeenCalled();
   });
 });

@@ -10,13 +10,14 @@ import { stampBlockFieldTypes } from "../field-types";
 import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { kestrelAliases } from "./aliases";
-import { BODY_CHECK_LIMITS, blockBodyColumns, checkStoredBodies, type BodyViolation } from "./blockBodies";
+import { blockBodyColumns, checkStoredBodies, type BodyViolation } from "./blockBodies";
 import { docsAnchor } from "./ruleHelpers";
 
 const RULE = "data/block-body";
 const SHOWN = 10;
 const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
 const DOCS = docsAnchor("the-generated-page-body-schema");
+const LIMITS = { maxDepth: 32, maxNodes: 20_000 };
 
 function finding(key: string, message: string, suggestion: string, path: string): Finding {
   return { id: `${RULE}:${key}`, rule: RULE, severity: "warning", tier: "data", where: { path }, message, suggestion, fix: { kind: "manual" }, docs: DOCS };
@@ -110,13 +111,13 @@ export async function blockBodyFindings(db: Persistence, root: string, model: un
   let validator: Awaited<ReturnType<typeof createValidator>>;
   try {
     const schema = await projectBlockSchema(root);
-    validator = await createValidator({ schemas: { "pages.body": schema }, ...BODY_CHECK_LIMITS }, root, silentLogger);
+    validator = await createValidator({ schemas: { "pages.body": schema }, ...LIMITS }, root, silentLogger);
   } catch (err) {
     return [notChecked(reasonOf(err))];
   }
   try {
     const columns = blockBodyColumns(model, (collection) => existsSync(join(root, "schemas", `${collection}.body.json`)));
-    const { violations } = await checkStoredBodies(db, columns, (body) => validator.check("pages.body", body), { ensure: true });
+    const { violations } = await checkStoredBodies(db, columns, (_collection, body) => validator.check("pages.body", body), { ensure: true });
     return blockBodyViolationFindings(violations);
   } catch (err) {
     return [notChecked(reasonOf(err))];

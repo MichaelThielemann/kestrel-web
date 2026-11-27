@@ -117,7 +117,7 @@ const BLOCK_SCHEMA = {
   $defs: { node: { oneOf: [{ $ref: "#/$defs/hero" }] }, hero: { type: "object", properties: { type: { const: "hero" }, props: { type: "object" } }, required: ["type"], additionalProperties: false } },
 };
 const PAGES = { pages: { kind: "multi" as const, fields: { slug: { type: "slug", localized: true }, title: { type: "text", localized: true }, body: { type: "json", localized: true } } } };
-const STORED_BODIES = /stored document\(s\) hold a body that does not match the block schema/;
+const STORED_BODIES = /stored document\(s\) hold a body that does not match the schema/;
 
 function messages(spy: { mock: { calls: unknown[][] } }): string[] {
   return spy.mock.calls.map((call) => String(call[0]));
@@ -171,13 +171,20 @@ describe("the kestrel Nitro plugin", () => {
   it("starts when the check of stored bodies fails, and logs the failure", async () => {
     const appRoot = tempAppRoot();
     await seededPages(appRoot, [{ id: "p1", body__en: [{ type: "banner" }] }]);
-    consumer.schemas = { "pages.body": { type: 12 } };
-    consumer.contentTypes = PAGES;
+    consumer.schemas = { "pages.body": BLOCK_SCHEMA };
+    consumer.contentTypes = {
+      pages: {
+        kind: "multi",
+        get fields(): never {
+          throw new Error("the content model cannot be read");
+        },
+      },
+    };
     const error = vi.spyOn(consoleLogger, "error");
-    const { getKestrel, getKestrelState } = await startedPlugin(appRoot);
+    const { getKestrel, getKestrelState } = await startedPlugin(appRoot, { ...SETTINGS, ...PAGES });
 
     await getKestrel();
     expect(getKestrelState().state).toBe("ready");
-    await vi.waitFor(() => expect(messages(error)).toContain("blocks: the stored page bodies could not be checked against the block schema of this build"));
+    await vi.waitFor(() => expect(messages(error)).toContain("blocks: the stored page bodies could not be checked against the schemas of this build"));
   }, 20000);
 });

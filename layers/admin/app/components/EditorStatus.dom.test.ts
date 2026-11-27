@@ -88,6 +88,36 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect((await liveLamp(entry({ state: 'draft', path: null, stale: true }))).word).toBe(en['editorStatus.word.notLive'])
   })
 
+  it('explains a publish refused for blocks the page left out, and that the previous version stays online', async () => {
+    const reason = 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'
+    expect(await liveLamp(entry({ state: 'error', error: reason }))).toEqual({
+      tone: 'red',
+      word: en['editorStatus.word.error'],
+      label: `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblems'].replace('{count}', '2')} ${en['editorStatus.live.keepsPrevious']}`,
+    })
+  })
+
+  it('says a page refused for one left-out block on its first publish is not online yet', async () => {
+    const reason = 'renderer/nuxt: /about rendered without 1 block(s) that threw or have no component in app/blocks/; the server log names them'
+    expect((await liveLamp(entry({ state: 'error', error: reason, publishedAt: null }))).label).toBe(
+      `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblem']} ${en['editorStatus.live.notOnlineYet']}`,
+    )
+  })
+
+  it('keeps the plain error detail for any other publish failure', async () => {
+    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`)
+  })
+
+  it('offers the page while a failed publish leaves the previous version online, and not before a first publish', async () => {
+    const props = { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about' }
+    const kept = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x' })] } })
+    expect(kept.find('a.editor-status-open').exists()).toBe(true)
+    kept.unmount()
+    const none = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x', publishedAt: null })] } })
+    expect(none.find('a.editor-status-open').exists()).toBe(false)
+    none.unmount()
+  })
+
   it('stays live without a mark', async () => {
     expect((await liveLamp(entry())).word).toBe(en['editorStatus.word.live'])
   })

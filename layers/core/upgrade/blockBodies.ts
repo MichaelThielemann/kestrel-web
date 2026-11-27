@@ -3,8 +3,6 @@ import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
 
 const PAGE = 500;
 
-/** The limits the block schema check applies to one body, the defaults of `validate-jsonschema`. */
-export const BODY_CHECK_LIMITS = { maxDepth: 32, maxNodes: 20_000 } as const;
 const BODY = "body";
 
 /** A stored column that holds a page body validated against the block schema: `body`, or `body__<locale>` for a localized body. */
@@ -42,6 +40,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function localesOf(model: Record<string, unknown>): string[] {
+  return Array.isArray(model.locales) ? model.locales.filter((locale): locale is string => typeof locale === "string") : [];
+}
+
+/** The stored columns of the `body` of `collection`: one per locale when the body is localized, else `body`; none when the model has no multi collection of that name with a `body`. */
+export function bodyColumnsOf(model: unknown, collection: string): BodyColumn[] {
+  if (!isRecord(model) || !isRecord(model.types)) return [];
+  const type = model.types[collection];
+  if (!isRecord(type) || type.kind === "single" || !isRecord(type.fields)) return [];
+  const body = type.fields[BODY];
+  if (body === undefined) return [];
+  const locales = localesOf(model);
+  if (isRecord(body) && body.localized === true && locales.length > 0) return locales.map((locale) => ({ collection, column: `${BODY}__${locale}`, locale }));
+  return [{ collection, column: BODY, locale: null }];
+}
+
 /**
  * The body columns validated against the block schema, by the rule `presetSchemas()` uses: the `body` of `pages`
  * and of every mounted collection without its own schema (`ownSchema(name)` answers whether one exists), for
@@ -49,17 +63,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function blockBodyColumns(model: unknown, ownSchema: (collection: string) => boolean): BodyColumn[] {
   if (!isRecord(model) || !isRecord(model.types)) return [];
-  const locales = Array.isArray(model.locales) ? model.locales.filter((locale): locale is string => typeof locale === "string") : [];
-  const columns: BodyColumn[] = [];
-  for (const [collection, type] of Object.entries(model.types)) {
-    if (!isRecord(type) || type.kind === "single" || !isRecord(type.fields)) continue;
-    const body = type.fields[BODY];
-    if (body === undefined) continue;
-    if (collection !== "pages" && (type.mount !== true || ownSchema(collection))) continue;
-    if (isRecord(body) && body.localized === true && locales.length > 0) for (const locale of locales) columns.push({ collection, column: `${BODY}__${locale}`, locale });
-    else columns.push({ collection, column: BODY, locale: null });
-  }
-  return columns;
+  const types = model.types;
+  return Object.keys(types).flatMap((collection) => {
+    const type = types[collection];
+    if (collection !== "pages" && (!isRecord(type) || type.mount !== true || ownSchema(collection))) return [];
+    return bodyColumnsOf(model, collection);
+  });
 }
 
 function segments(pointer: string): string[] {
@@ -110,11 +119,11 @@ function violationsOf(body: unknown, validation: Validation, where: { collection
 }
 
 /**
- * Validates every stored body in `columns` with `check` and answers the violations, page by page in id order. A
+ * Validates every stored body in `columns` with `check` (given the collection and the body) and answers the violations, page by page in id order. A
  * `null` or missing body is not checked. With `ensure`, each column is declared with `ensureCollection` first, as a
  * check against a copy of the database does; a collection or page that cannot be read is skipped.
  */
-export async function checkStoredBodies(db: Persistence, columns: readonly BodyColumn[], check: (body: unknown) => Validation, options: { ensure: boolean }): Promise<StoredBodyCheck> {
+export async function checkStoredBodies(db: Persistence, columns: readonly BodyColumn[], check: (collection: string, body: unknown) => Validation, options: { ensure: boolean }): Promise<StoredBodyCheck> {
   const violations: BodyViolation[] = [];
   const documents = new Set<string>();
   for (const column of columns) {
@@ -128,7 +137,7 @@ export async function checkStoredBodies(db: Persistence, columns: readonly BodyC
       for (const row of page.value.items) {
         const body: unknown = row[column.column];
         if (body === null || body === undefined) continue;
-        const validation = check(body);
+        const validation = check(column.collection, body);
         if (validation.ok) continue;
         documents.add(`${column.collection}\u0000${row.id}`);
         violations.push(...violationsOf(body, validation, { collection: column.collection, locale: column.locale, id: row.id }));
