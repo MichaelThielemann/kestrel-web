@@ -1647,6 +1647,11 @@ with the number of blocks left out. The static export publishes such a page as i
 unless the renderer's `failOnRenderProblems` switch is on (see `packages/renderer-nuxt/README.md`): then the
 publish fails, the previous export stays, and the editor status turns red.
 
+The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
+for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
+`--color-danger` itself, because without it the notice falls back to a light red (`#f87171`) meant for a dark
+background whenever the editor's system is in dark mode.
+
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or
 `collection`, `id` and `hash?` (internal). Any other member fails the page-body schema. An external `url` must
