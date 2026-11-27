@@ -1,5 +1,6 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
-import { boundaryCast } from '#kestrel/cast'
+import { diffBlockTrees, type BlockListChange } from './revision-block-diff'
+import { asBlocks, isEmpty, normalizeBlocks, stable, type BlockFieldsByType } from './revision-normalize'
 
 export interface BlockCount {
   total: number
@@ -17,24 +18,11 @@ export interface RevisionDiff {
   blocks: BlockChange[]
   blocksBefore: number
   blocksAfter: number
+  /** The normalized block trees differ in content, order or structure. */
+  blockContentChanged: boolean
+  /** Per-block changes by id; `null` when a block lacks an id or an id occurs twice. */
+  blockList: BlockListChange[] | null
   equal: boolean
-}
-
-function stable(value: unknown): string {
-  if (value === undefined) return 'undefined'
-  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`
-  const record = boundaryCast<Record<string, unknown>>(value, 'json')
-  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(',')}}`
-}
-
-function isEmpty(value: unknown): boolean {
-  if (value === undefined || value === null || value === '') return true
-  return Array.isArray(value) && value.length === 0
-}
-
-function asBlocks(value: unknown): BlockNode[] {
-  return Array.isArray(value) ? boundaryCast<BlockNode[]>(value, 'json') : []
 }
 
 export function countRevisionBlocks(nodes: readonly BlockNode[]): BlockCount {
@@ -56,6 +44,7 @@ export function diffRevision(
   current: Record<string, unknown>,
   fieldKeys: readonly string[],
   blocksField: string,
+  fieldsByType?: BlockFieldsByType,
 ): RevisionDiff {
   const fields: string[] = []
   for (const key of fieldKeys) {
@@ -73,5 +62,18 @@ export function diffRevision(
     .map((type) => ({ type, before: before.byType[type] ?? 0, after: after.byType[type] ?? 0 }))
     .filter((change) => change.before !== change.after)
 
-  return { fields, blocks, blocksBefore: before.total, blocksAfter: after.total, equal: fields.length === 0 && blocks.length === 0 }
+  const treeBefore = blocksField ? normalizeBlocks(snapshot?.[blocksField], fieldsByType) : []
+  const treeAfter = blocksField ? normalizeBlocks(current[blocksField], fieldsByType) : []
+  const blockContentChanged = stable(treeBefore) !== stable(treeAfter)
+  const blockList = blockContentChanged ? diffBlockTrees(treeBefore, treeAfter) : []
+
+  return {
+    fields,
+    blocks,
+    blocksBefore: before.total,
+    blocksAfter: after.total,
+    blockContentChanged,
+    blockList,
+    equal: fields.length === 0 && !blockContentChanged,
+  }
 }

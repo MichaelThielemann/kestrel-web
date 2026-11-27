@@ -1697,8 +1697,18 @@ confirmation repeats it, the success toast names what was left out, and a 400 on
 lists the validator's own problems instead of a generic failure.
 
 `utils/revision-diff.ts` compares the selected snapshot with the editor's current values: the changed
-top-level fields (order-independent, treating `null`/`undefined`/`""`/`[]` as the same absence) and the
-block count per type. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
+top-level fields (order-independent, treating `null`/`undefined`/`""`/`[]` as the same absence), the
+block count per type and the block tree. Both block trees go through `normalizeBlocks`
+(`utils/revision-normalize.ts`): props the block definition does not know are removed with
+`pruneBlockProps`, as on save, and empty values drop out at every depth, so a block with `props: { title: "" }`
+equals one without props. Any difference between the normalized trees (props, order, structure) sets
+`blockContentChanged` and keeps `equal` false. When every block carries a unique `id`,
+`utils/revision-block-diff.ts` also lists the blocks by id across the whole tree: `added` and `removed` (the
+id exists in one tree only, or has another type), `moved` (another parent block or slot, or outside the longest
+run of blocks that kept their order inside one container, so inserting or removing a block moves none of its
+siblings) and `changed` (the block's own props, named; children count separately). A tree with a missing or
+repeated `id` has no list and shows the "block content changed" line alone. Repeater rows and text are
+compared as whole values, not row by row or word by word. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
 selection and the detail fetch. After a restore the editor reloads through
 `EditorExpose.reload()` (`useEditForm`'s `reload`, which re-fetches the row and re-baselines) and the

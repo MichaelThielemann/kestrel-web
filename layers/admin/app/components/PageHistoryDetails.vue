@@ -2,8 +2,17 @@
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { humanizeFieldName } from '../utils/humanize'
 import { humanizeSize } from '../utils/library'
+import { resolveLocalized } from '../utils/localized'
+import type { BlockChangeKind } from '../utils/revision-block-diff'
 import { diffRevision } from '../utils/revision-diff'
 import { revisionAuthorName } from '../utils/revision-author'
+
+const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
+  added: 'revisions.diffBlockAdded',
+  removed: 'revisions.diffBlockRemoved',
+  moved: 'revisions.diffBlockMoved',
+  changed: 'revisions.diffBlockChanged',
+}
 
 const props = defineProps<{
   summary: RevisionSummary | null
@@ -32,12 +41,25 @@ watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?
 
 const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
 
+const { blocks: blockDefinitions } = useBlocks()
+const blockDefinitionByType = computed(() => Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])))
+
 const diff = computed(() => {
   if (!props.detail) return null
-  return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField)
+  const fieldsByType = Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def.fields]))
+  return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField, fieldsByType)
 })
 
 const changedFields = computed(() => (diff.value?.fields ?? []).map((field) => humanizeFieldName(field)))
+
+const blockEntries = computed(() => (diff.value?.blockList ?? []).map((change) => {
+  const def = blockDefinitionByType.value[change.type]
+  const fields = change.props.map((name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
+  return {
+    key: `${change.kind}:${change.id}`,
+    text: t(BLOCK_CHANGE_KEYS[change.kind], { block: resolveLocalized(def?.label, lang.value) ?? change.type, fields: fields.join(', ') }),
+  }
+}))
 
 function onLabel(): void {
   const next = labelDraft.value.trim()
@@ -85,7 +107,11 @@ function onLabel(): void {
           <p v-if="diff.blocksBefore !== diff.blocksAfter" class="history-details__diff">
             {{ t('revisions.diffBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
           </p>
-          <ul v-if="diff.blocks.length" class="history-details__blocks">
+          <p v-if="diff.blockContentChanged" class="history-details__diff">{{ t('revisions.diffBlockContent') }}</p>
+          <ul v-if="blockEntries.length" class="history-details__blocks">
+            <li v-for="entry in blockEntries" :key="entry.key">{{ entry.text }}</li>
+          </ul>
+          <ul v-else-if="diff.blocks.length" class="history-details__blocks">
             <li v-for="change in diff.blocks" :key="change.type">
               {{ t('revisions.diffBlockType', { type: change.type, before: change.before, after: change.after }) }}
             </li>

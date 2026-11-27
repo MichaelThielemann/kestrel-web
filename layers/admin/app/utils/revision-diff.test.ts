@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { countRevisionBlocks, diffRevision } from './revision-diff'
 
+const FIELDS_BY_TYPE = { teaser: { title: {}, image: {} }, text: { body: {} } }
+
+function bodyDiff(before: unknown[], after: unknown[], fieldsByType?: Record<string, Record<string, unknown>>) {
+  return diffRevision({ body: before }, { body: after }, KEYS, 'body', fieldsByType)
+}
+
 const KEYS = ['title', 'slug', 'status', 'body']
 
 describe('countRevisionBlocks', () => {
@@ -53,3 +59,167 @@ describe('diffRevision', () => {
     expect(diff.blocksAfter).toBe(1)
   })
 })
+
+describe('diffRevision block content', () => {
+  it('reports changed props of blocks whose types did not change', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'Old' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'New' } }],
+    )
+    expect(diff.equal).toBe(false)
+    expect(diff.blockContentChanged).toBe(true)
+    expect(diff.blocks).toEqual([])
+    expect(diff.fields).toEqual([])
+  })
+
+  it('reports reordered blocks', () => {
+    const a = { id: 'a', type: 'teaser', props: { title: 'A' } }
+    const b = { id: 'b', type: 'teaser', props: { title: 'B' } }
+    const diff = bodyDiff([a, b], [b, a])
+    expect(diff.equal).toBe(false)
+    expect(diff.blockContentChanged).toBe(true)
+  })
+
+  it('treats empty variants inside props as equal', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: '', image: null, tags: [] } }],
+      [{ id: 'a', type: 'teaser', props: { title: undefined, image: '', tags: undefined } }],
+    )
+    expect(diff.equal).toBe(true)
+    expect(diff.blockContentChanged).toBe(false)
+  })
+
+  it('treats props that are all empty like a missing props object', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: '' }, slots: {} }],
+      [{ id: 'a', type: 'teaser' }],
+    )
+    expect(diff.equal).toBe(true)
+  })
+
+  it('treats empty slots like missing slots', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'section', slots: { default: [] } }],
+      [{ id: 'a', type: 'section' }],
+    )
+    expect(diff.equal).toBe(true)
+  })
+
+  it('ignores a prop the block definition does not know when definitions are given', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'T' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'T', legacy: 'x' } }],
+      FIELDS_BY_TYPE,
+    )
+    expect(diff.equal).toBe(true)
+  })
+
+  it('compares every prop when no definitions are given', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'T' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'T', legacy: 'x' } }],
+    )
+    expect(diff.equal).toBe(false)
+  })
+
+  it('still detects a changed known prop next to an unknown one', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'Old', legacy: 'x' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'New' } }],
+      FIELDS_BY_TYPE,
+    )
+    expect(diff.equal).toBe(false)
+  })
+
+  it('detects a change inside a nested slot', () => {
+    const diff = bodyDiff(
+      [{ id: 's', type: 'section', slots: { default: [{ id: 'a', type: 'text', props: { body: 'Old' } }] } }],
+      [{ id: 's', type: 'section', slots: { default: [{ id: 'a', type: 'text', props: { body: 'New' } }] } }],
+    )
+    expect(diff.equal).toBe(false)
+  })
+
+  it('is equal for identical trees', () => {
+    const tree = [{ id: 'a', type: 'teaser', props: { title: 'T' } }]
+    expect(bodyDiff(tree, structuredClone(tree)).equal).toBe(true)
+  })
+})
+
+describe('diffRevision block list', () => {
+  const text = (id: string, body = id) => ({ id, type: 'text', props: { body } })
+
+  it('names an added block and moves no sibling for it', () => {
+    const diff = bodyDiff([text('A'), text('B'), text('C')], [text('A'), text('X'), text('B'), text('C')])
+    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', kind: 'added', props: [] }])
+  })
+
+  it('names a removed block and moves no sibling for it', () => {
+    const diff = bodyDiff([text('A'), text('X'), text('B')], [text('A'), text('B')])
+    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', kind: 'removed', props: [] }])
+  })
+
+  it('names the block that left its place in the order', () => {
+    const diff = bodyDiff([text('A'), text('B'), text('C')], [text('B'), text('C'), text('A')])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'moved', props: [] }])
+  })
+
+  it('names a block that moved into another slot', () => {
+    const before = [{ id: 's', type: 'section', slots: { default: [text('A')] } }, text('B')]
+    const after = [{ id: 's', type: 'section', slots: { default: [] } }, text('B'), text('A')]
+    const diff = bodyDiff(before, after)
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'moved', props: [] }])
+  })
+
+  it('names the props that changed on a block, not its children', () => {
+    const before = [{ id: 's', type: 'section', props: { title: 'S' }, slots: { default: [text('A', 'one')] } }]
+    const after = [{ id: 's', type: 'section', props: { title: 'S' }, slots: { default: [text('A', 'two')] } }]
+    const diff = bodyDiff(before, after)
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'changed', props: ['body'] }])
+  })
+
+  it('lists changed props sorted, including a prop that appeared or vanished', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'T', image: 'x' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'U', link: 'l' } }],
+    )
+    expect(diff.blockList).toEqual([{ id: 'a', type: 'teaser', kind: 'changed', props: ['image', 'link', 'title'] }])
+  })
+
+  it('reads the same id with another type as removed plus added', () => {
+    const diff = bodyDiff([{ id: 'a', type: 'text' }], [{ id: 'a', type: 'teaser' }])
+    expect(diff.blockList).toEqual([
+      { id: 'a', type: 'teaser', kind: 'added', props: [] },
+      { id: 'a', type: 'text', kind: 'removed', props: [] },
+    ])
+  })
+
+  it('does not call a block changed when it differs only in empty values or unknown props', () => {
+    const diff = bodyDiff(
+      [{ id: 'a', type: 'teaser', props: { title: 'T', image: '' } }],
+      [{ id: 'a', type: 'teaser', props: { title: 'T', legacy: 'x' } }],
+      FIELDS_BY_TYPE,
+    )
+    expect(diff.blockList).toEqual([])
+    expect(diff.equal).toBe(true)
+  })
+
+  it('gives no list but still reports the change when an id is missing', () => {
+    const diff = bodyDiff([{ type: 'text', props: { body: 'a' } }], [{ type: 'text', props: { body: 'b' } }])
+    expect(diff.blockList).toBeNull()
+    expect(diff.blockContentChanged).toBe(true)
+    expect(diff.equal).toBe(false)
+  })
+
+  it('gives no list but still reports the change when an id occurs twice', () => {
+    const diff = bodyDiff([text('A'), text('A', 'x')], [text('A'), text('A', 'y')])
+    expect(diff.blockList).toBeNull()
+    expect(diff.blockContentChanged).toBe(true)
+  })
+
+  it('has an empty list and no change for identical trees', () => {
+    const diff = bodyDiff([text('A')], [text('A')])
+    expect(diff.blockList).toEqual([])
+    expect(diff.blockContentChanged).toBe(false)
+  })
+})
+

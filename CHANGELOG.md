@@ -17,6 +17,10 @@
 
 ### Fixed
 
+- The version history no longer reports "Identical to what the editor holds right now" when only block content
+  differs. Changed block props, reordered blocks and swapped images now show "Block content changed", and the
+  details list the blocks that were added, removed, moved or changed in the editor, with the names of the changed
+  props. Empty values and props a block does not define still count as equal.
 - An editor no longer loses its unsaved input when the session expires. A save or status change that meets the
   expired session keeps the editor open with its input and undo history, shows a notice with a link that opens the
   sign-in page in a new tab, and goes through on the next try once signed in there. If the other tab signed in a

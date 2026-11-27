@@ -1,7 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import type { RevisionSummary } from '#kestrel-admin/types/api'
+import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { boundaryCast } from '#kestrel/cast'
 import PageHistoryDetails from './PageHistoryDetails.vue'
 
 const summary: RevisionSummary = {
@@ -47,5 +48,61 @@ describe('PageHistoryDetails', () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
 
     expect(wrapper.text()).not.toContain(en['revisions.restoreAction'])
+  })
+
+  describe('comparison with the editor', () => {
+    const hero = (id: string, heading: string) => ({ id, type: 'hero', props: { heading } })
+
+    async function mountDiff(snapshotBody: unknown[], editorBody: unknown[]) {
+      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'T', body: snapshotBody } }, 'json')
+      return mountSuspended(PageHistoryDetails, {
+        props: { ...baseProps, canRestore: true, detail, values: { title: 'T', body: editorBody }, fieldKeys: ['title', 'body'], blocksField: 'body' },
+      })
+    }
+
+    it('reports identical content as identical', async () => {
+      const wrapper = await mountDiff([hero('a', 'Hello')], [hero('a', 'Hello')])
+
+      expect(wrapper.text()).toContain(en['revisions.diffEqual'])
+      expect(wrapper.text()).not.toContain(en['revisions.diffBlockContent'])
+    })
+
+    it('does not report identical when only a block prop differs', async () => {
+      const wrapper = await mountDiff([hero('a', 'Old')], [hero('a', 'New')])
+
+      expect(wrapper.text()).not.toContain(en['revisions.diffEqual'])
+      expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
+      expect(wrapper.text()).toContain('Hero: changed in the editor (Heading)')
+    })
+
+    it('names an added, a removed and a moved block with their labels', async () => {
+      const columns = { id: 'c', type: 'columns' }
+      const wrapper = await mountDiff(
+        [hero('a', 'A'), hero('b', 'B'), columns, hero('r', 'R')],
+        [columns, hero('a', 'A'), hero('b', 'B'), hero('x', 'X')],
+      )
+      const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
+
+      expect(items).toContain('Hero: added in the editor')
+      expect(items).toContain('Hero: removed in the editor')
+      expect(items.some((text) => text.startsWith('Columns: moved in the editor'))).toBe(true)
+    })
+
+    it('shows only the content line when a block has no id', async () => {
+      const wrapper = await mountDiff([{ type: 'hero', props: { heading: 'Old' } }], [{ type: 'hero', props: { heading: 'New' } }])
+
+      expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
+      expect(wrapper.find('.history-details__blocks').exists()).toBe(false)
+    })
+
+    it('shows the changed fields next to the block changes', async () => {
+      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', body: [hero('a', 'Old')] } }, 'json')
+      const wrapper = await mountSuspended(PageHistoryDetails, {
+        props: { ...baseProps, canRestore: false, detail, values: { title: 'New', body: [hero('a', 'New')] }, fieldKeys: ['title', 'body'], blocksField: 'body' },
+      })
+
+      expect(wrapper.text()).toContain('Changed fields: Title')
+      expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
+    })
   })
 })
