@@ -5,7 +5,7 @@ import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { Edit, Finding, Rule, RuleContext, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineDefinition, PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPreset, isGuardStep, relayPipelinesFor } from "../pipelines/checkPreset";
+import { checkPreset, isGuardStep, isWriteCompanion, relayPipelinesFor } from "../pipelines/checkPreset";
 import { DEFAULT_COLLECTIONS } from "../pipelines/collections";
 import type { CollectionModel } from "../pipelines/collections";
 import { anonymousFieldGrants, anonymousHolds, cutResources, fieldCutSteps, fieldStepResource, presetCutResources } from "../pipelines/field-grants";
@@ -197,7 +197,7 @@ function defaultPipelineOf(cast: PresetOptions, name: string): PipelineDefinitio
   return preset.pipelines.find((p) => p.name === name);
 }
 
-/** An override lacks a step the 3.0 default of that pipeline runs — information only, never changed automatically. The field step is left to `pipelines/public-override-field-step`, a guard step to the preset's own `preset/override-drops-guard` warning. */
+/** An override lacks a step the 3.0 default of that pipeline runs — information only, never changed automatically. The field step is left to `pipelines/public-override-field-step`, a guard step or a write companion to the preset's own `preset/override-drops-guard` and `preset/override-drops-write-companion` warnings. */
 export const overrideDriftRule: Rule = {
   id: "preset/override-drift",
   check(ctx) {
@@ -209,7 +209,7 @@ export const overrideDriftRule: Rule = {
     for (const name of overrideNames) {
       const defaultSteps = flatSteps(defaultPipelineOf(cast, name));
       const overriddenSteps = new Set(flatSteps(ctx.project.input.pipelines.find((p) => p.name === name)));
-      const missing = defaultSteps.filter((s) => !overriddenSteps.has(s) && !s.startsWith("authz.fields:") && !isPathStep(s) && !isGuardStep(s));
+      const missing = defaultSteps.filter((s) => !overriddenSteps.has(s) && !s.startsWith("authz.fields:") && !isPathStep(s) && !isGuardStep(s) && !isWriteCompanion(s));
       if (missing.length === 0) continue;
       findings.push({
         id: `preset/override-drift:${name}`,

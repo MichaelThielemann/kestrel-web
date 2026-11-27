@@ -34,11 +34,12 @@
 
 - Every field other than `body` that holds HTML is sanitized when it is saved, with the allowlist block richtext uses:
   a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>` in
-  `create<Name>`, `update<Name>`, `set<Name>` and `setSettings`, and a field of a custom type whose schema marks a
+  `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`, and a field of a custom type whose schema marks a
   position `format: "html"` gets `validate.sanitize:<collection>.<field>` between two checks. Before, such a field
   stored the HTML it was sent unchanged. Markup outside the allowlist, such as event handler attributes and
   `<script>`, is dropped at the next save of a record that holds it; what the admin's editor writes is kept. An
-  override of one of these pipelines keeps its own list.
+  override of one of these pipelines keeps its own list, and since the composed pipeline now runs the new sanitize
+  step, the override gets a `preset/override-drops-guard` warning for it until it runs the step too.
 - The consuming guide's `createPage` override example is the list the preset composes, with its validation and path
   steps, and its own-pipeline example `myJob` runs `authz.requireRole` and an `authz.require:` step, without which
   `authz-roles` refuses to boot it or any signed-in account with a role could run it.

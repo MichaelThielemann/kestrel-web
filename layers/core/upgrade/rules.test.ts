@@ -1,3 +1,4 @@
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it, vi } from "vitest";
 import type { BootCheck } from "@michaelthielemann/kestrel";
 import type { Edit, LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -699,6 +700,14 @@ describe("publicOverrideFieldStepRule", () => {
   it("is the only finding about the field step: override drift leaves it out", async () => {
     const ctx = overrideContextFor({ getMedia: ["authn.identifyUser", "authz.require:media.read", "media.get"] });
     expect(await overrideDriftRule.check(ctx)).toEqual([]);
+  });
+
+  it("leaves the write companions an override drops to the preset's own warning: override drift names only the others", async () => {
+    const ctx = overrideContextFor({ setRedirects: ["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "validate.check:redirects.rules", "content.set:redirects"] });
+    const data = boundaryCast<{ presetOptions: { modules: unknown[]; features: string[] } }>(ctx.project.data, "json");
+    data.presetOptions = { ...data.presetOptions, modules: [...data.presetOptions.modules, { use: "@michaelthielemann/kestrel-redirects-default" }], features: [...data.presetOptions.features, "redirects"] };
+    const findings = await overrideDriftRule.check(ctx);
+    expect(findings.map((finding) => finding.message)).toEqual(['override for "setRedirects" lacks "redirects.validate", "redirects.export", which the 3.0 default runs']);
   });
 
   it("leaves the guard steps an override drops to the preset's own warning: override drift names only the others", async () => {

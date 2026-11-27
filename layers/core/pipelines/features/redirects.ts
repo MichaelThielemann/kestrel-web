@@ -1,6 +1,6 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
-import { customFieldChecks, DEFAULT_COLLECTIONS } from "../collections";
+import { customFieldChecks, DEFAULT_COLLECTIONS, htmlSanitizeSteps } from "../collections";
 import type { PresetContext } from "../base";
 import type { PresetEntry } from "../compose";
 import type { FeatureModule } from "../index";
@@ -24,7 +24,7 @@ function automaticRedirects(routed: boolean): { pipelines: Record<string, Preset
   };
 }
 
-export default function redirects({ homeSlug, customFields, collections, collectionsUi }: PresetContext): FeatureModule {
+export default function redirects({ homeSlug, customFields, htmlFields, collections, collectionsUi }: PresetContext): FeatureModule {
   const models = collections ?? DEFAULT_COLLECTIONS;
   const automatic = automaticRedirects("pages" in models);
   const resolveStep = mountedCollections(models).length > 0 ? "site.route" : "site.resolve";
@@ -36,7 +36,8 @@ export default function redirects({ homeSlug, customFields, collections, collect
         "authn.requireUser",
         "authz.require:redirects.write",
         "validate.check:redirects.rules",
-        ...customFieldChecks("redirects", customFields?.redirects),
+        ...htmlSanitizeSteps(htmlFields?.redirects),
+        ...customFieldChecks("redirects", customFields?.redirects, htmlFields?.redirects),
         "redirects.validate",
         "content.set:redirects",
         "redirects.export",

@@ -490,6 +490,20 @@ describe("guard steps an override drops", () => {
     ]);
   });
 
+  it("keeps warning when a dropped sanitize step is replaced by a step that sanitizes nothing", () => {
+    const collections = { pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } }, talks: { kind: "multi", fields: { title: {}, description: { type: "richtext" } } } };
+    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:talks.write", "validate.check:talks.description", { atomic: ["content.update:talks"] }, "events.emit:talks.updated", "events.relay"];
+    const testOptions = options({ ...limited, collections, overrides: { updateTalks: steps }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.check:talks.description" } } });
+    expect(guardWarnings(testOptions)).toEqual([
+      {
+        pipeline: "updateTalks",
+        message: 'preset: override for "updateTalks" drops guard step "validate.sanitizeHtml:description" – dropGuards replaces it with "validate.check:talks.description", which sanitizes nothing; name a sanitize step the override runs in its place',
+      },
+    ]);
+    const sanitized = [...steps.slice(0, 3), "validate.sanitizeHtml:summary", ...steps.slice(3)];
+    expect(guardWarnings(options({ ...limited, collections, overrides: { updateTalks: sanitized }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.sanitizeHtml:summary" } } }))).toEqual([]);
+  });
+
   it("warns about a dropGuards entry that has no effect: a pipeline without an override, or a step the override keeps", () => {
     const testOptions = options({
       ...limited,

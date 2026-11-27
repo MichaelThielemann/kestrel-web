@@ -388,8 +388,13 @@ function stepName(step: string): string {
   return step.split(/[:?]/, 1)[0] ?? step;
 }
 
-function isWriteCompanion(step: string): boolean {
+/** Whether `step` keeps a revision, the reference index or the link index in step with a content write or delete. */
+export function isWriteCompanion(step: string): boolean {
   return Object.hasOwn(WRITE_COMPANIONS, stepName(step));
+}
+
+function isSanitizeStep(step: string): boolean {
+  return step.startsWith("validate.sanitize") || step.startsWith("sanitize.");
 }
 
 function droppedSteps(
@@ -416,6 +421,7 @@ function dropsGuardMessage(name: string, step: string, overridden: readonly Pres
   if (feature !== undefined) return `${head}the preset checks the caller or the input there; keep it, or turn the "${feature}" feature off, which dropGuards cannot replace`;
   const replacement = dropGuards?.[step];
   if (replacement === undefined) return `${head}the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { ${name}: { "${step}": "<step>" } }`;
+  if (isSanitizeStep(step) && !isSanitizeStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which sanitizes nothing; name a sanitize step the override runs in its place`;
   if (!isGuardStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which checks neither the caller nor the input; name a guard step the override runs in its place`;
   if (pipelineSteps(overridden).includes(replacement)) return undefined;
   return `${head}dropGuards replaces it with "${replacement}", which the override does not run; add that step to the override`;

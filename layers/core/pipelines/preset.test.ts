@@ -1372,6 +1372,20 @@ describe("definePreset HTML fields outside body", () => {
     expect(steps.indexOf("validate.sanitizeHtml:footer")).toBeLessThan(steps.findIndex((entry) => typeof entry !== "string"));
   });
 
+  it("sanitizes the HTML fields of redirects in setRedirects", () => {
+    const modules = [
+      ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
+      { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
+      { use: "@michaelthielemann/kestrel-redirects-default" },
+    ];
+    const withRedirects = { ...collections, redirects: { kind: "single" as const, fields: { rules: "json", intro: "richtext", note: { type: "styledNote" } } } };
+    const steps = definePreset({ modules, features: ["redirects"], collections: withRedirects, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setRedirects")?.steps ?? [];
+    expect(steps).toContain("validate.sanitizeHtml:intro");
+    const at = steps.indexOf("validate.sanitize:redirects.note");
+    expect(steps.slice(at - 1, at + 2)).toEqual(["validate.check:redirects.note", "validate.sanitize:redirects.note", "validate.check:redirects.note"]);
+    expect(steps.indexOf("validate.sanitizeHtml:intro")).toBeLessThan(steps.indexOf("content.set:redirects"));
+  });
+
   it("leaves body to its own checks and adds no sanitize step to a collection without HTML fields", () => {
     const steps = stepsOf("updatePage") ?? [];
     expect(steps.filter((entry) => typeof entry === "string" && entry.startsWith("validate."))).toEqual(["validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body"]);
