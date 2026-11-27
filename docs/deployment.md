@@ -1500,9 +1500,12 @@ The static host needs no `/api`: an exported page navigates by reading the targe
 HTML with `Cache-Control: no-cache` and `/_nuxt/` as immutable, and answer an unknown path with 404, never
 with another page's HTML (no SPA fallback). §8 of the consuming guide has the nginx block. Crawlers read
 `robots.txt` only at the root of a host: when the site lives below the host's root (a base path in
-`NUXT_PUBLIC_SITE_URL`), the exported `robots.txt` is not where they look, so serve one at the host's root. Forward `/api/`
-to the origin only for features of your own that need it after load (hybrid); those features then depend
-on the origin again, and the API's access list becomes the public boundary.
+`NUXT_PUBLIC_SITE_URL`), the exported `robots.txt` is not where they look, so serve one at the host's root. Forward
+single paths to the origin, not the whole of `/api/`, and only for features of your own that need it after load
+(hybrid); those features then depend on the origin again, and the API's access list becomes the public boundary of
+those paths. A write under `/api/` counts as admin: with `NUXT_KESTREL_ACCESS_ADMIN` set, a visitor's `POST` through
+the static host gets 403 at the origin, and emptying that list opens the sign-in and the admin API instead (§7 of the
+consuming guide).
 
 ### Redirects on a static host
 

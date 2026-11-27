@@ -115,6 +115,10 @@
   because a page uses it shows "In use" with those pages, and the toasts and notices of the media dialogs say "file"
   and "deleted" throughout. The new `KestrelUiReferenceList` kit component renders the
   chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
+- The guides state that a request under `/api/` that is not a `GET`, `HEAD` or `OPTIONS` counts as admin for the IP
+  allowlist, a trigger of your own and a Nitro route alike: with `NUXT_KESTREL_ACCESS_ADMIN` set it gets 403 from an
+  address outside the list, and emptying the list opens the sign-in and the admin API instead. The hybrid example of
+  the consuming guide forwards a single path (`location = /api/search`) in place of the whole of `/api/`.
 
 ### Deprecated
 

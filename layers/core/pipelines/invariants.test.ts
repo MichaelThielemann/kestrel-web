@@ -394,6 +394,12 @@ describe("docs/deployment.md", () => {
     expect(cf).toContain("`engines.node` to `>=22.18.0`");
   });
 
+  it("tells the operator to forward single paths of the API and that a forwarded write is refused while an admin list is set", () => {
+    const text = section(cloudFoundry).replace(/\s+/g, " ");
+    expect(text).toContain("Forward single paths to the origin, not the whole of `/api/`");
+    expect(text).toContain("A write under `/api/` counts as admin: with `NUXT_KESTREL_ACCESS_ADMIN` set, a visitor's `POST` through the static host gets 403 at the origin");
+  });
+
   it("asks for a container restart policy that retries for longer than the lock TTL", () => {
     const text = section("6. Container").replace(/\s+/g, " ");
     expect(text).toMatch(/--restart unless-stopped/);
@@ -428,7 +434,23 @@ describe("docs/consuming-kestrel-web.md", () => {
     expect(text).toContain("forwards that one path to the service and not to the origin");
     expect(text).toMatch(/route of your own in `server\/api\/` runs on the origin and makes it a public write endpoint/);
     expect(text).toContain("(§8, \"Index files\")");
-    expect(doc.indexOf("**Hybrid: forwarding `/api/` to the origin.**")).toBeLessThan(start);
+    expect(doc.indexOf("**Hybrid: forwarding paths of the API to the origin.**")).toBeLessThan(start);
+  });
+
+  it("states that a write under /api counts as admin whoever sends it, and forwards single paths instead of the whole API", () => {
+    const flat = doc.replace(/\s+/g, " ");
+    expect(flat).toContain("a trigger that writes, such as the `POST /myRoute` above, counts as admin");
+    expect(flat).toContain("every request under `/api` that is not a `GET`, `HEAD` or `OPTIONS`");
+    expect(flat).toContain("covers a trigger of your own and a Nitro route in `server/api/` alike");
+    expect(flat).toContain("Emptying the list is no way out");
+    expect(flat).toContain("Reads under `/api/`, such as a search, stay in `site`");
+    expect(flat).not.toContain("every non-GET request under `/api`");
+    const start = doc.indexOf("**Hybrid: forwarding paths of the API to the origin.**");
+    const hybrid = doc.slice(start, doc.indexOf("**Forms and search.**", start));
+    expect(hybrid).toContain("location = /api/search {");
+    expect(hybrid).not.toContain("location /api/ {");
+    expect(hybrid.replace(/\s+/g, " ")).toContain("a rule for the whole of `/api/` would also pass the sign-in and the admin API of the origin to every visitor");
+    expect(hybrid.replace(/\s+/g, " ")).toContain("a visitor's `POST` through the host gets 403 at the origin");
   });
 
   it("restricts the replication-sqlite override of allowConcurrentProcesses to the replication feature", () => {

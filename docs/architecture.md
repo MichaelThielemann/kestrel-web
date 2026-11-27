@@ -2378,7 +2378,7 @@ On a page with the marker, `useApi()` sends no `GET` or `HEAD`. It rejects with
 `/api/media/<id>` read is not mistaken for the media file URL `/media/<id>/<name>`, which the static host
 does serve. Callers that treat a 404 as "nothing there", such as `useMediaItem()` and
 `useSiteSettings()`, stay quiet. Other methods are sent unchanged; they need the origin and work only
-where the static host forwards `/api/`. Reads stay refused even then: a static page shows its published
+where the static host forwards their path, and a write under `/api/` counts as admin for the IP allowlist. Reads stay refused even then: a static page shows its published
 snapshot and never mixes in live data.
 
 ### Freshness of an exported site
