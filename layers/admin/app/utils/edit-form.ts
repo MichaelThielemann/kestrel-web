@@ -52,7 +52,7 @@ export function emptyForField(field: EmptyableField): unknown {
     case 'media':
       return field.options?.multiple ? [] : null
     default:
-      return resolveFieldEmpty(field.type)?.() ?? null
+      return cloneDefault(resolveFieldEmpty(field.type)?.() ?? null)
   }
 }
 

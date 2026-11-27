@@ -17,6 +17,9 @@
 
 ### Fixed
 
+- New fields of a custom field type get their own copy of the type's `empty` value. Before, every new form, block
+  and repeater row started from the same array or object, so a field component that changed its value in place
+  left that change in the next new field of the type. `empty` has to be a JSON value.
 - Undo and redo work again for link fields, including links inside blocks. Restoring a step no longer writes the
   link back into the record as a new change, so redo stays available after an undo and the undo adds no empty step.
 - The version history no longer reports "Identical to what the editor holds right now" when only block content

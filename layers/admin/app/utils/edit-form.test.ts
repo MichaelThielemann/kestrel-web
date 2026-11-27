@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import {
   assertFormField,
   blockErrorFromPointer,
   blockRowErrors,
   buildBody,
+  emptyForField,
   fieldErrorsFromDetails,
   hasAdditionalPropertiesProblem,
   initialValues,
@@ -13,6 +14,7 @@ import {
   slugToWire,
   stripLinkResolution,
   toSubmitResult, pruneBlockProps, writeKeys } from './edit-form'
+import { registerFieldEmpty } from './field-empty'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from './block-tree'
 
@@ -81,6 +83,42 @@ describe('initialValues', () => {
       layout: { type: 'text', required: false, unique: false, localized: false, default: 'marketing' },
     }
     expect(initialValues(fields)).toEqual({ layout: 'marketing' })
+  })
+})
+
+describe('empty value of a registered field type', () => {
+  const field: SerializedField = { type: 'tags', required: false, unique: false, localized: false }
+
+  afterEach(() => registerFieldEmpty('tags', () => null))
+
+  it('gives every new value its own copy of an array or object', () => {
+    const shared = { items: ['a'] }
+    registerFieldEmpty('tags', () => shared)
+
+    const first = initialValues({ tags: field })
+    const second = initialValues({ tags: field })
+
+    expect(first.tags).toEqual(shared)
+    expect(first.tags).not.toBe(shared)
+    expect(first.tags).not.toBe(second.tags)
+    expect(emptyForField(field)).not.toBe(emptyForField(field))
+  })
+
+  it('leaves the registered value unchanged when a form mutates its copy', () => {
+    const shared: string[] = []
+    registerFieldEmpty('tags', () => shared)
+
+    const values = initialValues({ tags: field })
+    boundaryCast<string[]>(values.tags, 'json').push('x')
+
+    expect(shared).toEqual([])
+    expect(initialValues({ tags: field }).tags).toEqual([])
+  })
+
+  it('keeps a primitive empty value as it is', () => {
+    registerFieldEmpty('tags', () => '#2266cc')
+
+    expect(initialValues({ tags: field }).tags).toBe('#2266cc')
   })
 })
 
