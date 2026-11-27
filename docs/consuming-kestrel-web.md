@@ -1539,7 +1539,8 @@ and leave it out of `roles.anonymousFields`. Without the field the editor offers
 **Rendering helpers** (auto-imported as well): `resolveRichtextLinks(html, (collection, id) => href)` turns the
 editor's internal link scheme into real hrefs, `stripBrokenPageLinks` drops links to unpublished pages,
 `useSanitizedHtml` sanitizes the result SSR-safe. Blocks do not import from `#kestrel-admin/*`; that alias is the
-admin layer's private entry.
+admin layer's own entry, but what it exports is part of the versioned surface: a change to it is listed as breaking
+in the changelog.
 
 **Field factories** (auto-imported, no import statement needed):
 

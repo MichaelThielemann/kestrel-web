@@ -78,6 +78,12 @@
   and "deleted" throughout. The new `KestrelUiReferenceList` kit component renders the
   chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
 
+### Deprecated
+
+- `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and goes in the next major. Nothing
+  reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs
+  warn that the use of the files could not be checked.
+
 ### Fixed
 
 - The media library reloads after a move of several files or folders that failed part of the way, so it shows what the
