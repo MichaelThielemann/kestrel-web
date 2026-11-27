@@ -443,7 +443,7 @@ describe("docs/consuming-kestrel-web.md", () => {
     expect(flat).toContain("every request under `/api` that is not a `GET`, `HEAD` or `OPTIONS`");
     expect(flat).toContain("covers a trigger of your own and a Nitro route in `server/api/` alike");
     expect(flat).toContain("Emptying the list is no way out");
-    expect(flat).toContain("Reads under `/api/`, such as a search, stay in `site`");
+    expect(flat).toContain("Other reads under `/api/`, such as a search, stay in `site`; `/api/me`, `/api/users`, `/api/admin/*` and the media folders, trash and list are admin reads");
     expect(flat).not.toContain("every non-GET request under `/api`");
     const start = doc.indexOf("**Hybrid: forwarding paths of the API to the origin.**");
     const hybrid = doc.slice(start, doc.indexOf("**Forms and search.**", start));

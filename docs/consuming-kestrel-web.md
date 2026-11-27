@@ -2022,15 +2022,16 @@ backups and why there is no rolling restart — is [`docs/deployment.md`](deploy
 IPv4/IPv6 addresses or CIDR ranges (`203.0.113.0/24,2001:db8::/32,10.0.0.5`). `admin` guards `/admin/*`,
 `/api/admin/*`, login/logout/me/users, the signed-in reads of the media library (`GET /api/media/folders`,
 `GET /api/media/trash` and `GET /api/media` without `ids`) and every request under `/api` that is not a `GET`,
-`HEAD` or `OPTIONS`; `site`
-guards everything else (public pages, anonymous reads, `GET /api/media?ids=…` and `GET /api/media/:id`,
-`/api/health`; the hashed `/_nuxt/*` build assets are served before the check and stay reachable). A blocked
-request gets a bare 403. The rule for writes covers a trigger of your own and a Nitro route in `server/api/` alike,
-and it judges the path and the method alone: with `NUXT_KESTREL_ACCESS_ADMIN` set, a `POST`, `PUT`, `PATCH` or `DELETE`
-under `/api/` from an address outside the list gets 403 in production, whoever the caller is and however the pipeline
-authorizes it. Emptying the list is no way out, since it opens the sign-in and the admin API to every address. Reads
-under `/api/`, such as a search, stay in `site`. `ids` counts as given when any `ids` value holds a non-empty entry between commas; with
-`anonymousList: "all"` in the `media-default` entry, `GET /api/media` without `ids` stays in `site`.
+`HEAD` or `OPTIONS`; `site` guards everything else (public pages, anonymous reads, `GET /api/media?ids=…` and
+`GET /api/media/:id`, `/api/health`; the hashed `/_nuxt/*` build assets are served before the check and stay
+reachable). A blocked request gets a bare 403. The rule for writes covers a trigger of your own and a Nitro route in
+`server/api/` alike, and it judges the path and the method alone: with `NUXT_KESTREL_ACCESS_ADMIN` set, a `POST`,
+`PUT`, `PATCH` or `DELETE` under `/api/` from an address outside the list gets 403 in production, whoever the caller
+is and however the pipeline authorizes it. Emptying the list is no way out, since it opens the sign-in and the admin
+API to every address. Other reads under `/api/`, such as a search, stay in `site`; `/api/me`, `/api/users`,
+`/api/admin/*` and the media folders, trash and list are admin reads. `ids` counts as given when any `ids` value
+holds a non-empty entry between commas; with `anonymousList: "all"` in the `media-default` entry,
+`GET /api/media` without `ids` stays in `site`.
 The list limits where a session is accepted only for the routes it guards: a public read route answers a valid
 session or token from every address `site` admits with the signed-in view, so keep credentials away from
 those addresses as well.
