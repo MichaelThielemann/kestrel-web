@@ -374,7 +374,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(me.requests).toBe(1)
   })
 
-  it('toasts only a failed save, not the sign-in notice, when no unsaved changes are registered and the editor was sent to the sign-in page', async () => {
+  it('toasts only the expired session, not the sign-in notice, when no unsaved changes are registered and the editor was sent to the sign-in page', async () => {
     unregisterAll.push(registerEndpoint('/api/login', {
       method: 'POST',
       handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
@@ -397,7 +397,7 @@ describe('CollectionEditor when the session expired while editing', () => {
 
     expect(useAuth().authenticated.value).toBe(false)
     expect(useRouter().currentRoute.value.path).toBe('/admin/login')
-    expect(useToast().items.filter((item) => item.type === 'error').map((item) => item.message)).toEqual([en['editor.saveFailed']])
+    expect(useToast().items.filter((item) => item.type === 'error').map((item) => item.message)).toEqual([en['error.sessionExpiredShort']])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
   })
 })

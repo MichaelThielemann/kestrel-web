@@ -234,13 +234,13 @@ describe('saveRecord', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('toasts a failed save without status or error id when the expired session took the editor to the sign-in page', async () => {
+  it('toasts only the expired session, without status or error id, when the expired session took the editor to the sign-in page', async () => {
     const { deps, toast } = fakeDeps([apiError(401, 'not authenticated')])
     const { form } = fakeForm({ sessionExpired: () => false })
 
     await runAction(saveRecord, { deps, form })
 
-    expect(toast.error).toHaveBeenCalledWith('editor.saveFailed')
+    expect(toast.error).toHaveBeenCalledWith('error.sessionExpiredShort')
   })
 
   it('passes the response through untouched', async () => {

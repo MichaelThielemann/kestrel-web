@@ -99,11 +99,12 @@ describe('CollectionDeleteDialog', () => {
     expect(deleteButton?.disabled).toBe(true)
   })
 
-  it('asks for a new check when the window is focused again while the session is expired, and not otherwise', async () => {
+  it('asks for a new check at most once in a short while when the window is focused again while the session is expired, and not otherwise', async () => {
     const expired = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({}), sessionExpired: true },
       attachTo: document.body,
     })
+    window.dispatchEvent(new Event('focus'))
     window.dispatchEvent(new Event('focus'))
     expect(expired.emitted('recheck')).toHaveLength(1)
     expired.unmount()

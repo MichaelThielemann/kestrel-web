@@ -32,8 +32,14 @@ const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.t
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
 const blocked = computed(() => props.busy || signedOut.value)
 
+const RECHECK_INTERVAL_MS = 5000
+let lastRecheck = 0
+
 function recheckWhenBack() {
-  if (props.open && signedOut.value && document.visibilityState === 'visible') emit('recheck')
+  if (!props.open || !signedOut.value || document.visibilityState !== 'visible') return
+  if (Date.now() - lastRecheck < RECHECK_INTERVAL_MS) return
+  lastRecheck = Date.now()
+  emit('recheck')
 }
 onMounted(() => {
   window.addEventListener('focus', recheckWhenBack)

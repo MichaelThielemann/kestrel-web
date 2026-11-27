@@ -1,7 +1,7 @@
 import type { EventRelayStatus } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage } from '../composables/useApi'
+import { answeredMessage, failureText } from '../composables/useApi'
 import { previewDeleteAction } from './shared'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
@@ -94,7 +94,8 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       if (!ctx.result?.failed) return
       const { deps, form } = ctx.input
       if (form.sessionExpired()) return
-      toastFailureText(deps, form.formError() || deps.t('editor.saveFailed'), ctx.result.failure ?? {})
+      const failure = ctx.result.failure ?? {}
+      toastFailureText(deps, form.formError() || failureText(deps.t, deps.t('editor.saveFailed'), failure), failure)
     }),
   ]
 }
