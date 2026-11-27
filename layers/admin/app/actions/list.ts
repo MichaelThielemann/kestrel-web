@@ -1,4 +1,5 @@
 import { defineAction, type ActionContext } from '#kestrel-core/app/utils/actions'
+import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { referencedBy } from '../utils/references'
 import { previewDeleteAction } from './shared'
@@ -34,6 +35,8 @@ export interface BulkDeleteInput extends WithDeps {
   confirmed: boolean
   ops: BusyPort
   refresh: RefreshPort
+  /** Called with the records that refer to one the server refused to delete because of them, instead of an error toast. */
+  onConflict?: (refs: ReferenceTo[]) => void
 }
 
 export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>({
@@ -80,8 +83,7 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
         if (item.code === 'CONFLICT') {
           const refs = referencedBy(item.details, item.message ?? '')
           if (refs.length > 0) {
-            const list = refs.map((r) => (r.field ? `${r.type}/${r.id} (${r.field})` : `${r.type}/${r.id}`)).join(', ')
-            ctx.input.deps.toast.error(`${ctx.input.deps.t('refs.conflictAfterPrecheck')} ${list}`)
+            ctx.input.onConflict?.(refs)
             return
           }
         }

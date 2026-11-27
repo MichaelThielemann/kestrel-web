@@ -11,8 +11,11 @@ import { referencedBy } from './references'
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
 export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 
-/** One file the removal dialog lists; `path` is null for an item without a public copy, which shows its type icon. */
-export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[] }
+/** One file the removal dialog lists; `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
+export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; inFolder?: boolean }
+
+/** A folder the removal dialog lists: how many files it holds (null while not looked up) and the pages that use any of them. */
+export interface RemovalFolder { path: string; files: number | null; refs: ReferenceTo[] }
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `refs` are the pages that still use a file that was therefore kept. */
 export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string; refs?: ReferenceTo[] }
@@ -29,6 +32,10 @@ export interface RemovalDialogState {
   nonEmptyFolders: boolean
   /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
   deletable: number | null
+  /** The selected folders. */
+  folderRows: RemovalFolder[]
+  /** How many of the selected folders hold no file that a page uses; null while that is not known. */
+  deletableFolders: number | null
   /** How many of everything selected a final delete deleted; null when the run reports no count. */
   outcome: { done: number; total: number } | null
   /** Blocks sent so far; shown only when there is more than one. */
@@ -43,7 +50,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */

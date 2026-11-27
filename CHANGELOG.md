@@ -69,8 +69,12 @@
   the button reads "Delete n unused files" and sends only those. A refusal because a page uses the file shows as kept
   with its pages, in a warning tone and without the HTTP status and error id, which stay with real errors. The result
   title counts what was deleted ("2 of 3 deleted", "No file deleted") in place of "Not everything was removed", and
-  its "Close" button is the default one. The new `KestrelUiReferenceList` kit component renders the chips, and
-  `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
+  its "Close" button is the default one. A folder is one row with its icon and file count, and it blocks the delete,
+  with a notice, when any file inside is in use. A run that is stopped names the files it left undeleted, and a run
+  under way shows "1 of 3". The pages are listed in the same order everywhere, sorted by title. A record the server
+  refuses to delete because of pages that refer to it shows a warning with those pages in the collection delete
+  dialog, in place of an error toast with internal keys. The new `KestrelUiReferenceList` kit component renders the
+  chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
 
 ### Fixed
 

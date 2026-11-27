@@ -52,7 +52,10 @@ export async function seedPlayground(api: Api): Promise<Seed> {
   const fileUsedLong = idOf(await api.upload("Sehr-langer-Dateiname-fuer-die-Pruefung-des-Loeschdialogs-mit-vielen-Woertern-2026.png", gradientPng(700, 500, [90, 60, 160], [230, 140, 160])));
   const fileFree = idOf(await api.upload("Frei-eins.png", gradientPng(640, 480, [20, 120, 160], [240, 240, 240])));
   const fileFreeToo = idOf(await api.upload("Frei-zwei.png", gradientPng(640, 480, [160, 40, 40], [240, 200, 160])));
-  for (const id of [photo, spare, fileUsed, fileUsedMany, fileUsedLong, fileFree, fileFreeToo]) await waitForVariants(api, id);
+  const archived = idOf(await api.upload("Archivbild-genutzt.png", gradientPng(600, 400, [60, 90, 40], [200, 190, 120]), "Archiv"));
+  const archivedFree = idOf(await api.upload("Archivbild-frei.png", gradientPng(600, 400, [140, 90, 40], [90, 60, 120]), "Archiv"));
+  const sketch = idOf(await api.upload("Skizze-frei.png", gradientPng(600, 400, [40, 40, 90], [190, 120, 190]), "Entwuerfe"));
+  for (const id of [photo, spare, fileUsed, fileUsedMany, fileUsedLong, fileFree, fileFreeToo, archived, archivedFree, sketch]) await waitForVariants(api, id);
 
   const create = async (body: Json): Promise<string> => idOf(await api.call("POST", "/pages", body));
   const translate = (id: string, body: Json): Promise<Json> => api.call("PATCH", `/pages/${id}`, body);
@@ -68,7 +71,7 @@ export async function seedPlayground(api: Api): Promise<Seed> {
   const projects = await create({ locale: "de", slug: "projekte", title: "Projekte", status: "published", body: [prose("p1", "<p>Laufende Projekte.</p>"), image("p2", fileUsedMany, "Ein Gruppenfoto")] });
   await translate(projects, { locale: "en", slug: "projects", title: "Projects", status: "published", body: [prose("p1", "<p>Current projects.</p>")] });
 
-  const news = await create({ locale: "de", slug: "aktuelles", title: "Aktuelles", status: "published", body: [prose("n1", "<p>Neuigkeiten.</p>"), image("n2", fileUsed, "Ein Titelbild"), image("n3", fileUsedMany, "Ein Gruppenfoto")] });
+  const news = await create({ locale: "de", slug: "aktuelles", title: "Aktuelles", status: "published", body: [prose("n1", "<p>Neuigkeiten.</p>"), image("n2", fileUsed, "Ein Titelbild"), image("n3", fileUsedMany, "Ein Gruppenfoto"), image("n4", archived, "Ein altes Bild")] });
   await translate(news, { locale: "en", slug: "news", title: "News", status: "published", body: [prose("n1", "<p>News.</p>")] });
 
   const draft = await create({ locale: "de", slug: "entwurf", title: "Unveröffentlichter Entwurf", status: "draft", body: [prose("d1", "<p>Noch nicht fertig.</p>")] });

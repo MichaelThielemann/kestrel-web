@@ -136,4 +136,18 @@ describe('CollectionDeleteDialog', () => {
     const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
     expect(deleteButton?.disabled).toBe(false)
   })
+
+  it('shows a warning with the pages instead of the error when the server refused after the check', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', conflict: [{ type: 'pages', id: 'p1', field: 'body' }] },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const warning = document.body.querySelector('.ui-alert--warning.collection-delete__warn')
+    expect(warning?.textContent).toContain(en['refs.conflictAfterPrecheck'])
+    expect(warning?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/p1')
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+    expect(document.body.textContent).not.toContain('HTTP 409')
+  })
 })

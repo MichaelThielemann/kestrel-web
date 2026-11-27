@@ -42,6 +42,7 @@ watch(() => props.state, (next, prev) => {
       </label>
       <KestrelUiProgress v-if="progress && busy" class="media-remove__progress" :value="(progress.done / progress.total) * 100"
         :label="t('media.remove.progress')" :value-text="t('media.remove.progressText', { done: progress.done, total: progress.total })" />
+      <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
       <KestrelUiLiveStatus :message="outcome" />
       <KestrelUiAlert v-if="error && !state.failures.length && !state.skipped.length" variant="error" class="media-remove__alert">{{ error }}</KestrelUiAlert>

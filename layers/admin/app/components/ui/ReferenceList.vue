@@ -10,22 +10,26 @@ export interface ReferenceListItem {
 const props = defineProps<{
   items: readonly ReferenceListItem[]
   limit?: number
+  label?: string
+  extra?: number
 }>()
 
 const { t } = useT()
 const shown = computed(() => (props.limit === undefined ? props.items : props.items.slice(0, props.limit)))
-const hidden = computed(() => props.items.length - shown.value.length)
+const rest = computed(() => props.items.slice(shown.value.length))
+const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 </script>
 
 <template>
   <ul class="ui-reference-list" role="list">
+    <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <NuxtLink :to="item.to" class="ui-reference-list__chip" :title="item.label">
         <KestrelUiIcon name="file-text" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
       </NuxtLink>
     </li>
-    <li v-if="hidden > 0" class="ui-reference-list__more">{{ t('refs.referencedByMore', { n: hidden }) }}</li>
+    <li v-if="hidden > 0" class="ui-reference-list__more" :title="rest.map((item) => item.label).join(', ') || undefined">{{ t('refs.referencedByMore', { n: hidden }) }}</li>
   </ul>
 </template>
 
@@ -84,6 +88,7 @@ const hidden = computed(() => props.items.length - shown.value.length)
   white-space: nowrap;
 }
 
+.ui-reference-list__lead,
 .ui-reference-list__more {
   color: var(--color-text-muted);
   font-size: var(--text-xs);

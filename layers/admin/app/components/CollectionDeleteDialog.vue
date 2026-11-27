@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
+import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { BatchDeleteReport } from '../utils/collection-ops'
+import { uniquePages } from '../utils/media-removal'
 
 export interface TranslationScope {
   locale: string
@@ -16,6 +18,7 @@ const props = withDefaults(defineProps<{
   translation?: TranslationScope
   canDeleteAll?: boolean
   sessionExpired?: boolean
+  conflict?: ReferenceTo[]
 }>(), { canDeleteAll: true })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
@@ -58,7 +61,7 @@ onUnmounted(() => {
     <p v-if="report">{{ t('list.deleteSummary', { n: report.count }) }}</p>
     <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
       <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
-      <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: report.references.length }) }}</p>
+      <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: uniquePages(report.references).length }) }}</p>
       <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
     </KestrelUiAlert>
 
@@ -67,7 +70,11 @@ onUnmounted(() => {
       <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
         {{ t('list.deleteRefsUnverified') }}
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="conflict?.length" variant="warning" class="collection-delete__warn">
+        <p class="collection-delete__refs">{{ t('refs.conflictAfterPrecheck') }}</p>
+        <KestrelReferrerList :refs="conflict" :limit="REF_PREVIEW" />
+      </KestrelUiAlert>
+      <KestrelUiAlert v-else-if="error" variant="error">{{ error }}</KestrelUiAlert>
     </template>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>

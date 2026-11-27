@@ -14,7 +14,7 @@ const entry = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ 
 
 function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> = {}): RemovalDialogState {
   const deletable = entries.filter((e) => !e.refs.length).length
-  return removalState('delete', { files: entries.length, entries, deletable, ...init })
+  return removalState('delete', { files: entries.length, entries, deletable, deletableFolders: init.folders ? null : 0, ...init })
 }
 
 describe('removalView before a final delete', () => {
@@ -43,10 +43,11 @@ describe('removalView before a final delete', () => {
   })
 
   it('counts the folders too when a mixed selection holds some', () => {
-    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1 }))
+    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1, deletableFolders: 1, folderRows: [{ path: 'archive', files: 2, refs: [] }] }))
 
     expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
     expect(view.blocked).toBe(false)
+    expect(view.alerts[0]?.text).toBe('1 of 3 selected items are still in use or hold files that are in use, and will not be deleted.')
   })
 
   it('never blocks while the check is unknown or failed, and keeps the warning', () => {
@@ -84,7 +85,7 @@ describe('removalView after a final delete', () => {
     }))
 
     expect(view.title).toBe('No file deleted')
-    expect(view.alerts).toEqual([{ variant: 'warning', text: '2 items are still in use on pages and were not deleted.' }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: '2 files are still in use on pages and were not deleted.' }])
     expect(view.rows.map((r) => [r.tone, r.status?.text, r.message, r.requestId])).toEqual([
       ['warning', 'In use', undefined, undefined],
       ['warning', 'In use', undefined, undefined],
@@ -110,5 +111,31 @@ describe('removalView after a final delete', () => {
 
   it('shows a stop as a notice', () => {
     expect(removalView(t, finished({ outcome: { done: 1, total: 3 }, cancelled: true })).alerts).toEqual([{ variant: 'info', text: en['media.remove.cancelled'] }])
+  })
+})
+
+describe('removalView with folders', () => {
+  const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs })
+  const inFolder = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ ...entry(id, refs), inFolder: true })
+
+  it('blocks the delete when the only folder holds files in use, and says so', () => {
+    const view = removalView(t, removalState('delete', {
+      folders: 1, entries: [inFolder('a', [page('p1')]), inFolder('b')], folderRows: [folder('archive', [page('p1')])], deletable: 0, deletableFolders: 0,
+    }))
+
+    expect(view.blocked).toBe(true)
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.allInUseItems'] }])
+    expect(view.hint).toBeNull()
+    expect(view.rows.map((r) => [r.id, r.entry, r.meta, r.status?.text])).toEqual([['archive', null, '3 files', 'In use']])
+  })
+
+  it('lists the folder as one row and keeps the files inside it out of the preview', () => {
+    const view = removalView(t, removalState('delete', {
+      files: 1, folders: 1, entries: [entry('x'), inFolder('a'), inFolder('b')], folderRows: [folder('archive')], deletable: 1, deletableFolders: 1,
+    }))
+
+    expect(view.rows.map((r) => r.id)).toEqual(['archive', 'x'])
+    expect(view.blocked).toBe(false)
+    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
   })
 })

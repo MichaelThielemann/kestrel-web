@@ -195,24 +195,28 @@ describe('bulkDelete', () => {
     const ops = fakeOps()
     const refresh = vi.fn()
 
-    const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh })
+    const onConflict = vi.fn()
+
+    const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh, onConflict })
 
     expect(result).toEqual({ ok: false, error: 'pages/x is referenced by pages/y (body)' })
-    expect(toast.error).toHaveBeenCalledWith('refs.conflictAfterPrecheck pages/y (body)')
+    expect(onConflict).toHaveBeenCalledWith([{ type: 'pages', id: 'y', field: 'body' }])
+    expect(toast.error).not.toHaveBeenCalled()
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'pages/x is referenced by pages/y (body)'), 409))
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
   })
 
   it('prefers details.referrers over the message when the CONFLICT body carries them', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'pages/x is still referenced', {
+    const { deps } = fakeDeps([apiError(409, 'pages/x is still referenced', {
       referrers: [{ type: 'pages', id: 'z', field: 'body' }],
     })])
     const ops = fakeOps()
+    const onConflict = vi.fn()
 
-    await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh: vi.fn() })
+    await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh: vi.fn(), onConflict })
 
-    expect(toast.error).toHaveBeenCalledWith('refs.conflictAfterPrecheck pages/z (body)')
+    expect(onConflict).toHaveBeenCalledWith([{ type: 'pages', id: 'z', field: 'body' }])
   })
 
   it('continues past a failed id when others succeed', async () => {

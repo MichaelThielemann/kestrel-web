@@ -7,7 +7,7 @@ import { trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
 import { folderIsEmpty } from '../utils/library'
-import { countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByUse, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type TrashOutcome } from '../utils/media-removal'
+import { countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByUse, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
@@ -56,6 +56,10 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
 
   const nameOf = (id: string) => entries.find((e) => e.id === id)?.name ?? opts.files.value.find((f) => f.id === id)?.filename ?? id
   const refsOf = (id: string) => entries.find((e) => e.id === id)?.refs ?? []
+  const foldersOf = (listedFolders: boolean): RemovalFolder[] => folderPathsOf(targets).map((path) => {
+    const inside = below.filter((f) => isBelow(f, [path]))
+    return { path, files: listedFolders ? inside.length : null, refs: uniquePages(inside.flatMap((f) => refsOf(f.id))) }
+  })
   const counts = () => ({ files: fileIdsOf(targets).length, folders: folderPathsOf(targets).length })
 
   async function precheck(listFolders: boolean): Promise<DeletePrecheck> {
@@ -70,7 +74,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   function withReferences(report: DeletePrecheck): RemovalEntry[] {
     const seen = new Set(listed.map((f) => f.id))
     below = report.folderFiles.filter((f) => !seen.has(f.id))
-    return [...listed, ...below].map((f) => entryOf(f, report.references.get(f.id) ?? []))
+    return [...listed.map((f) => entryOf(f, report.references.get(f.id) ?? [])), ...below.map((f) => ({ ...entryOf(f, report.references.get(f.id) ?? []), inFolder: true }))]
   }
 
   async function askRemove(items: OpItem[], origin: 'menu' | 'viewer' = 'menu') {
@@ -85,11 +89,14 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     entries = listed.map((f) => entryOf(f))
     if (!trashing.value) {
       const nonEmptyFolders = folderPathsOf(items).some((path) => !folderIsEmpty(path, opts.folderCounts.value))
-      state.value = removalState('delete', { ...counts(), entries, nonEmptyFolders })
+      state.value = removalState('delete', { ...counts(), entries, nonEmptyFolders, folderRows: foldersOf(false) })
       const report = await precheck(true)
       if (my !== request) return
       entries = withReferences(report)
-      if (state.value?.mode === 'delete') state.value = { ...state.value, entries, deletable: splitByUse(listed, refsOf).unused.length, unverified: needsWarning(report) && !report.checked, checkFailure: report.failure }
+      if (state.value?.mode === 'delete') {
+        const folderRows = foldersOf(true)
+        state.value = { ...state.value, entries, folderRows, deletable: splitByUse(listed, refsOf).unused.length, deletableFolders: folderRows.filter((f) => !f.refs.length).length, unverified: needsWarning(report) && !report.checked, checkFailure: report.failure }
+      }
       return
     }
     opts.ops.setBusy(true)
@@ -100,7 +107,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
       await moveToTrash()
       return
     }
-    state.value = removalState('trash', { ...counts(), entries, unverified: !report.checked, checkFailure: report.failure })
+    state.value = removalState('trash', { ...counts(), entries, folderRows: foldersOf(false), unverified: !report.checked, checkFailure: report.failure })
   }
 
   function onProgress(done: number, total: number) {
@@ -146,7 +153,9 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const deps = opts.deps()
     const reported: { result?: DeleteItemsResult } = {}
     const { unused, inUse } = splitByUse(listed, refsOf)
-    const folderPaths = folderPathsOf(targets)
+    const folderRows = state.value?.folderRows ?? []
+    const usedFolders = folderRows.filter((f) => f.refs.length)
+    const folderPaths = folderPathsOf(targets).filter((path) => !usedFolders.some((f) => f.path === path))
     if (!unused.length && !folderPaths.length) return
     const signal = startRun(unused.length + folderPaths.length)
     const r = await runAction(deleteItems, {
@@ -160,11 +169,20 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const gone = [...result.files.results.filter((item) => item.ok).map((item) => item.id), ...below.filter((f) => isBelow(f, removedFolders)).map((f) => f.id)]
     removed(gone)
     const problems = deleteProblems(t, result, nameOf)
-    const kept = inUse.map((f) => ({ id: f.id, name: f.filename, reason: t('media.trash.reason.referenced'), refs: uniquePages(refsOf(f.id)) }))
+    const referenced = t('media.trash.reason.referenced')
+    const kept = [
+      ...inUse.map((f) => ({ id: f.id, name: f.filename, reason: referenced, refs: uniquePages(refsOf(f.id)) })),
+      ...usedFolders.map((f) => ({ id: f.path, name: f.path, reason: referenced, refs: f.refs })),
+    ]
     const cancelled = result.files.cancelled === true || result.folders.cancelled === true
+    const tried = new Set([...result.files.results, ...result.folders.results].map((item) => item.id))
+    const notReached = cancelled
+      ? [...unused.map((f) => ({ id: f.id, name: f.filename })), ...folderPaths.map((path) => ({ id: path, name: path }))]
+        .filter((item) => !tried.has(item.id)).map((item) => ({ ...item, reason: t('media.remove.notReached') }))
+      : []
     const left = problems.failures.length > 0 || problems.skipped.length > 0 || cancelled
-    const outcome = { done: result.files.succeeded + result.folders.succeeded, total: listed.length + folderPaths.length }
-    finish(left ? { failures: problems.failures, skipped: [...problems.skipped, ...kept], cancelled, outcome } : null, 'delete')
+    const outcome = { done: result.files.succeeded + result.folders.succeeded, total: listed.length + folderPathsOf(targets).length }
+    finish(left ? { failures: problems.failures, skipped: [...problems.skipped, ...kept, ...notReached], cancelled, outcome } : null, 'delete')
   }
 
   function removed(fileIds: string[]) {

@@ -68,7 +68,7 @@ const liveLabel = computed(() => {
   return choice ? (resolveLocalized(choice.label, lang.value) ?? String(live)) : t('tree.live')
 })
 
-const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, askDelete, confirmDelete, setStatus } =
+const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflict, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow)
 
 const resultsLabel = computed(() => t(total.value === 1 ? 'list.result' : 'list.results', { total: total.value }))
@@ -189,6 +189,7 @@ await fetchRows()
       :report="deleteReport"
       :busy="opsBusy"
       :error="opsError"
+      :conflict="deleteConflict"
       @update:open="deleteOpen = $event"
       @confirm="confirmDelete"
     />

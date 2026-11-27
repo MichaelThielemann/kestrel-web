@@ -32,4 +32,13 @@ describe('KestrelUiReferenceList', () => {
 
     expect(wrapper.find('.ui-reference-list__more').exists()).toBe(false)
   })
+
+  it('puts a label in the same flow as the chips and names the hidden entries in the count', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, label: 'Used on', extra: 3 } })
+
+    expect(wrapper.get('ul').element.firstElementChild?.textContent).toBe('Used on')
+    const more = wrapper.get('.ui-reference-list__more')
+    expect(more.text()).toBe(en['refs.referencedByMore'].replace('{n}', '5'))
+    expect(more.attributes('title')).toBe('Test, Kontakt')
+  })
 })

@@ -991,7 +991,7 @@ collection, the expected filter and the fix in the message.
     file is in use, "Delete" is disabled and a notice says so; with only some in use, the button names the
     unused files and only those are sent, while the site's own refusal after a passed check (a `409`
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
-    Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
+    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
     stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
@@ -1123,9 +1123,9 @@ Kit inventory:
   `threshold` option), the geometry `utils/rect-select.ts`; `focus()` is exposed.
 - `ReferenceList.vue` — a row of link chips, each with a page icon, a label cut with an ellipsis and its full
   text as the title, and a link to its target, in a list without bullets. Entries are plain `{ key, label, to }`;
-  past `limit` the rest collapses into "+N more". It knows nothing about references: `ReferrerList.vue` is the
-  wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, and loads titles
-  only for the chips it shows.
+  past `limit` the rest collapses into "+N more", whose title names the hidden entries; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the
+  wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
+  sorted by title; it loads titles for the first 20 pages only.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar.
 - `Select.vue` — native select styled like the other controls.
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional

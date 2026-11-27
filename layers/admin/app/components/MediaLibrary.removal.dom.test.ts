@@ -545,8 +545,34 @@ describe('MediaLibrary final delete without the trash', () => {
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.cancelled']))
     expect(deleted).toEqual(['f1'])
+    const rows = Array.from(dialog()?.querySelectorAll('.media-removal-list__row') ?? []).map((row) => row.textContent ?? '')
+    expect(rows).toHaveLength(2)
+    expect(rows.join(' ')).toContain('c.jpg')
+    expect(rows.join(' ')).toContain(en['media.remove.notReached'])
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
+  })
+
+  it('does not offer to delete a folder that holds a file in use, and names the pages', async () => {
+    files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
+    folders = ['docs']
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ f1: [{ type: 'pages', field: 'hero', id: 'p1' }] }) }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-docs"]').exists()).toBe(true))
+
+    await select(wrapper, 'docs')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['media.remove.allInUseItems']))
+    const rows = Array.from(dialog()?.querySelectorAll('.media-removal-list__row') ?? [])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.textContent).toContain('docs')
+    expect(rows[0]?.textContent).toContain(text('media.remove.filesPlural', { n: 2 }))
+    expect(rows[0]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
+    expect(dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled).toBe(true)
+    expect(dialog()?.textContent).not.toContain(en['media.deleteHint'])
   })
 
   it('drops the picks below a deleted folder, so they are never confirmed into the field', async () => {

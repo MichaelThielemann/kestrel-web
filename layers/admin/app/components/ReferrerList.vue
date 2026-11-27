@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
-import { referrerPath } from '../utils/referrer-label'
+import { uniquePages } from '../utils/media-removal'
+import { referrerKey, referrerPath } from '../utils/referrer-label'
 
-const props = defineProps<{ refs: ReferenceTo[]; limit?: number }>()
-const shown = computed(() => (props.limit === undefined ? props.refs : props.refs.slice(0, props.limit)))
-const { labelOf } = useReferrerLabels(shown)
-const items = computed(() => props.refs.map((r) => ({ key: `${r.type}/${r.id}/${r.field}`, label: labelOf(r), to: referrerPath(r) })))
+const LABELLED = 20
+
+const props = defineProps<{ refs: ReferenceTo[]; limit?: number; label?: string }>()
+const pages = computed(() => uniquePages(props.refs).sort((a, b) => referrerKey(a).localeCompare(referrerKey(b))))
+const labelled = computed(() => (props.limit === undefined ? pages.value : pages.value.slice(0, LABELLED)))
+const { labelOf } = useReferrerLabels(labelled)
+const items = computed(() => labelled.value
+  .map((r) => ({ key: referrerKey(r), label: labelOf(r), to: referrerPath(r) }))
+  .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key)))
 </script>
 
 <template>
-  <KestrelUiReferenceList :items="items" :limit="limit" />
+  <KestrelUiReferenceList :items="items" :limit="limit" :label="label" :extra="pages.length - labelled.length" />
 </template>

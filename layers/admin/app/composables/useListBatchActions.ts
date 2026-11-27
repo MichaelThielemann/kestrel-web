@@ -1,4 +1,5 @@
 import { ref, type ComputedRef } from 'vue'
+import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { toastUnexpected } from '../actions/steps/notify'
@@ -23,10 +24,12 @@ export function useListBatchActions(
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
   const deleteIds = ref<string[]>([])
+  const deleteConflict = ref<ReferenceTo[]>([])
 
   async function askDelete(ids: string[]) {
     if (!ids.length) return
     deleteIds.value = ids
+    deleteConflict.value = []
     const capability = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities.referrers
     const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability })
     toastUnexpected(deps, r)
@@ -35,7 +38,11 @@ export function useListBatchActions(
   }
 
   async function confirmDelete() {
-    const r = await runAction(bulkDelete, { deps, collection: collection.value, ids: deleteIds.value, confirmed: true, ops, refresh: refetch })
+    deleteConflict.value = []
+    const r = await runAction(bulkDelete, {
+      deps, collection: collection.value, ids: deleteIds.value, confirmed: true, ops, refresh: refetch,
+      onConflict: (refs) => { deleteConflict.value = refs },
+    })
     toastUnexpected(deps, r)
     if (r.ok) deleteOpen.value = false
   }
@@ -47,5 +54,5 @@ export function useListBatchActions(
     toastUnexpected(deps, r)
   }
 
-  return { busy, error, deleteOpen, deleteReport, askDelete, confirmDelete, setStatus }
+  return { busy, error, deleteOpen, deleteReport, deleteConflict, askDelete, confirmDelete, setStatus }
 }
