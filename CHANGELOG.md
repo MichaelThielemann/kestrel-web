@@ -10,14 +10,14 @@
   and `sanitize.*` step, `references.check` and `references.guard`. An override of `updateUser` without
   `authz.require:users.manage`, for example, let every signed-in editor make themselves an admin without a word at
   start. The new option `dropGuards: { <pipeline>: { <guard step>: <replacement> } }`, also part of
-  `PresetPipelineChanges`, stops the warning for a step the override replaces with one it runs; `mfa.check` and
-  `ratelimit.check:` cannot be replaced, so dropping them needs their feature turned off. The preset still composes.
+  `PresetPipelineChanges`, stops the warning for a step the override replaces with a guard step it runs; `mfa.check`
+  and `ratelimit.check:` cannot be replaced, so dropping them needs their feature turned off. An entry without effect
+  is warned about under the same code. The preset still composes.
 - `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:` step, because the
   `ratelimit` feature is off or an override of `login` dropped its steps. A site whose sign-ins are limited in front of
   the server sets the new option `unlimitedLogin: true`. The preset still composes.
 - `kestrel check` and `kestrel upgrade check` report both as warnings; `preset/override-drift` no longer lists the
   guard steps an override lacks, so they appear once.
-
 - The dashboard shows a warning when the replication reports a hint, with a link to System → Replication, and that
   tab shows the hint as a warning above the status. The hint covers syncs that have stopped succeeding, a second
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.

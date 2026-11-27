@@ -1409,7 +1409,8 @@ pages that reference them render without them.
 - `dropGuards` — per overridden pipeline, the guard steps its override replaces, each mapped to the step that
   takes its place: `dropGuards: { deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`.
   An entry stops the `preset/override-drops-guard` warning for that step only while the override runs the
-  replacement. `mfa.check` and `ratelimit.check:` have no replacement: an override that drops them is warned
+  replacement and the replacement is a guard step itself. An entry for a pipeline without an override, or for a
+  step the override keeps, has no effect and is warned about under the same code. `mfa.check` and `ratelimit.check:` have no replacement: an override that drops them is warned
   about whatever `dropGuards` says, and a site that wants neither turns the `mfa` or `ratelimit` feature off.
 - `unlimitedLogin: true` — something in front of the server limits sign-ins, such as the edge or a proxy.
   Without it, `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:`

@@ -105,8 +105,9 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * its place: `{ deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`. A guard step
    * checks the caller or the input (`authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`,
    * `validate.*`, `sanitize.*`, `references.check`, `references.guard`); an override that drops one is logged as
-   * `preset/override-drops-guard` unless it is listed here and the override runs the replacement. `mfa.check`
-   * and `ratelimit.check:` cannot be replaced: turn their feature off instead.
+   * `preset/override-drops-guard` unless it is listed here and the override runs the replacement, itself a guard
+   * step. `mfa.check` and `ratelimit.check:` cannot be replaced: turn their feature off instead. An entry for a
+   * pipeline without an override, or for a step its override keeps, is logged under the same code.
    */
   dropGuards?: Partial<Record<PresetPipelineName<C>, Readonly<Record<string, NoInfer<S>>>>>;
   /**
@@ -398,6 +399,7 @@ function dropsGuardMessage(name: string, step: string, overridden: readonly Pres
   if (feature !== undefined) return `${head}the preset checks the caller or the input there; keep it, or turn the "${feature}" feature off, which dropGuards cannot replace`;
   const replacement = dropGuards?.[step];
   if (replacement === undefined) return `${head}the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { ${name}: { "${step}": "<step>" } }`;
+  if (!isGuardStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which checks neither the caller nor the input; name a guard step the override runs in its place`;
   if (pipelineSteps(overridden).includes(replacement)) return undefined;
   return `${head}dropGuards replaces it with "${replacement}", which the override does not run; add that step to the override`;
 }
@@ -1041,11 +1043,23 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   });
 
   const dropGuards: Partial<Record<string, Readonly<Record<string, string>>>> = options.dropGuards ?? {};
-  for (const [name, steps] of droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isGuardStep)) {
+  const droppedGuards = droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isGuardStep);
+  for (const [name, steps] of droppedGuards) {
     const overridden = pipelines[name] ?? [];
     for (const step of steps) {
       const message = dropsGuardMessage(name, step, overridden, dropGuards[name]);
       if (message !== undefined) sink.warn({ code: "preset/override-drops-guard", pipeline: name, message });
+    }
+  }
+  for (const [name, entries] of Object.entries(dropGuards)) {
+    if (entries === undefined) continue;
+    if (overrides[name] === undefined || pipelines[name] === undefined) {
+      sink.warn({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards names pipeline "${name}", which no override replaces – remove the entry` });
+      continue;
+    }
+    const dropped = droppedGuards.get(name) ?? [];
+    for (const step of Object.keys(entries).filter((guard) => !dropped.includes(guard))) {
+      sink.warn({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards for "${name}" names "${step}", which the override does not drop – remove the entry` });
     }
   }
 

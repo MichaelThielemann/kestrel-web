@@ -480,6 +480,29 @@ describe("guard steps an override drops", () => {
     ]);
   });
 
+  it("keeps warning when the replacement dropGuards names checks neither the caller nor the input", () => {
+    const testOptions = options({ ...limited, overrides: { updateUser: updateUserWithoutPermission }, dropGuards: { updateUser: { "authz.require:users.manage": "authn.updateUser" } } });
+    expect(guardWarnings(testOptions)).toEqual([
+      {
+        pipeline: "updateUser",
+        message: 'preset: override for "updateUser" drops guard step "authz.require:users.manage" – dropGuards replaces it with "authn.updateUser", which checks neither the caller nor the input; name a guard step the override runs in its place',
+      },
+    ]);
+  });
+
+  it("warns about a dropGuards entry that has no effect: a pipeline without an override, or a step the override keeps", () => {
+    const testOptions = options({
+      ...limited,
+      overrides: { updateUser: [...updateUserWithoutPermission, "authz.require:users.manage"] },
+      dropGuards: { listUsers: { "authz.require:users.manage": "authz.require:users.admin" }, updateUser: { "authz.require:users.manage": "authz.require:users.admin" } },
+    });
+    expect(guardWarnings(testOptions)).toEqual([
+      { pipeline: "listUsers", message: 'preset: dropGuards names pipeline "listUsers", which no override replaces – remove the entry' },
+      { pipeline: "updateUser", message: 'preset: dropGuards for "updateUser" names "authz.require:users.manage", which the override does not drop – remove the entry' },
+    ]);
+    expect(checkPreset(testOptions).problems).toEqual([]);
+  });
+
   it("does not let dropGuards excuse a dropped mfa.check or ratelimit.check: step", () => {
     const features = ["ratelimit", "mfa"];
     const login = ["authn.login", "ratelimit.rememberDevice:loginAccount", "events.emit:auth.loggedIn", "events.relay"];
