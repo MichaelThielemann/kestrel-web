@@ -17,6 +17,8 @@
 
 ### Fixed
 
+- Undo and redo work again for link fields, including links inside blocks. Restoring a step no longer writes the
+  link back into the record as a new change, so redo stays available after an undo and the undo adds no empty step.
 - The version history no longer reports "Identical to what the editor holds right now" when only block content
   differs. Changed block props, reordered blocks and swapped images now show "Block content changed", and the
   details list the blocks that were added, removed, moved or changed in the editor, with the names of the changed

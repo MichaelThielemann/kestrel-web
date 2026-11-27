@@ -2,6 +2,7 @@ import { ref, computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useEchoGuard } from './useEchoGuard'
 import type { LinkValue, LinkType } from '#kestrel-admin/types/kestrel'
+import { valuesEqual } from '../utils/edit-form'
 
 export function hasExtras(value: LinkValue | null | undefined): boolean {
   return !!(value?.label || (value?.type === 'internal' && value.hash))
@@ -58,7 +59,10 @@ export function useLinkField(
     hash.value = v?.type === 'internal' ? (v.hash ?? '') : ''
   }
 
-  watch([currentType, label, url, email, tel, collection, recordId, hash], () => { model.value = build() })
+  watch([currentType, label, url, email, tel, collection, recordId, hash], () => {
+    const next = build()
+    if (!valuesEqual(next, model.value ?? null)) model.value = next
+  })
 
   useEchoGuard(model, () => build(), reseed)
 
