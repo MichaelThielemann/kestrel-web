@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it } from "vitest";
+import { customFieldTypes } from "../field-types";
+import { contentTypes } from "../../../playground/shared/model";
+import fieldTypes from "../../../playground/shared/field-types";
 import { definePreset, featureOrder, staticPipelineNames } from "./index";
 import type { Feature } from "./index";
 import { DEFAULT_COLLECTIONS, collectionPipelines, isGenericCollection, pipelinesByName } from "./collections";
@@ -248,6 +252,17 @@ describe("docs/deployment.md", () => {
 
 describe("docs/consuming-kestrel-web.md", () => {
   const doc = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
+
+  it("shows the createPage override example as the preset composes it, apart from the playground's own field checks", () => {
+    const start = doc.indexOf("  overrides: {\n    createPage: [");
+    expect(start).toBeGreaterThan(-1);
+    const open = doc.indexOf("[", start);
+    const close = doc.indexOf("\n    ],", open);
+    const example: unknown = JSON.parse(doc.slice(open, close + "\n    ]".length).replace(/\{ atomic:/g, '{ "atomic":').replace(/,(\s*[\]}])/g, "$1"));
+    const fixture = boundaryCast<{ pipelines: Record<string, unknown[]> }>(JSON.parse(readFileSync(fileURLToPath(new URL("./__fixtures__/playground.json", import.meta.url)), "utf-8")), "json");
+    const ownFields = new Set(Object.keys(customFieldTypes(contentTypes, fieldTypes).pages ?? {}).map((field) => `validate.check:pages.${field}`));
+    expect(example).toEqual((fixture.pipelines.createPage ?? []).filter((entry) => typeof entry !== "string" || !ownFields.has(entry)));
+  });
 
   it("restricts the replication-sqlite override of allowConcurrentProcesses to the replication feature", () => {
     const start = doc.indexOf("**One process per database file.**");

@@ -100,6 +100,20 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }> }>;
   fieldTypes?: FieldTypes;
   overrides?: Partial<Record<PresetPipelineName<C>, readonly PresetEntry<NoInfer<S>>[]>>;
+  /**
+   * Per overridden pipeline, the guard steps its override drops on purpose, each mapped to the step that takes
+   * its place: `{ deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`. A guard step
+   * checks the caller or the input (`authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`,
+   * `validate.*`, `sanitize.*`, `references.check`, `references.guard`); an override that drops one is logged as
+   * `preset/override-drops-guard` unless it is listed here and the override runs the replacement. `mfa.check`
+   * and `ratelimit.check:` cannot be replaced: turn their feature off instead.
+   */
+  dropGuards?: Partial<Record<PresetPipelineName<C>, Readonly<Record<string, NoInfer<S>>>>>;
+  /**
+   * Declares that something in front of the server limits sign-ins, which stops the `preset/login-unlimited`
+   * warning for a `login` pipeline without a `ratelimit.check:` step.
+   */
+  unlimitedLogin?: boolean;
   exclude?: readonly PresetPipelineName<C>[];
   schedules?: Partial<Record<CronPipelineName, string>>;
   exportDir?: string;
@@ -346,6 +360,46 @@ function configuredRenderMode(modules: readonly { use: string; config?: unknown 
   const dependencies: unknown = Reflect.get(config, "dependencies");
   if (typeof dependencies !== "object" || dependencies === null || !("render" in dependencies)) return "background";
   return Reflect.get(dependencies, "render");
+}
+
+const GUARD_STEPS: ReadonlySet<string> = new Set(["authn.requireUser", "mfa.check"]);
+const GUARD_STEP_PREFIXES = ["authn.requireRecentAuth:", "authz.require:", "ratelimit.check:", "validate.", "sanitize.", "references.check", "references.guard"];
+const FEATURE_GUARDS: readonly { feature: Feature; matches: (step: string) => boolean }[] = [
+  { feature: "mfa", matches: (step) => step === "mfa.check" },
+  { feature: "ratelimit", matches: (step) => step.startsWith("ratelimit.check:") },
+];
+
+/** Whether `step` checks the caller or the input: the steps an override should not drop without a replacement. */
+export function isGuardStep(step: string): boolean {
+  return GUARD_STEPS.has(step) || GUARD_STEP_PREFIXES.some((prefix) => step.startsWith(prefix));
+}
+
+function droppedSteps(
+  before: Record<string, readonly PresetEntry[]>,
+  after: Record<string, readonly PresetEntry[]>,
+  names: Iterable<string>,
+  selects: (step: string) => boolean,
+): Map<string, string[]> {
+  const dropped = new Map<string, string[]>();
+  for (const name of names) {
+    const composed = before[name];
+    const overridden = after[name];
+    if (composed === undefined || overridden === undefined) continue;
+    const kept = new Set(pipelineSteps(overridden));
+    const lost = [...new Set(pipelineSteps(composed))].filter((step) => selects(step) && !kept.has(step));
+    if (lost.length > 0) dropped.set(name, lost);
+  }
+  return dropped;
+}
+
+function dropsGuardMessage(name: string, step: string, overridden: readonly PresetEntry[], dropGuards: Readonly<Record<string, string>> | undefined): string | undefined {
+  const head = `preset: override for "${name}" drops guard step "${step}" – `;
+  const feature = FEATURE_GUARDS.find((guard) => guard.matches(step))?.feature;
+  if (feature !== undefined) return `${head}the preset checks the caller or the input there; keep it, or turn the "${feature}" feature off, which dropGuards cannot replace`;
+  const replacement = dropGuards?.[step];
+  if (replacement === undefined) return `${head}the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { ${name}: { "${step}": "<step>" } }`;
+  if (pipelineSteps(overridden).includes(replacement)) return undefined;
+  return `${head}dropGuards replaces it with "${replacement}", which the override does not run; add that step to the override`;
 }
 
 function emitsOf(entries: readonly PresetEntry[]): string[] {
@@ -753,6 +807,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   );
   const emitsBefore = new Map(Object.entries(pipelines).map(([name, entries]) => [name, emitsOf(entries).filter((event) => watchedEvents.has(event))]));
 
+  const composedPipelines = pipelines;
   const overrides: Partial<Record<string, readonly PresetEntry[]>> = options.overrides ?? {};
   const nextPipelines: Record<string, PresetEntry[]> = { ...pipelines };
   for (const [name, steps] of Object.entries(overrides)) {
@@ -984,6 +1039,24 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const found = validSchedules.find(([name]) => name === trigger.pipeline);
     return found === undefined ? trigger : { ...trigger, cron: found[1] };
   });
+
+  const dropGuards: Partial<Record<string, Readonly<Record<string, string>>>> = options.dropGuards ?? {};
+  for (const [name, steps] of droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isGuardStep)) {
+    const overridden = pipelines[name] ?? [];
+    for (const step of steps) {
+      const message = dropsGuardMessage(name, step, overridden, dropGuards[name]);
+      if (message !== undefined) sink.warn({ code: "preset/override-drops-guard", pipeline: name, message });
+    }
+  }
+
+  const login = pipelines.login;
+  if (login !== undefined && options.unlimitedLogin !== true && !pipelineSteps(login).some((step) => step.startsWith("ratelimit.check:"))) {
+    sink.warn({
+      code: "preset/login-unlimited",
+      pipeline: "login",
+      message: 'preset: pipeline "login" runs no "ratelimit.check:" step – nothing limits password guessing per address or per account; enable the "ratelimit" feature with module "@michaelthielemann/kestrel-ratelimit-memory" and keep its steps in an override of "login", or set unlimitedLogin: true when something in front of the server limits sign-ins',
+    });
+  }
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

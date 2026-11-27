@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BootProblem, Manifest } from "@michaelthielemann/kestrel";
+import { checkPreset } from "../../pipelines/checkPreset";
 import { layerBootInput } from "./boot-input";
 import { layerHostProblems, type LayerHostCheckInput } from "./host-checks";
 
@@ -42,6 +43,17 @@ describe("layerHostProblems", () => {
     const message = 'preset: feature "references" needs schema "pages.body" in references-default config – set schemas: referenceSchemas(…) on the entry';
     const problems = layerHostProblems(input({ presetWarnings: [{ code: "preset/references-needs-schemas", message }] }));
     expect(problems).toEqual([{ code: "preset/references-needs-schemas", severity: "warning", owner: "kestrel-web", reason: message }]);
+  });
+
+  it("reports an override that drops a guard step and a login without a rate limit as warnings, naming the pipeline", () => {
+    const modules = ["authn-multi", "authz-roles", "content-default", "media-default", "events-inmemory", "events-direct"].map((name) => ({ use: `@michaelthielemann/kestrel-${name}` }));
+    const { problems, warnings } = checkPreset({ modules: [...modules, { use: VALIDATE, config: { schemas: { "pages.body": "x" } } }], features: [], overrides: { listUsers: ["authn.requireUser", "authn.listUsers"] } });
+    expect(problems).toEqual([]);
+    const reported = layerHostProblems(input({ presetWarnings: warnings }));
+    expect(reported.map(({ code, severity, pipeline }) => ({ code, severity, pipeline }))).toEqual([
+      { code: "preset/override-drops-guard", severity: "warning", pipeline: "listUsers" },
+      { code: "preset/login-unlimited", severity: "warning", pipeline: "login" },
+    ]);
   });
 
   it("reports a site-default config that disagrees with shared/model", () => {

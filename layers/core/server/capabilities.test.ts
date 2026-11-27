@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
@@ -128,6 +128,7 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
       features: [],
       overrides,
       exclude,
+      unlimitedLogin: true,
     });
     return preset.triggers.filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger).map((trigger) => {
       const [method, path] = trigger.http.split(" ");
@@ -165,8 +166,11 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
     expect(global.deleteUser).toEqual({ method: "POST", path: "/staff/:id/remove" });
   });
 
-  it("keeps a pipeline whose override has no authz.require step", () => {
+  it("keeps a pipeline whose override has no authz.require step, which the preset warns about", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const triggers = bootedTriggers({ listUsers: ["authn.requireUser", "authz.requireRole", "authn.listUsers"] });
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringContaining('preset: override for "listUsers" drops guard step "authz.require:users.manage"')]);
+    warn.mockRestore();
     const { global } = buildCapabilities({ triggers, access: { listUsers: "unknown" }, verbs: {} });
     expect(global.listUsers).toEqual({ method: "GET", path: "/users" });
   });

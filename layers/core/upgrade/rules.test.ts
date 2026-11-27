@@ -701,6 +701,14 @@ describe("publicOverrideFieldStepRule", () => {
     expect(await overrideDriftRule.check(ctx)).toEqual([]);
   });
 
+  it("leaves the guard steps an override drops to the preset's own warning: override drift names only the others", async () => {
+    const onlyGuards = overrideContextFor({ listUsers: ["authz.requireRole", "authn.listUsers"] });
+    expect(await overrideDriftRule.check(onlyGuards)).toEqual([]);
+    const mixed = overrideContextFor({ setPassword: ["authz.requireRole", "authn.setPassword"] });
+    const findings = await overrideDriftRule.check(mixed);
+    expect(findings.map((finding) => finding.message)).toEqual(['override for "setPassword" lacks "events.emit:user.passwordSet", "events.relay", which the 3.0 default runs']);
+  });
+
   it("says nothing for an override that ends with the preset's field step, or of a pipeline the preset does not cut", async () => {
     const findings = await publicOverrideFieldStepRule.check(
       overrideContextFor({

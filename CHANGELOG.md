@@ -4,6 +4,20 @@
 
 ### Added
 
+- `definePreset()` warns with `preset/override-drops-guard` when an override leaves out a guard step of the pipeline
+  the preset composed, once per step and naming the pipeline and the step. Guard steps check the caller or the input:
+  `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`, `ratelimit.check:`, `mfa.check`, every `validate.*`
+  and `sanitize.*` step, `references.check` and `references.guard`. An override of `updateUser` without
+  `authz.require:users.manage`, for example, let every signed-in editor make themselves an admin without a word at
+  start. The new option `dropGuards: { <pipeline>: { <guard step>: <replacement> } }`, also part of
+  `PresetPipelineChanges`, stops the warning for a step the override replaces with one it runs; `mfa.check` and
+  `ratelimit.check:` cannot be replaced, so dropping them needs their feature turned off. The preset still composes.
+- `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:` step, because the
+  `ratelimit` feature is off or an override of `login` dropped its steps. A site whose sign-ins are limited in front of
+  the server sets the new option `unlimitedLogin: true`. The preset still composes.
+- `kestrel check` and `kestrel upgrade check` report both as warnings; `preset/override-drift` no longer lists the
+  guard steps an override lacks, so they appear once.
+
 - The dashboard shows a warning when the replication reports a hint, with a link to System → Replication, and that
   tab shows the hint as a warning above the status. The hint covers syncs that have stopped succeeding, a second
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
@@ -12,6 +26,9 @@
 
 ### Changed
 
+- The consuming guide's `createPage` override example is the list the preset composes, with its validation and path
+  steps, and its own-pipeline example `myJob` runs `authz.requireRole` and an `authz.require:` step, without which
+  `authz-roles` refuses to boot it or any signed-in account with a role could run it.
 - The deployment guide's Cloud Foundry section describes the overlap of two instances during platform maintenance: what
   is lost, the log line to alert on, and which restore routes exist on an ephemeral and on a persistent disk.
 

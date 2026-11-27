@@ -272,7 +272,7 @@ import collectionsUi from "./shared/collections-ui";
 
 const dataDir = kestrelDataDir();
 
-const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {}; // your exclude and overrides — see §4
+const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {}; // your exclude, overrides and dropGuards — see §4
 
 const modules = presetModuleConfig({
   dataDir,
@@ -762,10 +762,15 @@ preset:
 import { preset } from "~~/kestrel.config";
 import { definePipeline } from "#kestrel/pipelines";
 
-const myJob = definePipeline({ name: "myJob", steps: ["authn.requireUser", "content.list:pages"] });
+const myJob = definePipeline({ name: "myJob", steps: ["authn.requireUser", "authz.requireRole", "authz.require:pages.read", "content.list:pages"] });
 
 export const pipelines = [...preset.pipelines, myJob];
 ```
+
+A pipeline of your own is not composed by the preset, so nothing is inserted into it: with `authz-roles`,
+`authn.requireUser` needs `authz.requireRole` right after it, or the server refuses to boot, and
+`authz.requireRole` only turns away an account without a role, so the pipeline also needs an
+`authz.require:<permission>` step for what it does.
 
 The Nitro plugin imports `#kestrel/consumer-pipelines`, an alias `layers/core` resolves to your
 `pipelines/index.ts` when that file exists, else to a default that re-exports `preset.pipelines`
@@ -1338,7 +1343,7 @@ pages that reference them render without them.
 
 ### Options
 
-`definePreset({ modules, features, collections?, collectionsUi?, overrides?, exclude?, schedules?, exportDir?, homeSlug? })`:
+`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, exclude?, schedules?, exportDir?, homeSlug? })`:
 
 - `collections` — your `contentTypes` record (or a reduced one with just `kind` and field names per
   type). Omitted, it defaults to a single `pages` entry. Pass your real `contentTypes` so every
@@ -1362,12 +1367,21 @@ pages that reference them render without them.
   overrides: {
     createPage: [
       "authn.requireUser",
+      "authz.requireRole",
       "authz.require:pages.write",
-      { atomic: ["references.check:pages", "content.create:pages", "revisions.record:pages", "references.index:pages", "links.extract:pages", "events.emit:page.created"] },
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      { atomic: ["references.check:pages", "content.create:pages", "revisions.record:pages", "references.index:pages", "links.extract:pages", "site.indexPath:pages"] },
+      "site.announcePaths",
+      "events.emit:page.created",
       "events.relay",
     ],
   }
   ```
+
+  This is the `createPage` the preset composes with the `references`, `links` and `revisions` features; start
+  an override from the composed list of your own configuration, which `kestrel explain createPage` prints.
 
   An override of one of those pipelines that no longer wraps its `content.*` write is rejected when the
   preset composes, naming the pipeline — a flat override must not silently lose atomicity. The check is
@@ -1383,8 +1397,25 @@ pages that reference them render without them.
   pipeline emits. `events.relay`, which delivers or reports those pipelines before the response, is
   deliberately outside every group: the database stays consistent, and the published artefact may lag
   only when the relay itself fails, which **Publish all** then repairs in the background.
+
+  An override also owns the **guard steps** of the list, the steps that check the caller or the input:
+  `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`, `ratelimit.check:`, `mfa.check`, every
+  `validate.*` and `sanitize.*` step, `references.check` and `references.guard`. An override that leaves out a
+  guard step of the composed pipeline still composes, and `definePreset()` warns with
+  `preset/override-drops-guard`, once per step, naming the pipeline and the step: an override of `updateUser`
+  without `authz.require:users.manage` lets every signed-in editor make themselves an admin, and one of
+  `login` without `mfa.check` and `ratelimit.check:` turns off the second factor and both login limits. The
+  preset puts `authz.requireRole` after `authn.requireUser` in every override itself.
+- `dropGuards` — per overridden pipeline, the guard steps its override replaces, each mapped to the step that
+  takes its place: `dropGuards: { deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`.
+  An entry stops the `preset/override-drops-guard` warning for that step only while the override runs the
+  replacement. `mfa.check` and `ratelimit.check:` have no replacement: an override that drops them is warned
+  about whatever `dropGuards` says, and a site that wants neither turns the `mfa` or `ratelimit` feature off.
+- `unlimitedLogin: true` — something in front of the server limits sign-ins, such as the edge or a proxy.
+  Without it, `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:`
+  step, because the `ratelimit` feature is off or an override of `login` dropped its steps.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
-- Keep `overrides` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
+- Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
   without a session receives").
 - `schedules` changes a cron pipeline's schedule.
@@ -1416,6 +1447,13 @@ stay checked alongside your addition.
   pipeline and the `content.*` step whose group it removed (see the `overrides` bullet above).
 - An `overrides` entry that keeps `events.relay` but places it before the entry carrying the pipeline's
   own `events.emit:` step → throws, naming the pipeline.
+- An `overrides` entry that drops a guard step of the composed pipeline, without a `dropGuards` replacement it
+  runs → `preset/override-drops-guard`, a `console.warn` per step naming the pipeline and the step; the preset
+  still composes (see the `overrides` bullet above).
+- A `login` pipeline without a `ratelimit.check:` step and without `unlimitedLogin: true` →
+  `preset/login-unlimited`, a `console.warn`; the preset still composes.
+
+The server logs both warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
 
 ### Consumer-side prerequisites the preset cannot check
 
@@ -1426,7 +1464,8 @@ stay checked alongside your addition.
   them. A hand-written entry that leaves one out boots with the layer's default for it, and one whose
   `loginAccount` has no `field` or no `knownDevices`, or which has no `deviceCookies`, boots with the layer's
   defaults for those; the default `field` is the `identifier` authn-multi logs in by. Without the feature, `login` has no attempt limit at all; `create-kestrel` preselects it, and a
-  feature list that leaves it out should come with an equivalent limit at the edge.
+  feature list that leaves it out should come with an equivalent limit at the edge and set `unlimitedLogin: true`,
+  or `definePreset()` warns with `preset/login-unlimited`.
 - Every collection needs its `<name>.read`/`write`/`manage`/`delete` permissions (`<name>.read`/`write`
   only for a `single` type) granted in your roles config, the same way `pages.*` already is — including
   the `anonymous` role: public reads on a new collection 403 until `<name>.read` is granted there too,

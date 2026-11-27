@@ -683,7 +683,7 @@ describe("definePreset module coupling", () => {
   });
 
   it("never warns for a module mapped to no feature", () => {
-    definePreset({ modules: baseModules, features: [] });
+    definePreset({ modules: baseModules, features: [], unlimitedLogin: true });
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
