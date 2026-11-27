@@ -22,7 +22,9 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { collection, id } = opts
   const deps = useActionDeps()
   const { capabilities } = deps
-  const { schema } = useSchema()
+  const schemaStore = useSchema()
+  const { schema } = schemaStore
+  const auth = useAuth()
   const { locales: contentLocales, primary: primaryLocale } = useContentLocales()
   const locale = ref(opts.locale?.trim() || primaryLocale.value)
 
@@ -40,6 +42,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const values = reactive<Record<string, unknown>>({})
   const formError = ref('')
+  const sessionExpired = ref(false)
   const saving = ref(false)
 
   const blocksField = computed(() => (blocksEnabled.value ? BLOCKS_FIELD : ''))
@@ -139,6 +142,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     rebaseline(record)
   }
 
+  async function recheckSession(): Promise<void> {
+    await auth.checkSession()
+    await schemaStore.load()
+  }
+
   const { submit, setStatus, copyTranslation, revealError, registerRevealError } = useEditFormActions({
     deps,
     homeSlug: () => homeSlugOf(schema.value),
@@ -154,6 +162,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     fields,
     formError,
+    sessionExpired,
     errors,
     rowErrors,
     blockErrors,
@@ -167,6 +176,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     loadDelivery,
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
+    recheckSession,
   })
 
   const ready = init()
@@ -201,6 +211,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowErrors,
     following,
     formError,
+    sessionExpired,
     dirty,
     canSave,
     canWrite,

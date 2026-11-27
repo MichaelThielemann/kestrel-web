@@ -6,10 +6,11 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import CollectionEditor from './CollectionEditor.vue'
 
-const { schema } = vi.hoisted(() => {
+const { schema, schemaCalls } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
   const widgetsCollection: AdminSchema['collections'][number] = {
     name: 'widgets',
@@ -71,14 +72,14 @@ const { schema } = vi.hoisted(() => {
     features: [],
     capabilities: {},
   }
-  return { schema }
+  return { schema, schemaCalls: { load: 0, clear: 0 } }
 })
 
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
-  load: () => Promise.resolve('ok' as const),
-  clear: () => {},
+  load: () => { schemaCalls.load++; return Promise.resolve('ok' as const) },
+  clear: () => { schemaCalls.clear++ },
 }))
 
 function baseRecord(): Document {
@@ -233,5 +234,105 @@ describe('CollectionEditor', () => {
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('CollectionEditor when the session expired while editing', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useAuth().reset()
+  })
+
+  async function signedInEditor(meAnswers: { id: string, username: string }) {
+    unregisterAll.push(registerEndpoint('/api/login', {
+      method: 'POST',
+      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+    }))
+    const me = { requests: 0 }
+    unregisterAll.push(registerEndpoint('/api/me', {
+      method: 'GET',
+      handler: () => { me.requests++; return { id: meAnswers.id, claims: { username: meAnswers.username, roles: ['admin'] } } },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const writes: Record<string, unknown>[] = []
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        writes.push(body)
+        if (writes.length === 1) {
+          setResponseStatus(event, 401)
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        }
+        return { ...baseRecord(), ...body }
+      },
+    }))
+
+    await useAuth().login('ada', 'secret')
+    schemaCalls.load = 0
+    schemaCalls.clear = 0
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
+    return { wrapper, me, writes }
+  }
+
+  it('keeps the input and shows the sign-in notice with a link that opens in a new tab', async () => {
+    const toast = useToast()
+    const { wrapper, me } = await signedInEditor({ id: 'u1', username: 'ada' })
+
+    const notice = wrapper.get('.editor__session')
+    expect(notice.attributes('role')).toBe('alert')
+    expect(notice.text()).toContain(en['editor.sessionExpiredHelp'])
+    const link = notice.get('a')
+    expect(link.attributes('href')).toBe('/admin/login')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener')
+    expect(link.text()).toBe(en['editor.signInNewTab'])
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(wrapper.get('input').element.value).toBe('New title')
+    expect(toast.items.at(-1)).toMatchObject({ type: 'error', message: en['editor.sessionExpiredHelp'] })
+    expect(me.requests).toBe(0)
+  })
+
+  it('saves the kept input on the next try, then rechecks the session and reloads the schema', async () => {
+    const toast = useToast()
+    const { wrapper, me, writes } = await signedInEditor({ id: 'u1', username: 'ada' })
+
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] }))
+    await vi.waitFor(() => expect(schemaCalls.load).toBe(1))
+
+    expect(writes).toEqual([{ locale: 'en', title: 'New title' }, { locale: 'en', title: 'New title' }])
+    expect(wrapper.find('.editor__session').exists()).toBe(false)
+    expect(me.requests).toBe(1)
+    expect(schemaCalls.clear).toBe(0)
+    expect(useAuth().identity.value?.id).toBe('u1')
+  })
+
+  it('takes over the account signed in from the other tab and loads its schema', async () => {
+    const { wrapper, me } = await signedInEditor({ id: 'u2', username: 'grace' })
+
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(schemaCalls.load).toBe(1))
+
+    expect(me.requests).toBe(1)
+    expect(schemaCalls.clear).toBe(1)
+    expect(useAuth().identity.value?.id).toBe('u2')
+  })
+
+  it('leaves the session alone after a save that never met an expired session', async () => {
+    const { wrapper, me } = await signedInEditor({ id: 'u1', username: 'ada' })
+
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(me.requests).toBe(1))
+    await wrapper.get('input').setValue('Newer title')
+    await wrapper.get('form').trigger('submit')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(me.requests).toBe(1)
   })
 })

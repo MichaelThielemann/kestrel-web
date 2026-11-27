@@ -17,6 +17,12 @@
 
 ### Fixed
 
+- An editor no longer loses its unsaved input when the session expires. A save or status change that meets the
+  expired session keeps the editor open with its input and undo history, shows a notice with a link that opens the
+  sign-in page in a new tab, and goes through on the next try once signed in there. If the other tab signed in a
+  different account, the editor takes over that account's permissions after the save. Without unsaved changes, a
+  request with an expired session still leads to the sign-in page. A redirect to sign-in that is cancelled no
+  longer signs the editor out.
 - System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the
   blobstore is unreachable. The status stays visible and the points list shows its own error.
 

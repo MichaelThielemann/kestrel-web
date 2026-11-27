@@ -31,11 +31,18 @@ export interface ReauthContext {
   response?: { status?: number }
 }
 
+/**
+ * Builds the `onResponseError` hook of the admin client. A 403 refetches the schema in the background. A 401
+ * navigates to login and resets the session once that navigation went through: `navigate` answering `false`
+ * means it was cancelled, and anything else counts as done. While `hasUnsavedChanges` answers true, a 401
+ * neither navigates nor resets, so an editor keeps its input.
+ */
 export function makeReauthInterceptor(deps: {
   currentPath: () => string
   reset: () => void
-  navigate: (to: string) => Promise<void>
+  navigate: (to: string) => Promise<unknown>
   refreshSchema: () => void
+  hasUnsavedChanges?: () => boolean
 }) {
   return async (ctx: ReauthContext): Promise<void> => {
     const status = ctx.response?.status ?? 0
@@ -44,8 +51,8 @@ export function makeReauthInterceptor(deps: {
     if (schemaStaleAfter({ status, url })) deps.refreshSchema()
 
     const target = reauthTarget({ status, url, currentPath: deps.currentPath() })
-    if (!target) return
-    await deps.navigate(target)
+    if (!target || deps.hasUnsavedChanges?.() === true) return
+    if (await deps.navigate(target) === false) return
     deps.reset()
   }
 }

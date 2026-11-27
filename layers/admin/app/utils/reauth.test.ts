@@ -38,16 +38,18 @@ describe('schemaStaleAfter', () => {
 })
 
 describe('makeReauthInterceptor', () => {
-  function fakeDeps() {
+  function fakeDeps(options: { navigated?: boolean | undefined, unsaved?: boolean } = {}) {
     const resets: number[] = []
     const navigations: string[] = []
     const refreshes: number[] = []
     const order: string[] = []
+    const navigated = 'navigated' in options ? options.navigated : true
     const interceptor = makeReauthInterceptor({
       currentPath: () => '/admin/users',
       reset: () => { resets.push(1); order.push('reset') },
-      navigate: (to) => { navigations.push(to); order.push('navigate'); return Promise.resolve() },
+      navigate: (to) => { navigations.push(to); order.push('navigate'); return Promise.resolve(navigated) },
       refreshSchema: () => refreshes.push(1),
+      ...(options.unsaved === undefined ? {} : { hasUnsavedChanges: () => options.unsaved === true }),
     })
     return { interceptor, resets, navigations, refreshes, order }
   }
@@ -78,5 +80,37 @@ describe('makeReauthInterceptor', () => {
     const { interceptor, order } = fakeDeps()
     await interceptor({ request: '/api/users', response: { status: 401 } })
     expect(order).toEqual(['navigate', 'reset'])
+  })
+
+  it('keeps the session when the redirect to login was cancelled', async () => {
+    const { interceptor, resets, navigations } = fakeDeps({ navigated: false })
+    await interceptor({ request: '/api/users', response: { status: 401 } })
+    expect(navigations).toHaveLength(1)
+    expect(resets).toHaveLength(0)
+  })
+
+  it('counts a navigation that reports nothing as done and resets', async () => {
+    const { interceptor, order } = fakeDeps({ navigated: undefined })
+    await interceptor({ request: '/api/users', response: { status: 401 } })
+    expect(order).toEqual(['navigate', 'reset'])
+  })
+
+  it('neither navigates nor resets on a 401 while there are unsaved changes', async () => {
+    const { interceptor, resets, navigations } = fakeDeps({ unsaved: true })
+    await interceptor({ request: '/api/users', response: { status: 401 } })
+    expect(navigations).toHaveLength(0)
+    expect(resets).toHaveLength(0)
+  })
+
+  it('still redirects to login on a 401 when nothing is unsaved', async () => {
+    const { interceptor, order } = fakeDeps({ unsaved: false })
+    await interceptor({ request: '/api/users', response: { status: 401 } })
+    expect(order).toEqual(['navigate', 'reset'])
+  })
+
+  it('refreshes the schema on a 403 even while there are unsaved changes', async () => {
+    const { interceptor, refreshes } = fakeDeps({ unsaved: true })
+    await interceptor({ request: '/api/users', response: { status: 403 } })
+    expect(refreshes).toHaveLength(1)
   })
 })

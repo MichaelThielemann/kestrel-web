@@ -1,3 +1,4 @@
+import { isNavigationFailure } from 'vue-router'
 import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { boundaryCast } from '#kestrel/cast'
 import type { ApiClient, ApiRequestOptions } from '../actions/types'
@@ -6,14 +7,19 @@ import { makeReauthInterceptor } from '../utils/reauth'
 import { setRequestId } from '../utils/request-id'
 import { refuseAnswerFromFront, toApiError } from './useApi'
 import { retryAfterReauth, useReauth } from './useReauth'
+import { hasUnsavedChanges } from './useUnsavedGuard'
 
 export function useAdminApi(): ApiClient {
   const router = useRouter()
   const onResponseError = makeReauthInterceptor({
     currentPath: () => router.currentRoute.value.fullPath,
     reset: () => useAuth().reset(),
-    navigate: async (to) => { await navigateTo(to) },
+    navigate: async (to) => {
+      const outcome = await navigateTo(to)
+      return outcome !== false && !isNavigationFailure(outcome)
+    },
     refreshSchema: () => { void useSchema().refresh() },
+    hasUnsavedChanges,
   })
   const client = $fetch.create({
     baseURL: MOUNT_PATH,

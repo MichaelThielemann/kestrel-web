@@ -721,11 +721,22 @@ collection, the expected filter and the fix in the message.
   successful login (`useAuth().login` clears first, since the schema is caller-specific). A 401 answers
   `"unauthenticated"` and nothing else happens there — `useAdminApi()`'s own reauth interceptor
   (`utils/reauth.ts`, built into the `$fetch.create()` instance that every `useAdminApi()` call shares
-  its construction with) already resets the session and navigates to login for any 401, so the
-  middleware would only add a second reset and a competing navigation. Any other failure answers
+  its construction with) already handles every 401, so the middleware would only add a second reset and
+  a competing navigation. The interceptor navigates to login and resets the session afterwards, but only
+  when the navigation went through: a navigation that answers `false` or a `NavigationFailure` (a route
+  guard aborted it) leaves the session as it is. While an editor holds unsaved changes
+  (`hasUnsavedChanges()` of `useUnsavedGuard`), a 401 neither navigates nor resets, so the editor stays
+  mounted with its input and undo history. A save or status change that met the 401 shows a
+  `role="alert"` notice in the editor that asks to sign in again in another tab, with a link to the
+  sign-in page (`target="_blank"`), and toasts the same text; a 401 from any other request of the editor
+  shows only that request's own error. When the next save or status change goes through after that
+  notice, the editor calls `useAuth().checkSession()` and then `useSchema().load()`: if the other tab
+  signed in a different account, `checkSession()` clears the schema and `load()` fetches the new
+  account's schema and capabilities, which remounts the editor after the save. The server checks every
+  request against the new session either way. Any other failure answers
   `"failed"` and keeps its message in the state: the admin layout then renders `BootFailure.vue` with it
   instead of the page, the same treatment a failed backend boot gets. The schema is never cached across
-  callers: `useAuth().reset()` (logout, the 401 interceptor) clears it, `checkSession()` clears it when
+  callers: `useAuth().reset()` (logout, the 401 interceptor after a redirect to login) clears it, `checkSession()` clears it when
   the session answers a different identity than before, `useAuth().refreshAccess()` (own user edited)
   clears and reloads it, and the reauth interceptor's `schemaStaleAfter()` triggers a background
   `refresh()` on a 403 from any kestrel route other than the schema route itself.
@@ -856,7 +867,7 @@ collection, the expected filter and the fix in the message.
 - `app/composables/useAuth.ts` — login/logout/me/change password/`refreshAccess()` (own-role change);
   gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`), not a role
   table.
-- `app/utils/admin-client.ts` (`installAdminClient()`, called once from the admin layout, never a Nuxt plugin: plugins land in the client entry of every page, so the public site would carry admin code and CSS) — in dev, installs the style guard that hides foreign stylesheets under `/admin`. The reauth interceptor (403 refetches the schema, 401 clears the session and redirects to login) lives in `useAdminApi()` itself, not here — see below.
+- `app/utils/admin-client.ts` (`installAdminClient()`, called once from the admin layout, never a Nuxt plugin: plugins land in the client entry of every page, so the public site would carry admin code and CSS) — in dev, installs the style guard that hides foreign stylesheets under `/admin`. The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
 - `app/composables/useEditForm.ts` — load one document in one locale (`?locale=`), dirty tracking, undo/redo;
   saving and status changes are delegated to the actions below. `canSave` is what the Save button and
   every submit path read: a stored, unchanged record cannot be saved (the button is `disabled`, carries
@@ -1415,7 +1426,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 | port | stands for |
 |---|---|
 | `ActionDeps` (`api`, `t`, `toast`, `capabilities`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
-| `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
+| `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, cleared by `clearErrors`), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
 | `ConfirmPort` | `confirmDiscard` from `useUnsavedGuard`. |
@@ -1475,7 +1486,7 @@ listed name is never registered.
 | `form.setStatus` | `steps/form.ts` | Writes the requested status into the form before the save. |
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
-| `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error. |
+| `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty. |
 | `form.revealError` | `steps/form.ts` | Scrolls the first flagged block into view. |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
 | `toast.success` | `steps/notify.ts` | One success toast, skipped when the picker returns `null`. |

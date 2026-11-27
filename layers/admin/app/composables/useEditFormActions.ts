@@ -5,7 +5,8 @@ import type { Document } from '#kestrel-admin/types/api'
 import { blocksOf, snapshotValues, toSubmitResult, type SubmitResult } from '../utils/edit-form'
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
-import type { ActionDeps, EditFormPort } from '../actions/types'
+import type { ActionResult } from '#kestrel-core/app/utils/actions'
+import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 
 export interface UseEditFormActionsOptions {
@@ -23,6 +24,7 @@ export interface UseEditFormActionsOptions {
   blocksField: ComputedRef<string>
   fields: Ref<Record<string, SerializedField>>
   formError: Ref<string>
+  sessionExpired: Ref<boolean>
   errors: Record<string, string>
   rowErrors: RowErrors
   blockErrors: Ref<BlockErrors>
@@ -36,13 +38,14 @@ export interface UseEditFormActionsOptions {
   loadDelivery: () => Promise<void>
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
   onTranslationCopied: () => void
+  recheckSession: () => Promise<void>
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
-    fields, formError, errors, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
-    validateAll, validateBlocksClientSide, applySaved, loadDelivery, setInFlightSnapshot, onTranslationCopied,
+    fields, formError, sessionExpired, errors, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
+    validateAll, validateBlocksClientSide, applySaved, loadDelivery, setInFlightSnapshot, onTranslationCopied, recheckSession,
   } = opts
 
   let revealErrorFn: (() => void) | null = null
@@ -75,6 +78,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       setField: (name, value) => setField(name, value),
       clearErrors: () => {
         formError.value = ''
+        sessionExpired.value = false
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
         for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
       },
@@ -89,6 +93,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       },
       setFormError: (message) => {
         formError.value = message
+      },
+      setSessionExpired: (on) => {
+        sessionExpired.value = on
       },
       setSaving: (on) => {
         saving.value = on
@@ -105,16 +112,20 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     }
   }
 
-  async function submit(): Promise<SubmitResult> {
-    const result = await runAction(saveRecord, { deps, form: port() })
+  async function write(run: () => Promise<ActionResult<SaveOutcome>>): Promise<SubmitResult> {
+    const afterExpiry = sessionExpired.value
+    const result = await run()
     toastUnexpected(deps, result)
+    if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
   }
 
-  async function setStatus(next: string): Promise<SubmitResult> {
-    const result = await runAction(setStatusAction, { deps, form: port(), status: next })
-    toastUnexpected(deps, result)
-    return toSubmitResult(result)
+  function submit(): Promise<SubmitResult> {
+    return write(() => runAction(saveRecord, { deps, form: port() }))
+  }
+
+  function setStatus(next: string): Promise<SubmitResult> {
+    return write(() => runAction(setStatusAction, { deps, form: port(), status: next }))
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {

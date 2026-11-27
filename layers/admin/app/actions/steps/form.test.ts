@@ -22,7 +22,7 @@ function fakeApiClient(): ApiClient {
 interface FakeFormOptions { collection?: string, repeater?: string | null }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap> } = { formError: '', fieldErrors: {}, rowErrors: {} }
+  const state: { formError: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -40,11 +40,12 @@ function fakeForm(options: FakeFormOptions = {}) {
     repeaterField: () => options.repeater ?? null,
     formError: () => state.formError,
     setField: () => {},
-    clearErrors: () => { state.formError = ''; state.fieldErrors = {}; state.rowErrors = {} },
+    clearErrors: () => { state.formError = ''; state.fieldErrors = {}; state.rowErrors = {}; state.sessionExpired = false },
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: () => {},
     setFormError: (message: string) => { state.formError = message },
+    setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,
@@ -201,6 +202,13 @@ describe('formMapErrors', () => {
     expect(state.fieldErrors).toEqual({ parent: 'field.slug.taken' })
   })
 
+  it('turns an expired session into the sign-in notice and leaves the form error empty', () => {
+    const state = runMapErrors({ status: 401, code: 'UNAUTHENTICATED', retryable: false, message: 'not authenticated', requestId: 'a1b2c3d4e5f6' })
+    expect(state.sessionExpired).toBe(true)
+    expect(state.formError).toBe('')
+    expect(state.fieldErrors).toEqual({})
+  })
+
   it('gives 413 and 415 their own messages, with the HTTP status and the error id', () => {
     expect(runMapErrors({ status: 413, code: 'PAYLOAD_TOO_LARGE', retryable: false, message: 'body exceeds 1048576 bytes', requestId: 'a1b2c3d4e5f6' }).formError)
       .toBe(referencedFailure('editor.tooLarge', 413, 'a1b2c3d4e5f6'))
@@ -214,7 +222,7 @@ describe('formMapErrors', () => {
   })
 
   it('does nothing without a failure', () => {
-    expect(runMapErrors(null)).toEqual({ formError: '', fieldErrors: {}, rowErrors: {} })
+    expect(runMapErrors(null)).toEqual({ formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false })
   })
 })
 

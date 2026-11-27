@@ -16,7 +16,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading,
+  formError, sessionExpired, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError,
 } = f
 
@@ -112,6 +112,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
+    <p v-if="sessionExpired" class="editor__error editor__session" role="alert">
+      <KestrelUiIcon name="triangle-alert" :size="16" />
+      <span>{{ t('editor.sessionExpiredHelp') }} <a href="/admin/login" target="_blank" rel="noopener">{{ t('editor.signInNewTab') }}</a></span>
+    </p>
     <KestrelTranslationCopyBanner
       v-if="showCopyTranslation"
       :locale="locale"
@@ -159,6 +163,27 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     border-radius: var(--radius-sm);
     color: var(--color-danger);
     font-size: var(--text-sm);
+  }
+  &__session {
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: var(--space-2);
+
+    .ui-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    a {
+      color: inherit;
+      font-weight: var(--weight-medium);
+      text-decoration: underline;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+    }
   }
   &__error-action {
     flex-shrink: 0;

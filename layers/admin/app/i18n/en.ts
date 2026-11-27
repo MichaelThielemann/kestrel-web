@@ -62,6 +62,8 @@ export const en = {
   'editor.fixBlockContent': 'Some block content is invalid. Check the highlighted block fields.',
   'editor.saveConflict': 'This conflicts with an existing record.',
   'editor.saveFailed': 'Save failed.',
+  'editor.sessionExpiredHelp': 'Session expired — sign in again in another tab, then save again',
+  'editor.signInNewTab': 'Open sign-in in a new tab',
   'editor.deleteFailed': 'Deleting {id} failed.',
   'editor.translationDeleteFailed': 'Deleting the translation failed.',
   'editor.noChangesToSave': 'No changes to save',

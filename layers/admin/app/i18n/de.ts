@@ -64,6 +64,8 @@ export const de: Record<CatalogKey, string> = {
   'editor.fixBlockContent': 'Einige Block-Inhalte sind ungültig. Prüfe die markierten Block-Felder.',
   'editor.saveConflict': 'Das steht im Konflikt mit einem vorhandenen Datensatz.',
   'editor.saveFailed': 'Speichern fehlgeschlagen.',
+  'editor.sessionExpiredHelp': 'Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut speichern',
+  'editor.signInNewTab': 'Anmeldung in neuem Tab öffnen',
   'editor.deleteFailed': '{id} konnte nicht gelöscht werden.',
   'editor.translationDeleteFailed': 'Die Übersetzung konnte nicht gelöscht werden.',
   'editor.noChangesToSave': 'Keine Änderungen zu speichern',

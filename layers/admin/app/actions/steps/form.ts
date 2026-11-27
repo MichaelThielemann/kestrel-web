@@ -169,6 +169,11 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const setFormError = (text: string) => form.setFormError(failureText(t, text, failure))
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
+    if (code === 'UNAUTHENTICATED') {
+      form.setSessionExpired(true)
+      return
+    }
+
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)
       const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
