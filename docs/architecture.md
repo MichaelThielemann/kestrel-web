@@ -1522,7 +1522,7 @@ listed name is never registered.
 | `route.navigate` | `steps/route.ts` | Awaits the `NavigatePort` with a path or a query destination. |
 | `list.refresh` | `steps/route.ts` | Awaits the `RefreshPort`. |
 | `data.reload` | `steps/route.ts` | The same factory under the name the media and system screens use. |
-| `data.reload:media` | `actions/media.ts` | A reload that only fires when `deleteItems` had files or folders, once after both batches. |
+| `data.reload:media` | `actions/media.ts` | A reload that only fires when there is something to show: for `deleteItems` when it had files or folders, once after both batches; for `renameOrMove` after every success and after a failure only when something had moved already. |
 | `guard.filesDeleted` / `guard.foldersDeleted` | `actions/media.ts` | Fails `deleteItems`'s main sequence when the file batch, respectively the folder batch, reported any failure. |
 | `media.applyTargets` | `actions/media.ts` | Does the one write `renameOrMove` needs: a file rename, a folder rename, or a multi-target move. |
 | `upload.begin` / `upload.request` / `upload.settle` | `actions/media.ts` | Marks the queued item `'uploading'` (`progress` 0) and clears an earlier attempt's message and code; sends the multipart POST through the injected `useUploadTransport` transport with the caller's abort signal and a timeout from `uploadTimeoutMs()`, updating `progress` from its callback and switching to `'processing'` at 100% until the response arrives. A failure sets `'failed'`, the error code and a translated message: `media.upload.sessionExpired` for a 401, the refused content type or the file size and limit for a 415 or 413, the kestrel message without its `<module>/<name>:` prefix otherwise, and the HTTP status appended for an answer that did not come from kestrel; an abort sets `'cancelled'`. Then seeds `ctx.result` with the item. |
@@ -1559,7 +1559,7 @@ untouched — a document with extra sibling members (`_locales`, `_translations`
 | `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck` | `useListBatchActions.askDelete` |
 | `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `guard.anySucceeded`, `list.refresh`, `toast.success`; always `ops.busy:off` | `useListBatchActions.confirmDelete` |
 | `createFolder` | `actions/media.ts` | `ops.busy:on`, `api.request`, `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, new folder and drop |
-| `renameOrMove` | `actions/media.ts` | `ops.busy:on`, `media.applyTargets`, `data.reload`; always `ops.busy:off`, `toast.error` | `MediaLibrary.vue`, rename dialog and drag-and-drop |
+| `renameOrMove` | `actions/media.ts` | `ops.busy:on`, `media.applyTargets`; always `data.reload:media`, `ops.busy:off`, `toast.error` | `MediaLibrary.vue`, rename dialog and drag-and-drop |
 | `deleteItems` | `actions/media.ts` | `dialog.confirm`, `ops.busy:on`, `media.each:files` and `media.each:folders` (both try every item and hand the per-item report to the input's `report`), `data.reload:media`, `guard.filesDeleted`, `guard.foldersDeleted`, `toast.success`; always `ops.busy:off` | `useMediaBulkActions`, final delete without the trash |
 | `previewDeleteItems` | `actions/mediaPrecheck.ts` | `media.precheck` | `useMediaBulkActions`, before a move to the trash or a final delete |
 | `trashItems` | `actions/mediaTrash.ts` | `media.trash`, `data.reload` | `useMediaBulkActions` |

@@ -1121,6 +1121,8 @@ export const en = {
   'media.folderDeleteFailed': 'Deleting the folder {name} failed.',
   'media.renameFailed': 'Renaming failed.',
   'media.moveFailed': 'Moving failed.',
+  'media.movedBefore': 'One item was moved before that.',
+  'media.movedBeforePlural': '{n} items were moved before that.',
   'media.metaSaveFailed': 'Saving the texts failed.',
   'media.provenanceSaveFailed': 'Saving the origin failed.',
   'media.loadError': 'The media library could not be loaded.',

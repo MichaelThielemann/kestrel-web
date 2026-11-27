@@ -80,6 +80,9 @@
 
 ### Fixed
 
+- The media library reloads after a move of several files or folders that failed part of the way, so it shows what the
+  server moved, and the failure message says how many items had moved before it. A move that failed at the first item
+  reloads nothing, and renaming an empty folder reloads as before.
 - The message the editor preview shows in place of a block that cannot render keeps a readable contrast in dark
   mode: the public stylesheet defines `--color-danger` for both colour schemes, and the notice falls back to a light
   red on a dark scheme without it. It has the padding and text size of the hint for an unknown block type.

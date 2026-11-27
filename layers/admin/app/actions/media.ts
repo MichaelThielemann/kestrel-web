@@ -111,12 +111,14 @@ async function patchFolder(deps: ActionDeps, path: string, to: string): Promise<
   }
 }
 
-function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown): { err: ApiError, message: string } {
+function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown, moved: number): { err: ApiError, message: string } {
   const folder = e instanceof FolderRequestError
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
-  if (err.retryable) return { err, message: retryableMessage(t, err.details) }
-  return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
+  const message = err.retryable ? retryableMessage(t, err.details) : folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead)
+  if (moved === 0) return { err, message }
+  const sentence = moved === 1 ? t('media.movedBefore') : t('media.movedBeforePlural', { n: moved })
+  return { err, message: `${message}${/[.!?]$/.test(message) ? ' ' : '. '}${sentence}` }
 }
 
 const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.applyTargets', async (ctx) => {
@@ -148,7 +150,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
       }
     }
   } catch (e) {
-    const { err, message } = applyFailureMessage(deps.t, target, e)
+    const { err, message } = applyFailureMessage(deps.t, target, e, result.moved)
     result.failed = true
     result.message = message
     result.status = err.status
@@ -168,9 +170,9 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
   steps: [
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(true),
     applyTargets,
-    dataReload<RenameOrMoveInput, RenameOrMoveResult>(),
   ],
   always: [
+    reloadWhen<RenameOrMoveInput, RenameOrMoveResult>('data.reload:media', (ctx) => !!ctx.result && (!ctx.result.failed || ctx.result.moved > 0)),
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
       (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message

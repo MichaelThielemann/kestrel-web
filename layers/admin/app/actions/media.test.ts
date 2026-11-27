@@ -170,7 +170,7 @@ describe('renameOrMove', () => {
     expect(intoDescendant).toEqual({ ok: true, result: { moved: 0, failed: false, message: null, status: 0, code: '', retryable: false } })
   })
 
-  it('stops a move at the first failed target', async () => {
+  it('stops a move at the first failed target and reloads nothing when nothing moved', async () => {
     const { deps, calls } = fakeDeps([apiError(500, 'boom')])
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
@@ -187,6 +187,66 @@ describe('renameOrMove', () => {
     expect(calls).toHaveLength(1)
     expect(refresh).not.toHaveBeenCalled()
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.moveFailed', 'boom'), 500))
+  })
+
+  it('reloads once after a move that failed on a later target, and says how many moved before', async () => {
+    const { deps, calls } = fakeDeps([null, apiError(500, 'boom')])
+    const ops = fakeOps()
+    const refresh = vi.fn(() => undefined)
+
+    const result = await runAction(renameOrMove, {
+      deps,
+      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }, { type: 'file', id: 'f3' }], dest: 'dst' },
+      notify: 'inline',
+      ops,
+      refresh,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(2)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(`${ledFailure('media.moveFailed', 'boom')}. media.movedBefore`, 500))
+  })
+
+  it('counts the targets that moved before a failure when there are several', async () => {
+    const { deps } = fakeDeps([null, null, apiError(500, 'boom')])
+    const ops = fakeOps()
+
+    await runAction(renameOrMove, {
+      deps,
+      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }, { type: 'file', id: 'f3' }], dest: 'dst' },
+      notify: 'inline',
+      ops,
+      refresh: vi.fn(() => undefined),
+    })
+
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(`${ledFailure('media.moveFailed', 'boom')}. media.movedBeforePlural:{"n":2}`, 500))
+  })
+
+  it('reloads after renaming an empty folder, which moved nothing', async () => {
+    const { deps } = fakeDeps([{ path: 'b', moved: 0 }])
+    const refresh = vi.fn(() => undefined)
+
+    const result = await runAction(renameOrMove, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops: fakeOps(), refresh })
+
+    expect(result.ok).toBe(true)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads before the busy flag drops, and a reload that throws does not change the result', async () => {
+    const { deps } = fakeDeps([null, apiError(500, 'boom')])
+    const order: string[] = []
+    let busy = false
+    const ops = { setBusy: vi.fn((on: boolean) => { order.push(on ? 'busy:on' : 'busy:off'); busy = on }), busy: () => busy, setError: vi.fn() }
+    const refresh = vi.fn(() => { order.push('reload'); throw new Error('reload failed') })
+
+    const result = await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'inline', ops, refresh,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(JSON.stringify(result)).toContain('media.moveFailed')
+    expect(order).toEqual(['busy:on', 'reload', 'busy:off'])
   })
 
   it('only toasts the failure when notify is toast', async () => {

@@ -1123,6 +1123,8 @@ export const de: Record<CatalogKey, string> = {
   'media.folderDeleteFailed': 'Der Ordner {name} konnte nicht gelöscht werden.',
   'media.renameFailed': 'Umbenennen fehlgeschlagen.',
   'media.moveFailed': 'Verschieben fehlgeschlagen.',
+  'media.movedBefore': 'Davor wurde 1 Eintrag verschoben.',
+  'media.movedBeforePlural': 'Davor wurden {n} Einträge verschoben.',
   'media.metaSaveFailed': 'Die Texte konnten nicht gespeichert werden.',
   'media.provenanceSaveFailed': 'Die Herkunft konnte nicht gespeichert werden.',
   'media.loadError': 'Die Mediathek konnte nicht geladen werden.',
