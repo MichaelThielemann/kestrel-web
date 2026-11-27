@@ -2,6 +2,8 @@ import type { IncomingMessage } from "node:http";
 import { BlockList, isIP, Socket } from "node:net";
 import { effectiveModuleConfig, type ClientAddress, type ClientIpOptions, type PeerRequest } from "@michaelthielemann/kestrel";
 import { createError, type H3Event } from "h3";
+import { pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
+import { MFA_MODULE } from "../../pipelines/features/mfa";
 
 export type AccessScope = "admin" | "site";
 
@@ -171,29 +173,29 @@ export function guardAccess(event: H3Event, rules: AccessRules): void {
   throw createError({ statusCode: 403, statusMessage: "Forbidden" });
 }
 
-const MFA_MODULE = "@michaelthielemann/kestrel-mfa-totp";
+type ConfiguredModule = Parameters<typeof effectiveModuleConfig>[0] & { use: string };
 
-/** The part of a `config.modules` entry that decides whether a second factor is active. */
-export interface ConfiguredModule {
-  use: string;
-  config?: unknown;
-  defaults?: { from: string; values: Record<string, unknown> } | undefined;
-}
-
-function secondFactorActive(modules: readonly ConfiguredModule[]): boolean {
+function secondFactorActive(modules: readonly ConfiguredModule[], pipelines: readonly Pick<PipelineDefinition, "name" | "steps">[]): boolean {
   const mfa = modules.find((entry) => entry.use === MFA_MODULE);
   if (mfa === undefined) return false;
   const config = effectiveModuleConfig(mfa);
-  return !(typeof config === "object" && config !== null && "enforce" in config && config.enforce === "none");
+  if (typeof config === "object" && config !== null && "enforce" in config && config.enforce === "none") return false;
+  return pipelines.some((def) => def.name === "login" && pipelineSteps(def.steps).includes("mfa.check"));
 }
 
 /**
  * The boot warning for an admin that is open to every address: `admin` is the parsed admin list, `null` when empty.
- * It says so when no second factor is active either, that is, the config has no `mfa-totp` entry or it enforces
- * `none`. `undefined` with a list set and under `nuxt dev`, where the lists are not enforced.
+ * It says so when no second factor is active either, that is, the config has no `mfa-totp` entry, it enforces
+ * `none`, or the `login` pipeline has no `mfa.check` step. `undefined` with a list set and under `nuxt dev`,
+ * where the lists are not enforced.
  */
-export function openAdminWarning(input: { admin: BlockList | null; dev: boolean; modules: readonly ConfiguredModule[] }): string | undefined {
+export function openAdminWarning(input: {
+  admin: BlockList | null;
+  dev: boolean;
+  modules: readonly ConfiguredModule[];
+  pipelines: readonly Pick<PipelineDefinition, "name" | "steps">[];
+}): string | undefined {
   if (input.dev || input.admin !== null) return undefined;
   const open = "ip allowlist: the admin allowlist is empty, so /admin and the sign-in are open to every address (NUXT_KESTREL_ACCESS_ADMIN)";
-  return secondFactorActive(input.modules) ? open : `${open}, and no second factor is active, so accounts rely on their password and the rate limits alone`;
+  return secondFactorActive(input.modules, input.pipelines) ? open : `${open}, and no second factor is active, so accounts rely on their password and the rate limits alone`;
 }

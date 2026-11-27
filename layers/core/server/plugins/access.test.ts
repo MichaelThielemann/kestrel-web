@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consoleLogger } from "@michaelthielemann/kestrel";
+import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
+import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 
-const project = vi.hoisted(() => ({ modules: [] as { use: string; config?: unknown }[] }));
+const project = vi.hoisted(() => ({ modules: [] as { use: string; config?: unknown }[], pipelines: [] as PipelineDefinition[] }));
 
 vi.mock("~~/kestrel.config", () => ({ default: { modules: project.modules } }));
+vi.mock("#kestrel/consumer-pipelines", () => ({ pipelines: project.pipelines }));
 
 type Plugin = () => void;
 
@@ -24,6 +27,7 @@ async function loadWith(access: Record<string, unknown>): Promise<typeof import(
 describe("access plugin probe settings", () => {
   beforeEach(() => {
     project.modules.length = 0;
+    project.pipelines.length = 0;
     vi.resetModules();
     vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
   });
@@ -62,6 +66,7 @@ describe("access plugin probe settings", () => {
 describe("access plugin open admin warning", () => {
   beforeEach(() => {
     project.modules.length = 0;
+    project.pipelines.length = 0;
     vi.resetModules();
     vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
   });
@@ -85,11 +90,49 @@ describe("access plugin open admin warning", () => {
 
   it("leaves the second factor out of the warning when mfa-totp enforces it", async () => {
     project.modules.push({ use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "k" } });
+    project.pipelines.push({ name: "login", steps: ["authn.login", "mfa.check"] });
     const warn = vi.spyOn(consoleLogger, "warn").mockImplementation(() => undefined);
     await loadWith({});
     const warnings = openAdminWarnings(warn);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).not.toContain("second factor");
+  });
+
+  it("keeps the second factor in the warning when the login pipeline lacks mfa.check", async () => {
+    project.modules.push({ use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "k" } });
+    project.pipelines.push({ name: "login", steps: ["authn.login"] });
+    const warn = vi.spyOn(consoleLogger, "warn").mockImplementation(() => undefined);
+    await loadWith({});
+    expect(openAdminWarnings(warn)[0]).toContain("no second factor is active");
+  });
+
+  function useRealPreset(features: ("ratelimit" | "mfa")[]): void {
+    const modules = presetModuleConfig({
+      dataDir: "data",
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "data/blobs" } },
+      model: { locales: ["en"], defaultLocale: "en", types: { settings: { kind: "single", fields: { title: { type: "text" } } } } },
+      features,
+      ...(features.includes("mfa") ? { mfa: { secretKey: "a".repeat(64) } } : {}),
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: "scrypt$00$00" },
+    });
+    const preset = definePreset({ modules, features, collections: { settings: { kind: "single", fields: { title: { type: "text" } } } } });
+    project.modules.push(...modules);
+    project.pipelines.push(...preset.pipelines);
+  }
+
+  it("reads the second factor from the pipelines the mfa feature of the preset produces", async () => {
+    useRealPreset(["ratelimit", "mfa"]);
+    const warn = vi.spyOn(consoleLogger, "warn").mockImplementation(() => undefined);
+    await loadWith({});
+    expect(openAdminWarnings(warn)[0]).not.toContain("second factor");
+  });
+
+  it("keeps the second factor in the warning for a preset without the mfa feature", async () => {
+    useRealPreset(["ratelimit"]);
+    const warn = vi.spyOn(consoleLogger, "warn").mockImplementation(() => undefined);
+    await loadWith({});
+    expect(openAdminWarnings(warn)[0]).toContain("no second factor is active");
   });
 
   it("does not warn when the admin list is set", async () => {

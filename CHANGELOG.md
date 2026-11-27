@@ -5,8 +5,8 @@
 ### Added
 
 - A production start with an empty `NUXT_KESTREL_ACCESS_ADMIN` logs one warning that `/admin` and the sign-in are open
-  to every address, and adds that no second factor is active when the config has no `mfa-totp` entry or one with
-  `enforce: "none"`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
+  to every address, and adds that no second factor is active when the config has no `mfa-totp` entry, one with
+  `enforce: "none"`, or a `login` pipeline without `mfa.check`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
 - `create-kestrel` writes the commented line `# NUXT_KESTREL_ACCESS_ADMIN=` to `.env` and `.env.example`, and its
   feature list recommends `mfa` when the admin is reachable from the internet. `mfa` stays off unless chosen.
 - A block that throws while the server renders a page, and a stored block type without a component in

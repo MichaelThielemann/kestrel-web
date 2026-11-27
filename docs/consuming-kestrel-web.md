@@ -2020,8 +2020,8 @@ IPv4/IPv6 addresses or CIDR ranges (`203.0.113.0/24,2001:db8::/32,10.0.0.5`). `a
 everything else (public pages, anonymous reads, `/api/health`; the hashed `/_nuxt/*` build assets are served
 before the check and stay reachable). A blocked request gets a bare 403.
 An empty `admin` list leaves `/admin` and the sign-in open to every address; a production start logs one warning
-for it, which adds that no second factor is active when the config has no `mfa-totp` entry or one with
-`enforce: "none"`. The list stays empty by default and `nuxt dev` does not warn.
+for it, which adds that no second factor is active when the config has no `mfa-totp` entry, one with
+`enforce: "none"`, or a `login` pipeline without `mfa.check`. The list stays empty by default and `nuxt dev` does not warn.
 A path is judged after dot segments are resolved and each segment is decoded, so `/api/x/../users` counts as
 `/api/users`; the API answers 400 to such a path in any case.
 The client address is the socket peer. Behind a proxy you control, set `NUXT_KESTREL_ACCESS_TRUST_PROXY=true`
