@@ -1,7 +1,7 @@
 import { Socket } from "node:net";
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { accessScope, isAllowed, isInProcess, listEntries, normalizeAddress, openAdminWarning, parseAllowlist, routedPath } from "./ip-allowlist";
+import { accessScope, anonymousMediaList, isAllowed, isInProcess, listEntries, normalizeAddress, openAdminWarning, parseAllowlist, routedPath } from "./ip-allowlist";
 
 describe("accessScope", () => {
   it("routes the admin UI, admin API, account routes and every write to the admin scope", () => {
@@ -23,6 +23,58 @@ describe("accessScope", () => {
     expect(accessScope("/api/pages?limit=1", "GET")).toBe("site");
     expect(accessScope("/api/health", "GET")).toBe("site");
     expect(accessScope("/administrator", "GET")).toBe("site");
+  });
+});
+
+describe("accessScope for the media routes", () => {
+  it("puts the signed-in folder and trash reads in the admin scope", () => {
+    for (const path of ["/api/media/folders", "/api/media/folders/", "/api/media/trash", "/api/media/trash?limit=5", "/api/media/folders/a/b"]) {
+      expect(accessScope(path, "GET"), path).toBe("admin");
+    }
+  });
+
+  it("keeps the dead /api/migrations path out of the admin scope and the real one in", () => {
+    expect(accessScope("/api/migrations", "GET")).toBe("site");
+    expect(accessScope("/api/admin/migrations", "GET")).toBe("admin");
+  });
+
+  it("puts a media list without ids in the admin scope", () => {
+    for (const path of ["/api/media", "/api/media/", "/api/media//", "/api/media?folder=a&limit=5", "/api/media?ids=", "/api/media?ids=,,", "/api/media?ids=%20,%20", "/api/media?ids=&ids=", "/api/media?locale=de"]) {
+      expect(accessScope(path, "GET"), path).toBe("admin");
+      expect(accessScope(path, "HEAD"), path).toBe("admin");
+    }
+  });
+
+  it("leaves a media list that names ids, and one media item, in the site scope", () => {
+    for (const path of ["/api/media?ids=a", "/api/media/?ids=a,b", "/api/media?ids=,a", "/api/media?ids=&ids=a", "/api/media?folder=x&ids=%20a%20", "/api/media/abc", "/api/media/abc/file", "/api/media/abc?ids="]) {
+      expect(accessScope(path, "GET"), path).toBe("site");
+    }
+  });
+
+  it("takes the query from the third argument when the path carries none", () => {
+    expect(accessScope("/api/media", "GET", { query: "ids=a" })).toBe("site");
+    expect(accessScope("/api/media", "GET", { query: "limit=1" })).toBe("admin");
+  });
+
+  it("leaves a media list without ids in the site scope when anonymous listing is on", () => {
+    expect(accessScope("/api/media", "GET", { anonymousMediaList: true })).toBe("site");
+    expect(accessScope("/api/media?folder=a", "GET", { anonymousMediaList: true })).toBe("site");
+    expect(accessScope("/api/media/folders", "GET", { anonymousMediaList: true })).toBe("admin");
+    expect(accessScope("/api/media", "POST", { anonymousMediaList: true })).toBe("admin");
+  });
+});
+
+describe("anonymousMediaList", () => {
+  const MEDIA = "@michaelthielemann/kestrel-media-default";
+
+  it("is on only when the media-default entry sets anonymousList to all, written or inherited", () => {
+    expect(anonymousMediaList([])).toBe(false);
+    expect(anonymousMediaList([{ use: MEDIA }])).toBe(false);
+    expect(anonymousMediaList([{ use: MEDIA, config: { anonymousList: "ids" } }])).toBe(false);
+    expect(anonymousMediaList([{ use: MEDIA, config: { anonymousList: "all" } }])).toBe(true);
+    expect(anonymousMediaList([{ use: MEDIA, defaults: { from: "preset", values: { anonymousList: "all" } } }])).toBe(true);
+    expect(anonymousMediaList([{ use: MEDIA, config: { anonymousList: "ids" }, defaults: { from: "preset", values: { anonymousList: "all" } } }])).toBe(false);
+    expect(anonymousMediaList([{ use: "@michaelthielemann/kestrel-content-default", config: { anonymousList: "all" } }])).toBe(false);
   });
 });
 

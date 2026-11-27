@@ -63,6 +63,26 @@ describe("access plugin probe settings", () => {
   });
 });
 
+describe("access plugin media listing", () => {
+  beforeEach(() => {
+    project.modules.length = 0;
+    project.pipelines.length = 0;
+    vi.resetModules();
+    vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the library list in the admin scope unless the media module lists anonymously", async () => {
+    expect((await loadWith({})).accessLists().anonymousMediaList).toBe(false);
+    vi.resetModules();
+    project.modules.push({ use: "@michaelthielemann/kestrel-media-default", config: { anonymousList: "all" } });
+    expect((await loadWith({})).accessLists().anonymousMediaList).toBe(true);
+  });
+});
+
 describe("access plugin open admin warning", () => {
   beforeEach(() => {
     project.modules.length = 0;

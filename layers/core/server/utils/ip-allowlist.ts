@@ -1,19 +1,43 @@
 import type { IncomingMessage } from "node:http";
 import { BlockList, isIP, Socket } from "node:net";
-import { effectiveModuleConfig, type ClientAddress, type ClientIpOptions, type PeerRequest } from "@michaelthielemann/kestrel";
+import { effectiveModuleConfig, parseQuery, type ClientAddress, type ClientIpOptions, type PeerRequest } from "@michaelthielemann/kestrel";
 import { createError, type H3Event } from "h3";
 import { pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import { MFA_MODULE } from "../../pipelines/features/mfa";
 
 export type AccessScope = "admin" | "site";
 
-const ADMIN_PATHS = [/^\/admin(\/|$)/, /^\/api\/admin(\/|$)/, /^\/api\/login$/, /^\/api\/logout$/, /^\/api\/me(\/|$)/, /^\/api\/users(\/|$)/, /^\/api\/migrations(\/|$)/];
+const ADMIN_PATHS = [/^\/admin(\/|$)/, /^\/api\/admin(\/|$)/, /^\/api\/login$/, /^\/api\/logout$/, /^\/api\/me(\/|$)/, /^\/api\/users(\/|$)/, /^\/api\/media\/(folders|trash)(\/|$)/];
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const LIST_METHODS = new Set(["GET", "HEAD"]);
+const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
 
-export function accessScope(path: string, method: string): AccessScope {
-  const pathname = path.split("?")[0] ?? path;
+/** What `accessScope` takes besides the path and the method. */
+export interface ScopeContext {
+  /** The query string, with or without `?`; read from `path` when it carries one. */
+  query?: string;
+  /** Whether the media module lets an anonymous caller list the whole library (`anonymousList: "all"`). */
+  anonymousMediaList?: boolean;
+}
+
+function namesMediaIds(query: string): boolean {
+  const ids = parseQuery(new URLSearchParams(query)).ids;
+  const values = Array.isArray(ids) ? ids : [ids];
+  return values.some((value) => typeof value === "string" && value.split(",").some((id) => id.trim() !== ""));
+}
+
+/**
+ * The scope of a request. `admin` takes the admin paths, a write under `/api`, and the signed-in reads of the media
+ * library: folders, trash and a list without `ids`, which `media.list` refuses to anonymous callers. Everything else is `site`.
+ */
+export function accessScope(path: string, method: string, context: ScopeContext = {}): AccessScope {
+  const mark = path.indexOf("?");
+  const pathname = mark === -1 ? path : path.slice(0, mark);
+  const inlineQuery = mark === -1 ? undefined : path.slice(mark + 1);
   if (ADMIN_PATHS.some((pattern) => pattern.test(pathname))) return "admin";
   if (pathname.startsWith("/api/") && !READ_METHODS.has(method.toUpperCase())) return "admin";
+  const isLibrary = pathname.replace(/\/+$/, "") === "/api/media";
+  if (isLibrary && LIST_METHODS.has(method.toUpperCase()) && context.anonymousMediaList !== true && !namesMediaIds(context.query ?? inlineQuery ?? "")) return "admin";
   return "site";
 }
 
@@ -87,6 +111,10 @@ export function routedPath(target: string): string {
   }).join("/");
 }
 
+function targetQuery(target: string): string {
+  return new URL(target.replace(/^[/\\]+/, "/"), "http://localhost").search;
+}
+
 /** Whether Nitro made the request in-process (`localFetch` during SSR or a publish) rather than over a connection. */
 export function isInProcess(req: Pick<IncomingMessage, "socket">): boolean {
   const socket: unknown = req.socket;
@@ -107,6 +135,8 @@ export interface AccessRules {
   policy?: ClientAddressPolicy;
   /** Default `listed`. */
   probes?: ProbeAccess;
+  /** Whether anonymous callers may list the whole media library, so the list without `ids` stays in the `site` scope; default `false`. */
+  anonymousMediaList?: boolean;
   resolve: (req: PeerRequest) => ClientAddress;
   /** Told the peer of each request whose forwarding headers were ignored; rate-limits its own output. */
   warnForwarding?: (peer: string | undefined) => void;
@@ -158,7 +188,8 @@ export function guardAccess(event: H3Event, rules: AccessRules): void {
   if (isInProcess(req)) return;
   const client = rules.resolve(req);
   if (client.forwardingIgnored) rules.warnForwarding?.(req.socket?.remoteAddress);
-  const list = rules[accessScope(routedPath(req.originalUrl ?? event.path), event.method)];
+  const target = req.originalUrl ?? event.path;
+  const list = rules[accessScope(routedPath(target), event.method, { query: targetQuery(target), anonymousMediaList: rules.anonymousMediaList === true })];
   const probe = isProbe(event);
   const byPeer = probe && (client.missingHeader || (list !== null && lacksForwardedFor(req, client, rules.policy)));
   const address = byPeer ? req.socket?.remoteAddress : client.ip;
@@ -171,6 +202,13 @@ export function guardAccess(event: H3Event, rules: AccessRules): void {
     return;
   }
   throw createError({ statusCode: 403, statusMessage: "Forbidden" });
+}
+
+/** Whether the media module lets an anonymous caller list the whole library: its `anonymousList` is `all`, written or inherited from defaults. */
+export function anonymousMediaList(modules: readonly ConfiguredModule[]): boolean {
+  const media = modules.find((entry) => entry.use === MEDIA_MODULE);
+  const config = media === undefined ? undefined : effectiveModuleConfig(media);
+  return typeof config === "object" && config !== null && "anonymousList" in config && config.anonymousList === "all";
 }
 
 type ConfiguredModule = Parameters<typeof effectiveModuleConfig>[0] & { use: string };

@@ -2,7 +2,7 @@ import type { BlockList } from "node:net";
 import { clientIpResolver, consoleLogger, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
 import { pipelines } from "#kestrel/consumer-pipelines";
 import config from "~~/kestrel.config";
-import { clientIpOptions, listEntries, openAdminWarning, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
+import { anonymousMediaList, clientIpOptions, listEntries, openAdminWarning, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
 import type { ProbeDetails } from "../utils/probe-details";
 
 export interface AccessLists {
@@ -11,13 +11,14 @@ export interface AccessLists {
   policy: ClientAddressPolicy;
   probes: ProbeAccess;
   probeDetails: ProbeDetails;
+  anonymousMediaList: boolean;
   resolve: (req: PeerRequest) => ClientAddress;
   warnForwarding?: (peer: string | undefined) => void;
 }
 
 const DEFAULT_POLICY: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
 
-let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "all", resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
+let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "all", anonymousMediaList: false, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
 
 export function accessLists(): AccessLists {
   return lists;
@@ -49,7 +50,7 @@ export default defineNitroPlugin(() => {
   const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (NUXT_KESTREL_ACCESS_TRUSTED_PROXIES)`));
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
   const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const);
-  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
+  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, anonymousMediaList: anonymousMediaList(config.modules), resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
   const open = openAdminWarning({ admin: lists.admin, dev: import.meta.dev, modules: config.modules, pipelines });
   if (open !== undefined) consoleLogger.warn?.(open);
   if (process.env.NITRO_UNIX_SOCKET && !policy.trustProxy && policy.trustedHeader === "") {

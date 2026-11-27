@@ -4,6 +4,10 @@
 
 ### Added
 
+- `GET /admin/schema` writes an `http` log line like every other route, with the run id, status, duration and
+  client address.
+- `definePreset()` and `checkPreset()` warn with `preset/collection-name-shadowed` about a collection named `ready`
+  or `limits`, whose list route the layer's own `/ready` and `/limits` routes hide. The name is still accepted.
 - A production start with an empty `NUXT_KESTREL_ACCESS_ADMIN` logs one warning that `/admin` and the sign-in are open
   to every address, and adds that no second factor is active when the config has no `mfa-totp` entry, one with
   `enforce: "none"`, or a `login` pipeline without `mfa.check`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
@@ -100,6 +104,12 @@
 
 ### Fixed
 
+- With `NUXT_KESTREL_ACCESS_ADMIN` set, a signed-in read of the media library from outside the admin list is now
+  refused with 403: `GET /api/media/folders`, `GET /api/media/trash` and `GET /api/media` without `ids`. Before, these
+  routes counted as `site` and answered the session's view of the folders, the trash and the whole library, including
+  files not yet published, from any address the `site` list admitted. `GET /api/media?ids=…` and
+  `GET /api/media/:id` stay in `site`, and so does `GET /api/media` without `ids` when the `media-default` entry sets
+  `anonymousList: "all"`. A project without an `admin` list is not affected.
 - With `NUXT_KESTREL_ACCESS_TRUST_PROXY` and no `_TRUSTED_HEADER`, a probe of `/api/health` or `/api/ready` from a
   trusted proxy without `X-Forwarded-For` is judged by its peer address against the `site` list and answered with
   `{ ok }` or `{ ready }` alone, as a probe without the trusted header already is. Before, it had no client address

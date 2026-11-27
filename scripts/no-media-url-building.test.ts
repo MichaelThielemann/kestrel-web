@@ -36,11 +36,14 @@ function sourceFiles(dirs: readonly string[]): string[] {
 
 const LAYER_APP_AND_SERVER_DIRS = ["layers/core/app", "layers/core/server", "layers/admin/app", "layers/admin/server", "layers/public/app", "layers/public/server"];
 
+const ROUTE_CLASSIFIERS: ReadonlySet<string> = new Set(["layers/core/server/utils/ip-allowlist.ts"]);
+
 const BUILT_MEDIA_URL = /\/media\/\$\{[^}]*\}\/|\/api\/media/;
 
 describe("no layer code builds a media file URL from an id", () => {
   for (const file of sourceFiles(LAYER_APP_AND_SERVER_DIRS)) {
     const relative = file.slice(ROOT.length);
+    if (ROUTE_CLASSIFIERS.has(relative)) continue;
     it(`${relative} does not contain a built media URL`, () => {
       const source = readFileSync(file, "utf-8");
       const offenders = source.split("\n").map((line, i) => ({ line, i })).filter(({ line }) => BUILT_MEDIA_URL.test(line));

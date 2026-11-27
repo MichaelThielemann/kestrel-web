@@ -15,6 +15,10 @@ const ROUTES: Route[] = [
   { method: "GET", segments: ["me"], pipeline: "me" },
   { method: "GET", segments: ["pages"], pipeline: "listPages" },
   { method: "GET", segments: ["admin", "pages"], pipeline: "listAdminPages" },
+  { method: "GET", segments: ["media"], pipeline: "listMedia" },
+  { method: "GET", segments: ["media", "folders"], pipeline: "listMediaFolders" },
+  { method: "GET", segments: ["media", "trash"], pipeline: "listMediaTrash" },
+  { method: "GET", segments: ["media", ":id"], pipeline: "getMedia" },
 ];
 
 const runner: Pick<Kestrel, "run" | "triggers"> = {
@@ -27,13 +31,14 @@ interface Access {
   site?: string;
   policy?: Partial<ClientAddressPolicy>;
   probes?: AccessRules["probes"];
+  anonymousMediaList?: boolean;
 }
 
 const warned: Array<string | undefined> = [];
 
-function rules({ admin, site, policy, probes }: Access): AccessRules {
+function rules({ admin, site, policy, probes, anonymousMediaList }: Access): AccessRules {
   const full: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [], ...policy };
-  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
+  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
 }
 
 function nitroLikeApp(access: AccessRules): Server {
@@ -113,6 +118,30 @@ describe("admin allowlist with the API adapter behind it", () => {
     const target = await listenTcp({ admin: "127.0.0.1" });
     expect(await get(target, "/api/users")).toBe(200);
     for (const path of ["/api/x/../users", "/api/pages/%2e%2e/users", "/api/./admin/pages"]) expect(await get(target, path), path).toBe(400);
+  });
+});
+
+describe("media reads behind the admin allowlist", () => {
+  it("refuses the library, folders and trash from outside the admin list and answers a list by ids and one item", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8" });
+    for (const path of ["/api/media", "/api/media/", "/api/media?limit=5", "/api/media?ids=", "/api/media/folders", "/api/media/trash"]) {
+      expect(await get(target, path), path).toBe(403);
+    }
+    for (const path of ["/api/media?ids=a", "/api/media/?ids=a,b", "/api/media/abc", "/api/pages"]) {
+      expect(await get(target, path), path).toBe(200);
+    }
+  });
+
+  it("answers all of them from inside the admin list", async () => {
+    const target = await listenTcp({ admin: "127.0.0.1" });
+    for (const path of ["/api/media", "/api/media?ids=a", "/api/media/folders", "/api/media/trash"]) expect(await get(target, path), path).toBe(200);
+  });
+
+  it("answers the library to every address in the site list when anonymous listing is on, and still refuses folders and trash", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8", anonymousMediaList: true });
+    expect(await get(target, "/api/media")).toBe(200);
+    expect(await get(target, "/api/media/folders")).toBe(403);
+    expect(await get(target, "/api/media/trash")).toBe(403);
   });
 });
 

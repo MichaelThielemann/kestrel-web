@@ -2016,9 +2016,15 @@ backups and why there is no rolling restart — is [`docs/deployment.md`](deploy
 **Restricting access by IP**: two allowlists, empty by default (= open), read from the runtime config
 `kestrel.access` — `NUXT_KESTREL_ACCESS_ADMIN` and `NUXT_KESTREL_ACCESS_SITE`, each a comma-separated list of
 IPv4/IPv6 addresses or CIDR ranges (`203.0.113.0/24,2001:db8::/32,10.0.0.5`). `admin` guards `/admin/*`,
-`/api/admin/*`, login/logout/me/users/migrations and every non-GET request under `/api`; `site` guards
-everything else (public pages, anonymous reads, `/api/health`; the hashed `/_nuxt/*` build assets are served
-before the check and stay reachable). A blocked request gets a bare 403.
+`/api/admin/*`, login/logout/me/users, the signed-in reads of the media library (`GET /api/media/folders`,
+`GET /api/media/trash` and `GET /api/media` without `ids`) and every non-GET request under `/api`; `site`
+guards everything else (public pages, anonymous reads, `GET /api/media?ids=…` and `GET /api/media/:id`,
+`/api/health`; the hashed `/_nuxt/*` build assets are served before the check and stay reachable). A blocked
+request gets a bare 403. `ids` counts as given when any `ids` value holds a non-empty entry between commas; with
+`anonymousList: "all"` in the `media-default` entry, `GET /api/media` without `ids` stays in `site`.
+The list limits where a session is accepted only for the routes it guards: a public read route answers a valid
+session or token from every address `site` admits with the signed-in view, so keep credentials away from
+those addresses as well.
 An empty `admin` list leaves `/admin` and the sign-in open to every address; a production start logs one warning
 for it, which adds that no second factor is active when the config has no `mfa-totp` entry, one with
 `enforce: "none"`, or a `login` pipeline without `mfa.check`. The list stays empty by default and `nuxt dev` does not warn.

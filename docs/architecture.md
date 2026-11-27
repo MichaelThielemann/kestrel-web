@@ -314,7 +314,8 @@ IP allowlists: `server/plugins/access.ts` parses `runtimeConfig.kestrel.access` 
 `trustProxy`, `proxyHops`, `trustedHeader`, `trustedProxies`, `probes`, `probeDetails`) into `net.BlockList`s and the core's
 `clientIpResolver` at start (an invalid entry throws); `server/middleware/ip-allowlist.ts` calls `guardAccess`
 (`utils/ip-allowlist.ts`) for every request. It maps the request to a scope with `accessScope` (admin UI,
-admin/account API and all API writes are `admin`, everything else `site`), classifying `routedPath`: the
+admin/account API, all API writes and the signed-in reads of the media library, that is folders, trash and a
+list without `ids` unless `media-default` lists anonymously, are `admin`, everything else `site`), classifying `routedPath`: the
 path with dot segments resolved and each segment decoded, which is the path the API adapter routes, so
 `/api/x/../users` is judged as `/api/users` (the adapter itself answers 400 to it). It answers 403 when a
 trusted proxy sent the request without the configured trusted header, or when the scope has a list and the

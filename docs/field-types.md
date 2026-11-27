@@ -106,6 +106,11 @@ retries), the first segment of each of the preset's own routes and the segment a
 admin's own pages. `pages`, `settings` and `redirects` are collections the preset composes itself and stay
 allowed. `reservedCollectionNames()` from `#kestrel/pipelines` answers the current list with each reason.
 
+`ready` and `limits` are answered by the layer's own routes `GET /ready` and `GET /limits`, which come before the
+collection's list route, so such a collection's list is never reached. `definePreset` and `checkPreset` accept
+the name and warn (`preset/collection-name-shadowed`); rename the collection, since a later major release
+refuses the name.
+
 ## What a factory returns
 
 `layers/core/app/utils/field-factories.ts` is auto-imported into every app file. Each factory builds a
