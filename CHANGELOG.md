@@ -75,6 +75,11 @@
   filesystem example, a fallback of `/_nuxt/` and the files of `public/` to the Node process, and no cookie or
   `Authorization` header sent to the bucket. The Cloud Foundry section gains a manifest, a `kestrel.environments.json`
   and the changes that make that configuration the `nginx.conf` of an nginx app in front of the Node app.
+- `docs/deployment.md` §7 and §7.5 show a read limit for `/api/` in front of the Node process: a `geo` block for exempt
+  addresses, a `map` that counts only `GET` and `HEAD`, `limit_req_zone` with 5 requests a second, and a `/api/` location
+  of its own with `limit_req` (burst 40) and `limit_req_status 429`, in the filesystem, the S3, the cache and the Cloud
+  Foundry examples. The section also names what the limit leaves open and how `maxLimit` of `kestrel-content-default`
+  caps a list, with the admin calls that a value below 200 breaks.
 
 ### Changed
 

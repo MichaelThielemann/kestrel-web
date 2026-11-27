@@ -308,6 +308,25 @@ new process namespace is refused with `instance-locked` until the lock's TTL has
 
 ## 7. Reverse proxy
 
+The read limit for `/api/` (below) needs three definitions in the `http` context; a file in `/etc/nginx/conf.d/` is
+included there. The `geo` block lists the addresses that are exempt, such as an editorial team behind one address:
+
+```nginx
+geo $kestrel_known_address {
+  default 0;
+  203.0.113.0/24 1;
+}
+
+map "$request_method:$kestrel_known_address" $kestrel_api_key {
+  default "";
+  "~^(GET|HEAD):0$" $binary_remote_addr;
+}
+
+limit_req_zone $kestrel_api_key zone=api:10m rate=5r/s;
+```
+
+The server blocks:
+
 ```nginx
 server {
   listen 80;
@@ -348,7 +367,14 @@ server {
     gzip_vary on;
     gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
 
-    location ~ ^/(api|admin|_preview)(/|$) {
+    location ^~ /api/ {
+      gzip off;
+      limit_req zone=api burst=40 nodelay;
+      limit_req_status 429;
+      proxy_pass http://127.0.0.1:8080;
+    }
+
+    location ~ ^/(admin|_preview)(/|$) {
       gzip off;
       proxy_pass http://127.0.0.1:8080;
     }
@@ -369,13 +395,39 @@ Points that matter:
   `add_header` in a `location` replaces every `add_header` the `server` block set: a location that sets one
   repeats the lines it still wants, HSTS first.
 - **Compression.** `gzip on` in `location /` compresses the HTML, CSS, JavaScript and SVG that the Node
-  process sends as they are (an example page of 23 KB goes out as about 6 KB). The nested location for
-  `/api`, `/admin` and `/_preview` turns it off again and inherits the rest of the proxy settings, so those
+  process sends as they are (an example page of 23 KB goes out as about 6 KB). The nested locations for
+  `/api`, `/admin` and `/_preview` turn it off again and inherit the rest of the proxy settings, so those
   answers travel as the process sends them. The API answers hold tokens and per-user data, and compressing a
   secret next to text a request can choose is how BREACH reads it; `application/json` is not in the list
   for the same reason. nginx compresses at its default level, per response; a
   static export has no precompressed copies, so `gzip_static` has nothing to serve. The Node process does not
   compress at all: without a proxy or CDN in front, every page travels several times larger.
+- **Read limit for `/api/`.** A list of 200 pages (the default `maxLimit`) is about 4 MB and holds the single
+  JavaScript thread for some 65 ms, a rough figure that grows with the size of the documents. Nothing in front of
+  the process limits how often one address asks, so a script that repeats `GET /api/pages?limit=200` slows every save
+  and every render of the editors. The `/api/` location counts requests per address in the zone `api`, at 5 requests
+  a second with a burst of 40, and answers the rest with 429 (`limit_req_status 429`; nginx's default is 503).
+  Choose the rate so that it times the most expensive answer stays well below one second of computing per second and
+  address: 5 times 65 ms is about a third of the thread. The values are a starting point, not behaviour of the
+  product. What it does and does not cover:
+  - Only `GET` and `HEAD` are counted, so saving never ends in 429, and neither does the sign-in, which has its own
+    limit (the `ratelimit` feature, "Client address" below). A team behind one address shares one budget: list that address in the `geo` block, which leaves it
+    uncounted, rather than raising the rate for everyone. A session cookie cannot serve as the exemption, since nginx
+    cannot check it.
+  - The address is `$binary_remote_addr`, the one nginx sees. Behind a CDN or another proxy it is theirs, and every
+    visitor would share one budget: restore the client address first (`set_real_ip_from` for the proxy and
+    `real_ip_header`), or leave the limit out.
+  - A limit per address does not bound a flood from many addresses.
+  - Rendering and the export call the API inside the process, not through nginx, so they are not counted. A site
+    that the Node process serves loads the data of the next page from `/api/site/…` in the browser, which the burst
+    has to carry; a static export (§7.5) takes that load off.
+  - `limit_req` stands in its own location because `/admin` and `/_preview` must not be counted. The zone is
+    defined once, in the first block of this section; the examples of §7.5 refer to it by name.
+  - To cap the size of a list instead, pass `overrides: { "@michaelthielemann/kestrel-content-default": { maxLimit } }`
+    to `presetModuleConfig()`; `defaultLimit` follows it unless set. The value applies to every list of every
+    collection, the editors' included, and a request with a larger `limit` is answered 400. A `maxLimit` below 200
+    therefore breaks the admin calls that ask for 200: the reference picker, the page assignment of mounted
+    collections, and the page sizes above `maxLimit` that the collection lists offer (25, 50, 100, 250 and 500).
 
 - **Index files.** With `delivery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` are written to
   the blobstore under `site/` (`<dataDir>/blobs/site/` with the filesystem blobstore of §5). The Node server
@@ -548,18 +600,26 @@ server {
   gzip_vary on;
   gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
 
-  location ~ ^/(admin|api|_preview)(/|$) {
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_read_timeout 300s;
+
+  proxy_hide_header X-Content-Type-Options;
+  proxy_hide_header Referrer-Policy;
+  proxy_hide_header Permissions-Policy;
+
+  location ^~ /api/ {
+    gzip off;
+    limit_req zone=api burst=40 nodelay;
+    limit_req_status 429;
+    proxy_pass http://127.0.0.1:8080;
+  }
+
+  location ~ ^/(admin|_preview)(/|$) {
     gzip off;
     proxy_pass http://127.0.0.1:8080;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_read_timeout 300s;
-
-    proxy_hide_header X-Content-Type-Options;
-    proxy_hide_header Referrer-Policy;
-    proxy_hide_header Permissions-Policy;
   }
 
   location /_nuxt/ {
@@ -604,7 +664,10 @@ server {
 }
 ```
 
-The `/media/` locations repeat the lines they need because an `add_header` there replaces the server's; the
+The `/api/` location counts reads per address in the zone `api` that §7 defines in the `http` context, so
+the `limit_req_zone` of §7 belongs to this server as well; `/admin` and `/_preview` stay out of the count, and
+`^~` keeps the suffix rule below from applying to the process's own answers. The proxy settings moved to the
+`server` block, where both locations inherit them. The `/media/` locations repeat the lines they need because an `add_header` there replaces the server's; the
 two security headers are mandatory while `/media/` shares an origin with `/admin` (§8 of the consuming
 guide). The rule for `.meta.json` and `.kestrel-tmp` files stands inside `/media/` as well: nginx tries the
 regex locations nested in the matched prefix before the top-level ones, so the variants location would
@@ -663,8 +726,8 @@ of the previous example. The bucket policy of §3 allows anonymous `s3:GetObject
 sends no credentials. A private bucket needs a proxy that signs its requests, which this block does not do. The site allowlist
 (`NUXT_KESTREL_ACCESS_SITE`) never sees a page or a file that nginx fetches from the bucket, so a closed list
 does not protect them: a private site needs a private bucket, a proxy that signs, and `allow` and `deny` lines
-in nginx. The two `map` blocks belong in the `http` context, like the ones of the next section; the `server`
-block replaces the one above.
+in nginx. The two `map` blocks belong in the `http` context, like the ones of the next section and the `geo`,
+`map` and `limit_req_zone` of §7 that the `/api/` location refers to; the `server` block replaces the one above.
 
 ```nginx
 map $uri $kestrel_object {
@@ -726,7 +789,14 @@ server {
     proxy_pass http://127.0.0.1:8080;
   }
 
-  location ~ ^/(admin|api|_preview)(/|$) {
+  location ^~ /api/ {
+    gzip off;
+    limit_req zone=api burst=40 nodelay;
+    limit_req_status 429;
+    proxy_pass http://127.0.0.1:8080;
+  }
+
+  location ~ ^/(admin|_preview)(/|$) {
     gzip off;
     proxy_pass http://127.0.0.1:8080;
   }
@@ -848,7 +918,7 @@ map "$kestrel_origin_path:$kestrel_session_cookie:$http_authorization" $kestrel_
 }
 ```
 
-and the `server` block of §7 gains one `add_header` line and the cache directives in `location /`, which the nested location inherits:
+and the `server` block of §7 gains one `add_header` line and the cache directives in `location /`, which the nested locations inherit:
 
 ```nginx
   add_header X-Cache-Status $upstream_cache_status always;
@@ -877,7 +947,14 @@ and the `server` block of §7 gains one `add_header` line and the cache directiv
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_502 http_503 http_504;
 
-    location ~ ^/(api|admin|_preview)(/|$) {
+    location ^~ /api/ {
+      gzip off;
+      limit_req zone=api burst=40 nodelay;
+      limit_req_status 429;
+      proxy_pass http://127.0.0.1:8080;
+    }
+
+    location ~ ^/(admin|_preview)(/|$) {
       gzip off;
       proxy_pass http://127.0.0.1:8080;
     }
@@ -1433,7 +1510,7 @@ http {
   include mime.types;
   port_in_redirect off;
 
-  # the two map blocks of §7.5
+  # the geo, map and limit_req_zone of §7, and the two map blocks of §7.5
 
   server {
     # the server block of §7.5, changed in the six places below
@@ -1447,11 +1524,16 @@ http {
 The server block of §7.5 changes in six places. `listen {{port}};` replaces `listen 443 ssl;`, and the two
 `ssl_certificate` lines go, because the router ends TLS. `resolver {{nameservers}} valid=30s ipv6=off;` takes the
 platform's DNS server from the buildpack. `set $kestrel_app http://mysite-app.apps.internal:8080;` joins the `set` of
-`$kestrel_bucket`, and the three `proxy_pass http://127.0.0.1:8080;` lines become `proxy_pass $kestrel_app;`, so the
+`$kestrel_bucket`, and the four `proxy_pass http://127.0.0.1:8080;` lines become `proxy_pass $kestrel_app;`, so the
 name is resolved when a request arrives and not once at start. `root /home/vcap/app;` replaces the `root` of
 `location = /404.html`: put the `404.html` of the project into `web/` next to `nginx.conf`. The path assumes that the
 nginx buildpack runs the app from `/home/vcap/app`; a push to a development space confirms it. The Node app needs the internal route `mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port
 8080 (`cf map-route`, `cf add-network-policy`).
+
+The read limit of §7 counts `$binary_remote_addr`, which behind the router is the router's address, so every visitor
+would share one budget. Restore the client address first, with `real_ip_header X-Forwarded-For;`,
+`real_ip_recursive on;` and a `set_real_ip_from` line for the router's range that your platform operator names, or
+leave `limit_req` out of the nginx app.
 
 The Node app then sees the nginx app as its peer, whose address changes with every start of an instance. Put the range
 of the platform's container (overlay) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, not single

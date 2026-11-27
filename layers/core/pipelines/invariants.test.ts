@@ -336,7 +336,43 @@ describe("docs/deployment.md", () => {
     expect(conf).toMatch(/location @app \{\s+proxy_pass http:\/\/127\.0\.0\.1:8080;\s+\}/);
     expect(conf).toMatch(/location ~ \^\/\(favicon\\\.ico\|fonts\/\) \{\s+proxy_pass http:\/\/127\.0\.0\.1:8080;/);
     expect(conf.slice(conf.indexOf("  location /media/ {"))).not.toContain("@app");
-    expect(conf).toContain("location ~ ^/(admin|api|_preview)(/|$) {");
+    expect(conf).toContain("location ~ ^/(admin|_preview)(/|$) {");
+  });
+
+  it("limits the reads of /api/ per address in a location of its own, in front of the process", () => {
+    const reverse = section("7. Reverse proxy");
+    const scalingText = section(scaling);
+    for (const text of [reverse, scalingText]) {
+      expect(text).toContain("limit_req_zone");
+      expect(text).toContain("limit_req ");
+      expect(text).toContain("limit_req_status 429;");
+    }
+    const proxyConf = nginxBlocks(reverse).join("\n");
+    expect(proxyConf).toMatch(/geo \$kestrel_known_address \{\s+default 0;/);
+    expect(proxyConf).toMatch(/map "\$request_method:\$kestrel_known_address" \$kestrel_api_key \{\s+default "";\s+"~\^\(GET\|HEAD\):0\$" \$binary_remote_addr;/);
+    expect(proxyConf).toContain("limit_req_zone $kestrel_api_key zone=api:10m rate=5r/s;");
+    const confs = [proxyConf, nginxBlocks(subsection(scaling, "Serve the static export")).join("\n"), nginxBlocks(subsection(scaling, s3Heading)).join("\n"), nginxBlocks(subsection(scaling, "Cache the rendered site")).join("\n")];
+    for (const conf of confs) {
+      expect(conf).not.toMatch(/location ~ \^\/\((?:api\|admin|admin\|api)\|/);
+      const api = /location \^~ \/api\/ \{([^}]*)\}/.exec(conf)?.[1] ?? "";
+      expect(api).toContain("limit_req zone=api burst=40 nodelay;");
+      expect(api).toContain("limit_req_status 429;");
+      expect(api).toContain("gzip off;");
+      expect(api).toContain("proxy_pass http://127.0.0.1:8080;");
+      const rest = /location ~ \^\/\(admin\|_preview\)\(\/\|\$\) \{([^}]*)\}/.exec(conf)?.[1] ?? "";
+      expect(rest).toContain("proxy_pass http://127.0.0.1:8080;");
+      expect(rest).not.toContain("limit_req");
+    }
+    const flat = reverse.replace(/\s+/g, " ");
+    expect(flat).toContain("Only `GET` and `HEAD` are counted, so saving never ends in 429");
+    expect(flat).toContain("5 times 65 ms is about a third of the thread");
+    expect(flat).toContain("not through nginx, so they are not counted");
+    expect(flat).toContain("A limit per address does not bound a flood from many addresses");
+    expect(flat).toContain('overrides: { "@michaelthielemann/kestrel-content-default": { maxLimit } }');
+    expect(flat).toContain("a request with a larger `limit` is answered 400");
+    expect(flat).toContain("the reference picker, the page assignment of mounted collections, and the page sizes above `maxLimit`");
+    expect(scalingText.replace(/\s+/g, " ")).toContain("the `limit_req_zone` of §7 belongs to this server as well");
+    expect(subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ")).toContain("the four `proxy_pass http://127.0.0.1:8080;` lines");
   });
 
   it("tells the operator how to check the S3 setup", () => {
