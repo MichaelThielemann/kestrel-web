@@ -23,7 +23,7 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 
 function fakeOps() {
   let busy = false
-  return { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn(), setConflict: vi.fn() }
+  return { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn() }
 }
 
 describe('createFolder', () => {
@@ -273,34 +273,31 @@ describe('deleteItems', () => {
     expect(progress).toEqual([[1, 2], [2, 2]])
   })
 
-  it('parses a 409 after a passed precheck and reports the referrers instead of the raw message', async () => {
+  it('leaves a 409 because pages use the file to the report instead of the error line', async () => {
     const { deps } = fakeDeps([apiError(409, 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)')])
-    const refresh = vi.fn(() => undefined)
     const ops = fakeOps()
+    const reports: DeleteItemsResult[] = []
 
     const result = await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh,
+      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
+      report: (r) => { reports.push(r) },
     })
 
     expect(result.ok).toBe(false)
-    expect(ops.setConflict).toHaveBeenCalledWith([
-      { type: 'pages', id: 'p1', field: 'hero' },
-      { type: 'pages', id: 'p2', field: 'body' },
-    ])
-    expect(ops.setError).not.toHaveBeenCalledWith(expect.stringContaining('media/f1 is referenced by'))
+    expect(ops.setError).toHaveBeenLastCalledWith(null)
+    const refused = reports[0]?.files.results[0]
+    expect(refused).toMatchObject({ id: 'f1', ok: false, code: 'CONFLICT', message: 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)' })
   })
 
-  it('prefers details.referrers over the message when the CONFLICT body carries them', async () => {
-    const { deps } = fakeDeps([apiError(409, 'media/f1 is still referenced', {
-      referrers: [{ type: 'pages', id: 'p3', field: 'gallery' }],
-    })])
+  it('still reports a 409 without readable pages as an error', async () => {
+    const { deps } = fakeDeps([apiError(409, 'media/f1 cannot be deleted')])
     const ops = fakeOps()
 
     await runAction(deleteItems, {
       deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setConflict).toHaveBeenCalledWith([{ type: 'pages', id: 'p3', field: 'gallery' }])
+    expect(ops.setError).toHaveBeenCalledWith(expect.stringContaining('media.deleteBlocked'))
   })
 
   it('reloads once after files and folders, and not at all for an empty request', async () => {

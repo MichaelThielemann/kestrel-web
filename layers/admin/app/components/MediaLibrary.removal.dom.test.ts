@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery, readBody } from 'h3'
+import { createError, getQuery, readBody, setResponseStatus, type H3Event } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
@@ -114,6 +114,11 @@ function serveFolderTrash(path: string, answer: () => Answer) {
       return { path, unchanged: [], trashVersions: {}, ...result }
     },
   }))
+}
+
+function refused(event: H3Event, id: string, page: string) {
+  setResponseStatus(event, 409)
+  return { error: `media/${id} is referenced`, code: 'CONFLICT', retryable: false, details: { referrers: [{ type: 'pages', id: page, field: 'hero' }] } }
 }
 
 function serveDelete(id: string) {
@@ -434,12 +439,91 @@ describe('MediaLibrary final delete without the trash', () => {
     await wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name: 'a.jpg' }))?.setValue(false)
     await select(wrapper, 'b.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__in-use')?.textContent).toContain('b.jpg'))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-removal-list__used')?.closest('.media-removal-list__row')?.textContent).toContain('b.jpg'))
 
     releaseFirst()
     await vi.waitFor(() => expect(firstAnswered).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(dialog()?.querySelector('.media-remove__in-use')?.textContent).toContain('b.jpg')
+    expect(dialog()?.querySelector('.media-removal-list__used')?.closest('.media-removal-list__row')?.textContent).toContain('b.jpg')
+  })
+
+  it('does not offer to delete when every selected file is in use', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
+      method: 'GET',
+      handler: () => ({ f1: [{ type: 'pages', field: 'hero', id: 'p1' }], f2: [{ type: 'pages', field: 'hero', id: 'p1' }, { type: 'pages', field: 'body', id: 'p2' }] }),
+    }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'b.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(text('media.remove.allInUsePlural', { n: 2 })))
+    expect(dialog()?.querySelectorAll('.media-removal-list__row')).toHaveLength(2)
+    expect(dialog()?.querySelectorAll('.media-removal-list__used a')).toHaveLength(3)
+    const confirm = dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+    expect(confirm?.disabled).toBe(true)
+    expect(deleted).toEqual([])
+  })
+
+  it('deletes only the unused files of a mixed selection and names their number on the button', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')]
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ f2: [{ type: 'pages', field: 'hero', id: 'p1' }] }) }))
+    for (const id of ['f1', 'f2', 'f3']) serveDelete(id)
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'b.jpg')
+    await select(wrapper, 'c.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    const label = text('media.remove.confirm.deleteUnusedPlural', { n: 2 })
+    await vi.waitFor(() => expect(dialogButton(label)).toBeDefined())
+    expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(text('media.remove.someInUse', { used: 1, total: 3 }))
+    expect(dialog()?.querySelector('.media-removal-list__row')?.textContent).toContain('b.jpg')
+    dialogButton(label)?.click()
+
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(deleted.toSorted()).toEqual(['f1', 'f3'])
+  })
+
+  it('reports a refusal after a passed check as kept with its pages, without status code or error id', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
+    unregisterAll.push(registerEndpoint('/api/media/f1', {
+      method: 'DELETE',
+      handler: (event) => refused(event, 'f1', 'p1'),
+    }))
+    unregisterAll.push(registerEndpoint('/api/media/f2', {
+      method: 'DELETE',
+      handler: (event) => refused(event, 'f2', 'p2'),
+    }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'b.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+    const label = text('media.remove.confirm.delete', { what: text('media.remove.filesPlural', { n: 2 }) })
+    await vi.waitFor(() => expect(dialogButton(label)).toBeDefined())
+    dialogButton(label)?.click()
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    const rows = Array.from(dialog()?.querySelectorAll('.media-removal-list__row') ?? [])
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.textContent).toContain('a.jpg')
+    expect(rows[0]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
+    expect(rows[1]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p2')
+    expect(dialog()?.textContent).toContain(en['media.remove.inUseStatus'])
+    expect(dialog()?.textContent).not.toContain('HTTP')
+    expect(dialog()?.querySelector('button[aria-label]:not([data-test])')).toBeNull()
+    expect(dialog()?.querySelector('.ui-alert--error')).toBeNull()
   })
 
   it('stops after the request under way when Stop is pressed, and keeps the dialog to say so', async () => {

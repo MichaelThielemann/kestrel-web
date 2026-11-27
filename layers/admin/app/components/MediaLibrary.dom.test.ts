@@ -1447,9 +1447,9 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
     if (!deleteButton) throw new Error('expected the viewer to render a delete button')
     deleteButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
-    await vi.waitFor(() => expect(document.body.querySelector('.media-remove__in-use')).toBeTruthy())
-    const warning = document.body.querySelector('.media-remove__in-use')
-    expect(warning?.textContent).toContain(en['media.remove.inUse'])
+    await vi.waitFor(() => expect(document.body.querySelector('.media-removal-list__row')).toBeTruthy())
+    const warning = document.body.querySelector('.media-removal-list__row')
+    expect(warning?.textContent).toContain(en['media.remove.inUseStatus'])
     expect(warning?.textContent).toContain('teaser.png')
     const link = warning?.querySelector('a')
     expect(link?.getAttribute('href')).toBe('/admin/pages/p1')

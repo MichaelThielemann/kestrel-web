@@ -10,14 +10,15 @@ withDefaults(defineProps<{
   progress?: ProgressRowProgress
   message?: string
   tone?: ProgressRowTone
-}>(), { tone: 'default' })
+  truncate?: boolean
+}>(), { tone: 'default', truncate: false })
 
 const titleEl = ref<HTMLElement | null>(null)
 const truncated = useOverflowing(titleEl)
 </script>
 
 <template>
-  <div class="ui-progress-row" :class="`ui-progress-row--${tone}`">
+  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate }]">
     <div class="ui-progress-row__body">
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
@@ -37,6 +38,7 @@ const truncated = useOverflowing(titleEl)
           :tone="progress.tone"
         />
         <p v-if="message" class="ui-progress-row__message">{{ message }}</p>
+        <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span
         v-if="$slots.status || status"
@@ -130,6 +132,10 @@ const truncated = useOverflowing(titleEl)
   font-size: var(--text-xs);
 }
 
+.ui-progress-row__details {
+  min-width: 0;
+}
+
 .ui-progress-row--muted .ui-progress-row__title {
   color: var(--color-text-muted);
 }
@@ -181,7 +187,7 @@ const truncated = useOverflowing(titleEl)
       'leading status actions';
   }
 
-  .ui-progress-row__title {
+  .ui-progress-row:not(.ui-progress-row--truncate) .ui-progress-row__title {
     white-space: normal;
     overflow-wrap: anywhere;
   }

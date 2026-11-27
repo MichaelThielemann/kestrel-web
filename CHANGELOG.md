@@ -63,6 +63,14 @@
   `authz-roles` refuses to boot it or any signed-in account with a role could run it.
 - The deployment guide's Cloud Foundry section describes the overlap of two instances during platform maintenance: what
   is lost, the log line to alert on, and which restore routes exist on an ephemeral and on a persistent disk.
+- The media delete dialog shows the pages that use a file as link chips on the file's own row, with a thumbnail and the
+  file name on one line, and the collection delete dialog shows them as the same chips, in place of a bare bulleted
+  list of links. When every selected file is in use, "Delete" is disabled and a notice says why; when only some are,
+  the button reads "Delete n unused files" and sends only those. A refusal because a page uses the file shows as kept
+  with its pages, in a warning tone and without the HTTP status and error id, which stay with real errors. The result
+  title counts what was deleted ("2 of 3 deleted", "No file deleted") in place of "Not everything was removed", and
+  its "Close" button is the default one. The new `KestrelUiReferenceList` kit component renders the chips, and
+  `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
 
 ### Fixed
 

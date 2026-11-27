@@ -139,4 +139,20 @@ describe('KestrelUiProgressRow title without hover', () => {
     expect(titleRule).toContain('white-space: normal')
     expect(titleRule).toContain('overflow-wrap: anywhere')
   })
+
+  it('renders the details slot below the message and marks a truncating row', async () => {
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'a.png', message: 'Still in use', truncate: true },
+      slots: { details: () => h('span', { class: 'extra' }, 'Used on') },
+    })
+
+    expect(wrapper.get('.ui-progress-row__main .ui-progress-row__details .extra').text()).toBe('Used on')
+    expect(wrapper.classes()).toContain('ui-progress-row--truncate')
+  })
+
+  it('keeps a truncating title on one line in narrow rows', () => {
+    const narrow = progressRowSource.slice(progressRowSource.indexOf('@container (max-width: 28rem)'))
+
+    expect(narrow).toContain('.ui-progress-row:not(.ui-progress-row--truncate) .ui-progress-row__title')
+  })
 })

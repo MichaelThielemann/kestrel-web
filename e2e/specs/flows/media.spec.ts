@@ -73,7 +73,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await page.getByRole("button", { name: /^teaser\.png/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
   const warning = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
-  await expect(warning.getByText("Wird noch verwendet:")).toBeVisible();
+  await expect(warning.getByText("Verwendet auf")).toBeVisible();
   await expect(warning.getByRole("link", { name: "Aktuelles" })).toBeVisible();
   await expect(warning.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   const trashed = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media/trash");
@@ -117,7 +117,7 @@ test("a file used only by an image block inside a column warns before the trash 
   await page.getByRole("button", { name: /^column\.png/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
   const dialog = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
-  await expect(dialog.getByText("Wird noch verwendet:")).toBeVisible();
+  await expect(dialog.getByText("Verwendet auf")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Spalten mit Bild" })).toBeVisible();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(200);

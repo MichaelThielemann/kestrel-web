@@ -4,7 +4,7 @@ import { Api, isRecord } from "./api.ts";
 import { ADMIN_STATE, BASE_URL, EDITOR_STATE, SEED_FILE } from "./env.ts";
 import type { Seed } from "./seed.ts";
 
-const SEED_KEYS = ["photo", "spare", "home", "about", "team", "projects", "news", "draft", "post"] as const;
+const SEED_KEYS = ["photo", "spare", "fileUsed", "fileUsedMany", "fileUsedLong", "fileFree", "fileFreeToo", "home", "about", "team", "projects", "news", "draft", "post"] as const;
 
 function readJson(file: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
@@ -20,7 +20,7 @@ function readSeed(): Seed {
     if (typeof value !== "string") throw new Error(`the seed file has no ${key}`);
     seed[key] = value;
   }
-  return { photo: seed.photo ?? "", spare: seed.spare ?? "", home: seed.home ?? "", about: seed.about ?? "", team: seed.team ?? "", projects: seed.projects ?? "", news: seed.news ?? "", draft: seed.draft ?? "", post: seed.post ?? "" };
+  return { photo: seed.photo ?? "", spare: seed.spare ?? "", fileUsed: seed.fileUsed ?? "", fileUsedMany: seed.fileUsedMany ?? "", fileUsedLong: seed.fileUsedLong ?? "", fileFree: seed.fileFree ?? "", fileFreeToo: seed.fileFreeToo ?? "", home: seed.home ?? "", about: seed.about ?? "", team: seed.team ?? "", projects: seed.projects ?? "", news: seed.news ?? "", draft: seed.draft ?? "", post: seed.post ?? "" };
 }
 
 function sessionFrom(stateFile: string, baseUrl: string): Api {

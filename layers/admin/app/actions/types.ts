@@ -48,7 +48,6 @@ export interface BusyPort {
   setBusy: (on: boolean) => void
   busy: () => boolean
   setError?: (message: string | null) => void
-  setConflict?: (refs: ReferenceTo[] | null) => void
   /** Marks the operation as refused because the session expired, see `guardAnySucceeded`. */
   setSessionExpired?: (on: boolean) => void
 }

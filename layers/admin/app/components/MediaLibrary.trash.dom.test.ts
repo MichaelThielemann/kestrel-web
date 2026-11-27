@@ -176,8 +176,8 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__in-use')?.textContent).toContain(en['media.remove.inUse']))
-    expect(dialog()?.querySelector('.media-remove__in-use a')?.getAttribute('href')).toBe('/admin/pages/p1')
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-removal-list__used')?.textContent).toContain(en['media.remove.usedOn']))
+    expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
     expect(posted).toEqual([])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 

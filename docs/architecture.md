@@ -985,7 +985,14 @@ collection, the expected filter and the fix in the message.
     reason of a failed request says what failed ("Moving to the trash failed", "Deleting failed"), then the
     server's detail, the HTTP status and the error id (`bulkFailureText()` in `utils/media-removal.ts`), and
     its row offers to copy the id; a reference check that failed says so in the dialog's warning with its
-    status and id. An item
+    status and id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
+    `ProgressRow` with thumbnail, one-line name and "Used on" chips of the pages that use it, used files
+    first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). When every selected
+    file is in use, "Delete" is disabled and a notice says so; with only some in use, the button names the
+    unused files and only those are sent, while the site's own refusal after a passed check (a `409`
+    naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
+    Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
+    stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
     that was already open, focus moves to its "Undo", or to "Close" without one, and a status region in the
@@ -1103,7 +1110,9 @@ Kit inventory:
   `status` slot), a message line and an `actions` slot. A
   row narrower than 28rem puts the status below the title and wraps the title instead of cutting it off;
   in a wider row a title cut off with an ellipsis joins the tab order (measured by `useOverflowing()`), so
-  its tooltip with the full name opens on keyboard focus too. It knows nothing about what it tracks.
+  its tooltip with the full name opens on keyboard focus too. `truncate` keeps the title on one line, cut with
+  an ellipsis, in a narrow row as well, and a `details` slot puts further content below the message. It knows
+  nothing about what it tracks.
 - `RectSelect.vue` — a rectangle drawn on an image (`v-model`, normalised to 0..1, `null` for none): drag
   across the image to draw it, drag its body to move it and one of its eight 24 × 24 px handles to resize it,
   double-click for a point (`w` and `h` 0). The focused image takes the arrow keys to move it by 1 % (Shift
@@ -1112,6 +1121,11 @@ Kit inventory:
   pointer has moved 4 pixels, and one that stays under 1 % of the image wide or high gives back the rectangle
   it replaced, so a click or tap beside the rectangle keeps it. Pointer handling is `usePointerDrag()` (its
   `threshold` option), the geometry `utils/rect-select.ts`; `focus()` is exposed.
+- `ReferenceList.vue` — a row of link chips, each with a page icon, a label cut with an ellipsis and its full
+  text as the title, and a link to its target, in a list without bullets. Entries are plain `{ key, label, to }`;
+  past `limit` the rest collapses into "+N more". It knows nothing about references: `ReferrerList.vue` is the
+  wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, and loads titles
+  only for the chips it shows.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar.
 - `Select.vue` — native select styled like the other controls.
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional

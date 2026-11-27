@@ -117,4 +117,23 @@ describe('CollectionDeleteDialog', () => {
     window.dispatchEvent(new Event('focus'))
     expect(signedIn.emitted('recheck')).toBeUndefined()
   })
+
+  it('shows the pages that use the records as link chips, with the rest counted, and no bare list', async () => {
+    const references = Array.from({ length: 7 }, (_, i) => ({ type: 'pages', id: `p${i}`, field: 'hero' }))
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, referencedCount: 2, references }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const warn = document.body.querySelector('.collection-delete__warn')
+    expect(warn?.classList.contains('ui-alert--warning')).toBe(true)
+    const chips = Array.from(warn?.querySelectorAll('a.ui-reference-list__chip') ?? [])
+    expect(chips).toHaveLength(5)
+    expect(chips[0]?.getAttribute('href')).toBe('/admin/pages/p0')
+    expect(warn?.querySelector('.ui-reference-list__more')?.textContent).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
+    expect(warn?.querySelectorAll('ul')).toHaveLength(1)
+    const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
+    expect(deleteButton?.disabled).toBe(false)
+  })
 })

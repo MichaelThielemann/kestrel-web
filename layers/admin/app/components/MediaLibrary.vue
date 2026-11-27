@@ -21,7 +21,7 @@ const mediaCaps = useMediaCapabilities()
 const trashCount = useMediaTrashCount()
 
 const mediaRefresh: RefreshPort = async () => { await Promise.all([lib.fetchLibrary(), mode === 'library' ? trashCount.refresh() : undefined]) }
-const { busy: opsBusy, error: opError, conflict: opConflict, port: opsPort } = useMediaOps()
+const { busy: opsBusy, error: opError, port: opsPort } = useMediaOps()
 
 const mediaLibraryRef = ref<HTMLElement | null>(null)
 const itemsRef = ref<HTMLElement | null>(null)
@@ -199,8 +199,8 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" variant="error">{{ opError }}</KestrelUiAlert>
     <KestrelMediaDeleteDialog
-      :state="removal.state.value" :busy="opsBusy" :error="opError" :conflict="opConflict" :undo="removal.heldUndo.value"
-      @confirm="removal.confirm" @cancel="() => { removal.cancel(); if (!opsBusy) opConflict = null }" @undo="removal.undoHeld"
+      :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
+      @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
     />
     <KestrelMediaRenameDialog
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError"

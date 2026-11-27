@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
-import { reportProblems, restoreMessages, trashOutcome } from './media-removal'
+import type { DeleteItemsResult } from '../actions/media'
+import { deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -97,5 +98,73 @@ describe('reportProblems', () => {
       { id: 'a', name: 'a.jpg', reason: referencedFailure(ledFailure('media.trash.trashFailed', 'disk full'), 507, 'abcdefabcdef'), requestId: 'abcdefabcdef' },
       { id: 'docs', name: 'docs', reason: referencedFailure('media.trash.trashFailed', 500) },
     ])
+  })
+})
+
+describe('uniquePages', () => {
+  it('names each page once however many fields use the file', () => {
+    expect(uniquePages([
+      { type: 'pages', id: 'p1', field: 'hero' },
+      { type: 'pages', id: 'p1', field: 'body' },
+      { type: 'pages', id: 'p2', field: 'hero' },
+    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'hero' }])
+  })
+})
+
+describe('splitByUse', () => {
+  it('separates the files pages use from the ones that can go', () => {
+    const refs = new Map([['b', [{ type: 'pages', id: 'p1', field: 'hero' }]]])
+
+    const split = splitByUse([{ id: 'a' }, { id: 'b' }, { id: 'c' }], (id) => refs.get(id) ?? [])
+
+    expect(split.unused).toEqual([{ id: 'a' }, { id: 'c' }])
+    expect(split.inUse).toEqual([{ id: 'b' }])
+  })
+})
+
+describe('deleteProblems', () => {
+  const each = (results: DeleteItemsResult['files']['results']): DeleteItemsResult['files'] => ({
+    results, succeeded: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, lastMessage: null, firstFailure: null,
+  })
+  const none = each([])
+  const nameOf = (id: string) => `${id}.png`
+  const t = (key: string) => key
+
+  it('reports a refusal because pages use the file as skipped with those pages, without status or error id', () => {
+    const result: DeleteItemsResult = {
+      files: each([{ id: 'f1', ok: false, code: 'CONFLICT', status: 409, message: 'media/f1 is referenced by pages/p1 (hero), pages/p1 (body), pages/p2 (hero)', requestId: 'req-1', reached: true }]),
+      folders: none,
+    }
+
+    const problems = deleteProblems(t, result, nameOf)
+
+    expect(problems.failures).toEqual([])
+    expect(problems.skipped).toEqual([{
+      id: 'f1', name: 'f1.png', reason: 'media.trash.reason.referenced',
+      refs: [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'hero' }],
+    }])
+  })
+
+  it('keeps a real failure as a failure with its error id', () => {
+    const result: DeleteItemsResult = {
+      files: each([{ id: 'f2', ok: false, code: 'INTERNAL', status: 500, message: 'boom', requestId: 'req-2', reached: true }]),
+      folders: none,
+    }
+
+    const problems = deleteProblems(t, result, nameOf)
+
+    expect(problems.skipped).toEqual([])
+    expect(problems.failures).toHaveLength(1)
+    expect(problems.failures[0]).toMatchObject({ id: 'f2', name: 'f2.png', requestId: 'req-2' })
+    expect(problems.failures[0]?.reason).toContain('error.withReference')
+  })
+
+  it('treats a conflict without readable pages as a failure', () => {
+    const result: DeleteItemsResult = {
+      files: each([{ id: 'f3', ok: false, code: 'CONFLICT', status: 409, message: 'not empty', reached: true }]),
+      folders: none,
+    }
+
+    expect(deleteProblems(t, result, nameOf).failures.map((f) => f.id)).toEqual(['f3'])
   })
 })

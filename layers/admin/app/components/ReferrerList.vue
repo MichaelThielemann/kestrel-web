@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { computed } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { referrerPath } from '../utils/referrer-label'
 
-const props = defineProps<{ refs: ReferenceTo[] }>()
-const { labelOf } = useReferrerLabels(toRef(props, 'refs'))
+const props = defineProps<{ refs: ReferenceTo[]; limit?: number }>()
+const shown = computed(() => (props.limit === undefined ? props.refs : props.refs.slice(0, props.limit)))
+const { labelOf } = useReferrerLabels(shown)
+const items = computed(() => props.refs.map((r) => ({ key: `${r.type}/${r.id}/${r.field}`, label: labelOf(r), to: referrerPath(r) })))
 </script>
 
 <template>
-  <ul class="referrer-list">
-    <li v-for="r in refs" :key="`${r.type}/${r.id}/${r.field}`">
-      <NuxtLink :to="referrerPath(r)">{{ labelOf(r) }}</NuxtLink>
-    </li>
-  </ul>
+  <KestrelUiReferenceList :items="items" :limit="limit" />
 </template>

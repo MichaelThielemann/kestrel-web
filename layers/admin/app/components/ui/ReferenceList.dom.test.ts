@@ -1,0 +1,35 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
+import ReferenceList from './ReferenceList.vue'
+
+const items = [
+  { key: 'a', label: 'Startseite', to: '/admin/pages/p1' },
+  { key: 'b', label: 'Test', to: '/admin/pages/p2' },
+  { key: 'c', label: 'Kontakt', to: '/admin/pages/p3' },
+]
+
+describe('KestrelUiReferenceList', () => {
+  it('shows each entry as a link chip to its target, in a list', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items } })
+
+    expect(wrapper.get('ul').attributes('role')).toBe('list')
+    const links = wrapper.findAll('a.ui-reference-list__chip')
+    expect(links.map((a) => a.text())).toEqual(['Startseite', 'Test', 'Kontakt'])
+    expect(links.map((a) => a.attributes('href'))).toEqual(['/admin/pages/p1', '/admin/pages/p2', '/admin/pages/p3'])
+    expect(links[0]?.attributes('title')).toBe('Startseite')
+  })
+
+  it('collapses entries past the limit into a count', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 2 } })
+
+    expect(wrapper.findAll('a')).toHaveLength(2)
+    expect(wrapper.get('.ui-reference-list__more').text()).toBe(en['refs.referencedByMore'].replace('{n}', '1'))
+  })
+
+  it('shows no count when everything fits', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 3 } })
+
+    expect(wrapper.find('.ui-reference-list__more').exists()).toBe(false)
+  })
+})

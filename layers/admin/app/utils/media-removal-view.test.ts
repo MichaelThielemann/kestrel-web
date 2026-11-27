@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
+import type { Translate } from '../actions/types'
+import { removalState, type RemovalDialogState, type RemovalEntry } from './media-removal'
+import { PREVIEW_ROWS, removalView } from './media-removal-view'
+
+const t: Translate = (key, params = {}) => {
+  const template = (en as Record<string, string>)[key] ?? key
+  return Object.entries(params).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), template)
+}
+
+const page = (id: string) => ({ type: 'pages', id, field: 'hero' })
+const entry = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ id, name: `${id}.jpg`, path: `/media/${id}.jpg`, contentType: 'image/jpeg', refs })
+
+function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> = {}): RemovalDialogState {
+  const deletable = entries.filter((e) => !e.refs.length).length
+  return removalState('delete', { files: entries.length, entries, deletable, ...init })
+}
+
+describe('removalView before a final delete', () => {
+  it('blocks the delete and says so when every selected file is in use', () => {
+    const view = removalView(t, deleteState([entry('a', [page('p1')]), entry('b', [page('p2')]), entry('c', [page('p1')])]))
+
+    expect(view.blocked).toBe(true)
+    expect(view.confirmLabel).toBe('Delete 3 files')
+    expect(view.alerts).toEqual([{ variant: 'warning', text: 'All 3 files are still in use and cannot be deleted.' }])
+    expect(view.hint).toBeNull()
+    expect(view.rows.every((r) => r.status?.text === en['media.remove.inUseStatus'])).toBe(true)
+  })
+
+  it('names a single file that is in use in the singular', () => {
+    expect(removalView(t, deleteState([entry('a', [page('p1')])])).alerts[0]?.text).toBe(en['media.remove.allInUse'])
+  })
+
+  it('offers to delete the unused files of a mixed selection and lists the used ones first', () => {
+    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1'), { ...page('p1'), field: 'body' }]), entry('c')]))
+
+    expect(view.blocked).toBe(false)
+    expect(view.confirmLabel).toBe('Delete 2 unused files')
+    expect(view.alerts).toEqual([{ variant: 'warning', text: '1 of 3 files are still in use and will not be deleted.' }])
+    expect(view.rows.map((r) => r.id)).toEqual(['b', 'a', 'c'])
+    expect(view.rows[0]?.refs).toEqual([page('p1')])
+  })
+
+  it('counts the folders too when a mixed selection holds some', () => {
+    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1 }))
+
+    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
+    expect(view.blocked).toBe(false)
+  })
+
+  it('never blocks while the check is unknown or failed, and keeps the warning', () => {
+    const unchecked = removalView(t, deleteState([entry('a')], { deletable: null }))
+    const failed = removalView(t, deleteState([entry('a', [page('p1')])], { unverified: true, checkFailure: 'No answer' }))
+
+    expect(unchecked.blocked).toBe(false)
+    expect(unchecked.confirmLabel).toBe('Delete 1 file')
+    expect(failed.blocked).toBe(false)
+    expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
+  })
+
+  it('keeps the rule hint when nothing is in use and drops it once the rows say it', () => {
+    expect(removalView(t, deleteState([entry('a')])).hint).toBe(en['media.deleteHint'])
+    expect(removalView(t, deleteState([entry('a'), entry('b', [page('p1')])])).hint).toBeNull()
+  })
+
+  it('shows a handful of rows and counts the rest', () => {
+    const entries = Array.from({ length: PREVIEW_ROWS + 3 }, (_, i) => entry(`f${i}`))
+
+    const view = removalView(t, deleteState(entries))
+
+    expect(view.rows).toHaveLength(PREVIEW_ROWS)
+    expect(view.more).toBe(3)
+  })
+})
+
+describe('removalView after a final delete', () => {
+  const finished = (init: Partial<RemovalDialogState>) => deleteState([entry('a'), entry('b'), entry('c')], { finished: true, ...init })
+
+  it('says that nothing was deleted when every file was refused because of its pages', () => {
+    const view = removalView(t, finished({
+      files: 2, outcome: { done: 0, total: 2 },
+      skipped: [{ id: 'a', name: 'a.jpg', reason: 'x', refs: [page('p1')] }, { id: 'b', name: 'b.jpg', reason: 'x', refs: [page('p2')] }],
+    }))
+
+    expect(view.title).toBe('No file deleted')
+    expect(view.alerts).toEqual([{ variant: 'warning', text: '2 items are still in use on pages and were not deleted.' }])
+    expect(view.rows.map((r) => [r.tone, r.status?.text, r.message, r.requestId])).toEqual([
+      ['warning', 'In use', undefined, undefined],
+      ['warning', 'In use', undefined, undefined],
+    ])
+  })
+
+  it('counts what was deleted out of everything selected', () => {
+    const view = removalView(t, finished({ outcome: { done: 2, total: 3 }, skipped: [{ id: 'c', name: 'c.jpg', reason: 'x', refs: [page('p1')] }] }))
+
+    expect(view.title).toBe('2 of 3 deleted')
+  })
+
+  it('shows a real failure in the danger tone with its error id and an error notice', () => {
+    const view = removalView(t, finished({ outcome: { done: 0, total: 1 }, failures: [{ id: 'a', name: 'a.jpg', reason: 'Deleting failed (HTTP 500)', requestId: 'abc' }] }))
+
+    expect(view.rows[0]).toMatchObject({ tone: 'danger', message: 'Deleting failed (HTTP 500)', requestId: 'abc', status: { text: 'Failed' } })
+    expect(view.alerts).toEqual([{ variant: 'error', text: en['media.remove.someFailed'] }])
+  })
+
+  it('keeps the partial title for runs that report no count', () => {
+    expect(removalView(t, finished({ mode: 'purge' })).title).toBe(en['media.remove.title.partial'])
+  })
+
+  it('shows a stop as a notice', () => {
+    expect(removalView(t, finished({ outcome: { done: 1, total: 3 }, cancelled: true })).alerts).toEqual([{ variant: 'info', text: en['media.remove.cancelled'] }])
+  })
+})

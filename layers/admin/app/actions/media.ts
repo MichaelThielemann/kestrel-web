@@ -212,13 +212,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
-        if (item.code === 'CONFLICT') {
-          const refs = referencedBy(item.details, item.message ?? '')
-          if (refs.length > 0) {
-            ctx.input.ops.setConflict?.(refs)
-            return
-          }
-        }
+        if (item.code === 'CONFLICT' && referencedBy(item.details, item.message ?? '').length > 0) return
         const { t } = ctx.input.deps
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const reason = item.reached === false || !item.message ? '' : serverDetail(item.message)

@@ -21,8 +21,6 @@ const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'up
 
 const { t } = useT()
 const REF_PREVIEW = 5
-const shownRefs = computed(() => props.report?.references.slice(0, REF_PREVIEW) ?? [])
-const extraRefs = computed(() => Math.max(0, (props.report?.references.length ?? 0) - REF_PREVIEW))
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
@@ -58,12 +56,11 @@ onUnmounted(() => {
       <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
     </template>
     <p v-if="report">{{ t('list.deleteSummary', { n: report.count }) }}</p>
-    <div v-if="report && report.referencedCount > 0" class="collection-delete__warn">
+    <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
       <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
-      <p>{{ t('refs.referencedBy', { n: report.references.length }) }}</p>
-      <KestrelReferrerList :refs="shownRefs" />
-      <p v-if="extraRefs > 0" class="collection-delete__more">{{ t('refs.referencedByMore', { n: extraRefs }) }}</p>
-    </div>
+      <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: report.references.length }) }}</p>
+      <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
+    </KestrelUiAlert>
 
     <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
     <template v-else>
@@ -90,16 +87,8 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .collection-delete__warn {
   margin-top: var(--space-3);
-  color: var(--color-danger);
-  font-size: var(--text-sm);
 
-  ul {
-    margin: var(--space-1) 0 0;
-    padding-inline-start: var(--space-4);
-  }
+  p { margin: 0; }
 }
-.collection-delete__more {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-}
+.collection-delete__refs { margin: var(--space-2) 0 var(--space-1); }
 </style>

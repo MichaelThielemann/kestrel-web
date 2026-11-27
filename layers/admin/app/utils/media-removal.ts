@@ -1,10 +1,12 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
+import type { DeleteItemsResult } from '../actions/media'
 import type { BulkFailure, BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { answeredMessage, failureText } from '../composables/useApi'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
+import { referencedBy } from './references'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
 export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
@@ -12,8 +14,8 @@ export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 /** One file the removal dialog lists; `path` is null for an item without a public copy, which shows its type icon. */
 export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[] }
 
-/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, and `requestId` is the error id of a failed request, offered to copy. */
-export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string }
+/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `refs` are the pages that still use a file that was therefore kept. */
+export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string; refs?: ReferenceTo[] }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -25,6 +27,10 @@ export interface RemovalDialogState {
   /** Why the check failed, with the HTTP status and the error id of its request; null when no request failed. */
   checkFailure: string | null
   nonEmptyFolders: boolean
+  /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
+  deletable: number | null
+  /** How many of everything selected a final delete deleted; null when the run reports no count. */
+  outcome: { done: number; total: number } | null
   /** Blocks sent so far; shown only when there is more than one. */
   progress: { done: number; total: number } | null
   /** A stop can still take effect: the run has another request to send after the one under way. */
@@ -37,7 +43,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], unverified: false, checkFailure: null, nonEmptyFolders: false, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */
@@ -47,6 +53,19 @@ export function itemCountLabel(t: Translate, files: number, folders: number): st
   if (files && folders) return t('media.remove.both', { files: f, folders: d })
   if (folders) return d
   return f
+}
+
+/** The pages that use something, each once however many of its fields do. */
+export function uniquePages(refs: readonly ReferenceTo[]): ReferenceTo[] {
+  return refs.filter((r, i) => refs.findIndex((o) => o.type === r.type && o.id === r.id) === i)
+}
+
+/** Splits files into those no page uses and those some page does. */
+export function splitByUse<T extends { id: string }>(files: readonly T[], refsOf: (id: string) => readonly ReferenceTo[]): { unused: T[]; inUse: T[] } {
+  const unused: T[] = []
+  const inUse: T[] = []
+  for (const file of files) (refsOf(file.id).length ? inUse : unused).push(file)
+  return { unused, inUse }
 }
 
 const NOT_FOUND = 'not_found'
@@ -76,6 +95,23 @@ export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: st
     skipped: skippedProblems(t, report, nameOf),
     cancelled: report.cancelled,
   }
+}
+
+/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure with the HTTP status and the error id of its request. */
+export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: (id: string) => string): Pick<RemovalDialogState, 'failures' | 'skipped'> {
+  const failures: RemovalProblem[] = []
+  const skipped: RemovalProblem[] = []
+  for (const item of [...result.files.results, ...result.folders.results]) {
+    if (item.ok) continue
+    const refs = item.code === 'CONFLICT' ? referencedBy(item.details, item.message ?? '') : []
+    if (refs.length) {
+      skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
+      continue
+    }
+    const reason = answeredMessage(t, item, t('media.remove.deleteFailed'))
+    failures.push({ id: item.id, name: nameOf(item.id), reason: failureText(t, reason, item), ...(item.requestId ? { requestId: item.requestId } : {}) })
+  }
+  return { failures, skipped }
 }
 
 /** The ids a removal skipped because they no longer existed. */
