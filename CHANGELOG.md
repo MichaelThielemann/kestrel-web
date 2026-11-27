@@ -56,8 +56,6 @@
   trigger); every other caller gets `{ ok }` or `{ ready }`, a 503 of `/api/ready` with `code`, under the same status
   codes. The 503 every other route answers after a failed boot then carries `{ state }` alone. The default `all`
   answers as before, and `nuxt dev` always does. An unknown value of either setting stops the server at start.
-- `probeAnswer` and `ProbeDetailsAccess` in `server/utils/probe-details.ts`; `bootFailure()` takes the
-  `probeDetails` setting as an optional second argument.
 
 ### Changed
 

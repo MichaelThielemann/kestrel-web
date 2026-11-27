@@ -136,10 +136,20 @@ describe("probe details", () => {
     for (const outcome of [401, 403, new Error("unknown pipeline \"probeDetails\"")]) {
       fakes.access = adminAccess(outcome);
       fakes.health = DEGRADED;
-      expect(await (await handlerOf(() => import("./ready.get")))(probeEvent("10.1.2.3"))).toEqual({ ready: false, code: "degraded" });
+      expect(await (await handlerOf(() => import("./ready.get")))(probeEvent("10.1.2.3", { cookie: "session=1" }))).toEqual({ ready: false, code: "degraded" });
       fakes.health = LOCK_LOST;
-      expect(await (await handlerOf(() => import("./health.get")))(probeEvent("10.1.2.3"))).toEqual({ ok: false });
+      expect(await (await handlerOf(() => import("./health.get")))(probeEvent("10.1.2.3", { cookie: "session=1" }))).toEqual({ ok: false });
     }
+  });
+
+  it("run no pipeline for a request without a cookie or an authorization header, also with an empty admin list", async () => {
+    const ran: string[] = [];
+    fakes.access = { ...adminAccess(200, ran), admin: null };
+    fakes.health = DEGRADED;
+    expect(await (await handlerOf(() => import("./ready.get")))(probeEvent("203.0.113.9"))).toEqual({ ready: false, code: "degraded" });
+    expect(ran).toEqual([]);
+    expect(await (await handlerOf(() => import("./ready.get")))(probeEvent("203.0.113.9", { authorization: "Bearer token" }))).toEqual({ ready: false, state: "degraded", error: "persistence/sqlite: rollback failed", code: "degraded" });
+    expect(ran).toEqual(["probeDetails"]);
   });
 
   it("give them to a caller inside the admin list whose session passes the details pipeline", async () => {

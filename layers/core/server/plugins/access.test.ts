@@ -38,6 +38,14 @@ describe("access plugin probe settings", () => {
     expect(access.probeDetailsSetting()).toBe("admin");
   });
 
+  it("takes an empty value as the default", async () => {
+    const access = await loadWith({ probes: "", probeDetails: "  " });
+    expect(access.accessLists()).toMatchObject({ probes: "listed", probeDetails: "all" });
+    vi.resetModules();
+    const unset = await loadWith({ probes: undefined, probeDetails: undefined });
+    expect(unset.accessLists()).toMatchObject({ probes: "listed", probeDetails: "all" });
+  });
+
   it("stops the start on a value it does not know", async () => {
     await expect(loadWith({ probes: "open" })).rejects.toThrow('ip allowlist: probes must be one of "listed", "minimal", got "open"');
     vi.resetModules();

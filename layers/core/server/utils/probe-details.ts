@@ -34,6 +34,7 @@ function requestHeaders(req: PeerRequest): Record<string, string> {
 
 async function mayReadDetails(event: H3Event, key: "ok" | "ready", access: ProbeDetailsAccess): Promise<boolean> {
   const req = event.node.req;
+  if (req.headers.cookie === undefined && req.headers.authorization === undefined) return false;
   const { ip } = access.resolve(req);
   if (!isAllowed(access.admin, ip)) return false;
   const kestrel = await access.kestrel();

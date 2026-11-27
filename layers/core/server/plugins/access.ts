@@ -26,8 +26,9 @@ export function probeDetailsSetting(): ProbeDetails {
   return import.meta.dev ? "all" : lists.probeDetails;
 }
 
-function choice<T extends string>(name: string, value: unknown, allowed: readonly T[]): T {
+function choice<T extends string>(name: string, value: unknown, allowed: readonly [T, ...T[]]): T {
   const text = String(value ?? "").trim();
+  if (text === "") return allowed[0];
   const found = allowed.find((option) => option === text);
   if (found === undefined) throw new Error(`ip allowlist: ${name} must be one of ${allowed.map((option) => JSON.stringify(option)).join(", ")}, got ${JSON.stringify(value)}`);
   return found;

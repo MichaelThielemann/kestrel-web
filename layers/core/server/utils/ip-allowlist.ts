@@ -124,7 +124,10 @@ export function answeredWithoutClientHeader(event: H3Event): boolean {
   return withoutClientHeader.has(event);
 }
 
-/** A probe answer cut to its `ok` or `ready` member when `answeredWithoutClientHeader` holds for the request. */
+/**
+ * A probe answer cut to its `ok` or `ready` member when `answeredWithoutClientHeader` holds for the request. It does
+ * not apply the `probeDetails` setting.
+ */
 export function probeBody(event: H3Event, body: object, key: "ok" | "ready"): object {
   if (!answeredWithoutClientHeader(event)) return body;
   const value: unknown = Reflect.get(body, key);
