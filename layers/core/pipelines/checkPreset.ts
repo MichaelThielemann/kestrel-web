@@ -66,7 +66,7 @@ export const staticPipelineNames = [
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete",
   "serveMediaFile", "repairPublicMedia", "syncPublicMedia",
   "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia",
-  "eventsDeliveryStatus",
+  "eventsDeliveryStatus", "probeDetails",
   "sweepRateLimits",
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences",
   "brokenLinks", "rebuildLinks", "checkLinks",

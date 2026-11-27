@@ -1,5 +1,5 @@
-import { getKestrel, getKestrelState } from "../plugins/kestrel";
-import { probeBody } from "../utils/ip-allowlist";
+import { getKestrel, getKestrelState, probeDetailsAccess } from "../plugins/kestrel";
+import { probeAnswer } from "../utils/probe-details";
 import { livenessFromHealth, uptimeSeconds } from "../utils/readiness";
 
 export default defineEventHandler(async (event) => {
@@ -9,9 +9,9 @@ export default defineEventHandler(async (event) => {
     const liveness = livenessFromHealth(kestrel);
     if (!liveness.live) {
       setResponseStatus(event, 503);
-      return probeBody(event, { ok: false, error: liveness.error, uptimeSeconds: uptimeSeconds() }, "ok");
+      return probeAnswer(event, { ok: false, error: liveness.error, uptimeSeconds: uptimeSeconds() }, "ok", probeDetailsAccess());
     }
   }
 
-  return probeBody(event, { ok: true, uptimeSeconds: uptimeSeconds() }, "ok");
+  return probeAnswer(event, { ok: true, uptimeSeconds: uptimeSeconds() }, "ok", probeDetailsAccess());
 });

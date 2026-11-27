@@ -53,6 +53,14 @@ describe("definePreset eventsDeliveryStatus", () => {
   });
 });
 
+describe("definePreset probeDetails", () => {
+  it("requires a login, a role and system.manage, and no trigger reaches it", () => {
+    const preset = definePreset({ modules: baseModules, features: [] });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "probeDetails")?.steps).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:system.manage"]);
+    expect(preset.triggers.some((trigger) => trigger.pipeline === "probeDetails")).toBe(false);
+  });
+});
+
 describe("definePreset image-variant queue guards", () => {
   const directModules = [...baseModules, { use: "@michaelthielemann/kestrel-images-default" }];
   function queueModules(lanes?: Record<string, string[]>): { use: string; config?: unknown }[] {

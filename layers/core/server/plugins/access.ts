@@ -1,21 +1,36 @@
 import type { BlockList } from "node:net";
 import { clientIpResolver, consoleLogger, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
-import { clientIpOptions, listEntries, parseAllowlist, type ClientAddressPolicy } from "../utils/ip-allowlist";
+import { clientIpOptions, listEntries, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
+import type { ProbeDetails } from "../utils/probe-details";
 
 export interface AccessLists {
   admin: BlockList | null;
   site: BlockList | null;
   policy: ClientAddressPolicy;
+  probes: ProbeAccess;
+  probeDetails: ProbeDetails;
   resolve: (req: PeerRequest) => ClientAddress;
   warnForwarding?: (peer: string | undefined) => void;
 }
 
 const DEFAULT_POLICY: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
 
-let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
+let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "all", resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
 
 export function accessLists(): AccessLists {
   return lists;
+}
+
+/** Who reads the details of probe and boot-failure answers; `all` under `nuxt dev`, where the access lists are not enforced either. */
+export function probeDetailsSetting(): ProbeDetails {
+  return import.meta.dev ? "all" : lists.probeDetails;
+}
+
+function choice<T extends string>(name: string, value: unknown, allowed: readonly T[]): T {
+  const text = String(value ?? "").trim();
+  const found = allowed.find((option) => option === text);
+  if (found === undefined) throw new Error(`ip allowlist: ${name} must be one of ${allowed.map((option) => JSON.stringify(option)).join(", ")}, got ${JSON.stringify(value)}`);
+  return found;
 }
 
 export default defineNitroPlugin(() => {
@@ -29,7 +44,9 @@ export default defineNitroPlugin(() => {
     trustedProxies: listEntries(String(access.trustedProxies ?? "")),
   };
   const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (NUXT_KESTREL_ACCESS_TRUSTED_PROXIES)`));
-  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
+  const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
+  const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const);
+  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
   if (process.env.NITRO_UNIX_SOCKET && !policy.trustProxy && policy.trustedHeader === "") {
     consoleLogger.warn?.("ip allowlist: listening on a Unix socket without trustProxy or trustedHeader; no request has a client address, so rate limits share one key and a set allowlist refuses every request");
   }

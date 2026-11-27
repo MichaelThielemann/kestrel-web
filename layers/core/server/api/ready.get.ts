@@ -1,20 +1,20 @@
-import { getKestrel, getKestrelState } from "../plugins/kestrel";
-import { probeBody } from "../utils/ip-allowlist";
+import { getKestrel, getKestrelState, probeDetailsAccess } from "../plugins/kestrel";
+import { probeAnswer } from "../utils/probe-details";
 import { readinessFromHealth, uptimeSeconds } from "../utils/readiness";
 
 export default defineEventHandler(async (event) => {
   const status = getKestrelState();
   if (status.state !== "ready") {
     setResponseStatus(event, 503);
-    return probeBody(event, { ready: false, ...status, code: status.state }, "ready");
+    return probeAnswer(event, { ready: false, ...status, code: status.state }, "ready", probeDetailsAccess());
   }
 
   const kestrel = await getKestrel();
   const readiness = readinessFromHealth(kestrel);
   if (!readiness.ready) {
     setResponseStatus(event, 503);
-    return probeBody(event, readiness, "ready");
+    return probeAnswer(event, readiness, "ready", probeDetailsAccess());
   }
 
-  return probeBody(event, { ready: true, uptimeSeconds: uptimeSeconds() }, "ready");
+  return probeAnswer(event, { ready: true, uptimeSeconds: uptimeSeconds() }, "ready", probeDetailsAccess());
 });

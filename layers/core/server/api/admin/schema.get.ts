@@ -4,7 +4,7 @@ import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
-import { accessLists } from "../../plugins/access";
+import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { bootFailure } from "../../utils/boot-failure";
 import { llmsFullOf, maxCascadeOf, robotsOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
 import config from "~~/kestrel.config";
@@ -14,7 +14,7 @@ const TRIGGER_NAME = "GET /admin/schema";
 
 export default defineEventHandler(async (event) => {
   const kestrel = await getKestrel().catch(() => undefined);
-  if (kestrel === undefined) throw createError(bootFailure(getKestrelState()));
+  if (kestrel === undefined) throw createError(bootFailure(getKestrelState(), probeDetailsSetting()));
 
   const headers: Record<string, string> = {};
   for (const [key, value] of Object.entries(getRequestHeaders(event))) {

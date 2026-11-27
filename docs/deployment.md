@@ -60,6 +60,8 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `NUXT_KESTREL_ACCESS_ADMIN` / `_SITE` | no | the two IP allowlists (§7 of the consuming guide); empty means open |
 | `NUXT_KESTREL_ACCESS_TRUST_PROXY`, `_PROXY_HOPS`, `_TRUSTED_HEADER` | no | how the client address is taken behind a proxy |
 | `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` | no | the proxies whose forwarding headers count, addresses or CIDR ranges; empty means loopback |
+| `NUXT_KESTREL_ACCESS_PROBES` | no | `listed` (default): a probe from outside the `site` list gets 403; `minimal`: it gets `{ ok }` or `{ ready }` alone (§7) |
+| `NUXT_KESTREL_ACCESS_PROBE_DETAILS` | no | `all` (default): the probes and the boot-failure answer carry `error`, `state` and `uptimeSeconds` for every caller; `admin`: only for a signed-in user with `system.manage` from inside the `admin` list (§8) |
 | `KESTREL_STEP_LOG` | no | which pipeline steps write a `step` log line (§11): `all` (unset or empty means `all`), `errors` for the steps whose outcome is not `ok`, or `off`; read by `envStepLog()` (from `#kestrel/config`), so it applies only where `kestrel.config.ts` passes `stepLog: envStepLog()` to `defineConfig`, and there any other value stops the config from loading. Without that call every step writes its line. The `error` lines, the `http` lines, Insights and the audit log are the same in every mode. `errors` or `off` saves one synchronous log write per step under load; keep `all` while debugging |
 | `KESTREL_STORAGE_MIGRATIONS` | no | `check` or `apply` for the `storageMigrations` of `media-default` and `images-default`, read by `envStorageMigrations()`. Unset or empty means `check`: a start on data in an older storage shape refuses to boot and names the migration, and any other value stops the config from loading. `apply` runs at start only the migrations that write no blobs: `images-default:variant-slots`, once the migration of `media-default` is done. `media-default:id-key-layout` writes blobs and never runs at start, only through `kestrel update` or `kestrel upgrade migrate`. It is independent of `KESTREL_MIGRATIONS` (`docs/migrations.md`) |
 | `KESTREL_MIGRATIONS` | no | the switch for content migrations, only if your `kestrel.config.ts` wires it to the migrations module's `mode` (`docs/migrations.md`). The preset passes no mode of its own, so a project that neither reads the variable nor sets `migrations.mode`, such as one from the starter template, applies pending content migrations at every start (the module's default `apply`), and `kestrel update` reports no content switch for it |
@@ -227,7 +229,8 @@ The probe carries no client header, so the layer judges it by its peer address a
 With `NUXT_KESTREL_ACCESS_SITE` set, `127.0.0.1` has to be in the list: otherwise the call answers 403 and the
 timer never restarts anything. The same holds for every other liveness probe that reaches `/api/health` from the
 machine itself, and the header of the socket call only helps while `NUXT_KESTREL_ACCESS_TRUSTED_HEADER` is
-`x-real-ip`, as in the unit above.
+`x-real-ip`, as in the unit above. Under `NUXT_KESTREL_ACCESS_TRUST_PROXY` alone, a socket call without a header
+has no address at all and gets 403 while the list is set; send `-H 'X-Forwarded-For: 127.0.0.1'` instead.
 
 `NUXT_KESTREL_ACCESS_TRUSTED_HEADER=x-real-ip` matches the `X-Real-IP $remote_addr` line of the proxy in
 §7. Without it every request reaches the server from the proxy's address, and the IP allowlists, the
@@ -466,7 +469,12 @@ Points that matter:
   the list. A trusted proxy's request without the trusted header is refused with 403, with or without
   allowlists, except a `GET` of `/api/health` or `/api/ready`: a load balancer's or the platform's probe
   rarely carries the header, so it is judged by its peer address against the `site` list and answered
-  with `{ "ok": … }` or `{ "ready": … }` alone. An invalid
+  with `{ "ok": … }` or `{ "ready": … }` alone. With `_TRUST_PROXY` and no `_TRUSTED_HEADER`, a request
+  from a trusted proxy without `X-Forwarded-For` has no client address: it passes while the list of its
+  scope is empty and gets 403 once it is set. A probe without any `X-Forwarded-For` is the exception again:
+  with the `site` list set it is judged by its peer address and answered with `ok` or `ready` alone, without
+  the list it is answered in full. A probe whose `X-Forwarded-For` holds fewer entries than `_PROXY_HOPS`
+  stays refused, and so does one over a Unix socket, which has no peer address. An invalid
   allowlist or proxy entry stops the server at start (`ip allowlist: invalid entry "…"`), it is not
   skipped.
 - **Unix socket.** Nitro listens on a Unix socket when `NITRO_UNIX_SOCKET` is set. A connection there has
@@ -488,7 +496,11 @@ Points that matter:
   (hashed, immutable) and leave the rest to the origin, or take the load off it as §7.5 describes.
 
 `/api/health` and `/api/ready` are in the `site` allowlist scope, not the `admin` one, so a
-deployment with a closed `NUXT_KESTREL_ACCESS_ADMIN` still answers its probes.
+deployment with a closed `NUXT_KESTREL_ACCESS_ADMIN` still answers its probes. A probe from outside the
+`site` list gets 403 like every other request. With `NUXT_KESTREL_ACCESS_PROBES=minimal` it gets
+`{ "ok": … }` or `{ "ready": … }` alone instead, with the probe's own status code: a platform check whose
+address you do not know keeps working, and anyone who reaches the server learns that it exists and whether it
+is up, nothing more.
 
 ## 7.5 Scaling public traffic
 
@@ -718,6 +730,17 @@ What to know before relying on it:
 | `GET /api/ready` | readiness: route traffic here, or don't | `{ ready: true, uptimeSeconds }` | `503 { ready: false, state, error? }` |
 
 `uptimeSeconds` is the same on both: whole seconds since the server process started.
+
+`error` names the module and its reason, which can hold a file path, such as the lock file of `persistence-sqlite`.
+`NUXT_KESTREL_ACCESS_PROBE_DETAILS=admin` keeps that from callers who are not operators: `error`, `state` and
+`uptimeSeconds` then reach only a caller from inside the `admin` list (every caller while that list is empty) whose
+request carries the session of a user with `system.manage`. The layer checks that with the preset pipeline
+`probeDetails` (`authn.requireUser`, `authz.requireRole`, `authz.require:system.manage`), which no route exposes; a
+project changes who passes through the preset as for any other pipeline. Every other caller gets `{ ok }` or
+`{ ready }`, a 503 of `/api/ready` with `code` (`booting`, `failed` or `degraded`), under the same status codes; a
+monitor that reads only the status code or `ok` and `ready` sees no difference. The 503 that every other route
+answers after a failed boot carries `{ state }` alone then. Under `nuxt dev` both stay
+complete, as the access lists are not enforced there. The default `all` answers every caller in full.
 
 Point whatever restarts the process at `/api/health` (a liveness probe, or the timer of §5) and traffic routing at `/api/ready` — they now answer two
 different questions and can disagree. A restart policy watching `/api/ready` instead would restart the
@@ -1010,7 +1033,26 @@ instance made since the overlap. On an ephemeral disk that restore has no effect
 app from that generation, and the way back to an earlier state there is a backup (§9).
 
 Point the platform's health check at `/api/health`, which restarts an instance that must be replaced and stays
-`200` while it boots or is merely degraded (§8). Keep the backup location of `kestrel.environments.json` in a
+`200` while it boots or is merely degraded (§8). Never at `/api/ready`: it answers 503 through the whole boot,
+the restore from the replica included, and the platform restarts the instance before it is ready, again and
+again. In the manifest:
+
+```yaml
+applications:
+  - name: mysite
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /api/health
+    health-check-invocation-timeout: 10
+```
+
+Set `health-check-invocation-timeout` (seconds) explicitly, and try it under the load of a large publish before
+relying on it: `node:sqlite` runs synchronously, so a long write holds every request, the check included, and a
+check that runs out of time restarts the instance. Every restart rebuilds `kestrel.db` from the replica, and a
+stop that runs into `SIGKILL` loses what the replica does not hold yet (below). The check comes without
+`X-Forwarded-For`; with `NUXT_KESTREL_ACCESS_SITE` set, the address it connects from has to be in that list, or
+set `NUXT_KESTREL_ACCESS_PROBES=minimal` (§7), or it gets 403 and the instance never counts as healthy. Without
+the site list the check passes as it is. Keep the backup location of `kestrel.environments.json` in a
 bucket or under a prefix that the app's own credentials cannot delete from, so that a compromised or faulty app
 cannot delete or overwrite its backups.
 

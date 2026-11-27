@@ -527,6 +527,11 @@
       "authz.require:pages.write",
       "site.previewPath:pages"
     ],
+    "probeDetails": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage"
+    ],
     "pruneAudit": [
       "audit.prune"
     ],

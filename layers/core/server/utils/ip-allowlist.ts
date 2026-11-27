@@ -91,10 +91,20 @@ export function isInProcess(req: Pick<IncomingMessage, "socket">): boolean {
   return !(socket instanceof Socket) && typeof socket === "object" && socket !== null && "__unenv__" in socket;
 }
 
+/**
+ * How `guardAccess` answers a probe of `PROBE_PATHS` from outside the `site` list: `listed` refuses it with 403,
+ * `minimal` answers it with `{ ok }` or `{ ready }` alone.
+ */
+export type ProbeAccess = "listed" | "minimal";
+
 /** What `guardAccess` checks a request against. */
 export interface AccessRules {
   admin: BlockList | null;
   site: BlockList | null;
+  /** The policy `resolve` was compiled from; under `trustProxy` alone it lets a probe without `X-Forwarded-For` be judged by its peer. */
+  policy?: ClientAddressPolicy;
+  /** Default `listed`. */
+  probes?: ProbeAccess;
   resolve: (req: PeerRequest) => ClientAddress;
   /** Told the peer of each request whose forwarding headers were ignored; rate-limits its own output. */
   warnForwarding?: (peer: string | undefined) => void;
@@ -105,12 +115,16 @@ export const PROBE_PATHS: ReadonlySet<string> = new Set(["/api/health", "/api/re
 
 const withoutClientHeader = new WeakSet<H3Event>();
 
-/** Whether `guardAccess` admitted this probe although the trusted header was missing; its answer should then say no more than up or down. */
+/**
+ * Whether `guardAccess` admitted this probe for an answer that says no more than up or down: it came without the
+ * client header the policy reads and was judged by its peer address, or from outside the `site` list under
+ * `probes: "minimal"`.
+ */
 export function answeredWithoutClientHeader(event: H3Event): boolean {
   return withoutClientHeader.has(event);
 }
 
-/** A probe answer cut to its `ok` or `ready` member when the probe came without the trusted header. */
+/** A probe answer cut to its `ok` or `ready` member when `answeredWithoutClientHeader` holds for the request. */
 export function probeBody(event: H3Event, body: object, key: "ok" | "ready"): object {
   if (!answeredWithoutClientHeader(event)) return body;
   const value: unknown = Reflect.get(body, key);
@@ -123,21 +137,32 @@ function isProbe(event: H3Event): boolean {
   return PROBE_PATHS.has(target.split("?", 1)[0] ?? "");
 }
 
+function lacksForwardedFor(req: PeerRequest, client: ClientAddress, policy: ClientAddressPolicy | undefined): boolean {
+  return policy?.trustProxy === true && policy.trustedHeader === "" && client.ip === undefined && req.headers["x-forwarded-for"] === undefined;
+}
+
 /**
  * Refuses a request with 403 when a trusted proxy sent it without the trusted header, or when its client
- * address is outside the list of its scope. A probe of `PROBE_PATHS` without the trusted header is judged
- * by its peer address instead and marked for a minimal answer. In-process requests pass.
+ * address is outside the list of its scope. A probe of `PROBE_PATHS` without the trusted header, or under
+ * `trustProxy` alone without any `X-Forwarded-For` while the `site` list is set, is judged by its peer address
+ * instead and marked for a minimal answer; with `probes: "minimal"` a probe the list refuses is marked too.
+ * In-process requests pass.
  */
 export function guardAccess(event: H3Event, rules: AccessRules): void {
   const req = event.node.req;
   if (isInProcess(req)) return;
   const client = rules.resolve(req);
   if (client.forwardingIgnored) rules.warnForwarding?.(req.socket?.remoteAddress);
-  const probe = client.missingHeader && isProbe(event);
-  const address = probe ? req.socket?.remoteAddress : client.ip;
   const list = rules[accessScope(routedPath(req.originalUrl ?? event.path), event.method)];
+  const probe = isProbe(event);
+  const byPeer = probe && (client.missingHeader || (list !== null && lacksForwardedFor(req, client, rules.policy)));
+  const address = byPeer ? req.socket?.remoteAddress : client.ip;
   if ((!client.missingHeader || probe) && isAllowed(list, address)) {
-    if (probe) withoutClientHeader.add(event);
+    if (byPeer) withoutClientHeader.add(event);
+    return;
+  }
+  if (probe && rules.probes === "minimal") {
+    withoutClientHeader.add(event);
     return;
   }
   throw createError({ statusCode: 403, statusMessage: "Forbidden" });

@@ -26,7 +26,7 @@ import fieldTypes from "../../../playground/shared/field-types";
 
 const EXPORT_DIR = "<exportDir>";
 
-const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck"]);
+const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails"]);
 
 interface Fixture {
   pipelines: Record<string, PresetEntry<string>[]>;

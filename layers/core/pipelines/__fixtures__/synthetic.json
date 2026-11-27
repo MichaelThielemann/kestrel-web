@@ -315,6 +315,11 @@
       "authz.require:pages.write",
       "site.previewPath:pages"
     ],
+    "probeDetails": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage"
+    ],
     "readAnyNews": [
       "authn.requireUser",
       "authz.requireRole",

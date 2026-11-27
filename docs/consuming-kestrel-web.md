@@ -2032,7 +2032,9 @@ loopback): a caller that bypasses the edge and reaches the port directly is judg
 the server logs `forwarding header from <peer> ignored` once per peer and hour. A request from a trusted
 proxy without the trusted header is refused with 403, with or without allowlists; only `GET /api/health`
 and `GET /api/ready` are answered then, judged by the peer address against the `site` list and cut to
-`{ ok }` or `{ ready }`, so health probes keep working. Nitro's in-process requests during SSR pass the
+`{ ok }` or `{ ready }`, so health probes keep working. Under `_TRUST_PROXY` alone the same holds for a probe
+that carries no `X-Forwarded-For` at all while the `site` list is set. `NUXT_KESTREL_ACCESS_PROBES=minimal`
+answers a probe from outside the `site` list with `{ ok }` or `{ ready }` instead of 403. Nitro's in-process requests during SSR pass the
 lists; the headers they pass on are believed for `ctx.ip`. The
 same policy is handed to the embedded API handler, so `ctx.ip` (rate limiting) resolves to the same client
 address as the allowlist check. An invalid entry stops the server at start. `nuxt dev` does not enforce the
@@ -2048,6 +2050,10 @@ website public.
 | --- | --- | --- | --- |
 | `GET /api/health` | liveness — the process is up and no module reports it needs a restart | `{ ok: true, uptimeSeconds }` | `503 { ok: false, error, uptimeSeconds }` once a module's `health()` says the process cannot recover on its own |
 | `GET /api/ready` | readiness — the backend booted and every module reports healthy | `{ ready: true, uptimeSeconds }` | `503 { ready: false, state, error? }` |
+
+`NUXT_KESTREL_ACCESS_PROBE_DETAILS=admin` keeps `error`, `state` and `uptimeSeconds` for a signed-in user with
+`system.manage` from inside the `admin` list; every other caller gets `{ ok }` or `{ ready }`, a 503 of
+`/api/ready` with `code` (`docs/deployment.md` §8).
 
 One more route comes with the layer, for the admin rather than for an operator:
 

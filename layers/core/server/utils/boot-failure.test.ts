@@ -14,6 +14,15 @@ describe("bootFailure", () => {
   it("carries a state without a reason unchanged", () => {
     expect(bootFailure({ state: "booting" }).data).toEqual({ state: "booting" });
   });
+
+  it("keeps the reason with probeDetails all", () => {
+    expect(bootFailure({ state: "failed", error: "persistence is unreachable" }, "all").data).toEqual({ state: "failed", error: "persistence is unreachable" });
+  });
+
+  it("carries the state alone with probeDetails admin, so no module name or path reaches the caller", () => {
+    const failure = bootFailure({ state: "failed", error: "persistence/sqlite: /srv/app/data/kestrel.db is in use by another process" }, "admin");
+    expect(failure).toEqual({ statusCode: 503, statusMessage: BOOT_FAILED_MESSAGE, data: { state: "failed" } });
+  });
 });
 
 const LOCKED_REASON =

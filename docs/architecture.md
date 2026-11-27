@@ -311,15 +311,21 @@ server reads it from the environment and falls back to the process cwd (it decid
 and the `here()` helper of a config resolve).
 
 IP allowlists: `server/plugins/access.ts` parses `runtimeConfig.kestrel.access` (`admin`, `site`,
-`trustProxy`, `proxyHops`, `trustedHeader`, `trustedProxies`) into `net.BlockList`s and the core's
+`trustProxy`, `proxyHops`, `trustedHeader`, `trustedProxies`, `probes`, `probeDetails`) into `net.BlockList`s and the core's
 `clientIpResolver` at start (an invalid entry throws); `server/middleware/ip-allowlist.ts` calls `guardAccess`
 (`utils/ip-allowlist.ts`) for every request. It maps the request to a scope with `accessScope` (admin UI,
 admin/account API and all API writes are `admin`, everything else `site`), classifying `routedPath`: the
 path with dot segments resolved and each segment decoded, which is the path the API adapter routes, so
 `/api/x/../users` is judged as `/api/users` (the adapter itself answers 400 to it). It answers 403 when a
 trusted proxy sent the request without the configured trusted header, or when the scope has a list and the
-client address is not in it; a `GET` of `/api/health` or `/api/ready` without the trusted header is judged
-by the peer address instead and answered with `{ ok }` or `{ ready }` alone (`probeBody`). A request whose
+client address is not in it; a `GET` of `/api/health` or `/api/ready` without the trusted header, or under
+`trustProxy` alone without any `X-Forwarded-For` while the `site` list is set (the optional `policy` of
+`AccessRules`), is judged by the peer address instead and answered with `{ ok }` or `{ ready }` alone
+(`probeBody`); with `probes: "minimal"` a probe the `site` list refuses gets that answer too. Under
+`probeDetails: "admin"`, `probeAnswer` (`utils/probe-details.ts`) gives `error`, `state` and `uptimeSeconds`
+only to a caller inside the `admin` list whose request passes the trigger-less preset pipeline `probeDetails`
+(run like `adminSchemaModel`, with the request headers and the client address), and `bootFailure()` drops
+`error`; both read the setting through `probeDetailsSetting()`, which answers `all` under `nuxt dev`. A request whose
 forwarding header was ignored because the peer is not a trusted proxy is logged through the core's
 `forwardingWarner`, once per peer and hour. The address is the core's: the socket peer, and only when that peer is in
 `trustedProxies` (default loopback; a Unix socket counts as loopback) the trusted header or the

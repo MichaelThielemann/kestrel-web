@@ -4,6 +4,7 @@ import { createError, defineEventHandler, type EventHandler } from "h3";
 import { redactingConflictLabels } from "./conflict-labels";
 import { MOUNT_PATH } from "../../mount-path";
 import { bootFailure, type KestrelStatus } from "./boot-failure";
+import type { ProbeDetails } from "./probe-details";
 import { clientIpOptions, type ClientAddressPolicy } from "./ip-allowlist";
 import { createIndexFileHandler } from "./index-files";
 import { createPublicMediaHandler, withHeadRoutes } from "./public-media";
@@ -21,6 +22,8 @@ export interface KestrelHandlerWiring {
   onBootFailure: (err: unknown) => void;
   /** The boot status the 503 answer carries. */
   status: () => KestrelStatus;
+  /** Who reads the error of the 503 answer; default `all`. */
+  details?: () => ProbeDetails;
 }
 
 export interface KestrelHandlers {
@@ -37,7 +40,7 @@ export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandle
   const failed = (err: unknown): EventHandler => {
     wiring.onBootFailure(err);
     return defineEventHandler(() => {
-      throw createError(bootFailure(wiring.status()));
+      throw createError(bootFailure(wiring.status(), wiring.details?.()));
     });
   };
   return {

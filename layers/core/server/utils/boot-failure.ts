@@ -1,4 +1,5 @@
 import { isKestrelBootError, type Logger } from "@michaelthielemann/kestrel";
+import type { ProbeDetails } from "./probe-details";
 
 export type KestrelState = "booting" | "ready" | "failed";
 
@@ -15,8 +16,9 @@ export interface BootFailure {
 
 export const BOOT_FAILED_MESSAGE = "Kestrel failed to boot";
 
-export function bootFailure(status: KestrelStatus): BootFailure {
-  return { statusCode: 503, statusMessage: BOOT_FAILED_MESSAGE, data: status };
+/** The 503 every route answers while the instance is booting or failed; under `probeDetails: "admin"` its data carries the state alone. */
+export function bootFailure(status: KestrelStatus, details: ProbeDetails = "all"): BootFailure {
+  return { statusCode: 503, statusMessage: BOOT_FAILED_MESSAGE, data: details === "all" ? status : { state: status.state } };
 }
 
 export interface BootBannerInput {

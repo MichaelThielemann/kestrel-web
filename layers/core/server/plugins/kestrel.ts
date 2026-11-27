@@ -23,7 +23,8 @@ import { reportBootFailure, type KestrelState, type KestrelStatus } from "../uti
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
 import { warnAboutStoredBodies } from "../utils/stored-bodies";
-import { accessLists } from "./access";
+import type { ProbeDetailsAccess } from "../utils/probe-details";
+import { accessLists, probeDetailsSetting } from "./access";
 
 const IMAGES_REGISTER_PIPELINE = "registerImageSizesBoot";
 const CONTENT_LIST_STEP = "content.list";
@@ -57,6 +58,17 @@ export function getKestrelState(): KestrelStatus {
 function recordBootFailure(err: unknown): void {
   state = "failed";
   bootError = reportBootFailure(err, { logger: consoleLogger, dev: import.meta.dev, exit: (code) => process.exit(code) });
+}
+
+/** What `/api/health` and `/api/ready` decide the details of their answers by. */
+export function probeDetailsAccess(): ProbeDetailsAccess {
+  const lists = accessLists();
+  return {
+    details: probeDetailsSetting(),
+    admin: lists.admin,
+    resolve: lists.resolve,
+    kestrel: () => (state === "ready" ? getKestrel() : Promise.resolve(undefined)),
+  };
 }
 
 export function getKestrel(): Promise<Kestrel> {
@@ -100,6 +112,7 @@ export default defineNitroPlugin((nitro) => {
       if (getKestrelState().state !== "failed") recordBootFailure(err);
     },
     status: getKestrelState,
+    details: probeDetailsSetting,
   });
   Object.assign(boundaryCast<KestrelHandlers>(nitro, "host"), handlers);
 

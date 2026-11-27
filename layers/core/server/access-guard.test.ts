@@ -26,13 +26,14 @@ interface Access {
   admin?: string;
   site?: string;
   policy?: Partial<ClientAddressPolicy>;
+  probes?: AccessRules["probes"];
 }
 
 const warned: Array<string | undefined> = [];
 
-function rules({ admin, site, policy }: Access): AccessRules {
+function rules({ admin, site, policy, probes }: Access): AccessRules {
   const full: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [], ...policy };
-  return { admin: parseAllowlist(admin), site: parseAllowlist(site), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
+  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
 }
 
 function nitroLikeApp(access: AccessRules): Server {
@@ -155,6 +156,63 @@ describe("health and readiness probes", () => {
     await closeServer();
     const outside = await listenTcp({ site: "10.0.0.0/8", policy: { trustedHeader: "x-real-ip" } });
     expect(await get(outside, "/api/ready")).toBe(403);
+  });
+});
+
+describe("health and readiness probes under trustProxy", () => {
+  it("answer a trusted proxy's probe without X-Forwarded-For in full while no site list is set", async () => {
+    const target = await listenTcp({ policy: { trustProxy: true } });
+    expect(await send(target, "/api/ready")).toEqual({ status: 200, body: '{"uptimeSeconds":1,"ready":true}' });
+    expect(await send(target, "/api/health")).toEqual({ status: 200, body: '{"minimal":false}' });
+  });
+
+  it("judge such a probe by its peer address against the site list and answer it with the minimal body", async () => {
+    const inside = await listenTcp({ site: "127.0.0.1", admin: "10.0.0.0/8", policy: { trustProxy: true } });
+    expect(await send(inside, "/api/ready")).toEqual({ status: 200, body: '{"ready":true}' });
+    expect(await send(inside, "/api/health")).toEqual({ status: 200, body: '{"minimal":true}' });
+    expect(await get(inside, "/")).toBe(403);
+    expect(await get(inside, "/api/pages")).toBe(403);
+    expect(await get(inside, "/api/x/../ready")).toBe(403);
+    expect(await get(inside, "/api/ready", { "x-forwarded-for": "203.0.113.9" })).toBe(403);
+    await closeServer();
+    const outside = await listenTcp({ site: "10.0.0.0/8", policy: { trustProxy: true } });
+    expect(await get(outside, "/api/ready")).toBe(403);
+  });
+
+  it("refuse a probe whose X-Forwarded-For is shorter than proxyHops", async () => {
+    const target = await listenTcp({ site: "127.0.0.1", policy: { trustProxy: true, proxyHops: 2 } });
+    expect(await get(target, "/api/ready", { "x-forwarded-for": "127.0.0.1" })).toBe(403);
+  });
+
+  it("refuse such a probe over a Unix socket while a site list is set", async () => {
+    const target = await listenUnix({ site: "127.0.0.1", policy: { trustProxy: true } });
+    expect(await get(target, "/api/ready")).toBe(403);
+    expect(await get(target, "/api/health")).toBe(403);
+  });
+});
+
+describe("probes from outside the site list", () => {
+  it("are refused by default and with probes listed", async () => {
+    for (const probes of [undefined, "listed"] as const) {
+      const target = await listenTcp({ site: "10.0.0.0/8", ...(probes === undefined ? {} : { probes }) });
+      expect(await get(target, "/api/ready"), probes).toBe(403);
+      expect(await get(target, "/api/health"), probes).toBe(403);
+      await closeServer();
+    }
+  });
+
+  it("get the minimal body with probes minimal, while every other route stays refused", async () => {
+    let target = await listenTcp({ site: "10.0.0.0/8", probes: "minimal" });
+    expect(await send(target, "/api/ready")).toEqual({ status: 200, body: '{"ready":true}' });
+    expect(await send(target, "/api/health")).toEqual({ status: 200, body: '{"minimal":true}' });
+    expect(await get(target, "/")).toBe(403);
+    expect(await get(target, "/api/pages")).toBe(403);
+    expect(await get(target, "/api/x/../ready")).toBe(403);
+    await closeServer();
+    target = await listenTcp({ site: "10.0.0.0/8", probes: "minimal", policy: { trustedHeader: "x-real-ip" } });
+    expect(await send(target, "/api/ready")).toEqual({ status: 200, body: '{"ready":true}' });
+    expect(await send(target, "/api/ready", { "x-real-ip": "203.0.113.9" })).toEqual({ status: 200, body: '{"ready":true}' });
+    expect(await send(target, "/api/ready", { "x-real-ip": "10.1.2.3" })).toEqual({ status: 200, body: '{"uptimeSeconds":1,"ready":true}' });
   });
 });
 

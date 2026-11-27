@@ -47,6 +47,17 @@
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
   The hint is part of the replication status from kestrel 6.1; with an older kestrel the status carries none and
   nothing shows. The kestrel range stays `^6.0.0`.
+- `NUXT_KESTREL_ACCESS_PROBES` (`kestrel.access.probes`): with `minimal`, a `GET` or `HEAD` of `/api/health` or
+  `/api/ready` from outside the `site` list is answered with `{ ok }` or `{ ready }` alone instead of 403, so a
+  platform check works without its address in the list. The default `listed` refuses it as before.
+- `NUXT_KESTREL_ACCESS_PROBE_DETAILS` (`kestrel.access.probeDetails`): with `admin`, `/api/health` and `/api/ready`
+  answer `error`, `state` and `uptimeSeconds` only to a caller from inside the `admin` list whose session passes the
+  new preset pipeline `probeDetails` (`authn.requireUser`, `authz.requireRole`, `authz.require:system.manage`, no
+  trigger); every other caller gets `{ ok }` or `{ ready }`, a 503 of `/api/ready` with `code`, under the same status
+  codes. The 503 every other route answers after a failed boot then carries `{ state }` alone. The default `all`
+  answers as before, and `nuxt dev` always does. An unknown value of either setting stops the server at start.
+- `probeAnswer` and `ProbeDetailsAccess` in `server/utils/probe-details.ts`; `bootFailure()` takes the
+  `probeDetails` setting as an optional second argument.
 
 ### Changed
 
@@ -86,6 +97,12 @@
 
 ### Fixed
 
+- With `NUXT_KESTREL_ACCESS_TRUST_PROXY` and no `_TRUSTED_HEADER`, a probe of `/api/health` or `/api/ready` from a
+  trusted proxy without `X-Forwarded-For` is judged by its peer address against the `site` list and answered with
+  `{ ok }` or `{ ready }` alone, as a probe without the trusted header already is. Before, it had no client address
+  and got 403 whatever the list held, so a platform health check could not reach the server. Without a `site` list
+  it is answered in full as before; a probe over a Unix socket without a header, one whose `X-Forwarded-For` is
+  shorter than `_PROXY_HOPS`, and every other route without the header are refused as before.
 - The media library reloads after a move of several files or folders that failed part of the way, so it shows what the
   server moved, and the failure names how many files were already moved and where to. A move that failed at the first item
   reloads nothing, and renaming an empty folder reloads as before.
