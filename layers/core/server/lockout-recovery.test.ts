@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -91,12 +91,15 @@ describe("the recovery script of the deployment guide", () => {
     }
   });
 
-  it("makes a hash that kestrel verifies from the one-liner in the guide", () => {
-    const line = /`(node -e 'const c = require\("node:crypto"\)[^`]*)`/.exec(GUIDE)?.[1] ?? "";
-    const code = /node -e '([^']*)' --/.exec(line)?.[1] ?? "";
-    const run = spawnSync(process.execPath, ["-e", code, "--", NEW_PASSWORD], { encoding: "utf8" });
-    expect(run.status).toBe(0);
-    expect(verifyPassword(NEW_PASSWORD, run.stdout.trim())).toBe(true);
-    expect(verifyPassword("another password", run.stdout.trim())).toBe(false);
+  it("makes a hash that kestrel verifies from the one-liner in the guide, reading the password from stdin", async () => {
+    const code = /printf '%s' "\$PW" \| node -e '([^']*)'/.exec(GUIDE)?.[1] ?? "";
+    expect(code).toContain("readFileSync(0");
+    const child = spawn(process.execPath, ["-e", code]);
+    let stdout = "";
+    child.stdout.on("data", (chunk: Buffer) => void (stdout += chunk.toString()));
+    child.stdin.end(NEW_PASSWORD);
+    await new Promise((resolve) => child.on("close", resolve));
+    expect(verifyPassword(NEW_PASSWORD, stdout.trim())).toBe(true);
+    expect(verifyPassword("another password", stdout.trim())).toBe(false);
   });
 });
