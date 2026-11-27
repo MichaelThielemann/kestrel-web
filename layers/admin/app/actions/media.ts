@@ -9,7 +9,7 @@ import { referencedBy } from '../utils/references'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
-import { opsBusy, toastError, toastSuccess } from './steps/notify'
+import { opsBusy, toastError, toastSuccess, withNote } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
 import type { ActionDeps, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
@@ -43,6 +43,8 @@ export interface RenameOrMoveResult {
   details?: ApiErrorDetails
   requestId?: string
   reached?: boolean
+  /** What had been moved before the failure, as a sentence naming the destination. */
+  note?: string
 }
 
 export interface DeleteItemsInput extends WithDeps {
@@ -111,14 +113,18 @@ async function patchFolder(deps: ActionDeps, path: string, to: string): Promise<
   }
 }
 
-function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown, moved: number): { err: ApiError, message: string } {
+function movedNote(t: Translate, target: RenameOrMoveTarget, moved: number): string | undefined {
+  if (moved === 0 || target.kind !== 'move') return undefined
+  const dest = target.dest === '' ? '/' : target.dest
+  return moved === 1 ? t('media.movedBefore', { dest }) : t('media.movedBeforePlural', { n: moved, dest })
+}
+
+function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown): { err: ApiError, message: string } {
   const folder = e instanceof FolderRequestError
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
-  const message = err.retryable ? retryableMessage(t, err.details) : folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead)
-  if (moved === 0) return { err, message }
-  const sentence = moved === 1 ? t('media.movedBefore') : t('media.movedBeforePlural', { n: moved })
-  return { err, message: `${message}${/[.!?]$/.test(message) ? ' ' : '. '}${sentence}` }
+  if (err.retryable) return { err, message: retryableMessage(t, err.details) }
+  return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
 }
 
 const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.applyTargets', async (ctx) => {
@@ -150,7 +156,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
       }
     }
   } catch (e) {
-    const { err, message } = applyFailureMessage(deps.t, target, e, result.moved)
+    const { err, message } = applyFailureMessage(deps.t, target, e)
     result.failed = true
     result.message = message
     result.status = err.status
@@ -160,7 +166,8 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.details = err.details
     result.requestId = err.requestId
     result.reached = err.reached
-    ops.setError?.(failureText(deps.t, message, err))
+    result.note = movedNote(deps.t, target, result.moved)
+    ops.setError?.(withNote(failureText(deps.t, message, err), result.note))
     ctx.fail(message)
   }
 })
@@ -176,7 +183,7 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
       (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message
-        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached }
+        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, note: ctx.result.note }
         : null)),
   ],
 })

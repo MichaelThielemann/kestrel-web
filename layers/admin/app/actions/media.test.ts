@@ -205,7 +205,7 @@ describe('renameOrMove', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(2)
     expect(refresh).toHaveBeenCalledTimes(1)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(`${ledFailure('media.moveFailed', 'boom')}. media.movedBefore`, 500))
+    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBefore:{"dest":"dst"}`)
   })
 
   it('counts the targets that moved before a failure when there are several', async () => {
@@ -220,7 +220,18 @@ describe('renameOrMove', () => {
       refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(`${ledFailure('media.moveFailed', 'boom')}. media.movedBeforePlural:{"n":2}`, 500))
+    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBeforePlural:{"n":2,"dest":"dst"}`)
+  })
+
+  it('toasts what moved after the failure, so the error id stays with the failure', async () => {
+    const { deps, toast } = fakeDeps([null, apiError(500, 'boom')])
+
+    const result = await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
+    })
+
+    expect(result).toEqual({ ok: false, error: ledFailure('media.moveFailed', 'boom') })
+    expect(toast.error).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBefore:{"dest":"dst"}`)
   })
 
   it('reloads after renaming an empty folder, which moved nothing', async () => {

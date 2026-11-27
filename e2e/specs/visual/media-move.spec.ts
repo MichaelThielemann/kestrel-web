@@ -27,7 +27,7 @@ for (const setup of SETUPS) {
         await page.getByRole("checkbox", { name: "Frei-zwei.png auswählen" }).check();
         await page.locator(`[data-test="file-${seed.fileFree}"]`).dragTo(page.locator('[data-test="folder-Entwuerfe"]'));
         const toasts = page.getByRole("region", { name: "Benachrichtigungen" });
-        await expect(toasts.getByText(/Davor wurde 1 Eintrag verschoben/)).toBeVisible();
+        await expect(toasts.getByText(/1 Datei wurde bereits nach „Entwuerfe“ verschoben/)).toBeVisible();
         await expect(page.getByRole("button", { name: /^Frei-zwei\.png/ })).toBeHidden();
         await expect(page.getByRole("button", { name: /^Frei-eins\.png/ })).toBeVisible();
         await expect(page).toHaveScreenshot(`library-${setup.name}.png`, { mask: [toasts, page.locator(".ui-alert--error")] });

@@ -14,6 +14,7 @@ export interface ToastErrorPick {
   reached?: boolean
   retryable?: boolean
   details?: ApiErrorDetails
+  note?: string
 }
 
 /** The timeout of an error toast that names an error id: 0, so that it stays until it is dismissed and the id can be copied. */
@@ -41,9 +42,15 @@ export function toastItemFailure(deps: { t: Translate, toast: Pick<ToastPort, 'e
   toastFailure(deps, answeredMessage(deps.t, item, deps.t(leadKey, { id: item.id })), item)
 }
 
-/** Toasts `message` with the HTTP status and the error id of the failed request, see `failureText`. */
-export function toastFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, message: string, trace: FailureTrace): void {
-  toastFailureText(deps, failureText(deps.t, message, trace), trace)
+/** `text` followed by `note` as a sentence of its own. */
+export function withNote(text: string, note: string | undefined): string {
+  if (!note) return text
+  return `${text}${/[.!?]$/.test(text) ? ' ' : '. '}${note}`
+}
+
+/** Toasts `message` with the HTTP status and the error id of the failed request, see `failureText`, and `note` after them. */
+export function toastFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, message: string, trace: FailureTrace, note?: string): void {
+  toastFailureText(deps, withNote(failureText(deps.t, message, trace), note), trace)
 }
 
 export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown> } | null): ActionStep<I, R> {
@@ -62,7 +69,7 @@ export function toastError<I extends WithDeps, R = unknown>(pick: (ctx: ActionCo
     const { t } = ctx.input.deps
     const text = picked.retryable ? retryableMessage(t, picked.details) : picked.message || (picked.key ? t(picked.key, picked.params) : '')
     if (!text) return
-    toastFailure(ctx.input.deps, text, picked)
+    toastFailure(ctx.input.deps, text, picked, picked.note)
   })
 }
 
