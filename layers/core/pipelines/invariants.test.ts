@@ -252,6 +252,110 @@ describe("docs/deployment.md", () => {
     expect(wait).toMatch(/orderly (reboot|restart of the machine)[^.]*releases the lock/);
   });
 
+  const subsection = (parent: string, heading: string): string => {
+    const text = section(parent);
+    const start = text.indexOf(`\n### ${heading}\n`);
+    expect(start).toBeGreaterThan(-1);
+    const rest = text.slice(start + 1);
+    const end = rest.slice(4).search(/\n### /);
+    return end === -1 ? rest : rest.slice(0, end + 4);
+  };
+  const nginxBlocks = (text: string): string[] => [...text.matchAll(/```nginx\n([\s\S]*?)```/g)].map((match) => match[1] ?? "");
+  const s3Heading = "Serve the static export from an S3 bucket";
+  const scaling = "7.5 Scaling public traffic";
+  const cloudFoundry = "10. Zero downtime, and why there is none";
+
+  it("keeps the suffix rule for sidecar and temporary files in force below /media/", () => {
+    const vm = nginxBlocks(subsection(scaling, "Serve the static export")).join("\n");
+    const s3 = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
+    for (const block of [vm, s3]) {
+      expect(block).toContain("location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }");
+      expect(block).toMatch(/^ {2}location \/media\/ \{$/m);
+      expect(block).not.toContain("^~ /media/");
+    }
+    const consuming = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
+    expect(consuming).toContain("location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }");
+    expect(consuming).not.toContain("^~ /media/");
+  });
+
+  it("serves the static export from an S3 bucket with the headers of the filesystem example and none of the visitor's credentials", () => {
+    const conf = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
+    expect(conf).toContain("default-src 'none'; sandbox");
+    expect(conf).toContain("add_header X-Content-Type-Options nosniff always;");
+    expect(conf).toMatch(/~\^\/media\/\[\^\/\]\+\/variants\/ {2}"no-cache";/);
+    expect(conf).toMatch(/default {19}"public, max-age=31536000, immutable";/);
+    expect(conf).toContain("add_header Cache-Control $kestrel_media_cache;");
+    expect(conf).not.toMatch(/Cache-Control[^\n]*always/);
+    expect(conf).not.toContain("try_files");
+    expect(conf.match(/proxy_pass \$kestrel_bucket\$kestrel_object;/g)).toHaveLength(3);
+    expect(conf.match(/proxy_set_header Cookie "";/g)).toHaveLength(3);
+    expect(conf.match(/proxy_set_header Authorization "";/g)).toHaveLength(3);
+    expect(conf.match(/proxy_set_header Host \$proxy_host;/g)).toHaveLength(3);
+    expect(conf.match(/proxy_intercept_errors on;/g)).toHaveLength(3);
+    expect(conf.match(/if \(\$kestrel_object = ""\) \{ return 404; \}/g)).toHaveLength(3);
+    expect(conf).toContain("error_page 403 404 =404 @not_found;");
+    expect(conf).toMatch(/location @not_found \{\s+types \{ \}\s+default_type text\/plain;/);
+    expect(conf).toContain("proxy_ssl_server_name on;");
+    expect(conf).toContain("proxy_ssl_verify on;");
+    expect(conf).toMatch(/^ {2}resolver \S+ valid=30s/m);
+    expect(conf).toContain("set $kestrel_bucket https://");
+  });
+
+  it("falls back from /_nuxt/ to the process and names the public files it serves instead of falling back for every path", () => {
+    const conf = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
+    const nuxt = conf.slice(conf.indexOf("  location /_nuxt/ {"), conf.indexOf("  location /media/ {"));
+    expect(nuxt).toContain("error_page 403 404 = @app;");
+    expect(conf).toMatch(/location @app \{\s+proxy_pass http:\/\/127\.0\.0\.1:8080;\s+\}/);
+    expect(conf).toMatch(/location ~ \^\/\(favicon\\\.ico\|fonts\/\) \{\s+proxy_pass http:\/\/127\.0\.0\.1:8080;/);
+    expect(conf.slice(conf.indexOf("  location /media/ {"))).not.toContain("@app");
+    expect(conf).toContain("location ~ ^/(admin|api|_preview)(/|$) {");
+  });
+
+  it("tells the operator how to check the S3 setup", () => {
+    const text = subsection(scaling, s3Heading).replace(/\s+/g, " ");
+    expect(text).toContain("nginx -t");
+    expect(text).toContain("curl -skI https://example.com/");
+    expect(text).toContain("`.meta.json` next to an original (404)");
+    expect(text).toContain("s3:GetObject");
+    expect(section("7. Reverse proxy").replace(/\s+/g, " ")).toContain(s3Heading);
+  });
+
+  it("gives Cloud Foundry a manifest that agrees with the starter's README and an environments file that parses", () => {
+    const cf = subsection(cloudFoundry, "Cloud Foundry");
+    const manifestOf = (text: string, containing: string): string => [...text.matchAll(/```yaml\n(applications:\n[\s\S]*?)```/g)].map((match) => match[1] ?? "").find((block) => block.includes(containing)) ?? "";
+    const manifest = manifestOf(cf, "nodejs_buildpack");
+    const starterManifest = manifestOf(readFileSync(fileURLToPath(new URL("../../../packages/create-kestrel/README.md", import.meta.url)), "utf-8"), "NITRO_SHUTDOWN_TIMEOUT");
+    for (const line of ["instances: 1", "health-check-type: http", "health-check-http-endpoint: /api/health", "NITRO_SHUTDOWN_TIMEOUT: 4000"]) {
+      expect(manifest).toContain(line);
+      expect(starterManifest).toContain(line);
+    }
+    expect(manifest).toMatch(/health-check-invocation-timeout: \d+/);
+    expect(manifest).not.toContain("health-check-type: process");
+    expect(manifest).not.toMatch(/^\s+(KESTREL_S3_SECRET_ACCESS_KEY|KESTREL_ADMIN_PASSWORD_HASH): (?!\(\()/m);
+    expect(cf).toContain("`exec node server/index.mjs`");
+    const environments = boundaryCast<{ environments: { prod: { target: { adapter: string; manifest: string; vars: Record<string, unknown> } } } }>(
+      JSON.parse(/```json\n(\{\n {2}"environments"[\s\S]*?\n\})\n```/.exec(cf)?.[1] ?? "null"),
+      "json",
+    );
+    const target = environments.environments.prod.target;
+    expect(target.adapter).toBe("@michaelthielemann/kestrel-target-cloudfoundry");
+    expect(target.manifest).toBe("deploy/manifest.yml");
+    const placeholders = [...manifest.matchAll(/\(\((\w+)\)\)/g)].map((match) => match[1]);
+    expect(placeholders.length).toBeGreaterThan(0);
+    for (const name of placeholders) expect(Object.keys(target.vars)).toContain(name);
+    expect(cf).toContain("packages/target-cloudfoundry/README.md");
+    expect(cf).toContain("docs/operations.md");
+  });
+
+  it("describes the changes that turn the S3 block into the nginx.conf of a Cloud Foundry nginx app", () => {
+    const cf = subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ");
+    expect(cf).toContain("listen {{port}};");
+    expect(cf).toContain("resolver {{nameservers}} valid=30s ipv6=off;");
+    expect(cf).toContain("set $kestrel_app http://mysite-app.apps.internal:8080;");
+    expect(cf).toContain("proxy_pass $kestrel_app;");
+    expect(cf).toContain("`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2`");
+  });
+
   it("asks for a container restart policy that retries for longer than the lock TTL", () => {
     const text = section("6. Container").replace(/\s+/g, " ");
     expect(text).toMatch(/--restart unless-stopped/);

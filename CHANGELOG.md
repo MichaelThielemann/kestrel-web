@@ -70,6 +70,11 @@
   trigger); every other caller gets `{ ok }` or `{ ready }`, a 503 of `/api/ready` with `code`, under the same status
   codes. The 503 every other route answers after a failed boot then carries `{ state }` alone. The default `all`
   answers as before, and `nuxt dev` always does. An unknown value of either setting stops the server at start.
+- `docs/deployment.md` §7.5 has a reference nginx configuration for an S3 blobstore, "Serve the static export from an S3
+  bucket": pages, `/media/`, `/_nuxt/` and the index files are fetched from the `site/` prefix with the headers of the
+  filesystem example, a fallback of `/_nuxt/` and the files of `public/` to the Node process, and no cookie or
+  `Authorization` header sent to the bucket. The Cloud Foundry section gains a manifest, a `kestrel.environments.json`
+  and the changes that make that configuration the `nginx.conf` of an nginx app in front of the Node app.
 
 ### Changed
 
@@ -110,6 +115,10 @@
   because a page uses it shows "In use" with those pages, and the toasts and notices of the media dialogs say "file"
   and "deleted" throughout. The new `KestrelUiReferenceList` kit component renders the
   chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
+- The nginx examples of `docs/deployment.md` §7.5 and `docs/consuming-kestrel-web.md` §8 declare `location /media/`
+  without `^~`. With the modifier nginx skipped the `.meta.json` and `.kestrel-tmp` rule for every file below
+  `/media/`, so the sidecar and temporary files of a filesystem blobstore were served. A copy of the old example
+  should drop the `^~`.
 
 ### Deprecated
 

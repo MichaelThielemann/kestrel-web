@@ -393,9 +393,9 @@ Points that matter:
   `Strict-Transport-Security` header from these four responses, since nginx inherits `add_header` only into a
   block that sets none. Since nginx answers these paths itself, the server's site allowlist never sees them:
   with one set, give the location the same addresses as `allow` lines followed by `deny all;`, or leave the
-  location out. With an S3 blobstore, proxy each path to its object instead, for example
-  `location = /robots.txt { proxy_pass https://example-bucket.s3.eu-central-1.amazonaws.com/site/robots.txt; }`.
-  The four objects must allow anonymous `s3:GetObject`, as the bucket policy of §3 does, or the proxy must
+  location out. With an S3 blobstore, proxy each path to its object instead: the S3 block of §7.5 ("Serve the static
+  export from an S3 bucket") does that for the four paths together with the pages and `/media/`. The four
+  objects must allow anonymous `s3:GetObject`, as the bucket policy of §3 does, or the proxy must
   sign its requests: a private bucket answers 403, and a crawler takes a 4xx `robots.txt` as allowing
   everything. Check that `curl -I https://example.com/robots.txt` answers 200. On a CDN, route the four paths
   to the `site/` prefix of the same origin, or let them through to the Node server. With a base path in
@@ -521,7 +521,8 @@ renders.
 With `delivery` (§8 of the consuming guide) every published page is rendered to the blobstore, and nginx
 answers visitors from those files. The Node process then serves the editors and the API only: `/admin`,
 `/api` and `/_preview`. This is the recommended setup for public traffic, and it keeps the public site up
-while the process restarts (§10).
+while the process restarts (§10). The block below serves the export from a directory; with an S3 blobstore,
+the block in "Serve the static export from an S3 bucket" does the same from the bucket.
 
 ```nginx
 server {
@@ -565,7 +566,7 @@ server {
     try_files $uri =404;
   }
 
-  location ^~ /media/ {
+  location /media/ {
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Content-Security-Policy "default-src 'none'; sandbox" always;
@@ -596,7 +597,8 @@ server {
 
 The `/media/` locations repeat the lines they need because an `add_header` there replaces the server's; the
 two security headers are mandatory while `/media/` shares an origin with `/admin` (§8 of the consuming
-guide). An original never changes its bytes at its URL and is cached for a year. A variant path holds the
+guide). `/media/` is a plain prefix location: with `^~` nginx would skip the `.meta.json` and `.kestrel-tmp`
+rule for every file under it. An original never changes its bytes at its URL and is cached for a year. A variant path holds the
 original's bytes until its render replaces them at the same URL, so the nested location makes browsers and
 CDNs revalidate it (`no-cache`); a year of `immutable` there would keep the placeholder. `expires -1` sends
 `Cache-Control: no-cache` for a page, so a republished page shows at once, and an unknown path answers 404,
@@ -613,6 +615,166 @@ that is also where the `public/` files of your project (favicon, fonts) are serv
 with `nginx -t`, then `curl -skI https://example.com/admin/login` and a `/_nuxt/` file the admin page
 names (200), `curl -skI https://example.com/media/<id>/variants/<file>` (`no-cache`) and the original
 (`immutable`).
+
+### Serve the static export from an S3 bucket
+
+With `KESTREL_BLOBSTORE=s3` the export lives in the bucket under `site/`, and there is no directory for nginx to
+read. nginx then sits in front of the bucket: it fetches the object each request names and answers with the headers
+of the previous example. The bucket policy of §3 allows anonymous `s3:GetObject` on `site/*` alone, and the proxy
+sends no credentials. A private bucket needs a proxy that signs its requests, which this block does not do. The two
+`map` blocks belong in the `http` context, like the ones of the next section; the `server` block replaces the one
+above.
+
+```nginx
+map $uri $kestrel_object {
+  ~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;
+  ~^/(?:robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$  /site$uri;
+  /                                                          /site/index.html;
+  ~^/(?<page>[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)/?$          /site/$page/index.html;
+  default                                                    "";
+}
+
+map $uri $kestrel_media_cache {
+  ~^/media/[^/]+/variants/  "no-cache";
+  default                   "public, max-age=31536000, immutable";
+}
+
+server {
+  listen 443 ssl;
+  server_name example.com;
+  ssl_certificate /etc/nginx/tls/example.com.crt;
+  ssl_certificate_key /etc/nginx/tls/example.com.key;
+
+  resolver 10.0.0.2 valid=30s ipv6=off;
+  set $kestrel_bucket https://s3.example.net/example-bucket;
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_verify_depth 3;
+  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy same-origin always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+
+  client_max_body_size 6m;
+
+  gzip on;
+  gzip_vary on;
+  gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_read_timeout 300s;
+
+  proxy_hide_header X-Content-Type-Options;
+  proxy_hide_header Referrer-Policy;
+  proxy_hide_header Permissions-Policy;
+  proxy_hide_header Strict-Transport-Security;
+
+  error_page 403 404 =404 @not_found;
+
+  location @not_found {
+    types { }
+    default_type text/plain;
+    return 404 "Not found\n";
+  }
+
+  location @app {
+    proxy_pass http://127.0.0.1:8080;
+  }
+
+  location ~ ^/(admin|api|_preview)(/|$) {
+    gzip off;
+    proxy_pass http://127.0.0.1:8080;
+  }
+
+  location ~ ^/(favicon\.ico|fonts/) {
+    proxy_pass http://127.0.0.1:8080;
+  }
+
+  location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
+
+  location /_nuxt/ {
+    if ($kestrel_object = "") { return 404; }
+    proxy_pass $kestrel_bucket$kestrel_object;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_intercept_errors on;
+    error_page 403 404 = @app;
+    expires 1y;
+  }
+
+  location /media/ {
+    if ($kestrel_object = "") { return 404; }
+    proxy_pass $kestrel_bucket$kestrel_object;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_intercept_errors on;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+    add_header Cache-Control $kestrel_media_cache;
+  }
+
+  location / {
+    if ($kestrel_object = "") { return 404; }
+    proxy_pass $kestrel_bucket$kestrel_object;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_intercept_errors on;
+    charset utf-8;
+    expires -1;
+  }
+}
+```
+
+What the block does, and why:
+
+- **Which object.** `$kestrel_object` turns a path into a key: `/` into `site/index.html`, `/about` and `/about/` into
+  `site/about/index.html`, and `/media/…`, `/_nuxt/…` and the four index files of §7 into the same path below `site/`.
+  Only the characters that page slugs, locales and media names consist of get through, so no request can reach
+  another prefix of the bucket (`media/` holds every original, `replica/` the database), and any other path is
+  answered 404 without a request to the bucket. `try_files` does not work behind `proxy_pass`; the map takes its
+  place. `$kestrel_bucket` holds the endpoint and the bucket in path style, as `KESTREL_S3_ENDPOINT` and
+  `KESTREL_S3_BUCKET` do; for virtual-hosted addressing it is `https://example-bucket.s3.example.net`.
+- **Missing objects.** A bucket without `s3:ListBucket` answers 403 for a key that does not exist, one with it 404,
+  each with an XML error document. `proxy_intercept_errors` and `error_page 403 404 =404 @not_found` turn both into
+  one plain 404 from nginx. `types { }` keeps nginx from typing that body after the file extension of the request,
+  `image/png` for a missing image. An unknown path answers 404, never another page's HTML.
+- **Build files and `public/`.** The bucket holds a build's `/_nuxt/` files only after the first page of that build
+  was rendered, and never the `public/` files of your project. `/_nuxt/` asks the bucket first and, on 403 or 404,
+  the Node process through `@app`, which serves the files of its own build; without that fallback the admin and the
+  preview would load without script after every deploy, on a fresh install and with `assets: false`. The favicon
+  and the fonts go to the process through the location that names them (`^/(favicon\.ico|fonts/)` here; list the
+  paths of your `public/` directory). Unknown paths do not fall back to the process: it would render every request
+  a scanner sends.
+- **Requests to the bucket.** nginx passes the request headers on, and the browser sends the admin's session cookie
+  with every request to the site's origin, so each bucket location blanks `Cookie` and `Authorization` and sends the
+  bucket's own `Host` (`$proxy_host`) instead of the site's. The path comes from the map alone; the client's query
+  string never reaches the bucket. `proxy_ssl_server_name on` names the bucket in the TLS handshake, which providers
+  that share an address between buckets need, and `proxy_ssl_verify on` checks its certificate against the CA bundle
+  of the machine (the path differs between systems). `proxy_hide_header Strict-Transport-Security` keeps a provider's
+  own header from doubling the one nginx adds.
+- **`resolver`.** `proxy_pass` with variables resolves the bucket's name when a request arrives; a literal name
+  resolves once at start and keeps an address the provider may since have moved. Name the DNS server of your host or
+  platform (the `nameserver` line of `/etc/resolv.conf`); `valid=30s` bounds how long an answer is kept.
+- **Cache headers.** Pages and index files get `Cache-Control: no-cache` from `expires -1`, `/_nuxt/` a year, and
+  `$kestrel_media_cache` gives an original a year and a variant `no-cache`, as in the previous example. The objects
+  carry no cache header of their own. `add_header Cache-Control` has no `always`, so a 5xx of the bucket is never
+  marked immutable.
+- **`.meta.json` and `.kestrel-tmp`.** An S3 blobstore writes neither suffix. The location keeps a bucket that was
+  filled from a filesystem blobstore from serving them, and answers 404 as the previous example does.
+
+Check the setup with `nginx -t`, then `curl -skI https://example.com/` and a page of the site (`text/html; charset=utf-8`,
+`no-cache`), an original under `/media/` (`immutable`), a variant (`no-cache`), a `.meta.json` next to an original
+(404), a `/_nuxt/` file the admin page names that the bucket does not hold (200, from the process) and an unknown path
+(404). Where the bucket is private, pages and `/media/` files answer 404, and the process serves every `/_nuxt/` request.
 
 ### Cache the rendered site
 
@@ -1091,6 +1253,152 @@ of pending queue rows, and the next start rebuilds `kestrel.db` from the replica
 the 10 s: set `NITRO_SHUTDOWN_TIMEOUT=4000` in the environment (milliseconds). The layer then gives `stop()` 2000 ms,
 so a stop takes about 6 s, and at most twice the variable, 8 s. That `shutdownTimeoutMs` is derived; a `shutdownTimeoutMs` set in `kestrel.config.ts`
 replaces it, and has to stay below the variable.
+
+The files below are starting points. What a platform accepts is its operator's call, so try each of them in a
+development space first.
+
+One manifest holds the app and, when nginx stands in front of it (below), that app too. `kestrel.environments.json`
+names the file in `target.manifest`; an update applies the entry of `target.app` while the app is stopped and leaves
+the other entries alone.
+
+```yaml
+applications:
+  - name: mysite
+    path: .output
+    instances: 1
+    buildpacks:
+      - nodejs_buildpack
+    command: node server/index.mjs
+    health-check-type: http
+    health-check-http-endpoint: /api/health
+    health-check-invocation-timeout: 10
+    env:
+      NODE_ENV: production
+      NITRO_SHUTDOWN_TIMEOUT: 4000
+      NUXT_PUBLIC_SITE_URL: https://example.com
+      KESTREL_BLOBSTORE: s3
+      KESTREL_S3_BUCKET: example-bucket
+      KESTREL_S3_ENDPOINT: https://s3.example.net
+      KESTREL_S3_REGION: eu-central-1
+      KESTREL_S3_ACCESS_KEY_ID: ((s3_access_key_id))
+      KESTREL_S3_SECRET_ACCESS_KEY: ((s3_secret_access_key))
+      KESTREL_ADMIN_PASSWORD_HASH: ((admin_password_hash))
+      NUXT_KESTREL_ACCESS_TRUST_PROXY: true
+      NUXT_KESTREL_ACCESS_PROXY_HOPS: 1
+      NUXT_KESTREL_ACCESS_TRUSTED_PROXIES: ((trusted_proxies))
+```
+
+- **Secrets stay out of the file.** A `((name))` placeholder is filled from `target.vars` of
+  `kestrel.environments.json` when `kestrel update` applies the manifest; the first `cf push` takes the values from
+  `--var` or `--vars-file`. `KESTREL_DEVICE_KEY` and `KESTREL_MFA_KEY` (§2) follow the same way when the features
+  need them.
+- **Pushed directory.** `.output` is what `nuxt build` writes (§1). The Node.js buildpack stages a directory with a
+  `package.json`, so add a minimal one next to `server/` that sets `engines.node` to 22.13 or newer.
+- **No start script.** `command` starts Node itself, so `SIGTERM` reaches the process and the teardown of §10 runs.
+  A wrapper script has to end in `exec node server/index.mjs`: a shell that stays in between ends on `SIGTERM`
+  without passing it on, and the process is killed without its teardown.
+- **Health check.** `/api/health` with the timeout set, as above. With `NUXT_KESTREL_ACCESS_SITE` set, add the
+  address the check comes from or `NUXT_KESTREL_ACCESS_PROBES=minimal` (§7).
+- **Client address.** `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` holds the addresses your platform operator names for
+  the router. The three variables are the ones described above.
+
+`kestrel.environments.json` for the same app, with the prefixes the preset writes. The [target's
+README](https://github.com/MichaelThielemann/kestrel/blob/main/packages/target-cloudfoundry/README.md) and the
+[operations guide](https://github.com/MichaelThielemann/kestrel/blob/main/docs/operations.md) document every key.
+
+```json
+{
+  "environments": {
+    "prod": {
+      "target": {
+        "adapter": "@michaelthielemann/kestrel-target-cloudfoundry",
+        "app": "mysite",
+        "org": "example-org",
+        "space": "production",
+        "readyUrl": "https://example.com/api/ready",
+        "manifest": "deploy/manifest.yml",
+        "vars": {
+          "s3_access_key_id": { "env": "APP_S3_ACCESS_KEY_ID" },
+          "s3_secret_access_key": { "env": "APP_S3_SECRET_ACCESS_KEY" },
+          "admin_password_hash": { "env": "ADMIN_PASSWORD_HASH" },
+          "trusted_proxies": { "env": "TRUSTED_PROXIES" }
+        }
+      },
+      "storage": {
+        "bucket": "example-bucket",
+        "endpoint": "https://s3.example.net",
+        "region": "eu-central-1",
+        "credentials": {
+          "accessKeyId": { "env": "OPS_S3_ACCESS_KEY_ID" },
+          "secretAccessKey": { "env": "OPS_S3_SECRET_ACCESS_KEY" }
+        }
+      },
+      "app": {
+        "replicaPrefix": "replica/",
+        "mediaPrefix": "media/",
+        "deliveryPrefix": "site/",
+        "derivedPrefixes": ["media-variants/"],
+        "credentials": {
+          "accessKeyId": { "env": "APP_S3_ACCESS_KEY_ID" },
+          "secretAccessKey": { "env": "APP_S3_SECRET_ACCESS_KEY" }
+        }
+      },
+      "backups": { "prefix": "kestrel-backups/", "maxAgeHours": 25 },
+      "update": { "release": { "dir": ".output" } }
+    }
+  }
+}
+```
+
+The tool's own credentials (`storage.credentials`) differ from the app's (`app.credentials`), and the app's get an
+explicit deny on `backups.prefix` (§9).
+
+**An nginx app in front.** With an S3 blobstore, a second app can serve the public site from the bucket with the
+block of §7.5, so visitors keep their pages while the Node app restarts. It takes no state, so it can run on more
+than one instance; the Node app stays at one. The entry joins the manifest above, and its `nginx.conf` sits in
+`web/`:
+
+```yaml
+  - name: mysite-web
+    path: web
+    instances: 2
+    buildpacks:
+      - nginx_buildpack
+```
+
+```nginx
+worker_processes 1;
+daemon off;
+error_log stderr;
+events { worker_connections 1024; }
+
+http {
+  access_log /dev/stdout;
+  default_type application/octet-stream;
+  include mime.types;
+  port_in_redirect off;
+
+  # the two map blocks of §7.5
+
+  server {
+    # the server block of §7.5, changed in the five places below
+  }
+}
+```
+
+The server block of §7.5 changes in five places. `listen {{port}};` replaces `listen 443 ssl;`, and the two
+`ssl_certificate` lines go, because the router ends TLS. `resolver {{nameservers}} valid=30s ipv6=off;` takes the
+platform's DNS server from the buildpack. `set $kestrel_app http://mysite-app.apps.internal:8080;` joins the `set` of
+`$kestrel_bucket`, and the three `proxy_pass http://127.0.0.1:8080;` lines become `proxy_pass $kestrel_app;`, so the
+name is resolved when a request arrives and not once at start. The Node app needs the internal route
+`mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port 8080 (`cf map-route`,
+`cf add-network-policy`).
+
+The Node app then sees the nginx app as its peer, so `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` names the nginx app's
+addresses, and `X-Forwarded-For` carries one entry more: the router's address, which nginx appends. Set
+`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2` and check it as described above. The platform's health check still asks the
+Node app directly. While that app restarts, the nginx app answers `/admin` and `/api` with 502 and keeps serving the
+pages.
 
 ### Re-rendering in the background
 

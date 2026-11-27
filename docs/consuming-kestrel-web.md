@@ -2160,7 +2160,7 @@ gzip_vary on;
 gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
 location /_nuxt/ { expires 1y; add_header Cache-Control "public, immutable"; }
 location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
-location ^~ /media/ {
+location /media/ {
     root <blobstore root>/site;
     add_header X-Content-Type-Options nosniff always;
     add_header Content-Security-Policy "default-src 'none'; sandbox" always;
@@ -2182,7 +2182,8 @@ Latin-1.
 The three `gzip` lines compress page HTML, the build's CSS and JavaScript, SVG files and the index files as
 they are served, about a quarter of their size for a typical page. The export holds no precompressed copies,
 so `gzip_static` has nothing to serve. Leave `application/json` out of `gzip_types` wherever the same host
-also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin.
+also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the variant for an S3
+blobstore.
 
 Page HTML revalidates on every request (`no-cache`; the host answers 304 from its ETag), so a republished
 page is seen at once, while `/_nuxt/` is hashed and immutable. Objects written by `delivery-static` carry no
