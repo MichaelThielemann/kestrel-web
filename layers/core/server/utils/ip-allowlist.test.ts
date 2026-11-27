@@ -1,7 +1,7 @@
 import { Socket } from "node:net";
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { accessScope, isAllowed, isInProcess, listEntries, normalizeAddress, parseAllowlist, routedPath } from "./ip-allowlist";
+import { accessScope, isAllowed, isInProcess, listEntries, normalizeAddress, openAdminWarning, parseAllowlist, routedPath } from "./ip-allowlist";
 
 describe("accessScope", () => {
   it("routes the admin UI, admin API, account routes and every write to the admin scope", () => {
@@ -94,5 +94,40 @@ describe("listEntries", () => {
   it("splits on commas and whitespace", () => {
     expect(listEntries(" 10.0.0.1, 10.0.0.0/8  ::1 ")).toEqual(["10.0.0.1", "10.0.0.0/8", "::1"]);
     expect(listEntries(undefined)).toEqual([]);
+  });
+});
+
+describe("openAdminWarning", () => {
+  const MFA = "@michaelthielemann/kestrel-mfa-totp";
+  const listed = parseAllowlist("203.0.113.0/24");
+
+  it("names the setting when the admin list is empty in a production build", () => {
+    const warning = openAdminWarning({ admin: null, dev: false, modules: [] });
+    expect(warning).toContain("NUXT_KESTREL_ACCESS_ADMIN");
+    expect(warning).toContain("open");
+  });
+
+  it("adds that no second factor is active when the config has no mfa-totp entry", () => {
+    expect(openAdminWarning({ admin: null, dev: false, modules: [] })).toContain("second factor");
+    expect(openAdminWarning({ admin: null, dev: false, modules: [{ use: "@michaelthielemann/kestrel-authn-multi" }] })).toContain("second factor");
+  });
+
+  it("adds the same when mfa-totp is configured with enforce none, written or inherited from defaults", () => {
+    expect(openAdminWarning({ admin: null, dev: false, modules: [{ use: MFA, config: { secretKey: "k", enforce: "none" } }] })).toContain("second factor");
+    const inherited = { use: MFA, config: { secretKey: "k" }, defaults: { from: "preset", values: { enforce: "none" } } };
+    expect(openAdminWarning({ admin: null, dev: false, modules: [inherited] })).toContain("second factor");
+  });
+
+  it("leaves the second factor out when mfa-totp enforces it for everyone or for some permissions", () => {
+    expect(openAdminWarning({ admin: null, dev: false, modules: [{ use: MFA, config: { secretKey: "k" } }] })).not.toContain("second factor");
+    expect(openAdminWarning({ admin: null, dev: false, modules: [{ use: MFA, config: { secretKey: "k", enforce: "all" } }] })).not.toContain("second factor");
+    const permissions = { use: MFA, config: { secretKey: "k", enforce: { permissions: ["users.manage"] } } };
+    expect(openAdminWarning({ admin: null, dev: false, modules: [permissions] })).not.toContain("second factor");
+    expect(openAdminWarning({ admin: null, dev: false, modules: [permissions] })).toContain("NUXT_KESTREL_ACCESS_ADMIN");
+  });
+
+  it("is silent with an admin list set and under nuxt dev", () => {
+    expect(openAdminWarning({ admin: listed, dev: false, modules: [] })).toBeUndefined();
+    expect(openAdminWarning({ admin: null, dev: true, modules: [] })).toBeUndefined();
   });
 });

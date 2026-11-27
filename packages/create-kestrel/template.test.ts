@@ -259,6 +259,15 @@ describe("projectFiles", () => {
     expect(text(without, ".env.example")).not.toContain("KESTREL_DEVICE_KEY");
   });
 
+  it("lists the admin allowlist as a commented line in .env and .env.example", () => {
+    for (const overrides of [{}, { features: ["mfa"] }, { blobstore: "s3" as const }]) {
+      const map = files(overrides);
+      expect(text(map, ".env")).toMatch(/^# NUXT_KESTREL_ACCESS_ADMIN=$/m);
+      expect(text(map, ".env.example")).toMatch(/^# NUXT_KESTREL_ACCESS_ADMIN=$/m);
+      expect(text(map, ".env")).not.toMatch(/^NUXT_KESTREL_ACCESS_ADMIN=/m);
+    }
+  });
+
   it("names the bootstrap admin and reads its hash from the environment", () => {
     const config = text(files({ adminUser: "ops" }), "kestrel.config.ts");
     expect(config).toContain('bootstrap: { username: "ops", passwordHash: adminPasswordHash() },');

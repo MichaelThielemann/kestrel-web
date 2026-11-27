@@ -54,6 +54,14 @@ describe("collectAnswers", () => {
     });
   });
 
+  it("recommends the second factor in the feature list without preselecting it", async () => {
+    const { io, written } = scriptedIo({ answers: [], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const answers = await collectAnswers(io, options([]), "npm");
+    const line = written.find((entry) => entry.includes("] mfa "));
+    expect(line).toMatch(/^ {2}\[ \] mfa — .*recommended when the admin is reachable from the internet/);
+    expect(answers.features).not.toContain("mfa");
+  });
+
   it("reads directory, name, manager, locales, features, blobstore and user from the answers", async () => {
     const { io } = scriptedIo({
       answers: ["Shop Site", "shop", "pnpm", "de", "en, fr", "references,audit", "s3", "root"],

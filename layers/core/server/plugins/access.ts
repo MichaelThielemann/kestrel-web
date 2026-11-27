@@ -1,6 +1,7 @@
 import type { BlockList } from "node:net";
 import { clientIpResolver, consoleLogger, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
-import { clientIpOptions, listEntries, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
+import config from "~~/kestrel.config";
+import { clientIpOptions, listEntries, openAdminWarning, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
 import type { ProbeDetails } from "../utils/probe-details";
 
 export interface AccessLists {
@@ -48,6 +49,8 @@ export default defineNitroPlugin(() => {
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
   const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const);
   lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
+  const open = openAdminWarning({ admin: lists.admin, dev: import.meta.dev, modules: config.modules });
+  if (open !== undefined) consoleLogger.warn?.(open);
   if (process.env.NITRO_UNIX_SOCKET && !policy.trustProxy && policy.trustedHeader === "") {
     consoleLogger.warn?.("ip allowlist: listening on a Unix socket without trustProxy or trustedHeader; no request has a client address, so rate limits share one key and a set allowlist refuses every request");
   }

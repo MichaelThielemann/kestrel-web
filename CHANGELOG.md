@@ -4,6 +4,11 @@
 
 ### Added
 
+- A production start with an empty `NUXT_KESTREL_ACCESS_ADMIN` logs one warning that `/admin` and the sign-in are open
+  to every address, and adds that no second factor is active when the config has no `mfa-totp` entry or one with
+  `enforce: "none"`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
+- `create-kestrel` writes the commented line `# NUXT_KESTREL_ACCESS_ADMIN=` to `.env` and `.env.example`, and its
+  feature list recommends `mfa` when the admin is reachable from the internet. `mfa` stays off unless chosen.
 - A block that throws while the server renders a page, and a stored block type without a component in
   `app/blocks/`, now write one error line each to the server log with the block type and the page path, and the
   page answers with the header `x-kestrel-render-problems` holding the number of blocks it left out. Before, both

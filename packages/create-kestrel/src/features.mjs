@@ -31,7 +31,7 @@ export const FEATURE_SUMMARY = {
   insights: "the /admin/insights page (needs three extra packages)",
   eventsQueue: "durable event queue instead of inline delivery",
   revisions: "version history for every multi collection",
-  mfa: "a second sign-in factor (authenticator app codes) every account sets up at its first sign-in",
+  mfa: "a second sign-in factor (authenticator app codes) every account sets up at its first sign-in; recommended when the admin is reachable from the internet",
 };
 
 export const INSIGHTS_FEATURE = "insights";

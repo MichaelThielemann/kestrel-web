@@ -21,7 +21,9 @@ credential ever reaches a scaffolded file. `.env.example` carries placeholders o
 
 Preselected features: `ratelimit`, `sanitizeSvg`, `references`, `links`, `delivery`, `redirects`,
 `images`, `insights`, `eventsQueue`, `revisions`. The rest of what the preset knows can be switched on:
-`replication`, `migrations`, `audit`. `ratelimit` limits failed logins per client address (five per
+`replication`, `migrations`, `audit`, `mfa`. The feature list recommends `mfa` when the admin is reachable from the internet; it is not preselected.
+
+`ratelimit` limits failed logins per client address (five per
 minute); leave it out only when something in front of the app limits `POST /api/login` instead. Choosing `delivery` always brings `sanitizeSvg`
 along, since every uploaded file is then published next to the site.
 

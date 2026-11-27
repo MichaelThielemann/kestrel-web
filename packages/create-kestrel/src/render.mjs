@@ -85,6 +85,11 @@ export function templateValues(answers, versions) {
   };
 }
 
+const ADMIN_ALLOWLIST_LINES = [
+  "# Addresses or CIDR ranges, comma separated, that may reach /admin and sign in; empty means open to everyone",
+  "# NUXT_KESTREL_ACCESS_ADMIN=",
+];
+
 export function envFile(answers, passwordHash, mfaKey, deviceKey) {
   const lines = [`KESTREL_ADMIN_PASSWORD_HASH=${passwordHash}`, `KESTREL_BLOBSTORE=${answers.blobstore}`];
   if (answers.features.includes(MFA_FEATURE)) lines.push(`KESTREL_MFA_KEY=${mfaKey}`);
@@ -98,5 +103,6 @@ export function envFile(answers, passwordHash, mfaKey, deviceKey) {
       "KESTREL_S3_SECRET_ACCESS_KEY=",
     );
   }
+  lines.push(...ADMIN_ALLOWLIST_LINES);
   return `${lines.join("\n")}\n`;
 }
