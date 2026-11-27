@@ -411,9 +411,9 @@ Points that matter:
   address: 5 times 65 ms is about a third of the thread. The values are a starting point, not behaviour of the
   product. What it does and does not cover:
   - Only `GET` and `HEAD` are counted, so saving never ends in 429, and neither does the sign-in, which has its own
-    limit (the `ratelimit` feature, "Client address" below). A team behind one address shares one budget: list that address in the `geo` block, which leaves it
-    uncounted, rather than raising the rate for everyone. A session cookie cannot serve as the exemption, since nginx
-    cannot check it.
+    limit (the `ratelimit` feature, "Client address" below). A team behind one address shares one budget: list that
+    address in the `geo` block, which leaves it uncounted, rather than raising the rate for everyone. A session
+    cookie cannot serve as the exemption, since nginx cannot check it.
   - The address is `$binary_remote_addr`, the one nginx sees. Behind a CDN or another proxy it is theirs, and every
     visitor would share one budget: restore the client address first (`set_real_ip_from` for the proxy and
     `real_ip_header`), or leave the limit out.
@@ -666,10 +666,10 @@ server {
 
 The `/api/` location counts reads per address in the zone `api` that §7 defines in the `http` context, so
 the `limit_req_zone` of §7 belongs to this server as well; `/admin` and `/_preview` stay out of the count, and
-`^~` keeps the suffix rule below from applying to the process's own answers. The proxy settings moved to the
-`server` block, where both locations inherit them. The `/media/` locations repeat the lines they need because an `add_header` there replaces the server's; the
-two security headers are mandatory while `/media/` shares an origin with `/admin` (§8 of the consuming
-guide). The rule for `.meta.json` and `.kestrel-tmp` files stands inside `/media/` as well: nginx tries the
+`^~` keeps the suffix rule below from applying to the process's own answers. The proxy settings stand in the
+`server` block, where both locations inherit them. The `/media/` locations repeat the lines they need because an
+`add_header` there replaces the server's; the two security headers are mandatory while `/media/` shares an origin
+with `/admin` (§8 of the consuming guide). The rule for `.meta.json` and `.kestrel-tmp` files stands inside `/media/` as well: nginx tries the
 regex locations nested in the matched prefix before the top-level ones, so the variants location would
 otherwise serve a `.kestrel-tmp` file below `variants/`, and with `^~` on `/media/` the top-level rule would
 never apply below it. An original never changes its bytes at its URL and is cached for a year. A variant path
@@ -918,7 +918,8 @@ map "$kestrel_origin_path:$kestrel_session_cookie:$http_authorization" $kestrel_
 }
 ```
 
-and the `server` block of §7 gains one `add_header` line and the cache directives in `location /`, which the nested locations inherit:
+and the `server` block of §7 gains one `add_header` line and the cache directives in `location /`, which the
+nested locations inherit:
 
 ```nginx
   add_header X-Cache-Status $upstream_cache_status always;
@@ -1538,9 +1539,10 @@ leave `limit_req` out of the nginx app.
 The Node app then sees the nginx app as its peer, whose address changes with every start of an instance. Put the range
 of the platform's container (overlay) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, not single
 addresses; your platform operator names it. `X-Forwarded-For` carries one entry more than with the router alone: the
-router's address, which nginx appends. Set `NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2` and check it as described above.
-The platform's health check still asks the Node app directly. While that app restarts, the nginx app answers `/admin`
-and `/api` with 502 and keeps serving the pages.
+address nginx appends (the router's, or with `real_ip` the client's restored one). Set
+`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2` and check it as described above. The platform's health check still asks the
+Node app directly. While that app restarts, the nginx app answers `/admin` and `/api` with 502 and keeps serving
+the pages.
 
 ### Re-rendering in the background
 

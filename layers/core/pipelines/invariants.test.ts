@@ -422,6 +422,7 @@ describe("docs/deployment.md", () => {
     expect(cf).toContain("resolver {{nameservers}} valid=30s ipv6=off;");
     expect(cf).toContain("set $kestrel_app http://mysite-app.apps.internal:8080;");
     expect(cf).toContain("proxy_pass $kestrel_app;");
+    expect(cf).toContain("the address nginx appends (the router's, or with `real_ip` the client's restored one)");
     expect(cf).toContain("`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2`");
     expect(cf).toMatch(/range of the platform's container \(overlay\) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`/);
     expect(cf).toContain("- route: example.com");
