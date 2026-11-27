@@ -839,9 +839,12 @@ kestrel-ops README document the file, every option and the questions the command
 
 An update moves an environment to a new release in three steps:
 
-1. **On a workstation**, `kestrel update prepare --env prod` checks the environment without changing it, plans
-   the update on a copy of the newest replica generation, rehearses the migrations on that copy and writes a
-   receipt into the backup location.
+1. **From the project or in the deploy job**, `kestrel update prepare --env prod`, or from the bundle `node
+   .kestrel-ops/run.mjs update prepare --env prod --answers deploy-answers.json`, checks the environment without
+   changing it, plans the update on a copy of the newest replica generation, rehearses the migrations on that copy
+   and writes a receipt into the backup location. A deploy needs it as soon as package versions change, so a pipeline
+   runs it as a stage of its own before the deploy; for production, put a manual approval between the two stages,
+   since the receipt is the stop point before the app is touched.
 2. **In the deploy job**, `kestrel update bundle` in the build stage writes `.kestrel-ops/`, and the deploy
    stage runs `node .kestrel-ops/run.mjs deploy --env prod --answers deploy-answers.json` with nothing but Node
    and the platform's command-line client. The deploy stages the release while the app serves, stops the app,
@@ -870,7 +873,7 @@ answers:
   `KESTREL_MIGRATIONS` only when `kestrel.config.ts` reads it.
 
 The blob store, the prefixes and the target come from `kestrel.environments.json`, not from the hook.
-`node .kestrel-ops/run.mjs deploy` loads no plugin: it uses the facts that `bundle.json` stored when the bundle was written.
+`node .kestrel-ops/run.mjs deploy` and `node .kestrel-ops/run.mjs update prepare` load no plugin: they use the facts that `bundle.json` stored when the bundle was written.
 
 Two migration kinds run in an update, each on the copy of the database before it is promoted. The **storage
 migrations** of the release's module packages, such as the media layout that 6.0 changes, run first, by the update itself
