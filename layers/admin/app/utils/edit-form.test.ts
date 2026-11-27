@@ -115,6 +115,12 @@ describe('empty value of a registered field type', () => {
     expect(initialValues({ tags: field }).tags).toEqual([])
   })
 
+  it('names the field type when its empty value cannot be copied', () => {
+    registerFieldEmpty('tags', () => ({ make: () => 1 }))
+
+    expect(() => emptyForField(field)).toThrow(/field type "tags".*JSON value/)
+  })
+
   it('keeps a primitive empty value as it is', () => {
     registerFieldEmpty('tags', () => '#2266cc')
 

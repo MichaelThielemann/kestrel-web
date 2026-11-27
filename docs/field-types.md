@@ -43,7 +43,7 @@ export default defineFieldTypes({
 | the map key | the type name. `^[a-z][a-zA-Z0-9]*$`, and not one of the built-in backend or admin names |
 | `storage` | the `kestrel-content-default` type the value is stored as: `text`, `richtext`, `number`, `boolean`, `date`, `slug`, `json`, `enum` or `ref`. `enum` still needs `options` and `ref` still needs `to` on the field that uses it |
 | `schema` | a JSON-schema fragment for one value, not a document. It validates the collection field and the block prop |
-| `empty` | optional; the value a new, empty field of that type starts at. The admin registers it as the type's `registerFieldEmpty` at startup. Every new field gets its own copy, so `empty` must be a JSON value (a function or a class instance cannot be copied) |
+| `empty` | optional; the value a new, empty field of that type starts at. The admin registers it as the type's `registerFieldEmpty` at startup. Every new field gets its own copy, so `empty` must be a JSON value; a function throws, a class instance loses its prototype |
 
 `defineFieldTypes` throws at config time for a bad name, a storage type the content module does not
 have, or a `schema` that is not an object.
@@ -187,7 +187,7 @@ after the field first rendered:
 | function | file | effect |
 |---|---|---|
 | `registerFieldComponent(type, component)` | `utils/field-registry.ts` | maps a type name to a component |
-| `registerFieldEmpty(type, make)` | `utils/field-empty.ts` | the value a new, empty field of that type starts at, copied for every new field, so it must be a JSON value; `empty` in the declaration registers this for you |
+| `registerFieldEmpty(type, make)` | `utils/field-empty.ts` | the value a new, empty field of that type starts at, copied for every new field, so it must be a JSON value (a function throws, a class instance loses its prototype); `empty` in the declaration registers this for you |
 
 A component receives `FieldComponentProps` (`field`, `name`, `locale`, `error?`, `rowErrors?`,
 `disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label, not the field's key.

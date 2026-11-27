@@ -31,6 +31,15 @@ export interface EmptyableField {
   relation?: { many?: boolean }
 }
 
+function cloneRegisteredEmpty(type: string): unknown {
+  const empty = resolveFieldEmpty(type)?.() ?? null
+  try {
+    return cloneDefault(empty)
+  } catch (cause) {
+    throw new Error(`The empty value of the field type "${type}" cannot be copied; it must be a JSON value.`, { cause })
+  }
+}
+
 export function emptyForField(field: EmptyableField): unknown {
   switch (field.type) {
     case 'text':
@@ -52,7 +61,7 @@ export function emptyForField(field: EmptyableField): unknown {
     case 'media':
       return field.options?.multiple ? [] : null
     default:
-      return cloneDefault(resolveFieldEmpty(field.type)?.() ?? null)
+      return cloneRegisteredEmpty(field.type)
   }
 }
 
