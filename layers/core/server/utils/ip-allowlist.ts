@@ -67,6 +67,14 @@ export function normalizeAddress(address: string): string {
   return mapped?.[1] ?? address;
 }
 
+function canonicalIpv6(address: string): string {
+  try {
+    return new URL(`http://[${address}]`).hostname.slice(1, -1);
+  } catch {
+    return address;
+  }
+}
+
 function ipv6Groups(address: string): number[] | undefined {
   const [head = "", tail, ...rest] = address.split("::");
   if (rest.length > 0) return undefined;
@@ -88,7 +96,7 @@ export function truncateAddress(address: string | undefined): string | undefined
   const family = isIP(normalized);
   if (family === 4) return `${normalized.split(".").slice(0, 3).join(".")}.0/24`;
   if (family !== 6) return undefined;
-  const groups = ipv6Groups(normalized);
+  const groups = ipv6Groups(canonicalIpv6(normalized));
   if (groups === undefined) return undefined;
   if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
     const [high = 0, low = 0] = groups.slice(6);

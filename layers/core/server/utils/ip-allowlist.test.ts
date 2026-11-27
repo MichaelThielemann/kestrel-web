@@ -208,6 +208,8 @@ describe("truncateAddress", () => {
     expect(truncateAddress("::ffff:203.0.113.77")).toBe("203.0.113.0/24");
     expect(truncateAddress("::FFFF:203.0.113.77")).toBe("203.0.113.0/24");
     expect(truncateAddress("::ffff:cb00:714d")).toBe("203.0.113.0/24");
+    expect(truncateAddress("0:0:0:0:0:ffff:203.0.113.77")).toBe("203.0.113.0/24");
+    expect(truncateAddress("0:0:0:0:0:FFFF:cb00:714d")).toBe("203.0.113.0/24");
   });
 
   it("cuts an IPv6 address to its /64, written in full or compressed", () => {
@@ -217,6 +219,9 @@ describe("truncateAddress", () => {
     expect(truncateAddress("2001:db8:0:0:5::1")).toBe("2001:db8::/64");
     expect(truncateAddress("::1")).toBe("::/64");
     expect(truncateAddress("fe80::1%eth0")).toBe("fe80::/64");
+    expect(truncateAddress("::ffff:0:1.2.3.4")).toBe("::/64");
+    expect(truncateAddress("1:2:3:4:5:6:1.2.3.4")).toBe("1:2:3:4::/64");
+    expect(truncateAddress("64:ff9b::203.0.113.77")).toBe("64:ff9b::/64");
   });
 
   it("returns nothing for a missing or unreadable address", () => {

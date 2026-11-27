@@ -4,10 +4,6 @@
 
 ### Added
 
-- The `http` lines of `/media/**` and of the index files `/sitemap.xml`, `/robots.txt`, `/llms.txt` and
-  `/llms-full.txt` answered by the Node server carry the client address `ip` cut to its network, `203.0.113.0/24` for
-  IPv4 and `2001:db8:1:2::/64` for IPv6; the lines of `/api/…` keep the whole address. The field stays; only its value
-  on those paths changes, and a request whose address cannot be read has no `ip`.
 - `GET /admin/schema` writes an `http` log line like every other route, with the run id, status, duration and
   client address.
 - `definePreset()` and `checkPreset()` warn with `preset/collection-name-shadowed` about a collection named `ready`
@@ -72,6 +68,10 @@
 
 ### Changed
 
+- The `http` lines of `/media/**` and of the index files `/sitemap.xml`, `/robots.txt`, `/llms.txt` and
+  `/llms-full.txt` answered by the Node server carry the client address `ip` cut to its network, `203.0.113.0/24` for
+  IPv4 and `2001:db8:1:2::/64` for IPv6; the lines of `/api/…` keep the whole address. The field stays; only its value
+  on those paths changes, and a request whose address cannot be read has no `ip`.
 - Every field other than `body` that holds HTML is sanitized when it is saved, with the allowlist block richtext uses:
   a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>` in
   `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`, and a field of a custom type whose schema marks a
