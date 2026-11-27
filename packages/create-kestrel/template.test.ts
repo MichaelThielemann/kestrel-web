@@ -268,6 +268,18 @@ describe("projectFiles", () => {
     }
   });
 
+  it("lists the proxy settings only as commented lines in .env.example and leaves them out of .env", () => {
+    const names = ["NUXT_KESTREL_ACCESS_TRUST_PROXY", "NUXT_KESTREL_ACCESS_PROXY_HOPS", "NUXT_KESTREL_ACCESS_TRUSTED_PROXIES"];
+    for (const overrides of [{}, { features: ["mfa"] }, { blobstore: "s3" as const }]) {
+      const map = files(overrides);
+      const example = text(map, ".env.example").split("\n");
+      for (const name of names) {
+        expect(example.filter((line) => line.includes(name)), name).toEqual([expect.stringMatching(new RegExp(`^# ${name}=\\S+$`))]);
+        expect(text(map, ".env"), name).not.toContain(name);
+      }
+    }
+  });
+
   it("names the bootstrap admin and reads its hash from the environment", () => {
     const config = text(files({ adminUser: "ops" }), "kestrel.config.ts");
     expect(config).toContain('bootstrap: { username: "ops", passwordHash: adminPasswordHash() },');

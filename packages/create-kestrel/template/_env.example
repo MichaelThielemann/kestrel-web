@@ -11,3 +11,7 @@ NUXT_PUBLIC_SITE_URL=
 KESTREL_ROBOTS_POLICY=
 # Addresses or CIDR ranges, comma separated, that may reach /admin and sign in; empty means open to everyone
 # NUXT_KESTREL_ACCESS_ADMIN=
+# Behind a reverse proxy, so the client address (sign-in limits, allowlists) is the visitor's and not the proxy's
+# NUXT_KESTREL_ACCESS_TRUST_PROXY=true
+# NUXT_KESTREL_ACCESS_PROXY_HOPS=1
+# NUXT_KESTREL_ACCESS_TRUSTED_PROXIES=127.0.0.1

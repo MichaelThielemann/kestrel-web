@@ -4,6 +4,9 @@
 
 ### Added
 
+- `create-kestrel` lists `NUXT_KESTREL_ACCESS_TRUST_PROXY`, `NUXT_KESTREL_ACCESS_PROXY_HOPS` and
+  `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` as commented example lines in `.env.example`, for a site behind a reverse
+  proxy. They are not written to `.env`, and a copied line stays commented so an empty value cannot stop the start.
 - `GET /admin/schema` writes an `http` log line like every other route, with the run id, status, duration and
   client address.
 - `definePreset()` and `checkPreset()` warn with `preset/collection-name-shadowed` about a collection named `ready`
