@@ -10,6 +10,11 @@
   The hint is part of the replication status from kestrel 6.1; with an older kestrel the status carries none and
   nothing shows. The kestrel range stays `^6.0.0`.
 
+### Changed
+
+- The deployment guide's Cloud Foundry section describes the overlap of two instances during platform maintenance: what
+  is lost, the log line to alert on, and which restore routes exist on an ephemeral and on a persistent disk.
+
 ### Fixed
 
 - System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the

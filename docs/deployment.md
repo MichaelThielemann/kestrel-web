@@ -986,6 +986,22 @@ container side by side, and a local start with the production credentials are th
 to one instance, use a push that stops the old container before the new one starts, and keep the production
 credentials off other machines.
 
+Platform maintenance overlaps two instances even with one instance configured. When a cell is evacuated, the
+platform starts the replacement, waits until it is healthy and only then stops the old instance, so both run
+side by side for about a minute. The new instance restores the newest replica generation, which the old one has
+not sealed yet, and its first sync starts a snapshot that sorts after everything listed. What the old instance
+ships and seals from then on lies in an older generation that no restore picks, so writes that editors saw
+confirmed in that minute are missing after the next restore. The data is not corrupted.
+
+Both instances log the warning `replication/sqlite: another process writes to this replica; only one process may
+replicate a database to a prefix` once. Alert on that line in the log pipeline: it is the signal of an overlap. With
+kestrel 6.1 or later the same condition also shows as the replication hint on the dashboard and under System →
+Replication (§8); the probes carry nothing. The replica keeps the older generation for `retentionSeconds` (48 hours
+by default), so the shipped data stays in the bucket. On a persistent disk, `replication.prepareRestore` with that
+`generation` stages a restore that the next start applies. On an ephemeral disk that restore has no effect, and
+`kestrel restore --backup <id>` restores backups only, not an older replica generation: no command rebuilds the
+app from that generation, and the way back to an earlier state there is a backup (§9).
+
 Point the platform's health check at `/api/health`, which restarts an instance that must be replaced and stays
 `200` while it boots or is merely degraded (§8). Keep the backup location of `kestrel.environments.json` in a
 bucket or under a prefix that the app's own credentials cannot delete from, so that a compromised or faulty app
