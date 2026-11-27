@@ -100,6 +100,18 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
     }
   });
 
+  it("answers the English home page at /site/en and readPage with locale en with its title and no alias", async () => {
+    const resolved = await call("GET", "/site/en", undefined);
+    expect(resolved.status).toBe(200);
+    expect(member(resolved.json, "id")).toBe(pageId);
+    expect(member(resolved.json, "title")).toBe("Home");
+    expectNoAliases(resolved.text);
+    const read = await call("GET", `/pages/${pageId}?locale=en`, undefined);
+    expect(read.status).toBe(200);
+    expect(member(read.json, "title")).toBe("Home");
+    expectNoAliases(read.text);
+  });
+
   it("answers a page below the root with its title and no alias, with or without a trailing slash or an empty segment", async () => {
     for (const path of ["/site/about", "/site/about/", "/site//about"]) {
       const answer = await call("GET", path, undefined);
