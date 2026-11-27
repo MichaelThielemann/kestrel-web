@@ -26,8 +26,8 @@ Copy it with a tool that keeps symlinks — `cp -a`, `rsync -a`, `tar`, an OCI i
 `.output/server/node_modules/.nitro/`; a `cp -r` dereferences them and can leave a partial package
 behind, which surfaces as a 500 on the first route that imports it.
 
-The target needs Node 22.13 or newer: the backend stores content through `node:sqlite`, which older
-Node versions do not have. Node prints one `ExperimentalWarning: SQLite is an experimental feature`
+The target needs Node 22.18 or newer, the minimum the packages declare. The backend stores content through
+`node:sqlite`, which older Node versions do not have. Node prints one `ExperimentalWarning: SQLite is an experimental feature`
 line at startup; `--disable-warning=ExperimentalWarning` silences it.
 
 A production boot always needs a build that ran against the **current** block library: `pages.body`
@@ -572,6 +572,8 @@ server {
     add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
 
+    location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
+
     location ~ ^/media/[^/]+/variants/ {
       add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
       add_header X-Content-Type-Options nosniff always;
@@ -597,14 +599,16 @@ server {
 
 The `/media/` locations repeat the lines they need because an `add_header` there replaces the server's; the
 two security headers are mandatory while `/media/` shares an origin with `/admin` (§8 of the consuming
-guide). `/media/` is a plain prefix location: with `^~` nginx would skip the `.meta.json` and `.kestrel-tmp`
-rule for every file under it. An original never changes its bytes at its URL and is cached for a year. A variant path holds the
-original's bytes until its render replaces them at the same URL, so the nested location makes browsers and
-CDNs revalidate it (`no-cache`); a year of `immutable` there would keep the placeholder. `expires -1` sends
-`Cache-Control: no-cache` for a page, so a republished page shows at once, and an unknown path answers 404,
-never another page's HTML. The index files of §7 are already under `root`. The site allowlist
-(`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public site in
-nginx if it needs restricting.
+guide). The rule for `.meta.json` and `.kestrel-tmp` files stands inside `/media/` as well: nginx tries the
+regex locations nested in the matched prefix before the top-level ones, so the variants location would
+otherwise serve a `.kestrel-tmp` file below `variants/`, and with `^~` on `/media/` the top-level rule would
+never apply below it. An original never changes its bytes at its URL and is cached for a year. A variant path
+holds the original's bytes until its render replaces them at the same URL, so the nested location makes
+browsers and CDNs revalidate it (`no-cache`); a year of `immutable` there would keep the placeholder.
+`expires -1` sends `Cache-Control: no-cache` for a page, so a republished page shows at once, and an unknown
+path answers 404, never another page's HTML. The index files of §7 are already under `root`. The site
+allowlist (`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public
+site in nginx if it needs restricting.
 
 The export under `root` holds the pages, `/media/` and the index files, and the build's `/_nuxt/` files only
 once a page has been rendered. The admin and the preview are rendered by the process from the build's own
@@ -621,9 +625,11 @@ names (200), `curl -skI https://example.com/media/<id>/variants/<file>` (`no-cac
 With `KESTREL_BLOBSTORE=s3` the export lives in the bucket under `site/`, and there is no directory for nginx to
 read. nginx then sits in front of the bucket: it fetches the object each request names and answers with the headers
 of the previous example. The bucket policy of §3 allows anonymous `s3:GetObject` on `site/*` alone, and the proxy
-sends no credentials. A private bucket needs a proxy that signs its requests, which this block does not do. The two
-`map` blocks belong in the `http` context, like the ones of the next section; the `server` block replaces the one
-above.
+sends no credentials. A private bucket needs a proxy that signs its requests, which this block does not do. The site allowlist
+(`NUXT_KESTREL_ACCESS_SITE`) never sees a page or a file that nginx fetches from the bucket, so a closed list
+does not protect them: a private site needs a private bucket, a proxy that signs, and `allow` and `deny` lines
+in nginx. The two `map` blocks belong in the `http` context, like the ones of the next section; the `server`
+block replaces the one above.
 
 ```nginx
 map $uri $kestrel_object {
@@ -698,6 +704,7 @@ server {
   location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
 
   location /_nuxt/ {
+    limit_except GET HEAD { deny all; }
     if ($kestrel_object = "") { return 404; }
     proxy_pass $kestrel_bucket$kestrel_object;
     proxy_set_header Host $proxy_host;
@@ -709,6 +716,7 @@ server {
   }
 
   location /media/ {
+    limit_except GET HEAD { deny all; }
     if ($kestrel_object = "") { return 404; }
     proxy_pass $kestrel_bucket$kestrel_object;
     proxy_set_header Host $proxy_host;
@@ -722,6 +730,7 @@ server {
   }
 
   location / {
+    limit_except GET HEAD { deny all; }
     if ($kestrel_object = "") { return 404; }
     proxy_pass $kestrel_bucket$kestrel_object;
     proxy_set_header Host $proxy_host;
@@ -760,7 +769,9 @@ What the block does, and why:
   string never reaches the bucket. `proxy_ssl_server_name on` names the bucket in the TLS handshake, which providers
   that share an address between buckets need, and `proxy_ssl_verify on` checks its certificate against the CA bundle
   of the machine (the path differs between systems). `proxy_hide_header Strict-Transport-Security` keeps a provider's
-  own header from doubling the one nginx adds.
+  own header from doubling the one nginx adds. `limit_except GET HEAD` lets nothing but reads reach the bucket: any other
+  method gets the 404 of `@not_found`, and on `/_nuxt/` it goes to the process like a missing file does, which
+  answers it itself.
 - **`resolver`.** `proxy_pass` with variables resolves the bucket's name when a request arrives; a literal name
   resolves once at start and keeps an address the provider may since have moved. Name the DNS server of your host or
   platform (the `nameserver` line of `/etc/resolv.conf`); `valid=30s` bounds how long an answer is kept.
@@ -1293,7 +1304,7 @@ applications:
   `--var` or `--vars-file`. `KESTREL_DEVICE_KEY` and `KESTREL_MFA_KEY` (§2) follow the same way when the features
   need them.
 - **Pushed directory.** `.output` is what `nuxt build` writes (§1). The Node.js buildpack stages a directory with a
-  `package.json`, so add a minimal one next to `server/` that sets `engines.node` to 22.13 or newer.
+  `package.json`, so add a minimal one next to `server/` that sets `engines.node` to `>=22.18.0`.
 - **No start script.** `command` starts Node itself, so `SIGTERM` reaches the process and the teardown of §10 runs.
   A wrapper script has to end in `exec node server/index.mjs`: a shell that stays in between ends on `SIGTERM`
   without passing it on, and the process is killed without its teardown.
@@ -1364,6 +1375,16 @@ than one instance; the Node app stays at one. The entry joins the manifest above
     instances: 2
     buildpacks:
       - nginx_buildpack
+    routes:
+      - route: example.com
+```
+
+`example.com` now reaches the nginx app. The entry of `mysite` takes the internal route in place of its public one,
+so nothing reaches the Node app except through nginx and the platform's own health check:
+
+```yaml
+    routes:
+      - route: mysite-app.apps.internal
 ```
 
 ```nginx
@@ -1386,6 +1407,9 @@ http {
 }
 ```
 
+`include mime.types;` relies on the nginx buildpack providing that file; if your buildpack version does not, put a
+`mime.types` into `web/` next to `nginx.conf`.
+
 The server block of §7.5 changes in five places. `listen {{port}};` replaces `listen 443 ssl;`, and the two
 `ssl_certificate` lines go, because the router ends TLS. `resolver {{nameservers}} valid=30s ipv6=off;` takes the
 platform's DNS server from the buildpack. `set $kestrel_app http://mysite-app.apps.internal:8080;` joins the `set` of
@@ -1394,11 +1418,12 @@ name is resolved when a request arrives and not once at start. The Node app need
 `mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port 8080 (`cf map-route`,
 `cf add-network-policy`).
 
-The Node app then sees the nginx app as its peer, so `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` names the nginx app's
-addresses, and `X-Forwarded-For` carries one entry more: the router's address, which nginx appends. Set
-`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2` and check it as described above. The platform's health check still asks the
-Node app directly. While that app restarts, the nginx app answers `/admin` and `/api` with 502 and keeps serving the
-pages.
+The Node app then sees the nginx app as its peer, whose address changes with every start of an instance. Put the range
+of the platform's container (overlay) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, not single
+addresses; your platform operator names it. `X-Forwarded-For` carries one entry more than with the router alone: the
+router's address, which nginx appends. Set `NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2` and check it as described above.
+The platform's health check still asks the Node app directly. While that app restarts, the nginx app answers `/admin`
+and `/api` with 502 and keeps serving the pages.
 
 ### Re-rendering in the background
 

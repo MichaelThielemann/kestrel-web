@@ -266,16 +266,23 @@ describe("docs/deployment.md", () => {
   const cloudFoundry = "10. Zero downtime, and why there is none";
 
   it("keeps the suffix rule for sidecar and temporary files in force below /media/", () => {
+    const rule = "location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }";
+    const consuming = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
     const vm = nginxBlocks(subsection(scaling, "Serve the static export")).join("\n");
     const s3 = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
-    for (const block of [vm, s3]) {
-      expect(block).toContain("location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }");
-      expect(block).toMatch(/^ {2}location \/media\/ \{$/m);
+    for (const block of [vm, s3, consuming]) {
+      expect(block).toContain(rule);
       expect(block).not.toContain("^~ /media/");
     }
-    const consuming = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
-    expect(consuming).toContain("location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }");
-    expect(consuming).not.toContain("^~ /media/");
+    expect(s3).toMatch(/^ {2}location \/media\/ \{$/m);
+    for (const [block, indent] of [[vm, "  "], [consuming, ""]] as const) {
+      const start = block.indexOf(`${indent}location /media/ {`);
+      expect(start).toBeGreaterThan(-1);
+      const media = block.slice(start, block.indexOf(`\n${indent}}\n`, start));
+      const nested = media.indexOf(rule);
+      expect(nested).toBeGreaterThan(-1);
+      expect(nested).toBeLessThan(media.indexOf("variants/"));
+    }
   });
 
   it("serves the static export from an S3 bucket with the headers of the filesystem example and none of the visitor's credentials", () => {
@@ -292,6 +299,7 @@ describe("docs/deployment.md", () => {
     expect(conf.match(/proxy_set_header Authorization "";/g)).toHaveLength(3);
     expect(conf.match(/proxy_set_header Host \$proxy_host;/g)).toHaveLength(3);
     expect(conf.match(/proxy_intercept_errors on;/g)).toHaveLength(3);
+    expect(conf.match(/limit_except GET HEAD \{ deny all; \}/g)).toHaveLength(3);
     expect(conf.match(/if \(\$kestrel_object = ""\) \{ return 404; \}/g)).toHaveLength(3);
     expect(conf).toContain("error_page 403 404 =404 @not_found;");
     expect(conf).toMatch(/location @not_found \{\s+types \{ \}\s+default_type text\/plain;/);
@@ -317,6 +325,8 @@ describe("docs/deployment.md", () => {
     expect(text).toContain("curl -skI https://example.com/");
     expect(text).toContain("`.meta.json` next to an original (404)");
     expect(text).toContain("s3:GetObject");
+    expect(text).toContain("a closed list does not protect them");
+    expect(text).toContain("`limit_except GET HEAD` lets nothing but reads reach the bucket");
     expect(section("7. Reverse proxy").replace(/\s+/g, " ")).toContain(s3Heading);
   });
 
@@ -354,6 +364,11 @@ describe("docs/deployment.md", () => {
     expect(cf).toContain("set $kestrel_app http://mysite-app.apps.internal:8080;");
     expect(cf).toContain("proxy_pass $kestrel_app;");
     expect(cf).toContain("`NUXT_KESTREL_ACCESS_PROXY_HOPS` to `2`");
+    expect(cf).toMatch(/range of the platform's container \(overlay\) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`/);
+    expect(cf).toContain("- route: example.com");
+    expect(cf).toContain("- route: mysite-app.apps.internal");
+    expect(cf).toContain("`include mime.types;` relies on the nginx buildpack providing that file");
+    expect(cf).toContain("`engines.node` to `>=22.18.0`");
   });
 
   it("asks for a container restart policy that retries for longer than the lock TTL", () => {

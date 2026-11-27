@@ -2165,6 +2165,7 @@ location /media/ {
     add_header X-Content-Type-Options nosniff always;
     add_header Content-Security-Policy "default-src 'none'; sandbox" always;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
+    location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
     location ~ ^/media/[^/]+/variants/ {
         root <blobstore root>/site;
         add_header X-Content-Type-Options nosniff always;
@@ -2182,8 +2183,8 @@ Latin-1.
 The three `gzip` lines compress page HTML, the build's CSS and JavaScript, SVG files and the index files as
 they are served, about a quarter of their size for a typical page. The export holds no precompressed copies,
 so `gzip_static` has nothing to serve. Leave `application/json` out of `gzip_types` wherever the same host
-also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the variant for an S3
-blobstore.
+also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the
+variant for an S3 blobstore.
 
 Page HTML revalidates on every request (`no-cache`; the host answers 304 from its ETag), so a republished
 page is seen at once, while `/_nuxt/` is hashed and immutable. Objects written by `delivery-static` carry no
@@ -2204,7 +2205,8 @@ path holds the original's bytes until its render replaces them at the same URL, 
 (`no-cache`) rather than being cached long. Deleting a file does not reach a cache that already holds it
 — purge a CDN in front of the host when a file must disappear at once. `.kestrel-tmp` is the filesystem
 blobstore's temporary-file suffix during an atomic replace; it is never a real key and must never be
-served.
+served. The rule for both suffixes stands inside `/media/` too, because nginx tries the regex locations nested
+in a matched prefix before the top-level ones; the variants location would otherwise serve them.
 
 **What a failed publish or unpublish means.** Publishing and unpublishing are event pipelines now
 (`publishPage`, `unpublishPage`), delivered by `events.relay` before the response — see the `delivery`

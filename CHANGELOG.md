@@ -115,10 +115,6 @@
   because a page uses it shows "In use" with those pages, and the toasts and notices of the media dialogs say "file"
   and "deleted" throughout. The new `KestrelUiReferenceList` kit component renders the
   chips, and `KestrelUiProgressRow` gains a `details` slot and a `truncate` prop.
-- The nginx examples of `docs/deployment.md` §7.5 and `docs/consuming-kestrel-web.md` §8 declare `location /media/`
-  without `^~`. With the modifier nginx skipped the `.meta.json` and `.kestrel-tmp` rule for every file below
-  `/media/`, so the sidecar and temporary files of a filesystem blobstore were served. A copy of the old example
-  should drop the `^~`.
 
 ### Deprecated
 
@@ -197,6 +193,11 @@
   sign-in link instead of the reference warning and offers no delete until the session is valid again.
 - System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the
   blobstore is unreachable. The status stays visible and the points list shows its own error.
+- The nginx examples of `docs/deployment.md` §7.5 and `docs/consuming-kestrel-web.md` §8 for a filesystem blobstore
+  served `.meta.json` sidecar files and `.kestrel-tmp` temporary files below `/media/`: `^~` on `/media/` made nginx
+  skip the top-level rule that answers 404 for them, and the regex location for variants, which nginx tries first,
+  served the files below `variants/` even without it. Both examples now declare `location /media/` without `^~` and
+  hold the rule inside it. A copy of the old example should do the same.
 
 ## 3.0.1 – 2026-11-18
 
