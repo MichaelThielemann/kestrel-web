@@ -997,8 +997,10 @@ Both instances log the warning `replication/sqlite: another process writes to th
 replicate a database to a prefix` once. Alert on that line in the log pipeline: it is the signal of an overlap. With
 kestrel 6.1 or later the same condition also shows as the replication hint on the dashboard and under System →
 Replication (§8); the probes carry nothing. The replica keeps the older generation for `retentionSeconds` (48 hours
-by default), so the shipped data stays in the bucket. On a persistent disk, `replication.prepareRestore` with that
-`generation` stages a restore that the next start applies. On an ephemeral disk that restore has no effect, and
+by default), so the shipped data stays in the bucket. On a persistent disk, `replication.prepareRestore` with the
+older `generation` stages a restore that the next start applies. The generation id is the `generation` field of the
+warning above, or a restore point listed under System → Replication. That restore drops every write the new
+instance made since the overlap. On an ephemeral disk that restore has no effect, and
 `kestrel restore --backup <id>` restores backups only, not an older replica generation: no command rebuilds the
 app from that generation, and the way back to an earlier state there is a backup (§9).
 
