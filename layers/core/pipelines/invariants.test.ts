@@ -393,6 +393,17 @@ describe("docs/consuming-kestrel-web.md", () => {
     expect(example).toEqual((fixture.pipelines.createPage ?? []).filter((entry) => typeof entry !== "string" || !ownFields.has(entry)));
   });
 
+  it("sends forms and search to an external service and names the origin route as the public write endpoint", () => {
+    const start = doc.indexOf("**Forms and search.**");
+    expect(start).toBeGreaterThan(-1);
+    const text = doc.slice(start, doc.indexOf("\n### ", start)).replace(/\s+/g, " ");
+    expect(text).toMatch(/`anonymous`\s+hold read permissions only/);
+    expect(text).toContain("forwards that one path to the service and not to the origin");
+    expect(text).toMatch(/route of your own in `server\/api\/` runs on the origin and makes it a public write endpoint/);
+    expect(text).toContain("(§8, \"Index files\")");
+    expect(doc.indexOf("**Hybrid: forwarding `/api/` to the origin.**")).toBeLessThan(start);
+  });
+
   it("restricts the replication-sqlite override of allowConcurrentProcesses to the replication feature", () => {
     const start = doc.indexOf("**One process per database file.**");
     expect(start).toBeGreaterThan(-1);

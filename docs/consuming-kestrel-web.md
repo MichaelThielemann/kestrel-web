@@ -2459,6 +2459,14 @@ being up, every visitor could reach the API, so its access list becomes the publ
 would mix the published snapshot with live data. The admin needs its own routing and access list either
 way (`runtimeConfig.kestrel.access.admin`).
 
+**Forms and search.** The layer ships no form, search or mail building block, and `authz-roles` lets `anonymous`
+hold read permissions only, so an anonymous visitor cannot be allowed to write. On a static site, a form posts to a
+service built for it, such as a form or mail service: straight from the browser, or through a rule of the static host
+that forwards that one path to the service and not to the origin. A route of your own in `server/api/` runs on the
+origin and makes it a public write endpoint: the origin then takes writes from every address, and visitors depend on
+it again, so the warning above applies in full. A search can run at an external service that reads the exported
+pages or the index files of the export (§8, "Index files"); it needs no origin either.
+
 ### Redirects at the edge
 
 With the `redirects` feature (§9), a publish also writes `redirects.json` next to the pages: an array of
