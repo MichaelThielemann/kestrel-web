@@ -30,11 +30,14 @@ function sourceFiles(): string[] {
 }
 
 describe("no production code imports authz-roles's /impl subpath", () => {
-  for (const file of sourceFiles()) {
-    const relative = file.slice(ROOT.length);
-    it(`${relative} does not import kestrel-authz-roles/impl`, () => {
-      const source = readFileSync(file, "utf-8");
-      expect(IMPL_IMPORT.test(source)).toBe(false);
-    });
-  }
+  it("scans the production sources of every layer", () => {
+    expect(sourceFiles().length).toBeGreaterThan(200);
+  });
+
+  it("no scanned source file imports kestrel-authz-roles/impl", () => {
+    const offenders = sourceFiles()
+      .filter((file) => IMPL_IMPORT.test(readFileSync(file, "utf-8")))
+      .map((file) => file.slice(ROOT.length));
+    expect(offenders).toEqual([]);
+  });
 });

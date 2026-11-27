@@ -47,13 +47,17 @@ function builtMediaUrlOffenders(relative: string, source: string): { line: strin
 }
 
 describe("no layer code builds a media file URL from an id", () => {
-  for (const file of sourceFiles(LAYER_APP_AND_SERVER_DIRS)) {
-    const relative = file.slice(ROOT.length);
-    it(`${relative} does not contain a built media URL`, () => {
-      const offenders = builtMediaUrlOffenders(relative, readFileSync(file, "utf-8"));
-      expect(offenders, JSON.stringify(offenders)).toEqual([]);
+  it("scans the app and server sources of every layer", () => {
+    expect(sourceFiles(LAYER_APP_AND_SERVER_DIRS).length).toBeGreaterThan(300);
+  });
+
+  it("no scanned file contains a built media URL", () => {
+    const offenders = sourceFiles(LAYER_APP_AND_SERVER_DIRS).flatMap((file) => {
+      const relative = file.slice(ROOT.length);
+      return builtMediaUrlOffenders(relative, readFileSync(file, "utf-8")).map((offender) => ({ file: relative, ...offender }));
     });
-  }
+    expect(offenders, JSON.stringify(offenders)).toEqual([]);
+  });
 });
 
 describe("the guard against built media URLs", () => {

@@ -69,13 +69,18 @@ describe("public layer does not call an admin-only auto-import", () => {
     expect(adminNames.size).toBeGreaterThan(20);
   });
 
-  for (const file of publicFiles()) {
-    const relative = file.slice(ROOT.length);
-    it(`${relative} calls only names it imports, declares, or that are allowed to cross layers`, () => {
+  it("scans the files of the public layer", () => {
+    expect(publicFiles().length).toBeGreaterThan(20);
+  });
+
+  it("every public file calls only names it imports, declares, or that are allowed to cross layers", () => {
+    const offenders = publicFiles().flatMap((file) => {
       const script = scriptContentOf(file);
       const bound = locallyBoundNames(script);
-      const offenders = [...adminNames].filter((name) => !bound.has(name) && new RegExp(`\\b${name}\\s*\\(`).test(script));
-      expect(offenders).toEqual([]);
+      return [...adminNames]
+        .filter((name) => !bound.has(name) && new RegExp(`\\b${name}\\s*\\(`).test(script))
+        .map((name) => ({ file: file.slice(ROOT.length), name }));
     });
-  }
+    expect(offenders).toEqual([]);
+  });
 });

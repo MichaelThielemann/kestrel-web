@@ -36,10 +36,8 @@ describe("markup never depends on the delivery target", () => {
     expect(files.length).toBeGreaterThan(50);
   });
 
-  for (const file of files) {
-    const relative = file.slice(ROOT.length);
-    it(`${relative} does not read isStaticDelivery() in its template`, () => {
-      expect(templateOf(readFileSync(file, "utf-8"))).not.toMatch(/\bisStaticDelivery\b/);
-    });
-  }
+  it("no scanned component reads isStaticDelivery() in its template", () => {
+    const offenders = files.filter((file) => /\bisStaticDelivery\b/.test(templateOf(readFileSync(file, "utf-8")))).map((file) => file.slice(ROOT.length));
+    expect(offenders).toEqual([]);
+  });
 });
