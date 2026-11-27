@@ -12,6 +12,8 @@ import { presetModules } from "#kestrel/modules";
 
 const ALIAS_DE = "Startseiten-Teaser";
 const ALIAS_EN = "Homepage teaser";
+const ALIAS_ABOUT = "Team-Vorstellung";
+const ALIASES = [ALIAS_DE, ALIAS_EN, ALIAS_ABOUT];
 
 describe("a block's alias never reaches an anonymous caller, on any pipeline that returns a page", () => {
   let appRoot = "";
@@ -19,12 +21,22 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
   let server: Server | undefined;
   let base = "";
   let pageId = "";
+  let aboutId = "";
 
   async function call(method: string, path: string, token: string | undefined, body?: unknown): Promise<{ status: number; text: string; json: unknown }> {
     const headers: Record<string, string> = { ...(token === undefined ? {} : { authorization: `Bearer ${token}` }), ...(body === undefined ? {} : { "content-type": "application/json" }) };
     const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     return { status: response.status, text, json: text === "" ? undefined : JSON.parse(text) };
+  }
+
+  function expectNoAliases(text: string): void {
+    for (const alias of ALIASES) expect(text).not.toContain(alias);
+    expect(text).not.toContain("blockAliases");
+  }
+
+  function member(value: unknown, key: string): unknown {
+    return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
   }
 
   async function login(username: string, password: string): Promise<string> {
@@ -64,6 +76,10 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
       blockAliases: { de: { b1: ALIAS_DE }, en: { b2: ALIAS_EN } },
     });
     expect(updated.status).toBe(200);
+
+    const about = await call("POST", "/pages", admin, { locale: "de", slug: "about", title: "Über uns", status: "published", body: [{ id: "b3", type: "hero", props: {} }], blockAliases: { de: { b3: ALIAS_ABOUT } } });
+    expect(about.status).toBe(200);
+    aboutId = String(member(about.json, "id"));
   }, 60_000);
 
   afterAll(async () => {
@@ -74,34 +90,60 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
     rmSync(appRoot, { recursive: true, force: true });
   });
 
-  it("keeps both locales' aliases out of resolvePage's answer, with or without a trailing slash", async () => {
-    for (const path of ["/site", "/site/", "/site/home", "/site//home"]) {
+  it("answers the home page at /site with its title and no alias, with or without a trailing slash", async () => {
+    for (const path of ["/site", "/site/"]) {
       const answer = await call("GET", path, undefined);
-      expect(answer.text).not.toContain(ALIAS_DE);
-      expect(answer.text).not.toContain(ALIAS_EN);
-      expect(answer.text).not.toContain("blockAliases");
+      expect(answer.status, path).toBe(200);
+      expect(member(answer.json, "id"), path).toBe(pageId);
+      expect(member(answer.json, "title"), path).toBe("Startseite");
+      expectNoAliases(answer.text);
     }
   });
 
-  it("keeps both locales' aliases out of resolvePage's answer for a percent-encoded path", async () => {
-    const answer = await call("GET", "/%73ite/home", undefined);
-    expect(answer.text).not.toContain(ALIAS_DE);
-    expect(answer.text).not.toContain(ALIAS_EN);
-    expect(answer.text).not.toContain("blockAliases");
+  it("answers a page below the root with its title and no alias, with or without a trailing slash or an empty segment", async () => {
+    for (const path of ["/site/about", "/site/about/", "/site//about"]) {
+      const answer = await call("GET", path, undefined);
+      expect(answer.status, path).toBe(200);
+      expect(member(answer.json, "id"), path).toBe(aboutId);
+      expect(member(answer.json, "title"), path).toBe("Über uns");
+      expectNoAliases(answer.text);
+    }
   });
 
-  it("keeps both locales' aliases out of readPage's answer", async () => {
-    const answer = await call("GET", `/pages/${pageId}`, undefined);
-    expect(answer.text).not.toContain(ALIAS_DE);
-    expect(answer.text).not.toContain(ALIAS_EN);
-    expect(answer.text).not.toContain("blockAliases");
+  it("answers a percent-encoded /site path with the page and no alias", async () => {
+    const answer = await call("GET", "/%73ite/about", undefined);
+    expect(answer.status).toBe(200);
+    expect(member(answer.json, "id")).toBe(aboutId);
+    expect(member(answer.json, "title")).toBe("Über uns");
+    expectNoAliases(answer.text);
   });
 
-  it("keeps both locales' aliases out of listPages' answer", async () => {
+  it("answers /site/home, /site//home and /%73ite/home with 404 NOT_FOUND, since the home page lives at the root, and no alias", async () => {
+    for (const path of ["/site/home", "/site//home", "/%73ite/home"]) {
+      const answer = await call("GET", path, undefined);
+      expect(answer.status, path).toBe(404);
+      expect(member(answer.json, "code"), path).toBe("NOT_FOUND");
+      expectNoAliases(answer.text);
+    }
+  });
+
+  it("answers readPage with the page and no alias", async () => {
+    for (const [id, title] of [[pageId, "Startseite"], [aboutId, "Über uns"]]) {
+      const answer = await call("GET", `/pages/${id}`, undefined);
+      expect(answer.status, id).toBe(200);
+      expect(member(answer.json, "id"), id).toBe(id);
+      expect(member(answer.json, "title"), id).toBe(title);
+      expectNoAliases(answer.text);
+    }
+  });
+
+  it("answers listPages with both pages and no alias", async () => {
     const answer = await call("GET", "/pages", undefined);
-    expect(answer.text).not.toContain(ALIAS_DE);
-    expect(answer.text).not.toContain(ALIAS_EN);
-    expect(answer.text).not.toContain("blockAliases");
+    expect(answer.status).toBe(200);
+    const items = member(answer.json, "items");
+    expect(Array.isArray(items) ? items.map((item) => [member(item, "id"), member(item, "title")]).sort() : items).toEqual([[pageId, "Startseite"], [aboutId, "Über uns"]].sort());
+    expect(member(answer.json, "total")).toBe(2);
+    expectNoAliases(answer.text);
   });
 
   it("still gives the admin's own read of the page both locales' aliases, since saving de then en kept both", async () => {
@@ -109,8 +151,10 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
     const own = await call("GET", `/pages/${pageId}`, admin);
     expect(own.text).toContain(ALIAS_DE);
     expect(own.text).toContain(ALIAS_EN);
+    expect(own.status).toBe(200);
     const list = await call("GET", "/pages", admin);
     expect(list.text).toContain(ALIAS_DE);
     expect(list.text).toContain(ALIAS_EN);
+    expect(list.text).toContain(ALIAS_ABOUT);
   });
 });

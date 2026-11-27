@@ -12,7 +12,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { generateOpenApi } from "@michaelthielemann/kestrel-openapi";
 import { presetModules } from "#kestrel/modules";
 
-const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-editor"];
+const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-editor", "SENTINEL-ALIAS-PAGE", "SENTINEL-ALIAS-POST"];
 const CORE_FILE_HEADERS = new Set([
   "x-content-type-options", "cache-control", "x-kestrel-run-id", "x-request-id", "content-type", "content-length", "content-disposition", "content-security-policy",
   "access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "vary", "date", "connection", "keep-alive", "transfer-encoding",
@@ -181,15 +181,17 @@ async function seed(base: string): Promise<Seeded> {
   expect(variants.length).toBeGreaterThan(0);
   const draftId = String((await ok(base, "POST", "/pages", { token: admin, json: { locale: "de", slug: "entwurf", title: "SENTINEL-DRAFT-PAGE", status: "draft" } })).id);
   const aboutId = String((await ok(base, "POST", "/pages", { token: admin, json: { locale: "de", slug: "ueber-uns", title: "Über uns", status: "published", body: [] } })).id);
-  const body = [{ type: "prose", props: { body: `<p><a href="kestrel:pages:${aboutId}">Über uns</a> <a href="kestrel:pages:${draftId}">Entwurf</a></p>` } }];
-  const homeId = String((await ok(base, "POST", "/pages", { token: admin, json: { locale: "de", slug: "home", title: "Start", status: "published", shareImage: mediaId, seo: { title: "Start" }, body } })).id);
+  const body = [{ id: "block-home", type: "prose", props: { body: `<p><a href="kestrel:pages:${aboutId}">Über uns</a> <a href="kestrel:pages:${draftId}">Entwurf</a></p>` } }];
+  const homeId = String((await ok(base, "POST", "/pages", { token: admin, json: { locale: "de", slug: "home", title: "Start", status: "published", shareImage: mediaId, seo: { title: "Start" }, body, blockAliases: { de: { "block-home": "SENTINEL-ALIAS-PAGE" } } } })).id);
   await ok(base, "PATCH", `/pages/${homeId}`, { token: admin, json: { locale: "en", slug: "home", title: "SENTINEL-EN-DRAFT", status: "draft" } });
   const blogPageId = String((await ok(base, "POST", "/pages", { token: admin, json: { locale: "de", slug: "blog", title: "Blog", status: "draft", body: [] } })).id);
   await ok(base, "PUT", "/settings", { token: admin, json: { locale: "de", title: "Seite", description: "Beschreibung", navigation: [{ label: "Über uns", link: { type: "internal", collection: "pages", id: aboutId } }], mounts: { blog: blogPageId } } });
   await ok(base, "PUT", "/redirects", { token: admin, json: { rules: [{ from: "/alt", to: "/ueber-uns", status: "301" }] } });
-  const postId = String((await ok(base, "POST", "/blog", { token: admin, json: { locale: "de", slug: "hallo", title: "Hallo", status: "published", body: [] } })).id);
+  const postId = String((await ok(base, "POST", "/blog", { token: admin, json: { locale: "de", slug: "hallo", title: "Hallo", status: "published", body: [{ id: "block-post", type: "prose", props: { body: "<p>Hallo</p>" } }], blockAliases: { de: { "block-post": "SENTINEL-ALIAS-POST" } } } })).id);
   await ok(base, "PATCH", `/blog/${postId}`, { token: admin, json: { locale: "en", slug: "hello", title: "SENTINEL-EN-DRAFT-POST", status: "draft" } });
   await ok(base, "PATCH", `/pages/${homeId}`, { token: admin, json: { locale: "en", title: "SENTINEL-EN-DRAFT" } });
+  expect(JSON.stringify(await ok(base, "GET", `/pages/${homeId}`, { token: admin })), "the stored page alias").toContain("SENTINEL-ALIAS-PAGE");
+  expect(JSON.stringify(await ok(base, "GET", `/blog/${postId}`, { token: admin })), "the stored post alias").toContain("SENTINEL-ALIAS-POST");
   await ok(base, "POST", "/users", { token: admin, json: { username: "sentinel-editor", password: "sentinel-passphrase", roles: ["editor"] } });
   const editor = String((await ok(base, "POST", "/login", { json: { username: "sentinel-editor", password: "sentinel-passphrase" } })).token);
   const loggedOut = String((await ok(base, "POST", "/login", { json: { username: "sentinel-editor", password: "sentinel-passphrase" } })).token);
