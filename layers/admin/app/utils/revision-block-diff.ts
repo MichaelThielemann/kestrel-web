@@ -6,8 +6,11 @@ export type BlockChangeKind = 'added' | 'removed' | 'moved' | 'changed'
 export interface BlockListChange {
   id: string
   type: string
-  kind: BlockChangeKind
-  /** Names of the props that differ; set for `changed` only. */
+  /** 1-based place in the depth-first order of the editor's tree; of the version's tree for `removed`. */
+  position: number
+  /** One block has one entry; a block that moved and changed carries both kinds. */
+  kinds: BlockChangeKind[]
+  /** Names of the props that differ; filled when `kinds` holds `changed`. */
   props: string[]
 }
 
@@ -85,12 +88,23 @@ export function diffBlockTrees(before: readonly BlockNode[], after: readonly Blo
     return match && match.type === block.type ? match : undefined
   }
 
-  const changes: BlockListChange[] = []
+  const positionBefore = new Map(flatBefore.map((block, index) => [block.id, index + 1]))
+  const positionAfter = new Map(flatAfter.map((block, index) => [block.id, index + 1]))
+  const entries = new Map<string, BlockListChange>()
+  const note = (side: 'before' | 'after', block: FlatBlock, kind: BlockChangeKind, props: string[] = []): void => {
+    const key = `${side}:${block.id}`
+    const position = (side === 'before' ? positionBefore : positionAfter).get(block.id) ?? 0
+    const entry = entries.get(key) ?? { id: block.id, type: block.type, position, kinds: [], props: [] }
+    entry.kinds.push(kind)
+    entry.props.push(...props)
+    entries.set(key, entry)
+  }
+
   for (const block of flatAfter) {
-    if (!common(block, beforeById)) changes.push({ id: block.id, type: block.type, kind: 'added', props: [] })
+    if (!common(block, beforeById)) note('after', block, 'added')
   }
   for (const block of flatBefore) {
-    if (!common(block, afterById)) changes.push({ id: block.id, type: block.type, kind: 'removed', props: [] })
+    if (!common(block, afterById)) note('before', block, 'removed')
   }
 
   const stayed = flatBefore.filter((block) => common(block, afterById)?.container === block.container)
@@ -102,15 +116,15 @@ export function diffBlockTrees(before: readonly BlockNode[], after: readonly Blo
       list.filter((block) => block.container === container && stayedIds.has(block.id)).map((block) => block.id)
     for (const id of longestCommonSubsequence(inContainer(flatBefore), inContainer(flatAfter))) keptInOrder.add(id)
   }
-  for (const block of flatBefore) {
-    if (common(block, afterById) && !keptInOrder.has(block.id)) changes.push({ id: block.id, type: block.type, kind: 'moved', props: [] })
+  for (const block of flatAfter) {
+    if (common(block, beforeById) && !keptInOrder.has(block.id)) note('after', block, 'moved')
   }
 
-  for (const block of flatBefore) {
-    const match = common(block, afterById)
+  for (const block of flatAfter) {
+    const match = common(block, beforeById)
     if (!match) continue
-    const props = changedProps(block.props, match.props)
-    if (props.length) changes.push({ id: block.id, type: block.type, kind: 'changed', props })
+    const props = changedProps(match.props, block.props)
+    if (props.length) note('after', block, 'changed', props)
   }
-  return changes
+  return [...entries.values()].sort((a, b) => a.position - b.position)
 }

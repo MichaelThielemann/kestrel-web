@@ -1706,7 +1706,9 @@ equals one without props. Any difference between the normalized trees (props, or
 `utils/revision-block-diff.ts` also lists the blocks by id across the whole tree: `added` and `removed` (the
 id exists in one tree only, or has another type), `moved` (another parent block or slot, or outside the longest
 run of blocks that kept their order inside one container, so inserting or removing a block moves none of its
-siblings) and `changed` (the block's own props, named; children count separately). A tree with a missing or
+siblings) and `changed` (the block's own props, named; children count separately). A block has one entry
+carrying all its kinds and its 1-based position in the depth-first order of the editor's tree (of the
+version's tree for a removed block); the entries are sorted by that position. A tree with a missing or
 repeated `id` has no list and shows the "block content changed" line alone. Repeater rows and text are
 compared as whole values, not row by row or word by word. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the

@@ -150,31 +150,31 @@ describe('diffRevision block list', () => {
 
   it('names an added block and moves no sibling for it', () => {
     const diff = bodyDiff([text('A'), text('B'), text('C')], [text('A'), text('X'), text('B'), text('C')])
-    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', kind: 'added', props: [] }])
+    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', position: 2, kinds: ['added'], props: [] }])
   })
 
-  it('names a removed block and moves no sibling for it', () => {
+  it('names a removed block by its place in the version and moves no sibling for it', () => {
     const diff = bodyDiff([text('A'), text('X'), text('B')], [text('A'), text('B')])
-    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', kind: 'removed', props: [] }])
+    expect(diff.blockList).toEqual([{ id: 'X', type: 'text', position: 2, kinds: ['removed'], props: [] }])
   })
 
   it('names the block that left its place in the order', () => {
     const diff = bodyDiff([text('A'), text('B'), text('C')], [text('B'), text('C'), text('A')])
-    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'moved', props: [] }])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 3, kinds: ['moved'], props: [] }])
   })
 
   it('names a block that moved into another slot', () => {
     const before = [{ id: 's', type: 'section', slots: { default: [text('A')] } }, text('B')]
     const after = [{ id: 's', type: 'section', slots: { default: [] } }, text('B'), text('A')]
     const diff = bodyDiff(before, after)
-    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'moved', props: [] }])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 3, kinds: ['moved'], props: [] }])
   })
 
   it('names the props that changed on a block, not its children', () => {
     const before = [{ id: 's', type: 'section', props: { title: 'S' }, slots: { default: [text('A', 'one')] } }]
     const after = [{ id: 's', type: 'section', props: { title: 'S' }, slots: { default: [text('A', 'two')] } }]
     const diff = bodyDiff(before, after)
-    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', kind: 'changed', props: ['body'] }])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 2, kinds: ['changed'], props: ['body'] }])
   })
 
   it('lists changed props sorted, including a prop that appeared or vanished', () => {
@@ -182,14 +182,32 @@ describe('diffRevision block list', () => {
       [{ id: 'a', type: 'teaser', props: { title: 'T', image: 'x' } }],
       [{ id: 'a', type: 'teaser', props: { title: 'U', link: 'l' } }],
     )
-    expect(diff.blockList).toEqual([{ id: 'a', type: 'teaser', kind: 'changed', props: ['image', 'link', 'title'] }])
+    expect(diff.blockList).toEqual([{ id: 'a', type: 'teaser', position: 1, kinds: ['changed'], props: ['image', 'link', 'title'] }])
+  })
+
+  it('gives a block that moved and changed one entry with both kinds', () => {
+    const diff = bodyDiff([text('A'), text('B'), text('C')], [text('B'), text('C'), text('A', 'edited')])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 3, kinds: ['moved', 'changed'], props: ['body'] }])
+  })
+
+  it('orders the entries by place in the editor, removed blocks by place in the version', () => {
+    const diff = bodyDiff(
+      [text('A'), text('R'), text('B'), text('C')],
+      [text('A', 'edited'), text('B'), text('N'), text('C', 'edited')],
+    )
+    expect(diff.blockList?.map((entry) => [entry.id, entry.position, entry.kinds])).toEqual([
+      ['A', 1, ['changed']],
+      ['R', 2, ['removed']],
+      ['N', 3, ['added']],
+      ['C', 4, ['changed']],
+    ])
   })
 
   it('reads the same id with another type as removed plus added', () => {
     const diff = bodyDiff([{ id: 'a', type: 'text' }], [{ id: 'a', type: 'teaser' }])
     expect(diff.blockList).toEqual([
-      { id: 'a', type: 'teaser', kind: 'added', props: [] },
-      { id: 'a', type: 'text', kind: 'removed', props: [] },
+      { id: 'a', type: 'teaser', position: 1, kinds: ['added'], props: [] },
+      { id: 'a', type: 'text', position: 1, kinds: ['removed'], props: [] },
     ])
   })
 
@@ -222,4 +240,3 @@ describe('diffRevision block list', () => {
     expect(diff.blockContentChanged).toBe(false)
   })
 })
-

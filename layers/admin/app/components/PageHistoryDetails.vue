@@ -6,6 +6,7 @@ import { resolveLocalized } from '../utils/localized'
 import type { BlockChangeKind } from '../utils/revision-block-diff'
 import { diffRevision } from '../utils/revision-diff'
 import { revisionAuthorName } from '../utils/revision-author'
+import { fieldNames } from '../utils/revision-restore'
 
 const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
   added: 'revisions.diffBlockAdded',
@@ -27,6 +28,7 @@ const props = defineProps<{
   values: Record<string, unknown>
   fieldKeys: readonly string[]
   blocksField: string
+  fieldLabels: Record<string, string>
   droppedFields: readonly string[]
   missingFields: readonly string[]
 }>()
@@ -50,14 +52,15 @@ const diff = computed(() => {
   return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField, fieldsByType)
 })
 
-const changedFields = computed(() => (diff.value?.fields ?? []).map((field) => humanizeFieldName(field)))
+const changedFields = computed(() => fieldNames(diff.value?.fields, props.fieldLabels))
 
 const blockEntries = computed(() => (diff.value?.blockList ?? []).map((change) => {
   const def = blockDefinitionByType.value[change.type]
   const fields = change.props.map((name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
+  const changes = change.kinds.map((kind) => t(BLOCK_CHANGE_KEYS[kind], { fields: fields.join(', ') })).join(', ')
   return {
-    key: `${change.kind}:${change.id}`,
-    text: t(BLOCK_CHANGE_KEYS[change.kind], { block: resolveLocalized(def?.label, lang.value) ?? change.type, fields: fields.join(', ') }),
+    key: `${change.kinds[0]}:${change.id}`,
+    text: t('revisions.diffBlockLine', { block: resolveLocalized(def?.label, lang.value) ?? change.type, position: change.position, changes }),
   }
 }))
 
@@ -203,5 +206,6 @@ function onLabel(): void {
   margin: 0;
   padding-inline-start: var(--space-4);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 </style>

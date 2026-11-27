@@ -97,6 +97,7 @@ async function onLabel(label: string | null): Promise<void> {
           :dirty="dirty"
           :values="values"
           :field-keys="fieldKeys"
+          :field-labels="fieldLabels"
           :blocks-field="blocksField"
           :dropped-fields="droppedNames"
           :missing-fields="missingNames"

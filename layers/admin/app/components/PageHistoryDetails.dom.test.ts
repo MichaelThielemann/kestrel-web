@@ -32,6 +32,7 @@ const baseProps = {
   dirty: false,
   values: {},
   fieldKeys: [],
+  fieldLabels: {},
   blocksField: '',
   droppedFields: [],
   missingFields: [],
@@ -72,10 +73,10 @@ describe('PageHistoryDetails', () => {
 
       expect(wrapper.text()).not.toContain(en['revisions.diffEqual'])
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
-      expect(wrapper.text()).toContain('Hero: changed in the editor (Heading)')
+      expect(wrapper.text()).toContain('Hero 1: changed (Heading)')
     })
 
-    it('names an added, a removed and a moved block with their labels', async () => {
+    it('names an added, a removed and a moved block with label and position', async () => {
       const columns = { id: 'c', type: 'columns' }
       const wrapper = await mountDiff(
         [hero('a', 'A'), hero('b', 'B'), columns, hero('r', 'R')],
@@ -83,9 +84,7 @@ describe('PageHistoryDetails', () => {
       )
       const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
 
-      expect(items).toContain('Hero: added in the editor')
-      expect(items).toContain('Hero: removed in the editor')
-      expect(items.some((text) => text.startsWith('Columns: moved in the editor'))).toBe(true)
+      expect(items).toEqual(['Columns 1: moved', 'Hero 4: added in the editor', 'Hero 4: removed in the editor'])
     })
 
     it('shows only the content line when a block has no id', async () => {
@@ -93,6 +92,22 @@ describe('PageHistoryDetails', () => {
 
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
       expect(wrapper.find('.history-details__blocks').exists()).toBe(false)
+    })
+
+    it('merges the kinds of one block into a single line', async () => {
+      const wrapper = await mountDiff([hero('a', 'A'), hero('b', 'B')], [hero('b', 'B'), hero('a', 'edited')])
+      const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
+
+      expect(items).toEqual(['Hero 2: moved, changed (Heading)'])
+    })
+
+    it('names a changed field by its label and falls back to the humanized key', async () => {
+      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', slug: 'a', body: [] } }, 'json')
+      const wrapper = await mountSuspended(PageHistoryDetails, {
+        props: { ...baseProps, canRestore: false, detail, fieldLabels: { title: 'Titel' }, values: { title: 'New', slug: 'b', body: [] }, fieldKeys: ['title', 'slug', 'body'], blocksField: 'body' },
+      })
+
+      expect(wrapper.text()).toContain('Changed fields: Titel, Slug')
     })
 
     it('shows the changed fields next to the block changes', async () => {
