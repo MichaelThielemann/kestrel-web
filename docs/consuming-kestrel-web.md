@@ -2452,20 +2452,20 @@ certificate verified. Plain `http://` is only acceptable when the origin listens
 [`deployment.md`](deployment.md)), or every visitor shares the proxy's address in the login attempt limit
 and the access lists.
 
-Use it for features of your own that need the API after load (a form, a search). It changes nothing in the
+Use it for features of your own that need the API after load (a search that reads live data). It changes nothing in the
 exported app: navigation still reads the target pages' HTML, and `useApi()` reads stay refused on static
 pages. It is not a replacement for static navigation: the public site would again depend on the origin
 being up, every visitor could reach the API, so its access list becomes the public boundary, and one visit
 would mix the published snapshot with live data. The admin needs its own routing and access list either
 way (`runtimeConfig.kestrel.access.admin`).
 
-**Forms and search.** The layer ships no form, search or mail building block, and `authz-roles` lets `anonymous`
-hold read permissions only, so an anonymous visitor cannot be allowed to write. On a static site, a form posts to a
-service built for it, such as a form or mail service: straight from the browser, or through a rule of the static host
-that forwards that one path to the service and not to the origin. A route of your own in `server/api/` runs on the
-origin and makes it a public write endpoint: the origin then takes writes from every address, and visitors depend on
-it again, so the warning above applies in full. A search can run at an external service that reads the exported
-pages or the index files of the export (§8, "Index files"); it needs no origin either.
+**Forms and search.** The layer ships no form, search or mail building block, and `anonymous` in `authz-roles` cannot be
+granted a write permission. On a static site, a form posts to a service built for it, such as a form or mail service:
+straight from the browser, or through a rule of the static host that forwards that one path to the service and not to
+the origin. The Node app stays editorial and stores no visitor data. A route of your own in `server/api/` runs on the
+origin and makes it a public write endpoint: visitors depend on it again, and it takes their data, so the warning above
+applies in full. A search can run at an external service that reads the exported pages or the index files of the export
+(§8, "Index files"); it needs no origin either.
 
 ### Redirects at the edge
 

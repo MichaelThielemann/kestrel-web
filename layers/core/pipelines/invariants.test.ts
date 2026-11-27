@@ -397,7 +397,11 @@ describe("docs/consuming-kestrel-web.md", () => {
     const start = doc.indexOf("**Forms and search.**");
     expect(start).toBeGreaterThan(-1);
     const text = doc.slice(start, doc.indexOf("\n### ", start)).replace(/\s+/g, " ");
-    expect(text).toMatch(/`anonymous`\s+hold read permissions only/);
+    expect(text).toContain("`anonymous` in `authz-roles` cannot be granted a write permission");
+    expect(text).not.toMatch(/cannot be allowed to write/);
+    expect(text).not.toContain("from every address");
+    expect(text).toContain("The Node app stays editorial and stores no visitor data");
+    expect(doc).not.toContain("(a form, a search)");
     expect(text).toContain("forwards that one path to the service and not to the origin");
     expect(text).toMatch(/route of your own in `server\/api\/` runs on the origin and makes it a public write endpoint/);
     expect(text).toContain("(§8, \"Index files\")");
