@@ -5,12 +5,12 @@ import { redactingConflictLabels } from "./conflict-labels";
 import { MOUNT_PATH } from "../../mount-path";
 import { bootFailure, type KestrelStatus } from "./boot-failure";
 import type { ProbeDetails } from "./probe-details";
-import { clientIpOptions, type ClientAddressPolicy } from "./ip-allowlist";
+import { clientIpOptions, truncateAddress, type ClientAddressPolicy } from "./ip-allowlist";
 import { createIndexFileHandler } from "./index-files";
 import { createPublicMediaHandler, withHeadRoutes } from "./public-media";
 
 export interface KestrelHandlerWiring {
-  /** Receives one `http` line per request on every handler, refusals before the pipeline included. */
+  /** Receives one `http` line per request on every handler, refusals before the pipeline included; the lines of `/media/**` and the index files carry the client address cut to its network. */
   logger: Logger;
   /** The client-address policy, read once the instance has booted. */
   policy: () => ClientAddressPolicy;
@@ -35,6 +35,23 @@ export interface KestrelHandlers {
   indexFileHandler: Promise<EventHandler>;
 }
 
+function withTruncatedAddress(logger: Logger): Logger {
+  return {
+    step: (entry) => logger.step(entry),
+    info: (message, data) => {
+      if (data === undefined || !("ip" in data)) {
+        logger.info(message, data);
+        return;
+      }
+      const { ip, ...rest } = data;
+      const network = typeof ip === "string" ? truncateAddress(ip) : undefined;
+      logger.info(message, network === undefined ? rest : { ...rest, ip: network });
+    },
+    ...(logger.warn === undefined ? {} : { warn: (message, data) => logger.warn?.(message, data) }),
+    error: (message, data) => logger.error(message, data),
+  };
+}
+
 /** The HTTP handlers of the Nitro plugin, built from the booting instance; when boot fails, each answers 503 with the boot status. */
 export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandlerWiring): KestrelHandlers {
   const failed = (err: unknown): EventHandler => {
@@ -43,6 +60,7 @@ export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandle
       throw createError(bootFailure(wiring.status(), wiring.details?.()));
     });
   };
+  const siteLogger = withTruncatedAddress(wiring.logger);
   return {
     kestrelHandler: booting
       .then((kestrel) => defineEventHandler(redactingConflictLabels(kestrel, createKestrelHandler({ run: kestrel.run.bind(kestrel), triggers: { ...kestrel.triggers, http: withHeadRoutes(kestrel.triggers.http) } }, {
@@ -53,7 +71,7 @@ export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandle
         maxBodyBytes: wiring.maxBodyBytes(kestrel),
       }))))
       .catch(failed),
-    publicMediaHandler: booting.then((kestrel) => createPublicMediaHandler(kestrel, wiring.policy(), wiring.logger)).catch(failed),
-    indexFileHandler: booting.then((kestrel) => createIndexFileHandler(kestrel, wiring.policy(), wiring.logger)).catch(failed),
+    publicMediaHandler: booting.then((kestrel) => createPublicMediaHandler(kestrel, wiring.policy(), siteLogger)).catch(failed),
+    indexFileHandler: booting.then((kestrel) => createIndexFileHandler(kestrel, wiring.policy(), siteLogger)).catch(failed),
   };
 }

@@ -4,6 +4,10 @@
 
 ### Added
 
+- The `http` lines of `/media/**` and of the index files `/sitemap.xml`, `/robots.txt`, `/llms.txt` and
+  `/llms-full.txt` answered by the Node server carry the client address `ip` cut to its network, `203.0.113.0/24` for
+  IPv4 and `2001:db8:1:2::/64` for IPv6; the lines of `/api/…` keep the whole address. The field stays; only its value
+  on those paths changes, and a request whose address cannot be read has no `ip`.
 - `GET /admin/schema` writes an `http` log line like every other route, with the run id, status, duration and
   client address.
 - `definePreset()` and `checkPreset()` warn with `preset/collection-name-shadowed` about a collection named `ready`

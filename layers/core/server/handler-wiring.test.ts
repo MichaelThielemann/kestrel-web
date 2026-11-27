@@ -57,10 +57,12 @@ async function bootMediaKestrel() {
 
 const OPEN_POLICY = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
 
-function wiring(onBootFailure: (err: unknown) => void = () => {}, logger: Logger = silentLogger) {
+const CLIENT_HEADER_POLICY = { ...OPEN_POLICY, trustedHeader: "x-real-ip" };
+
+function wiring(onBootFailure: (err: unknown) => void = () => {}, logger: Logger = silentLogger, policy = OPEN_POLICY) {
   return {
     logger,
-    policy: () => OPEN_POLICY,
+    policy: () => policy,
     inlineTypes: () => [],
     maxBodyBytes: () => undefined,
     onBootFailure,
@@ -68,9 +70,11 @@ function wiring(onBootFailure: (err: unknown) => void = () => {}, logger: Logger
   };
 }
 
+const INDEX_FILES = new Set(["/sitemap.xml", "/robots.txt", "/llms.txt", "/llms-full.txt"]);
+
 function routed(handlers: KestrelHandlers): EventHandler {
   return defineEventHandler(async (event) => {
-    const handler = event.path.startsWith("/api/") ? await handlers.kestrelHandler : await handlers.publicMediaHandler;
+    const handler = event.path.startsWith("/api/") ? await handlers.kestrelHandler : INDEX_FILES.has(event.path.split("?")[0] ?? "") ? await handlers.indexFileHandler : await handlers.publicMediaHandler;
     const response: unknown = await handler(event);
     return response;
   });
@@ -167,6 +171,33 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
       expect(lines[1]).toMatchObject({ requestId: "miss-4d5e6f", method: "GET", path: "/api/nothing-here", status: 404, reason: "no route" });
       expect(lines[2]).toMatchObject({ requestId: "file-7a8b9c", method: "GET", path: "/media/unknown/a.png", pipeline: "serveMediaFile", status: 404 });
       expect(JSON.stringify(lines)).not.toMatch(/secret/);
+    } finally {
+      await kestrel.stop();
+    }
+  }, 15000);
+
+  it("cuts the visitor address in the http lines of the public media and index file handlers and keeps it whole on the API", async () => {
+    const kestrel = await bootMediaKestrel();
+    const lines: Record<string, unknown>[] = [];
+    const logger: Logger = { ...silentLogger, info: (message, data) => { if (message === "http" && data) lines.push(data); } };
+    try {
+      const base = await serve(routed(kestrelHandlers(Promise.resolve(kestrel), wiring(() => {}, logger, CLIENT_HEADER_POLICY))));
+      const visitor = { "x-real-ip": "203.0.113.77" };
+
+      await fetch(`${base}/api/nothing-here`, { headers: visitor });
+      await fetch(`${base}/media/unknown/a.png`, { headers: visitor });
+      await fetch(`${base}/sitemap.xml`, { headers: visitor });
+      await fetch(`${base}/robots.txt`, { headers: { "x-real-ip": "2001:db8:1:2:3:4:5:6" } });
+      await fetch(`${base}/media/unknown/a.png`, { headers: { "x-real-ip": "::ffff:203.0.113.78" } });
+
+      expect(lines.map((line) => [line.path, line.ip])).toEqual([
+        ["/api/nothing-here", "203.0.113.77"],
+        ["/media/unknown/a.png", "203.0.113.0/24"],
+        ["/sitemap.xml", "203.0.113.0/24"],
+        ["/robots.txt", "2001:db8:1:2::/64"],
+        ["/media/unknown/a.png", "203.0.113.0/24"],
+      ]);
+      expect(lines.every((line) => line.status !== undefined && line.method === "GET")).toBe(true);
     } finally {
       await kestrel.stop();
     }

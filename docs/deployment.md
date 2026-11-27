@@ -1154,7 +1154,11 @@ a container in its log driver. These lines matter when something failed:
   The full list of reasons is in kestrel's `docs/configuration.md`, "Logging". A line never holds a body, a
   cookie or the query string. The only values taken from request headers are the request id, the declared
   `Content-Length` (`declaredBytes`, on a 413, a 408 or a closed connection) and the client address `ip`,
-  which may come from `X-Forwarded-For` or the trusted client header.
+  which may come from `X-Forwarded-For` or the trusted client header. `ip` is the whole address on `/api/…` and
+  is cut to its network on `/media/…` and the index files (`/sitemap.xml`, `/robots.txt`, `/llms.txt`,
+  `/llms-full.txt`): `203.0.113.0/24` for an IPv4 address, `2001:db8:1:2::/64` for an IPv6 address. How long the
+  lines are kept, and on what basis, is decided by the log drain or the operator; a router or proxy in front of
+  the process logs the address on its own.
 - **A boot failure** writes a JSON line with the message `kestrel failed to boot` and the failing `module` and
   `reason` to stderr, then a banner of its own on stderr, one JSON line per banner line: `KESTREL FAILED TO BOOT`,
   the module, the reason and a hint, between two rows of `=`. This holds in every mode, `nuxt dev` included. Outside

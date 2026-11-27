@@ -1227,6 +1227,7 @@ What is personal is the *reference*: who wrote something, and who was logged in 
 | the user table | username, password hash, roles, active, created | `DELETE /users/:id` removes the row for good |
 | sessions | token, user id, expiry | deleted with the user, on logout, on a role or password change, and by the hourly `cleanupSessions` cron |
 | revisions (`revisions` feature) | `author: { id, name }` per revision, the username as it stood at that moment | `user.deleted` runs `reassignRevisionAuthor`, which moves every revision to the chosen user or anonymises it to `{ id: null, name: null }`; snapshots, count and order stay |
+| the `http` log (process output) | one line per request kestrel answers, with the client address `ip`: whole on `/api/…`, cut to its network (`/24` for IPv4, `/64` for IPv6) on `/media/**` and the index files | kestrel keeps no copy; the log drain or the host keeps the lines, and how long is the operator's to decide |
 | the audit log (`audit` feature) | who acted per login, logout and account change, the client address, the route params, and the username tried in a failed sign-in | the same event runs `anonymizeAuditUser`, which drops the identity and every param naming that user and keeps event and time; `pruneAudit` deletes entries older than `retentionDays` |
 
 Nothing else carries a user reference: documents, media, the reference and link indexes, delivery

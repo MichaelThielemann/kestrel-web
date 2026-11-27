@@ -67,6 +67,38 @@ export function normalizeAddress(address: string): string {
   return mapped?.[1] ?? address;
 }
 
+function ipv6Groups(address: string): number[] | undefined {
+  const [head = "", tail, ...rest] = address.split("::");
+  if (rest.length > 0) return undefined;
+  const parse = (part: string): number[] => (part === "" ? [] : part.split(":").map((group) => Number.parseInt(group, 16)));
+  const first = parse(head);
+  if (tail === undefined) return first.length === 8 ? first : undefined;
+  const last = parse(tail);
+  const gap = 8 - first.length - last.length;
+  return gap < 1 ? undefined : [...first, ...Array.from({ length: gap }, () => 0), ...last];
+}
+
+/**
+ * The network of a client address for a log line: an IPv4 address (an IPv4-mapped IPv6 address included) cut to its
+ * `/24`, an IPv6 address to its `/64`, written in CIDR form. `undefined` for a missing or unreadable address.
+ */
+export function truncateAddress(address: string | undefined): string | undefined {
+  if (address === undefined) return undefined;
+  const normalized = normalizeAddress(address.split("%", 1)[0] ?? "");
+  const family = isIP(normalized);
+  if (family === 4) return `${normalized.split(".").slice(0, 3).join(".")}.0/24`;
+  if (family !== 6) return undefined;
+  const groups = ipv6Groups(normalized);
+  if (groups === undefined) return undefined;
+  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+    const [high = 0, low = 0] = groups.slice(6);
+    return `${high >> 8}.${high & 0xff}.${low >> 8}.0/24`;
+  }
+  const network = groups.slice(0, 4).map((group) => group.toString(16));
+  while (network.at(-1) === "0") network.pop();
+  return `${network.join(":")}::/64`;
+}
+
 export function isAllowed(list: BlockList | null, address: string | undefined): boolean {
   if (list === null) return true;
   if (!address) return false;

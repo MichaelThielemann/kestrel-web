@@ -1,7 +1,7 @@
 import { Socket } from "node:net";
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { accessScope, anonymousMediaList, isAllowed, isInProcess, listEntries, normalizeAddress, openAdminWarning, parseAllowlist, routedPath } from "./ip-allowlist";
+import { accessScope, anonymousMediaList, isAllowed, isInProcess, listEntries, normalizeAddress, openAdminWarning, parseAllowlist, routedPath, truncateAddress } from "./ip-allowlist";
 
 describe("accessScope", () => {
   it("routes the admin UI, admin API, account routes and every write to the admin scope", () => {
@@ -195,5 +195,34 @@ describe("openAdminWarning", () => {
   it("is silent with an admin list set and under nuxt dev", () => {
     expect(openAdminWarning({ admin: listed, dev: false, modules: [], pipelines: [] })).toBeUndefined();
     expect(openAdminWarning({ admin: null, dev: true, modules: [], pipelines: [] })).toBeUndefined();
+  });
+});
+
+describe("truncateAddress", () => {
+  it("cuts an IPv4 address to its /24", () => {
+    expect(truncateAddress("203.0.113.77")).toBe("203.0.113.0/24");
+    expect(truncateAddress("10.0.0.255")).toBe("10.0.0.0/24");
+  });
+
+  it("cuts an IPv4-mapped IPv6 address as the IPv4 address, written dotted or in hex", () => {
+    expect(truncateAddress("::ffff:203.0.113.77")).toBe("203.0.113.0/24");
+    expect(truncateAddress("::FFFF:203.0.113.77")).toBe("203.0.113.0/24");
+    expect(truncateAddress("::ffff:cb00:714d")).toBe("203.0.113.0/24");
+  });
+
+  it("cuts an IPv6 address to its /64, written in full or compressed", () => {
+    expect(truncateAddress("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(truncateAddress("2001:0DB8:0001:0002:0003:0004:0005:0006")).toBe("2001:db8:1:2::/64");
+    expect(truncateAddress("2001:db8::1")).toBe("2001:db8::/64");
+    expect(truncateAddress("2001:db8:0:0:5::1")).toBe("2001:db8::/64");
+    expect(truncateAddress("::1")).toBe("::/64");
+    expect(truncateAddress("fe80::1%eth0")).toBe("fe80::/64");
+  });
+
+  it("returns nothing for a missing or unreadable address", () => {
+    expect(truncateAddress(undefined)).toBeUndefined();
+    expect(truncateAddress("")).toBeUndefined();
+    expect(truncateAddress("not an address")).toBeUndefined();
+    expect(truncateAddress("203.0.113.777")).toBeUndefined();
   });
 });
