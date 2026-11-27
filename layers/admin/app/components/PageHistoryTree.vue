@@ -179,7 +179,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
           </g>
         </svg>
 
-        <span class="history-tree__text">
+        <span class="history-tree__text" aria-hidden="true">
           <span class="history-tree__line-1">
             <span class="history-tree__time">{{ timeOf(row) }}</span>
             <span class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>

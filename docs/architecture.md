@@ -1686,7 +1686,8 @@ walks the page newest-first, assigns each row a lane, a branch number and a per-
 reports `truncated` when a parent is off the loaded page.
 
 `PageHistoryTree.vue` renders that as one small SVG per row plus text; it is a `listbox` of `option`s
-with a roving tabindex, Arrow/Home/End/Enter, a visually hidden per-row sentence for screen readers, and
+with a roving tabindex, Arrow/Home/End/Enter, a visually hidden per-row sentence that is the option's only accessible name (the visible row text
+is `aria-hidden`), and
 below 30rem the lanes collapse into indentation with a coloured left border. Colour is never the only
 carrier: every row names its branch, its origin and its markers in words. No graph library is involved —
 a git graph is a list with lanes and has to scroll, focus and read out like a list.

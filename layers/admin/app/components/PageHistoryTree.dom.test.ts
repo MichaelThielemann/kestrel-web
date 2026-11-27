@@ -25,6 +25,12 @@ function revision(id: string, parentId: string | null, extra: Partial<RevisionSu
 
 const ITEMS = [revision('d', 'a', { kind: 'restore' }), revision('c', 'b'), revision('b', 'a', { live: true }), revision('a', null)]
 
+function accessibleText(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
+  if (!(node instanceof Element) || node.getAttribute('aria-hidden') === 'true') return ''
+  return Array.from(node.childNodes).map(accessibleText).join(' ').replace(/\s+/g, ' ').trim()
+}
+
 async function mountTree(selectedId: string | null = 'd') {
   return mountSuspended(PageHistoryTree, {
     props: { layout: layoutRevisions(ITEMS, 'd'), selectedId, hasMore: false, loadingMore: false, busy: false },
@@ -36,6 +42,30 @@ describe('PageHistoryTree', () => {
     const wrapper = await mountTree()
     expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
     expect(wrapper.findAll('[role="option"]')).toHaveLength(4)
+    wrapper.unmount()
+  })
+
+  it('names each option by its screen-reader sentence alone, with the visible row text hidden from assistive technology', async () => {
+    const wrapper = await mountTree()
+    for (const option of wrapper.findAll('[role="option"]')) {
+      expect(option.findAll('.history-tree__text')).toHaveLength(1)
+      expect(option.find('.history-tree__text').attributes('aria-hidden')).toBe('true')
+      expect(option.findAll('.history-tree__sr')).toHaveLength(1)
+      expect(accessibleText(option.element)).toBe(option.find('.history-tree__sr').text())
+    }
+    wrapper.unmount()
+  })
+
+  it('carries time, author, branch and the row markers in the sentence that names the option', async () => {
+    const wrapper = await mountTree()
+    const names = wrapper.findAll('[role="option"]').map((option) => accessibleText(option.element))
+    expect(names[0]).toMatch(/admin/)
+    expect(names[0]).toContain('Branch 1')
+    expect(names[0]).toContain('Restored')
+    expect(names[0]).toContain('Current')
+    expect(names[2]).toContain('Branch 2')
+    expect(names[2]).toContain('Published')
+    expect(names.every((name) => /\d/.test(name))).toBe(true)
     wrapper.unmount()
   })
 

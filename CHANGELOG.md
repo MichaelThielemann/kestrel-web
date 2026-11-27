@@ -17,6 +17,8 @@
 
 ### Fixed
 
+- Screen readers announce each version in the page history once instead of twice. The visible row text is hidden
+  from assistive technology and the row's spoken sentence stays the option's name.
 - New fields of a custom field type get their own copy of the type's `empty` value. Before, every new form, block
   and repeater row started from the same array or object, so a field component that changed its value in place
   left that change in the next new field of the type. `empty` has to be a JSON value.
