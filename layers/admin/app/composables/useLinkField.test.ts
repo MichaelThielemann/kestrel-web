@@ -48,7 +48,7 @@ describe('useLinkField writes to the model', () => {
     return { store, writes, field }
   }
 
-  it('does not write back when the model changes to an equivalent value from outside', async () => {
+  it('does not write back after reseeding from an outside change', async () => {
     const { store, writes } = mountField({ type: 'external', url: 'https://a.example' })
 
     store.value = { type: 'external', url: 'https://b.example', label: 'B' }
