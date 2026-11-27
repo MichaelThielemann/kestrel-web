@@ -294,6 +294,7 @@ describe("docs/deployment.md", () => {
       expect(conf).toMatch(/location = \/404\.html \{\s+root \S+;\s+internal;\s+\}/);
     }
     expect(vm).toContain("error_page 404 /404.html;");
+    expect(text.replace(/\s+/g, " ")).toContain("answers every 404 that nginx itself answers");
     expect(text).toMatch(/<html lang="[a-z-]+">/);
     expect(text).toContain('<meta charset="utf-8">');
     expect(text).toContain('<a href="/">');
@@ -380,6 +381,7 @@ describe("docs/deployment.md", () => {
     const cf = subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ");
     expect(cf).toContain("changes in six places");
     expect(cf).toContain("`root /home/vcap/app;` replaces the `root` of `location = /404.html`");
+    expect(cf).toContain("assumes that the nginx buildpack runs the app from `/home/vcap/app`");
     expect(cf).toContain("listen {{port}};");
     expect(cf).toContain("resolver {{nameservers}} valid=30s ipv6=off;");
     expect(cf).toContain("set $kestrel_app http://mysite-app.apps.internal:8080;");

@@ -617,9 +617,9 @@ path answers 404, never another page's HTML. The index files of §7 are already 
 allowlist (`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public
 site in nginx if it needs restricting.
 
-**The page for an unknown path.** `error_page 404 /404.html` answers every 404 of this server with a page of your
-own instead of nginx's English default, which has no language, no navigation and no way back. The page is a file of
-the project, `public/404.html`, which Nuxt copies to `.output/public`, and the internal location serves it from
+**The page for an unknown path.** `error_page 404 /404.html` answers every 404 that nginx itself
+answers with a page of your own instead of nginx's English default, which has no language, no navigation and no way
+back. The page is a file of the project, `public/404.html`, which Nuxt copies to `.output/public`, and the internal location serves it from
 there. The status stays 404. It has one language, the site's main one; a site in several languages names that one
 and links the others, or serves one file per language prefix from its own location.
 
@@ -1449,8 +1449,8 @@ The server block of §7.5 changes in six places. `listen {{port}};` replaces `li
 platform's DNS server from the buildpack. `set $kestrel_app http://mysite-app.apps.internal:8080;` joins the `set` of
 `$kestrel_bucket`, and the three `proxy_pass http://127.0.0.1:8080;` lines become `proxy_pass $kestrel_app;`, so the
 name is resolved when a request arrives and not once at start. `root /home/vcap/app;` replaces the `root` of
-`location = /404.html`: put the `404.html` of the project into `web/` next to `nginx.conf`, where the app finds it. The
-Node app needs the internal route `mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port
+`location = /404.html`: put the `404.html` of the project into `web/` next to `nginx.conf`. The path assumes that the
+nginx buildpack runs the app from `/home/vcap/app`; a push to a development space confirms it. The Node app needs the internal route `mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port
 8080 (`cf map-route`, `cf add-network-policy`).
 
 The Node app then sees the nginx app as its peer, whose address changes with every start of an instance. Put the range
