@@ -163,6 +163,12 @@ Two files have to agree on the name:
    - `body`, when present, must be `type: "json"` — it holds blocks, and gets the preset's
      `validate.check`/`validate.sanitize`/`validate.check` steps and a `<name>.body` schema entry from
      `presetSchemas()`.
+   - Any other field that holds HTML is sanitized on every write, with the allowlist block richtext uses:
+     a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>`
+     in `create<Name>`, `update<Name>`, `set<Name>` and `setSettings`; a field of a custom type whose schema
+     marks a position `format: "html"` gets `validate.sanitize:<name>.<field>` between two
+     `validate.check:<name>.<field>` steps instead. Markup outside the allowlist, such as event handler
+     attributes and `<script>`, is dropped when the value is saved.
    - `seo`, when present, must be `type: "json"` — it is editor-owned.
    - A collection the preset routes into the public `resolvePage` route or publishes through a
      `publishStatus` pipeline must additionally have both `title` and `status` — today that is only
@@ -1406,6 +1412,15 @@ pages that reference them render without them.
   without `authz.require:users.manage` lets every signed-in editor make themselves an admin, and one of
   `login` without `mfa.check` and `ratelimit.check:` turns off the second factor and both login limits. The
   preset puts `authz.requireRole` after `authn.requireUser` in every override itself.
+
+  The same holds for the **write companions** of a content write: `revisions.record` and `revisions.remove`,
+  `references.index` and `references.unindex`, `links.extract` and `links.unextract`. An override that leaves
+  out one the preset put into the composed pipeline still composes, and `definePreset()` warns with
+  `preset/override-drops-write-companion`, once per step, naming the pipeline and the step: without
+  `revisions.record:news`, a save through `updateNews` records no revision, and without
+  `references.index:news` the reference index keeps the old references until someone rebuilds it. Keep the
+  steps, or `exclude` the pipeline and define your own. A companion of a feature that is off is never asked
+  for.
 - `dropGuards` — per overridden pipeline, the guard steps its override replaces, each mapped to the step that
   takes its place: `dropGuards: { deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`.
   An entry stops the `preset/override-drops-guard` warning for that step only while the override runs the
@@ -1451,10 +1466,14 @@ stay checked alongside your addition.
 - An `overrides` entry that drops a guard step of the composed pipeline, without a `dropGuards` replacement it
   runs → `preset/override-drops-guard`, a `console.warn` per step naming the pipeline and the step; the preset
   still composes (see the `overrides` bullet above).
+- An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
+  `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) →
+  `preset/override-drops-write-companion`, a `console.warn` per step naming the pipeline and the step; the
+  preset still composes.
 - A `login` pipeline without a `ratelimit.check:` step and without `unlimitedLogin: true` →
   `preset/login-unlimited`, a `console.warn`; the preset still composes.
 
-The server logs both warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
+The server logs these warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
 
 ### Consumer-side prerequisites the preset cannot check
 

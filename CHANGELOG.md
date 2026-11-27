@@ -4,6 +4,12 @@
 
 ### Added
 
+- `definePreset()` warns with `preset/override-drops-write-companion` when an override leaves out a step the preset
+  put next to a content write: `revisions.record`, `revisions.remove`, `references.index`, `references.unindex`,
+  `links.extract` or `links.unextract`, once per step and naming the pipeline and the step. Before, an override of
+  `updateNews` without `revisions.record:news` saved without a revision and without a word at start. Keep the step,
+  or exclude the pipeline and define your own. A step of a feature that is off is never asked for. The preset still
+  composes, and `kestrel check` and `kestrel upgrade check` report the warning.
 - `definePreset()` warns with `preset/override-drops-guard` when an override leaves out a guard step of the pipeline
   the preset composed, once per step and naming the pipeline and the step. Guard steps check the caller or the input:
   `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`, `ratelimit.check:`, `mfa.check`, every `validate.*`
@@ -26,6 +32,13 @@
 
 ### Changed
 
+- Every field other than `body` that holds HTML is sanitized when it is saved, with the allowlist block richtext uses:
+  a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>` in
+  `create<Name>`, `update<Name>`, `set<Name>` and `setSettings`, and a field of a custom type whose schema marks a
+  position `format: "html"` gets `validate.sanitize:<collection>.<field>` between two checks. Before, such a field
+  stored the HTML it was sent unchanged. Markup outside the allowlist, such as event handler attributes and
+  `<script>`, is dropped at the next save of a record that holds it; what the admin's editor writes is kept. An
+  override of one of these pipelines keeps its own list.
 - The consuming guide's `createPage` override example is the list the preset composes, with its validation and path
   steps, and its own-pipeline example `myJob` runs `authz.requireRole` and an `authz.require:` step, without which
   `authz-roles` refuses to boot it or any signed-in account with a role could run it.

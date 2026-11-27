@@ -5,7 +5,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../module-registry";
 import type { Workflow } from "../app/types/kestrel";
-import { customFieldTypes } from "../field-types";
+import { customFieldTypes, htmlFieldsOf } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { appendRelay, applyFeaturePatches, emitEntryIndex, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
 import type { GroupSignature, Patch, PresetEntry } from "./compose";
@@ -375,6 +375,23 @@ export function isGuardStep(step: string): boolean {
   return GUARD_STEPS.has(step) || GUARD_STEP_PREFIXES.some((prefix) => step.startsWith(prefix));
 }
 
+const WRITE_COMPANIONS: Readonly<Record<string, string>> = {
+  "revisions.record": "a save through it records no revision",
+  "revisions.remove": "a delete through it leaves the item's revisions behind",
+  "references.index": "the reference index keeps the references from before a save, so the delete guard decides on stale entries until the index is rebuilt",
+  "references.unindex": "the reference index keeps the references of a deleted item until it is rebuilt",
+  "links.extract": "the link index misses the links a save adds or removes until it is rebuilt",
+  "links.unextract": "the link index keeps the links of a deleted item until it is rebuilt",
+};
+
+function stepName(step: string): string {
+  return step.split(/[:?]/, 1)[0] ?? step;
+}
+
+function isWriteCompanion(step: string): boolean {
+  return Object.hasOwn(WRITE_COMPANIONS, stepName(step));
+}
+
 function droppedSteps(
   before: Record<string, readonly PresetEntry[]>,
   after: Record<string, readonly PresetEntry[]>,
@@ -590,7 +607,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
   }
   const prefixPrimary = Reflect.get(Object(effectiveConfigOf(options.modules, "@michaelthielemann/kestrel-site-default")), "prefixPrimary") === true;
-  const context: PresetContext = { exportDir, homeSlug, prefixPrimary, collections, customFields, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
+  const htmlFields = htmlFieldsOf(collections, options.fieldTypes ?? {});
+  const context: PresetContext = { exportDir, homeSlug, prefixPrimary, collections, customFields, htmlFields, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
 
   const pagesModel = collections.pages;
   context.pagesTranslatable = pagesModel !== undefined && pagesModel.kind === "multi" && hasLocalizedField(pagesModel);
@@ -612,7 +630,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const composablePipelineNames = new Set<string>([...staticPipelineNames, ...RELAY_CANDIDATE_PIPELINES]);
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name)) continue;
-    const generated = collectionPipelines(name, model, options.collectionsUi?.[name], customFields[name]);
+    const generated = collectionPipelines(name, model, options.collectionsUi?.[name], customFields[name], htmlFields[name]);
     for (const pipeline of Object.values(generated)) composablePipelineNames.add(pipeline.name);
     composablePipelineNames.add(dependentsPipelineName(name));
     if (isRoutedCollection(name, model)) {
@@ -1060,6 +1078,16 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const dropped = droppedGuards.get(name) ?? [];
     for (const step of Object.keys(entries).filter((guard) => !dropped.includes(guard))) {
       sink.warn({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards for "${name}" names "${step}", which the override does not drop – remove the entry` });
+    }
+  }
+
+  for (const [name, steps] of droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isWriteCompanion)) {
+    for (const step of steps) {
+      sink.warn({
+        code: "preset/override-drops-write-companion",
+        pipeline: name,
+        message: `preset: override for "${name}" drops "${step}" – ${WRITE_COMPANIONS[stepName(step)] ?? ""}; keep it, or exclude the pipeline and define your own`,
+      });
     }
   }
 

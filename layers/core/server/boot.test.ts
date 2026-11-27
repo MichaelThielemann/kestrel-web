@@ -725,6 +725,43 @@ describe("boot", () => {
       }
     }, 15000);
 
+    it("stores the HTML of a richtext field other than body sanitized, in a multi and in a single collection", async () => {
+      const types = {
+        settings: { kind: "single", fields: { title: { type: "text" } } },
+        pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } },
+        talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } },
+        banner: { kind: "single", fields: { message: { type: "richtext" } } },
+      } as const;
+      const features = asFeatures([]);
+      const modules = presetModuleConfig({
+        dataDir: appRoot,
+        blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-html") } },
+        model: { types },
+        features,
+        roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "media.read"] },
+        bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
+        overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
+      });
+      const preset = definePreset({ modules, features, collections: types, unlimitedLogin: true });
+      const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+      const kestrel = await boot({ config, modules: presetModules(config.modules), pipelines: preset.pipelines, logger: collectingLogger() });
+      const dirty = '<p>Hello <strong>there</strong><img src=x onerror="alert(1)"><script>alert(2)</script></p>';
+      try {
+        await kestrel.start();
+        const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
+        const token = login.result !== undefined && typeof login.result === "object" && "token" in login.result ? String(login.result.token) : "";
+        const headers = { authorization: `Bearer ${token}` };
+        const created = await kestrel.run("createTalks", { trigger: { kind: "http", name: "POST /talks" }, headers, body: { title: "Opening", description: dirty } });
+        expect(created.status).toBe(200);
+        expect(created.result).toMatchObject({ description: "<p>Hello <strong>there</strong><img src=\"x\" /></p>" });
+        const set = await kestrel.run("setBanner", { trigger: { kind: "http", name: "PUT /banner" }, headers, body: { message: dirty } });
+        expect(set.status).toBe(200);
+        expect(set.result).toMatchObject({ message: "<p>Hello <strong>there</strong><img src=\"x\" /></p>" });
+      } finally {
+        await kestrel.stop();
+      }
+    }, 15000);
+
     describe("a resource whose every read is excluded or kept private", () => {
       const types = {
         settings: { kind: "single", fields: { title: { type: "text" } } },

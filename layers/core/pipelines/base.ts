@@ -1,8 +1,8 @@
 import type { PresetStep } from "../module-registry";
 import type { WorkflowUi } from "../collections-ui/workflow";
-import type { CustomFieldTypes } from "../field-types";
+import type { CustomFieldTypes, HtmlFields } from "../field-types";
 import type { PresetEntry } from "./compose";
-import { customFieldChecks } from "./collections";
+import { customFieldChecks, htmlSanitizeSteps } from "./collections";
 import { MOUNTS_FIELD } from "../mount-path";
 import { linkRules, mountedCollections, mountedPipelines, pageRules, pathPipelines } from "./paths";
 import { mediaTrashPipelines } from "./media-trash";
@@ -35,11 +35,13 @@ export interface PresetContext {
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, WorkflowUi>;
   customFields?: CustomFieldTypes;
+  /** Per collection, the fields other than `body` that hold HTML; their write pipelines sanitize them. */
+  htmlFields?: Record<string, HtmlFields>;
   modules?: readonly PresetModuleEntry[];
 }
 
 export function basePipelines(
-  { exportDir, homeSlug, prefixPrimary, customFields, collectionsUi, mediaTrash }: PresetContext,
+  { exportDir, homeSlug, prefixPrimary, customFields, htmlFields, collectionsUi, mediaTrash }: PresetContext,
   collections: Record<string, CollectionModel>,
 ): Record<string, PresetEntry<PresetStep>[]> {
   const mounts = "pages" in collections && mountedCollections(collections).length > 0;
@@ -87,7 +89,8 @@ export function basePipelines(
           "authz.require:settings.write",
           "validate.check:settings.navigation",
           `validate.check:settings.${MOUNTS_FIELD}`,
-          ...customFieldChecks("settings", customFields?.settings),
+          ...htmlSanitizeSteps(htmlFields?.settings),
+          ...customFieldChecks("settings", customFields?.settings, htmlFields?.settings),
           { atomic: ["content.set:settings", "site.indexMounts"] },
           "site.announcePaths",
           "events.emit:settings.updated",
@@ -96,7 +99,8 @@ export function basePipelines(
           "authn.requireUser",
           "authz.require:settings.write",
           "validate.check:settings.navigation",
-          ...customFieldChecks("settings", customFields?.settings),
+          ...htmlSanitizeSteps(htmlFields?.settings),
+          ...customFieldChecks("settings", customFields?.settings, htmlFields?.settings),
           { atomic: ["content.set:settings"] },
           "events.emit:settings.updated",
         ],

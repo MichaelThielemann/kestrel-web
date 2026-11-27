@@ -86,6 +86,41 @@ export function customFieldTypes(types: Record<string, FieldTypesModel>, fieldTy
   return custom;
 }
 
+/** The fields of one collection, other than `body`, whose stored value carries HTML that the preset sanitizes on every write. */
+export interface HtmlFields {
+  /** Fields stored as `richtext` whose type marks no HTML position in a schema: the whole value is sanitized. */
+  whole: string[];
+  /** Fields of a custom type whose schema marks a position `format: "html"`: those positions are sanitized. */
+  bySchema: string[];
+}
+
+function marksHtml(schema: unknown): boolean {
+  if (Array.isArray(schema)) return schema.some(marksHtml);
+  if (!isFieldObject(schema)) return false;
+  return schema.format === "html" || Object.values(schema).some(marksHtml);
+}
+
+/**
+ * Per collection with at least one such field, the fields other than `body` that hold HTML: a field declared
+ * `richtext` or of a custom type stored as `richtext` goes to `whole`, a field of a custom type whose schema
+ * carries `format: "html"` anywhere goes to `bySchema` instead.
+ */
+export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes): Record<string, HtmlFields> {
+  const result: Record<string, HtmlFields> = {};
+  for (const [collection, model] of Object.entries(types)) {
+    const fields: HtmlFields = { whole: [], bySchema: [] };
+    for (const [field, raw] of Object.entries(model.fields)) {
+      if (field === "body") continue;
+      const type = fieldTypeName(raw);
+      const definition = type === undefined ? undefined : fieldTypes[type];
+      if (definition !== undefined && marksHtml(definition.schema)) fields.bySchema.push(field);
+      else if ((definition?.storage ?? type) === "richtext") fields.whole.push(field);
+    }
+    if (fields.whole.length + fields.bySchema.length > 0) result[collection] = { whole: fields.whole.sort(), bySchema: fields.bySchema.sort() };
+  }
+  return result;
+}
+
 export function resolveStorageTypes(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes, where: string): Record<string, FieldTypesModel> {
   const resolved: Record<string, FieldTypesModel> = {};
   for (const [collection, model] of Object.entries(types)) {

@@ -1322,3 +1322,58 @@ describe("definePreset second factor", () => {
     expect(() => definePreset({ modules, features: ["mfa"] })).toThrow(/feature "mfa" needs the "ratelimit" feature/);
   });
 });
+
+describe("definePreset HTML fields outside body", () => {
+  const fieldTypes = {
+    styledNote: { storage: "json" as const, schema: { type: "object", properties: { html: { type: "string", format: "html" } } } },
+    rating: { storage: "number" as const, schema: { type: "integer", minimum: 1, maximum: 5 } },
+    snippet: { storage: "richtext" as const, schema: { type: "string" } },
+  };
+  const collections: Record<string, CollectionModel> = {
+    pages: { kind: "multi", fields: { slug: { type: "slug" }, title: "text", body: "json" } },
+    talks: { kind: "multi", fields: { title: "text", description: { type: "richtext" }, note: { type: "styledNote" }, stars: { type: "rating" }, teaser: { type: "snippet" } } },
+    banner: { kind: "single", fields: { headline: "text", message: "richtext", note: { type: "styledNote" } } },
+  };
+
+  function stepsOf(name: string): readonly PipelineEntry[] | undefined {
+    return definePreset({ modules: baseModules, features: [], collections, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === name)?.steps;
+  }
+
+  it("sanitizes every richtext field of a multi collection on create and update, before the write", () => {
+    for (const name of ["createTalks", "updateTalks"]) {
+      const steps = stepsOf(name) ?? [];
+      expect(steps).toContain("validate.sanitizeHtml:description");
+      expect(steps).toContain("validate.sanitizeHtml:teaser");
+      expect(steps.indexOf("validate.sanitizeHtml:description")).toBeLessThan(steps.findIndex((entry) => typeof entry !== "string"));
+    }
+  });
+
+  it("puts validate.sanitize between two checks for a field of a custom type whose schema marks HTML, and only a check for one without", () => {
+    const steps = stepsOf("updateTalks") ?? [];
+    const at = steps.indexOf("validate.sanitize:talks.note");
+    expect(steps.slice(at - 1, at + 2)).toEqual(["validate.check:talks.note", "validate.sanitize:talks.note", "validate.check:talks.note"]);
+    expect(steps.filter((entry) => entry === "validate.check:talks.stars")).toHaveLength(1);
+    expect(steps).not.toContain("validate.sanitize:talks.stars");
+    expect(steps).not.toContain("validate.sanitizeHtml:stars");
+    expect(steps).not.toContain("validate.sanitize:talks.teaser");
+  });
+
+  it("sanitizes the HTML fields of a single collection in its set pipeline", () => {
+    const steps = stepsOf("setBanner") ?? [];
+    expect(steps).toContain("validate.sanitizeHtml:message");
+    expect(steps).toContain("validate.sanitize:banner.note");
+    expect(steps).not.toContain("validate.sanitizeHtml:headline");
+  });
+
+  it("sanitizes the HTML fields of settings in setSettings", () => {
+    const withSettings = { ...collections, settings: { kind: "single" as const, fields: { title: "text", footer: "richtext", navigation: "json" } } };
+    const steps = definePreset({ modules: baseModules, features: [], collections: withSettings, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setSettings")?.steps ?? [];
+    expect(steps).toContain("validate.sanitizeHtml:footer");
+    expect(steps.indexOf("validate.sanitizeHtml:footer")).toBeLessThan(steps.findIndex((entry) => typeof entry !== "string"));
+  });
+
+  it("leaves body to its own checks and adds no sanitize step to a collection without HTML fields", () => {
+    const steps = stepsOf("updatePage") ?? [];
+    expect(steps.filter((entry) => typeof entry === "string" && entry.startsWith("validate."))).toEqual(["validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body"]);
+  });
+});

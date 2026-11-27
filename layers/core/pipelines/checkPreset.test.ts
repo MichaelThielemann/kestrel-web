@@ -549,3 +549,65 @@ describe("a login without a rate limit", () => {
     expect(loginWarnings({ modules: baseModules, features: [], exclude: ["login"] })).toEqual([]);
   });
 });
+
+describe("write companion steps an override drops", () => {
+  const revisionsModule = { use: "@michaelthielemann/kestrel-revisions-default" };
+  const referencesModule = { use: "@michaelthielemann/kestrel-references-default", config: { targets: { pages: { content: "pages" }, media: { media: true } }, schemas: { "pages.body": "x" } } };
+  const collections = {
+    pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } },
+    news: { kind: "multi", fields: { title: {}, status: {} } },
+  };
+  const updateNewsWithoutRevision = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.update:news"] }, "events.emit:news.updated", "events.relay"];
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function companionWarnings(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
+    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/override-drops-write-companion").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
+  }
+
+  it("warns about an override of updateNews without revisions.record:news, as a warning and not a problem, and definePreset does not throw", () => {
+    const testOptions = options({ modules: [...baseModules, revisionsModule], features: ["revisions"], collections, unlimitedLogin: true, overrides: { updateNews: updateNewsWithoutRevision } });
+    const { problems } = checkPreset(testOptions);
+    expect(problems).toEqual([]);
+    expect(companionWarnings(testOptions)).toEqual([
+      {
+        pipeline: "updateNews",
+        message: 'preset: override for "updateNews" drops "revisions.record:news" – a save through it records no revision; keep it, or exclude the pipeline and define your own',
+      },
+    ]);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => definePreset(testOptions)).not.toThrow();
+  });
+
+  it("says nothing about the same override when the revisions feature is off", () => {
+    expect(companionWarnings(options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updateNews: updateNewsWithoutRevision } }))).toEqual([]);
+  });
+
+  it("names the reference index steps of a write and of a delete", () => {
+    const features = ["references"];
+    const modules = [...baseModules, referencesModule];
+    const testOptions = options({
+      modules,
+      features,
+      collections,
+      unlimitedLogin: true,
+      overrides: {
+        updatePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body", { atomic: ["references.check:pages", "content.update:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"],
+        deletePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.delete", { atomic: ["references.guard:pages", "content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay"],
+      },
+    });
+    expect(companionWarnings(testOptions).map((warning) => [warning.pipeline, warning.message.match(/drops "([^"]+)"/)?.[1]])).toEqual([
+      ["updatePage", "references.index:pages"],
+      ["deletePage", "references.unindex:pages"],
+    ]);
+  });
+
+  it("leaves a dropped validate.sanitize: step to the guard warning alone", () => {
+    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.update:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
+    const testOptions = options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updatePage: steps } });
+    expect(companionWarnings(testOptions)).toEqual([]);
+    expect(checkPreset(testOptions).warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
+  });
+});
