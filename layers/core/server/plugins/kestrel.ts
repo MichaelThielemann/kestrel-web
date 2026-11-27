@@ -96,6 +96,12 @@ export function getKestrel(): Promise<Kestrel> {
   return instance;
 }
 
+function stopOptions(): { timeoutMs: number } | undefined {
+  if (config.shutdownTimeoutMs !== undefined) return undefined;
+  const nitroWindow = Number.parseInt(process.env.NITRO_SHUTDOWN_TIMEOUT || "", 10);
+  return nitroWindow > 0 ? { timeoutMs: Math.floor(nitroWindow / 2) } : undefined;
+}
+
 export default defineNitroPlugin((nitro) => {
   const runtime = useRuntimeConfig();
   const app = runtime.app;
@@ -119,7 +125,7 @@ export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook("close", async () => {
     if (getKestrelState().state === "failed") return;
     try {
-      await (await getKestrel()).stop();
+      await (await getKestrel()).stop(stopOptions());
     } catch (err) {
       consoleLogger.error("kestrel failed to stop", { reason: err instanceof Error ? err.message : String(err) });
     }

@@ -65,6 +65,22 @@ removed; review it no later than 2027-02-13),
 `kestrel check` against it; the project then needs Node 22.18 or newer. The sources live as real files under `template/`;
 a file whose name starts with `_` is written with a leading dot (`_gitignore` becomes `.gitignore`).
 
+## Cloud Foundry
+
+A project on Cloud Foundry runs one instance and sets the stop window in the manifest. The platform sends `SIGKILL`
+10 s after `SIGTERM`, so `NITRO_SHUTDOWN_TIMEOUT` (milliseconds) has to be well below that; the layer gives
+kestrel's `stop()` half of it. The health check belongs on `/api/health`.
+
+```yaml
+applications:
+  - name: mysite
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /api/health
+    env:
+      NITRO_SHUTDOWN_TIMEOUT: 4000
+```
+
 ## Supply-chain settings
 
 With `--pm pnpm` the generated `pnpm-workspace.yaml` asks pnpm to install only releases that are at least

@@ -151,6 +151,15 @@ describe("docs/deployment.md", () => {
     expect(text).toMatch(/open requests/);
   });
 
+  it("describes the stop deadline the layer derives from NITRO_SHUTDOWN_TIMEOUT and the case without the variable", () => {
+    const text = section("10. Zero downtime, and why there is none").replace(/\s+/g, " ");
+    expect(text).toMatch(/calls `stop\(\)` with half of it, rounded down/);
+    expect(text).toMatch(/`shutdownTimeoutMs` in the config takes precedence over the variable/);
+    expect(text).toMatch(/Without `NITRO_SHUTDOWN_TIMEOUT`, `stop\(\)` keeps the 30000 ms of `shutdownTimeoutMs`/);
+    expect(text).toMatch(/leaves the teardown no time/);
+    expect(text).toMatch(/Nitro still uses a negative value, so its timer fires at once/);
+  });
+
   it("promises step lines in the log section only for the mode that writes them", () => {
     const logs = section("11. Reading the logs");
     expect(logs).not.toMatch(/\*\*One `step` line per pipeline step\*\*, with the same `runId`/);
@@ -231,7 +240,8 @@ describe("docs/deployment.md", () => {
     expect(cf).toContain("shutdownTimeoutMs");
     expect(cf).toMatch(/10 s/);
     expect(cf).toMatch(/NITRO_SHUTDOWN_TIMEOUT=4000/);
-    expect(cf).toMatch(/shutdownTimeoutMs: 2000/);
+    expect(cf).toMatch(/gives `stop\(\)` 2000 ms/);
+    expect(cf.replace(/\s+/g, " ")).toMatch(/about 6 s, and at most twice the variable, 8 s/);
     expect(cf).toMatch(/frames written since the last (replication )?sync/);
   });
 

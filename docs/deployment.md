@@ -990,12 +990,22 @@ start as usual, and `stop()` waits for the jobs that run. A job that already run
 pending is delivered after the next start, or by another process on the same store.
 
 `stop()` has up to `shutdownTimeoutMs` (milliseconds, 30000 by default) for those jobs, and the server cuts the close
-hook off after its own `NITRO_SHUTDOWN_TIMEOUT`, together with kestrel's teardown. A stop can thus take about twice
-`NITRO_SHUTDOWN_TIMEOUT`, 60 s with the defaults: the unit's `TimeoutStopSec` and the platform's stop timeout have to
-exceed that sum (systemd's default is 90 s on some distributions and 45 s on others, so the unit of §5 sets it). Keep
-`shutdownTimeoutMs` well below `NITRO_SHUTDOWN_TIMEOUT`: a `shutdownTimeoutMs` above it lets the close hook be cut off
-before the teardown runs. A process that is killed before its teardown loses the replica frames written since the last
-`replication.sync`, which the next start does not get back.
+hook off after its own `NITRO_SHUTDOWN_TIMEOUT`, together with kestrel's teardown. The layer derives the deadline from
+the variable: when `NITRO_SHUTDOWN_TIMEOUT` is a number above 0 and `kestrel.config.ts` sets no `shutdownTimeoutMs`,
+the layer calls `stop()` with half of it, rounded down, so the teardown runs inside the server's window. A
+`shutdownTimeoutMs` in the config takes precedence over the variable. An empty variable, `0`, a negative value and a
+value that is not a number count as not set for this derivation. Nitro still uses a negative value, so its timer
+fires at once.
+
+Without `NITRO_SHUTDOWN_TIMEOUT`, `stop()` keeps the 30000 ms of `shutdownTimeoutMs`, which equal the server's own
+window: a drain that uses all of it leaves the teardown no time, and the close hook is cut off before it runs. To
+avoid that, set `NITRO_SHUTDOWN_TIMEOUT` explicitly (`30000` counts as set, and the deadline is then 15000 ms) or
+`shutdownTimeoutMs` well below it.
+
+A stop can take about twice `NITRO_SHUTDOWN_TIMEOUT`, 60 s with the defaults, and one and a half times with the derived
+deadline: the unit's `TimeoutStopSec` and the platform's stop timeout have to exceed that (systemd's default is 90 s on
+some distributions and 45 s on others, so the unit of §5 sets it). A process that is killed before its teardown loses
+the replica frames written since the last `replication.sync`, which the next start does not get back.
 
 After a new build, the first start re-renders every page in the background, so the exported pages
 reference the new asset hashes; a page of the old build is loaded as a document instead of by client
@@ -1075,8 +1085,9 @@ the public address of your own connection. The router's address, a load balancer
 Cloud Foundry sends `SIGKILL` 10 s after `SIGTERM` by default, which is shorter than the 60 s a stop can take (§10
 above). A kill before the teardown loses the replica frames written since the last sync, up to a minute of edits and
 of pending queue rows, and the next start rebuilds `kestrel.db` from the replica without them. Fit the windows into
-the 10 s: set `NITRO_SHUTDOWN_TIMEOUT=4000` in the environment (milliseconds) and `shutdownTimeoutMs: 2000` in
-`kestrel.config.ts`, so that twice the first stays below the platform's stop timeout and the second below the first.
+the 10 s: set `NITRO_SHUTDOWN_TIMEOUT=4000` in the environment (milliseconds). The layer then gives `stop()` 2000 ms,
+so a stop takes about 6 s, and at most twice the variable, 8 s. That `shutdownTimeoutMs` is derived; a `shutdownTimeoutMs` set in `kestrel.config.ts`
+replaces it, and has to stay below the variable.
 
 ### Re-rendering in the background
 

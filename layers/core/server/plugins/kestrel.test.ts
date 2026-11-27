@@ -72,7 +72,11 @@ function tempAppRoot(): string {
 
 const SETTINGS = { settings: { kind: "single" as const, fields: { title: { type: "text" } } } };
 
-async function startedPlugin(appRoot: string, collections: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> = SETTINGS) {
+async function startedPlugin(
+  appRoot: string,
+  collections: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> = SETTINGS,
+  options: { shutdownTimeoutMs?: number } = {},
+) {
   const modules = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
@@ -82,7 +86,7 @@ async function startedPlugin(appRoot: string, collections: Record<string, { kind
     bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
   });
   const preset = definePreset({ modules, features: [], collections });
-  const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+  const config = defineConfig({ modules, triggers: preset.triggers, http: null, ...options });
   consumer.config = config;
   consumer.pipelines = [...preset.pipelines];
   consumer.modules = presetModules(config.modules);
@@ -98,7 +102,7 @@ async function startedPlugin(appRoot: string, collections: Record<string, { kind
   };
   plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));
   cleanups.push(async () => { for (const close of closeHooks) await close(); });
-  return { nitro, getKestrel, getKestrelState };
+  return { nitro, getKestrel, getKestrelState, closeHooks };
 }
 
 async function seededPages(appRoot: string, rows: Array<Record<string, unknown>>): Promise<void> {
@@ -187,4 +191,40 @@ describe("the kestrel Nitro plugin", () => {
     expect(getKestrelState().state).toBe("ready");
     await vi.waitFor(() => expect(messages(error)).toContain("blocks: the stored page bodies could not be checked against the schemas of this build"));
   }, 20000);
+
+  describe("the stop deadline at the close hook", () => {
+    async function closedWith(env: string | undefined, options: { shutdownTimeoutMs?: number }): Promise<unknown> {
+      vi.stubEnv("NITRO_SHUTDOWN_TIMEOUT", env);
+      const { getKestrel, closeHooks } = await startedPlugin(tempAppRoot(), SETTINGS, options);
+      const kestrel = await getKestrel();
+      const stop = vi.spyOn(kestrel, "stop");
+      for (const close of closeHooks.splice(0)) await close();
+      expect(stop).toHaveBeenCalledTimes(1);
+      return stop.mock.calls[0]?.[0];
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("gives stop half of NITRO_SHUTDOWN_TIMEOUT when the config sets no shutdownTimeoutMs", async () => {
+      expect(await closedWith("4000", {})).toEqual({ timeoutMs: 2000 });
+    }, 20000);
+
+    it("rounds the half down", async () => {
+      expect(await closedWith("4001", {})).toEqual({ timeoutMs: 2000 });
+    }, 20000);
+
+    it("calls stop without a deadline when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
+      expect(await closedWith(undefined, {})).toBeUndefined();
+    }, 20000);
+
+    it.each(["", "0", "-4000", "soon"])("calls stop without a deadline when NITRO_SHUTDOWN_TIMEOUT is %j", async (value) => {
+      expect(await closedWith(value, {})).toBeUndefined();
+    }, 20000);
+
+    it("keeps the shutdownTimeoutMs of the config over NITRO_SHUTDOWN_TIMEOUT", async () => {
+      expect(await closedWith("4000", { shutdownTimeoutMs: 20000 })).toBeUndefined();
+    }, 20000);
+  });
 });

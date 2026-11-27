@@ -71,6 +71,12 @@
 
 ### Changed
 
+- The layer stops kestrel with half of `NITRO_SHUTDOWN_TIMEOUT` as the deadline when the variable is a number above
+  0 and `kestrel.config.ts` sets no `shutdownTimeoutMs`, so the teardown runs inside the window in which Nitro cuts
+  the close hook off. Before, `stop()` always had the 30000 ms of `shutdownTimeoutMs`. Without the variable nothing
+  changes. With the variable set below 60000 the deadline gets shorter than before, above 60000 longer;
+  set `shutdownTimeoutMs` in `kestrel.config.ts` to keep a fixed value. `docs/deployment.md` and the
+  `create-kestrel` README describe the Cloud Foundry setup with `NITRO_SHUTDOWN_TIMEOUT=4000` alone.
 - The `http` lines of `/media/**` and of the index files `/sitemap.xml`, `/robots.txt`, `/llms.txt` and
   `/llms-full.txt` answered by the Node server carry the client address `ip` cut to its network, `203.0.113.0/24` for
   IPv4 and `2001:db8:1:2::/64` for IPv6; the lines of `/api/…` keep the whole address. The field stays; only its value
