@@ -2,10 +2,12 @@ import { err, failure, ok, type Result } from "@michaelthielemann/kestrel-contra
 import { renderFailed } from "@michaelthielemann/kestrel-contracts/helpers/renderer";
 import type { RenderAsset, RenderInput, RenderOutput, Renderer, RendererError } from "@michaelthielemann/kestrel-contracts/renderer";
 import { nuxtTarget, type NuxtBuildAssets, type NuxtTarget } from "./registry.ts";
-import { DELIVERY_ATTRIBUTE, STATIC_DELIVERY } from "./static-marker.ts";
+import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY } from "./static-marker.ts";
 
 export interface Config {
   assets: boolean;
+  /** Refuse a page whose response carries {@link RENDER_PROBLEMS_HEADER}, so `delivery-static` keeps its previous output; absent counts as `false`. */
+  failOnRenderProblems?: boolean;
 }
 
 const HTML = "text/html; charset=utf-8";
@@ -101,6 +103,12 @@ function checkPayload(html: string, path: string): void {
   if (/\bdata-src=/.test(tag)) throw new Error(`renderer/nuxt: ${path} keeps its payload in a separate file (_payload.json, an isr or cache route rule), so it cannot hydrate on a static host`);
 }
 
+function checkRenderProblems(response: Response, path: string): void {
+  const count = response.headers.get(RENDER_PROBLEMS_HEADER);
+  if (count === null || count === "") return;
+  throw new Error(`renderer/nuxt: ${path} rendered without ${count} block(s) that threw or have no component in app/blocks/; the server log names them`);
+}
+
 function markStatic(html: string, path: string): string {
   const tag = HTML_TAG.exec(html);
   if (tag === null) throw new Error(`renderer/nuxt: ${path} has no <html> element`);
@@ -130,6 +138,7 @@ export function createRendererNuxt(config: Config, resolve: () => NuxtTarget = n
         if (target.dev === true) throw new Error(DEV_ERROR);
         const response = await fetchOrThrow(target, underBase(target, input.path));
         ensureOk(response, `renderer/nuxt: ${input.path} responded ${response.status}`);
+        if (config.failOnRenderProblems === true) checkRenderProblems(response, input.path);
         const html = await response.text();
         if (DEV_MARKUP.test(html)) throw new Error(DEV_ERROR);
         const marked = markStatic(html, input.path);

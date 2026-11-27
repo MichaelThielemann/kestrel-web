@@ -39,6 +39,33 @@ export function collectBlockSfcs(layerRoots: string[], list?: Lister): string[] 
   return [...byName.values()].sort();
 }
 
+const listRecursive: Lister = (dir) => readdirSync(dir, { recursive: true, encoding: "utf8" });
+
+/** The `.vue` files in subfolders of each layer's `app/blocks/`: the scan reads that folder flat, so none of them becomes a block. */
+export function nestedBlockFiles(layerRoots: readonly string[], list: Lister = listRecursive): string[] {
+  const nested: string[] = [];
+  for (const root of layerRoots) {
+    const dir = join(root, BLOCKS_DIR);
+    let entries: string[];
+    try {
+      entries = list(dir);
+    } catch (error) {
+      if (errnoCode(error) === "ENOENT") continue;
+      throw error;
+    }
+    for (const entry of entries) {
+      const posix = entry.split(sep).join("/");
+      if (posix.endsWith(".vue") && posix.includes("/")) nested.push(join(dir, entry));
+    }
+  }
+  return nested.sort();
+}
+
+/** The build warning for a `.vue` file in a subfolder of `app/blocks/`. */
+export function nestedBlockWarning(file: string, rootDir: string): string {
+  return `${relativeSource(rootDir, file)} is not a block: blocks sit directly in app/blocks/, subfolders are not scanned. Move the file up, or keep it outside app/blocks/ if it is a component the blocks import`;
+}
+
 export function relativeSource(rootDir: string, path: string): string {
   return relative(rootDir, path).split(sep).join("/");
 }

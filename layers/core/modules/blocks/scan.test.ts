@@ -1,7 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { collectImageSizeCatalog, collectImageSizeFiles, collectImageSizes, extractBlocks, relativeSource, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
+import { collectImageSizeCatalog, collectImageSizeFiles, collectImageSizes, extractBlocks, nestedBlockFiles, nestedBlockWarning, relativeSource, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
 import type { SerializedBlock } from "../../app/types/kestrel";
 import type { ImageSize } from "../../app/utils/define-image-sizes";
+
+describe("nestedBlockFiles", () => {
+  it("names every .vue file in a subfolder of app/blocks, which the scan does not read", () => {
+    const list = (dir: string) => (dir === "/root/app/blocks" ? ["Hero.vue", "sections", "sections/Banner.vue", "sections/deep/Teaser.vue", "sections/notes.md", "Hero.webp"] : []);
+    expect(nestedBlockFiles(["/root"], list)).toEqual(["/root/app/blocks/sections/Banner.vue", "/root/app/blocks/sections/deep/Teaser.vue"]);
+  });
+
+  it("names nothing when app/blocks is flat", () => {
+    const list = () => ["Columns.vue", "Hero.vue", "Hero.webp"];
+    expect(nestedBlockFiles(["/root", "/layer"], list)).toEqual([]);
+  });
+
+  it("names nothing when a layer has no app/blocks", () => {
+    const list = () => {
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    };
+    expect(nestedBlockFiles(["/root"], list)).toEqual([]);
+  });
+
+  it("reads the folder of each layer recursively by default", () => {
+    const seen: string[] = [];
+    nestedBlockFiles(["/a", "/b"], (dir) => {
+      seen.push(dir);
+      return [];
+    });
+    expect(seen).toEqual(["/a/app/blocks", "/b/app/blocks"]);
+  });
+
+  it("warns with the file relative to the app root and says that blocks sit directly in app/blocks", () => {
+    const warning = nestedBlockWarning("/root/app/blocks/sections/Banner.vue", "/root");
+    expect(warning).toContain("app/blocks/sections/Banner.vue");
+    expect(warning).toContain("directly in app/blocks/");
+  });
+});
 
 describe("collectImageSizeFiles", () => {
   it("returns app/image-sizes.ts for every layer root where it exists", () => {

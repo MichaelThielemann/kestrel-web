@@ -20,33 +20,36 @@ async function describedConfig(entryConfig: Record<string, unknown>): Promise<Mo
 
 const SCHEMA = {
   type: "object",
-  properties: { assets: { type: "boolean", default: true } },
+  properties: { assets: { type: "boolean", default: true }, failOnRenderProblems: { type: "boolean", default: false } },
   additionalProperties: false,
 };
 
 describe("renderer/nuxt config", () => {
-  it("boots and describes assets as an optional boolean that defaults to true", async () => {
+  it("boots and describes assets and failOnRenderProblems as optional booleans that default to true and false", async () => {
     const config = await describedConfig({});
     expect(config?.schema).toEqual(SCHEMA);
     expect(config?.variables).toEqual([
       { path: "assets", type: "boolean", required: false, default: true, secret: false, set: false, status: "default", value: true, redacted: false },
+      { path: "failOnRenderProblems", type: "boolean", required: false, default: false, secret: false, set: false, status: "default", value: false, redacted: false },
     ]);
   });
 
-  it("describes an assets value the entry sets", async () => {
-    const config = await describedConfig({ assets: false });
+  it("describes the values the entry sets", async () => {
+    const config = await describedConfig({ assets: false, failOnRenderProblems: true });
     expect(config?.schema).toEqual(SCHEMA);
     expect(config?.variables).toEqual([
       { path: "assets", type: "boolean", required: false, default: true, secret: false, set: true, status: "set", value: false, redacted: false },
+      { path: "failOnRenderProblems", type: "boolean", required: false, default: false, secret: false, set: true, status: "set", value: true, redacted: false },
     ]);
   });
 
-  it("fills assets with true when the entry leaves it out", () => {
-    expect(configSchema.parse({})).toEqual({ assets: true });
+  it("fills assets with true and failOnRenderProblems with false when the entry leaves them out", () => {
+    expect(configSchema.parse({})).toEqual({ assets: true, failOnRenderProblems: false });
   });
 
-  it("refuses an unknown key and an assets value that is not a boolean", () => {
+  it("refuses an unknown key and values that are not booleans", () => {
     expect(configSchema.safeParse({ assets: true, extra: 1 }).success).toBe(false);
     expect(configSchema.safeParse({ assets: "yes" }).success).toBe(false);
+    expect(configSchema.safeParse({ failOnRenderProblems: "yes" }).success).toBe(false);
   });
 });

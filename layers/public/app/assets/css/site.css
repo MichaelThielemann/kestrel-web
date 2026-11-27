@@ -11,6 +11,7 @@ body.site-body,
   --color-on-accent: #ffffff;
   --color-text-muted: var(--site-muted);
   --color-surface-2: #f4f5f8;
+  --color-danger: #b91c1c;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -35,6 +36,7 @@ body.site-body,
     --color-accent: #7ba4ff;
     --color-on-accent: #10131a;
     --color-surface-2: #1c1f26;
+    --color-danger: #f87171;
   }
 }
 

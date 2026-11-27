@@ -1,0 +1,126 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { createJiti } from "jiti";
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
+import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { blockSchema } from "../block-schema";
+import { stampBlockFieldTypes } from "../field-types";
+import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
+import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
+import { kestrelAliases } from "./aliases";
+import { BODY_CHECK_LIMITS, blockBodyColumns, checkStoredBodies, type BodyViolation } from "./blockBodies";
+import { docsAnchor } from "./ruleHelpers";
+
+const RULE = "data/block-body";
+const SHOWN = 10;
+const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
+const DOCS = docsAnchor("the-generated-page-body-schema");
+
+function finding(key: string, message: string, suggestion: string, path: string): Finding {
+  return { id: `${RULE}:${key}`, rule: RULE, severity: "warning", tier: "data", where: { path }, message, suggestion, fix: { kind: "manual" }, docs: DOCS };
+}
+
+function notChecked(reason: string): Finding {
+  return finding(
+    "not-checked",
+    `the stored page bodies were not checked against the block schema: ${reason}`,
+    "fix the cause (app/blocks/*.vue or shared/field-types.ts) and run kestrel upgrade data again",
+    "pages.body",
+  );
+}
+
+function reasonOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function listed(where: readonly string[]): string {
+  return `${where.slice(0, SHOWN).join(", ")}${where.length > SHOWN ? `, and ${where.length - SHOWN} more` : ""}`;
+}
+
+function located(violation: BodyViolation): string {
+  return violation.locale === null ? violation.id : `${violation.id} (${violation.locale})`;
+}
+
+function groupKey(violation: BodyViolation): string {
+  const field = `${violation.collection}.body`;
+  if (violation.kind === "unknown-type") return `${field}:unknown-type:${violation.type ?? ""}`;
+  if (violation.kind === "unexpected-prop") return `${field}:unexpected-prop:${violation.type ?? ""}.${violation.prop ?? ""}`;
+  return `${field}:mismatch:${violation.type ?? ""}${violation.at}:${violation.message}`;
+}
+
+function groupFinding(key: string, first: BodyViolation, where: readonly string[]): Finding {
+  const field = `${first.collection}.body`;
+  const type = JSON.stringify(first.type ?? "");
+  const documents = `${where.length} stored document(s)`;
+  if (first.kind === "unknown-type") {
+    return finding(
+      key,
+      `${documents} hold blocks of type ${type} in "${field}", which no app/blocks/*.vue declares: ${listed(where)}`,
+      `rename the type in a migration with renameBlock(document, ${type}, "<new type>") from ${HELPERS}, or bring the block back; until then the public site leaves these blocks out and the documents cannot be saved`,
+      field,
+    );
+  }
+  if (first.kind === "unexpected-prop") {
+    const prop = JSON.stringify(first.prop ?? "");
+    return finding(
+      key,
+      `${documents} keep the prop ${prop} on blocks of type ${type} in "${field}", which the block no longer declares: ${listed(where)}`,
+      `move the value with renameProp(block, ${prop}, "<new prop>") or drop it with omit() from ${HELPERS} in a migration; saving the document in the admin drops it`,
+      field,
+    );
+  }
+  const inside = first.type === undefined ? "" : ` on blocks of type ${type}`;
+  return finding(
+    key,
+    `${documents} do not match the block schema in "${field}"${inside} at ${first.at} (${first.message}): ${listed(where)}`,
+    "open each document in the admin and correct the value; the server refuses to save the document until then",
+    field,
+  );
+}
+
+/** Groups violations into one `data/block-body` warning per field, kind, block type and prop or mismatch, naming the documents and locales. */
+export function blockBodyViolationFindings(violations: readonly BodyViolation[]): Finding[] {
+  const groups = new Map<string, { first: BodyViolation; where: string[] }>();
+  for (const violation of violations) {
+    const key = groupKey(violation);
+    const group = groups.get(key) ?? { first: violation, where: [] };
+    const where = located(violation);
+    if (!group.where.includes(where)) group.where.push(where);
+    groups.set(key, group);
+  }
+  return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where));
+}
+
+/** The page-body schema the project at `root` builds from its own `app/blocks/*.vue` and `shared/field-types.ts`, the way the blocks module does at build time. */
+export async function projectBlockSchema(root: string): Promise<Record<string, unknown>> {
+  const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
+  const fieldTypes = await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
+  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs([root])), fieldTypes), fieldTypes);
+}
+
+/**
+ * The `data/block-body` warnings for a project's stored content: the body of `pages` and of every mounted collection
+ * without its own `schemas/<name>.body.json`, in every locale, validated against the block schema built from the
+ * project's own blocks. Blocks of further layers the project extends are not known here. When the schema cannot
+ * be built or the check fails, a single `not-checked` warning names the reason; this never throws.
+ */
+export async function blockBodyFindings(db: Persistence, root: string, model: unknown): Promise<Finding[]> {
+  let validator: Awaited<ReturnType<typeof createValidator>>;
+  try {
+    const schema = await projectBlockSchema(root);
+    validator = await createValidator({ schemas: { "pages.body": schema }, ...BODY_CHECK_LIMITS }, root, silentLogger);
+  } catch (err) {
+    return [notChecked(reasonOf(err))];
+  }
+  try {
+    const columns = blockBodyColumns(model, (collection) => existsSync(join(root, "schemas", `${collection}.body.json`)));
+    const { violations } = await checkStoredBodies(db, columns, (body) => validator.check("pages.body", body), { ensure: true });
+    return blockBodyViolationFindings(violations);
+  } catch (err) {
+    return [notChecked(reasonOf(err))];
+  } finally {
+    validator.close();
+  }
+}

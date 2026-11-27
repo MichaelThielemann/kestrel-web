@@ -16,17 +16,19 @@ afterEach(() => {
 });
 
 describe("the layer's upgrade plugin", () => {
-  it("reports stored link targets outside the allowed schemes from the data command's hook", async () => {
+  it("reports stored link targets outside the allowed schemes and the body that breaks the block schema from the data command's hook", async () => {
     const dir = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
     dirs.push(dir);
     const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
     try {
       await db.ensureCollection("pages", { slug__en: "string", body__en: "json" });
-      await db.createOne("pages", { id: "p1", slug__en: "home", body__en: [{ type: "hero", props: { cta: { type: "external", url: "javascript:alert(1)" } } }] });
+      await db.createOne("pages", { id: "p1", slug__en: "home", body__en: [{ type: "hero", props: { heading: "Welcome", cta: { type: "external", url: "javascript:alert(1)" } } }] });
       const plugin = createLayerPlugin();
       const findings = (await plugin.dataFindings?.(db, FIXTURE, undefined)) ?? [];
-      expect(findings.map((f) => f.rule)).toEqual(["data/link-target"]);
+      expect(findings.map((f) => [f.rule, f.severity])).toEqual([["data/link-target", "error"], ["data/block-body", "warning"]]);
       expect(findings[0]?.message).toContain("p1 (en)");
+      expect(findings[1]?.message).toContain("/props/cta/url");
+      expect(findings[1]?.message).toContain("p1 (en)");
     } finally {
       db.close();
     }

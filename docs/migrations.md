@@ -86,6 +86,17 @@ Renaming a block means two edits: rename the SFC under `app/blocks/` (the type i
 name) and add the `renameBlock` migration. Migrations are not limited to blocks — `up` sees the whole
 document, so a settings or model field can be rewritten the same way with a different `collection`.
 
+## Check the stored content before a deploy
+
+Which documents a block change breaks is a question for the data of the target environment. Pull a copy of
+its database (`kestrel restore --to local <dir> --latest` through the `ops` access) and run
+`kestrel upgrade data --db <dir>/kestrel.db --root <project>` against the project with the changed blocks. Its
+`data/block-body` warnings name every stored body that no longer matches the block schema, per collection,
+block type and prop, with the documents and locales: a type no block declares (write a `renameBlock`
+migration), a prop the block no longer declares (`renameProp` or `omit`), and any other mismatch, which an
+editor corrects in the admin. Blocks that only a further layer of the project ships are not known to the
+check and show as unknown types. The warnings leave the exit code at `0`; the check reads only the copy.
+
 ## How it runs
 
 - **Boot** (after persistence, before HTTP): `mode: "apply"` runs every pending migration in file order;

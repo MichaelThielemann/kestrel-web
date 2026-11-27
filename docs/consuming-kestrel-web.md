@@ -1520,7 +1520,8 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
 
 The build scans every layer's `app/blocks/*.vue` (yours first, so a same-named file shadows one a layer
 ships), extracts the definitions and exposes them as `#kestrel/blocks` (`blockDefinitions` +
-`blockComponents`). `layers/admin` renders them in the page-builder editor and its in-app preview,
+`blockComponents`). The scan reads `app/blocks/` flat: a `.vue` file in a subfolder is no block, and the build warns
+about each one with its path. `layers/admin` renders them in the page-builder editor and its in-app preview,
 `layers/public` renders the same tree for real page delivery. Adding, renaming or deleting a file is all
 it takes; the dev server picks the change up on save. See `playground/app/blocks/` for a working
 `hero` / `prose` / `columns` set. An editor can copy a selected block (with its slots/children) to the
@@ -1635,6 +1636,17 @@ path.
   payload is sanitized again before it renders; a clean value renders unchanged.
 - Read-only rendering: blocks must not write to the document; the editor owns the tree.
 
+### When a block cannot render
+
+A block that throws while rendering, and a stored node whose type has no file in `app/blocks/` (a block that
+was renamed, moved into a subfolder or deleted), are left out of the page; the rest of the page renders and
+the response stays `200`. The editor preview shows the error or "unknown block type" in the block's place; a
+visitor sees nothing there. On the server render each such block writes one error line to the server log
+with the block type and the page path, and the page carries the response header `x-kestrel-render-problems`
+with the number of blocks left out. The static export publishes such a page as it is, without the blocks,
+unless the renderer's `failOnRenderProblems` switch is on (see `packages/renderer-nuxt/README.md`): then the
+publish fails, the previous export stays, and the editor status turns red.
+
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or
 `collection`, `id` and `hash?` (internal). Any other member fails the page-body schema. An external `url` must
@@ -1685,6 +1697,18 @@ real files instead, so edits are picked up (`watch`). The remaining runtime inpu
 
 `watch` makes the validator pick up the regenerated `pages.body` schema while you edit block SFCs; leave
 it off in production.
+
+Documents stored before a block change can break the schema of the next build: a renamed or deleted block
+leaves nodes of an unknown type, a removed prop stays on its nodes until the next save. `kestrel upgrade data`
+validates the stored body of `pages` and of every mounted collection without its own
+`schemas/<name>.body.json`, in every locale, against the schema the project's own `app/blocks/*.vue` and
+`shared/field-types.ts` build, and reports each mismatch as the warning `data/block-body`, per collection,
+block type and prop, with the documents and locales and the migration helper to use (`renameBlock`,
+`renameProp`, `omit`; see `docs/migrations.md`). Blocks that only a further layer of your project ships are
+not known to this check and show as unknown types. When the schema cannot be built, a single
+`data/block-body` warning says why the bodies were not checked. The server runs the same check against the
+bundled `pages.body` schema after every start, without delaying it, and logs one warning with the number of
+documents that do not match.
 
 ### Layouts and the editor preview
 

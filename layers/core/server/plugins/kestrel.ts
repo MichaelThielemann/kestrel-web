@@ -8,7 +8,7 @@ import { imageSizes } from "#kestrel/image-sizes";
 import modules from "#kestrel/consumer-modules";
 import config from "~~/kestrel.config";
 import collectionsUi from "~~/shared/collections-ui";
-import { homeSlug, prefixPrimary } from "~~/shared/model";
+import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
 import { uploadLimits } from "../utils/limits";
@@ -22,6 +22,7 @@ import { withFieldGrantHint } from "../utils/field-grant-hint";
 import { reportBootFailure, type KestrelState, type KestrelStatus } from "../utils/boot-failure";
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
+import { warnAboutStoredBodies } from "../utils/stored-bodies";
 import { accessLists } from "./access";
 
 const IMAGES_REGISTER_PIPELINE = "registerImageSizesBoot";
@@ -70,6 +71,7 @@ export function getKestrel(): Promise<Kestrel> {
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) consoleLogger.warn?.(mismatch);
+      void warnAboutStoredBodies(kestrel, { bundle: bundledSchemas, types: contentTypes, locales, root: process.env.KESTREL_APP_ROOT ?? process.cwd(), logger: consoleLogger });
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger: consoleLogger });
       state = "ready";
       return kestrel;

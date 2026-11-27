@@ -3,7 +3,7 @@ import { rendererContractTests } from "@michaelthielemann/kestrel-contracts/rend
 import { expectErr, expectOk } from "@michaelthielemann/kestrel-contracts/testing/result";
 import { createRendererNuxt, type Config } from "./impl.ts";
 import type { NuxtTarget } from "./registry.ts";
-import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, STATIC_DELIVERY } from "./static-marker.ts";
+import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY } from "./static-marker.ts";
 
 const config: Config = { assets: true };
 
@@ -202,10 +202,42 @@ describe("renderer/nuxt", () => {
   });
 });
 
+describe("renderer/nuxt with blocks the render left out", () => {
+  const input = { type: "pages", id: "p1", locale: "de", path: "/kontakt", format: "html", document: { id: "p1" } };
+
+  function withProblems(count: string): NuxtTarget {
+    return stub({
+      fetch(path) {
+        if (path.startsWith("/_nuxt/")) return stub().fetch(path);
+        return Promise.resolve(new Response(page(path), { headers: { "content-type": "text/html", [RENDER_PROBLEMS_HEADER]: count } }));
+      },
+    });
+  }
+
+  it("returns RENDER_FAILED naming the number of blocks when failOnRenderProblems is on and the page reports problems", async () => {
+    const result = await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => withProblems("2")).render(input);
+    const failure = expectErr(result, "RENDER_FAILED");
+    expect(failure.message).toContain("/kontakt");
+    expect(failure.message).toContain("2 block");
+  });
+
+  it("returns the page as before when failOnRenderProblems is off or left out", async () => {
+    for (const options of [{ assets: true, failOnRenderProblems: false }, { assets: true }]) {
+      const out = expectOk(await createRendererNuxt(options, () => withProblems("1")).render(input));
+      expect(out.data).toContain(`${DELIVERY_ATTRIBUTE}="${STATIC_DELIVERY}"`);
+    }
+  });
+
+  it("returns the page when failOnRenderProblems is on and the page reports no problem", async () => {
+    expectOk(await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => stub()).render(input));
+  });
+});
+
 describe("renderer/nuxt static-marker", () => {
   it("names the delivery and build attributes and the static value", () => {
     expect(DELIVERY_ATTRIBUTE).toBe("data-kestrel-delivery");
     expect(STATIC_DELIVERY).toBe("static");
     expect(BUILD_ATTRIBUTE).toBe("data-kestrel-build");
+    expect(RENDER_PROBLEMS_HEADER).toBe("x-kestrel-render-problems");
   });
 });

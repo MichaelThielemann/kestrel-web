@@ -6,6 +6,7 @@ import { createRendererNuxt } from "./impl.ts";
 export const configSchema = z
   .object({
     assets: z.boolean().default(true),
+    failOnRenderProblems: z.boolean().default(false),
   })
   .strict();
 

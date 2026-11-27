@@ -13,10 +13,10 @@ export function fieldTypesEntry(rootDir: string): string | undefined {
   return existsSync(entry) ? entry : undefined;
 }
 
-export async function loadFieldTypes(rootDir: string): Promise<FieldTypes> {
+export async function loadFieldTypes(rootDir: string, importModule: (href: string) => Promise<unknown> = (href) => import(href)): Promise<FieldTypes> {
   const entry = fieldTypesEntry(rootDir);
   if (entry === undefined) return {};
-  const loaded: unknown = await import(pathToFileURL(entry).href);
+  const loaded: unknown = await importModule(pathToFileURL(entry).href);
   const exported = boundaryCast<{ default?: unknown }>(loaded, "host").default;
   if (exported === undefined || typeof exported !== "object" || exported === null) {
     throw new Error(`${FIELD_TYPES_ENTRY} must export the result of defineFieldTypes() as its default export`);

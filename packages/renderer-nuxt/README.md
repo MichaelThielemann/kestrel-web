@@ -63,4 +63,23 @@ paths stay site-relative (`_nuxt/…`) like the page paths `delivery-static` wri
 unset when the host does not know its own build assets (e.g. a CDN already serves them). Assets are
 fetched 16 at a time and stay in memory for the life of the process.
 
-Config: `assets` (default `true`).
+**Blocks a page leaves out.** kestrel-web's public layer sets the response header
+`x-kestrel-render-problems` (`RENDER_PROBLEMS_HEADER` in `static-marker`) on a page whose server render left
+blocks out: a block that threw while rendering, or a stored block type without a component in `app/blocks/`.
+Its value is the number of such blocks and nothing else; the server log names each block type and page path.
+With `failOnRenderProblems: true` the renderer answers such a page with `RENDER_FAILED`, so `delivery-static`
+keeps the previous export and records the error, and the editor sees the publish fail. Without it (the
+default) the page is exported without those blocks.
+
+Config: `assets` (default `true`), `failOnRenderProblems` (default `false`). A project on kestrel-web's preset
+turns the switch on through `presetModuleConfig()`:
+
+```ts
+const modules = presetModuleConfig({
+  // …
+  overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { failOnRenderProblems: true } },
+});
+```
+
+With the switch on, a block that throws keeps every page that holds it from being published until the block
+or the content is fixed; a page held back keeps pointing at the assets of the build that exported it.

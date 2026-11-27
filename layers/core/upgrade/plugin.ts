@@ -1,6 +1,7 @@
 import type { BootCheck } from "@michaelthielemann/kestrel";
 import type { HostProblem, LoadedProject, UpgradePlugin } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerHostProblems } from "../server/utils/host-checks";
+import { blockBodyFindings } from "./blockBodyData";
 import { linkDataFindings } from "./linkData";
 import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedContentModel, prepareLayerProject } from "./load";
 import { layerLocateModelFields, layerLocateSteps } from "./locators";
@@ -34,7 +35,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * table, so it is declared known-safe here: its `setup()` only registers the `renderer@1` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
- * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`.
+ * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets and page bodies against the block schema.
  * `ops` (plugin API 6) answers {@link layerOpsFacts}: the readiness route, how a local copy starts, the export check,
  * the variables that hold secrets and the migration switches, which `kestrel update` reads, and the blob store and
  * database file a deployed environment's variables select.
@@ -52,7 +53,10 @@ export function createLayerPlugin(): UpgradePlugin {
     locateSteps: layerLocateSteps,
     locateModelFields: layerLocateModelFields,
     dataModel: loadDataModel,
-    dataFindings: async (db, root) => linkDataFindings(db, await loadSharedContentModel(root)),
+    async dataFindings(db, root) {
+      const model = await loadSharedContentModel(root);
+      return [...(await linkDataFindings(db, model)), ...(await blockBodyFindings(db, root, model))];
+    },
     switchEdits: layerSwitchEdits,
     idempotentPipelines: layerIdempotentPipelines,
     mediaWiring: layerMediaWiring,

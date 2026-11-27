@@ -10,7 +10,7 @@ import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
 import { IMAGE_SIZES_FILE, renderImageSizesJson } from "./image-sizes";
-import { BLOCKS_DIR, collectBlockSfcs, collectImageSizeCatalog, collectImageSizeFiles, extractBlocks, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
+import { BLOCKS_DIR, collectBlockSfcs, collectImageSizeCatalog, collectImageSizeFiles, extractBlocks, nestedBlockFiles, nestedBlockWarning, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
 import type { SerializedBlock } from "../../app/types/kestrel";
 import type { ImageSizeCatalog } from "./scan";
 
@@ -77,7 +77,8 @@ export default defineNuxtModule<ModuleOptions>({
       const paths = collectBlockSfcs(roots);
       const definitions = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir), fieldTypes);
       const catalog = collectImageSizeCatalog(paths, definitions, collectImageSizeFiles(roots));
-      for (const warning of catalog.warnings) {
+      const nested = nestedBlockFiles(roots).map((file) => nestedBlockWarning(file, nuxt.options.rootDir));
+      for (const warning of [...catalog.warnings, ...nested]) {
         if (warned.has(warning)) continue;
         warned.add(warning);
         logger.warn(warning);

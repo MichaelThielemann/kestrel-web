@@ -4,6 +4,7 @@ import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
 import type { BlockNode } from '#kestrel-core/app/types/api'
 import { blockMarkerAttrs } from '../utils/block-marker'
+import { reportUnknownBlocks } from '../utils/render-problems'
 
 const props = defineProps<{
   nodes: BlockNode[]
@@ -15,6 +16,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
+if (import.meta.server) reportUnknownBlocks(useNuxtApp(), props.nodes, blockComponents, useRoute().path)
+
+const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
@@ -36,8 +40,8 @@ const select = (node: BlockNode): void => {
     @keydown.enter.self.prevent="select(node)"
     @keydown.space.self.prevent="select(node)"
   >
-    <BlockBoundary v-if="blockComponents[node.type]" :node-props="node.props" :editable="editable" :label="errorLabel ?? ''">
-      <component :is="blockComponents[node.type]" v-bind="node.props">
+    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''">
+      <component :is="componentOf(node.type)" v-bind="node.props">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
           <BlockRenderer
             :nodes="children"

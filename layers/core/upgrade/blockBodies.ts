@@ -1,0 +1,140 @@
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
+
+const PAGE = 500;
+
+/** The limits the block schema check applies to one body, the defaults of `validate-jsonschema`. */
+export const BODY_CHECK_LIMITS = { maxDepth: 32, maxNodes: 20_000 } as const;
+const BODY = "body";
+
+/** A stored column that holds a page body validated against the block schema: `body`, or `body__<locale>` for a localized body. */
+export interface BodyColumn {
+  collection: string;
+  column: string;
+  locale: string | null;
+}
+
+/** What a stored body breaks: a node of a type no block declares, a prop its block no longer declares, or any other mismatch with the block schema. */
+export type BodyViolationKind = "unknown-type" | "unexpected-prop" | "other";
+
+/** One mismatch between a stored body and the block schema. */
+export interface BodyViolation {
+  collection: string;
+  locale: string | null;
+  id: string;
+  kind: BodyViolationKind;
+  /** The type of the node the mismatch sits in, `undefined` when the mismatch is outside any node. */
+  type?: string;
+  /** The prop for `unexpected-prop`. */
+  prop?: string;
+  /** The JSON pointer of the mismatch inside its node (`/props/cta/url`), or inside the body when it is outside any node. */
+  at: string;
+  message: string;
+}
+
+/** Every violation found and the number of documents that hold at least one. */
+export interface StoredBodyCheck {
+  violations: BodyViolation[];
+  documents: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The body columns validated against the block schema, by the rule `presetSchemas()` uses: the `body` of `pages`
+ * and of every mounted collection without its own schema (`ownSchema(name)` answers whether one exists), for
+ * multi collections only, one column per locale when the body is localized.
+ */
+export function blockBodyColumns(model: unknown, ownSchema: (collection: string) => boolean): BodyColumn[] {
+  if (!isRecord(model) || !isRecord(model.types)) return [];
+  const locales = Array.isArray(model.locales) ? model.locales.filter((locale): locale is string => typeof locale === "string") : [];
+  const columns: BodyColumn[] = [];
+  for (const [collection, type] of Object.entries(model.types)) {
+    if (!isRecord(type) || type.kind === "single" || !isRecord(type.fields)) continue;
+    const body = type.fields[BODY];
+    if (body === undefined) continue;
+    if (collection !== "pages" && (type.mount !== true || ownSchema(collection))) continue;
+    if (isRecord(body) && body.localized === true && locales.length > 0) for (const locale of locales) columns.push({ collection, column: `${BODY}__${locale}`, locale });
+    else columns.push({ collection, column: BODY, locale: null });
+  }
+  return columns;
+}
+
+function segments(pointer: string): string[] {
+  if (pointer === "" || pointer === "/") return [];
+  return pointer.slice(1).split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
+}
+
+function nodeAt(body: unknown, pointer: string): { type?: string; at: string } {
+  const parts = segments(pointer);
+  let list: unknown = body;
+  let type: string | undefined;
+  let nodeEnd = 0;
+  let index = 0;
+  while (index < parts.length && Array.isArray(list)) {
+    const item: unknown = list[Number(parts[index])];
+    if (!isRecord(item)) break;
+    index += 1;
+    if (typeof item.type === "string") {
+      type = item.type;
+      nodeEnd = index;
+    }
+    if (parts[index] !== "slots" || index + 1 >= parts.length) break;
+    const slots = item.slots;
+    const slot = isRecord(slots) ? slots[parts[index + 1] ?? ""] : undefined;
+    if (!Array.isArray(slot)) break;
+    list = slot;
+    index += 2;
+  }
+  const rest = type === undefined ? parts : parts.slice(nodeEnd);
+  return { ...(type === undefined ? {} : { type }), at: rest.length === 0 ? "/" : `/${rest.join("/")}` };
+}
+
+const UNKNOWN_TYPE = /^unknown type /;
+const UNEXPECTED_PROPERTY = /^unexpected property "(.*)"$/;
+
+const NULL_BRANCH = "must be null";
+
+function violationsOf(body: unknown, validation: Validation, where: { collection: string; locale: string | null; id: string }): BodyViolation[] {
+  const problems = validation.problems.filter((problem) => problem.message !== NULL_BRANCH || !validation.problems.some((other) => other !== problem && other.path === problem.path));
+  return problems.map((problem) => {
+    const { type, at } = nodeAt(body, problem.path);
+    const node = type === undefined ? {} : { type };
+    if (UNKNOWN_TYPE.test(problem.message) && at === "/type") return { ...where, ...node, kind: "unknown-type", at, message: problem.message };
+    const prop = UNEXPECTED_PROPERTY.exec(problem.message)?.[1];
+    if (prop !== undefined && at === "/props" && type !== undefined) return { ...where, ...node, kind: "unexpected-prop", prop, at, message: problem.message };
+    return { ...where, ...node, kind: "other", at, message: problem.message };
+  });
+}
+
+/**
+ * Validates every stored body in `columns` with `check` and answers the violations, page by page in id order. A
+ * `null` or missing body is not checked. With `ensure`, each column is declared with `ensureCollection` first, as a
+ * check against a copy of the database does; a collection or page that cannot be read is skipped.
+ */
+export async function checkStoredBodies(db: Persistence, columns: readonly BodyColumn[], check: (body: unknown) => Validation, options: { ensure: boolean }): Promise<StoredBodyCheck> {
+  const violations: BodyViolation[] = [];
+  const documents = new Set<string>();
+  for (const column of columns) {
+    if (options.ensure) {
+      const ensured = await db.ensureCollection(column.collection, { [column.column]: "json" });
+      if (!ensured.ok) continue;
+    }
+    for (let offset = 0; ; offset += PAGE) {
+      const page = await db.findMany(column.collection, {}, { sort: { id: "asc" }, limit: PAGE, offset });
+      if (!page.ok) break;
+      for (const row of page.value.items) {
+        const body: unknown = row[column.column];
+        if (body === null || body === undefined) continue;
+        const validation = check(body);
+        if (validation.ok) continue;
+        documents.add(`${column.collection}\u0000${row.id}`);
+        violations.push(...violationsOf(body, validation, { collection: column.collection, locale: column.locale, id: row.id }));
+      }
+      if (page.value.items.length < PAGE) break;
+    }
+  }
+  return { violations, documents: documents.size };
+}

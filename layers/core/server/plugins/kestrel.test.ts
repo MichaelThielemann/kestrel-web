@@ -6,24 +6,26 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineEventHandler, toNodeListener } from "h3";
 import type { EventHandler } from "h3";
-import { defineConfig } from "@michaelthielemann/kestrel";
+import { consoleLogger, defineConfig } from "@michaelthielemann/kestrel";
+import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { KestrelHandlers } from "../utils/kestrel-handlers";
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[] } = { config: undefined, pipelines: [], modules: [] };
+  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown> } = { config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {} };
   return state;
 });
 
-vi.mock("~~/kestrel.config", () => ({ default: consumer.config }));
+vi.mock("~~/kestrel.config", () => ({ get default() { return consumer.config; } }));
 vi.mock("~~/shared/collections-ui", () => ({ default: {} }));
-vi.mock("~~/shared/model", () => ({ prefixPrimary: false, homeSlug: "home" }));
+vi.mock("~~/shared/model", () => ({ prefixPrimary: false, homeSlug: "home", get contentTypes() { return consumer.contentTypes; }, locales: ["en"] }));
 vi.mock("#kestrel/build-assets", () => ({ default: [] }));
-vi.mock("#kestrel/schemas", () => ({ default: { mode: "inline", schemas: {} } }));
-vi.mock("#kestrel/consumer-pipelines", () => ({ pipelines: consumer.pipelines }));
-vi.mock("#kestrel/consumer-modules", () => ({ default: consumer.modules }));
+vi.mock("#kestrel/schemas", () => ({ get default() { return { mode: "inline", schemas: consumer.schemas }; } }));
+vi.mock("#kestrel/consumer-pipelines", () => ({ get pipelines() { return consumer.pipelines; } }));
+vi.mock("#kestrel/consumer-modules", () => ({ get default() { return consumer.modules; } }));
 vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
 
 const PASSWORD_HASH =
@@ -34,6 +36,10 @@ const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.resetModules();
+  consumer.schemas = {};
+  consumer.contentTypes = {};
 });
 
 async function serve(handler: EventHandler): Promise<string> {
@@ -58,36 +64,70 @@ function recordOf(value: unknown): Record<string, unknown> {
   return boundaryCast<Record<string, unknown>>(value, "host");
 }
 
+function tempAppRoot(): string {
+  const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-nitro-plugin-"));
+  cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
+  return appRoot;
+}
+
+const SETTINGS = { settings: { kind: "single" as const, fields: { title: { type: "text" } } } };
+
+async function startedPlugin(appRoot: string, collections: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> = SETTINGS) {
+  const modules = presetModuleConfig({
+    dataDir: appRoot,
+    blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
+    model: { locales: ["en"], defaultLocale: "en", types: collections },
+    features: [],
+    roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
+    bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
+  });
+  const preset = definePreset({ modules, features: [], collections });
+  const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+  consumer.config = config;
+  consumer.pipelines = [...preset.pipelines];
+  consumer.modules = presetModules(config.modules);
+
+  vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
+  vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, public: { siteUrl: "" } }));
+  const { default: plugin, getKestrel, getKestrelState } = await import("./kestrel");
+
+  const closeHooks: (() => Promise<void>)[] = [];
+  const nitro = {
+    hooks: { hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
+    localFetch: () => Promise.reject(new Error("not rendering in this test")),
+  };
+  plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));
+  cleanups.push(async () => { for (const close of closeHooks) await close(); });
+  return { nitro, getKestrel, getKestrelState };
+}
+
+async function seededPages(appRoot: string, rows: Array<Record<string, unknown>>): Promise<void> {
+  const db = createPersistenceSqlite({ file: join(appRoot, "kestrel.db") }, { logger: silentLogger });
+  try {
+    await db.ensureCollection("pages", { body__en: "json" });
+    for (const row of rows) await db.createOne("pages", row);
+  } finally {
+    db.close();
+  }
+}
+
+const BLOCK_SCHEMA = {
+  type: "array",
+  items: { $ref: "#/$defs/node" },
+  $defs: { node: { oneOf: [{ $ref: "#/$defs/hero" }] }, hero: { type: "object", properties: { type: { const: "hero" }, props: { type: "object" } }, required: ["type"], additionalProperties: false } },
+};
+const PAGES = { pages: { kind: "multi" as const, fields: { slug: { type: "slug", localized: true }, title: { type: "text", localized: true }, body: { type: "json", localized: true } } } };
+const STORED_BODIES = /stored document\(s\) hold a body that does not match the block schema/;
+
+function messages(spy: { mock: { calls: unknown[][] } }): string[] {
+  return spy.mock.calls.map((call) => String(call[0]));
+}
+
 describe("the kestrel Nitro plugin", () => {
   it("attaches the API handler for /api and the public media handler for /media/** to the Nitro app", async () => {
-    const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-nitro-plugin-"));
-    cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
-    const collections = { settings: { kind: "single" as const, fields: { title: { type: "text" } } } };
-    const modules = presetModuleConfig({
-      dataDir: appRoot,
-      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
-      model: { types: collections },
-      features: [],
-      roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
-      bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
-    });
-    const preset = definePreset({ modules, features: [], collections });
-    const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-    consumer.config = config;
-    consumer.pipelines = [...preset.pipelines];
-    consumer.modules = presetModules(config.modules);
-
-    vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
-    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, public: { siteUrl: "" } }));
-    const { default: plugin, getKestrel } = await import("./kestrel");
-
-    const closeHooks: (() => Promise<void>)[] = [];
-    const nitro = {
-      hooks: { hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
-      localFetch: () => Promise.reject(new Error("not rendering in this test")),
-    };
-    plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));
-    cleanups.push(async () => { for (const close of closeHooks) await close(); });
+    const appRoot = tempAppRoot();
+    const warn = vi.spyOn(consoleLogger, "warn");
+    const { nitro, getKestrel } = await startedPlugin(appRoot);
 
     const kestrel = await getKestrel();
     const login = recordOf((await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } })).result);
@@ -106,5 +146,38 @@ describe("the kestrel Nitro plugin", () => {
     const apiItem = await fetch(`${base}/api/media/${id}`);
     expect(apiItem.status).toBe(200);
     expect(await apiItem.json()).toMatchObject({ id, path });
+    expect(messages(warn).filter((message) => STORED_BODIES.test(message))).toEqual([]);
+  }, 20000);
+
+  it("warns after the start with the number of stored documents whose body does not match the bundled block schema", async () => {
+    const appRoot = tempAppRoot();
+    await seededPages(appRoot, [
+      { id: "p1", body__en: [{ type: "banner" }] },
+      { id: "p2", body__en: [{ type: "hero", props: {} }] },
+      { id: "p3", body__en: [{ type: "teaser" }] },
+    ]);
+    consumer.schemas = { "pages.body": BLOCK_SCHEMA };
+    consumer.contentTypes = PAGES;
+    const warn = vi.spyOn(consoleLogger, "warn");
+    const error = vi.spyOn(consoleLogger, "error");
+    const { getKestrel, getKestrelState } = await startedPlugin(appRoot, { ...SETTINGS, ...PAGES });
+
+    await getKestrel();
+    expect(getKestrelState().state).toBe("ready");
+    await vi.waitFor(() => expect(messages(warn).filter((message) => STORED_BODIES.test(message))).toEqual([expect.stringContaining("blocks: 2 stored document(s)")]));
+    expect(messages(error)).toEqual([]);
+  }, 20000);
+
+  it("starts when the check of stored bodies fails, and logs the failure", async () => {
+    const appRoot = tempAppRoot();
+    await seededPages(appRoot, [{ id: "p1", body__en: [{ type: "banner" }] }]);
+    consumer.schemas = { "pages.body": { type: 12 } };
+    consumer.contentTypes = PAGES;
+    const error = vi.spyOn(consoleLogger, "error");
+    const { getKestrel, getKestrelState } = await startedPlugin(appRoot);
+
+    await getKestrel();
+    expect(getKestrelState().state).toBe("ready");
+    await vi.waitFor(() => expect(messages(error)).toContain("blocks: the stored page bodies could not be checked against the block schema of this build"));
   }, 20000);
 });

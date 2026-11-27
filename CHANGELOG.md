@@ -4,6 +4,23 @@
 
 ### Added
 
+- A block that throws while the server renders a page, and a stored block type without a component in
+  `app/blocks/`, now write one error line each to the server log with the block type and the page path, and the
+  page answers with the header `x-kestrel-render-problems` holding the number of blocks it left out. Before, both
+  disappeared from the published page without a word while the response stayed `200`. The page still renders
+  without them, and the editor preview shows them as before.
+- `renderer/nuxt` takes `failOnRenderProblems` (default `false`): with it on, a page whose render left blocks out
+  is answered with `RENDER_FAILED`, so `delivery-static` keeps the previous export and the editor status turns
+  red. Turn it on through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { failOnRenderProblems: true } }`.
+- `kestrel upgrade data` validates the stored body of `pages` and of every mounted collection without its own
+  `schemas/<name>.body.json`, in every locale, against the block schema the project's `app/blocks/*.vue` build, and
+  reports mismatches as the warning `data/block-body`: unknown block types with the `renameBlock` helper, props a
+  block no longer declares with `renameProp` and `omit`, and every other mismatch, each with the documents and
+  locales. The exit code stays `0` for these warnings. The server runs the same check against the bundled schema
+  after every start, without delaying it, and logs one warning with the number of documents that do not match.
+- The build warns about every `.vue` file in a subfolder of `app/blocks/`, which the scan does not read, so a block
+  moved into a subfolder no longer vanishes from the picker, the schema and the published pages without a word.
+
 - `definePreset()` warns with `preset/override-drops-write-companion` when an override leaves out a step the preset
   put next to a content write: `revisions.record`, `revisions.remove`, `references.index`, `references.unindex`,
   `links.extract` or `links.unextract`, once per step and naming the pipeline and the step. Before, an override of
@@ -48,6 +65,8 @@
 
 ### Fixed
 
+- The message the editor preview shows in place of a block that cannot render keeps a readable contrast in dark
+  mode: the public stylesheet defines `--color-danger` for both colour schemes.
 - Screen readers announce each version in the page history once instead of twice. The visible row text is hidden
   from assistive technology and the row's spoken sentence stays the option's name.
 - New fields of a custom field type get their own copy of the type's `empty` value. Before, every new form, block
