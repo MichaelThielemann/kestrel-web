@@ -285,6 +285,24 @@ describe("docs/deployment.md", () => {
     }
   });
 
+  it("answers an unknown path with the project's own 404 page, from a file and never from the process", () => {
+    const text = section(scaling);
+    const vm = nginxBlocks(subsection(scaling, "Serve the static export")).join("\n");
+    const s3 = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
+    for (const conf of [vm, s3]) {
+      expect(conf).toMatch(/error_page (?:403 )?404 (?:=404 )?\/404\.html;/);
+      expect(conf).toMatch(/location = \/404\.html \{\s+root \S+;\s+internal;\s+\}/);
+    }
+    expect(vm).toContain("error_page 404 /404.html;");
+    expect(text).toMatch(/<html lang="[a-z-]+">/);
+    expect(text).toContain('<meta charset="utf-8">');
+    expect(text).toContain('<a href="/">');
+    expect(text).not.toContain("@origin_404");
+    const consuming = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8").replace(/\s+/g, " ");
+    expect(consuming).toContain("`404.html` of the project");
+    expect(consuming).toContain("`docs/deployment.md` §7.5");
+  });
+
   it("serves the static export from an S3 bucket with the headers of the filesystem example and none of the visitor's credentials", () => {
     const conf = nginxBlocks(subsection(scaling, s3Heading)).join("\n");
     expect(conf).toContain("default-src 'none'; sandbox");
@@ -301,8 +319,9 @@ describe("docs/deployment.md", () => {
     expect(conf.match(/proxy_intercept_errors on;/g)).toHaveLength(3);
     expect(conf.match(/limit_except GET HEAD \{ deny all; \}/g)).toHaveLength(3);
     expect(conf.match(/if \(\$kestrel_object = ""\) \{ return 404; \}/g)).toHaveLength(3);
-    expect(conf).toContain("error_page 403 404 =404 @not_found;");
-    expect(conf).toMatch(/location @not_found \{\s+types \{ \}\s+default_type text\/plain;/);
+    expect(conf).toContain("error_page 403 404 =404 /404.html;");
+    expect(conf).toMatch(/location = \/404\.html \{\s+root \/srv\/mysite\/errors;\s+internal;\s+\}/);
+    expect(conf).not.toContain("@not_found");
     expect(conf).toContain("proxy_ssl_server_name on;");
     expect(conf).toContain("proxy_ssl_verify on;");
     expect(conf).toMatch(/^ {2}resolver \S+ valid=30s/m);
@@ -359,6 +378,8 @@ describe("docs/deployment.md", () => {
 
   it("describes the changes that turn the S3 block into the nginx.conf of a Cloud Foundry nginx app", () => {
     const cf = subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ");
+    expect(cf).toContain("changes in six places");
+    expect(cf).toContain("`root /home/vcap/app;` replaces the `root` of `location = /404.html`");
     expect(cf).toContain("listen {{port}};");
     expect(cf).toContain("resolver {{nameservers}} valid=30s ipv6=off;");
     expect(cf).toContain("set $kestrel_app http://mysite-app.apps.internal:8080;");

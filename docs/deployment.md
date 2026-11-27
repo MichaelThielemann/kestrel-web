@@ -537,6 +537,13 @@ server {
   client_max_body_size 6m;
   root /srv/mysite/data/blobs/site;
 
+  error_page 404 /404.html;
+
+  location = /404.html {
+    root /srv/mysite/output/public;
+    internal;
+  }
+
   gzip on;
   gzip_vary on;
   gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
@@ -610,6 +617,33 @@ path answers 404, never another page's HTML. The index files of §7 are already 
 allowlist (`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public
 site in nginx if it needs restricting.
 
+**The page for an unknown path.** `error_page 404 /404.html` answers every 404 of this server with a page of your
+own instead of nginx's English default, which has no language, no navigation and no way back. The page is a file of
+the project, `public/404.html`, which Nuxt copies to `.output/public`, and the internal location serves it from
+there. The status stays 404. It has one language, the site's main one; a site in several languages names that one
+and links the others, or serves one file per language prefix from its own location.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found</title>
+</head>
+<body>
+  <main>
+    <h1>Page not found</h1>
+    <p>This page does not exist or has moved.</p>
+    <p><a href="/">Back to the home page</a></p>
+  </main>
+</body>
+</html>
+```
+
+`internal` keeps `/404.html` from being requested directly. The file never goes through the Node process, so a
+scanner's request for a path that does not exist costs nginx a file read and the process nothing.
+
 The export under `root` holds the pages, `/media/` and the index files, and the build's `/_nuxt/` files only
 once a page has been rendered. The admin and the preview are rendered by the process from the build's own
 files, so a fresh install without a published page, the first request after a deploy and an `assets: false`
@@ -618,7 +652,8 @@ setting would leave them without script. The `@nuxt_build` and `@build` location
 that is also where the `public/` files of your project (favicon, fonts) are served from. Check the setup
 with `nginx -t`, then `curl -skI https://example.com/admin/login` and a `/_nuxt/` file the admin page
 names (200), `curl -skI https://example.com/media/<id>/variants/<file>` (`no-cache`) and the original
-(`immutable`).
+(`immutable`), and `curl -sk -w '%{http_code}\n' https://example.com/no-such-page` (the text of your
+`404.html` and 404).
 
 ### Serve the static export from an S3 bucket
 
@@ -680,12 +715,11 @@ server {
   proxy_hide_header Permissions-Policy;
   proxy_hide_header Strict-Transport-Security;
 
-  error_page 403 404 =404 @not_found;
+  error_page 403 404 =404 /404.html;
 
-  location @not_found {
-    types { }
-    default_type text/plain;
-    return 404 "Not found\n";
+  location = /404.html {
+    root /srv/mysite/errors;
+    internal;
   }
 
   location @app {
@@ -753,9 +787,9 @@ What the block does, and why:
   place. `$kestrel_bucket` holds the endpoint and the bucket in path style, as `KESTREL_S3_ENDPOINT` and
   `KESTREL_S3_BUCKET` do; for virtual-hosted addressing it is `https://example-bucket.s3.example.net`.
 - **Missing objects.** A bucket without `s3:ListBucket` answers 403 for a key that does not exist, one with it 404,
-  each with an XML error document. `proxy_intercept_errors` and `error_page 403 404 =404 @not_found` turn both into
-  one plain 404 from nginx. `types { }` keeps nginx from typing that body after the file extension of the request,
-  `image/png` for a missing image. An unknown path answers 404, never another page's HTML.
+  each with an XML error document. `proxy_intercept_errors` and `error_page 403 404 =404 /404.html` turn both into
+  the 404 page of the previous example, which nginx reads from `root /srv/mysite/errors` (copy `404.html` from
+  `.output/public` there; it is never exported to the bucket). An unknown path answers 404, never another page's HTML.
 - **Build files and `public/`.** The bucket holds a build's `/_nuxt/` files only after the first page of that build
   was rendered, and never the `public/` files of your project. `/_nuxt/` asks the bucket first and, on 403 or 404,
   the Node process through `@app`, which serves the files of its own build; without that fallback the admin and the
@@ -770,7 +804,7 @@ What the block does, and why:
   that share an address between buckets need, and `proxy_ssl_verify on` checks its certificate against the CA bundle
   of the machine (the path differs between systems). `proxy_hide_header Strict-Transport-Security` keeps a provider's
   own header from doubling the one nginx adds. `limit_except GET HEAD` lets nothing but reads reach the bucket: any other
-  method gets the 404 of `@not_found`, and on `/_nuxt/` it goes to the process like a missing file does, which
+  method gets the 404 page, and on `/_nuxt/` it goes to the process like a missing file does, which
   answers it itself.
 - **`resolver`.** `proxy_pass` with variables resolves the bucket's name when a request arrives; a literal name
   resolves once at start and keeps an address the provider may since have moved. Name the DNS server of your host or
@@ -1402,7 +1436,7 @@ http {
   # the two map blocks of §7.5
 
   server {
-    # the server block of §7.5, changed in the five places below
+    # the server block of §7.5, changed in the six places below
   }
 }
 ```
@@ -1410,13 +1444,14 @@ http {
 `include mime.types;` relies on the nginx buildpack providing that file; if your buildpack version does not, put a
 `mime.types` into `web/` next to `nginx.conf`.
 
-The server block of §7.5 changes in five places. `listen {{port}};` replaces `listen 443 ssl;`, and the two
+The server block of §7.5 changes in six places. `listen {{port}};` replaces `listen 443 ssl;`, and the two
 `ssl_certificate` lines go, because the router ends TLS. `resolver {{nameservers}} valid=30s ipv6=off;` takes the
 platform's DNS server from the buildpack. `set $kestrel_app http://mysite-app.apps.internal:8080;` joins the `set` of
 `$kestrel_bucket`, and the three `proxy_pass http://127.0.0.1:8080;` lines become `proxy_pass $kestrel_app;`, so the
-name is resolved when a request arrives and not once at start. The Node app needs the internal route
-`mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port 8080 (`cf map-route`,
-`cf add-network-policy`).
+name is resolved when a request arrives and not once at start. `root /home/vcap/app;` replaces the `root` of
+`location = /404.html`: put the `404.html` of the project into `web/` next to `nginx.conf`, where the app finds it. The
+Node app needs the internal route `mysite-app.apps.internal` and a network policy that lets `mysite-web` reach port
+8080 (`cf map-route`, `cf add-network-policy`).
 
 The Node app then sees the nginx app as its peer, whose address changes with every start of an instance. Put the range
 of the platform's container (overlay) network, as a CIDR, into `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, not single

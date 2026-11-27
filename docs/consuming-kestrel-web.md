@@ -2186,6 +2186,9 @@ so `gzip_static` has nothing to serve. Leave `application/json` out of `gzip_typ
 also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the
 variant for an S3 blobstore.
 
+Without more, an unknown path shows nginx's own English 404 page. `docs/deployment.md` §7.5 ("Serve the static
+export") shows how to answer 404 with a `404.html` of the project instead.
+
 Page HTML revalidates on every request (`no-cache`; the host answers 304 from its ETag), so a republished
 page is seen at once, while `/_nuxt/` is hashed and immutable. Objects written by `delivery-static` carry no
 cache header of their own; the host sets them. Answer an unknown path with 404, never with another page's
