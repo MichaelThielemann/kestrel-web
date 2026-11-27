@@ -1686,11 +1686,12 @@ walks the page newest-first, assigns each row a lane, a branch number and a per-
 reports `truncated` when a parent is off the loaded page.
 
 `PageHistoryTree.vue` renders that as one small SVG per row plus text; it is a `listbox` of `option`s
-with a roving tabindex, Arrow/Home/End/Enter, a visually hidden per-row sentence that is the option's only accessible name (the visible row text
-is `aria-hidden`), and
-below 30rem the lanes collapse into indentation with a coloured left border. Colour is never the only
-carrier: every row names its branch, its origin and its markers in words. No graph library is involved —
-a git graph is a list with lanes and has to scroll, focus and read out like a list.
+with a roving tabindex and Arrow/Home/End/Enter. A visually hidden per-row sentence is the option's only
+accessible name; the visible row text is `aria-hidden`. Below 30rem the lanes collapse into indentation
+with a coloured left border. Colour is never the only carrier: the spoken sentence names the branch, the
+origin and the markers in words, and the visible row shows the branch and the badges in words too. A branch
+point is the exception: sighted users see it only as the line drawing. No graph library is involved — a git
+graph is a list with lanes and has to scroll, focus and read out like a list.
 
 `utils/revision-restore.ts` turns the restore report and a validator's `details` into lines that name
 a field by its label: the details pane shows the gap as a warning **before** the restore, the
