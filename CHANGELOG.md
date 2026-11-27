@@ -80,9 +80,9 @@
 
 ### Deprecated
 
-- `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and goes in the next major. Nothing
+- `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and is removed in kestrel-web 4. Nothing
   reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs
-  warn that the use of the files could not be checked.
+  warn that the use of the files or entries could not be checked.
 
 ### Fixed
 

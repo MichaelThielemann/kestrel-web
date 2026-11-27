@@ -31,8 +31,8 @@ Every layer has one named entry; relative paths never cross a layer.
 | Alias | Target | Who may import it |
 | --- | --- | --- |
 | `#kestrel-core/*` | `layers/core` (the layer root, so `app/utils/*`, `app/types/api` and `pipelines/__fixtures__/*` are reachable) | `layers/admin`, `layers/public`, tests |
-| `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only |
-| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`) | everyone; this is the surface documented for consumers |
+| `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only; the lint rule limits the alias inside this repo, while the imports from it that the consumer guide documents are versioned |
+| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
 
 `layers/public` has no alias: nothing imports the public layer. The aliases are registered in
 `layers/core/nuxt.config.ts` (Nuxt, Vite and Nitro resolvers), `layers/admin/nuxt.config.ts` and

@@ -39,10 +39,7 @@ export interface DeletePrecheck {
   folderFiles: MediaItem[]
   /** Every file was looked up. */
   checked: boolean
-  /**
-   * The lookup was refused for this account.
-   * @deprecated Nothing reads it. A refused lookup is reported by `checked: false`, which `needsWarning` turns into the warning.
-   */
+  /** @deprecated Nothing reads it. A refused lookup is reported by `checked: false`, which `needsWarning` turns into the warning. */
   forbidden: boolean
   /** The site tracks references; `false` means nothing needed checking. */
   tracked: boolean
