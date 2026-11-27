@@ -19,7 +19,7 @@ export const CONSUMER_ENTRIES: ReadonlyArray<{ id: string; entry: string; fallba
 
 /**
  * Every `#kestrel*` alias the two layers resolve for a project at `rootDir`, built against `buildDir` (a
- * `.nuxt`-shaped directory holding every generated template: migrations, optional-modules, build-assets,
+ * `.nuxt`-shaped directory holding every generated template: migrations, migration-files, optional-modules, build-assets,
  * schemas, image-sizes): the core and admin layers' own fixed modules, each consumer entry (the project's
  * own file when it exists, the layer's bundled default otherwise) and the build-time templates.
  * `nuxt.config.ts`, the consumer-entries and template-generating Nuxt modules, `vitest.config.ts` and the
@@ -35,6 +35,7 @@ export function kestrelAliases(rootDir: string, buildDir: string): Record<string
     "#kestrel/config": join(CORE_LAYER_DIR, "config/index.ts"),
     "#kestrel-core": CORE_LAYER_DIR,
     "#kestrel/migrations": join(buildDir, "kestrel", "migrations.mjs"),
+    "#kestrel/migration-files": join(buildDir, "kestrel", "migration-files.mjs"),
     "#kestrel/optional-modules": OPTIONAL_MODULES.some((name) => packageInstalled(name, [rootDir, CORE_LAYER_DIR]))
       ? join(buildDir, "kestrel", "optional-modules.mjs")
       : join(CORE_LAYER_DIR, "module-registry/optional-modules.none.ts"),

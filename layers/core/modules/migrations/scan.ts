@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 export const MIGRATIONS_DIR_DEFAULT = "migrations";
 
@@ -28,4 +28,9 @@ export function renderMigrationsModule(paths: string[]): string {
   const imports = paths.map((path, index) => `import _${index} from ${JSON.stringify(path)};`);
   const entries = paths.map((_, index) => `  _${index},`);
   return [...imports, "", "export const migrations = [", ...entries, "];", ""].join("\n");
+}
+
+/** The server-safe twin of `renderMigrationsModule`: only the file names, no imports. */
+export function renderMigrationFilesModule(paths: string[]): string {
+  return `export const migrationFiles = ${JSON.stringify(paths.map((path) => basename(path)))};\n`;
 }

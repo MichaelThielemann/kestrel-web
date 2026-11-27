@@ -218,9 +218,14 @@ describe("projectFiles", () => {
     expect(text(files({ features: ["images"] }), "shared/model.ts")).not.toContain("redirects:");
   });
 
-  it("passes a migrations option only with the migrations feature", () => {
-    expect(text(files({ features: ["migrations"] }), "kestrel.config.ts")).toContain("migrations: { migrations: [] },");
-    expect(text(files({}), "kestrel.config.ts")).not.toContain("migrations:");
+  it("passes the scanned migrations to the preset only with the migrations feature", () => {
+    const wired = text(files({ features: ["migrations"] }), "kestrel.config.ts");
+    expect(wired).toContain('import { migrations } from "#kestrel/migrations";');
+    expect(wired).toContain("migrations: { migrations },");
+    expect(wired).not.toContain("migrations: []");
+    const without = text(files({}), "kestrel.config.ts");
+    expect(without).not.toContain("#kestrel/migrations");
+    expect(without).not.toContain("migrations:");
   });
 
   it("keeps audit entries for 90 days with the audit feature", () => {

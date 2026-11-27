@@ -2577,8 +2577,24 @@ shape — the editor drops unknown block props on save rather than rejecting the
 un-migrated change loses data quietly instead of blocking the save. A migration file rewrites every
 affected document, once, on boot (or on demand from the admin).
 
-Enable the `migrations` feature and add `@michaelthielemann/kestrel-migrations-default` to
-`kestrel.config.ts`/`kestrel.modules.ts`, passing it your migration list and the run mode:
+Enable the `migrations` feature and pass the list of your migration files, and optionally the run mode, to
+`presetModuleConfig()`:
+
+```ts
+// kestrel.config.ts
+import { migrations } from "#kestrel/migrations";
+
+const modules = presetModuleConfig({
+  // …
+  migrations: {
+    migrations,
+    mode: process.env.KESTREL_MIGRATIONS ?? (process.env.NODE_ENV === "production" ? "check" : "apply"),
+  },
+});
+```
+
+A config that writes its module entries by hand lists `@michaelthielemann/kestrel-migrations-default` in
+`kestrel.config.ts`/`kestrel.modules.ts` itself, which stays supported:
 
 ```ts
 // kestrel.config.ts
@@ -2593,6 +2609,8 @@ import { migrations } from "#kestrel/migrations";
   },
 }
 ```
+
+An entry whose list is empty while `migrations/` holds files runs none of them; the start logs a warning for that case.
 
 `mode` must be exactly `"apply"`, `"check"` or `"off"` (the config is strict — any other value refuses to boot); `chunk` (1–500, default 50) is the page size used while walking a collection. `"apply"` applies
 every pending migration on boot; `"check"` refuses to boot with the list of pending migrations instead;

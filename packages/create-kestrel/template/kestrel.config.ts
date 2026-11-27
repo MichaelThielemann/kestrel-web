@@ -1,5 +1,6 @@
 import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { adminPasswordHash, envBlobstore, envRobots, kestrelDataDir } from "#kestrel/config";
+import { __MIGRATIONS_IMPORT__ } from "#kestrel/migrations";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { PresetPipelineChanges } from "#kestrel/pipelines";
 import { contentModel, contentTypes, features, homeSlug, prefixPrimary } from "./shared/model";

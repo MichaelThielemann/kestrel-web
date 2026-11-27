@@ -15,7 +15,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { KestrelHandlers } from "../utils/kestrel-handlers";
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown> } = { config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {} };
+  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; migrationFiles: string[] } = { config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, migrationFiles: [] };
   return state;
 });
 
@@ -27,6 +27,7 @@ vi.mock("#kestrel/schemas", () => ({ get default() { return { mode: "inline", sc
 vi.mock("#kestrel/consumer-pipelines", () => ({ get pipelines() { return consumer.pipelines; } }));
 vi.mock("#kestrel/consumer-modules", () => ({ get default() { return consumer.modules; } }));
 vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
+vi.mock("#kestrel/migration-files", () => ({ get migrationFiles() { return consumer.migrationFiles; } }));
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -40,6 +41,7 @@ afterEach(async () => {
   vi.resetModules();
   consumer.schemas = {};
   consumer.contentTypes = {};
+  consumer.migrationFiles = [];
 });
 
 async function serve(handler: EventHandler): Promise<string> {
@@ -75,18 +77,21 @@ const SETTINGS = { settings: { kind: "single" as const, fields: { title: { type:
 async function startedPlugin(
   appRoot: string,
   collections: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> = SETTINGS,
-  options: { shutdownTimeoutMs?: number } = {},
+  options: { shutdownTimeoutMs?: number; migrations?: { migrations: unknown[] } } = {},
 ) {
+  const { migrations, ...configOptions } = options;
+  const features = migrations === undefined ? [] : ["migrations" as const];
   const modules = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
     model: { locales: ["en"], defaultLocale: "en", types: collections },
-    features: [],
+    features,
     roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
     bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
+    ...(migrations === undefined ? {} : { migrations }),
   });
-  const preset = definePreset({ modules, features: [], collections });
-  const config = defineConfig({ modules, triggers: preset.triggers, http: null, ...options });
+  const preset = definePreset({ modules, features, collections });
+  const config = defineConfig({ modules, triggers: preset.triggers, http: null, ...configOptions });
   consumer.config = config;
   consumer.pipelines = [...preset.pipelines];
   consumer.modules = presetModules(config.modules);
@@ -225,6 +230,39 @@ describe("the kestrel Nitro plugin", () => {
 
     it("keeps the shutdownTimeoutMs of the config over NITRO_SHUTDOWN_TIMEOUT", async () => {
       expect(await closedWith("4000", { shutdownTimeoutMs: 20000 })).toBeUndefined();
+    }, 20000);
+  });
+
+  describe("the migrations wiring check at the start", () => {
+    const WIRING = /migrations directory holds 2 file\(s\)/;
+
+    it("warns and starts when migration files exist and the migrations module entry lists none", async () => {
+      consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
+      const warn = vi.spyOn(consoleLogger, "warn");
+      const { getKestrel, getKestrelState } = await startedPlugin(tempAppRoot(), SETTINGS, { migrations: { migrations: [] } });
+
+      await getKestrel();
+      expect(getKestrelState().state).toBe("ready");
+      expect(messages(warn).filter((message) => WIRING.test(message))).toHaveLength(1);
+    }, 20000);
+
+    it("is silent when the entry lists the migrations", async () => {
+      consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
+      const warn = vi.spyOn(consoleLogger, "warn");
+      const migration = { id: "001-rename-hero", collection: "settings", up: () => undefined };
+      const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { migrations: { migrations: [migration] } });
+
+      await getKestrel();
+      expect(messages(warn).filter((message) => WIRING.test(message))).toEqual([]);
+    }, 20000);
+
+    it("is silent without a migrations module entry", async () => {
+      consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
+      const warn = vi.spyOn(consoleLogger, "warn");
+      const { getKestrel } = await startedPlugin(tempAppRoot());
+
+      await getKestrel();
+      expect(messages(warn).filter((message) => WIRING.test(message))).toEqual([]);
     }, 20000);
   });
 });

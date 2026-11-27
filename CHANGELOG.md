@@ -4,6 +4,8 @@
 
 ### Added
 
+- The alias `#kestrel/migration-files` is a server-safe twin of `#kestrel/migrations`: its only export,
+  `migrationFiles: string[]`, lists the file names under `migrations/` and imports nothing.
 - `create-kestrel` lists `NUXT_KESTREL_ACCESS_TRUST_PROXY`, `NUXT_KESTREL_ACCESS_PROXY_HOPS` and
   `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` as commented example lines in `.env.example`, for a site behind a reverse
   proxy. They are not written to `.env`, and a copied line stays commented so an empty value cannot stop the start.
@@ -117,6 +119,15 @@
 
 ### Fixed
 
+- A project that `create-kestrel` scaffolds with the `migrations` feature passes the scanned `#kestrel/migrations` list
+  to `presetModuleConfig()`. Before, `kestrel.config.ts` carried `migrations: { migrations: [] }`, so the migrations
+  module never received a migration, whatever lay in `migrations/`. A project scaffolded earlier changes its
+  `kestrel.config.ts` itself: add `import { migrations } from "#kestrel/migrations";` and write
+  `migrations: { migrations },`.
+- The start logs a warning when `migrations/` holds files while the `kestrel-migrations-default` entry in
+  `kestrel.config.ts` lists no migration, so none of them runs. The start goes on. The layer reads the file names
+  from the new server-safe alias `#kestrel/migration-files` (`migrationFiles: string[]`, no imports), so the server
+  bundle does not load the migration files.
 - With `NUXT_KESTREL_ACCESS_ADMIN` set, a signed-in read of the media library from outside the admin list is now
   refused with 403: `GET /api/media/folders`, `GET /api/media/trash` and `GET /api/media` without `ids`. Before, these
   routes counted as `site` and answered the session's view of the folders, the trash and the whole library, including

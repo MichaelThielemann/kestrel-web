@@ -32,7 +32,7 @@ Every layer has one named entry; relative paths never cross a layer.
 | --- | --- | --- |
 | `#kestrel-core/*` | `layers/core` (the layer root, so `app/utils/*`, `app/types/api` and `pipelines/__fixtures__/*` are reachable) | `layers/admin`, `layers/public`, tests |
 | `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only; the lint rule limits the alias inside this repo, while the imports from it that the consumer guide documents are versioned |
-| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
+| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
 
 `layers/public` has no alias: nothing imports the public layer. The aliases are registered in
 `layers/core/nuxt.config.ts` (Nuxt, Vite and Nitro resolvers), `layers/admin/nuxt.config.ts` and
@@ -628,6 +628,15 @@ other feature's. The `migrations` feature (`features/migrations.ts`) only adds `
 `applyMigrations` (`GET /admin/migrations`, `POST /admin/migrations/apply`, both
 `authz.require:migrations.manage`) — it does not itself know how migrations run. See
 `docs/consuming-kestrel-web.md#10-optional-schema-evolution--migrations`.
+
+The same module writes the server-safe twin `#kestrel/migration-files` (`.nuxt/kestrel/migration-files.mjs`), whose
+only export is `migrationFiles: string[]`, the file names without their directory, as inlined JSON with no
+imports. It is registered as a Nuxt, Vite and Nitro alias, typed by `layers/core/types/migration-files.d.ts`
+(referenced through `prepare:types` and added to the Nitro tsconfig `include`) and refreshed by `builder:watch`
+together with `#kestrel/migrations`. `server/plugins/kestrel.ts` reads it after the start and logs a warning when the
+`kestrel-migrations-default` entry in `config.modules` lists no migration while the twin names files; with no such
+entry it stays silent. Only `kestrel.config.ts` imports `#kestrel/migrations`, so the server bundle never loads the
+migration files unless the config does.
 
 ## Content model
 `shared/model.ts` exports `contentModel` (locales, types) for the backend module config and the typed

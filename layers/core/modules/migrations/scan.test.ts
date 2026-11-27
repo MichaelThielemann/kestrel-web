@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listMigrationFiles, renderMigrationsModule } from "./scan";
+import { listMigrationFiles, renderMigrationFilesModule, renderMigrationsModule } from "./scan";
 
 describe("listMigrationFiles", () => {
   it("lists .ts files sorted by filename", () => {
@@ -44,5 +44,18 @@ describe("renderMigrationsModule", () => {
 
   it("exports an empty array for no paths", () => {
     expect(renderMigrationsModule([])).toBe(["", "export const migrations = [", "];", ""].join("\n"));
+  });
+});
+
+describe("renderMigrationFilesModule", () => {
+  it("exports the file names without their directory and imports nothing", () => {
+    const code = renderMigrationFilesModule(["/root/migrations/001-a.ts", "/root/migrations/002-b.ts"]);
+    expect(code).toBe(['export const migrationFiles = ["001-a.ts","002-b.ts"];', ""].join("\n"));
+    expect(code).not.toContain("import");
+    expect(code).not.toContain("/root");
+  });
+
+  it("exports an empty array for no paths", () => {
+    expect(renderMigrationFilesModule([])).toBe(["export const migrationFiles = [];", ""].join("\n"));
   });
 });

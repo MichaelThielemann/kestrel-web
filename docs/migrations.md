@@ -9,7 +9,21 @@ way, before anyone edits them.
 ## Enable it
 
 1. Add `"migrations"` to `features` in `shared/model.ts`.
-2. Add the module to `kestrel.config.ts`:
+2. Pass the list to `presetModuleConfig()` in `kestrel.config.ts`:
+
+```ts
+import { migrations } from "#kestrel/migrations";
+
+const modules = presetModuleConfig({
+  // …
+  migrations: { migrations },
+});
+```
+
+`migrations: { migrations, mode: "check" }` sets the run mode as well; without `mode` the module applies pending
+migrations at every start. A project scaffolded with the `migrations` feature has these lines already.
+
+A config that writes its module entries by hand lists the module itself, which stays supported:
 
 ```ts
 import { migrations } from "#kestrel/migrations";
@@ -32,6 +46,9 @@ const modules = [
 `<rootDir>/migrations/*.ts` (sorted by filename; `.d.ts` and `.test.ts` are ignored). Only
 `kestrel.config.ts` imports that alias. The directory can be moved with
 `kestrel: { migrationsDir: "app/migrations" }` in `nuxt.config.ts`. In dev the directory is watched.
+
+An entry that lists no migration while `migrations/` holds files, for example `migrations: { migrations: [] }`, never
+runs any of them. The start logs a warning naming that case and goes on.
 
 ## Write a migration
 
