@@ -33,6 +33,27 @@ line at startup; `--disable-warning=ExperimentalWarning` silences it.
 A production boot always needs a build that ran against the **current** block library: `pages.body`
 is generated from `app/blocks/*.vue` (§5 of the consuming guide). Deploy build output, never sources.
 
+### Third-party native code
+
+`.output` carries the image library sharp (Apache-2.0) and two packages for the platform of the build machine:
+`@img/sharp-<platform>`, sharp's native addon (Apache-2.0), and `@img/sharp-libvips-<platform>`, the prebuilt libvips
+(LGPL-3.0-or-later; for example `linux-x64` for glibc, `linuxmusl-x64` for the Alpine image in §6). Where a platform
+has no separate libvips package (for example Windows or WebAssembly), `@img/sharp-<platform>` bundles libvips; its own
+`package.json` states the licence. The libraries are shared objects that the server loads at run time.
+
+The libraries inside, with the terms they are used under:
+
+| Libraries | Licence |
+|---|---|
+| libvips, glib, pango, librsvg, libheif, libexif, fribidi, proxy-libintl | LGPLv3, through the "any later version" clause of the LGPLv2 or LGPLv2.1 |
+| cairo | Mozilla Public License 1.1 |
+| aom | BSD 2-Clause plus the Alliance for Open Media Patent License 1.0 |
+| the rest | MIT, BSD or BSD-like, zlib, IJG, libpng licence |
+
+The `README.md` of the `@img/sharp-libvips-<platform>` package lists every library with its licence and is the
+authoritative list; it changes with the libvips version. When a built `.output`, or an image made from it, is passed
+on to others, the terms of these licences apply to the libraries in it.
+
 ## 2. Environment
 
 Nitro's own variables:
