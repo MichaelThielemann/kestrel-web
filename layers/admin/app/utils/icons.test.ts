@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isIconName, resolveIconBody, sanitizeIconSvg } from './icons'
 
@@ -57,5 +58,22 @@ describe('status icons', () => {
     const body = resolveIconBody(name)
     expect(body).toContain('<path')
     expect(sanitizeIconSvg(body)).toBe(body)
+  })
+})
+
+describe('licence notice', () => {
+  const source = readFileSync(new URL('./icons.ts', import.meta.url), 'utf8')
+
+  it('opens with a preserved ISC licence comment ahead of the icon table', () => {
+    expect(source.startsWith('/*! @license ISC\n')).toBe(true)
+    expect(source.indexOf('*/')).toBeLessThan(source.indexOf('export const icons'))
+  })
+
+  it('carries both copyright holders and both permission texts', () => {
+    const header = source.slice(0, source.indexOf('*/'))
+    expect(header).toContain('Copyright (c) 2026 Lucide Icons and Contributors')
+    expect(header).toContain('Copyright (c) 2013-present Cole Bemis')
+    expect(header).toContain('provided that the above')
+    expect(header).toContain('The above copyright notice and this permission notice shall be included in all')
   })
 })

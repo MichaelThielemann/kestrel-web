@@ -146,3 +146,5 @@ overrides:
 ## License
 
 Apache-2.0 — see `LICENSE`.
+
+The admin icons are taken from [Lucide](https://lucide.dev) (ISC; the icons derived from Feather under MIT). The full notice is in `layers/admin/app/utils/icons.ts`.
