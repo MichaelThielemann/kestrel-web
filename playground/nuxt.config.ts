@@ -5,6 +5,7 @@ export default defineNuxtConfig({
   ...(publicDir === undefined || publicDir === "" ? {} : { dir: { public: publicDir } }),
   extends: [".."],
   modules: ["@nuxt/eslint"],
+  routeRules: { "/own-hsts": { headers: { "strict-transport-security": "max-age=60; includeSubDomains" } } },
 
   typescript: { tsConfig: { exclude: ["../../../kestrel/**", "../server/**", "../pipelines/**", "../../packages/create-kestrel/template/**"] } },
 });
