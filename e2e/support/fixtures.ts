@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test as base, expect, type APIRequestContext } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { Api, isRecord } from "./api.ts";
 import { ADMIN_STATE, BASE_URL, EDITOR_STATE, SEED_FILE } from "./env.ts";
 import type { Seed } from "./seed.ts";
@@ -31,12 +31,30 @@ function sessionFrom(stateFile: string, baseUrl: string): Api {
   return api;
 }
 
+/** Collects the Content Security Policy violations the browser reports in the watched pages and their frames. */
+export interface CspWatch {
+  violations: string[];
+  page: (page: Page) => void;
+  context: (context: BrowserContext) => void;
+}
+
+function cspWatch(): CspWatch {
+  const violations: string[] = [];
+  const page = (target: Page): void => {
+    target.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) violations.push(message.text());
+    });
+  };
+  return { violations, page, context: (context) => context.on("page", page) };
+}
+
 /**
  * Test fixtures: the seeded ids, API clients sharing the admin's and the editor's stored sessions,
- * `visitor`, a request context without any session for checking what the public sees, and a `page` that
- * fails its test when the browser reports a Content Security Policy violation in it or in a frame of it.
+ * `visitor`, a request context without any session for checking what the public sees, and `csp`, which fails
+ * the test when the browser reports a Content Security Policy violation in `page` or in a page of a context
+ * passed to `csp.context()`.
  */
-export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; visitor: APIRequestContext }>({
+export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; visitor: APIRequestContext; csp: CspWatch }>({
   // eslint-disable-next-line no-empty-pattern
   seed: async ({}, use) => {
     await use(readSeed());
@@ -47,13 +65,15 @@ export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; vis
   editorApi: async ({ baseURL }, use) => {
     await use(sessionFrom(EDITOR_STATE, baseURL ?? BASE_URL));
   },
-  page: async ({ page }, use) => {
-    const violations: string[] = [];
-    page.on("console", (message) => {
-      if (message.text().includes("Content Security Policy")) violations.push(message.text());
-    });
+  // eslint-disable-next-line no-empty-pattern
+  csp: async ({}, use) => {
+    const watch = cspWatch();
+    await use(watch);
+    expect(watch.violations, "Content Security Policy violations").toEqual([]);
+  },
+  page: async ({ page, csp }, use) => {
+    csp.page(page);
     await use(page);
-    expect(violations, "Content Security Policy violations").toEqual([]);
   },
   visitor: async ({ playwright, baseURL }, use) => {
     const context = await playwright.request.newContext({ baseURL: baseURL ?? BASE_URL, storageState: { cookies: [], origins: [] } });

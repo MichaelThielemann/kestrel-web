@@ -9,11 +9,15 @@ const ADMIN_HEADERS = {
 
 const ADMIN_CSP = /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'$/;
 
-for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages"]) {
+for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages", "/Admin/login", "/ADMIN/pages"]) {
   test(`${path} answers with the framing, referrer, sniffing and permissions headers`, async ({ visitor }) => {
     const response = await visitor.get(path);
     expect(response.status()).toBe(200);
     expect(response.headers()).toMatchObject(ADMIN_HEADERS);
+  });
+
+  test(`${path} must not be cached`, async ({ visitor }) => {
+    expect((await visitor.get(path)).headers()["cache-control"]).toBe("no-store");
   });
 
   test(`${path} answers with a nonce policy whose nonce every script of the shell carries`, async ({ visitor }) => {
@@ -37,3 +41,16 @@ for (const path of ["/", "/en", "/_preview/anything"]) {
     expect(response.headers()["content-security-policy"]).toBeUndefined();
   });
 }
+
+test("a Content Security Policy violation in a watched page reaches the fixture that fails the test", async ({ browser, baseURL, csp }) => {
+  const context = await browser.newContext({ baseURL });
+  csp.context(context);
+  const page = await context.newPage();
+  await page.goto("/admin/login");
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", "<img src=\"data:,\" onerror=\"document.title = 'ran'\">"));
+  await expect.poll(() => csp.violations.length).toBe(1);
+  expect(csp.violations[0]).toContain("inline event handler");
+  expect(await page.title()).not.toBe("ran");
+  csp.violations.length = 0;
+  await context.close();
+});

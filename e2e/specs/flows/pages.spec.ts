@@ -27,7 +27,7 @@ test("a page without a slug entry gets a transliterated slug from its title and 
   expect(response.status()).toBe(200);
 });
 
-test("a page and a subpage created in the editor are published and server-rendered for a visitor under their full path", async ({ page, browser, baseURL, visitor }) => {
+test("a page and a subpage created in the editor are published and server-rendered for a visitor under their full path", async ({ page, browser, baseURL, visitor, csp }) => {
   await createPage(page, { title: "Leistungen", slug: "leistungen" });
   await createPage(page, { title: "Beratung", slug: "beratung", parent: "Leistungen" });
 
@@ -41,6 +41,7 @@ test("a page and a subpage created in the editor are published and server-render
   expect(html).toContain('data-kestrel-build="');
 
   const anonymous = await browser.newContext({ baseURL });
+  csp.context(anonymous);
   const visit = await anonymous.newPage();
   await visit.goto("/leistungen/beratung");
   await expect(visit).toHaveTitle(/Beratung/);

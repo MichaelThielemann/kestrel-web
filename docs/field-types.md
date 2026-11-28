@@ -339,7 +339,9 @@ Possible:
 
 - **One declaration for a collection field and a block prop**, with the same validation on both.
 - **An admin editing component** through `registerFieldComponent` from a Nuxt plugin, and an empty
-  value through the declaration's `empty` (or `registerFieldEmpty`).
+  value through the declaration's `empty` (or `registerFieldEmpty`). The admin runs under a
+  Content Security Policy (`docs/deployment.md` §7): the component must not use inline event handler
+  attributes, `javascript:` URLs, `eval()` or `new Function()`; Vue's `@click` and scripts it imports are fine.
 - **Editing a field whose type has no component yet** — the storage type's component takes over and
   says so.
 

@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { ADMIN, PORT, REPO_ROOT, WORK_DIR } from "../../support/env.ts";
+import { expect, test } from "../../support/fixtures.ts";
 import { totpNow } from "../../support/totp.ts";
 
 const MFA_PORT = PORT + 1;
@@ -74,7 +75,7 @@ test("the first sign-in sets the factor up, and every later one asks for a code"
   await expect(page).not.toHaveURL(/\/admin\/login/);
 });
 
-test("an administrator resets another account's factor, which signs it out, and replaces a lost enrollment code with a new one", async ({ page, browser }) => {
+test("an administrator resets another account's factor, which signs it out, and replaces a lost enrollment code with a new one", async ({ page, browser, csp }) => {
   const recovery = [...adminRecoveryCodes];
   await fillCredentials(page, ADMIN.username, ADMIN.password);
   await expect(page.getByRole("heading", { level: 1, name: "Code eingeben" })).toBeVisible();
@@ -93,6 +94,7 @@ test("an administrator resets another account's factor, which signs it out, and 
   await expect(page.getByRole("cell", { name: "second-factor-probe", exact: true })).toBeVisible();
 
   const other = await browser.newContext({ baseURL: MFA_URL, storageState: { cookies: [], origins: [] } });
+  csp.context(other);
   try {
     const probe = await other.newPage();
     await fillCredentials(probe, "second-factor-probe", "second factor probe passphrase");

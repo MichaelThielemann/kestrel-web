@@ -11,7 +11,8 @@ interface HtmlContext {
 
 interface FakeEvent {
   path: string;
-  headers: Map<string, string>;
+  headers: Map<string, string | string[]>;
+  context: Record<string, unknown>;
 }
 
 type RenderHtml = (html: HtmlContext, extra: { event: FakeEvent }) => void;
@@ -35,6 +36,8 @@ function shell(): HtmlContext {
   return { htmlAttrs: [], head: [SHELL_HEAD], bodyAttrs: [], bodyPrepend: ["<script>document.documentElement.dataset.theme='light'</script>"], body: ['<div id="__nuxt"></div>'], bodyAppend: [SHELL_BODY_APPEND] };
 }
 
+const baseURL = { value: "/" };
+
 async function loadHook(): Promise<RenderHtml> {
   const module = await import("./admin-csp");
   if (!isPlugin(module.default)) throw new Error("the plugin does not export a function");
@@ -44,17 +47,21 @@ async function loadHook(): Promise<RenderHtml> {
   return renderHtml;
 }
 
-function render(hook: RenderHtml, path: string): { html: HtmlContext; csp: string | undefined } {
+function render(hook: RenderHtml, path: string, event: FakeEvent = { path, headers: new Map(), context: {} }): { html: HtmlContext; csp: string | undefined; event: FakeEvent } {
   const html = shell();
-  const event: FakeEvent = { path, headers: new Map() };
   hook(html, { event });
-  return { html, csp: event.headers.get("content-security-policy") };
+  const csp = event.headers.get("content-security-policy");
+  return { html, csp: Array.isArray(csp) ? csp.at(-1) : csp, event };
 }
 
 function nonceOf(csp: string | undefined): string {
   const nonce = /'nonce-([^']+)'/.exec(csp ?? "")?.[1];
   if (nonce === undefined) throw new Error(`no nonce in ${String(csp)}`);
   return nonce;
+}
+
+function adminPolicy(nonce: string): string {
+  return `script-src 'nonce-${nonce}' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`;
 }
 
 function tags(html: HtmlContext, pattern: RegExp): string[] {
@@ -66,7 +73,10 @@ describe("admin content security policy", () => {
     vi.resetModules();
     vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
     vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
-    vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string) => event.headers.set(name, value));
+    vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string | string[]) => event.headers.set(name, value));
+    vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: baseURL.value } }));
+    baseURL.value = "/";
   });
 
   afterEach(() => {
@@ -75,9 +85,9 @@ describe("admin content security policy", () => {
 
   it("sends a nonce policy for scripts, plugins, the base URL and framing on every admin route", async () => {
     const hook = await loadHook();
-    for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages/home?tab=seo"]) {
+    for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages/home?tab=seo", "/Admin/login", "/ADMIN/pages"]) {
       const { csp } = render(hook, path);
-      expect(csp, path).toBe(`script-src 'nonce-${nonceOf(csp)}' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`);
+      expect(csp, path).toBe(adminPolicy(nonceOf(csp)));
     }
   });
 
@@ -115,6 +125,42 @@ describe("admin content security policy", () => {
     const { html } = render(await loadHook(), "/admin");
     expect(html.bodyAppend.join("")).toMatch(/<script nonce="[^"]+">window\.__NUXT__=\{\};window\.__NUXT__\.config=\{public:\{\}\}<\/script>$/);
     expect(html.body).toEqual(['<div id="__nuxt"></div>']);
+  });
+
+  it("matches the admin below the app's base URL", async () => {
+    const hook = await loadHook();
+    baseURL.value = "/site/";
+    expect(render(hook, "/site/admin/login").csp).toMatch(/^script-src 'nonce-/);
+    expect(render(hook, "/site/Admin").csp).toMatch(/^script-src 'nonce-/);
+    expect(render(hook, "/site/pages").csp).toBeUndefined();
+    expect(render(hook, "/site/administration").csp).toBeUndefined();
+  });
+
+  it("forbids caching the admin page", async () => {
+    const { event } = render(await loadHook(), "/admin/login");
+    expect(event.headers.get("cache-control")).toBe("no-store");
+    expect(render(await loadHook(), "/en").event.headers.get("cache-control")).toBeUndefined();
+  });
+
+  it("sends its policy next to one the project set, not in place of it", async () => {
+    const hook = await loadHook();
+    const event: FakeEvent = { path: "/admin", headers: new Map([["content-security-policy", "img-src 'self'"]]), context: {} };
+    const { csp } = render(hook, "/admin", event);
+    expect(event.headers.get("content-security-policy")).toEqual(["img-src 'self'", adminPolicy(nonceOf(csp))]);
+  });
+
+  it("replaces its own policy when the page is rendered again for the same answer", async () => {
+    const hook = await loadHook();
+    const event: FakeEvent = { path: "/admin", headers: new Map([["content-security-policy", "img-src 'self'"]]), context: {} };
+    render(hook, "/admin", event);
+    const { html, csp } = render(hook, "/admin", event);
+    expect(event.headers.get("content-security-policy")).toEqual(["img-src 'self'", adminPolicy(nonceOf(csp))]);
+    expect(html.head.join("")).toContain(`nonce="${nonceOf(csp)}"`);
+
+    const alone: FakeEvent = { path: "/admin", headers: new Map(), context: {} };
+    render(hook, "/admin", alone);
+    const again = render(hook, "/admin", alone).csp;
+    expect(alone.headers.get("content-security-policy")).toBe(adminPolicy(nonceOf(again)));
   });
 
   it("leaves the site, the preview and paths that only start like the admin untouched", async () => {

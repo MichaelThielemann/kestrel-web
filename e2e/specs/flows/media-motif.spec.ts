@@ -3,7 +3,7 @@ import type { Browser, Locator, Page, TestInfo } from "@playwright/test";
 import { centredCrop, type Framing, type PixelCrop, type Rect } from "@michaelthielemann/kestrel-images-default/framing";
 import { idOf, isRecord, until, type Api, type Json } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
-import { expect, test } from "../../support/fixtures.ts";
+import { expect, test, type CspWatch } from "../../support/fixtures.ts";
 import { numberedGrid, rasterPng } from "../../support/png.ts";
 import { readProbes, shownCrop, showsRaster } from "../../support/pixels.ts";
 
@@ -109,8 +109,9 @@ async function setFocus(editor: Locator, rect: { x: number; y: number; w: number
   }
 }
 
-async function visitPage(browser: Browser, baseURL: string | undefined, slug: string, viewport: { width: number; height: number }, scheme: (typeof SCHEMES)[number], testInfo: TestInfo, expectSource: string, crop: PixelCrop): Promise<void> {
+async function visitPage(browser: Browser, csp: CspWatch, baseURL: string | undefined, slug: string, viewport: { width: number; height: number }, scheme: (typeof SCHEMES)[number], testInfo: TestInfo, expectSource: string, crop: PixelCrop): Promise<void> {
   const context = await browser.newContext({ baseURL, viewport, colorScheme: scheme });
+  csp.context(context);
   const visit = await context.newPage();
   await visit.goto(`/${slug}`);
   const image = visit.locator(".block-hero__image");
@@ -124,7 +125,7 @@ async function visitPage(browser: Browser, baseURL: string | undefined, slug: st
 }
 
 for (const upload of UPLOADS) {
-  test(`${upload.name}: its cells agree in the focus previews, the crop tiles, the delivered variants and the art-directed page`, async ({ page, browser, baseURL, adminApi, visitor }, testInfo) => {
+  test(`${upload.name}: its cells agree in the focus previews, the crop tiles, the delivered variants and the art-directed page`, async ({ page, browser, baseURL, adminApi, visitor, csp }, testInfo) => {
     const id = idOf(await adminApi.upload(upload.name, upload.bytes()));
     await until(`the variants of ${upload.name}`, async () => {
       const { item, variants } = await variantsOf(adminApi, id);
@@ -211,13 +212,13 @@ for (const upload of UPLOADS) {
     expect(html).toMatch(/<picture>(?:<!--[^>]*-->)*<source[^>]*media="\(min-width: 48rem\)"[^>]*>(?:<!--[^>]*-->)*<img\b/);
 
     for (const scheme of SCHEMES) {
-      await visitPage(browser, baseURL, upload.slug, VIEWPORTS[0] ?? { width: 1440, height: 900 }, scheme, testInfo, WIDE.size, wideCrop);
-      await visitPage(browser, baseURL, upload.slug, VIEWPORTS[1] ?? { width: 390, height: 844 }, scheme, testInfo, TALL.size, tallCrop);
+      await visitPage(browser, csp, baseURL, upload.slug, VIEWPORTS[0] ?? { width: 1440, height: 900 }, scheme, testInfo, WIDE.size, wideCrop);
+      await visitPage(browser, csp, baseURL, upload.slug, VIEWPORTS[1] ?? { width: 390, height: 844 }, scheme, testInfo, TALL.size, tallCrop);
     }
   });
 }
 
-test("the box of the hero keeps its planned ratio while the variants still serve the original", async ({ browser, baseURL, adminApi }, testInfo) => {
+test("the box of the hero keeps its planned ratio while the variants still serve the original", async ({ browser, baseURL, adminApi, csp }, testInfo) => {
   const original = rasterPng(RASTER);
   const id = idOf(await adminApi.upload("motif-pending.png", original));
   let served: string[] = [];
@@ -230,6 +231,7 @@ test("the box of the hero keeps its planned ratio while the variants still serve
 
   for (const [viewport, ratio] of [[VIEWPORTS[0], 16 / 9], [VIEWPORTS[1], 3 / 4]] as const) for (const scheme of SCHEMES) {
     const context = await browser.newContext({ baseURL, viewport, colorScheme: scheme });
+    csp.context(context);
     await context.route((url) => served.includes(url.pathname), (route) => route.fulfill({ status: 200, contentType: "image/png", body: original }));
     const visit = await context.newPage();
     await visit.goto("/rasterbild-pending");

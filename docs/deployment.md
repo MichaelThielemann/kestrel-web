@@ -417,8 +417,11 @@ Points that matter:
   `<script>` and `<link rel="modulepreload">` of the admin page, scripts from your `app.head` included. Inline
   event handlers (`onclick="…"`), `javascript:` URLs and `eval()` do not run there. The policy names no
   `style-src` and no `default-src`, so stylesheets, fonts, images and requests to other origins load as before.
-  Do not add a `Content-Security-Policy` for `/admin` in the proxy: a browser enforces every policy it receives,
-  and one without the nonce blocks the admin. The policy limits script injected into the admin page itself; the
+  A policy the app sets for `/admin` itself, through route rule `headers` or a server middleware, stays: the layer
+  sends its own as a second `Content-Security-Policy`. A browser enforces every policy it receives, so a policy of
+  the app's or one a proxy adds must not limit scripts further; one with a `script-src` but without the nonce
+  blocks the admin. The admin page answers with `Cache-Control: no-store`, so no cache keeps a page whose nonce
+  is known. The policy limits script injected into the admin page itself; the
   preview under `/_preview` and the public pages share the admin's origin and carry no policy from the layer.
   The files at `/media/` carry their own (§8 of the consuming guide).
   `add_header` in a `location` replaces every `add_header` the `server` block set: a location that sets one

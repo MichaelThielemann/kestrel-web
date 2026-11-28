@@ -3,7 +3,7 @@ import { expect, test } from "../../support/fixtures.ts";
 
 const body = '<div id="__NUXT_DATA__">[1]</div><h2 id="teleports">Abschnitt</h2><h2 id="anker">Anker</h2><p id="__nuxt">Text</p>';
 
-test("rich text naming the page's own element ids keeps only its own anchors, and the page hydrates normally", async ({ adminApi, browser, baseURL, visitor }) => {
+test("rich text naming the page's own element ids keeps only its own anchors, and the page hydrates normally", async ({ adminApi, browser, baseURL, visitor, csp }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "kennungen", title: "Kennungen", status: "published", body: [{ id: "k1", type: "prose", props: { body } }] }));
   const stored = await adminApi.call("GET", `/admin/pages/${id}`);
   expect(JSON.stringify(stored)).not.toContain("__NUXT_DATA__");
@@ -16,6 +16,7 @@ test("rich text naming the page's own element ids keeps only its own anchors, an
   expect(html).toContain('id="anker"');
 
   const anonymous = await browser.newContext({ baseURL });
+  csp.context(anonymous);
   const visit = await anonymous.newPage();
   const errors: string[] = [];
   visit.on("pageerror", (error) => errors.push(error.message));

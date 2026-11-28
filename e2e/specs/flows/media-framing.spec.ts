@@ -58,7 +58,7 @@ async function setFocus(editor: Locator, rect: { x: number; y: number; w: number
   }
 }
 
-test("the crop editor opened from the media viewer saves a focus and a manual crop, the cover variants get a new versioned path, and the public page keeps the focus in view", async ({ page, browser, baseURL, adminApi, visitor }) => {
+test("the crop editor opened from the media viewer saves a focus and a manual crop, the cover variants get a new versioned path, and the public page keeps the focus in view", async ({ page, browser, baseURL, adminApi, visitor, csp }) => {
   const { id, paths: before } = await uploadRendered(adminApi, "framing-viewer.png", [30, 90, 200]);
   for (const size of COVER_SIZES) expect(before[size]).not.toContain("?v=");
   await adminApi.call("POST", "/pages", { locale: "de", slug: "bildfokus", title: "Bildfokus", status: "published", body: [{ id: "f1", type: "image", props: { image: id, alt: "Ein blauer Verlauf" } }] });
@@ -123,6 +123,7 @@ test("the crop editor opened from the media viewer saves a focus and a manual cr
 
   await expect.poll(async () => (await visitor.get("/bildfokus")).text(), { timeout: 60_000 }).toMatch(/object-position:\s*75% 40%/);
   const anonymous = await browser.newContext({ baseURL });
+  csp.context(anonymous);
   const visit = await anonymous.newPage();
   await visit.goto("/bildfokus");
   await expect(visit.getByRole("img", { name: "Ein blauer Verlauf" })).toHaveCSS("object-position", "75% 40%");
