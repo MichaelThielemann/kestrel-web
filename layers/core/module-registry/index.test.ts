@@ -17,6 +17,10 @@ describe("presetModules", () => {
     expect(() => presetModules([{ use: "@example/not-a-kestrel-module" }])).toThrow(/"@example\/not-a-kestrel-module"/);
   });
 
+  it("names kestrel.modules.ts as the place for the extra argument", () => {
+    expect(() => presetModules([{ use: "./modules/greet/module.ts" }])).toThrow(/kestrel\.modules\.ts/);
+  });
+
   it("prefers an extra implementation over the registry", () => {
     const own = { name: "own/module" };
     const result = presetModules([{ use: "@michaelthielemann/kestrel-content-default" }], { "@michaelthielemann/kestrel-content-default": boundaryCast(own, "json") });

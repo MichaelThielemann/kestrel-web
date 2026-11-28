@@ -20,6 +20,7 @@ import { projectStatusFilter } from "../utils/status-filter";
 import { projectLinkCheckFailure } from "../utils/link-checks";
 import { bootWithAdminBootstrapCheck } from "../utils/admin-bootstrap";
 import { withFieldGrantHint } from "../utils/field-grant-hint";
+import { withPipelineEntryHint } from "../utils/pipeline-entry-hint";
 import { reportBootFailure, stopAfterFailedBoot, type KestrelState, type KestrelStatus } from "../utils/boot-failure";
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
@@ -95,7 +96,7 @@ export function getKestrel(): Promise<Kestrel> {
       state = "ready";
       return kestrel;
     } catch (err) {
-      const hinted = withFieldGrantHint(err);
+      const hinted = withPipelineEntryHint(withFieldGrantHint(err));
       if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, consoleLogger);
       recordBootFailure(hinted);
       throw hinted;

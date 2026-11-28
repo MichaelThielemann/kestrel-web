@@ -133,6 +133,17 @@ describe("layerHostProblems", () => {
     expect(problems[0]?.reason).toContain("validate.check:news.cta");
   });
 
+  it("adds the pipeline entry hint as a warning for a trigger on a pipeline that was not loaded", () => {
+    const bootErrors: BootProblem[] = [
+      { code: "unknown-trigger-pipeline", owner: "kestrel", reason: 'trigger references unknown pipeline "greet"' },
+      { code: "duplicate-route", owner: "kestrel", reason: "http triggers for pipelines \"a\" and \"b\" both resolve to \"GET /x\"" },
+    ];
+    const problems = layerHostProblems(input({ bootErrors }));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({ code: "pipeline-entry-hint", severity: "warning", owner: "kestrel-web", module: "kestrel" });
+    expect(problems[0]?.reason).toContain("pipelines/index.ts");
+  });
+
   it("adds the field grant fix as a warning for an uncut grant authz/roles refuses", () => {
     const bootErrors: BootProblem[] = [
       { code: "config-invalid", owner: "authz/roles", reason: 'anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news' },

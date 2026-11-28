@@ -68,7 +68,7 @@ const registry: Record<string, ModuleDefinition> = { ...moduleRegistry, ...optio
 export function presetModules(modules: readonly { use: string; config?: unknown }[], extra: Record<string, ModuleDefinition> = {}): ModuleDefinition[] {
   return modules.map((entry) => {
     const impl = extra[entry.use] ?? registry[entry.use];
-    if (!impl) throw new Error(`presetModules: no standard module implementation for "${entry.use}" — pass it via the "extra" argument`);
+    if (!impl) throw new Error(`presetModules: no standard module implementation for "${entry.use}" — pass it via the "extra" argument of presetModules() in kestrel.modules.ts`);
     return impl;
   });
 }

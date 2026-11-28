@@ -611,7 +611,11 @@ The derivation is a pure function of its options: `definePreset` never touches t
 it or composing several presets from it is safe. kestrel refuses a grant whose resource no pipeline cuts;
 when a consumer passes different changes to the two functions, that refusal is the result, and the Nitro
 plugin adds to it (`server/utils/field-grant-hint.ts`) that both functions need the same `exclude` and
-`overrides`. The template and the playground keep them in one `PresetPipelineChanges` object passed to
+`overrides`. A trigger on a pipeline the project never loaded (`unknown-trigger-pipeline`, owner `kestrel`)
+gets a second hint (`server/utils/pipeline-entry-hint.ts`) that pipelines of your own are read only from
+`pipelines/index.ts`; `layerHostProblems` reports it as the warning `pipeline-entry-hint`, and the
+`kestrel-consumer-entries` module warns at Nuxt setup about a `modules.ts` or a `pipelines/<name>.ts` in a
+project without `pipelines/index.ts` (`modules/consumer-entries/orphans.ts`). The template and the playground keep them in one `PresetPipelineChanges` object passed to
 both. A consumer pipeline that cuts a resource whose preset reads are all excluded needs that resource in
 `roles.anonymousFields`; `preset/field-grants` in the upgrade tool reports both cases before boot, and a
 hand-written `authz-roles` entry whose grants leave out a resource a preset read anonymous callers reach still

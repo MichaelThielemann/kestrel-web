@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineNuxtModule } from "@nuxt/kit";
+import { defineNuxtModule, useLogger } from "@nuxt/kit";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { CONSUMER_ENTRIES } from "../../upgrade/aliases";
+import { orphanedEntryWarning } from "./orphans";
 
 const TYPES = fileURLToPath(new URL("../../types/consumer-entries.d.ts", import.meta.url));
 
@@ -20,6 +21,9 @@ function registerViteAlias(vite: ViteConfig, id: string, dst: string): void {
 export default defineNuxtModule({
   meta: { name: "kestrel-consumer-entries" },
   setup(_options, nuxt) {
+    const orphans = orphanedEntryWarning(nuxt.options.rootDir);
+    if (orphans !== undefined) useLogger("kestrel").warn(orphans);
+
     const targets: Record<string, string> = {};
     for (const { id, entry, fallback } of CONSUMER_ENTRIES) {
       const consumerEntry = resolve(nuxt.options.rootDir, entry);

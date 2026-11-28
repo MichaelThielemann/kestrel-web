@@ -3,6 +3,7 @@ import type { HostProblem } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { WorkflowUi } from "../../collections-ui/workflow";
 import { adminBootstrapProblem } from "./admin-bootstrap";
 import { fieldGrantHint } from "./field-grant-hint";
+import { pipelineEntryHint } from "./pipeline-entry-hint";
 import { projectMediaPathProblems } from "./media-paths";
 import type { ConfigEntry, ModuleLike } from "./modules";
 import { siteModelProblem, type SiteModel } from "./site-model";
@@ -81,6 +82,8 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   for (const bootError of input.bootErrors) {
     const hint = fieldGrantHint(bootError.owner, bootError.reason);
     if (hint !== undefined) problems.push({ code: "field-grant-hint", severity: "warning", owner: OWNER, module: bootError.owner, reason: hint });
+    const entryHint = pipelineEntryHint(bootError.owner, bootError.code);
+    if (entryHint !== undefined) problems.push({ code: "pipeline-entry-hint", severity: "warning", owner: OWNER, module: bootError.owner, reason: entryHint });
   }
   return problems;
 }

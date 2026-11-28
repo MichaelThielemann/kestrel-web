@@ -809,6 +809,55 @@ For pipeline shapes and trigger config beyond what `definePreset` covers, see th
 That alias is resolved once, at Nuxt startup — adding or deleting `pipelines/index.ts` while the dev
 server is running needs a restart to switch between the consumer file and the default.
 
+### Adding an endpoint of your own
+
+An endpoint of your own is a module that provides the step, a pipeline that calls it and an HTTP trigger. The
+layer loads them from fixed files, which differ from the backend's layout
+([`getting-started.md`](https://github.com/MichaelThielemann/kestrel/blob/main/docs/getting-started.md) §6
+describes the module itself):
+
+1. **The module**: a `module.ts` with a default export from `defineModule()`, anywhere in the project, for example
+   `modules/greet/module.ts`. Its `configSchema` is a zod 4 schema (§3, `kestrel.modules.ts`).
+2. **The config entry**: append `{ use: "./modules/greet/module.ts", config: {} }` to the list
+   `presetModuleConfig()` returns, and `{ http: "GET /greet", pipeline: "greet" }` to `preset.triggers`:
+
+   ```ts
+   // kestrel.config.ts
+   const modules = [...presetModuleConfig({ /* … */ }), { use: "./modules/greet/module.ts", config: {} }];
+   export const preset = definePreset({ modules, features, collections: contentTypes });
+   export default defineConfig({ modules, triggers: [...preset.triggers, { http: "GET /greet", pipeline: "greet" }], http: null });
+   ```
+
+3. **The implementation**: pass the module to `presetModules()` in `kestrel.modules.ts`, keyed by its `use` string.
+   Without it, `presetModules()` throws that it knows no implementation for the entry.
+
+   ```ts
+   // kestrel.modules.ts
+   import { presetModules } from "#kestrel/modules";
+   import config from "./kestrel.config";
+   import greet from "./modules/greet/module";
+
+   export default presetModules(config.modules, { "./modules/greet/module.ts": greet });
+   ```
+
+4. **The pipeline**: export it from `pipelines/index.ts` next to `preset.pipelines` (above). The layer loads no other
+   file under `pipelines/`, so a `pipelines/greet.ts` that `index.ts` does not import is never read, and a trigger
+   on it fails the start with `unknown-trigger-pipeline`. The error then points at `pipelines/index.ts`, `kestrel
+   check` reports the warning `pipeline-entry-hint`, and the build warns about a `pipelines/<name>.ts` or a
+   `modules.ts` in a project without `pipelines/index.ts`.
+5. **Restart** the server after creating or deleting `kestrel.modules.ts` or `pipelines/index.ts`; the layer
+   resolves both once at startup.
+
+Mounted under `/api`, the route above answers `GET /api/greet`. A pipeline that visitors without a session reach
+follows the rules in "What a visitor without a session receives" below.
+
+| | backend (`kestrel/docs/getting-started.md`) | this layer |
+|---|---|---|
+| module implementations | `modules.ts`, in the order of `config.modules` | `kestrel.modules.ts`, `presetModules(config.modules, extra)` |
+| pipelines | one file per pipeline, `pipelines/<name>.ts` | `pipelines/index.ts` exporting `pipelines`; no other file is read |
+| triggers | in the config's `triggers` | the same, appended to `preset.triggers` |
+| new file | read on the next start | read on the next start; the dev server needs a restart |
+
 ### What a visitor without a session receives
 
 Every read of the preset that a caller without a session can reach ends with
@@ -2176,7 +2225,8 @@ the copy; the project itself is never written. Every command prints `plugins: @m
   `site-model` (`site-default` disagrees with `shared/model`), `admin-bootstrap` (login, logout or me not
   at its fixed route), `status-filter` (a public read that does not filter on the declared workflow; for a pipeline of your own a warning) and
   `media-paths` (media routes this server cannot answer). A `field-grant-hint` warning names the fix for a
-  field grant no pipeline cuts, and a `preset/*` warning (the `warnings` of `checkPreset()`, which the server
+  field grant no pipeline cuts, a `pipeline-entry-hint` warning says that pipelines of your own belong in
+  `pipelines/index.ts` when a trigger names a pipeline the project did not load, and a `preset/*` warning (the `warnings` of `checkPreset()`, which the server
   logs at start) names the fix for a configuration the server still starts with. It exits 1 on an error, which makes it a CI gate before `nuxt build`.
 - `kestrel explain <pipeline>` shows a pipeline's steps with their atomic group, its triggers, the events
   it emits and the pipelines listening to them, with the queue lane each delivery runs on; `--json` and
