@@ -37,6 +37,8 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     validateBlocks: () => 0,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
+    deliveryEntry: () => null,
+    trackDelivery: () => {},
     revealError: () => {},
   }
 }
@@ -90,16 +92,17 @@ describe('deliveryToast', () => {
 
   it('points a failed delivery at the Delivery tab', async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('error'))
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
   })
 
-  it('points a queued delivery at the Events tab', async () => {
+  it('says a queued delivery goes live shortly, without naming a place to retry', async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('queued'))
-    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.queued' + 'editorStatus.delivery.retryQueue:{"tab":"system.tabs.events"}')
+    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.pending', 6000)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('points a delivery still waiting on its relay at the Events tab, since only the queue produces that status', async () => {
+  it('says the same for a delivery still waiting on its relay', async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('pending'))
-    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.queued' + 'editorStatus.delivery.retryQueue:{"tab":"system.tabs.events"}')
+    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.pending', 6000)
   })
 })

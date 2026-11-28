@@ -52,6 +52,8 @@ function fakeForm(options: FakeFormOptions = {}) {
     validateBlocks: () => 0,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
+    deliveryEntry: () => null,
+    trackDelivery: () => {},
     revealError: () => {},
   }
   return { form, state }

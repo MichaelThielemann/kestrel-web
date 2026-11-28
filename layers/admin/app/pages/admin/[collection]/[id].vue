@@ -202,6 +202,7 @@ async function confirmDeleteTranslation() {
         :delivery-enabled="(editorRef?.deliveryEnabled ?? false) && id !== 'new'"
         :delivery="editorRef?.delivery ?? null"
         :delivery-loading="editorRef?.deliveryLoading ?? false"
+        :delivery-pending="editorRef?.deliveryPending ?? false"
         :locale="editorRef?.locale"
         :public-url="publicUrl"
         @history="historyOpen = true"

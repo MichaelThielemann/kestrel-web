@@ -5,7 +5,7 @@ import { answeredMessage, failureText } from '../composables/useApi'
 import { previewDeleteAction } from './shared'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
-import { deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
+import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
@@ -82,7 +82,7 @@ function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     formRebaseline<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
-    toastSuccess<I, SaveOutcome>(() => ({ key: 'toast.saved' })),
+    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: 'toast.saved' })),
   ]
 }
 

@@ -42,6 +42,9 @@ export interface EditorExpose {
 
   deliveryLoading: boolean
 
+  /** Whether the queue still owes the page's own delivery, so the editor shows it as waiting rather than live. */
+  deliveryPending: boolean
+
   slug: string
 
   values: Record<string, unknown>

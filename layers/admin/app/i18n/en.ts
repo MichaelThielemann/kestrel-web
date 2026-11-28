@@ -251,7 +251,7 @@ export const en = {
   'editorStatus.openPage': 'Open page',
 
   'editorStatus.delivery.failed': 'The page was saved, but publishing failed.',
-  'editorStatus.delivery.queued': 'The page was saved; publishing is still running.',
+  'editorStatus.delivery.pending': 'The page was saved. The change reaches the website in a few seconds.',
   'editorStatus.delivery.deleteFailed': 'The page was deleted, but it is still online.',
   'editorStatus.delivery.retryQueue': ' Retry under System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Re-render under System → {tab}.',

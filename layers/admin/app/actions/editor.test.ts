@@ -39,6 +39,7 @@ interface FormState {
   values: Record<string, unknown>
   applied: Document[]
   deliveryLoads: number
+  tracked: boolean[]
   revealed: number
   cleared: number
   sessionExpired: boolean
@@ -55,6 +56,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     values: { title: 'A', status: 'draft' },
     applied: [],
     deliveryLoads: 0,
+    tracked: [],
     revealed: 0,
     cleared: 0,
     sessionExpired: false,
@@ -89,6 +91,8 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     validateBlocks: () => opts.blockProblems ?? 0,
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
+    deliveryEntry: () => null,
+    trackDelivery: (_before, queued) => { state.tracked.push(queued) },
     revealError: () => { state.revealed++ },
     ...overrides,
   }
@@ -292,17 +296,30 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
   })
 
-  it('toasts a pending delivery as informational, not as an error, still running, naming the Events tab since only the queue reports it', async () => {
+  it('shows one info toast for a delivery the queue still owes, no success toast beside it, and follows the delivery', async () => {
     const { deps, toast } = fakeDeps([doc({ _events: { status: 'pending', pipelines: [relayEntry('publishPage', 'pending')] } })])
-    const { form } = fakeForm()
+    const { form, state } = fakeForm()
 
     await runAction(saveRecord, { deps, form })
 
-    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.queued' + 'editorStatus.delivery.retryQueue:{"tab":"system.tabs.events"}')
+    expect(toast.info).toHaveBeenCalledTimes(1)
+    expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.pending', 6000)
+    expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
+    expect(state.tracked).toEqual([true])
+  })
+
+  it('keeps the success toast and follows nothing when the delivery is done', async () => {
+    const { deps, toast } = fakeDeps([doc({ _events: { status: 'done', pipelines: [relayEntry('publishPage', 'done')] } })])
+    const { form, state } = fakeForm()
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(toast.success).toHaveBeenCalledWith('toast.saved')
+    expect(state.tracked).toEqual([false])
   })
 
   it('does not toast when the delivery status is done', async () => {
@@ -339,7 +356,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
   })
 
   it('does not toast for a collection with no delivery pipelines', async () => {
@@ -357,7 +374,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
   })
 
   it('does not turn saving off again once something else already did', async () => {

@@ -253,7 +253,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.openPage': 'Seite öffnen',
 
   'editorStatus.delivery.failed': 'Die Seite wurde gespeichert, aber die Veröffentlichung ist fehlgeschlagen.',
-  'editorStatus.delivery.queued': 'Die Seite wurde gespeichert; die Veröffentlichung läuft noch.',
+  'editorStatus.delivery.pending': 'Die Seite wurde gespeichert. Die Änderung ist in wenigen Sekunden auf der Website.',
   'editorStatus.delivery.deleteFailed': 'Die Seite wurde gelöscht, ist aber weiterhin online.',
   'editorStatus.delivery.retryQueue': ' Wiederholen unter System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Neu rendern unter System → {tab}.',

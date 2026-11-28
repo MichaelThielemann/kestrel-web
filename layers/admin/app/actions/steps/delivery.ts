@@ -1,4 +1,4 @@
-import type { ActionStep } from '#kestrel-core/app/utils/actions'
+import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { isOwnDeliveryPipeline } from '#kestrel-core/pipelines/delivery-names'
 import type { EventRelayStatus } from '#kestrel-admin/types/api'
 import { defineUiStep } from '../define'
@@ -18,8 +18,12 @@ export function ownDeliveryStatus(events: EventRelayStatus | null | undefined): 
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('delivery.refresh', async (ctx) => {
     const outcome = saveOutcome(ctx, 'delivery.refresh')
-    if (outcome.failed || !ctx.input.form.deliveryEnabled) return
-    await ctx.input.form.loadDelivery()
+    const { form } = ctx.input
+    if (outcome.failed || !form.deliveryEnabled) return
+    const before = form.deliveryEntry()
+    await form.loadDelivery()
+    const own = form.hasDelivery ? ownDeliveryStatus(outcome.events) : undefined
+    form.trackDelivery(before, own !== undefined && isQueuedDelivery(own))
   })
 }
 
@@ -34,6 +38,23 @@ export function retrySuffix(t: Translate, queued: boolean): string {
     : t('editorStatus.delivery.retryDelivery', { tab: t('system.tabs.delivery') })
 }
 
+/** The toast for a delivery that failed after the save answered, or whose answer said so. */
+export function deliveryFailedText(t: Translate): string {
+  return `${t('editorStatus.delivery.failed')}${retrySuffix(t, false)}`
+}
+
+/** How long a toast that names a place to retry stays, long enough to read it and open that place. */
+export const RETRY_TOAST_MS = 10_000
+const PENDING_TOAST_MS = 6000
+
+/** Whether the save's own delivery is still owed by the queue: the success toast then makes way for the one that says so. */
+export function deliveryOwed<I extends { form: EditFormPort }>(ctx: ActionContext<I, SaveOutcome>): boolean {
+  const outcome = ctx.result
+  if (outcome === undefined || outcome.failed || !ctx.input.form.hasDelivery) return false
+  const status = ownDeliveryStatus(outcome.events)
+  return status !== undefined && isQueuedDelivery(status)
+}
+
 export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('delivery.toast', (ctx) => {
     const outcome = saveOutcome(ctx, 'delivery.toast')
@@ -41,11 +62,7 @@ export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): Ac
     const status = ownDeliveryStatus(outcome.events)
     if (status === undefined || status === 'done') return
     const { t, toast } = ctx.input.deps
-    const suffix = retrySuffix(t, isQueuedDelivery(status))
-    if (status === 'error') {
-      toast.error(`${t('editorStatus.delivery.failed')}${suffix}`)
-    } else {
-      toast.info(`${t('editorStatus.delivery.queued')}${suffix}`)
-    }
+    if (status === 'error') toast.error(deliveryFailedText(t), RETRY_TOAST_MS)
+    else toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS)
   })
 }

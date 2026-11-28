@@ -62,7 +62,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadPrimaryTitle, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
-  const { delivery, deliveryLoading, loadDelivery } = useEditFormDelivery({ deps, collection, id })
+  const { delivery, deliveryLoading, deliveryPending, loadDelivery, deliveryEntry, trackDelivery } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
@@ -179,6 +179,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateBlocksClientSide,
     applySaved,
     loadDelivery,
+    deliveryEntry,
+    trackDelivery,
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
@@ -200,6 +202,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     hasDelivery,
     delivery,
     deliveryLoading,
+    deliveryPending,
     translations,
     primaryTitle,
     missingTranslation,

@@ -26,6 +26,7 @@ const baseProps = {
   deliveryEnabled: true,
   delivery: [],
   deliveryLoading: false,
+  deliveryPending: false,
   locale: 'en',
   publicUrl: '',
 }
