@@ -4,6 +4,15 @@
 
 ### Added
 
+- Every answer under `/admin` carries a `Content-Security-Policy`, under `nuxt dev` as well:
+  `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`. The
+  nonce is new for every answer, and the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every
+  `<script>` and `<link rel="modulepreload">` of the admin page, scripts from the project's `app.head` included, so
+  they keep running. Inline event handlers, `javascript:` URLs and `eval()` no longer run in the admin page. The
+  policy has no `style-src` and no `default-src`: stylesheets, fonts, images and requests to other origins load as
+  before. It limits script injected into the admin page; the editor's preview and the public pages share the admin's
+  origin and still carry no policy. A proxy that adds a `Content-Security-Policy` of its own to `/admin` blocks the
+  admin, since a browser enforces every policy it receives (`docs/deployment.md` §7).
 - `GET /admin/schema` carries `robotsPolicy`, the policy `robots.txt` carries (`allow` or `disallow`) and its `source`: `config` for a `robots.policy` in the entry's own config, `env` for one the preset took from `KESTREL_ROBOTS_POLICY` or one in the entry's config that equals the variable (a project that passes `robots: envRobots()`), `default` when none is set and the module decides by the running process's `NODE_ENV`. The field is absent when `robots.txt` is not written; `robots` is unchanged. `robotsPolicyOf(modules, env)` in `server/utils/admin-schema.ts` computes it, `envRobots()` takes an optional environment map, and System → Delivery shows the policy and its source, with a warning when nobody set one and crawlers are let in, the case of a staging server run from a production build.
 - `kestrel upgrade check` reports `preset/robots-policy` (`warning`, manual) for a `kestrel-delivery-static` entry that writes `robots.txt` without a `robots.policy`: one written by hand, or built by `presetModuleConfig()` with an `overrides` entry that replaces `robots` without a policy. Such an entry decides by the running process's `NODE_ENV` and never reads `KESTREL_ROBOTS_POLICY`. `kestrel upgrade check --fail-on warning` now exits 1 for these projects.
 - A trigger on a pipeline the project did not load, which stops the start with `unknown-trigger-pipeline`, now adds to the

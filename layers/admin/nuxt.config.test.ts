@@ -26,11 +26,6 @@ describe('layers/admin nuxt.config security headers', () => {
     expect(rules['/admin/**']?.ssr).toBe(false)
   })
 
-  it('does not send a content security policy', async () => {
-    const rules = await loadRouteRules()
-    expect(Object.keys(rules['/admin/**']?.headers ?? {})).not.toContain('content-security-policy')
-  })
-
   it('leaves every other route without these headers', async () => {
     const rules = await loadRouteRules()
     expect(Object.keys(rules).filter((pattern) => pattern !== '/admin/**' && rules[pattern]?.headers !== undefined)).toEqual([])

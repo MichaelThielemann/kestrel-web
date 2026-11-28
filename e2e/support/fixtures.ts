@@ -32,8 +32,9 @@ function sessionFrom(stateFile: string, baseUrl: string): Api {
 }
 
 /**
- * Test fixtures: the seeded ids, API clients sharing the admin's and the editor's stored sessions, and
- * `visitor`, a request context without any session for checking what the public sees.
+ * Test fixtures: the seeded ids, API clients sharing the admin's and the editor's stored sessions,
+ * `visitor`, a request context without any session for checking what the public sees, and a `page` that
+ * fails its test when the browser reports a Content Security Policy violation in it or in a frame of it.
  */
 export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; visitor: APIRequestContext }>({
   // eslint-disable-next-line no-empty-pattern
@@ -45,6 +46,14 @@ export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; vis
   },
   editorApi: async ({ baseURL }, use) => {
     await use(sessionFrom(EDITOR_STATE, baseURL ?? BASE_URL));
+  },
+  page: async ({ page }, use) => {
+    const violations: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) violations.push(message.text());
+    });
+    await use(page);
+    expect(violations, "Content Security Policy violations").toEqual([]);
   },
   visitor: async ({ playwright, baseURL }, use) => {
     const context = await playwright.request.newContext({ baseURL: baseURL ?? BASE_URL, storageState: { cookies: [], origins: [] } });

@@ -411,8 +411,16 @@ Points that matter:
   after HSTS give the whole site the same values, and `proxy_hide_header` keeps the answer from carrying each
   of them twice on `/admin`. The framing header stays with the layer because only `/admin` must not be
   embedded: the editor's preview frames the public site from the same origin, and whether other sites may
-  frame your pages is your decision. A Content Security Policy is not part of the example; the files at
-  `/media/` carry their own (§8 of the consuming guide).
+  frame your pages is your decision. The admin layer also sends a `Content-Security-Policy` on every route
+  under `/admin`, under `nuxt dev` as well: `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none';
+  base-uri 'self'; frame-ancestors 'self'`, with a new nonce per answer that the layer writes onto every
+  `<script>` and `<link rel="modulepreload">` of the admin page, scripts from your `app.head` included. Inline
+  event handlers (`onclick="…"`), `javascript:` URLs and `eval()` do not run there. The policy names no
+  `style-src` and no `default-src`, so stylesheets, fonts, images and requests to other origins load as before.
+  Do not add a `Content-Security-Policy` for `/admin` in the proxy: a browser enforces every policy it receives,
+  and one without the nonce blocks the admin. The policy limits script injected into the admin page itself; the
+  preview under `/_preview` and the public pages share the admin's origin and carry no policy from the layer.
+  The files at `/media/` carry their own (§8 of the consuming guide).
   `add_header` in a `location` replaces every `add_header` the `server` block set: a location that sets one
   repeats the lines it still wants, HSTS first.
 - **Compression.** `gzip on` in `location /` compresses the HTML, CSS, JavaScript and SVG that the Node
