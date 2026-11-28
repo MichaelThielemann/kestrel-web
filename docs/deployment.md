@@ -1178,6 +1178,19 @@ it. `Restart=on-failure` in the unit of §5 reacts only to the process exiting a
 why that section adds a timer that restarts the unit on it. An orchestrator's liveness probe or a platform
 health check on `/api/health` does the same.
 
+A full disk, an I/O error, a corrupt database file and a read-only database are not part of this either: the
+save that hits one fails with a 500, and both probes stay at 200. With kestrel 6.1 or later,
+`persistence-sqlite` can report them: set `reportStorageFaults: true` on its entry
+(`overrides["@michaelthielemann/kestrel-persistence-sqlite"]`, §3 of the consuming guide). `presetModuleConfig()`
+leaves it unset, so nothing changes until you do. With it, the first such fault makes `/api/ready` answer
+`503 { ready: false, state: "degraded", error: "<module>: persistence/sqlite: storage fault FULL: …", code: "degraded" }` (the class is `FULL`,
+`IOERR`, `CORRUPT`, `NOTADB` or `READONLY`), while `/api/health` stays at 200, because a restart does not cure
+a full disk. The report holds until the process restarts: after you have fixed the cause, restart the instance by
+hand. While it holds, the whole traffic of that instance leaves the rotation, not only the saves. Keep a restart
+policy on `/api/health` and route traffic by `/api/ready`, as above; a restart policy on `/api/ready` would restart
+the instance over and over for a cause the restart does not remove. Without the option, monitor the free space of
+the data directory yourself.
+
 `replication-sqlite` reports three conditions the same way, as a hint with health staying `ok`: no sync has succeeded
 for several sync intervals, another process writes to the same replica, and a restore is prepared. The probes carry
 none of them, because a platform that restarts an instance on a failing probe would throw away what the replica
