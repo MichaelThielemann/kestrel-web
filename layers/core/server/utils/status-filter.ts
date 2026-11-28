@@ -31,6 +31,15 @@ export function contentCollections(config: unknown): Record<string, CollectionMo
   return collections;
 }
 
+const LIST_SORTABLE = "sortable";
+
+function withoutSortable(step: string, model: CollectionModel): string {
+  const [base = step, query] = step.split("?", 2);
+  if (query === undefined || Object.hasOwn(model.fields, LIST_SORTABLE)) return step;
+  const kept = query.split("&").filter((part) => decodeURIComponent(part.split("=", 1)[0] ?? "") !== LIST_SORTABLE);
+  return kept.length === 0 ? base : `${base}?${kept.join("&")}`;
+}
+
 const RESOLVE_STEPS = new Set(["site.resolve", "site.resolveLinks"]);
 const SIGNED_IN_STEP = "authn.requireUser";
 
@@ -63,7 +72,8 @@ function resolveStepProblems(
 /**
  * The public reads that do not filter on the workflow status the collection UI declares: the list and
  * read pipelines the preset builds for each generic collection, and every `site.resolve` or
- * `site.resolveLinks` step on such a collection that does not run behind `authn.requireUser`.
+ * `site.resolveLinks` step on such a collection that does not run behind `authn.requireUser`. The list step may
+ * carry the `sortable` argument, which restricts the sort and not the rows, unless the collection has a field of that name.
  */
 export function statusFilterProblems(
   collections: Record<string, CollectionModel>,
@@ -78,7 +88,8 @@ export function statusFilterProblems(
       const steps = byName.get(expected.pipeline);
       if (steps === undefined) continue;
       const actual = steps.find((step) => step === expected.base || step.startsWith(`${expected.base}?`));
-      if (actual === undefined || actual === expected.step) continue;
+      if (actual === undefined) continue;
+      if ((expected.base.startsWith("content.list:") ? withoutSortable(actual, model) : actual) === expected.step) continue;
       problems.push({ collection: name, pipeline: expected.pipeline, expected: expected.step, actual });
     }
   }
