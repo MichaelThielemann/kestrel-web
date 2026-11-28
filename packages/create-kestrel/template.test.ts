@@ -213,6 +213,19 @@ describe("projectFiles", () => {
     expect(model).toContain('export const locales = ["en", "de", "fr"] as const;');
   });
 
+  it("types the model with the layer's types instead of copies of its own", () => {
+    const model = text(files({}), "shared/model.ts");
+    expect(model).toContain('import type { ContentModelType, Feature, UntranslatedPagesPolicy } from "#kestrel/pipelines";');
+    expect(model).toContain("} satisfies Record<string, ContentModelType>;");
+    for (const copy of ["NavigationItem", "NavigationLink", "ContentField", "interface ContentType", "type UntranslatedPagesPolicy"]) expect(model).not.toContain(copy);
+  });
+
+  it("leaves homeSlug to presetModuleConfig(), from which definePreset() takes it", () => {
+    const config = text(files({}), "kestrel.config.ts");
+    expect(config).toMatch(/presetModuleConfig\(\{[\s\S]*\n {2}homeSlug,\n/);
+    expect(config).toMatch(/definePreset\(\{ modules, features, collections: contentTypes, collectionsUi, \.\.\.pipelineChanges \}\)/);
+  });
+
   it("keeps the redirects collection only with the redirects feature", () => {
     expect(text(files({}), "shared/model.ts")).toContain('redirects: { kind: "single", fields: { rules: { type: "json" } } },');
     expect(text(files({ features: ["images"] }), "shared/model.ts")).not.toContain("redirects:");

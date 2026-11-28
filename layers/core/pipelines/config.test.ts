@@ -347,6 +347,20 @@ describe("derived references targets", () => {
   });
 });
 
+describe("field schemas the preset checks on write", () => {
+  it("leaves no schema of the playground unchecked when both calls get the same options, and names the field type definePreset() is not given", () => {
+    vi.stubEnv("KESTREL_BLOCK_SCHEMA", "/srv/app/.nuxt/kestrel/pages.body.json");
+    const allFeatures: Feature[] = [...features, "redirects"];
+    const modules = presetModuleConfig({ ...playgroundOptions(), features: allFeatures, collectionsUi: playgroundCollectionsUi });
+    const uncheckedOf = (fieldTypesGiven: boolean): string[] =>
+      checkPreset({ modules, features: allFeatures, collections: contentTypes, collectionsUi: playgroundCollectionsUi, ...(fieldTypesGiven ? { fieldTypes } : {}) })
+        .warnings.filter((warning) => warning.code === "preset/unchecked-field-schema")
+        .map((warning) => warning.pipeline ?? "");
+    expect(uncheckedOf(true)).toEqual([]);
+    expect(uncheckedOf(false)).toEqual(["createPage", "updatePage"]);
+  });
+});
+
 describe("derived delivery types", () => {
   it("delivers pages and every mounted collection and leaves the others out, with a heading per mounted collection", () => {
     const types: Record<string, CollectionModel> = {

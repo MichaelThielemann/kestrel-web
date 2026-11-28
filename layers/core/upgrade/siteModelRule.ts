@@ -66,18 +66,10 @@ function edits(file: string, source: string): Edit[] | undefined {
   const imported = new Set(importedNames(declaration));
   const out: Edit[] = [];
   const missingInModules = OPTIONS.filter((name) => objectProperty(moduleOptions, name) === undefined);
-  const presetOptions = callOptions(root, "definePreset");
-  const missingInPreset = presetOptions !== undefined && objectProperty(presetOptions, "homeSlug") === undefined;
-  const needed = OPTIONS.filter((name) => !imported.has(name) && (missingInModules.includes(name) || (name === "homeSlug" && missingInPreset)));
-  const imports = importEdit(file, declaration, needed);
+  const imports = importEdit(file, declaration, missingInModules.filter((name) => !imported.has(name)));
   if (imports !== undefined) out.push(imports);
   if (missingInModules.length > 0) {
     const edit = insertProperties(file, source, moduleOptions, missingInModules);
-    if (edit === undefined) return undefined;
-    out.push(edit);
-  }
-  if (presetOptions !== undefined && missingInPreset) {
-    const edit = insertProperties(file, source, presetOptions, ["homeSlug"]);
     if (edit === undefined) return undefined;
     out.push(edit);
   }
@@ -87,8 +79,8 @@ function edits(file: string, source: string): Edit[] | undefined {
 /**
  * `presetModuleConfig()` takes `homeSlug` and `prefixPrimary` for `site-default`, which a 2.x project does not
  * pass: the server then refuses to boot when `shared/model` declares `prefixPrimary = true` or a home slug other
- * than `"home"`. Passes both from `shared/model` to `presetModuleConfig()` and `homeSlug` to `definePreset()`,
- * as an error when the project would not boot, a warning otherwise.
+ * than `"home"`. Passes both from `shared/model` to `presetModuleConfig()`, as an error when the project would not
+ * boot, a warning otherwise; `definePreset()` takes `homeSlug` from `site-default` and needs neither.
  */
 export const siteModelOptionsRule: Rule = {
   id: RULE,
@@ -101,8 +93,7 @@ export const siteModelOptionsRule: Rule = {
     if (typeof prefixPrimary !== "boolean" || typeof homeSlug !== "string") return [];
     const root = parseTs(configSource);
     const moduleOptions = callOptions(root, "presetModuleConfig");
-    const presetOptions = callOptions(root, "definePreset");
-    const passes = moduleOptions !== undefined && OPTIONS.every((name) => objectProperty(moduleOptions, name) !== undefined) && (presetOptions === undefined || objectProperty(presetOptions, "homeSlug") !== undefined);
+    const passes = moduleOptions !== undefined && OPTIONS.every((name) => objectProperty(moduleOptions, name) !== undefined);
     if (passes) return [];
     const problem = siteModelProblem(ctx.project.input.config.modules, { prefixPrimary, homeSlug });
     const message = problem ?? "presetModuleConfig() does not take homeSlug and prefixPrimary from shared/model, so site-default's URLs only match the site while both keep their defaults";
@@ -110,8 +101,8 @@ export const siteModelOptionsRule: Rule = {
     const docs = docsAnchor("preset-site-model-options");
     const planned = moduleOptions === undefined ? undefined : edits(ctx.project.configFile, configSource);
     const finding = planned === undefined
-      ? manualFinding(RULE, RULE, where, message, "pass homeSlug and prefixPrimary from shared/model to presetModuleConfig(), and homeSlug to definePreset()", docs)
-      : autoFinding(RULE, RULE, where, message, "passes homeSlug and prefixPrimary from shared/model to presetModuleConfig(), and homeSlug to definePreset()", planned, docs);
+      ? manualFinding(RULE, RULE, where, message, "pass homeSlug and prefixPrimary from shared/model to presetModuleConfig()", docs)
+      : autoFinding(RULE, RULE, where, message, "passes homeSlug and prefixPrimary from shared/model to presetModuleConfig()", planned, docs);
     return [{ ...finding, severity: problem === undefined ? "warning" : "error" }];
   },
 };

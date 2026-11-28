@@ -121,9 +121,29 @@
   checked by `defineCollectionsUi` and not sent to the admin. It silences only this warning, never the existing check of
   the preset's own read pipelines, which still stops the start. A name in the list that no HTTP trigger reaches is
   reported in the same warning. kestrel-web 4 will stop the start for such a step too.
+- `definePreset()` and `checkPreset()` warn with `preset/unchecked-field-schema` about an inline schema
+  `<collection>.<field>` of `validate-jsonschema` that a write pipeline of the collection never checks, once per
+  pipeline, naming the field and the pipeline. The usual cause is `fieldTypes` passed to `presetModuleConfig()` but not
+  to `definePreset()`: the server started, and editors saved values the field type's schema rejects. `kestrel check`
+  reports the warning. An excluded pipeline is skipped, and an override that drops the step is left to
+  `preset/override-drops-guard`.
+- The warning about a configured module whose feature is off carries the code `preset/module-without-feature` and
+  is part of `checkPreset().warnings`, so `kestrel check` reports it; `definePreset()` logs the same text as before.
+- `definePreset()` takes `homeSlug` from the `routes.pages.home` of the `site-default` entry in `modules` when the
+  option is left out, as it does for `prefixPrimary`, and falls back to `"home"` without such an entry. A `homeSlug`
+  that differs from the entry still throws `preset/home-slug`. `create-kestrel` and the playground pass `homeSlug` to
+  `presetModuleConfig()` only.
+- `#kestrel/pipelines` exports the types of `shared/model`: `NavigationItem`, `NavigationLink`, `NavigationLinkType`,
+  `UntranslatedPagesPolicy`, and `ContentModelType` and `ContentModelField`, which take the names of the project's own
+  field types as a parameter (`ContentModelType<keyof typeof fieldTypes>`). The public layer takes `NavigationItem` from
+  there instead of from `shared/model`, and `untranslatedPages` and `previewBanner` default to `"notFound"` and `true`
+  when `shared/model` leaves them out, where the build failed before. A `shared/model.ts` scaffolded by `create-kestrel`
+  uses these types instead of copies of its own; an existing one keeps working unchanged.
 
 ### Changed
 
+- The upgrade rule `preset/site-model-options` no longer asks for `homeSlug` in `definePreset()` and no longer adds
+  it there; it passes `homeSlug` and `prefixPrimary` to `presetModuleConfig()` only.
 - `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` on `kestrel-delivery-static`, with and without
   `eventsQueue`: the five-minute recovery job re-renders every live page last published a day ago or longer, so a page
   that shows something the dependency tracking does not see (a cache kept across requests, another server) is at most

@@ -21,6 +21,7 @@ export { MOUNTS_FIELD, PATH_PIPELINES, PATHS_MOVED_EVENT, mountedCollections, ro
 export { routedPipelineNames } from "./delivery-names";
 export type { CollectionVerb, MultiVerb, SingleVerb } from "./capabilities";
 export type { Workflow } from "../app/types/kestrel";
+export type { ContentModelField, ContentModelType, NavigationItem, NavigationLink, NavigationLinkType, UntranslatedPagesPolicy } from "../app/types/site-model";
 export type { PresetStep } from "../module-registry";
 export { presetModuleConfig } from "./config";
 export { anonymousFieldGrants, fieldCutSteps } from "./field-grants";

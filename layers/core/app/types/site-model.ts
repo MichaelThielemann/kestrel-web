@@ -1,0 +1,47 @@
+import type { StorageFieldType } from '../../field-types'
+
+/** What a navigation link points to: a page of the site, a URL, an e-mail address or a phone number. */
+export type NavigationLinkType = 'internal' | 'external' | 'email' | 'tel'
+
+/** A link of the site navigation as the settings answer it, an internal one with its resolved `path`. */
+export interface NavigationLink {
+  type: NavigationLinkType
+  path?: string
+  broken?: boolean
+  url?: string
+  email?: string
+  tel?: string
+  hash?: string
+  label?: string
+}
+
+/** One entry of the site navigation, with its children one level down. */
+export interface NavigationItem {
+  label: string
+  link: NavigationLink
+  target?: '_self' | '_blank'
+  children?: NavigationItem[]
+}
+
+/** What the public site does with a page that has no translation into the visited locale: answer 404, or redirect to its default-locale path. */
+export type UntranslatedPagesPolicy = 'notFound' | 'redirect'
+
+/**
+ * A field of the content model in `shared/model`: a built-in field type, or one of `Custom`, the names of the
+ * project's own field types (`keyof typeof fieldTypes`).
+ */
+export interface ContentModelField<Custom extends string = never> {
+  type: StorageFieldType | Custom
+  required?: boolean
+  unique?: boolean
+  localized?: boolean
+  options?: string[]
+  to?: string
+}
+
+/** A collection of the content model in `shared/model`; `mount: true` places a multi collection's documents under a page. */
+export interface ContentModelType<Custom extends string = never> {
+  kind: 'single' | 'multi'
+  fields: Record<string, ContentModelField<Custom>>
+  mount?: boolean
+}

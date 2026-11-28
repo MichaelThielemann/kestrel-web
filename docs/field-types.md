@@ -79,16 +79,19 @@ target. `definePreset` puts a `validate.check:<collection>.<field>` step in fron
 single collections), so an invalid value answers `400 VALIDATION` with
 `details.fields: [{ field, message }]` and the admin shows it on the field. Absent and `null` pass:
 the check step skips a field the payload does not carry. A localized field needs nothing extra — the
-payload carries one locale's value at a time.
+payload carries one locale's value at a time. `definePreset` only knows the field's type when it gets
+`fieldTypes` too; given to `presetModuleConfig` alone, the schema is never run and `definePreset` warns
+with `preset/unchecked-field-schema`, naming the field and the pipeline.
 
 Typing the model against the declaration keeps `shared/model.ts` honest:
 
 ```ts
+import type { ContentModelType } from "#kestrel/pipelines";
 import type fieldTypes from "./field-types";
 
-export type ContentFieldType =
-  | "text" | "richtext" | "number" | "boolean" | "date" | "slug" | "json" | "enum" | "ref"
-  | keyof typeof fieldTypes;
+export const contentTypes = {
+  // …
+} satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;
 ```
 
 ## Collection names

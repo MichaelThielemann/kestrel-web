@@ -1,11 +1,9 @@
-import type { Feature } from "#kestrel/pipelines";
+import type { ContentModelType, Feature, UntranslatedPagesPolicy } from "#kestrel/pipelines";
 
 export const locales = __LOCALES__ as const;
 export const defaultLocale = __DEFAULT_LOCALE__;
 
 export const prefixPrimary = false;
-
-export type UntranslatedPagesPolicy = "notFound" | "redirect";
 
 export const untranslatedPages: UntranslatedPagesPolicy = "notFound";
 export const previewBanner = true;
@@ -13,43 +11,6 @@ export const previewBanner = true;
 export const homeSlug = "home";
 
 export type Locale = (typeof locales)[number];
-
-export type NavigationLinkType = "internal" | "external" | "email" | "tel";
-
-export interface NavigationLink {
-  type: NavigationLinkType;
-  path?: string;
-  broken?: boolean;
-  url?: string;
-  email?: string;
-  tel?: string;
-  hash?: string;
-  label?: string;
-}
-
-export interface NavigationItem {
-  label: string;
-  link: NavigationLink;
-  target?: "_self" | "_blank";
-  children?: NavigationItem[];
-}
-
-export type ContentFieldType = "text" | "richtext" | "number" | "boolean" | "date" | "slug" | "json" | "enum" | "ref";
-
-export interface ContentField {
-  type: ContentFieldType;
-  required?: boolean;
-  unique?: boolean;
-  localized?: boolean;
-  options?: string[];
-  to?: string;
-}
-
-export interface ContentType {
-  kind: "single" | "multi";
-  fields: Record<string, ContentField>;
-  mount?: boolean;
-}
 
 export const contentTypes = {
   settings: {
@@ -75,7 +36,7 @@ export const contentTypes = {
       parent: { type: "ref", to: "pages" },
     },
   },
-} satisfies Record<string, ContentType>;
+} satisfies Record<string, ContentModelType>;
 
 export type ContentTypeName = keyof typeof contentTypes;
 

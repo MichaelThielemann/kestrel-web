@@ -1,4 +1,4 @@
-import type { NavigationItem } from '~~/shared/model'
+import type { NavigationItem } from '#kestrel-core/app/types/site-model'
 import type { SettingsDocument } from '#kestrel-core/app/types/api'
 import { boundaryCast } from '#kestrel/cast'
 

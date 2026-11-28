@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import type { NavigationItem } from '~~/shared/model'
+import type { NavigationItem } from '#kestrel-core/app/types/site-model'
 import { defaultLocale, prefixPrimary, locales } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
 import { linkHrefOf } from '../composables/useLinkHref'

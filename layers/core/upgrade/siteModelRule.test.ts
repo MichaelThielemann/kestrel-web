@@ -16,7 +16,7 @@ const modules = presetModuleConfig({
 export const preset = definePreset({ modules, features, collections: contentTypes });
 `;
 
-function contextFor(model: string, siteConfig: unknown): RuleContext {
+function contextFor(model: string, siteConfig: unknown, configSource = config): RuleContext {
   const project: LoadedProject = {
     input: { config: { modules: [{ use: "@michaelthielemann/kestrel-site-default", config: siteConfig }], triggers: [], http: null }, modules: [], pipelines: [] },
     kind: "kestrel-web",
@@ -25,7 +25,7 @@ function contextFor(model: string, siteConfig: unknown): RuleContext {
     pipelineFiles: [],
     data: { presetProblems: [] },
   };
-  return { root: "/fake", scratch: "/fake", project, bootCheck: { errors: [], warnings: [], notChecked: [] }, readFile: (file) => (file === CONFIG ? config : file === MODEL ? model : undefined), answers: new Map() };
+  return { root: "/fake", scratch: "/fake", project, bootCheck: { errors: [], warnings: [], notChecked: [] }, readFile: (file) => (file === CONFIG ? configSource : file === MODEL ? model : undefined), answers: new Map() };
 }
 
 function applied(source: string, edits: readonly Edit[]): string {
@@ -40,7 +40,13 @@ describe("siteModelOptionsRule", () => {
     const fixed = applied(config, finding.fix.edits);
     expect(fixed).toContain('import { contentModel, contentTypes, features, homeSlug, prefixPrimary } from "./shared/model";');
     expect(fixed).toContain("  features,\n  homeSlug,\n  prefixPrimary,\n});");
-    expect(fixed).toContain("definePreset({ modules, features, collections: contentTypes, homeSlug })");
+    expect(fixed).toContain("definePreset({ modules, features, collections: contentTypes })");
+  });
+
+  it("asks nothing of definePreset() once presetModuleConfig() takes both options", async () => {
+    const passed = config.replace("  features,\n});", "  features,\n  homeSlug,\n  prefixPrimary,\n});");
+    const findings = await siteModelOptionsRule.check(contextFor('export const prefixPrimary = true;\nexport const homeSlug = "start";\n', { routes: { pages: { home: "start" } }, prefixPrimary: true }, passed));
+    expect(findings).toEqual([]);
   });
 
   it("is a warning while shared/model keeps the defaults", async () => {

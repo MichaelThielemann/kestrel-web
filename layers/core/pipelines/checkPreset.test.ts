@@ -664,3 +664,80 @@ describe("write companion steps an override drops", () => {
     expect(checkPreset(testOptions).warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
   });
 });
+
+describe("a configured module whose feature is off", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is collected as a warning with a code, and checkPreset logs nothing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { problems, warnings } = checkPreset({ modules: [...baseModules, { use: "@michaelthielemann/kestrel-ratelimit-memory" }], features: [], unlimitedLogin: true });
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual([
+      {
+        code: "preset/module-without-feature",
+        message: 'preset: module "@michaelthielemann/kestrel-ratelimit-memory" is configured but feature "ratelimit" is not enabled – its pipelines and steps are not wired',
+      },
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("a field schema no write pipeline checks", () => {
+  const ratingSchema = { type: "integer", minimum: 1, maximum: 5 };
+  const fieldTypes = { rating: { storage: "number" as const, schema: ratingSchema } };
+  const collections = { news: { kind: "multi" as const, fields: { title: { type: "text" }, rating: { type: "rating" } } } };
+  const validated = [
+    ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
+    { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "news.rating": ratingSchema } } },
+  ];
+  const base = { modules: validated, features: [], collections, unlimitedLogin: true };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function unchecked(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
+    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/unchecked-field-schema").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
+  }
+
+  it("warns per write pipeline when definePreset() is not given the field type, and definePreset() still composes", () => {
+    const testOptions = options(base);
+    expect(checkPreset(testOptions).problems).toEqual([]);
+    expect(unchecked(testOptions)).toEqual(["createNews", "updateNews"].map((pipeline) => ({
+      pipeline,
+      message: `preset: module "@michaelthielemann/kestrel-validate-jsonschema" has a schema for "news.rating", but pipeline "${pipeline}" never runs "validate.check:news.rating" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
+    })));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => definePreset(testOptions)).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays silent once definePreset() gets the field type", () => {
+    expect(unchecked(options({ ...base, fieldTypes }))).toEqual([]);
+  });
+
+  it("skips an excluded pipeline", () => {
+    expect(unchecked(options({ ...base, exclude: ["updateNews"] })).map((warning) => warning.pipeline)).toEqual(["createNews"]);
+  });
+
+  it("accepts an override that runs the step itself", () => {
+    const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", "validate.check:news.rating", { atomic: ["content.create:news"] }, "events.emit:news.created"];
+    expect(unchecked(options({ ...base, overrides: { createNews } })).map((warning) => warning.pipeline)).toEqual(["updateNews"]);
+  });
+
+  it("leaves an override that drops the composed step to the guard warning", () => {
+    const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.create:news"] }, "events.emit:news.created"];
+    const { warnings } = checkPreset(options({ ...base, fieldTypes, overrides: { createNews } }));
+    expect(warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
+  });
+
+  it("ignores a schema file, a key naming no field of the model and a collection the preset is not given", () => {
+    const modules = [
+      ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
+      { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "news.rating": "/srv/app/schemas/news.rating.json", "news.extra": ratingSchema, "events.rating": ratingSchema, plain: ratingSchema } } },
+    ];
+    expect(unchecked(options({ ...base, modules }))).toEqual([]);
+  });
+});

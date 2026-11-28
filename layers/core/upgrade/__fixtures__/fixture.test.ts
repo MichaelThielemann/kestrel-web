@@ -591,7 +591,7 @@ describe("site-2.0-prefixed (shared/model has prefixPrimary = true)", () => {
     const config = readFileSync(join(dir, "kestrel.config.ts"), "utf8");
     expect(config).toMatch(/import \{ contentModel, contentTypes, features, homeSlug, prefixPrimary \} from "\.\/shared\/model";/);
     expect(config).toMatch(/presetModuleConfig\(\{[\s\S]*homeSlug,[\s\S]*prefixPrimary,[\s\S]*\}\);/);
-    expect(config).toMatch(/definePreset\(\{[^)]*homeSlug[^)]*\}\)/);
+    expect(config).not.toMatch(/definePreset\(\{[^)]*homeSlug[^)]*\}\)/);
     expect(await realPresetError(dir)).toBeUndefined();
     const project = await loadProject(dir);
     const { siteModelProblem } = await import("../../server/utils/site-model");

@@ -29,6 +29,6 @@ const modules = presetModuleConfig({
   audit: __AUDIT__,
 });
 
-export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, homeSlug, ...pipelineChanges });
+export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, ...pipelineChanges });
 
 export default defineConfig({ modules, triggers: preset.triggers, http: null });

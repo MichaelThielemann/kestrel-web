@@ -67,8 +67,7 @@ See §11 before moving to a newer kestrel-web.
 
 ```ts
 // shared/model.ts
-import type { ContentType } from "#kestrel/collections-ui";
-import type { Feature } from "#kestrel/pipelines";
+import type { ContentModelType, Feature } from "#kestrel/pipelines";
 
 export const locales = ["de", "en"] as const;
 export const defaultLocale = "de";
@@ -93,7 +92,7 @@ export const contentTypes = {
     },
   },
   redirects: { kind: "single", fields: { rules: { type: "json" } } },
-} satisfies Record<string, ContentType>;
+} satisfies Record<string, ContentModelType>;
 
 export const contentModel = { locales: [...locales], defaultLocale, types: contentTypes };
 
@@ -221,8 +220,8 @@ inherited from `defaultLocale` rather than owned by the requested locale, it app
 `features` travel through `kestrel.config.ts`; the rest is imported directly from `~~/shared/model` by
 `layers/public` (five files) and by `layers/core`'s `GET /api/admin/schema` route — the one place the
 server reads your model to hand it to the admin, which never imports `~~/shared/*` itself. No
-interface constrains the module, and **none of these has a default**: omit one and the files that
-import it fail to typecheck, naming the missing export. Copy the whole set from
+interface constrains the module. **Only `untranslatedPages` and `previewBanner` have a default**: omit any
+other and the files that import it fail to typecheck, naming the missing export. Copy the whole set from
 `playground/shared/model.ts`.
 
 | export | type | default | read by | effect |
@@ -230,10 +229,10 @@ import it fail to typecheck, naming the missing export. Copy the whole set from
 | `locales` | `readonly string[]` | none | `contentModel`; `[...slug].vue`, `default.vue`, `useSite.ts`; the schema route | the locales a document can be translated into, the language switcher's candidates, and `locales.all` in the admin schema |
 | `defaultLocale` | `string` | none | as above, plus `error.vue` and `_preview/[key].vue` | the primary locale: the one that is not URL-prefixed, the redirect target for an untranslated page, and `locales.primary` in the admin schema |
 | `prefixPrimary` | `boolean` | none | `[...slug].vue`, `default.vue`, `error.vue`, `useSite.ts`; the schema route | `false`: the primary locale gets no URL prefix (`/about`; `en` is `/en/about`). `true`: every locale is prefixed. Either way, `GET /api/admin/schema` reports this back so the admin's slug preview and canonical-URL field match the site |
-| `untranslatedPages` | `"notFound" \| "redirect"` | none | `[...slug].vue` only | what happens when a page resolves but the requested locale owns none of its localized fields: `"redirect"` 302s to the primary-locale path, `"notFound"` throws 404. See **Untranslated pages** above |
-| `previewBanner` | `boolean` | none | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere |
-| `homeSlug` | `string` | none | `[...slug].vue` (via `primaryPathOf`) | the slug whose page is the site root: `primaryPathOf` turns that record's slug into `/` instead of `/home` when it builds a locale or redirect path. Backend counterpart: `definePreset({ homeSlug })` (§4), default `"home"`, interpolated into `resolvePage`'s `site.resolve:pages?home=…` `GET /api/admin/schema` reports it, so the admin's slug field shows the page with this slug as empty and saves an empty slug as this value. |
-| `contentTypes` | `Record<string, ContentType>` | none | `kestrel.config.ts` (`definePreset`), `shared/collections-ui.ts`, `[...slug].vue` | the collections: their pipelines, routes, permissions and admin UI (§2 above) |
+| `untranslatedPages` | `"notFound" \| "redirect"` | `"notFound"` | `[...slug].vue` only | what happens when a page resolves but the requested locale owns none of its localized fields: `"redirect"` 302s to the primary-locale path, `"notFound"` throws 404. See **Untranslated pages** above |
+| `previewBanner` | `boolean` | `true` | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere |
+| `homeSlug` | `string` | none | `[...slug].vue` (via `primaryPathOf`) | the slug whose page is the site root: `primaryPathOf` turns that record's slug into `/` instead of `/home` when it builds a locale or redirect path. Backend counterpart: `presetModuleConfig({ homeSlug })` (§3), the slug `site-default` serves at the root; `definePreset()` takes it from that entry (§4) and interpolates it into `resolvePage`'s `site.resolve:pages?home=…`. `GET /api/admin/schema` reports it, so the admin's slug field shows the page with this slug as empty and saves an empty slug as this value. |
+| `contentTypes` | `Record<string, ContentModelType>` | none | `kestrel.config.ts` (`definePreset`), `shared/collections-ui.ts`, `[...slug].vue` | the collections: their pipelines, routes, permissions and admin UI (§2 above) |
 | `contentModel` | `{ locales, defaultLocale, types }` | none | `presetModuleConfig({ model })` | the `content-default` and `media-default` module config |
 | `features` | `readonly Feature[]` | none | `presetModuleConfig`, `definePreset`; the schema route | which modules, pipelines, triggers and admin system tabs exist (§4) |
 
@@ -241,14 +240,16 @@ With `prefixPrimary: false`, the first path segment of a URL is parsed as a loca
 a locale other than the primary one, so `/about` still resolves to the primary locale rather than
 being mistaken for a locale segment.
 
-**Keep `homeSlug` in sync manually:** nothing cross-checks the Nuxt-side `homeSlug` against the
-backend's `definePreset({ homeSlug })` (§4) — changing one without the other silently breaks the site
-root.
+**Pass `homeSlug` to `presetModuleConfig()`:** the server refuses to start when `site-default` serves
+another slug at the root than `shared/model`'s `homeSlug` (§7). `definePreset()` needs no `homeSlug`; one you
+pass must equal `site-default`'s, or it throws `preset/home-slug`.
 
-The type-only exports are for your own code: `NavigationItem` is the only one a layer uses
-(`layers/public`'s `site-settings.ts` and `default.vue` type the `settings.navigation` field with it),
-`UntranslatedPagesPolicy`, `Locale`, `ContentFieldType`, `ContentField`, `ContentType` and
-`ContentTypeName` are consumer conveniences.
+The layer reads no type from `shared/model`. `#kestrel/pipelines` exports the model's types for your own
+code: `NavigationItem`, `NavigationLink` and `NavigationLinkType` (the `settings.navigation` field as
+`layers/public` reads it), `UntranslatedPagesPolicy`, and `ContentModelType` and `ContentModelField` for
+`contentTypes`; `ContentModelType<keyof typeof fieldTypes>` admits your own field types too
+([`field-types.md`](field-types.md)). `Locale` and `ContentTypeName` are your own conveniences, derived from
+`locales` and `contentTypes`. Types of your own under the old names keep working.
 
 `layout` is not a module-level export but the reserved content **field** `layout: { type: "text" }`
 (never `localized`), and it belongs to the same set of knobs. Add it to a page-like type and the page
@@ -341,7 +342,7 @@ calls them before it has read a schema at all.
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays? }`, passed through to `audit-persistence`; used only with the `audit` feature. It is what turns the `pruneAudit` cron on (§4) |
-| `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; the same value as `definePreset({ homeSlug })` |
+| `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; `definePreset()` takes it from there (§4) |
 | `prefixPrimary` | no | `false` — `shared/model`'s `prefixPrimary`, passed to `site-default` and `delivery-static`, so the `_paths` of every answer, internal links, the exported paths and the sitemap match the site's URLs |
 | `paths` | no | `{ maxCascade: 1000 }` — the most paths (documents × locales) one save may move ([`paths.md`](paths.md)) |
 | `buildAssetsPath` | no | `/_nuxt` — the URL path the Nuxt build assets are served under: `app.baseURL` joined with `app.buildAssetsDir` (`/assets` for `buildAssetsDir: "/assets/"`, `/site/assets` with `baseURL: "/site/"`). It is one of the paths redirects may not take (§9). Without the option the path comes from `NUXT_APP_BASE_URL` and `NUXT_APP_BUILD_ASSETS_DIR` as they are set when the server starts. A site that moves the build assets at build time, in `nuxt.config.ts` or through these variables, passes the path here or sets the same variables at start too |
@@ -1560,7 +1561,9 @@ pages that reference them render without them.
   without a session receives").
 - `schedules` changes a cron pipeline's schedule.
 - `exportDir` — media/image export directory (default `<KESTREL_APP_ROOT>/data/export`; `KESTREL_APP_ROOT` is the app root in dev and the environment variable or process cwd of a production server).
-- `homeSlug` — the slug resolved at `/` (default `"home"`).
+- `homeSlug` — the slug resolved at `/`. Default: the `routes.pages.home` of the `site-default` entry in
+  `modules`, which `presetModuleConfig({ homeSlug })` sets, else `"home"`. A value that differs from that entry
+  throws `preset/home-slug`.
 
 An unknown name in `overrides`, `exclude` or `schedules` throws, as does a name in both `overrides` and
 `exclude`, or both `exclude` and `schedules`.
@@ -1581,8 +1584,14 @@ stay checked alongside your addition.
 - A feature in `features` whose module is missing from `modules` → throws.
 - `redirects` enabled without a `validate-jsonschema` module carrying the `redirects.rules` schema key →
   throws (use `presetSchemas({ features, collections })`, see §5, so this can't happen).
-- A module present in `modules` whose feature is **not** enabled → `console.warn`, not an error — you may
-  use the module with pipelines of your own instead of the preset's.
+- A module present in `modules` whose feature is **not** enabled → `preset/module-without-feature`, a
+  `console.warn`, not an error — you may use the module with pipelines of your own instead of the preset's.
+- An inline schema `<collection>.<field>` in the `validate-jsonschema` entry, for a field of `collections`, that a
+  write pipeline of the collection (`create<Name>`, `update<Name>`, `set<Name>`) never runs
+  `validate.check:<collection>.<field>` for → `preset/unchecked-field-schema`, a `console.warn` per pipeline; the
+  field is saved without its schema. The usual cause is `fieldTypes` given to `presetModuleConfig()` but not to
+  `definePreset()`; pass both the same map, or run the step in an override. An excluded pipeline is skipped, and so
+  is an override that drops the composed step, which `preset/override-drops-guard` reports.
 - An `overrides` entry that drops the atomic group of a preset write pipeline → throws, naming the
   pipeline and the `content.*` step whose group it removed (see the `overrides` bullet above).
 - An `overrides` entry that keeps `events.relay` but places it before the entry carrying the pipeline's
@@ -3008,8 +3017,8 @@ What changes:
   anonymous callers read pages, `"<collection>.read"` to `roles.anonymous`. Without an assigned page a mounted
   collection keeps its 2.x top-level URLs.
 - `presetModuleConfig()` takes `homeSlug` and `prefixPrimary` from `shared/model`, and the server refuses to
-  boot when `site-default`, or `delivery-static` on `prefixPrimary`, disagrees with them. `preset/site-model-options` passes both (and `homeSlug` to
-  `definePreset()`); it is an error when `shared/model` sets `prefixPrimary = true` or another home slug.
+  boot when `site-default`, or `delivery-static` on `prefixPrimary`, disagrees with them. `preset/site-model-options` passes both, and
+  `definePreset()` takes `homeSlug` from `site-default`; it is an error when `shared/model` sets `prefixPrimary = true` or another home slug.
   With `prefixPrimary = true`, add `&prefixPrimary=true` to the `site.resolveLinks` rules of an override of
   `resolvePage`, `getSettings` or `resolve<Name>` by hand (`preset/override-drift` notes the difference only).
   The first render of each page then removes its old unprefixed files, the root page among them, so a static

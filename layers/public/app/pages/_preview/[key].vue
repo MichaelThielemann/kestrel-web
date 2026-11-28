@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { LayoutKey } from '#app'
-import { defaultLocale, previewBanner } from '~~/shared/model'
+import { defaultLocale } from '~~/shared/model'
+import * as siteModel from '~~/shared/model'
+import { previewBannerOf } from '../../utils/site-model-defaults'
 import { resolvePageLayout } from '../../utils/page-layout'
 import type { PublicPageDocument } from '#kestrel-core/app/types/api'
 
@@ -9,6 +11,7 @@ definePageMeta({ key: (route) => route.fullPath, layout: false })
 const route = useRoute()
 const key = computed(() => String(route.params.key ?? 'new'))
 const isEmbed = computed(() => route.query.embed === '1')
+const previewBanner = previewBannerOf(siteModel)
 const showBanner = computed(() => previewBanner && (!isEmbed.value || (import.meta.client && window.parent === window)))
 
 const snapshot = ref<PreviewSnapshot | null>(null)

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { LayoutKey } from '#app'
-import { defaultLocale, homeSlug, locales, prefixPrimary, untranslatedPages } from '~~/shared/model'
+import { defaultLocale, homeSlug, locales, prefixPrimary } from '~~/shared/model'
+import * as siteModel from '~~/shared/model'
+import { untranslatedPagesOf } from '../utils/site-model-defaults'
 import { isFallbackDocument, primaryPathOf } from '../utils/untranslated'
 import { resolvePageLayout } from '../utils/page-layout'
 import { isPageResponse, isRedirectResponse, isRouteHint, redirectNavigation } from '../utils/site-redirect'
@@ -54,7 +56,7 @@ if (!redirectHit && !page.value) {
 }
 
 if (page.value && isFallbackDocument(page.value, locale.value)) {
-  if (untranslatedPages === 'redirect') {
+  if (untranslatedPagesOf(siteModel) === 'redirect') {
     await navigateTo(primaryPathOf(page.value, defaultLocale, prefixPrimary, homeSlug), { redirectCode: 302 })
   } else {
     throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })

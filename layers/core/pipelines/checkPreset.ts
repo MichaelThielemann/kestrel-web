@@ -15,7 +15,7 @@ import type { PresetContext } from "./base";
 import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
-import { isRoutedCollection } from "./capabilities";
+import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, routedCollections } from "./paths";
 import { routedPipelineNames } from "./delivery-names";
 import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGenericCollection, pipelinesByName, DEFAULT_COLLECTIONS } from "./collections";
@@ -119,6 +119,10 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   exclude?: readonly PresetPipelineName<C>[];
   schedules?: Partial<Record<CronPipelineName, string>>;
   exportDir?: string;
+  /**
+   * The slug served at a locale's root. Defaults to the `routes.pages.home` of the `site-default` entry in
+   * `modules`, else `"home"`; a value that differs from that entry is reported as `preset/home-slug`.
+   */
   homeSlug?: string;
 }
 
@@ -539,13 +543,51 @@ function anonymousPermissions(modules: readonly { use: string; config?: unknown 
   return Array.isArray(anonymous) ? anonymous.filter((entry): entry is string => typeof entry === "string") : undefined;
 }
 
-function validateHomeSlug(homeSlug: string, modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
+function siteDefaultHome(modules: readonly { use: string; config?: unknown }[]): string | undefined {
   const config = effectiveConfigOf(modules, "@michaelthielemann/kestrel-site-default");
   const routes: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "routes") : undefined;
   const pages: unknown = typeof routes === "object" && routes !== null ? Reflect.get(routes, "pages") : undefined;
   const home: unknown = typeof pages === "object" && pages !== null ? Reflect.get(pages, "home") : undefined;
-  if (typeof home !== "string" || home === homeSlug) return;
-  sink.report({ code: "preset/home-slug", message: `preset: homeSlug "${homeSlug}" differs from site-default's home "${home}" – pass the same homeSlug to presetModuleConfig() and definePreset()` });
+  return typeof home === "string" ? home : undefined;
+}
+
+function validateHomeSlug(homeSlug: string | undefined, modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
+  const home = siteDefaultHome(modules);
+  if (homeSlug === undefined || home === undefined || home === homeSlug) return;
+  sink.report({ code: "preset/home-slug", message: `preset: homeSlug "${homeSlug}" differs from site-default's home "${home}" – pass the same homeSlug to presetModuleConfig() and definePreset(), or leave it out of definePreset(), which then takes site-default's` });
+}
+
+interface UncheckedFieldSchema {
+  key: string;
+  pipeline: string;
+}
+
+function uncheckedFieldSchemas(
+  modules: readonly { use: string; config?: unknown }[],
+  collections: Record<string, CollectionModel>,
+  collectionsUi: PresetOptions["collectionsUi"],
+  composed: Record<string, readonly PresetEntry[]>,
+  pipelines: Record<string, readonly PresetEntry[]>,
+): UncheckedFieldSchema[] {
+  const validateModule = modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
+  const schemas = validateModule === undefined ? undefined : schemasOf(effectiveModuleConfig(validateModule));
+  const unchecked: UncheckedFieldSchema[] = [];
+  for (const [key, schema] of Object.entries(schemas ?? {})) {
+    if (typeof schema === "string") continue;
+    const dot = key.indexOf(".");
+    const collection = key.slice(0, dot);
+    const model = dot === -1 ? undefined : collections[collection];
+    if (model === undefined || !Object.hasOwn(model.fields, key.slice(dot + 1))) continue;
+    const verbs = collectionVerbs(collection, model, collectionsUi?.[collection]);
+    for (const pipeline of new Set([verbs.create, verbs.update, verbs.set])) {
+      const steps = pipeline === undefined ? undefined : pipelines[pipeline];
+      if (pipeline === undefined || steps === undefined) continue;
+      const check = `validate.check:${key}`;
+      if (pipelineSteps(steps).includes(check) || pipelineSteps(composed[pipeline] ?? []).includes(check)) continue;
+      unchecked.push({ key, pipeline });
+    }
+  }
+  return unchecked;
 }
 
 function isSlugField(field: unknown): boolean {
@@ -626,12 +668,12 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   sink: PresetSink,
 ): Preset {
   const exportDir = options.exportDir ?? resolve(process.env.KESTREL_APP_ROOT ?? process.cwd(), "data/export");
-  const homeSlug = options.homeSlug ?? "home";
+  const homeSlug = options.homeSlug ?? siteDefaultHome(options.modules) ?? "home";
   const collections: Record<string, CollectionModel> = options.collections ?? DEFAULT_COLLECTIONS;
   validateCollectionNames(collections, sink);
   validateRoutedSlugs(collections, sink);
   validateMounts(collections, options.modules, sink);
-  validateHomeSlug(homeSlug, options.modules, sink);
+  validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
@@ -717,7 +759,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     } else {
       for (const use of module.modules) {
         if (configuredModules.has(use) && feature !== "eventsQueue") {
-          console.warn(`preset: module "${use}" is configured but feature "${feature}" is not enabled – its pipelines and steps are not wired`);
+          sink.warn({ code: "preset/module-without-feature", message: `preset: module "${use}" is configured but feature "${feature}" is not enabled – its pipelines and steps are not wired` });
         }
       }
     }
@@ -990,6 +1032,14 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const excludeSet = new Set<string>(validExcludes);
   pipelines = Object.fromEntries(Object.entries(pipelines).filter(([name]) => !excludeSet.has(name)));
   triggers = triggers.filter((trigger) => !excludeSet.has(trigger.pipeline));
+
+  for (const { key, pipeline } of uncheckedFieldSchemas(options.modules, collections, options.collectionsUi, composedPipelines, pipelines)) {
+    sink.warn({
+      code: "preset/unchecked-field-schema",
+      pipeline,
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has a schema for "${key}", but pipeline "${pipeline}" never runs "validate.check:${key}" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
+    });
+  }
 
   if (enabledFeatures.has("delivery")) {
     const emitted = emittedEvents(pipelines, options.modules);

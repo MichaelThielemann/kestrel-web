@@ -42,6 +42,6 @@ const modules = presetModuleConfig({
   overrides: { "@michaelthielemann/kestrel-links-default": { concurrency: 2 } },
 });
 
-export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, homeSlug, fieldTypes, ...pipelineChanges });
+export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...pipelineChanges });
 
 export default defineConfig({ modules, stepLog: envStepLog(), triggers: preset.triggers, http: null });

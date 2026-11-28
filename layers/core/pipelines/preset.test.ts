@@ -377,6 +377,14 @@ describe("definePreset option handling", () => {
     expect(exportMedia?.steps).toContain("media.export:/tmp/export");
   });
 
+  it("takes homeSlug from site-default's pages route when the option is left out", () => {
+    const modules = [...baseModules, { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "start" } } } }];
+    const resolvePage = definePreset({ modules, features: [] }).pipelines.find((pipeline) => pipeline.name === "resolvePage");
+    expect(resolvePage?.steps).toContain("site.resolve:pages?home=start&status=published&fallback=true");
+    expect(() => definePreset({ modules, features: [], homeSlug: "start" })).not.toThrow();
+    expect(() => definePreset({ modules, features: [], homeSlug: "home" })).toThrow('preset: homeSlug "home" differs from site-default\'s home "start"');
+  });
+
   it("sorts output pipelines by name", () => {
     const preset = definePreset({ modules: baseModules, features: [] });
     const names = preset.pipelines.map((pipeline) => pipeline.name);

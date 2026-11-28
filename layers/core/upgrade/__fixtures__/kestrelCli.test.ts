@@ -89,7 +89,7 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
   }, 180_000);
 
   it("reports a preset problem the layer's server would refuse to boot with as a host error", async () => {
-    const root = playgroundProject((config) => config.replace("collectionsUi, homeSlug, fieldTypes", 'collectionsUi, homeSlug: "start", fieldTypes'));
+    const root = playgroundProject((config) => config.replace("collectionsUi, fieldTypes", 'collectionsUi, homeSlug: "start", fieldTypes'));
     const result = await checkLikeTheCli(root);
     expect(result.host).toContainEqual(expect.objectContaining({ code: "preset/home-slug", severity: "error", owner: "kestrel-web" }));
   }, 180_000);
