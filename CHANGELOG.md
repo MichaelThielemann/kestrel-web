@@ -153,6 +153,9 @@
 
 ### Fixed
 
+- `kestrel upgrade check` treats a `kestrel-delivery-static` entry without `prefix` as the empty prefix the boot gives
+  it. `site/media-paths` no longer reports a `publicCopy: { prefix: "" }` as wrong, and it reports a `media-default` or
+  `images-default` entry without `publicCopy` next to such an entry, which the boot refuses.
 - `docs/consuming-kestrel-web.md`, "Personal data", lists second factors, the event queue, replica generations and
   backups with how each is removed or kept, names the `path` of the `http` line, names `forgetSecondFactor` among the
   listeners of `user.deleted`, describes a session as the SHA-256 digest of its token and says that the client address

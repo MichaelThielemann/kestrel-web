@@ -162,7 +162,7 @@ export const mediaPathsRule: Rule = {
     if (media === undefined && images === undefined) return [];
     const deliveryConfig = mediaModuleConfig(cast, DELIVERY_STATIC_MODULE);
     if (deliveryConfig !== undefined && isRecord(deliveryConfig.media)) return [];
-    const delivery: DeliveryConfig | undefined = deliveryConfig;
+    const delivery: DeliveryConfig | undefined = deliveryConfig === undefined ? undefined : { ...deliveryConfig, prefix: deliveryConfig.prefix ?? "" };
     const problems = mediaPathProblems({ media, images, delivery, triggers: ASSUMED_TRIGGERS, pipelines: ASSUMED_PIPELINES });
     if (problems.length === 0) return [];
     const rule = "site/media-paths";

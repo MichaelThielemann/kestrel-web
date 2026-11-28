@@ -246,6 +246,35 @@ describe("the layer's own media-path wiring (the publicPath/publicCopy/reservedP
     expect(await mediaPathsRule.check(ctx)).toEqual([]);
   });
 
+  it("treats a delivery-static without prefix as the empty prefix the boot defaults it to: no error for a publicCopy with an empty prefix", async () => {
+    const ctx = contextFor({
+      source: "",
+      modules: [
+        { use: MEDIA_DEFAULT, config: { publicPath: "/media", publicCopy: { prefix: "" } } },
+        { use: IMAGES_DEFAULT, config: { publicPath: "/media", publicCopy: { prefix: "" } } },
+        { use: DELIVERY_STATIC, config: { reservedPaths: ["/api", "/admin", "/media"] } },
+      ],
+      features: ["delivery", "images"],
+    });
+    expect(await mediaPathsRule.check(ctx)).toEqual([]);
+  });
+
+  it("reports a missing publicCopy next to a delivery-static without prefix, as the empty prefix the boot refuses", async () => {
+    const ctx = contextFor({
+      source: "",
+      modules: [
+        { use: MEDIA_DEFAULT, config: { publicPath: "/media" } },
+        { use: DELIVERY_STATIC, config: { reservedPaths: ["/api", "/admin", "/media"] } },
+      ],
+      features: ["delivery"],
+    });
+    const findings = await mediaPathsRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("error");
+    expect(findings[0]?.message).toContain('delivery-static writes the site at the root of the blob store (prefix "")');
+    expect(findings[0]?.message).toContain("media-default has no publicCopy with that prefix");
+  });
+
   it("says nothing without either media module, and without delivery-static does not require reservedPaths or publicCopy", async () => {
     expect(await mediaPathsRule.check(contextFor({ source: "", modules: [{ use: DELIVERY_STATIC, config: {} }], features: ["delivery"] }))).toEqual([]);
     const noDelivery = await mediaPathsRule.check(contextFor({ source: "", modules: [{ use: MEDIA_DEFAULT, config: { publicPath: "/media" } }], features: [] }));

@@ -64,11 +64,12 @@ export function mediaPathProblems(input: MediaPathsInput): string[] {
 
   if (input.delivery !== undefined) {
     const prefix = input.delivery.prefix;
+    const where = prefix === "" ? 'at the root of the blob store (prefix "")' : `under "${String(prefix)}"`;
     for (const [name, config] of [["media-default", input.media], ["images-default", input.images]] as const) {
       if (config === undefined) continue;
       if (config.publicCopy?.prefix !== prefix) {
         problems.push(
-          `media: delivery-static writes the site under "${String(prefix)}", but ${name} has no publicCopy with that prefix – exported pages would reference files the export does not contain`,
+          `media: delivery-static writes the site ${where}, but ${name} has no publicCopy with that prefix – exported pages would reference files the export does not contain`,
         );
       }
     }
