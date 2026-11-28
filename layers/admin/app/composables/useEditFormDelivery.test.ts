@@ -82,14 +82,14 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  async function followed(answers: Array<PublishStatusEntry | Error>, before: PublishStatusEntry | null = entry()) {
+  async function followed(answers: Array<PublishStatusEntry | Error>, before: PublishStatusEntry | null = entry(), overduePollMs = 60_000) {
     const api = vi.fn().mockImplementation(() => {
       const next = answers.shift()
       return next instanceof Error ? Promise.reject(next) : Promise.resolve(next === undefined ? [] : [next])
     })
     const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
     const testDeps = deps({ api, toast })
-    const form = useEditFormDelivery({ deps: testDeps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000, 2000], giveUpAfterMs: 20_000 })
+    const form = useEditFormDelivery({ deps: testDeps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000, 2000], giveUpAfterMs: 20_000, overduePollMs })
     await form.loadDelivery()
     form.trackDelivery(before, true)
     return { ...form, api, toast }
@@ -135,7 +135,7 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(api).toHaveBeenCalledTimes(2)
   })
 
-  it('stays amber once nothing changed within the limit, with one info toast that names the Events tab, and stops polling', async () => {
+  it('stays amber once nothing changed within the limit, with one info toast that names the Events tab, and slows to one check a minute', async () => {
     const { deliveryWait, toast, api } = await followed(Array.from({ length: 40 }, () => entry()))
     await vi.advanceTimersByTimeAsync(30_000)
     expect(deliveryWait.value).toBe('overdue')
@@ -144,8 +144,24 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.overdue', 10_000)
     const calls = api.mock.calls.length
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(api).toHaveBeenCalledTimes(calls)
+    expect(api.mock.calls.length - calls).toBe(1)
+    expect(toast.info).toHaveBeenCalledTimes(1)
     expect(deliveryWait.value).toBe('overdue')
+  })
+
+  it('keeps checking every minute once overdue, and ends the wait when the entry changes', async () => {
+    const answers = [...Array.from({ length: 16 }, () => entry()), entry({ publishedAt: 3 })]
+    const { deliveryWait, api, toast } = await followed(answers, entry(), 60_000)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(deliveryWait.value).toBe('overdue')
+    const calls = api.mock.calls.length
+    await vi.advanceTimersByTimeAsync(40_000)
+    expect(api).toHaveBeenCalledTimes(calls)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(api.mock.calls.length).toBeGreaterThan(calls)
+    for (let minute = 0; minute < 8 && deliveryWait.value !== null; minute++) await vi.advanceTimersByTimeAsync(60_000)
+    expect(deliveryWait.value).toBeNull()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('ends in the error toast when a page that was already in error fails again, with a new message or only a new update time', async () => {

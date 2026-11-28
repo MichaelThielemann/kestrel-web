@@ -12,10 +12,13 @@ export interface UseEditFormDeliveryOptions {
   /** Pauses between reloads while a delivery is followed; the last one repeats until `giveUpAfterMs`. */
   pollMs?: readonly number[]
   giveUpAfterMs?: number
+  /** The pause between checks once a delivery is overdue. */
+  overduePollMs?: number
 }
 
 const POLL_MS = [1000, 2000, 4000, 8000, 15_000] as const
 const GIVE_UP_AFTER_MS = 120_000
+const OVERDUE_POLL_MS = 60_000
 
 /** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
 export type DeliveryWait = 'pending' | 'overdue' | null
@@ -29,6 +32,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   const { api, capabilities } = deps
   const pollMs = opts.pollMs ?? POLL_MS
   const giveUpAfterMs = opts.giveUpAfterMs ?? GIVE_UP_AFTER_MS
+  const overduePollMs = opts.overduePollMs ?? OVERDUE_POLL_MS
 
   const delivery = ref<PublishStatusEntry[] | null>(null)
   const deliveryLoading = ref(false)
@@ -38,6 +42,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let fetches = 0
   let announced: unknown = null
   let settledEarly = false
+  let onVisible: (() => void) | null = null
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
@@ -68,6 +73,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     timer = null
     deliveryWait.value = null
     settledEarly = false
+    if (onVisible !== null) document.removeEventListener('visibilitychange', onVisible)
+    onVisible = null
     takeDownAnnouncement()
   }
 
@@ -91,28 +98,43 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const mine = follow
     const startedAt = Date.now()
     let step = 0
-    const next = (): void => {
-      const wait = pollMs[Math.min(step, pollMs.length - 1)] ?? 1000
-      step += 1
+    const schedule = (wait: number): void => {
+      if (timer !== null) clearTimeout(timer)
       timer = setTimeout(() => {
         timer = null
         void check()
       }, wait)
+    }
+    const next = (): void => {
+      const wait = pollMs[Math.min(step, pollMs.length - 1)] ?? 1000
+      step += 1
+      schedule(wait)
     }
     const check = async (): Promise<void> => {
       await fetchDelivery(true)
       if (mine !== follow) return
       const entry = deliveryEntry()
       if (!sameEntry(before, entry) || entry?.staleFailed === true) {
-        deliveryWait.value = null
-        takeDownAnnouncement()
-        if (entry?.state === 'error' || entry?.staleFailed === true) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+        const failed = entry?.state === 'error' || entry?.staleFailed === true
+        stopFollowing()
+        if (failed) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+        return
+      }
+      if (deliveryWait.value === 'overdue') {
+        schedule(overduePollMs)
         return
       }
       if (Date.now() - startedAt >= giveUpAfterMs) {
         deliveryWait.value = 'overdue'
         takeDownAnnouncement()
         deps.toast.info(overdueText(deps.t), RETRY_TOAST_MS)
+        if (typeof document !== 'undefined') {
+          onVisible = () => {
+            if (document.visibilityState === 'visible') schedule(0)
+          }
+          document.addEventListener('visibilitychange', onVisible, { passive: true })
+        }
+        schedule(overduePollMs)
         return
       }
       next()

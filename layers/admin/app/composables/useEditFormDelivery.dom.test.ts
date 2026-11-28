@@ -41,4 +41,79 @@ describe('useEditFormDelivery in a mounted editor', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api).toHaveBeenCalledTimes(1)
   })
+
+  it('checks at once when the tab becomes visible while overdue, and stops listening once the editor is left', async () => {
+    const changed: PublishStatusEntry = { ...entry, publishedAt: 9 }
+    const answers: PublishStatusEntry[][] = [[entry], ...Array.from({ length: 8 }, () => [entry]), [changed]]
+    const api = vi.fn().mockImplementation(() => Promise.resolve(answers.shift() ?? [changed]))
+    const deps: ActionDeps = {
+      api,
+      t: (key: string) => key,
+      toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+      capabilities: {
+        has: vi.fn(() => true),
+        route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasVerb: vi.fn(() => true),
+        verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+      },
+    }
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    let followed: ReturnType<typeof useEditFormDelivery> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000, overduePollMs: 3_600_000 })
+        return () => h('div')
+      },
+    }))
+    await followed?.loadDelivery()
+    followed?.trackDelivery(entry, true)
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(followed?.deliveryWait.value).toBe('overdue')
+    expect(add).toHaveBeenCalledWith('visibilitychange', expect.any(Function), { passive: true })
+    const calls = api.mock.calls.length
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(api.mock.calls.length).toBeGreaterThan(calls)
+    for (let i = 0; i < 6 && followed?.deliveryWait.value !== null; i++) {
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    expect(followed?.deliveryWait.value).toBeNull()
+    expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+    wrapper.unmount()
+  })
+
+  it('removes the visibility listener when the editor is left while overdue', async () => {
+    const api = vi.fn().mockResolvedValue([entry])
+    const deps: ActionDeps = {
+      api,
+      t: (key: string) => key,
+      toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+      capabilities: {
+        has: vi.fn(() => true),
+        route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasVerb: vi.fn(() => true),
+        verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+      },
+    }
+    const remove = vi.spyOn(document, 'removeEventListener')
+    let followed: ReturnType<typeof useEditFormDelivery> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 3000, overduePollMs: 3_600_000 })
+        return () => h('div')
+      },
+    }))
+    await followed?.loadDelivery()
+    followed?.trackDelivery(entry, true)
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(followed?.deliveryWait.value).toBe('overdue')
+    wrapper.unmount()
+    expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+    const calls = api.mock.calls.length
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(api).toHaveBeenCalledTimes(calls)
+  })
 })
