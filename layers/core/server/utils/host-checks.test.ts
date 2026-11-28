@@ -109,6 +109,13 @@ describe("layerHostProblems", () => {
       expect(problems[1]?.reason).toContain('pipeline "latestNews"');
     });
 
+    it("warns about an unfilteredPipelines name that no HTTP trigger reaches", () => {
+      const problems = run([latestNews], http, { news: { unfilteredPipelines: ["latestNews", "ghost"] } });
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatchObject({ code: "status-filter", severity: "warning" });
+      expect(problems[0]?.reason).toContain('unfilteredPipelines names "ghost"');
+    });
+
     it("stays silent for a pipeline no HTTP trigger reaches, one behind authn.requireUser and one the collection names", () => {
       expect(run([latestNews], bootstrapTriggers)).toEqual([]);
       expect(run([{ name: "latestNews", steps: ["authn.requireUser", "content.list:news"] }])).toEqual([]);

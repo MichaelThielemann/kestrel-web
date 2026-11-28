@@ -113,7 +113,8 @@
   collection in `shared/collections-ui.ts` when it reads unfiltered on purpose. The collection needs an entry there with
   `label.singular` and `label.plural`, even when its workflow is derived. The list is typed on `CollectionUi`,
   checked by `defineCollectionsUi` and not sent to the admin. It silences only this warning, never the existing check of
-  the preset's own read pipelines, which still stops the start. kestrel-web 4 will stop the start for such a step too.
+  the preset's own read pipelines, which still stops the start. A name in the list that no HTTP trigger reaches is
+  reported in the same warning. kestrel-web 4 will stop the start for such a step too.
 
 ### Changed
 
@@ -174,6 +175,9 @@
 - `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and is removed in kestrel-web 4. Nothing
   reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs
   warn that the use of the files or entries could not be checked.
+- `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
+  kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
+  warning about pipelines of your own.
 
 ### Fixed
 

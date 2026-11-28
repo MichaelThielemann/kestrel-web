@@ -174,6 +174,16 @@ export function statusFilterWarning(problems: readonly StatusFilterProblem[]): s
   ].join("\n");
 }
 
+/** The warning for each name in an `unfilteredPipelines` list that no HTTP trigger reaches, which silences nothing. */
+export function unknownUnfilteredPipelines(collectionsUi: Record<string, WorkflowUi>, httpPipelines: readonly string[]): string | undefined {
+  const reached = new Set(httpPipelines);
+  const lines = Object.entries(collectionsUi).flatMap(([collection, ui]) =>
+    (ui.unfilteredPipelines ?? []).filter((pipeline) => !reached.has(pipeline)).map((pipeline) => `  ${collection}: unfilteredPipelines names "${pipeline}", which no HTTP trigger reaches`),
+  );
+  if (lines.length === 0) return undefined;
+  return ["collections-ui: unfilteredPipelines names pipelines that are not reachable over HTTP, so the entries have no effect", ...lines].join("\n");
+}
+
 export interface ProjectStatusFilter {
   failure?: string;
   warning?: string;
@@ -195,6 +205,17 @@ export function projectStatusFilter(
   const shapes = pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
   const problems = statusFilterProblems(contentCollections(content), collectionsUi, shapes, httpPipelines);
   const failure = statusFilterFailure(problems);
-  const warning = statusFilterWarning(problems);
-  return { ...(failure === undefined ? {} : { failure }), ...(warning === undefined ? {} : { warning }) };
+  const warnings = [statusFilterWarning(problems), unknownUnfilteredPipelines(collectionsUi, httpPipelines)].filter((text) => text !== undefined);
+  return { ...(failure === undefined ? {} : { failure }), ...(warnings.length === 0 ? {} : { warning: warnings.join("\n") }) };
+}
+
+/** @deprecated Use `projectStatusFilter()`, which also reports the pipelines of your own. */
+export function projectStatusFilterFailure(
+  modules: readonly ModuleLike[],
+  configModules: readonly ConfigEntry[],
+  contentOwner: string | undefined,
+  collectionsUi: Record<string, WorkflowUi>,
+  pipelines: readonly PipelineShape[],
+): string | undefined {
+  return projectStatusFilter(modules, configModules, contentOwner, collectionsUi, pipelines, []).failure;
 }

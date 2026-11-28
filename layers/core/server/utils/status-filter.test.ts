@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definePreset } from "#kestrel/pipelines";
 import type { CollectionModel } from "#kestrel/pipelines";
-import { contentCollections, projectStatusFilter, statusFilterFailure, statusFilterProblems, statusFilterWarning, type PipelineShape } from "./status-filter";
+import { contentCollections, projectStatusFilter, projectStatusFilterFailure, statusFilterFailure, statusFilterProblems, statusFilterWarning, unknownUnfilteredPipelines, type PipelineShape } from "./status-filter";
 
 const baseModules = [
   { use: "@michaelthielemann/kestrel-content-default" },
@@ -303,8 +303,35 @@ describe("projectStatusFilter", () => {
     expect(warning).not.toContain("listNews");
   });
 
+  it("adds the unfilteredPipelines names no HTTP trigger reaches to the warning", () => {
+    const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["ghost"] } };
+    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", ui, shapes(news, ui), ["listNews"]);
+    expect(failure).toBeUndefined();
+    expect(warning).toContain('news: unfilteredPipelines names "ghost", which no HTTP trigger reaches');
+  });
+
   it("reports nothing for a project that filters everywhere", () => {
     expect(projectStatusFilter([content], configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
+  });
+});
+
+describe("unknownUnfilteredPipelines", () => {
+  it("names each entry that no HTTP trigger reaches and stays silent for the others", () => {
+    const ui = { news: { unfilteredPipelines: ["latestNews", "ghost"] }, pages: { unfilteredPipelines: [] }, blog: {} };
+    const message = unknownUnfilteredPipelines(ui, ["latestNews"]) ?? "";
+    expect(message).toContain('news: unfilteredPipelines names "ghost"');
+    expect(message).not.toContain("latestNews");
+    expect(unknownUnfilteredPipelines(ui, ["latestNews", "ghost"])).toBeUndefined();
+  });
+});
+
+describe("projectStatusFilterFailure", () => {
+  it("keeps returning the failure of the preset's read pipelines and ignores pipelines of your own", () => {
+    const content = { name: "content/default" };
+    const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news } }];
+    const own = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
+    expect(projectStatusFilterFailure([content], configModules, "content/default", workflowUi, [...shapes(news, workflowUi), own])).toBeUndefined();
+    expect(projectStatusFilterFailure([content], configModules, "content/default", workflowUi, shapes(news))).toContain('pipeline "listNews"');
   });
 });
 

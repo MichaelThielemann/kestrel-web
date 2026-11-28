@@ -746,7 +746,8 @@ formats only the others, and `statusFilterWarning` formats these: the plugin log
 `layerHostProblems` reports it under `status-filter` with `severity: "warning"`, next to the error of the preset
 check. `projectStatusFilter` returns both texts. The optional `unfilteredPipelines` of a collection in
 `shared/collections-ui.ts` (`CollectionUi`, `WorkflowUi`; not serialized for the admin) names pipelines that read
-the collection unfiltered on purpose and silences only this warning. Turning the warning into a boot error breaks
+the collection unfiltered on purpose and silences only this warning; a name in it that no HTTP trigger reaches is reported in the same warning.
+`projectStatusFilterFailure` stays as a deprecated wrapper over `projectStatusFilter`. Turning the warning into a boot error breaks
 projects that start today, so it waits for the next major.
 
 ## Admin client layer

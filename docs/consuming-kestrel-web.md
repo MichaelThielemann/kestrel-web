@@ -729,12 +729,6 @@ field component supports a repeater inside a repeater generically, at any depth,
   only the values, `workflow: { field: "status", live: "live", draft: "entwurf" }` — a declared workflow
   replaces the reserved `draft`/`finished`/`published` check on a `status` field, which still has to be
   `type: "enum"`.
-- **`unfilteredPipelines`**: `unfilteredPipelines?: string[]` names pipelines of your own that read this collection
-  without the workflow's live filter on purpose, for example because a step of your own filters after
-  `content.list`. It only silences the warning about pipelines of your own described under "What a visitor without
-  a session receives" (§4); the preset's own read pipelines are always checked. The collection needs an entry here
-  with `label.singular` and `label.plural` for the list to exist, even when its workflow is derived from a `status`
-  field. The admin does not receive the list.
   **You must pass the same map as `definePreset({ collectionsUi })` (§4)**, or the public `list`/`read`
   pipelines would keep serving every status to anonymous callers; the layer refuses to boot when they
   disagree, naming the collection, the expected `?status=…` filter and this fix. `defineCollectionsUi`
@@ -745,6 +739,12 @@ field component supports a repeater inside a repeater generically, at any depth,
   The status field's choice labels (in the admin language) are also the status names the admin shows: in the list's
   status column, and as a muted badge behind every record of the link picker and the relation field that is not
   live. A record without a status is shown as a draft. A collection without a workflow shows no badge.
+- **`unfilteredPipelines`**: `unfilteredPipelines?: string[]` names pipelines of your own that read this collection
+  without the workflow's live filter on purpose, for example because a step of your own filters after
+  `content.list`. It only silences the warning about pipelines of your own described under "What a visitor without
+  a session receives" (§4); the preset's own read pipelines are always checked. The collection needs an entry here
+  with `label.singular` and `label.plural` for the list to exist, even when its workflow is derived from a `status`
+  field. The admin does not receive the list. A name that no HTTP trigger reaches is reported with the same warning.
 - **Link fields**: a `link` field always renders as one row — the primary control (URL/email/phone input,
   or the internal-record picker) plus a settings icon button at the row end. The button opens a popover
   with the link type switch, the anchor field (internal links only) and the link-text field; it picks up a
