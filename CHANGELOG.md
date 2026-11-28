@@ -211,6 +211,7 @@
 
 ### Fixed
 
+- `checkPreset()`, `definePreset()` and `GET /admin/schema` read the defaults of `kestrel-site-default` (`maxCascade`), `kestrel-replication-sqlite` (`prefix`) and `kestrel-delivery-static` (`dependencies.render`) from the `configSchema` of those packages instead of a copy, so a backend release that changes one is followed. A config that does not parse is read as written and reported by the boot, as before; `checkPreset()` still never throws. A key an entry does not write counts as not written, as before. `docs/architecture.md` says which places find modules by step and which by package name.
 - The upgrade rule `preset/site-model-options` no longer warns on every `kestrel upgrade check` about a hand-written
   module list whose `site-default` entry matches `shared/model`. A disagreement there stays an error, and its
   suggestion names the hand-written entry's `prefixPrimary` and `routes.pages.home` instead of `presetModuleConfig()`.

@@ -267,7 +267,7 @@ call a restarted instance would only know its config/default sizes and variant U
 would 404.
 
 `layers/core`'s server utils (`server/utils/modules.ts`) identify submodules by the steps they register,
-not by package name. Three places rely on this:
+not by package name in three places:
 
 - The upload limit (`server/utils/limits.ts`) looks up the module that registers `media.upload`.
 - The inline-SVG check (`http.inlineTypes`, `server/utils/inline-types.ts`) looks up the module that
@@ -280,9 +280,18 @@ registry, not a pre-boot probe of each module's `steps()` factory — so all thr
 `boot()`/`kestrel.start()` resolves. Readiness (`server/utils/readiness.ts`) does not look up a step
 owner at all: it reads `kestrel.health()`, the synchronous, no-I/O per-module health hook, not a probe of
 any particular step. A
-drop-in replacement for any of those modules works without touching `layers/core`. A configured media
+drop-in replacement for any of those three modules works without touching `layers/core`. A configured media
 module whose `maxBytes` cannot be determined — not in the entry config and not defaulted by the module's
 own `configSchema` — fails the boot with a clear message instead of silently dropping the limit.
+
+The preset checks (`checkPreset()`, `definePreset()`) and the admin schema read the standard modules
+`kestrel-authz-roles`, `kestrel-delivery-static`, `kestrel-events-queue`, `kestrel-replication-sqlite` and
+`kestrel-site-default` by their package name in the module list, through the `configSchema` each of those
+packages exports (`pipelines/module-config.ts`, `parsedConfigOf()`): a default such as `site-default`'s
+`maxCascade` or `replication-sqlite`'s `prefix` is the schema's, not a copy. A config that does not parse is read as
+written and left to the boot to report; a key the schema would fill but the entry does not write counts as not
+written. A replacement module under another package name, loaded through `presetModules(modules, extra)`, is not seen
+by these checks.
 
 `kestrel.config.ts` (triggers, module config, and the exported `preset` from `definePreset` — see
 **Pipeline presets**) is a consumer file at the app root. `kestrel.modules.ts` and `pipelines/index.ts`

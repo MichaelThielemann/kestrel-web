@@ -1,4 +1,5 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, relayPipelinesFor } from "./index";
 import type { PresetOptions } from "./index";
@@ -336,6 +337,13 @@ describe("private blob prefixes", () => {
   function problemCodes(modules: readonly { use: string; config?: unknown }[]): string[] {
     return checkPreset({ modules: [...baseModules, ...modules], features: [] }).problems.map((problem) => problem.code);
   }
+
+  it("follows the prefix replication-sqlite's own schema defaults to, so a changed backend default is checked against the public tree", () => {
+    const defaultPrefix = replicationSqliteConfig.parse({ file: "data/kestrel.db" }).prefix;
+    const deliveryUnderDefault = { use: "@michaelthielemann/kestrel-delivery-static", config: { prefix: defaultPrefix } };
+    expect(problemCodes([deliveryUnderDefault, replication({})])).toContain("preset/private-prefix-public");
+    expect(problemCodes([deliveryUnderDefault, replication({ prefix: "other/replica/" })])).not.toContain("preset/private-prefix-public");
+  });
 
   it("accepts the replica under its own default prefix next to the public site/ tree", () => {
     expect(problemCodes([replication({})])).not.toContain("preset/private-prefix-public");
@@ -744,5 +752,41 @@ describe("a field schema no write pipeline checks", () => {
       { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "news.rating": "/srv/app/schemas/news.rating.json", "news.extra": ratingSchema, "events.rating": ratingSchema, plain: ratingSchema } } },
     ];
     expect(unchecked(options({ ...base, modules }))).toEqual([]);
+  });
+});
+
+describe("checkPreset: module configs that do not parse or leave keys out", () => {
+  const queue = "@michaelthielemann/kestrel-events-queue";
+  const deliveryStatic = "@michaelthielemann/kestrel-delivery-static";
+  const collections = { pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } } } as const;
+
+  function codes(modules: readonly { use: string; config?: unknown }[], features: PresetOptions["features"]): string[] {
+    const { problems, warnings } = checkPreset({ modules, features, collections, unlimitedLogin: true });
+    return [...problems, ...warnings].map((entry) => entry.code);
+  }
+
+  const withoutBus = baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct");
+
+  it("does not throw for module configs of the wrong shape", () => {
+    const broken: { use: string; config?: unknown }[] = [
+      ...withoutBus,
+      { use: queue, config: { lanes: "pages", relayPipelines: 3, delayMs: [] } },
+      { use: "@michaelthielemann/kestrel-renderer-nuxt" },
+      { use: deliveryStatic, config: { dependencies: "events", prefix: 3 } },
+      { use: "@michaelthielemann/kestrel-site-default", config: { routes: "all", prefixPrimary: "yes" } },
+      { use: "@michaelthielemann/kestrel-replication-sqlite", config: { prefix: 7 } },
+    ];
+    expect(() => checkPreset({ modules: broken, features: ["delivery", "eventsQueue"], collections, unlimitedLogin: true })).not.toThrow();
+    for (const config of [null, "x", 1, []]) {
+      expect(() => checkPreset({ modules: [...withoutBus, { use: queue, config }, { use: deliveryStatic, config }], features: ["delivery", "eventsQueue"], collections, unlimitedLogin: true })).not.toThrow();
+    }
+  });
+
+  it("reports nothing about delayMs, relayPipelines or lanes a queue leaves out, nor about dependencies a delivery leaves out, that the backend's defaults would fill", () => {
+    const delivery = [{ use: "@michaelthielemann/kestrel-renderer-nuxt" }];
+    const bare = [...withoutBus, { use: queue }, ...delivery, { use: deliveryStatic, config: {} }];
+    expect(codes(bare, ["delivery", "eventsQueue"])).toEqual(["preset/render-mode-needs-events", "preset/page-renders-lane", "preset/index-exports-lane"]);
+    const withoutQueue = [...baseModules, ...delivery, { use: deliveryStatic, config: {} }];
+    expect(codes(withoutQueue, ["delivery"])).toEqual([]);
   });
 });

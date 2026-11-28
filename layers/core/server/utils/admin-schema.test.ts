@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { definePreset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
@@ -223,6 +224,16 @@ describe("maxCascadeOf", () => {
     expect(maxCascadeOf(site({ routes: { pages: {} }, maxCascade: 250 }))).toBe(250);
     expect(maxCascadeOf(site({ routes: { pages: {} } }))).toBe(1000);
     expect(maxCascadeOf(site({}))).toBeUndefined();
+  });
+
+  it("follows the default site-default's own schema gives, so a changed backend default shows in the admin schema", () => {
+    const routes = { pages: {} };
+    expect(maxCascadeOf(site({ routes }))).toBe(siteDefaultConfig.parse({ routes }).maxCascade);
+  });
+
+  it("names the written maxCascade of a config that does not parse and none otherwise", () => {
+    expect(maxCascadeOf(site({ routes: { pages: {} }, maxCascade: 250, unknown: true }))).toBe(250);
+    expect(maxCascadeOf(site({ routes: { pages: {} }, unknown: true }))).toBeUndefined();
   });
 });
 

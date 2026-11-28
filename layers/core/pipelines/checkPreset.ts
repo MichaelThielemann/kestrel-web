@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { isRecord, isWritten, parsedConfigOf, valueOf } from "./module-config";
 import { definePipeline as defineRawPipeline, isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
@@ -304,18 +305,23 @@ const PUBLIC_PREFIX_SOURCES: readonly { use: string; path: readonly string[] }[]
   { use: "@michaelthielemann/kestrel-media-default", path: ["publicCopy", "prefix"] },
   { use: "@michaelthielemann/kestrel-images-default", path: ["publicCopy", "prefix"] },
 ];
-const PRIVATE_PREFIX_SOURCES: readonly { use: string; key: string; fallback?: string }[] = [
-  { use: "@michaelthielemann/kestrel-replication-sqlite", key: "prefix", fallback: "replica/" },
-  { use: "@michaelthielemann/kestrel-backup-blobstore", key: "key" },
-];
+const REPLICATION_MODULE = "@michaelthielemann/kestrel-replication-sqlite";
+const BACKUP_MODULE = "@michaelthielemann/kestrel-backup-blobstore";
 
 function stringAt(value: unknown, path: readonly string[]): string | undefined {
   let current = value;
   for (const key of path) {
-    if (typeof current !== "object" || current === null) return undefined;
-    current = Reflect.get(current, key);
+    if (!isRecord(current)) return undefined;
+    current = current[key];
   }
   return typeof current === "string" ? current : undefined;
+}
+
+function privateReplicationPrefix(modules: readonly { use: string; config?: unknown }[]): string | undefined {
+  const config = parsedConfigOf(modules, REPLICATION_MODULE);
+  if (config === undefined) return undefined;
+  const prefix = valueOf(config, "prefix");
+  return typeof prefix === "string" ? prefix : undefined;
 }
 
 function validatePrivatePrefixes(modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
@@ -324,10 +330,13 @@ function validatePrivatePrefixes(modules: readonly { use: string; config?: unkno
     const prefix = stringAt(effectiveConfigOf(modules, source.use), source.path);
     if (prefix !== undefined && prefix !== "") publicPrefixes.add(prefix);
   }
-  for (const source of PRIVATE_PREFIX_SOURCES) {
-    if (!modules.some((entry) => entry.use === source.use)) continue;
-    const prefix = stringAt(effectiveConfigOf(modules, source.use), [source.key]) ?? source.fallback;
-    if (prefix === undefined) continue;
+  const privatePrefixes: { use: string; key: string; prefix: string | undefined }[] = [
+    { use: REPLICATION_MODULE, key: "prefix", prefix: privateReplicationPrefix(modules) },
+    { use: BACKUP_MODULE, key: "key", prefix: stringAt(effectiveConfigOf(modules, BACKUP_MODULE), ["key"]) },
+  ];
+  for (const source of privatePrefixes) {
+    if (source.prefix === undefined) continue;
+    const { prefix } = source;
     const exposed = [...publicPrefixes].find((pub) => prefix.startsWith(pub) || pub.startsWith(prefix));
     if (exposed === undefined) continue;
     sink.report({
@@ -337,35 +346,40 @@ function validatePrivatePrefixes(modules: readonly { use: string; config?: unkno
   }
 }
 
-function configuredRelayPipelines(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
-  const config = effectiveConfigOf(modules, EVENTS_QUEUE_MODULE);
-  if (typeof config !== "object" || config === null || !("relayPipelines" in config)) return undefined;
-  const value = Reflect.get(config, "relayPipelines");
+function strings(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : undefined;
 }
 
-function configuredLanes(modules: readonly { use: string; config?: unknown }[]): Map<string, string[]> | undefined {
-  const config = effectiveConfigOf(modules, EVENTS_QUEUE_MODULE);
-  if (typeof config !== "object" || config === null || !("lanes" in config)) return undefined;
-  const lanes: unknown = Reflect.get(config, "lanes");
-  if (typeof lanes !== "object" || lanes === null) return undefined;
-  return new Map(Object.entries(lanes).map(([lane, entry]): [string, string[]] => [lane, Array.isArray(entry) ? entry.filter((name): name is string => typeof name === "string") : []]));
+function configuredRelayPipelines(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
+  const config = parsedConfigOf(modules, EVENTS_QUEUE_MODULE);
+  return config === undefined || !isWritten(config, "relayPipelines") ? undefined : strings(valueOf(config, "relayPipelines"));
 }
 
-function configuredDelayMap(modules: readonly { use: string; config?: unknown }[]): object | undefined {
-  const config = effectiveConfigOf(modules, EVENTS_QUEUE_MODULE);
-  const delays: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "delayMs") : undefined;
-  return typeof delays === "object" && delays !== null ? delays : undefined;
+function configuredLanes(modules: readonly { use: string; config?: unknown }[]): Map<string, string[]> | undefined {
+  const config = parsedConfigOf(modules, EVENTS_QUEUE_MODULE);
+  const lanes = config === undefined || !isWritten(config, "lanes") ? undefined : valueOf(config, "lanes");
+  if (!isRecord(lanes)) return undefined;
+  return new Map(Object.entries(lanes).map(([lane, entry]): [string, string[]] => [lane, strings(entry) ?? []]));
+}
+
+function configuredDelayMap(modules: readonly { use: string; config?: unknown }[]): Record<string, unknown> | undefined {
+  const config = parsedConfigOf(modules, EVENTS_QUEUE_MODULE);
+  const delays = config === undefined || !isWritten(config, "delayMs") ? undefined : valueOf(config, "delayMs");
+  return isRecord(delays) ? delays : undefined;
 }
 
 function configuredDelays(modules: readonly { use: string; config?: unknown }[]): string[] {
   return Object.keys(configuredDelayMap(modules) ?? {});
 }
 
+function writtenDependencies(modules: readonly { use: string; config?: unknown }[]): Record<string, unknown> | undefined {
+  const config = parsedConfigOf(modules, DELIVERY_STATIC_MODULE);
+  const dependencies = config === undefined ? undefined : config.raw.dependencies;
+  return isRecord(dependencies) ? dependencies : undefined;
+}
+
 function configuredIndexesDelay(modules: readonly { use: string; config?: unknown }[]): unknown {
-  const config = effectiveConfigOf(modules, DELIVERY_STATIC_MODULE);
-  const dependencies: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "dependencies") : undefined;
-  return typeof dependencies === "object" && dependencies !== null ? Reflect.get(dependencies, "indexesDelayMs") : undefined;
+  return writtenDependencies(modules)?.indexesDelayMs;
 }
 
 function configuredLaneMembers(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
@@ -374,11 +388,10 @@ function configuredLaneMembers(modules: readonly { use: string; config?: unknown
 }
 
 function configuredRenderMode(modules: readonly { use: string; config?: unknown }[]): unknown {
-  const config = effectiveConfigOf(modules, DELIVERY_STATIC_MODULE);
-  if (typeof config !== "object" || config === null || !("dependencies" in config)) return "background";
-  const dependencies: unknown = Reflect.get(config, "dependencies");
-  if (typeof dependencies !== "object" || dependencies === null || !("render" in dependencies)) return "background";
-  return Reflect.get(dependencies, "render");
+  const config = parsedConfigOf(modules, DELIVERY_STATIC_MODULE);
+  if (config === undefined) return undefined;
+  const dependencies = config.parsed === undefined ? writtenDependencies(modules) : config.parsed.dependencies;
+  return isRecord(dependencies) ? dependencies.render : undefined;
 }
 
 const GUARD_STEPS: ReadonlySet<string> = new Set(["authn.requireUser", "mfa.check"]);
@@ -535,19 +548,18 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
   return reasons;
 }
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
+const SITE_DEFAULT_MODULE = "@michaelthielemann/kestrel-site-default";
 
 function anonymousPermissions(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
-  const config = effectiveConfigOf(modules, AUTHZ_MODULE);
-  if (typeof config !== "object" || config === null || !("anonymous" in config)) return undefined;
-  const anonymous: unknown = Reflect.get(config, "anonymous");
-  return Array.isArray(anonymous) ? anonymous.filter((entry): entry is string => typeof entry === "string") : undefined;
+  const config = parsedConfigOf(modules, AUTHZ_MODULE);
+  return config === undefined || !isWritten(config, "anonymous") ? undefined : strings(valueOf(config, "anonymous"));
 }
 
 function siteDefaultHome(modules: readonly { use: string; config?: unknown }[]): string | undefined {
-  const config = effectiveConfigOf(modules, "@michaelthielemann/kestrel-site-default");
-  const routes: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "routes") : undefined;
-  const pages: unknown = typeof routes === "object" && routes !== null ? Reflect.get(routes, "pages") : undefined;
-  const home: unknown = typeof pages === "object" && pages !== null ? Reflect.get(pages, "home") : undefined;
+  const config = parsedConfigOf(modules, SITE_DEFAULT_MODULE);
+  const routes = config === undefined ? undefined : valueOf(config, "routes");
+  const pages = isRecord(routes) ? routes.pages : undefined;
+  const home = isRecord(pages) ? pages.home : undefined;
   return typeof home === "string" ? home : undefined;
 }
 
@@ -682,7 +694,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
   }
-  const prefixPrimary = Reflect.get(Object(effectiveConfigOf(options.modules, "@michaelthielemann/kestrel-site-default")), "prefixPrimary") === true;
+  const siteConfig = parsedConfigOf(options.modules, SITE_DEFAULT_MODULE);
+  const prefixPrimary = siteConfig !== undefined && valueOf(siteConfig, "prefixPrimary") === true;
   const htmlFields = htmlFieldsOf(collections, options.fieldTypes ?? {});
   const context: PresetContext = { exportDir, homeSlug, prefixPrimary, collections, customFields, htmlFields, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
 
@@ -1092,7 +1105,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (configuredModules.has(EVENTS_QUEUE_MODULE) && delayMap !== undefined) {
     const wrong = Object.entries(delaysFor([...enabledFeatures]))
       .filter(([name]) => Object.hasOwn(pipelines, name))
-      .map(([name, expected]): { name: string; expected: number; actual: unknown } => ({ name, expected, actual: Reflect.get(delayMap, name) }))
+      .map(([name, expected]): { name: string; expected: number; actual: unknown } => ({ name, expected, actual: delayMap[name] }))
       .filter((entry) => entry.actual !== entry.expected);
     const first = wrong[0];
     if (first !== undefined) {

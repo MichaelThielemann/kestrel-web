@@ -11,6 +11,7 @@ import { serializeCollections } from "../../collections-ui";
 import type { HttpTriggerEntry, PipelineVerdict } from "./admin-capabilities";
 import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
 import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
+import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
 
 export interface DescribedModel {
   locales?: string[];
@@ -120,14 +121,15 @@ export function schemaFromRun(run: RunResult, sources: SchemaRunSources): { stat
 }
 
 const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
-const DEFAULT_MAX_CASCADE = 1000;
 
-/** `site-default`'s `maxCascade` in a module list, its default when routes are configured without it, `undefined` without routes. */
+/** `site-default`'s `maxCascade` in a module list, its schema's default when routes are configured without it, `undefined` without routes or when the config does not parse and names none. */
 export function maxCascadeOf(modules: readonly { use: string; config?: unknown }[]): number | undefined {
-  const entry = modules.find((candidate) => candidate.use === SITE_MODULE);
-  const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
-  if (!isRecord(config) || !isRecord(config.routes) || Object.keys(config.routes).length === 0) return undefined;
-  return typeof config.maxCascade === "number" ? config.maxCascade : DEFAULT_MAX_CASCADE;
+  const config = parsedConfigOf(modules, SITE_MODULE);
+  if (config === undefined) return undefined;
+  const routes = valueOf(config, "routes");
+  if (!isRecord(routes) || Object.keys(routes).length === 0) return undefined;
+  const maxCascade = valueOf(config, "maxCascade");
+  return typeof maxCascade === "number" ? maxCascade : undefined;
 }
 
 const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
