@@ -5,6 +5,7 @@
 ### Added
 
 - `GET /admin/schema` carries `robotsPolicy`, the policy `robots.txt` carries (`allow` or `disallow`) and its `source`: `config` for a `robots.policy` in the entry's own config, `env` for one the preset took from `KESTREL_ROBOTS_POLICY`, `default` when none is set and the module decides by the running process's `NODE_ENV`. The field is absent when `robots.txt` is not written; `robots` is unchanged. `robotsPolicyOf(modules, env)` in `server/utils/admin-schema.ts` computes it, `envRobots()` takes an optional environment map, and System → Delivery shows the policy and its source, with a warning when nobody set one and crawlers are let in, the case of a staging server run from a production build.
+- `kestrel upgrade check` reports `preset/robots-policy` (`warning`, manual) for a `kestrel-delivery-static` entry that writes `robots.txt` without a `robots.policy`: one written by hand, or built by `presetModuleConfig()` with an `overrides` entry that replaces `robots` without a policy. Such an entry decides by the running process's `NODE_ENV` and never reads `KESTREL_ROBOTS_POLICY`. `kestrel upgrade check --fail-on warning` now exits 1 for these projects.
 - A trigger on a pipeline the project did not load, which stops the start with `unknown-trigger-pipeline`, now adds to the
   boot message that pipelines of your own belong in `pipelines/index.ts` and that the server needs a restart after
   creating it. `kestrel check` reports the same hint as the new warning `pipeline-entry-hint`. The message of

@@ -2855,6 +2855,15 @@ unless it names the key. `kestrel upgrade check` reports it as `preset/delivery-
 `maxAgeSeconds: 86400` to an entry written in `kestrel.config.ts`, and an entry built through `overrides` gets the
 key by hand. Writing `maxAgeSeconds: null` keeps the net off and is not reported.
 
+A `kestrel-delivery-static` entry that writes `robots.txt` but carries no `robots.policy` decides by the `NODE_ENV` of the
+running process (`allow` in production, `disallow` otherwise) and never reads `KESTREL_ROBOTS_POLICY`. That holds for
+an entry you write yourself and for one `presetModuleConfig()` builds with an `overrides` entry that replaces `robots`
+without a `policy`. A staging server run from a production build then lets crawlers in. `kestrel upgrade check`
+reports the entry as `preset/robots-policy` (`warning`, manual): give it `robots: { policy: ... }`, from
+`envRobots().policy` if the policy should differ per server. An entry with `robots: false`, one with a policy, and
+the entry `presetModuleConfig()` builds without that override are not reported. System → Delivery shows the policy
+`robots.txt` carries and where it comes from, and warns when nobody set one and crawlers are let in.
+
 ### 2.x → 3.0
 
 `kestrel upgrade`, the command of `@michaelthielemann/kestrel-cli`, lists every known 5.8/2.0 → 6.0/3.0

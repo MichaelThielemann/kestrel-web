@@ -14,6 +14,7 @@ import type { PresetOptions } from "../pipelines/checkPreset";
 import { consumerRules } from "./consumerRules";
 import { DEPENDENTS_PROBLEM_CODES, dependentsRules } from "./dependentsRules";
 import { ratelimitBucketsRule } from "./ratelimitBucketsRule";
+import { robotsPolicyRule } from "./robotsPolicyRule";
 import { deviceKeyRule } from "./deviceKeyRule";
 import { mediaFocusGrantRule } from "./mediaFocusGrantRule";
 import { hostBinaryRule } from "./hostBinaryRule";
@@ -765,6 +766,7 @@ export const layerRules: readonly Rule[] = [
   mediaFocusGrantRule,
   ...dependentsRules,
   ratelimitBucketsRule,
+  robotsPolicyRule,
   deviceKeyRule,
   ...consumerRules,
 ];
