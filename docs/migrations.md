@@ -108,6 +108,29 @@ Renaming a block means two edits: rename the SFC under `app/blocks/` (the type i
 name) and add the `renameBlock` migration. Migrations are not limited to blocks — `up` sees the whole
 document, so a settings or model field can be rewritten the same way with a different `collection`.
 
+### Renaming a model field
+
+Renaming a field in the content model is not a rename of the stored data: the new name gets a new, empty
+column and the values stay in the old one, so every document shows the new field empty. Do it in two
+releases:
+
+1. Add the new field next to the old one and a migration whose `up` copies the old value to the new field.
+   Deploy it and let it apply to every stored document.
+2. Remove the old field from the model.
+
+With kestrel 6.1 or later, the start logs a warning for the old column after the second release, naming the
+collection, the column and the number of values it still holds. The values are kept on purpose, so that the
+previous release can still boot against the database and be rolled back to. The warning repeats at every
+start: neither the content API nor a migration can empty a column the model no longer names, and there is no
+setting that acknowledges it. It ends when the field is declared again or when you empty the column directly
+on the database (with the instance stopped and a backup taken), which gives up the rollback copy of those
+values.
+
+A field whose type changed in the model is reported the same way, with the stored and the declared type, and
+keeps its old column type: change a type the same way, with a new field and a migration that moves the
+values. A change between a text-like field and a `json` or blocks field is not reported, because both are
+stored as `TEXT`.
+
 ## Check the stored content before a deploy
 
 Which documents a block change breaks is a question for the data of the target environment. Pull a copy of
