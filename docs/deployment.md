@@ -511,7 +511,9 @@ Points that matter:
   in front of the server (§11). Keep `client_max_body_size` at or above `maxBytes + 1m`.
   The media module holds every file in memory whole, on upload and when `/media/` is served from the Node
   server, and answers no `Range` requests, so a browser cannot seek in a video. Above 32 MiB it logs a
-  warning at start. Before raising `maxBytes` that far, put large files and video on an external service or
+  warning at start. Each concurrent upload holds roughly two to three times the file size (request body, parsed
+  file, metadata-free copy) and each `/media/` request served by Node holds one copy, so size the process memory
+  accordingly. Before raising `maxBytes` that far, put large files and video on an external service or
   ship them as build assets; with the `delivery` feature visitors get the media from the static host or
   object storage, which handle `Range` themselves.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
