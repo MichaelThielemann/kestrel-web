@@ -2277,8 +2277,10 @@ content type the export writes them with (`application/xml; charset=utf-8` for `
 `text/plain; charset=utf-8` for the others), shown inline, with an `ETag` (the file's SHA-256) and
 `Cache-Control: no-cache`. A file the export has not written answers 404: `sitemap.xml` without a site URL
 or with `sitemap: false`, `llms-full.txt` without `llms.full`, any of them before the first export. While the
-blob store cannot be reached, the answer is 503. Every request is answered in full: a matching
-`If-None-Match` gets the same 200 and body, not a 304. The site allowlist (`NUXT_KESTREL_ACCESS_SITE`) applies
+blob store cannot be reached, the answer is 503. Whether a matching `If-None-Match` gets a 304
+or the same 200 and body depends on the installed `kestrel-h3`: releases that answer conditional requests send the 304. The files carry the CSP `sandbox` like every
+inline file, so Chrome shows a served `sitemap.xml` as plain text without its XML tree; the bytes are the same,
+and `view-source:` shows them. The site allowlist (`NUXT_KESTREL_ACCESS_SITE`) applies
 to the exported files as to every page. A file of the same name in your `public/` directory is served first:
 Nuxt answers its public files before any server route and before the allowlist, so a `public/robots.txt` of
 your own is what the Node server sends, to every address, while the export still writes its own `robots.txt`
