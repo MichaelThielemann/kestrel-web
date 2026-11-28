@@ -39,6 +39,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     loadDelivery: () => Promise.resolve(),
     deliveryEntry: () => null,
     trackDelivery: () => {},
+    noteDeliveryToast: () => {},
     revealError: () => {},
   }
 }
@@ -104,5 +105,20 @@ describe('deliveryToast', () => {
   it('says the same for a delivery still waiting on its relay', async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('pending'))
     expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.pending', 6000)
+  })
+
+  it('hands the id of the info toast to the form, so the result can take it down', async () => {
+    const { deps, toast } = fakeDeps()
+    toast.info.mockReturnValue(41)
+    const noted: unknown[] = []
+    const form: EditFormPort = { ...fakeForm(true), noteDeliveryToast: (id) => { noted.push(id) } }
+    const ctx: ActionContext<Input, SaveOutcome> = {
+      input: { deps, form },
+      result: { record: null, events: ownDeliveryEvents('pending'), failure: null, failed: false },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    }
+    await deliveryToast<Input>().run(ctx)
+    expect(noted).toEqual([41])
   })
 })

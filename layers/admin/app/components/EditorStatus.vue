@@ -18,7 +18,7 @@ const props = defineProps<{
 
   deliveryLoading?: boolean
 
-  deliveryPending?: boolean
+  deliveryWait?: 'pending' | 'overdue' | null
 
   locale?: string
 
@@ -61,7 +61,8 @@ const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
 const live = computed<{ tone: LiveTone; word: string; detail: string; note?: string; when?: string; error?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
-  if (props.deliveryPending === true) return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
+  if (props.deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
+  if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) }
   if (!entry) {
     return props.deliveryLoading
       ? { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }

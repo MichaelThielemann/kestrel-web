@@ -43,6 +43,11 @@ export function deliveryFailedText(t: Translate): string {
   return `${t('editorStatus.delivery.failed')}${retrySuffix(t, false)}`
 }
 
+/** What the editor says once a delivery took longer than it follows it. */
+export function overdueText(t: Translate): string {
+  return t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') })
+}
+
 /** How long a toast that names a place to retry stays, long enough to read it and open that place. */
 export const RETRY_TOAST_MS = 10_000
 const PENDING_TOAST_MS = 6000
@@ -63,6 +68,6 @@ export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (status === undefined || status === 'done') return
     const { t, toast } = ctx.input.deps
     if (status === 'error') toast.error(deliveryFailedText(t), RETRY_TOAST_MS)
-    else toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS)
+    else ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
   })
 }

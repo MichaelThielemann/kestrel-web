@@ -93,6 +93,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
     deliveryEntry: () => null,
     trackDelivery: (_before, queued) => { state.tracked.push(queued) },
+    noteDeliveryToast: () => {},
     revealError: () => { state.revealed++ },
     ...overrides,
   }

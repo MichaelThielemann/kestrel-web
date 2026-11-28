@@ -1,6 +1,6 @@
 import { getCurrentInstance, onUnmounted, ref } from 'vue'
-import type { DeliveryEntry, PublishStatusEntry } from '#kestrel-admin/types/api'
-import { deliveryFailedText, RETRY_TOAST_MS } from '../actions/steps/delivery'
+import type { PublishStatusEntry } from '#kestrel-admin/types/api'
+import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
 
 export interface UseEditFormDeliveryOptions {
@@ -17,8 +17,11 @@ export interface UseEditFormDeliveryOptions {
 const POLL_MS = [1000, 2000, 4000, 8000, 15_000] as const
 const GIVE_UP_AFTER_MS = 120_000
 
-function sameEntry(a: DeliveryEntry | null, b: DeliveryEntry | null): boolean {
-  return a?.state === b?.state && a?.publishedAt === b?.publishedAt
+/** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
+export type DeliveryWait = 'pending' | 'overdue' | null
+
+function sameEntry(a: PublishStatusEntry | null, b: PublishStatusEntry | null): boolean {
+  return a?.state === b?.state && a?.publishedAt === b?.publishedAt && a?.updatedAt === b?.updatedAt && a?.error === b?.error
 }
 
 export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
@@ -27,44 +30,64 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   const pollMs = opts.pollMs ?? POLL_MS
   const giveUpAfterMs = opts.giveUpAfterMs ?? GIVE_UP_AFTER_MS
 
-  const delivery = ref<DeliveryEntry[] | null>(null)
+  const delivery = ref<PublishStatusEntry[] | null>(null)
   const deliveryLoading = ref(false)
-  const deliveryPending = ref(false)
+  const deliveryWait = ref<DeliveryWait>(null)
   let timer: ReturnType<typeof setTimeout> | null = null
   let follow = 0
+  let fetches = 0
+  let announced: unknown = null
+  let settledEarly = false
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
+    const mine = ++fetches
     if (!quiet) deliveryLoading.value = true
     try {
-      delivery.value = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }))
+      const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }))
+      if (mine === fetches) delivery.value = answer
     } catch {
-      if (!quiet) delivery.value = null
+      if (!quiet && mine === fetches) delivery.value = null
     } finally {
-      if (!quiet) deliveryLoading.value = false
+      if (mine === fetches) deliveryLoading.value = false
     }
   }
 
   const loadDelivery = (): Promise<void> => fetchDelivery(false)
 
-  const deliveryEntry = (): DeliveryEntry | null => delivery.value?.find((entry) => entry.locale === (opts.locale?.() ?? '')) ?? null
+  const deliveryEntry = (): PublishStatusEntry | null => delivery.value?.find((entry) => entry.locale === (opts.locale?.() ?? '')) ?? null
+
+  function takeDownAnnouncement(): void {
+    if (typeof announced === 'number') deps.toast.dismiss?.(announced)
+    announced = null
+  }
 
   function stopFollowing(): void {
     follow += 1
     if (timer !== null) clearTimeout(timer)
     timer = null
-    deliveryPending.value = false
+    deliveryWait.value = null
+    settledEarly = false
+    takeDownAnnouncement()
   }
 
-  function trackDelivery(before: DeliveryEntry | null, queued: boolean): void {
+  function noteDeliveryToast(toastId: unknown): void {
+    if (settledEarly) {
+      announced = toastId
+      takeDownAnnouncement()
+    } else if (deliveryWait.value !== null) announced = toastId
+  }
+
+  function trackDelivery(before: PublishStatusEntry | null, queued: boolean): void {
     stopFollowing()
     if (!queued) return
     const current = deliveryEntry()
     if (!sameEntry(before, current)) {
+      settledEarly = true
       if (current?.state === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
       return
     }
-    deliveryPending.value = true
+    deliveryWait.value = 'pending'
     const mine = follow
     const startedAt = Date.now()
     let step = 0
@@ -81,12 +104,15 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       if (mine !== follow) return
       const entry = deliveryEntry()
       if (!sameEntry(before, entry) || entry?.staleFailed === true) {
-        deliveryPending.value = false
+        deliveryWait.value = null
+        takeDownAnnouncement()
         if (entry?.state === 'error' || entry?.staleFailed === true) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
         return
       }
       if (Date.now() - startedAt >= giveUpAfterMs) {
-        deliveryPending.value = false
+        deliveryWait.value = 'overdue'
+        takeDownAnnouncement()
+        deps.toast.info(overdueText(deps.t), RETRY_TOAST_MS)
         return
       }
       next()
@@ -96,5 +122,5 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   if (getCurrentInstance() !== null) onUnmounted(stopFollowing)
 
-  return { delivery, deliveryLoading, deliveryPending, loadDelivery, deliveryEntry, trackDelivery }
+  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast }
 }

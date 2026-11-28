@@ -54,6 +54,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     loadDelivery: () => Promise.resolve(),
     deliveryEntry: () => null,
     trackDelivery: () => {},
+    noteDeliveryToast: () => {},
     revealError: () => {},
   }
   return { form, state }

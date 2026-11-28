@@ -125,7 +125,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
 
 describe('EditorStatus while the queue still owes the delivery', () => {
   it('shows the amber waiting lamp instead of Live, whatever the old entry says', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryPending: true, locale: 'en', delivery: [entry()] } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] } })
     const node = wrapper.find('.editor-status-live')
     expect(node.attributes('data-tone')).toBe('amber')
     expect(node.find('.editor-status-live__word').text()).toBe(en['editorStatus.word.waiting'])
@@ -134,9 +134,18 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   })
 
   it('shows the waiting lamp for a page with no entry yet, and Live again once it is no longer pending', async () => {
-    const first = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryPending: true, locale: 'en', delivery: [] } })
+    const first = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [] } })
     expect(first.find('.editor-status-live').attributes('data-tone')).toBe('amber')
     first.unmount()
     expect(await liveLamp(entry())).toMatchObject({ tone: 'green', word: en['editorStatus.word.live'] })
+  })
+
+  it('keeps the waiting lamp, with the longer-than-expected detail, once the delivery is overdue', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] } })
+    const node = wrapper.find('.editor-status-live')
+    expect(node.attributes('data-tone')).toBe('amber')
+    expect(node.find('.editor-status-live__word').text()).toBe(en['editorStatus.word.waiting'])
+    expect(node.attributes('aria-label')).toContain(en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']))
+    wrapper.unmount()
   })
 })

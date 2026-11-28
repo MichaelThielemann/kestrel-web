@@ -1,13 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import type { DeliveryEntry } from '#kestrel-admin/types/api'
+import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import type { ActionDeps } from '../actions/types'
 
-const entry: DeliveryEntry = {
+const entry: PublishStatusEntry = {
   type: 'pages', docId: 'p1', locale: 'de', state: 'live', path: '/seite', error: null, publishedAt: 1,
-  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null,
+  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, updatedAt: 1,
 }
 
 describe('useEditFormDelivery in a mounted editor', () => {
@@ -36,7 +36,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
     }))
     await followed?.loadDelivery()
     followed?.trackDelivery(entry, true)
-    expect(followed?.deliveryPending.value).toBe(true)
+    expect(followed?.deliveryWait.value).toBe('pending')
     wrapper.unmount()
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api).toHaveBeenCalledTimes(1)

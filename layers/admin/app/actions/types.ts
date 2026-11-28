@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, DeliveryEntry, Document, EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document, EventRelayStatus, PublishStatusEntry, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -21,6 +21,8 @@ export interface ToastPort {
   /** `timeout` in milliseconds overrides how long the toast stays. */
   error: (message: string, timeout?: number) => unknown
   info: (message: string, timeout?: number) => unknown
+  /** Takes down a toast by what `info` answered; a port without it leaves the toast to its timeout. */
+  dismiss?: (id: number) => void
 }
 
 export type ConfirmPort = (message: string) => boolean
@@ -84,9 +86,11 @@ export interface EditFormPort {
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   /** The delivery entry of the locale being edited, as last loaded; `null` before the first load or for a page that was never rendered. */
-  deliveryEntry: () => DeliveryEntry | null
+  deliveryEntry: () => PublishStatusEntry | null
   /** Follows a delivery the queue still owes: while `queued`, the editor shows it as waiting and reloads the status until it differs from `before`; `false` ends any earlier follow. */
-  trackDelivery: (before: DeliveryEntry | null, queued: boolean) => void
+  trackDelivery: (before: PublishStatusEntry | null, queued: boolean) => void
+  /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
+  noteDeliveryToast: (id: unknown) => void
   revealError: () => void
 }
 
