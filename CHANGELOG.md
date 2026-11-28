@@ -143,6 +143,11 @@
 
 ### Fixed
 
+- `docs/consuming-kestrel-web.md`, "Personal data", lists second factors, the event queue, replica generations and
+  backups with how each is removed or kept, names the `path` of the `http` line, names `forgetSecondFactor` among the
+  listeners of `user.deleted`, describes a session as the SHA-256 digest of its token and says that the client address
+  of an audit entry stays after anonymising until `retentionDays`. The sentence that nothing else carries a user
+  reference is gone, and a paragraph says how to answer an access request.
 - `renderer/nuxt` names the status and the `Location` target when a page answers with a redirect
   (`/kontakt responded 302, redirecting to /de/kontakt`) instead of only the status. The redirect itself is still not
   followed and the previous export stays.

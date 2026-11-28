@@ -1228,13 +1228,22 @@ What is personal is the *reference*: who wrote something, and who was logged in 
 | where | what is stored | how it disappears |
 |---|---|---|
 | the user table | username, password hash, roles, active, created | `DELETE /users/:id` removes the row for good |
-| sessions | token, user id, expiry | deleted with the user, on logout, on a role or password change, and by the hourly `cleanupSessions` cron |
+| sessions | the SHA-256 digest of the token, user id, expiry | deleted with the user, on logout, on a role or password change, and by the hourly `cleanupSessions` cron |
 | revisions (`revisions` feature) | `author: { id, name }` per revision, the username as it stood at that moment | `user.deleted` runs `reassignRevisionAuthor`, which moves every revision to the chosen user or anonymises it to `{ id: null, name: null }`; snapshots, count and order stay |
-| the `http` log (process output) | one line per request kestrel answers, with the client address `ip`: whole on `/api/…`, cut to its network (`/24` for IPv4, `/64` for IPv6) on `/media/**` and the index files | kestrel keeps no copy; the log drain or the host keeps the lines, and how long is the operator's to decide |
-| the audit log (`audit` feature) | who acted per login, logout and account change, the client address, the route params, and the username tried in a failed sign-in | the same event runs `anonymizeAuditUser`, which drops the identity and every param naming that user and keeps event and time; `pruneAudit` deletes entries older than `retentionDays` |
+| the `http` log (process output) | one line per request kestrel answers, with the `path`, which can name a user (`/users/:id`), and the client address `ip`: whole on `/api/…`, cut to its network (`/24` for IPv4, `/64` for IPv6) on `/media/**` and the index files | kestrel keeps no copy; the log drain or the host keeps the lines, and how long is the operator's to decide |
+| the audit log (`audit` feature) | who acted per login, logout and account change, the client address, the route params, and the username tried in a failed sign-in | the same event runs `anonymizeAuditUser`, which drops the identity and every param naming that user and keeps event, time and client address; `pruneAudit` deletes entries older than `retentionDays` (not set by default, so nothing is pruned without it) |
+| second factors (`mfa` feature) | the user id, the sealed secret and the digests of the recovery codes | `user.deleted` runs `forgetSecondFactor`, which removes the row |
+| the event queue (`eventsQueue` feature) | the whole event envelope of every event that has a subscriber, with the acting identity (id, username, roles) and the client address | `retentionDays` (7 by default) deletes delivered events; a dead letter stays until it is delivered again |
+| replica generations (`replication` feature) | a copy of the whole database, password hashes and second factors included | a generation goes after `retentionSeconds` (48 hours by default) |
+| backups (§9 of the deployment guide) | the whole database, password hashes and second factors included | the retention of the backup tool, see the deployment guide; a deleted account lives on in every backup taken before |
 
-Nothing else carries a user reference: documents, media, the reference and link indexes, delivery
-status and the revision *snapshots* hold no user id.
+Documents, media, the reference and link indexes, delivery status and the revision *snapshots* hold
+no user id.
+
+**Access requests.** A copy of the data is `kestrel restore --to local <dir> --backup <id>` (through
+the `ops` access; without it, read the SQLite file directly). The rows of one person are in the user
+table (`id`, `username`), `audit_entries.identityId`, `revisions_entries.authorId` and, with `mfa`,
+`mfa_factors.userId`; a row of the event queue names the person inside its `payload`.
 
 Deleting a user in **System → Users** asks what happens to what they wrote: anonymise the author
 reference (the default) or transfer it to another active user. Either way the content and the whole
@@ -1242,6 +1251,7 @@ version history stay; only the name on them changes. The history dialog shows an
 "Deleted user". The audit log is only ever anonymised, never transferred — a login belongs to nobody
 else.
 
+With the `mfa` feature a third listener, `forgetSecondFactor`, removes the account's second factor.
 Each listener runs on its own, so a failed one does not take the deletion with it. It shows up in
 **Insights → Live** under the recent failures with its pipeline, step and message. Both steps are
 idempotent, so repeating them is safe: `POST /admin/users/:id/revisions/reassign` with
