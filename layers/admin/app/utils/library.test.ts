@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseMediaTypeFilter, suggestFolderName } from './library'
+import { isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName } from './library'
 
 describe('parseMediaTypeFilter', () => {
   it('accepts each of the declared type filter values', () => {
@@ -29,5 +29,37 @@ describe('suggestFolderName', () => {
     expect(suggestFolderName('Bürger!')).toBeNull()
     expect(suggestFolderName('日本')).toBeNull()
     expect(suggestFolderName('..')).toBeNull()
+  })
+})
+
+describe('safeFolderSegment', () => {
+  it('spells out umlauts and turns other characters into dashes', () => {
+    expect(safeFolderSegment('Präsentation 2026')).toBe('Praesentation-2026')
+    expect(safeFolderSegment('Fotos Sommer')).toBe('Fotos-Sommer')
+    expect(safeFolderSegment('Größe & Maß')).toBe('Groesse-Mass')
+    expect(safeFolderSegment('Café')).toBe('Cafe')
+  })
+
+  it('treats composed and decomposed input alike', () => {
+    expect(safeFolderSegment('Präsentation'.normalize('NFD'))).toBe('Praesentation')
+  })
+
+  it('does not reduce umlauts to dashes', () => {
+    expect(safeFolderSegment('Präsentation')).not.toBe('Pr-sentation')
+  })
+
+  it('trims leading dots and dashes and falls back to "folder"', () => {
+    expect(safeFolderSegment('.hidden')).toBe('hidden')
+    expect(safeFolderSegment('..')).toBe('folder')
+    expect(safeFolderSegment('日本')).toBe('folder')
+    expect(safeFolderSegment('')).toBe('folder')
+  })
+
+  it('always gives a valid folder name', () => {
+    for (const name of ['Präsentation 2026', '..', '.', '///', '日本語', 'a b', '  ']) expect(isValidFolderName(safeFolderSegment(name))).toBe(true)
+  })
+
+  it('keeps valid names unchanged', () => {
+    expect(safeFolderSegment('2026_q1.v2-final')).toBe('2026_q1.v2-final')
   })
 })

@@ -1,4 +1,4 @@
-import { joinFolder } from './library'
+import { joinFolder, safeFolderSegment } from './library'
 
 export interface PendingUpload { file: File; folder: string }
 export interface WalkResult { uploads: PendingUpload[]; dirs: string[] }
@@ -30,8 +30,8 @@ export async function walkEntry(entry: EntryLike, base: string, out: WalkResult)
   if (entry.isFile) {
     out.uploads.push({ file: await entryFile(entry), folder: base })
   } else if (entry.isDirectory && entry.createReader) {
-    const dir = joinFolder(base, entry.name)
-    out.dirs.push(dir)
+    const dir = joinFolder(base, safeFolderSegment(entry.name))
+    if (!out.dirs.includes(dir)) out.dirs.push(dir)
     for (const child of await readAllEntries(entry.createReader())) await walkEntry(child, dir, out)
   }
 }

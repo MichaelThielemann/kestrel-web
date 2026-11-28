@@ -167,6 +167,7 @@
 
 ### Fixed
 
+- Dragging a folder from the file manager into the media library no longer fails for folder names with spaces or umlauts. Folder names are transliterated and reduced to the allowed characters on the way in (`Präsentation 2026/Fotos Sommer` arrives as `Praesentation-2026/Fotos-Sommer`, composed or decomposed), where every upload inside failed and an empty folder with such a name stopped the whole drop. Two folders that reduce to the same name share it.
 - The slug an editor's page title produces spells out umlauts and `ß` (`Maßnahmen 2026` becomes `massnahmen-2026`, `Über uns` becomes `ueber-uns`) and keeps `Æ`, `Ø`, `Ł` and `Œ` as letters (`Æsir` becomes `aesir`), where they became `-` or vanished. Slugs already stored do not change. The message for an invalid folder name states the limit: only a–z, A–Z, 0–9, dot, dash and underscore, no umlauts, accents or spaces.
 - `kestrel upgrade` offers the switch to `kestrel-events-queue` to a project that names a long-lived Nitro preset
   (`node-server`, `node`, `node-cluster`, `bun`, `deno-server`) in `nitro.preset`, in a `NITRO_PRESET` of a

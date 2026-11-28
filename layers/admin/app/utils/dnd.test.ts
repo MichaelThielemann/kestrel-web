@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { extractUploads, selectEmptyFolders, type EntryLike } from './dnd'
+import { isValidFolderName } from './library'
+
+function file(name: string): EntryLike {
+  return { isFile: true, isDirectory: false, name, file: (ok) => ok(new File(['x'], name)) }
+}
+
+function dir(name: string, children: EntryLike[]): EntryLike {
+  let read = false
+  return {
+    isFile: false,
+    isDirectory: true,
+    name,
+    createReader: () => ({ readEntries: (ok) => { const batch = read ? [] : children; read = true; ok(batch) } }),
+  }
+}
+
+function drop(...entries: EntryLike[]) {
+  return { items: entries.map((e) => ({ webkitGetAsEntry: () => e })) }
+}
+
+function validPath(path: string): boolean {
+  return path.split('/').every(isValidFolderName)
+}
+
+describe('extractUploads with folder names from the file manager', () => {
+  it('maps spaces and umlauts to allowed characters, nested', async () => {
+    const tree = dir('Präsentation 2026', [file('a.png'), dir('Fotos Sommer', [file('b.png')])])
+    const { uploads, dirs } = await extractUploads(drop(tree), '')
+
+    expect(uploads.map((u) => [u.file.name, u.folder])).toEqual([
+      ['a.png', 'Praesentation-2026'],
+      ['b.png', 'Praesentation-2026/Fotos-Sommer'],
+    ])
+    expect(dirs).toEqual(['Praesentation-2026', 'Praesentation-2026/Fotos-Sommer'])
+    for (const path of [...uploads.map((u) => u.folder), ...dirs]) expect(validPath(path)).toBe(true)
+  })
+
+  it('treats decomposed names (macOS) like composed ones', async () => {
+    const { dirs } = await extractUploads(drop(dir('Präsentation 2026'.normalize('NFD'), [])), 'base')
+    expect(dirs).toEqual(['base/Praesentation-2026'])
+  })
+
+  it('keeps an empty folder with such a name, cleaned, for creation', async () => {
+    const { uploads, dirs } = await extractUploads(drop(dir('Leerer Ordner', [])), '')
+    expect(selectEmptyFolders(uploads, dirs)).toEqual(['Leerer-Ordner'])
+  })
+
+  it('lets two folders with the same cleaned name share it', async () => {
+    const { uploads, dirs } = await extractUploads(drop(dir('Fotos Sommer', [file('a.png')]), dir('Fotos-Sommer', [file('b.png')])), '')
+    expect(uploads.map((u) => u.folder)).toEqual(['Fotos-Sommer', 'Fotos-Sommer'])
+    expect(dirs).toEqual(['Fotos-Sommer'])
+  })
+
+  it('leaves valid names and the base path alone', async () => {
+    const { uploads } = await extractUploads(drop(dir('2026_q1.v2', [file('a.png')])), 'archive/press')
+    expect(uploads[0]?.folder).toBe('archive/press/2026_q1.v2')
+  })
+})
