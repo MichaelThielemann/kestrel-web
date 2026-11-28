@@ -4,6 +4,12 @@
 
 ### Added
 
+- `runtimeConfig.kestrel.hstsMaxAge` (`NUXT_KESTREL_HSTS_MAX_AGE`) makes the server send
+  `Strict-Transport-Security: max-age=<n>` on every answer, without `includeSubDomains` or `preload`. The default `0`
+  sends no header; a value that is not a whole number of seconds stops the start. The nginx examples in
+  `docs/deployment.md` hide the process's header with `proxy_hide_header Strict-Transport-Security`, since nginx sends
+  its own after it and a browser reads only the first; add that line to a proxy of your own that sets HSTS before
+  setting the variable.
 - Every answer under `/admin` carries a `Content-Security-Policy`, under `nuxt dev` as well:
   `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`. The
   nonce is new for every answer, and the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every

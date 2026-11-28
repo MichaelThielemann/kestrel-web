@@ -83,6 +83,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` | no | the proxies whose forwarding headers count, addresses or CIDR ranges; empty means loopback |
 | `NUXT_KESTREL_ACCESS_PROBES` | no | `listed` (default): a probe from outside the `site` list gets 403; `minimal`: it gets `{ ok }` or `{ ready }` alone (§7) |
 | `NUXT_KESTREL_ACCESS_PROBE_DETAILS` | no | `all` (default): the probes and the boot-failure answer carry `error`, `state` and `uptimeSeconds` for every caller; `admin`: only for a signed-in user with `system.manage` from inside the `admin` list (§8) |
+| `NUXT_KESTREL_HSTS_MAX_AGE` | no | seconds for `Strict-Transport-Security: max-age=<n>` on every answer of the process, without `includeSubDomains` or `preload`; `0` (default) sends no header. Set it only where the site is reached over HTTPS alone; a value that is not a whole number of seconds stops the start (§7, "Response headers") |
 | `KESTREL_STEP_LOG` | no | which pipeline steps write a `step` log line (§11): `all` (unset or empty means `all`), `errors` for the steps whose outcome is not `ok`, or `off`; read by `envStepLog()` (from `#kestrel/config`), so it applies only where `kestrel.config.ts` passes `stepLog: envStepLog()` to `defineConfig`, and there any other value stops the config from loading. Without that call every step writes its line. The `error` lines, the `http` lines, Insights and the audit log are the same in every mode. `errors` or `off` saves one synchronous log write per step under load; keep `all` while debugging |
 | `KESTREL_STORAGE_MIGRATIONS` | no | `check` or `apply` for the `storageMigrations` of `media-default` and `images-default`, read by `envStorageMigrations()`. Unset or empty means `check`: a start on data in an older storage shape refuses to boot and names the migration, and any other value stops the config from loading. `apply` runs at start only the migrations that write no blobs: `images-default:variant-slots`, once the migration of `media-default` is done. `media-default:id-key-layout` writes blobs and never runs at start, only through `kestrel update` or `kestrel upgrade migrate`. It is independent of `KESTREL_MIGRATIONS` (`docs/migrations.md`) |
 | `KESTREL_MIGRATIONS` | no | the switch for content migrations, only if your `kestrel.config.ts` wires it to the migrations module's `mode` (`docs/migrations.md`). The preset passes no mode of its own, so a project that neither reads the variable nor sets `migrations.mode`, such as one from the starter template, applies pending content migrations at every start (the module's default `apply`), and `kestrel update` reports no content switch for it |
@@ -383,6 +384,7 @@ server {
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Referrer-Policy;
     proxy_hide_header Permissions-Policy;
+    proxy_hide_header Strict-Transport-Security;
 
     gzip on;
     gzip_vary on;
@@ -411,7 +413,12 @@ Points that matter:
   after HSTS give the whole site the same values, and `proxy_hide_header` keeps the answer from carrying each
   of them twice on `/admin`. The framing header stays with the layer because only `/admin` must not be
   embedded: the editor's preview frames the public site from the same origin, and whether other sites may
-  frame your pages is your decision. The admin layer also sends a `Content-Security-Policy` on every route
+  frame your pages is your decision. With `NUXT_KESTREL_HSTS_MAX_AGE` (§2) the process itself sends
+  `Strict-Transport-Security: max-age=<n>` on every answer, for a deployment whose TLS endpoint adds none; it is off
+  by default and never sets `includeSubDomains`. Behind this nginx keep HSTS in the proxy, where it can carry
+  `includeSubDomains`: `proxy_hide_header Strict-Transport-Security` drops the process's header should the variable
+  be set, because nginx sends its own after the process's and a browser reads only the first.
+  The admin layer also sends a `Content-Security-Policy` on every route
   under `/admin`, under `nuxt dev` as well: `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none';
   base-uri 'self'; frame-ancestors 'self'`, with a new nonce per answer that the layer writes onto every
   `<script>` and `<link rel="modulepreload">` of the admin page, scripts from your `app.head` included. Inline
@@ -764,6 +771,7 @@ server {
   proxy_hide_header X-Content-Type-Options;
   proxy_hide_header Referrer-Policy;
   proxy_hide_header Permissions-Policy;
+  proxy_hide_header Strict-Transport-Security;
 
   location ^~ /api/ {
     gzip off;
@@ -1090,6 +1098,7 @@ nested locations inherit:
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Referrer-Policy;
     proxy_hide_header Permissions-Policy;
+    proxy_hide_header Strict-Transport-Security;
 
     gzip on;
     gzip_vary on;
