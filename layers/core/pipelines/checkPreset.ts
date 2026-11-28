@@ -83,7 +83,7 @@ export const staticPipelineNames = [
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
-  "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
+  "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];
@@ -647,6 +647,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const enabledFeatures = new Set<Feature>(options.features);
   const configuredModules = new Set(options.modules.map((entry) => entry.use));
   context.eventsQueued = enabledFeatures.has("eventsQueue");
+  context.referencesIndexed = enabledFeatures.has("references");
+  context.linksIndexed = enabledFeatures.has("links");
   context.mediaTrash = mediaTrashEnabled(options.modules);
 
   if (!("pages" in collections)) {

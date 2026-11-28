@@ -72,6 +72,11 @@ never from `#kestrel/migrations`. Nitro loads the files natively and does not kn
 difference is written), or `null` to leave it alone. It runs once per document and per locale the
 document has its own localized data for, so localized fields of other locales stay untouched.
 
+`up` must be idempotent: on a document it already rewrote it returns `null` or the same document.
+A run that fails leaves the documents it already rewrote as they are and records nothing, so the next
+run applies the same migration to them again. `renameBlock` and `renameProp` are idempotent; a
+migration that appends, counts or moves a value has to check first whether it already did.
+
 Helpers:
 
 | helper | purpose |
@@ -125,7 +130,23 @@ check and show as unknown types. The warnings leave the exit code at `0`; the ch
   `validate-jsonschema` module). A failing migration aborts with the migration id, document id and
   locale; nothing of it is recorded.
 - No `page.updated` events are emitted per document (no publish storm); one `migrations.applied` event
-  follows a run.
+  follows a run. On it, `rebuildPathsAfterMigrations` recomputes the page paths (with a `pages`
+  collection) and `rebuildIndexesAfterMigrations` rebuilds the indexes a migration may have made stale:
+  `references.rebuild` and `references.scan` with the `references` feature, `links.rebuild` with
+  `links`. The pipeline is composed only when one of the two features is on.
+- Whether the event of a boot-time apply reaches these pipelines depends on the event module. With the
+  `eventsQueue` feature it is stored and delivered on the queue worker's first tick. With the default
+  `kestrel-events-direct` it fires before the event triggers are subscribed and runs no pipeline; after
+  such a boot, run the rebuilds from their routes (`POST /admin/paths/rebuild`,
+  `POST /admin/references/rebuild`, `POST /admin/links/rebuild`). An apply from **System → Migrations**
+  reaches them with either module.
+- While the index rebuilds run, and until the next check: `links.rebuild` writes every link unchecked,
+  so **Broken links** is empty until the next `checkLinks` (daily at 03:00). `references.scan` restores
+  **Broken references** right after `references.rebuild`. `kestrel-references-default` 6.0.x empties the
+  reference index before it refills it: during the rebuild the delete guards of pages and media see an
+  incomplete index and let a referenced page or file be deleted, and a rebuild that fails leaves the
+  index incomplete until `POST /admin/references/rebuild` succeeds. Run migrations when nobody deletes
+  content.
 - **System → Migrations** (admins, visible only with the feature on) shows the ledger and the pending
   list, runs a **dry run** (counts documents per migration without writing) and **Apply**.
 - There is no `down`. Roll back through replication / point-in-time restore.

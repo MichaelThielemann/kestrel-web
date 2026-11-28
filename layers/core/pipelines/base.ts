@@ -32,6 +32,10 @@ export interface PresetContext {
   eventsQueued?: boolean;
   /** Whether the media trash pipelines are composed: media-default carries `trashRetentionDays`. Set once by `definePreset` before the base pipelines are built. */
   mediaTrash?: boolean;
+  /** Whether the `references` feature is enabled; set once by `definePreset` before the features are built. */
+  referencesIndexed?: boolean;
+  /** Whether the `links` feature is enabled; set once by `definePreset` before the features are built. */
+  linksIndexed?: boolean;
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, WorkflowUi>;
   customFields?: CustomFieldTypes;

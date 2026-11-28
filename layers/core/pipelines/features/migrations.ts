@@ -6,8 +6,16 @@ import type { Feature, FeatureModule } from "../index";
 import { PATH_PIPELINES, REBUILD_AFTER_MIGRATIONS_TRIGGER, rebuildAfterMigrationsPipeline, routedCollections } from "../paths";
 import { REQUEST_INDEXES_STEP } from "./delivery";
 
-export default function migrations({ collections }: PresetContext): FeatureModule {
-  const models = collections ?? DEFAULT_COLLECTIONS;
+export const REBUILD_INDEXES_AFTER_MIGRATIONS = "rebuildIndexesAfterMigrations";
+
+function indexRebuildSteps({ referencesIndexed, linksIndexed }: PresetContext): PresetStep[] {
+  return [...(referencesIndexed === true ? (["references.rebuild", "references.scan"] as const) : []), ...(linksIndexed === true ? (["links.rebuild"] as const) : [])];
+}
+
+export default function migrations(context: PresetContext): FeatureModule {
+  const models = context.collections ?? DEFAULT_COLLECTIONS;
+  const indexSteps = indexRebuildSteps(context);
+  const indexes = indexSteps.length > 0;
   const routed = "pages" in models;
   const rerender: Patch<Feature, PresetStep>[] = routed
     ? [{ pipeline: PATH_PIPELINES.rebuildAfterMigrations, steps: [...routedCollections(models).map((name): PresetStep => `delivery.markAll:${name}`), REQUEST_INDEXES_STEP], when: "delivery", at: "end" }]
@@ -18,8 +26,9 @@ export default function migrations({ collections }: PresetContext): FeatureModul
       listMigrations: ["authn.requireUser", "authz.require:migrations.manage", "migrations.list"],
       applyMigrations: ["authn.requireUser", "authz.require:migrations.manage", "migrations.apply"],
       ...(routed ? rebuildAfterMigrationsPipeline() : {}),
+      ...(indexes ? { [REBUILD_INDEXES_AFTER_MIGRATIONS]: indexSteps } : {}),
     },
     patches: rerender,
-    triggers: routed ? [REBUILD_AFTER_MIGRATIONS_TRIGGER] : [],
+    triggers: [...(routed ? [REBUILD_AFTER_MIGRATIONS_TRIGGER] : []), ...(indexes ? [{ event: "migrations.applied", pipeline: REBUILD_INDEXES_AFTER_MIGRATIONS }] : [])],
   };
 }

@@ -6,6 +6,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { delaysFor, lanesFor } from "../pipelines/checkPreset";
 import type { Feature, PresetOptions } from "../pipelines/checkPreset";
 import { PAGE_DELIVERY_PIPELINES, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, dependentsPipelineNames } from "../pipelines/features/delivery";
+import { REBUILD_INDEXES_AFTER_MIGRATIONS } from "../pipelines/features/migrations";
 import { PATH_PIPELINES } from "../pipelines/paths";
 import { addStringToNamedExportArray, dependenciesRender, hasModuleEntry, setDependenciesRender } from "./edits";
 import { renderDependenciesText } from "./dependentsRules";
@@ -226,6 +227,7 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   PATH_PIPELINES.movedRedirects,
   PATH_PIPELINES.movedDelivery,
   PATH_PIPELINES.rebuildAfterMigrations,
+  REBUILD_INDEXES_AFTER_MIGRATIONS,
 ];
 
 function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
@@ -245,7 +247,8 @@ function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
  * event's own `eventId` (`audit.record`) or are themselves idempotent state changes
  * (`audit.anonymize`, documented to change nothing on a second call); `pathsMovedRedirects` applies a move
  * only when its sequence number is newer than the stored one, `pathsMovedDelivery` only marks outputs, and
- * `rebuildPathsAfterMigrations` recomputes the path index from the stored documents. A project's own event pipelines are
+ * `rebuildPathsAfterMigrations` recomputes the path index from the stored documents, as `rebuildIndexesAfterMigrations` does the
+ * reference and link indexes (`references.scan` only re-checks the entries). A project's own event pipelines are
  * never included here — only what this preset's own modules already guarantee.
  */
 export function layerIdempotentPipelines(project: LoadedProject): readonly string[] {
