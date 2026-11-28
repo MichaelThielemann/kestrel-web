@@ -1,4 +1,10 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { boot, defineConfig } from "@michaelthielemann/kestrel";
+import { presetModules } from "#kestrel/modules";
+import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Edit, LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { siteModelOptionsRule } from "./siteModelRule";
 
@@ -69,6 +75,30 @@ export const preset = definePreset({ modules, features, collections: contentType
     expect(finding).toMatchObject({ rule: "preset/site-model-options", severity: "error", fix: { kind: "manual" } });
     expect(finding?.suggestion).toBe('give the hand-written site-default entry prefixPrimary true and routes.pages.home "home" from shared/model, and a delivery-static entry the same prefixPrimary');
   });
+
+  it("leaves a hand-written site-default without routes to the boot, which refuses the preset's path steps", async () => {
+    const withoutRoutes = handWritten.replace("config: { prefixPrimary: false, routes: { pages: { home: \"home\" } } }", "config: {}");
+    expect(withoutRoutes).toContain("kestrel-site-default\", config: {} }");
+    expect(await siteModelOptionsRule.check(contextFor('export const prefixPrimary = false;\nexport const homeSlug = "home";\n', {}, withoutRoutes))).toEqual([]);
+
+    const dataDir = mkdtempSync(join(tmpdir(), "kestrel-web-site-without-routes-"));
+    try {
+      const derived = presetModuleConfig({
+        dataDir,
+        blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: join(dataDir, "blobs") } },
+        model: { locales: ["en"], defaultLocale: "en", types: { pages: { kind: "multi", fields: { slug: { type: "slug", required: true }, title: { type: "text", required: true }, status: { type: "enum", options: ["draft", "finished", "published"], required: true } } } } },
+        features: [],
+        roles: { roles: { admin: ["*"] }, anonymous: [] },
+        bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
+      });
+      const modules = derived.map((entry) => (entry.use === "@michaelthielemann/kestrel-site-default" ? { use: entry.use, config: {} } : entry));
+      const preset = definePreset({ modules, features: [], unlimitedLogin: true, collections: { pages: { kind: "multi", fields: { slug: { type: "slug", required: true }, title: { type: "text", required: true }, status: { type: "enum", options: ["draft", "finished", "published"], required: true } } } } });
+      const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+      await expect(boot({ config, modules: presetModules(config.modules), pipelines: preset.pipelines })).rejects.toThrow(/site\.indexPath needs "routes"/);
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("keeps warning for presetModuleConfig() called with a variable, whose options it cannot read", async () => {
     const variable = config.replace("presetModuleConfig({\n  model: contentModel,\n  features,\n})", "presetModuleConfig(moduleOptions)");
