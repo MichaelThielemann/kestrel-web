@@ -1,8 +1,8 @@
 import { joinFolder, safeFolderSegment } from './library'
 
 export interface PendingUpload { file: File; folder: string }
-export interface FolderRename { from: string; to: string }
-export interface WalkResult { uploads: PendingUpload[]; dirs: string[]; renamed: FolderRename[] }
+export interface FolderRename { from: string; to: string; merged?: boolean }
+export interface WalkResult { uploads: PendingUpload[]; dirs: string[]; renamed: FolderRename[]; origins: Record<string, string[]> }
 
 export interface DirectoryReaderLike {
   readEntries(success: (entries: EntryLike[]) => void, error?: (e: unknown) => void): void
@@ -27,6 +27,12 @@ function entryFile(entry: EntryLike): Promise<File> {
   return new Promise((resolve, reject) => entry.file!((f) => resolve(f), reject))
 }
 
+function markMerged(renamed: FolderRename[], from: string, to: string): void {
+  const known = renamed.find((r) => r.from === from && r.to === to)
+  if (known) known.merged = true
+  else renamed.push({ from, to, merged: true })
+}
+
 export async function walkEntry(entry: EntryLike, base: string, out: WalkResult): Promise<void> {
   if (entry.isFile) {
     out.uploads.push({ file: await entryFile(entry), folder: base })
@@ -34,6 +40,9 @@ export async function walkEntry(entry: EntryLike, base: string, out: WalkResult)
     const segment = safeFolderSegment(entry.name)
     if (segment !== entry.name && !out.renamed.some((r) => r.from === entry.name && r.to === segment)) out.renamed.push({ from: entry.name, to: segment })
     const dir = joinFolder(base, segment)
+    const names = (out.origins[dir] ??= [])
+    if (!names.includes(entry.name)) names.push(entry.name)
+    if (names.length > 1) for (const from of names) markMerged(out.renamed, from, segment)
     if (!out.dirs.includes(dir)) out.dirs.push(dir)
     for (const child of await readAllEntries(entry.createReader())) await walkEntry(child, dir, out)
   }
@@ -45,7 +54,7 @@ interface DataTransferLike {
 }
 
 export async function extractUploads(dt: DataTransferLike, base: string): Promise<WalkResult> {
-  const out: WalkResult = { uploads: [], dirs: [], renamed: [] }
+  const out: WalkResult = { uploads: [], dirs: [], renamed: [], origins: {} }
 
   const entries = (dt.items ? Array.from(dt.items) : [])
     .map((it) => it.webkitGetAsEntry?.() ?? null)

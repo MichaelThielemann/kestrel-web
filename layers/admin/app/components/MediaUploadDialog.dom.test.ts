@@ -22,7 +22,7 @@ function confirmButton(): HTMLButtonElement | undefined {
   return Array.from(dialog().querySelectorAll('button')).find((b) => b.closest('.ui-dialog__footer') && b.classList.contains('ui-button--primary'))
 }
 
-async function mountDialog(files: File[], maxBytes: number | null, renamedFolders: { from: string; to: string }[] = []) {
+async function mountDialog(files: File[], maxBytes: number | null, renamedFolders: { from: string; to: string; merged?: boolean }[] = []) {
   const wrapper = await mountSuspended(MediaUploadDialog, {
     props: { open: true, uploads: files.map((file) => ({ file, folder: '' })), folder: '', maxBytes, renamedFolders },
     attachTo: document.body,
@@ -39,6 +39,13 @@ describe('MediaUploadDialog', () => {
     const hint = dialog().querySelector('.media-upload__renamed')
     expect(hint?.textContent).toContain(en['media.upload.foldersRenamed'])
     expect(Array.from(hint?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['Präsentation 2026 → Praesentation-2026', '日本 → folder'])
+  })
+
+  it('marks merged folders and shows the pairs without list bullets', async () => {
+    await mountDialog([sized('a.jpg', 1024)], null, [{ from: 'Urlaub Fotos', to: 'Urlaub-Fotos', merged: true }])
+
+    const item = dialog().querySelector('.media-upload__renamed li')
+    expect(item?.textContent).toBe(en['media.upload.folderRenamedMerged'].replace('{from}', 'Urlaub Fotos').replace('{to}', 'Urlaub-Fotos'))
   })
 
   it('shows no folder hint without adjusted names', async () => {

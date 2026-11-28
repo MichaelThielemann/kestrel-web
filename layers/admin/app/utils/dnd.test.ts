@@ -60,8 +60,23 @@ describe('extractUploads with folder names from the file manager', () => {
       { from: 'Präsentation 2026', to: 'Praesentation-2026' },
       { from: 'Fotos Sommer', to: 'Fotos-Sommer' },
       { from: '日本', to: 'folder' },
-      { from: 'Fotos  Sommer', to: 'Fotos-Sommer' },
+      { from: 'Fotos  Sommer', to: 'Fotos-Sommer', merged: true },
+      { from: 'Fotos-Sommer', to: 'Fotos-Sommer', merged: true },
     ])
+  })
+
+  it('marks folders that land in one, even when one of them needed no change', async () => {
+    const { renamed } = await extractUploads(drop(dir('Urlaub Fotos', []), dir('Urlaub-Fotos', []), dir('Allein Hier', [])), '')
+    expect(renamed).toEqual([
+      { from: 'Urlaub Fotos', to: 'Urlaub-Fotos', merged: true },
+      { from: 'Urlaub-Fotos', to: 'Urlaub-Fotos', merged: true },
+      { from: 'Allein Hier', to: 'Allein-Hier' },
+    ])
+  })
+
+  it('does not merge same-named folders in different parents', async () => {
+    const { renamed } = await extractUploads(drop(dir('A', [dir('Fotos Sommer', [])]), dir('B', [dir('Fotos Sommer', [])])), '')
+    expect(renamed).toEqual([{ from: 'Fotos Sommer', to: 'Fotos-Sommer' }])
   })
 
   it('records nothing for valid names', async () => {

@@ -62,7 +62,7 @@ function confirm() {
     <div v-if="renames.length" class="media-upload__renamed">
       <p>{{ t('media.upload.foldersRenamed') }}</p>
       <ul>
-        <li v-for="r in renames" :key="`${r.from}>${r.to}`">{{ t('media.upload.folderRenamedItem', { from: r.from, to: r.to }) }}</li>
+        <li v-for="r in renames" :key="`${r.from}>${r.to}`">{{ t(r.merged ? 'media.upload.folderRenamedMerged' : 'media.upload.folderRenamedItem', { from: r.from, to: r.to }) }}</li>
       </ul>
     </div>
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')">
@@ -114,7 +114,8 @@ function confirm() {
 
   ul {
     margin: var(--space-1) 0 0;
-    padding-inline-start: var(--space-5);
+    padding: 0;
+    list-style: none;
   }
 }
 
