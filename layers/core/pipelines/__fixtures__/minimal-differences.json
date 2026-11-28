@@ -1,0 +1,619 @@
+{
+  "activateUser": {
+    "reason": "the preset emits user.activated and relays it; an older reference instance also lacks the re-authentication or password check step the reference instance gained since",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.activateUser",
+      "events.emit:user.activated",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.requireRecentAuth:300",
+        "authn.activateUser"
+      ],
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.activateUser"
+      ]
+    ]
+  },
+  "auditUsers": {
+    "reason": "the preset records the actor with audit.record, the reference instance with audit.recordActor",
+    "preset": [
+      "audit.record"
+    ],
+    "references": [
+      [
+        "audit.recordActor"
+      ]
+    ]
+  },
+  "changePassword": {
+    "reason": "the preset emits user.passwordChanged and relays it; an older reference instance also lacks the re-authentication or password check step the reference instance gained since",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "ratelimit.check:passwordCheck",
+      "authn.changePassword",
+      "events.emit:user.passwordChanged",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "ratelimit.check:passwordCheck",
+        "authn.changePassword"
+      ],
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authn.changePassword"
+      ]
+    ]
+  },
+  "createPage": {
+    "reason": "the playground has the accent field and its validation",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      "references.check:pages",
+      "content.create:pages",
+      "revisions.record:pages",
+      "references.index:pages",
+      "links.extract:pages",
+      "site.indexPath:pages",
+      "site.announcePaths",
+      "events.emit:page.created",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:pages.write",
+        "validate.check:pages.body",
+        "validate.sanitize:pages.body",
+        "validate.check:pages.body",
+        "references.check:pages",
+        "content.create:pages",
+        "revisions.record:pages",
+        "references.index:pages",
+        "links.extract:pages",
+        "site.indexPath:pages",
+        "site.announcePaths",
+        "events.emit:page.created",
+        "events.relay"
+      ]
+    ]
+  },
+  "createUser": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      "authn.createUser",
+      "events.emit:user.created",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authz.validateRoles:roles",
+        "authn.createUser",
+        "events.emit:user.created",
+        "events.relay"
+      ]
+    ],
+    "converges": true
+  },
+  "deactivateUser": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.deactivateUser",
+      "events.emit:user.deactivated",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.deactivateUser",
+        "events.emit:user.deactivated",
+        "events.relay"
+      ]
+    ],
+    "converges": true
+  },
+  "deleteUser": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.deleteUser",
+      "events.emit:user.deleted?with=result",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.deleteUser",
+        "events.emit:user.deleted?with=result",
+        "events.relay"
+      ]
+    ],
+    "converges": true
+  },
+  "exportMedia": {
+    "reason": "the preset's export directory is a placeholder the host fills",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.export:<exportDir>",
+      "images.export:<exportDir>"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:media.manage",
+        "media.export:./data/export",
+        "images.export:./data/export"
+      ]
+    ]
+  },
+  "getRedirects": {
+    "reason": "the preset cuts the answer with authz.fields",
+    "preset": [
+      "authn.identifyUser",
+      "authz.require:redirects.read",
+      "content.get:redirects",
+      "authz.fields:redirects?shape=item"
+    ],
+    "references": [
+      [
+        "authn.identifyUser",
+        "authz.require:redirects.read",
+        "content.get:redirects"
+      ]
+    ]
+  },
+  "getSettings": {
+    "reason": "the preset resolves the links of the navigation",
+    "preset": [
+      "authn.identifyUser",
+      "authz.require:settings.read",
+      "content.get:settings",
+      "site.resolveLinks:settings?home=home&status=published&fallback=true",
+      "authz.fields:settings?shape=item"
+    ],
+    "references": [
+      [
+        "authn.identifyUser",
+        "authz.require:settings.read",
+        "content.get:settings",
+        "authz.fields:settings?shape=item"
+      ]
+    ]
+  },
+  "listMediaFolders": {
+    "reason": "the preset requires media.list, the reference instance media.read",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.list",
+      "media.listFolders"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:media.read",
+        "media.listFolders"
+      ]
+    ]
+  },
+  "listPages": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "content.list:pages?status=published",
+      "site.attachPaths:pages?reachable",
+      "authz.fields:pages?shape=list"
+    ],
+    "references": [
+      [
+        "authn.identifyUser",
+        "authz.require:pages.read",
+        "content.list:pages?status=published",
+        "authz.fields:pages?shape=list"
+      ]
+    ],
+    "converges": true
+  },
+  "login": {
+    "reason": "the playground runs the second factor and the per-account bucket",
+    "preset": [
+      "ratelimit.check:login",
+      "ratelimit.check:loginAccount",
+      "authn.login",
+      "mfa.check",
+      "ratelimit.rememberDevice:loginAccount",
+      "events.emit:auth.loggedIn",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "ratelimit.check:login",
+        "authn.login",
+        "events.emit:auth.loggedIn",
+        "events.relay"
+      ]
+    ]
+  },
+  "publishAllPages": {
+    "reason": "the preset marks every page and requests the indexes, the reference instance publishes them",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.markAll:pages",
+      "delivery.requestIndexes",
+      "redirects.export"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:pages.manage",
+        "delivery.publishAll:pages",
+        "redirects.export",
+        "delivery.requestIndexes"
+      ]
+    ]
+  },
+  "purgeExpiredMedia": {
+    "reason": "the preset relays media.deleted",
+    "preset": [
+      "media.selectExpiredTrash",
+      "references.dropReferenced:media",
+      "media.purge",
+      "images.removeMany",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "media.selectExpiredTrash",
+        "references.dropReferenced:media",
+        "media.purge",
+        "images.removeMany",
+        "events.emit:media.deleted"
+      ]
+    ]
+  },
+  "readPage": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "content.get:pages?status=published",
+      "site.attachPaths:pages?reachable",
+      "authz.fields:pages?shape=item"
+    ],
+    "references": [
+      [
+        "authn.identifyUser",
+        "authz.require:pages.read",
+        "content.get:pages?status=published",
+        "authz.fields:pages?shape=item"
+      ]
+    ],
+    "converges": true
+  },
+  "rebuildPaths": {
+    "reason": "the preset requires system.manage, the reference instance pages.manage",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "site.planRebuild",
+      "site.applyRebuild",
+      "site.announcePaths"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:pages.manage",
+        "site.planRebuild",
+        "site.applyRebuild",
+        "site.announcePaths"
+      ]
+    ]
+  },
+  "replicationRestore": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "authn.requireRecentAuth:300",
+      "replication.prepareRestore"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:system.manage",
+        "replication.prepareRestore"
+      ]
+    ],
+    "converges": true
+  },
+  "resolvePage": {
+    "reason": "the preset routes the path first with site.route",
+    "preset": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "redirects.lookup",
+      "site.route:pages?home=home&status=published&fallback=true",
+      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "authz.fields:pages?shape=item"
+    ],
+    "references": [
+      [
+        "authn.identifyUser",
+        "authz.require:pages.read",
+        "redirects.lookup",
+        "site.resolve:pages?home=home&status=published&fallback=true",
+        "site.resolveLinks:pages?home=home&status=published&fallback=true",
+        "authz.fields:pages?shape=item"
+      ]
+    ]
+  },
+  "restorePageRevision": {
+    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "revisions.restore:pages",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      "references.check:pages",
+      "content.update:pages",
+      "revisions.record:pages",
+      "references.index:pages",
+      "links.extract:pages",
+      "site.indexPath:pages",
+      "site.announcePaths",
+      "revisions.reportRestore",
+      "events.emit:page.restored",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:pages.write",
+        "revisions.restore:pages",
+        "migrations.upgrade:pages",
+        "validate.check:pages.body",
+        "validate.sanitize:pages.body",
+        "validate.check:pages.body",
+        "references.check:pages",
+        "content.update:pages",
+        "revisions.record:pages",
+        "references.index:pages",
+        "links.extract:pages",
+        "site.indexPath:pages",
+        "site.announcePaths",
+        "revisions.reportRestore",
+        "events.emit:page.restored",
+        "events.relay"
+      ]
+    ]
+  },
+  "retryAnonymizeAuditUser": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.requireAbsentUser",
+      "audit.anonymize",
+      "events.emit:user.auditAnonymizeRetried",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.requireAbsentUser",
+        "audit.anonymize",
+        "events.emit:user.auditAnonymizeRetried",
+        "events.relay"
+      ]
+    ],
+    "converges": true
+  },
+  "setPassword": {
+    "reason": "the preset emits user.passwordSet and relays it; an older reference instance also lacks the re-authentication or password check step the reference instance gained since",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.setPassword",
+      "events.emit:user.passwordSet",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.requireRecentAuth:300",
+        "authn.setPassword"
+      ],
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authn.setPassword"
+      ]
+    ]
+  },
+  "setRedirects": {
+    "reason": "the preset indexes the references of the redirect rules",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "validate.check:redirects.rules",
+      "redirects.validate",
+      "content.set:redirects",
+      "references.index:redirects",
+      "redirects.export"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:redirects.write",
+        "validate.check:redirects.rules",
+        "redirects.validate",
+        "content.set:redirects",
+        "redirects.export"
+      ]
+    ]
+  },
+  "setSettings": {
+    "reason": "the playground configures navigation mounts, which the preset indexes and announces",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "validate.check:settings.navigation",
+      "validate.check:settings.mounts",
+      "content.set:settings",
+      "site.indexMounts",
+      "site.announcePaths",
+      "references.index:settings",
+      "events.emit:settings.updated",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:settings.write",
+        "validate.check:settings.navigation",
+        "content.set:settings",
+        "events.emit:settings.updated",
+        "events.relay"
+      ]
+    ]
+  },
+  "updatePage": {
+    "reason": "the playground has the accent field and its validation",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      "references.check:pages",
+      "content.update:pages",
+      "revisions.record:pages",
+      "references.index:pages",
+      "links.extract:pages",
+      "site.indexPath:pages",
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:pages.write",
+        "validate.check:pages.body",
+        "validate.sanitize:pages.body",
+        "validate.check:pages.body",
+        "references.check:pages",
+        "content.update:pages",
+        "revisions.record:pages",
+        "references.index:pages",
+        "links.extract:pages",
+        "site.indexPath:pages",
+        "site.announcePaths",
+        "events.emit:page.updated",
+        "events.relay"
+      ]
+    ]
+  },
+  "updateUser": {
+    "reason": "the reference instance of the installed core release lacks a step the preset runs",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      "authn.updateUser",
+      "events.emit:user.updated",
+      "events.relay"
+    ],
+    "references": [
+      [
+        "authn.requireUser",
+        "authz.requireRole",
+        "authz.require:users.manage",
+        "authz.validateRoles:roles",
+        "authn.updateUser",
+        "events.emit:user.updated",
+        "events.relay"
+      ]
+    ],
+    "converges": true
+  }
+}
