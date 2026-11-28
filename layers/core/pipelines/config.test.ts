@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { normalizeSiteUrl, pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";
-import { presetModuleConfig } from "./config";
+import { DELIVERY_MAX_AGE_SECONDS, presetModuleConfig } from "./config";
 import type { ModuleEntry, PresetModuleConfigOptions } from "./config";
 import eventsQueueModule from "@michaelthielemann/kestrel-events-queue";
 import { checkPreset, delaysFor, lanesFor, presetSchemas, referenceSchemas } from "./index";
@@ -153,7 +153,7 @@ describe("presetModuleConfig with the playground inputs", () => {
           reservedPaths: ["/api", "/admin", "/media"],
           robots: { policy: "disallow" },
           llms: { full: true, headings: { pages: "Pages", blog: "Blog" } },
-          dependencies: { render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 },
+          dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 },
         }),
       },
       { use: "@michaelthielemann/kestrel-revisions-default", ...preset({ statusField: "status", liveStatuses: ["published"] }) },
@@ -368,7 +368,7 @@ describe("derived delivery types", () => {
       reservedPaths: ["/api", "/admin", "/media"],
       robots: { policy: "disallow" },
       llms: { full: true, headings: { pages: "Pages", news: "News" } },
-      dependencies: { render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 },
+      dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 },
     });
   });
 });
@@ -609,7 +609,19 @@ describe("dependent re-rendering", () => {
   }
 
   it("renders marked pages in the background, records what the renderer reads and holds the index exports back a second without the queue", () => {
-    expect(dependenciesOf(presetModuleConfig(playgroundOptions()))).toEqual({ render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 });
+    expect(dependenciesOf(presetModuleConfig(playgroundOptions()))).toEqual({ render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 });
+  });
+
+  it("re-renders every live page once a day as a safety net, with and without the queue", () => {
+    expect(DELIVERY_MAX_AGE_SECONDS).toBe(86400);
+    expect(fieldOf(dependenciesOf(presetModuleConfig(playgroundOptions())), "maxAgeSeconds")).toBe(DELIVERY_MAX_AGE_SECONDS);
+    expect(fieldOf(dependenciesOf(presetModuleConfig({ ...playgroundOptions(), features: ["eventsQueue", "delivery", "sanitizeSvg"] })), "maxAgeSeconds")).toBe(DELIVERY_MAX_AGE_SECONDS);
+  });
+
+  it("switches the safety net off through a complete dependencies override with maxAgeSeconds null", () => {
+    const off = { render: "background", rendererReadsDocument: true, maxAgeSeconds: null };
+    const modules = presetModuleConfig({ ...playgroundOptions(), overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: off } } });
+    expect(dependenciesOf(modules)).toEqual(off);
   });
 
   it("renders marked pages as queue jobs with the queue's own attempts and backoff", () => {
@@ -618,12 +630,14 @@ describe("dependent re-rendering", () => {
     expect(dependenciesOf(presetModuleConfig({ ...playgroundOptions(), features }))).toEqual({
       render: "events",
       rendererReadsDocument: true,
+      maxAgeSeconds: 86400,
       maxAttempts: fieldOf(defaults, "maxAttempts"),
       backoffSeconds: fieldOf(defaults, "backoffSeconds"),
     });
     expect(dependenciesOf(presetModuleConfig({ ...playgroundOptions(), features, eventsQueue: { maxAttempts: 3, backoffSeconds: [1, 2] } }))).toEqual({
       render: "events",
       rendererReadsDocument: true,
+      maxAgeSeconds: 86400,
       maxAttempts: 3,
       backoffSeconds: [1, 2],
     });
@@ -812,7 +826,7 @@ describe("site URL, sitemap, robots and llms", () => {
       robots: { policy: "disallow" },
       siteUrl: "https://example.test/de",
       llms: { full: false, headings: { pages: "Seiten" } },
-      dependencies: { render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 },
+      dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 },
     });
   });
 
@@ -1048,7 +1062,7 @@ describe("options", () => {
     });
 
     expect(configFor(modules, "delivery-static")).toMatchObject({
-      dependencies: { render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 },
+      dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 },
       llms: { full: false },
     });
   });

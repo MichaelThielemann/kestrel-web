@@ -7,10 +7,10 @@ import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { delaysFor, lanesFor, relayPipelinesFor } from "../pipelines/checkPreset";
 import type { Feature } from "../pipelines/checkPreset";
 import { consumerScripts } from "./consumerRules";
-import { QUEUE_DEFAULT_BACKOFF_SECONDS, QUEUE_DEFAULT_MAX_ATTEMPTS } from "../pipelines/config";
+import { DELIVERY_MAX_AGE_SECONDS, QUEUE_DEFAULT_BACKOFF_SECONDS, QUEUE_DEFAULT_MAX_ATTEMPTS } from "../pipelines/config";
 import { MEDIA_DEPENDENT_EVENTS, REFRESH_INDEXES_PIPELINE, REQUEST_INDEXES_STEP } from "../pipelines/features/delivery";
 import { mediaTrashEnabled } from "../pipelines/media-trash";
-import { addModuleEntryConfigProperty, addModuleEntryNestedConfigProperties, hasModuleEntry, removeStepsFromArray, setDependenciesRender, setModuleEntryConfigProperties, setPresetModuleConfigOverride } from "./edits";
+import { addDependenciesMaxAge, addModuleEntryConfigProperty, addModuleEntryNestedConfigProperties, hasModuleEntry, removeStepsFromArray, setDependenciesRender, setModuleEntryConfigProperties, setPresetModuleConfigOverride } from "./edits";
 import type { PropertyText } from "./edits";
 import { layerProjectData } from "./load";
 import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from "../mount-path";
@@ -54,13 +54,27 @@ function problemsOf(ctx: RuleContext, codes: readonly string[]): string[] {
   return (data?.presetProblems ?? []).filter((problem) => codes.includes(problem.code)).map((problem) => problem.message);
 }
 
+function missingMaxAge(ctx: RuleContext, source: string | undefined, dependencies: unknown, wanted: string, where: Finding["where"]): Finding[] {
+  if (typeof dependencies !== "object" || dependencies === null || Array.isArray(dependencies) || "maxAgeSeconds" in dependencies) return [];
+  const rule = "preset/delivery-dependencies";
+  const message = `${DELIVERY_STATIC_MODULE} sets dependencies without maxAgeSeconds, so a page whose render read something that was not tracked is not re-rendered until it is saved again or the next deploy`;
+  const edit = source === undefined ? undefined : addDependenciesMaxAge(ctx.project.configFile, source, DELIVERY_STATIC_MODULE, DELIVERY_MAX_AGE_SECONDS);
+  if (edit !== undefined) {
+    return [finding(rule, rule, "warning", where, message, `adds maxAgeSeconds: ${DELIVERY_MAX_AGE_SECONDS} to the dependencies of ${DELIVERY_STATIC_MODULE}, so each live page is re-rendered once a day; set maxAgeSeconds: null instead to keep it off`, { kind: "auto", edits: [edit] })];
+  }
+  return [finding(rule, rule, "warning", where, message, `add maxAgeSeconds: ${DELIVERY_MAX_AGE_SECONDS} to your dependencies object of ${DELIVERY_STATIC_MODULE}, in the overrides of presetModuleConfig() when that call builds the entry; maxAgeSeconds: null keeps the safety net off`, { kind: "manual" })];
+}
+
 /**
  * A module list with `kestrel-renderer-nuxt` and `kestrel-delivery-static` whose delivery entry has no
  * `dependencies`: delivery-static then renders in the background and never learns that a lost read left a
  * page with unknown dependencies, and with `kestrel-events-queue` the preset refuses it outright. Adds
  * `dependencies: { render, rendererReadsDocument: true }` to a literal entry in `kestrel.config.ts`, with
  * `render` following the event delivery module; manual when the entry is not a literal there (a list
- * built by `presetModuleConfig()` with other features) or its `render` is set to the wrong mode.
+ * built by `presetModuleConfig()` with other features) or its `render` is set to the wrong mode. A
+ * `dependencies` object without `maxAgeSeconds` is warned about too, because `presetModuleConfig()` sets
+ * that key and an object of the project's own replaces it as a whole; an explicit value, `null` included,
+ * is the project's choice. The fix adds the key to a literal entry; otherwise the finding is manual.
  */
 export const deliveryDependenciesRule: Rule = {
   id: "preset/delivery-dependencies",
@@ -79,7 +93,7 @@ export const deliveryDependenciesRule: Rule = {
     const dependencies = configOf(entry)?.dependencies;
     const source = ctx.readFile(ctx.project.configFile);
     if (dependencies !== undefined) {
-      if (problems.length === 0) return [];
+      if (problems.length === 0) return missingMaxAge(ctx, source, dependencies, wanted, where);
       const literal = source !== undefined && hasModuleEntry(source, DELIVERY_STATIC_MODULE);
       const edit =
         source === undefined
@@ -107,10 +121,10 @@ export const deliveryDependenciesRule: Rule = {
  * none), so a failed re-render is retried on the schedule the queue reports.
  */
 export function renderDependenciesText(render: "events" | "background", queueConfig?: Record<string, unknown>): string {
-  if (render === "background") return `dependencies: { render: "background", rendererReadsDocument: true }`;
+  if (render === "background") return `dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: ${DELIVERY_MAX_AGE_SECONDS} }`;
   const maxAttempts = typeof queueConfig?.maxAttempts === "number" ? queueConfig.maxAttempts : QUEUE_DEFAULT_MAX_ATTEMPTS;
   const backoff = Array.isArray(queueConfig?.backoffSeconds) ? queueConfig.backoffSeconds : QUEUE_DEFAULT_BACKOFF_SECONDS;
-  return `dependencies: { render: "events", rendererReadsDocument: true, maxAttempts: ${maxAttempts}, backoffSeconds: [${backoff.map(String).join(", ")}] }`;
+  return `dependencies: { render: "events", rendererReadsDocument: true, maxAgeSeconds: ${DELIVERY_MAX_AGE_SECONDS}, maxAttempts: ${maxAttempts}, backoffSeconds: [${backoff.map(String).join(", ")}] }`;
 }
 
 const ASSUMED_TRIGGERS: readonly HttpTriggerEntry[] = [
@@ -515,7 +529,7 @@ export const serverCacheRule: SourceRule = {
     if (!deliveryEnabled(ctx)) return [];
     const rule = "static/server-cache";
     const findings: Finding[] = [];
-    const suggestion = "read the data through useApi() during server rendering without a cache, or set dependencies.maxAgeSeconds on kestrel-delivery-static so such pages are re-rendered on a schedule";
+    const suggestion = `read the data through useApi() during server rendering without a cache, or set dependencies.maxAgeSeconds on kestrel-delivery-static below the default of ${DELIVERY_MAX_AGE_SECONDS} seconds that presetModuleConfig() sets, so such pages are re-rendered more often`;
     for (const { file, root } of consumerScripts(ctx, ["app", "server"])) {
       const used = CACHE_FUNCTIONS.filter((fn) => findCalls(root, fn).length > 0);
       if (used.length === 0) continue;

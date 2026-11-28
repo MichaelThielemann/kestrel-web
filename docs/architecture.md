@@ -2443,7 +2443,9 @@ An exported page is refreshed when content it shows changes. The recording and t
   in-memory Nitro handler to the kestrel instance, whose providers note what they answer. The layer keeps
   no server-side cache of `/api` answers, which would hide such a read. `presetModuleConfig()` sets
   `rendererReadsDocument: true`, so a render that did not read its own page (a lost read scope) is stored
-  with unknown dependencies and re-rendered on every change instead of going stale.
+  with unknown dependencies and re-rendered on every change instead of going stale. It also sets
+  `maxAgeSeconds: 86400`, so a page whose read was never seen (a cache kept across requests) is re-rendered
+  after a day at the latest.
 - **Every change raises an event.** Collection writes already emit `<event>.created|updated|deleted|…`;
   `setSettings` and every single collection's `set<Name>` gain an atomic group and emit
   `settings.updated` / `<name>.updated`. `features/delivery.ts` composes one dependents pipeline per

@@ -202,6 +202,8 @@ export function presetDatabaseFile(dataDir: string, env: EnvMap = process.env, b
   const file = env.KESTREL_DATABASE_FILE;
   return file === undefined || file === "" ? resolve(dataDir, PRESET_DATABASE_FILE) : resolve(base, file);
 }
+/** The `dependencies.maxAgeSeconds` of `kestrel-delivery-static` `presetModuleConfig()` sets: a live page is re-rendered in the background when it was last published longer ago. */
+export const DELIVERY_MAX_AGE_SECONDS = 86400;
 /** The `maxAttempts` of `kestrel-events-queue` when its config names none; delivery-static retries a failed re-render as often. */
 export const QUEUE_DEFAULT_MAX_ATTEMPTS = 5;
 /** The `backoffSeconds` of `kestrel-events-queue` when its config names none; delivery-static waits as long between re-render attempts. */
@@ -427,10 +429,11 @@ function applyModuleOverrides(modules: ModuleEntry[], overrides: Partial<Record<
 }
 
 function renderDependencies(queued: boolean, queue: PresetEventsQueue | undefined): Record<string, unknown> {
-  if (!queued) return { render: "background", rendererReadsDocument: true, indexesDelayMs: INDEX_EXPORT_DELAYS.background };
+  if (!queued) return { render: "background", rendererReadsDocument: true, maxAgeSeconds: DELIVERY_MAX_AGE_SECONDS, indexesDelayMs: INDEX_EXPORT_DELAYS.background };
   return {
     render: "events",
     rendererReadsDocument: true,
+    maxAgeSeconds: DELIVERY_MAX_AGE_SECONDS,
     maxAttempts: queue?.maxAttempts ?? QUEUE_DEFAULT_MAX_ATTEMPTS,
     backoffSeconds: [...(queue?.backoffSeconds ?? QUEUE_DEFAULT_BACKOFF_SECONDS)],
   };

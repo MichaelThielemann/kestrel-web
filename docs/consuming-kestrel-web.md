@@ -392,9 +392,9 @@ rather than booting with something plausible.
   path the Node server answers media on directly (see "Media URLs"). With the `delivery` feature, both
   modules also get `publicCopy: { prefix: "site/" }`, and `delivery-static` gets `reservedPaths: ["/api",
   "/admin", "/media"]` instead of a `media` option, which the module no longer accepts.
-- **`delivery-static.dependencies`** — `{ render: "background", rendererReadsDocument: true }`; with
-  `eventsQueue`, `render: "events"` plus the queue's `maxAttempts` and `backoffSeconds` (§4, "`delivery`
-  and the pages that show a change").
+- **`delivery-static.dependencies`** — `{ render: "background", rendererReadsDocument: true, maxAgeSeconds:
+  86400, indexesDelayMs: 1000 }`; with `eventsQueue`, `render: "events"` plus the queue's `maxAttempts` and
+  `backoffSeconds` instead of `indexesDelayMs` (§4, "`delivery` and the pages that show a change").
 - **`events-queue.relayPipelines`, `lanes` and `delayMs`** — `relayPipelinesFor(features)`,
   `lanesFor(features)` and `delaysFor(features)` (§4).
 - **`validate-jsonschema.schemas`** — `presetSchemas({ features, collections })`, with `watch` on
@@ -479,7 +479,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 } },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} },
-  { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: {} }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"], siteUrl: process.env.NUXT_PUBLIC_SITE_URL || undefined, robots: { policy: envRobots().policy ?? (process.env.NODE_ENV === "production" ? "allow" : "disallow") }, llms: { full: true, headings: { pages: "Pages" } }, dependencies: { render: "background", rendererReadsDocument: true, indexesDelayMs: 1000 } } },
+  { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: {} }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"], siteUrl: process.env.NUXT_PUBLIC_SITE_URL || undefined, robots: { policy: envRobots().policy ?? (process.env.NODE_ENV === "production" ? "allow" : "disallow") }, llms: { full: true, headings: { pages: "Pages" } }, dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 } } },
   { use: "@michaelthielemann/kestrel-redirects-default", config: { prefix: "site/", reservedPaths: ["/api", "/admin", "/media", "/_nuxt", "/__nuxt_island", "/__nuxt_error", "/_ipx", "/_preview"] } },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: {} },
   { use: "@michaelthielemann/kestrel-events-inmemory", config: {} },
@@ -1110,9 +1110,19 @@ it like this:
   again at every start whose check fails that way. A failed sync is logged and does not stop the start.
 
 `presetModuleConfig()` sets `delivery-static`'s `dependencies` to `{ render: "events",
-rendererReadsDocument: true, maxAttempts, backoffSeconds }` with `eventsQueue` (the queue's own attempts
-and backoff, so a failed render is retried on the same schedule it reports), and to `{ render:
-"background", rendererReadsDocument: true, indexesDelayMs: 1000 }` without it. With `eventsQueue` it also
+rendererReadsDocument: true, maxAgeSeconds: 86400, maxAttempts, backoffSeconds }` with `eventsQueue` (the
+queue's own attempts and backoff, so a failed render is retried on the same schedule it reports), and to
+`{ render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 }` without
+it. `maxAgeSeconds: 86400` is a safety net: the five-minute recovery job re-renders every live page that was
+last published a day ago or longer, in the background or as queue jobs, so a page that shows something the
+dependency tracking missed (§8, "The rule for your own code") is at most a day out of date. An `overrides`
+entry for `dependencies` replaces the whole object, so a project that turns the net off or changes it writes
+all of it, for example `dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds:
+null, indexesDelayMs: 1000 }`; with `eventsQueue`, `{ render: "events", rendererReadsDocument: true,
+maxAgeSeconds: null, maxAttempts, backoffSeconds }`, because `definePreset()` refuses `render: "background"`
+there (`preset/render-mode-needs-queue`) and a missing `rendererReadsDocument` or `render` falls back to the
+module's own defaults. A project whose own `dependencies` object leaves out `maxAgeSeconds` keeps the safety
+net off; the upgrade tool reports it. With `eventsQueue` it also
 gives the queue `delayMs: delaysFor(features)`, `{ refreshIndexes: 1000, refreshLlms: 3000 }`. Neither
 delay is an option of `presetModuleConfig()`, and `definePreset()` refuses a `delayMs` that leaves out or
 changes the delay of a pipeline it composes, or a background `indexesDelayMs` other than 1000, whether
@@ -2443,9 +2453,10 @@ The rule for your own code: **what a page reads through `useApi()` during server
 depends on.** Reads of your own backend's data made in another way are not tracked: a request to another
 server, a cache you keep across requests (`defineCachedFunction`, `useStorage` and the like), or `$fetch`
 with an absolute URL. Such a page is re-rendered only on its own save, a change to something else it reads,
-or a deploy. A list bounded by time ("upcoming events", `date >= now`) changes without any write; set
-`dependencies.maxAgeSeconds` on `kestrel-delivery-static` (through `overrides` of `presetModuleConfig()`) to
-re-render every page older than that from the five-minute recovery job.
+or a deploy, or, at the latest, after `dependencies.maxAgeSeconds`: `presetModuleConfig()` sets one day, and
+the five-minute recovery job re-renders every page last published longer ago. A list bounded by time
+("upcoming events", `date >= now`) changes without any write; lower `maxAgeSeconds` through the complete
+`dependencies` object in `overrides` of `presetModuleConfig()` to refresh such pages more often.
 
 A consumer override that lets anonymous callers write a collection also lets them start re-renders of the
 pages that show it; with the default inline event delivery, the marking runs inside their request.
@@ -2714,6 +2725,15 @@ named, not silently.
 `@michaelthielemann/kestrel-renderer-nuxt` is versioned separately but released together with the layer;
 it is an ordinary dependency and needs no attention unless you pinned it yourself.
 
+### Within 3.x
+
+A `dependencies` object on `kestrel-delivery-static` that you write yourself, in `kestrel.config.ts` or as an
+`overrides` entry of `presetModuleConfig()`, replaces the one the preset builds. Since the preset sets
+`maxAgeSeconds: 86400` (§4, "`delivery` and the pages that show a change"), such an object has no safety net
+unless it names the key. `kestrel upgrade check` reports it as `preset/delivery-dependencies`; `fix` adds
+`maxAgeSeconds: 86400` to an entry written in `kestrel.config.ts`, and an entry built through `overrides` gets the
+key by hand. Writing `maxAgeSeconds: null` keeps the net off and is not reported.
+
 ### 2.x → 3.0
 
 `kestrel upgrade`, the command of `@michaelthielemann/kestrel-cli`, lists every known 5.8/2.0 → 6.0/3.0
@@ -2916,7 +2936,8 @@ What changes:
   - `preset/delivery-dependencies` gives `kestrel-delivery-static` the `dependencies` of your event delivery
     (`fix`): on an entry written in `kestrel.config.ts` it adds them or corrects `render`; on an entry
     `presetModuleConfig()` builds with other features than `definePreset()` gets, it adds an `overrides`
-    entry for the module to that call.
+    entry for the module to that call. A `dependencies` object without `maxAgeSeconds` is reported as well
+    (see "Within 3.x" above).
   - `preset/ratelimit-buckets` writes the `loginAccount` (with its `knownDevices`) and `passwordCheck`
     buckets, with the layer's defaults, into a `kestrel-ratelimit-memory` entry written in `kestrel.config.ts` whose `buckets` lack
     them (`fix`). Until then the layer boots with those defaults.

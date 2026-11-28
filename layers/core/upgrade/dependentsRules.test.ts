@@ -82,7 +82,7 @@ describe("the delivery dependencies of a hand-written module list", () => {
     const findings = await deliveryDependenciesRule.check(ctx);
     expect(findings).toHaveLength(1);
     expect(findings[0]?.severity).toBe("warning");
-    expect(patched(source, findings)).toContain(`{ use: "${DELIVERY_STATIC}", config: { types: { pages: {} }, dependencies: { render: "background", rendererReadsDocument: true } } }`);
+    expect(patched(source, findings)).toContain(`{ use: "${DELIVERY_STATIC}", config: { types: { pages: {} }, dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400 } } }`);
   });
 
   it("adds dependencies with the events render mode next to the queue, as the error the preset reports", async () => {
@@ -96,7 +96,7 @@ describe("the delivery dependencies of a hand-written module list", () => {
     const findings = await deliveryDependenciesRule.check(ctx);
     expect(findings[0]?.severity).toBe("error");
     expect(findings[0]?.message).toBe(message);
-    expect(patched(source, findings)).toContain('dependencies: { render: "events", rendererReadsDocument: true, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] }');
+    expect(patched(source, findings)).toContain('dependencies: { render: "events", rendererReadsDocument: true, maxAgeSeconds: 86400, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] }');
   });
 
   it("takes the queue's own attempts and backoff into the events render mode", async () => {
@@ -114,7 +114,7 @@ describe("the delivery dependencies of a hand-written module list", () => {
     const bare = "const presetModules = presetModuleConfig({ dataDir });\n";
     const findings = await deliveryDependenciesRule.check(contextFor({ source: bare, modules: derivedModules, features: ["delivery", "eventsQueue"], problems }));
     expect(findings[0]?.fix.kind).toBe("auto");
-    expect(patched(bare, findings)).toBe(`const presetModules = presetModuleConfig({ dataDir, overrides: { "${DELIVERY_STATIC}": { dependencies: { render: "events", rendererReadsDocument: true, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] } } } });\n`);
+    expect(patched(bare, findings)).toBe(`const presetModules = presetModuleConfig({ dataDir, overrides: { "${DELIVERY_STATIC}": { dependencies: { render: "events", rendererReadsDocument: true, maxAgeSeconds: 86400, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] } } } });\n`);
 
     const withOverrides = `const presetModules = presetModuleConfig({ dataDir, overrides: { "${DELIVERY_STATIC}": { llms: { full: false } } } });\n`;
     const merged = await deliveryDependenciesRule.check(contextFor({ source: withOverrides, modules: derivedModules, features: ["delivery", "eventsQueue"], problems }));
@@ -146,9 +146,54 @@ describe("the delivery dependencies of a hand-written module list", () => {
   });
 
   it("says nothing once the entry has dependencies that match, or without delivery-static or renderer-nuxt", async () => {
-    expect(await deliveryDependenciesRule.check(contextFor({ source, modules: [{ use: RENDERER }, { use: DELIVERY_STATIC, config: { dependencies: { render: "background", rendererReadsDocument: true } } }], features: ["delivery"] }))).toEqual([]);
+    expect(await deliveryDependenciesRule.check(contextFor({ source, modules: [{ use: RENDERER }, { use: DELIVERY_STATIC, config: { dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400 } } }], features: ["delivery"] }))).toEqual([]);
     expect(await deliveryDependenciesRule.check(contextFor({ source, modules: [{ use: DELIVERY_STATIC, config: {} }], features: ["delivery"] }))).toEqual([]);
     expect(await deliveryDependenciesRule.check(contextFor({ source, modules: [{ use: RENDERER }], features: [] }))).toEqual([]);
+  });
+});
+
+describe("a dependencies object that lacks maxAgeSeconds", () => {
+  const bare = { render: "background", rendererReadsDocument: true };
+  const modules = (dependencies: unknown, ...more: { use: string; config?: unknown }[]) => [{ use: RENDERER }, { use: DELIVERY_STATIC, config: { dependencies } }, ...more];
+
+  it("warns and adds the key to a literal entry in kestrel.config.ts", async () => {
+    const literal = `const modules = [{ use: "${DELIVERY_STATIC}", config: { dependencies: { render: "background", rendererReadsDocument: true } } }];\n`;
+    const findings = await deliveryDependenciesRule.check(contextFor({ source: literal, modules: modules(bare), features: ["delivery"] }));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("warning");
+    expect(findings[0]?.fix.kind).toBe("auto");
+    expect(findings[0]?.message).toContain("maxAgeSeconds");
+    expect(findings[0]?.suggestion).toContain("86400");
+    expect(patched(literal, findings)).toContain('dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400 }');
+  });
+
+  it("takes a value the project set, null included, as its choice", async () => {
+    for (const maxAgeSeconds of [null, 3600]) {
+      const literal = `const modules = [{ use: "${DELIVERY_STATIC}", config: { dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: ${String(maxAgeSeconds)} } } }];\n`;
+      expect(await deliveryDependenciesRule.check(contextFor({ source: literal, modules: modules({ ...bare, maxAgeSeconds }), features: ["delivery"] }))).toEqual([]);
+    }
+  });
+
+  it("asks for the key in the overrides when presetModuleConfig() builds the entry", async () => {
+    const source = `const presetModules = presetModuleConfig({ dataDir, overrides: { "${DELIVERY_STATIC}": { dependencies: { render: "background", rendererReadsDocument: true } } } });\n`;
+    const findings = await deliveryDependenciesRule.check(contextFor({ source, modules: modules(bare), features: ["delivery"] }));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("warning");
+    expect(findings[0]?.fix.kind).toBe("manual");
+    expect(findings[0]?.suggestion).toContain("add maxAgeSeconds: 86400 to your dependencies object");
+    expect(findings[0]?.suggestion).toContain("maxAgeSeconds: null");
+  });
+
+  it("leaves the render error alone: the missing key is reported once the mode is right", async () => {
+    const literal = `const modules = [{ use: "${DELIVERY_STATIC}", config: { dependencies: { render: "background", rendererReadsDocument: true } } }];\n`;
+    const findings = await deliveryDependenciesRule.check(contextFor({
+      source: literal,
+      modules: modules(bare, { use: QUEUE }),
+      features: ["delivery", "eventsQueue"],
+      problems: [{ code: "preset/render-mode-needs-events", message: "needs events" }],
+    }));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("error");
   });
 });
 
@@ -559,6 +604,7 @@ describe("server caches near API reads", () => {
     expect(findings[2]?.where.path).toBe("/api/speakers/**");
     expect(findings.every((f) => f.severity === "info")).toBe(true);
     expect(findings.every((f) => !f.message.includes(ctx.root))).toBe(true);
+    expect(findings.every((f) => f.suggestion?.includes("below the default of 86400 seconds"))).toBe(true);
   });
 
   it("says nothing without delivery", async () => {

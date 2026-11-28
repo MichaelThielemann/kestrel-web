@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEdits } from "@michaelthielemann/kestrel-upgrade/codemods";
-import { addModuleEntryConfigProperty, setModuleEntryConfigProperties, setPresetModuleConfigOverride } from "./edits";
+import { addDependenciesMaxAge, addModuleEntryConfigProperty, setDependenciesRender, setModuleEntryConfigProperties, setPresetModuleConfigOverride } from "./edits";
 
 const FILE = "/fake/kestrel.config.ts";
 const USE = "@michaelthielemann/kestrel-delivery-static";
@@ -93,5 +93,76 @@ describe("setPresetModuleConfigOverride (multi-line presetModuleConfig() call)",
     const text = applyEdit(source, setPresetModuleConfigOverride(FILE, source, USE, "dependencies", 'dependencies: { render: "events" }'));
     expect(text).not.toMatch(/,\s*,/);
     expect(text).toContain('features,\n  overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: "events" } } },\n}');
+  });
+});
+
+describe("addDependenciesMaxAge", () => {
+  const add = (source: string) => addDependenciesMaxAge(FILE, source, USE, 86400);
+
+  it("adds the key to a single-line dependencies object", () => {
+    const source = `const modules = [{ use: "${USE}", config: { types: { pages: {} }, dependencies: { render: "background", rendererReadsDocument: true } } }];\n`;
+    expect(applyEdit(source, add(source))).toContain('dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400 } }');
+  });
+
+  it("keeps a multi-line object's layout and does not double its trailing comma", () => {
+    const source = `const modules = [\n  {\n    use: "${USE}",\n    config: {\n      dependencies: {\n        render: "events",\n        maxAttempts: 5,\n      },\n    },\n  },\n];\n`;
+    const text = applyEdit(source, add(source));
+    expect(text).not.toMatch(/,\s*,/);
+    expect(text).toContain("maxAttempts: 5,\n        maxAgeSeconds: 86400,\n      },");
+  });
+
+  it("adds nothing when the key is set, even to null, when dependencies spreads another object, or when there is no literal dependencies", () => {
+    expect(add(`const m = [{ use: "${USE}", config: { dependencies: { render: "background", maxAgeSeconds: null } } }];\n`)).toBeUndefined();
+    expect(add(`const m = [{ use: "${USE}", config: { dependencies: { ...shared, render: "background" } } }];\n`)).toBeUndefined();
+    expect(add(`const m = [{ use: "${USE}", config: { dependencies } }];\n`)).toBeUndefined();
+    expect(add(`const m = [{ use: "${USE}", config: {} }];\n`)).toBeUndefined();
+    expect(add(`const m = [{ use: "other", config: { dependencies: {} } }];\n`)).toBeUndefined();
+  });
+});
+
+describe("an insertion keeps the comments after the last property", () => {
+  const QUEUE = "@michaelthielemann/kestrel-events-queue";
+  const lanes = [{ key: "lanes", text: "lanes: {}" }];
+
+  it("keeps an inline block comment in a single-line object, with and without a trailing comma", () => {
+    const bare = `const m = [{ use: "${USE}", config: { dependencies: { render: "background" /* keep */ } } }];\n`;
+    const text = applyEdit(bare, addDependenciesMaxAge(FILE, bare, USE, 86400));
+    expect(text).toContain('dependencies: { render: "background", maxAgeSeconds: 86400 /* keep */ }');
+
+    const comma = `const m = [{ use: "${USE}", config: { dependencies: { render: "background", /* keep */ } } }];\n`;
+    const withComma = applyEdit(comma, addDependenciesMaxAge(FILE, comma, USE, 86400));
+    expect(withComma).toContain("/* keep */");
+    expect(withComma).not.toMatch(/,\s*,/);
+    expect(withComma).toContain("maxAgeSeconds: 86400");
+  });
+
+  it("keeps a line comment behind the last property and a comment of its own line, in a multi-line object", () => {
+    const source = `const m = [\n  {\n    use: "${USE}",\n    config: {\n      dependencies: {\n        render: "background" // the mode\n        // the end\n      },\n    },\n  },\n];\n`;
+    const text = applyEdit(source, addDependenciesMaxAge(FILE, source, USE, 86400));
+    expect(text).toContain('render: "background", // the mode\n        maxAgeSeconds: 86400,\n        // the end\n      },');
+  });
+
+  it("keeps a line comment behind the trailing comma of the last property", () => {
+    const source = `const m = [\n  {\n    use: "${USE}",\n    config: {\n      dependencies: {\n        render: "background", // the mode\n      },\n    },\n  },\n];\n`;
+    const text = applyEdit(source, addDependenciesMaxAge(FILE, source, USE, 86400));
+    expect(text).toContain('render: "background", // the mode\n        maxAgeSeconds: 86400,\n      },');
+  });
+
+  it("keeps the comments in the config object when other properties are added to it", () => {
+    const source = `const m = [\n  {\n    use: "${QUEUE}",\n    config: {\n      relayPipelines: ["publishPage"] /* inline */, // line\n      // closing note\n    },\n  },\n];\n`;
+    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, lanes));
+    expect(text).toContain('relayPipelines: ["publishPage"] /* inline */, // line\n      lanes: {},\n      // closing note\n    },');
+
+    const single = `const m = [{ use: "${QUEUE}", config: { relayPipelines: [] /* inline */ } }];\n`;
+    expect(applyEdit(single, setModuleEntryConfigProperties(FILE, single, QUEUE, lanes))).toContain("relayPipelines: [], lanes: {} /* inline */ }");
+
+    const added = `const m = [{ use: "${USE}", config: { types: {} /* inline */ } }];\n`;
+    expect(patched(added)).toContain('types: {}, dependencies: { render: "background" } /* inline */ }');
+  });
+
+  it("keeps the comments next to a render that is added to an existing dependencies object", () => {
+    const source = `const m = [{ use: "${USE}", config: { dependencies: { rendererReadsDocument: true /* keep */ } } }];\n`;
+    const text = applyEdit(source, setDependenciesRender(FILE, source, USE, "events", 'dependencies: {}'));
+    expect(text).toContain('rendererReadsDocument: true, render: "events" /* keep */ }');
   });
 });

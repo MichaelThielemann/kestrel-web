@@ -94,6 +94,15 @@
 
 ### Changed
 
+- `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` on `kestrel-delivery-static`, with and without
+  `eventsQueue`: the five-minute recovery job re-renders every live page last published a day ago or longer, so a page
+  that shows something the dependency tracking does not see (a cache kept across requests, another server) is at most
+  a day out of date. That is one background pass over all live pages per day. An `overrides` entry for `dependencies`
+  replaces the whole object and turns the net off with `maxAgeSeconds: null`; one that leaves the key out keeps it off.
+  `preset/delivery-dependencies` now warns about such a `dependencies` object, adds `maxAgeSeconds: 86400` to a literal
+  entry with `fix` and asks for the key in the `overrides` of an entry built by `presetModuleConfig()`; an explicit
+  value, `null` included, is not reported. The object the rule writes for a missing `dependencies` carries the key, and
+  `static/server-cache` points to the key as the way to refresh such pages more often.
 - The layer stops kestrel with half of `NITRO_SHUTDOWN_TIMEOUT` as the deadline when the variable is a number above
   0 and `kestrel.config.ts` sets no `shutdownTimeoutMs`, so the teardown runs inside the window in which Nitro cuts
   the close hook off. Before, `stop()` always had the 30000 ms of `shutdownTimeoutMs`. Without the variable nothing
@@ -231,6 +240,14 @@
   skip the top-level rule that answers 404 for them, and the regex location for variants, which nginx tries first,
   served the files below `variants/` even without it. Both examples now declare `location /media/` without `^~` and
   hold the rule inside it. A copy of the old example should do the same.
+
+### Upgrading
+
+- If your `kestrel.config.ts` sets `dependencies` on `kestrel-delivery-static`, run `kestrel upgrade fix`: that
+  object replaces the one `presetModuleConfig()` builds, so it has no `maxAgeSeconds` unless you wrote one. The fix
+  adds `maxAgeSeconds: 86400` (every live page is re-rendered once a day in the background), or write
+  `maxAgeSeconds: null` yourself to keep the safety net off. An object in the `overrides` of `presetModuleConfig()`
+  is reported and has to be edited by hand.
 
 ## 3.0.1 – 2026-11-18
 

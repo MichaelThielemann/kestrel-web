@@ -221,7 +221,7 @@ describe("site-2.0-custom (hand-written module list, eventsQueue already on, a 2
     const config = readFileSync(join(dir, "kestrel.config.ts"), "utf8");
     expect(config).toMatch(/relayPipelines:\s*\["publishPage",\s*"unpublishPage"\]/);
     expect(config).toMatch(/lanes:\s*\{\s*pages:\s*\["republishOutput",\s*"refreshLlms"\],\s*indexes:\s*\["refreshIndexes"\],\s*variants:\s*\["generateImageVariants"\]\s*\},\s*delayMs:\s*\{\s*refreshIndexes:\s*1000,\s*refreshLlms:\s*3000\s*\}/);
-    expect(config).toContain('overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: "events", rendererReadsDocument: true, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] } } }');
+    expect(config).toContain('overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: "events", rendererReadsDocument: true, maxAgeSeconds: 86400, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] } } }');
     expect(await realPresetError(dir)).toBeUndefined();
     expect(configCompileErrors(join(dir, "kestrel.config.ts"))).toEqual([]);
     expect(config).toMatch(/\{\s*atomic:\s*\[\s*"references\.guard:pages",\s*"content\.remove:pages",\s*"references\.unindex:pages",\s*"links\.unextract:pages",\s*"events\.emit:page\.deleted",\s*"site\.indexPath:pages"\s*\]\s*\}/);
@@ -346,7 +346,7 @@ describe("site-2.0-dependents (a literal delivery-static entry, a 2.x setSetting
     const dir = await prepare("site-2.0-dependents");
     await fixWriteYes(dir);
     const config = readFileSync(join(dir, "kestrel.config.ts"), "utf8");
-    expect(config).toContain('dependencies: { render: "background", rendererReadsDocument: true }');
+    expect(config).toContain('dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400 }');
     expect(config).toContain('{ atomic: ["content.set:settings"] }, "events.emit:settings.updated", "events.relay"');
     expect(config).not.toContain('"delivery.exportLlms"');
     expect(await realPresetError(dir)).toBeUndefined();
@@ -434,7 +434,7 @@ describe("site-2.0-dependents (a literal delivery-static entry, a 2.x setSetting
     expect(readFileSync(join(dir, "shared", "model.ts"), "utf8")).toMatch(/"eventsQueue"/);
     const config = readFileSync(join(dir, "kestrel.config.ts"), "utf8");
     expect(config.match(/dependencies:/g)).toHaveLength(1);
-    expect(config).toContain('dependencies: { render: "events", rendererReadsDocument: true, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] }');
+    expect(config).toContain('dependencies: { render: "events", rendererReadsDocument: true, maxAgeSeconds: 86400, maxAttempts: 5, backoffSeconds: [5, 30, 120, 600] }');
     expect(config).toContain(emitInGroup);
     expect(config).not.toContain('"delivery.exportLlms"');
     expect(configCompileErrors(join(dir, "kestrel.config.ts"))).toEqual([]);

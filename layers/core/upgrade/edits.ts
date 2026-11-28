@@ -67,6 +67,19 @@ function objectProperties(node: AstNode): AstNode[] {
   return (Array.isArray(node.properties) ? node.properties : []).filter(isAstNode);
 }
 
+const COMMENT_OR_SPACE = /^(?:\s+|\/\*[\s\S]*?\*\/|\/\/[^\n]*)/;
+const SAME_LINE_TRAILER = /^[ \t]*(?:\/\*[^\n]*?\*\/[ \t]*)*(?:\/\/[^\n]*)?/;
+
+function commaAfter(source: string, from: number): number | undefined {
+  let at = from;
+  for (;;) {
+    if (source[at] === ",") return at + 1;
+    const skipped = COMMENT_OR_SPACE.exec(source.slice(at));
+    if (skipped === null) return undefined;
+    at += skipped[0].length;
+  }
+}
+
 function propertyInsertion(source: string, node: AstNode, propertyTexts: readonly string[]): { start: number; end: number; text: string } {
   const { start, end } = span(node);
   const insertAt = end - 1;
@@ -81,12 +94,16 @@ function propertyInsertion(source: string, node: AstNode, propertyTexts: readonl
     return { start: insertAt, end: insertAt, text: `${lines}\n${closeIndent}` };
   }
   const lastEnd = span(properties[properties.length - 1]!).end;
-  const hasTrailingComma = source[lastEnd] === ",";
-  const insertPoint = hasTrailingComma ? lastEnd + 1 : lastEnd;
-  const comma = hasTrailingComma ? "" : ",";
-  if (!multiline) return { start: insertPoint, end: insertAt, text: `${comma} ${propertyTexts.join(", ")} ` };
+  const commaEnd = commaAfter(source, lastEnd);
+  const afterComma = commaEnd ?? lastEnd;
+  if (!multiline) {
+    const text = commaEnd === undefined ? `, ${propertyTexts.join(", ")}` : ` ${propertyTexts.join(", ")}`;
+    return { start: afterComma, end: afterComma, text };
+  }
   const lines = propertyTexts.map((t) => `${propertyIndent}${t},`).join("\n");
-  return { start: insertPoint, end: insertAt, text: `${comma}\n${lines}\n${closeIndent}` };
+  const lineEnd = afterComma + (SAME_LINE_TRAILER.exec(source.slice(afterComma, insertAt))?.[0].length ?? 0);
+  if (commaEnd === undefined) return { start: lastEnd, end: lineEnd, text: `,${source.slice(lastEnd, lineEnd)}\n${lines}` };
+  return { start: lineEnd, end: lineEnd, text: `\n${lines}` };
 }
 
 /**
@@ -301,6 +318,22 @@ export function setDependenciesRender(file: string, source: string, use: string,
   if (stringValue(current) === render) return undefined;
   const { start, end } = span(current);
   return { file, start, end, text: `"${render}"` };
+}
+
+/**
+ * Adds `maxAgeSeconds: <seconds>` to the `dependencies` object literal of the `{ use: "<use>", config: { … } }`
+ * entry. `undefined` when no such entry is found, `config` or `dependencies` is not an object literal,
+ * `dependencies` spreads another object (the key may come from there), or `maxAgeSeconds` is already set,
+ * even to `null`.
+ */
+export function addDependenciesMaxAge(file: string, source: string, use: string, seconds: number): Edit | undefined {
+  const entry = moduleEntry(parseTs(source), use);
+  const config = entry === undefined ? undefined : objectProperty(entry, "config");
+  if (config === undefined || config.type !== "ObjectExpression") return undefined;
+  const dependencies = objectProperty(config, "dependencies");
+  if (dependencies === undefined || dependencies.type !== "ObjectExpression") return undefined;
+  if (objectProperties(dependencies).some((property) => property.type === "SpreadElement")) return undefined;
+  return objectWith(file, source, dependencies, [{ key: "maxAgeSeconds", text: `maxAgeSeconds: ${seconds}` }]);
 }
 
 /**
