@@ -1684,9 +1684,18 @@ request:
   minutes per language, during which a visit can show pages of both builds.
 - **A save's own page render** is a different path. The preset leaves `publishPage` and `unpublishPage` in the
   relay of the `eventsQueue` module, so the request that saves and publishes a page renders that page before it
-  answers. The preset sets `relayPipelines` and `lanes` of its queue itself, so the lane needs your own `events-queue` entry in `kestrel.config.ts` instead of the queue from `presetModuleConfig()`. That entry takes `lanesFor(features)` and adds the lane of its own, and keeps `delayMs: delaysFor(features)`; dropping either loses the lanes `pages`, `indexes` and `variants` or the delays, and `definePreset()` then refuses the config. `publishPage` and `unpublishPage` must not stay in `relayPipelines`, since a pipeline in a lane cannot also be relayed: leave `relayPipelines` out (the default is `all`) or give a list without these two. A queue whose wiring puts these two pipelines into a lane of their own answers the save before the
-  page is rendered, and the response reports the delivery as pending; what that changes and what it leaves
-  as it is, such as the CPU time the render still takes and the order of renders, is described in kestrel's
+  answers. `eventsQueue: { publishInLane: true }` in `presetModuleConfig()` (default `false`, needs the
+  `eventsQueue` and `delivery` features) moves `publishPage` into a lane of its own, `publish`, and out of
+  `relayPipelines`, so the save answers before the page is rendered and the response reports the delivery as
+  pending. The lane is not the `pages` lane: a save does not wait behind a site-wide re-render. `unpublishPage`
+  stays in the relay, so a deleted page is gone before the response. Withdrawing a page by a status change or by
+  removing a translation is `publishPage` as well and takes effect only when the lane has run; until then
+  `_events` reports `pending`. The admin shows the pending delivery with the
+  info toast it already has for a queued delivery. The switch is not passed to the `events-queue` module; to wire
+  the lane by hand instead, give your own `events-queue` entry in `kestrel.config.ts` `lanesFor(features)` plus
+  the lane and keep `delayMs: delaysFor(features)`, and leave `publishPage` out of `relayPipelines`, since a
+  pipeline in a lane cannot also be relayed. What the lane changes and what it leaves as it is, such as the CPU
+  time the render still takes and the order of renders, is described in kestrel's
   [pipeline docs](https://github.com/MichaelThielemann/kestrel/blob/main/docs/pipelines.md) under
   `events.relay`. Without `eventsQueue`, `events-direct` always delivers inline.
 - A render that fails keeps the page's previous output and is retried; after the last attempt it counts as

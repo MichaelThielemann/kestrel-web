@@ -766,6 +766,24 @@ describe("feature gating: events-queue and migrations", () => {
     expect(withBudget).toEqual({ relayMs: 8000, relayPipelines: ["publishPage", "unpublishPage"], lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"] }, delayMs: { refreshIndexes: 1000, refreshLlms: 3000 } });
   });
 
+  it("moves publishPage into a lane of its own with publishInLane, keeps unpublishPage in the relay and passes the switch to no module", () => {
+    const modules = presetModuleConfig({ ...playgroundOptions(), features: ["eventsQueue", "delivery", "sanitizeSvg"], eventsQueue: { publishInLane: true, relayMs: 8000 } });
+    expect(configFor(modules, "events-queue")).toEqual({
+      relayMs: 8000,
+      relayPipelines: ["unpublishPage"],
+      lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], publish: ["publishPage"] },
+      delayMs: { refreshIndexes: 1000, refreshLlms: 3000 },
+    });
+    const off = configFor(presetModuleConfig({ ...playgroundOptions(), features: ["eventsQueue", "delivery", "sanitizeSvg"], eventsQueue: { publishInLane: false } }), "events-queue");
+    expect(off).toEqual({ relayPipelines: ["publishPage", "unpublishPage"], lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"] }, delayMs: { refreshIndexes: 1000, refreshLlms: 3000 } });
+  });
+
+  it("refuses publishInLane without the eventsQueue or the delivery feature", () => {
+    for (const features of [["delivery", "sanitizeSvg"], ["eventsQueue"]] as const) {
+      expect(() => presetModuleConfig({ ...playgroundOptions(), features: [...features], eventsQueue: { publishInLane: true } })).toThrow('eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
+    }
+  });
+
   it("appends migrations-default with the migrations the option carries", () => {
     const migration = { id: "0001-seed", collection: "pages", up: () => undefined };
     const modules = presetModuleConfig({ ...playgroundOptions(), features: ["migrations"], migrations: { migrations: [migration], mode: "check" } });

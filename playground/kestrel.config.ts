@@ -9,6 +9,7 @@ import fieldTypes from "./shared/field-types";
 
 const dataDir = kestrelDataDir();
 const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
+const publishInLane = process.env.KESTREL_PLAYGROUND_PUBLISH_LANE === "1";
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" ? ["eventsQueue" as const] : []), ...(secondFactor ? ["mfa" as const] : [])];
 
 const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {};
@@ -20,6 +21,7 @@ const modules = presetModuleConfig({
   blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
   model: contentModel,
   features,
+  ...(publishInLane ? { eventsQueue: { publishInLane } } : {}),
   collectionsUi,
   homeSlug,
   prefixPrimary,

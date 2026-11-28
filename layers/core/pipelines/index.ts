@@ -62,6 +62,7 @@ export type {
   PresetOptions,
   PresetPipelineName,
   PresetProblem,
+  QueueWiring,
   StaticPipelineName,
 } from "./checkPreset";
 

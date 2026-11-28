@@ -107,6 +107,13 @@ export interface PresetEventsQueue {
   lockTtlSeconds?: number;
   retentionDays?: number;
   relayMs?: number;
+  /**
+   * Answers a save before its page is rendered: `publishPage` runs in a lane of its own (`publish`) instead of in the
+   * request, and the save response reports `_events.status: "pending"` until the lane has run. `unpublishPage` stays
+   * in the request, so a deleted page is not served after the response. Needs the `eventsQueue` and `delivery`
+   * features; not passed to the module. Default `false`.
+   */
+  publishInLane?: boolean;
 }
 
 export interface PresetRevisions {
@@ -510,6 +517,10 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
 
   const buildAssetsPath = options.buildAssetsPath === undefined ? envBuildAssetsPath() : requireBuildAssetsPath(options.buildAssetsPath);
   const enabled = new Set<Feature>(features);
+  const { publishInLane, ...queueConfig } = options.eventsQueue ?? {};
+  if (publishInLane === true && (!enabled.has("eventsQueue") || !enabled.has("delivery"))) {
+    throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
+  }
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
@@ -619,11 +630,11 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   modules.push(
     enabled.has("eventsQueue")
       ? preset("@michaelthielemann/kestrel-events-queue", {
-          ...options.eventsQueue,
-          relayPipelines: relayPipelinesFor(features),
-          lanes: lanesFor(features),
+          ...queueConfig,
+          relayPipelines: relayPipelinesFor(features, { publishInLane }),
+          lanes: lanesFor(features, { publishInLane }),
           delayMs: delaysFor(features),
-        }, { ...options.eventsQueue })
+        }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
   );
   const mfaOptions = options.mfa ?? {};

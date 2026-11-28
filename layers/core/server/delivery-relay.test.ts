@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -389,6 +389,134 @@ describe("a delete is not served after the response, with a working relay", () =
       });
       expect(statusAfter.status).toBe(200);
       expect(boundaryCast<unknown[]>(statusAfter.result, "host")).toEqual([]);
+    } finally {
+      await kestrel.stop();
+    }
+  }, 20000);
+});
+
+describe("publishInLane answers a save before the page is rendered", () => {
+  let appRoot: string;
+
+  beforeEach(() => {
+    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-delivery-relay-lane-"));
+    process.env.KESTREL_APP_ROOT = appRoot;
+    process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
+  });
+
+  afterEach(() => {
+    delete process.env.KESTREL_APP_ROOT;
+    delete process.env.KESTREL_BLOCK_SCHEMA;
+    rmSync(appRoot, { recursive: true, force: true });
+  });
+
+  const gate: { open: () => void; closed: Promise<void> } = { open: () => {}, closed: Promise.resolve() };
+  const closeGate = (): void => {
+    gate.closed = new Promise<void>((resolveGate) => {
+      gate.open = resolveGate;
+    });
+  };
+  const gatedRenderer: ModuleDefinition = {
+    ...rendererNuxt,
+    setup: () => Promise.resolve({
+      formats: () => ["html"],
+      render: async () => {
+        await gate.closed;
+        return ok({ data: "<html><body>ok</body></html>", contentType: "text/html", extension: "html" });
+      },
+    }),
+  };
+  const until = async (done: () => Promise<boolean>): Promise<void> => {
+    for (let waited = 0; waited < 5000; waited += 20) {
+      if (await done()) return;
+      await new Promise((settle) => setTimeout(settle, 20));
+    }
+    throw new Error("the lane did not finish");
+  };
+
+  async function bootWithLane() {
+    closeGate();
+    const { contentModel, contentTypes, features } = await import("../../../playground/shared/model");
+    const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
+    const { default: fieldTypes } = await import("../../../playground/shared/field-types");
+    const activeFeatures = [...features, "eventsQueue"] as readonly Feature[];
+    const moduleConfig = presetModuleConfig({
+      dataDir: appRoot,
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
+      model: contentModel,
+      features: activeFeatures,
+      collectionsUi,
+      fieldTypes,
+      eventsQueue: { publishInLane: true, pollMs: 20 },
+      audit: { retentionDays: 365 },
+      roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
+      bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
+    });
+    const preset = definePreset({ modules: moduleConfig, features: activeFeatures, collections: contentTypes, collectionsUi, fieldTypes });
+    const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
+    const bootedModules = presetModules(config.modules, {
+      "@michaelthielemann/kestrel-insights": insights,
+      "@michaelthielemann/kestrel-renderer-nuxt": gatedRenderer,
+    });
+    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines });
+    await kestrel.start();
+    const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
+    const token = String(boundaryCast<{ token: string }>(login.result, "host").token);
+    const headers = { authorization: `Bearer ${token}` };
+    const create = (slug: string) =>
+      kestrel.run("createPage", { trigger: { kind: "http", name: "POST /pages" }, headers, body: { locale: "de", slug, title: "Lane acceptance", status: "published", body: [], accent: "#123456" } });
+    const states = async (id: string): Promise<string[]> => {
+      const status = await kestrel.run("pagePublishStatus", { trigger: { kind: "http", name: "GET /admin/publish-status/pages/:id" }, headers, params: { id } });
+      return boundaryCast<Array<{ state: string }>>(status.result, "host").map((row) => row.state);
+    };
+    const remove = (id: string) => kestrel.run("deletePage", { trigger: { kind: "http", name: "DELETE /pages/:id" }, headers, params: { id } });
+    return { kestrel, create, states, remove };
+  }
+
+  const outputOf = (slug: string): string => resolve(appRoot, "blobs", "site", slug, "index.html");
+
+  it("answers with _events pending and publishPage queued, and the output is live after the lane has run", async () => {
+    const { kestrel, create, states } = await bootWithLane();
+    try {
+      const created = await create("lane-save");
+      expect(created.status).toBe(200);
+      const relay = relayOf(created.result);
+      expect(relay.status).toBe("pending");
+      expect(relay.pipelines).toContainEqual(expect.objectContaining({ pipeline: "publishPage", status: "queued" }));
+      const id = boundaryCast<{ id: string }>(created.result, "host").id;
+      expect(await states(id)).not.toContain("live");
+      expect(existsSync(outputOf("lane-save"))).toBe(false);
+      gate.open();
+      await until(async () => (await states(id)).includes("live"));
+      expect(await states(id)).toContain("live");
+      expect(existsSync(outputOf("lane-save"))).toBe(true);
+    } finally {
+      await kestrel.stop();
+    }
+  }, 20000);
+
+  it("removes the output before DELETE answers, and a page saved and deleted at once leaves no output behind", async () => {
+    const { kestrel, create, states, remove } = await bootWithLane();
+    try {
+      const first = await create("lane-delete");
+      const firstId = boundaryCast<{ id: string }>(first.result, "host").id;
+      gate.open();
+      await until(async () => (await states(firstId)).includes("live"));
+      expect(existsSync(outputOf("lane-delete"))).toBe(true);
+      const deleted = await remove(firstId);
+      expect(deleted.status).toBe(200);
+      expect(relayOf(deleted.result).pipelines).toContainEqual(expect.objectContaining({ pipeline: "unpublishPage", status: "done" }));
+      expect(await states(firstId)).toEqual([]);
+      expect(existsSync(outputOf("lane-delete"))).toBe(false);
+
+      closeGate();
+      const second = await create("lane-gone");
+      const secondId = boundaryCast<{ id: string }>(second.result, "host").id;
+      expect((await remove(secondId)).status).toBe(200);
+      gate.open();
+      await new Promise((settle) => setTimeout(settle, 300));
+      expect(await states(secondId)).toEqual([]);
+      expect(existsSync(outputOf("lane-gone"))).toBe(false);
     } finally {
       await kestrel.stop();
     }

@@ -224,6 +224,8 @@ const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
 const PAGE_RENDER_LANE = "pages";
 const INDEX_EXPORT_LANE = "indexes";
 const IMAGE_VARIANT_LANE = "variants";
+const PUBLISH_LANE = "publish";
+const PUBLISH_PAGE_PIPELINE = "publishPage";
 
 const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
@@ -233,27 +235,38 @@ const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
 /** The event-triggered pipelines the `eventsQueue` module's relay may keep in the request; see `relayPipelinesFor`. */
 export const RELAY_CANDIDATE_PIPELINES = ["publishPage", "unpublishPage"] as const;
 
+/** What `relayPipelinesFor` and `lanesFor` read besides the feature list. */
+export interface QueueWiring {
+  /** `true` moves `publishPage` out of the relay into a lane of its own; see `PresetEventsQueue.publishInLane`. */
+  publishInLane?: boolean;
+}
+
 /**
  * The `relayPipelines` that `presetModuleConfig()` gives the queue's relay: `RELAY_CANDIDATE_PIPELINES` when
- * `features` includes `delivery`, otherwise `[]`. It reads only the feature list, not the composed pipelines;
- * `definePreset()` checks the configured names against what it composes.
+ * `features` includes `delivery`, otherwise `[]`; with `publishInLane` and `eventsQueue`, `publishPage` is left
+ * out because its lane takes it. It reads only the feature list, not the composed pipelines; `definePreset()`
+ * checks the configured names against what it composes.
  */
-export function relayPipelinesFor(features: readonly Feature[]): string[] {
-  return features.includes("delivery") ? [...RELAY_CANDIDATE_PIPELINES] : [];
+export function relayPipelinesFor(features: readonly Feature[], wiring: QueueWiring = {}): string[] {
+  if (!features.includes("delivery")) return [];
+  const laned = wiring.publishInLane === true && features.includes("eventsQueue");
+  return RELAY_CANDIDATE_PIPELINES.filter((name) => !laned || name !== PUBLISH_PAGE_PIPELINE);
 }
 
 /**
  * The `lanes` that `presetModuleConfig()` gives the queue: with `eventsQueue`, `pages` (`republishOutput`,
  * `refreshLlms`) and `indexes` (`refreshIndexes`) when `features` includes `delivery`, and `variants`
- * (`generateImageVariants`) when it includes `images`; `{}` otherwise. Every pipeline it leaves out runs in the
+ * (`generateImageVariants`) when it includes `images`; `{}` otherwise. With `publishInLane` and `delivery`, `publish`
+ * (`publishPage`) is added. Every pipeline it leaves out runs in the
  * queue's main lane. `definePreset()` checks the configured lanes against what it composes.
  */
-export function lanesFor(features: readonly Feature[]): Record<string, string[]> {
+export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {}): Record<string, string[]> {
   if (!features.includes("eventsQueue")) return {};
   const lanes: Record<string, string[]> = {};
   if (features.includes("delivery")) {
     lanes[PAGE_RENDER_LANE] = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE];
     lanes[INDEX_EXPORT_LANE] = [REFRESH_INDEXES_PIPELINE];
+    if (wiring.publishInLane === true) lanes[PUBLISH_LANE] = [PUBLISH_PAGE_PIPELINE];
   }
   if (features.includes("images")) lanes[IMAGE_VARIANT_LANE] = ["generateImageVariants"];
   return lanes;

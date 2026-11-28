@@ -1,6 +1,6 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkPreset, definePreset, delaysFor, referenceSchemas } from "./index";
+import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, relayPipelinesFor } from "./index";
 import type { PresetOptions } from "./index";
 
 function options(raw: unknown): PresetOptions {
@@ -219,6 +219,24 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
     const features = ["eventsQueue", "delivery"];
     expectParity(options({ modules: modules(features, { render: "events", lanes: { pages: ["republishOutput", "refreshLlms"] } }), features, collections }), "preset/index-exports-lane", "refreshIndexes");
     expectParity(options({ modules: modules(features, { render: "events", lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes", "purgeEvents"] } }), features, collections }), "preset/index-exports-lane", "refreshIndexes");
+  });
+
+  it("derives a lane of its own for publishPage and drops it from the relay only with publishInLane", () => {
+    const features = ["eventsQueue", "delivery"] as const;
+    expect(relayPipelinesFor(features)).toEqual(["publishPage", "unpublishPage"]);
+    expect(lanesFor(features)).toEqual({ pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"] });
+    expect(relayPipelinesFor(features, { publishInLane: true })).toEqual(["unpublishPage"]);
+    expect(lanesFor(features, { publishInLane: true })).toEqual({ pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], publish: ["publishPage"] });
+    expect(relayPipelinesFor(["delivery"], { publishInLane: true })).toEqual(["publishPage", "unpublishPage"]);
+    expect(lanesFor(["delivery"], { publishInLane: true })).toEqual({});
+  });
+
+  it("composes the preset with publishPage in its own lane, apart from the page re-renders", () => {
+    const features = ["eventsQueue", "delivery"];
+    const lanes = { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], publish: ["publishPage"] };
+    expect(thrownBy(options({ modules: modules(features, { render: "events", lanes, delayMs: delaysFor(["eventsQueue", "delivery"]) }), features, collections }))).toBeUndefined();
+    const shared = { pages: ["republishOutput", "refreshLlms", "publishPage"], indexes: ["refreshIndexes"] };
+    expectParity(options({ modules: modules(features, { render: "events", lanes: shared, delayMs: delaysFor(["eventsQueue", "delivery"]) }), features, collections }), "preset/page-renders-lane");
   });
 
   it("collects a delayMs entry naming a preset pipeline this configuration does not compose, naming it", () => {

@@ -4,6 +4,7 @@
 
 ### Added
 
+- `presetModuleConfig({ eventsQueue: { publishInLane: true } })` (`false` by default; needs the `eventsQueue` and `delivery` features) runs `publishPage` in a lane of its own, `publish`, instead of in the request: a save answers before its page is rendered and reports `_events.status: "pending"` until the lane has run. `unpublishPage` stays in the relay, so a deleted page is not served after the response. `relayPipelinesFor(features, wiring)` and `lanesFor(features, wiring)` take the switch as an optional second argument. The switch is not passed to the module.
 - `pnpm test:e2e:ci-fonts` runs the `fresh` and `flows` e2e projects in the pinned Playwright image with the DejaVu
   fonts of the CI runner, so a local run measures text like the `e2e` job does.
 - The deployment guide describes how to reset the second factor or the password of the only administrator while the
