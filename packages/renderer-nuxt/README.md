@@ -32,7 +32,9 @@ exported HTML and its payload hold only what the public may read.
 `render()` returns `Result<RenderOutput, RendererError>`. A `localFetch` rejection or a 502/503/504
 response is `Err(failure("TRANSIENT", …))`; every other failure — including publishing from a dev
 server, leftover Vite dev-server source URLs in the markup, a non-2xx page response, or an empty
-build assets manifest — is `Err(renderFailed(…))`. Only an unsupported `format` still throws.
+build assets manifest — is `Err(renderFailed(…))`. A page that answers with a redirect is not followed: the message
+names the status and the `Location` target (`/kontakt responded 302, redirecting to /de/kontakt`), whatever sent it.
+Only an unsupported `format` still throws.
 
 **Publishing requires a production build.** `render()` fails if `target.dev === true`, and again as a
 safety net if the fetched markup still contains Vite dev-server source URLs — a dev server serves

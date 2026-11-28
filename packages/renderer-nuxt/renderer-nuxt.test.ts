@@ -69,6 +69,23 @@ describe("renderer/nuxt", () => {
     expect(expectErr(result, "RENDER_FAILED").message).toMatch(/404/);
   });
 
+  it("names the status and the Location target when the page answers with a redirect, without naming a cause", async () => {
+    const redirecting = (status: number, location?: string) =>
+      stub({ fetch: () => Promise.resolve(new Response(null, { status, headers: location === undefined ? {} : { location } })) });
+    for (const status of [301, 302, 307, 308]) {
+      const result = await createRendererNuxt(config, () => redirecting(status, "/de/kontakt")).render(input);
+      const message = expectErr(result, "RENDER_FAILED").message;
+      expect(message, String(status)).toBe(`renderer/nuxt: /kontakt responded ${status}, redirecting to /de/kontakt`);
+      expect(message, String(status)).not.toMatch(/rule/i);
+    }
+  });
+
+  it("keeps the plain reason when a redirect answer carries no Location", async () => {
+    const target = stub({ fetch: () => Promise.resolve(new Response(null, { status: 302 })) });
+    const result = await createRendererNuxt(config, () => target).render(input);
+    expect(expectErr(result, "RENDER_FAILED").message).toBe("renderer/nuxt: /kontakt responded 302");
+  });
+
   it("returns TRANSIENT when the page responds 502/503/504", async () => {
     const result = await createRendererNuxt(config, () => stub()).render({ ...input, path: "/unavailable" });
     expect(expectErr(result, "TRANSIENT").message).toMatch(/503/);

@@ -64,7 +64,8 @@ class RenderTransientError extends Error {}
 function ensureOk(response: Response, message: string): void {
   if (response.ok) return;
   if (TRANSIENT_STATUSES.has(response.status)) throw new RenderTransientError(message);
-  throw new Error(message);
+  const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+  throw new Error(location === null || location === "" ? message : `${message}, redirecting to ${location}`);
 }
 
 async function fetchOrThrow(target: NuxtTarget, url: string): Promise<Response> {

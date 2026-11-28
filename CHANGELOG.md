@@ -136,6 +136,9 @@
 
 ### Fixed
 
+- `renderer/nuxt` names the status and the `Location` target when a page answers with a redirect
+  (`/kontakt responded 302, redirecting to /de/kontakt`) instead of only the status. The redirect itself is still not
+  followed and the previous export stays.
 - The warning icon of an orphaned image size in System → Images is announced as "Orphaned size" ("Verwaiste Größe")
   instead of the unfilled sentence with `{sizes}` and `{variants}` that the hint above the table uses.
 - System → Events and System → Images no longer clear their load error before each poll. A lasting failure stays
