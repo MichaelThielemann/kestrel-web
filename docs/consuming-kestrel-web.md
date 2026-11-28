@@ -249,7 +249,13 @@ code: `NavigationItem`, `NavigationLink` and `NavigationLinkType` (the `settings
 `layers/public` reads it), `UntranslatedPagesPolicy`, and `ContentModelType` and `ContentModelField` for
 `contentTypes`; `ContentModelType<keyof typeof fieldTypes>` admits your own field types too
 ([`field-types.md`](field-types.md)). `Locale` and `ContentTypeName` are your own conveniences, derived from
-`locales` and `contentTypes`. Types of your own under the old names keep working.
+`locales` and `contentTypes`. A `shared/model.ts` with copies of these types of its own keeps working.
+
+Nuxt auto-imports these six types into app code, and the public layer's `untranslatedPagesOf(model)` and
+`previewBannerOf(model)` (the `untranslatedPages` and `previewBanner` of a `shared/model` namespace, with their
+defaults) as well. `shared/model.ts` itself is not auto-imported, so its own exports do not collide; a composable,
+util or type of the same name in your `app/` makes unimport warn about a duplicated import and use only one of the
+two. Rename yours, or import it explicitly where you use it.
 
 `layout` is not a module-level export but the reserved content **field** `layout: { type: "text" }`
 (never `localized`), and it belongs to the same set of knobs. Add it to a page-like type and the page

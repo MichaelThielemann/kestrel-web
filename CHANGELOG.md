@@ -138,7 +138,9 @@
   field types as a parameter (`ContentModelType<keyof typeof fieldTypes>`). The public layer takes `NavigationItem` from
   there instead of from `shared/model`, and `untranslatedPages` and `previewBanner` default to `"notFound"` and `true`
   when `shared/model` leaves them out, where the build failed before. A `shared/model.ts` scaffolded by `create-kestrel`
-  uses these types instead of copies of its own; an existing one keeps working unchanged.
+  uses these types instead of copies of its own; an existing one keeps working unchanged. Such a project needs a
+  kestrel-web with these exports, so `create-kestrel` is released from the same commit as this kestrel-web minor,
+  after `scripts/create-kestrel-versions.mjs` has raised its `kestrelWeb` floor to it.
 
 ### Changed
 

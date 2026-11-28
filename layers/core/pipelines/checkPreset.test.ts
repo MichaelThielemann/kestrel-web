@@ -733,6 +733,11 @@ describe("a field schema no write pipeline checks", () => {
     expect(warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
   });
 
+  it("reads every validate-jsonschema entry, not only the first", () => {
+    const modules = [...validated.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"), { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } }, ...validated.filter((entry) => entry.use === "@michaelthielemann/kestrel-validate-jsonschema")];
+    expect(unchecked(options({ ...base, modules })).map((warning) => warning.pipeline)).toEqual(["createNews", "updateNews"]);
+  });
+
   it("ignores a schema file, a key naming no field of the model and a collection the preset is not given", () => {
     const modules = [
       ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),

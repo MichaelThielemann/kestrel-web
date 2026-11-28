@@ -569,11 +569,14 @@ function uncheckedFieldSchemas(
   composed: Record<string, readonly PresetEntry[]>,
   pipelines: Record<string, readonly PresetEntry[]>,
 ): UncheckedFieldSchema[] {
-  const validateModule = modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
-  const schemas = validateModule === undefined ? undefined : schemasOf(effectiveModuleConfig(validateModule));
+  const inlineKeys = new Set(
+    modules
+      .filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE)
+      .flatMap((entry) => Object.entries(schemasOf(effectiveModuleConfig(entry)) ?? {}))
+      .flatMap(([key, schema]) => (typeof schema === "string" ? [] : [key])),
+  );
   const unchecked: UncheckedFieldSchema[] = [];
-  for (const [key, schema] of Object.entries(schemas ?? {})) {
-    if (typeof schema === "string") continue;
+  for (const key of inlineKeys) {
     const dot = key.indexOf(".");
     const collection = key.slice(0, dot);
     const model = dot === -1 ? undefined : collections[collection];
