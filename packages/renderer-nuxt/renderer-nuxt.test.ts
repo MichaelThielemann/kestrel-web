@@ -121,6 +121,23 @@ describe("renderer/nuxt", () => {
     }
   });
 
+  it("returns TRANSIENT once fetchTimeoutMs passes while the page body is still streaming", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalled = () => new Response(new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode("<!DOCTYPE html><html>")); } }), { headers: { "content-type": "text/html" } });
+      const target = stub({ fetch: () => Promise.resolve(stalled()) });
+      let result: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>> | undefined;
+      void createRendererNuxt({ ...config, fetchTimeoutMs: 5_000 }, () => target).render(input).then((r) => { result = r; });
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(expectErr(result!, "TRANSIENT").message).toBe("renderer/nuxt: /kontakt did not respond within 5000 ms");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("applies fetchTimeoutMs to the build asset fetches and clears its timer when the fetch answers", async () => {
     vi.useFakeTimers();
     try {
