@@ -5,20 +5,27 @@ import { expect, test } from "../../support/fixtures.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
-async function createPage(page: Page, fields: { title: string; slug: string; parent?: string }): Promise<void> {
+async function createPage(page: Page, fields: { title: string; slug?: string; parent?: string }): Promise<void> {
   await page.goto("/admin/pages/new?locale=de");
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill(fields.title);
   if (fields.parent !== undefined) {
     await page.getByRole("combobox", { name: "Übergeordnete Seite" }).fill(fields.parent);
     await page.getByRole("option", { name: new RegExp(`^${fields.parent}`) }).first().click();
   }
-  await page.getByRole("textbox", { name: "Slug" }).fill(fields.slug);
+  if (fields.slug !== undefined) await page.getByRole("textbox", { name: "Slug" }).fill(fields.slug);
   await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Veröffentlicht" });
   const response = await save(page);
   expect(response.request().method()).toBe("POST");
   await expect(page.getByRole("heading", { level: 1, name: fields.title })).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/pages\/[0-9a-f-]{36}/);
 }
+
+test("a page without a slug entry gets a transliterated slug from its title and is served under it", async ({ page, visitor }) => {
+  await createPage(page, { title: "Maßnahmen 2026" });
+  await expect(page.getByRole("textbox", { name: "Slug" })).toHaveValue("massnahmen-2026");
+  const response = await visitor.get("/massnahmen-2026");
+  expect(response.status()).toBe(200);
+});
 
 test("a page and a subpage created in the editor are published and server-rendered for a visitor under their full path", async ({ page, browser, baseURL, visitor }) => {
   await createPage(page, { title: "Leistungen", slug: "leistungen" });

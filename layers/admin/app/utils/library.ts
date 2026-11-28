@@ -1,4 +1,5 @@
 import type { MediaFolder, MediaItem } from '#kestrel-admin/types/api'
+import { transliterate } from './kestrel/slugify'
 
 export interface LibraryFolder { path: string; name: string; count: number }
 
@@ -78,6 +79,12 @@ export const FOLDER_SEGMENT = /^[A-Za-z0-9._-]+$/
 
 export function isValidFolderName(name: string): boolean {
   return FOLDER_SEGMENT.test(name) && name !== '.' && name !== '..'
+}
+
+/** A valid folder name derived from an invalid one (umlauts spelled out, spaces as dashes), or null when none results or the name is valid already. */
+export function suggestFolderName(name: string): string | null {
+  const suggestion = transliterate(name.trim()).replace(/\s+/g, '-')
+  return suggestion !== name && isValidFolderName(suggestion) ? suggestion : null
 }
 
 export function folderCounts(list: MediaFolder[]): Map<string, number> {

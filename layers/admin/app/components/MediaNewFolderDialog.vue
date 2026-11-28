@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { isValidFolderName } from '../utils/library'
+import { isValidFolderName, suggestFolderName } from '../utils/library'
 
 const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ create: [string]; 'update:open': [boolean] }>()
@@ -11,6 +11,7 @@ const name = ref('')
 watch(() => props.open, (o) => { if (o) name.value = '' })
 
 const invalid = computed(() => !!name.value.trim() && !isValidFolderName(name.value.trim()))
+const suggestion = computed(() => (invalid.value ? suggestFolderName(name.value) : null))
 const canCreate = computed(() => !!name.value.trim() && !invalid.value)
 
 function onCreate() {
@@ -26,6 +27,7 @@ function onCreate() {
         <KestrelUiTextInput v-model="name" :placeholder="t('media.folderNamePlaceholder')" v-bind="f" @keydown.enter="onCreate" />
       </template>
     </KestrelUiField>
+    <KestrelUiButton v-if="suggestion" size="sm" data-test="folder-suggestion" @click="name = suggestion">{{ t('media.folderNameSuggestion', { name: suggestion }) }}</KestrelUiButton>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>

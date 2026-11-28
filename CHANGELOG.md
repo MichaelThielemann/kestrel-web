@@ -4,6 +4,7 @@
 
 ### Added
 
+- The admin dialog "New folder" offers a valid name when the typed one is not allowed: umlauts and `ß` spelled out, spaces turned into dashes (`Fotos Sommer` becomes `Fotos-Sommer`), as a button below the message. The message carries the new catalog key `media.folderNameSuggestion`; a consumer catalog without it falls back to English.
 - With the `migrations` feature and `references` or `links`, the preset adds the event pipeline `rebuildIndexesAfterMigrations` on `migrations.applied`: `references.rebuild` and `references.scan` with `references`, `links.rebuild` with `links`. A migration that changes reference or link fields no longer leaves those indexes stale until someone rebuilds them by hand. During the rebuild **Broken links** is empty until the next `checkLinks`, and with `kestrel-references-default` 6.0.x, which empties the index before refilling it, the delete guards let a referenced page or file be deleted (`docs/migrations.md`). With `kestrel-events-direct`, the event of a boot-time apply runs no pipeline. `offer/event-queue` counts the pipeline as idempotent.
 - `presetModuleConfig({ eventsQueue: { publishInLane: true } })` (`false` by default; needs the `eventsQueue` and `delivery` features) runs `publishPage` in a lane of its own, `publish`, instead of in the request: a save answers before its page is rendered and reports `_events.status: "pending"` until the lane has run. `unpublishPage` stays in the relay, so a deleted page is not served after the response. `relayPipelinesFor(features, wiring)` and `lanesFor(features, wiring)` take the switch as an optional second argument. The switch is not passed to the module. The admin shows a save whose delivery the queue still owes with one info toast and the amber "Waiting" lamp instead of "Live", reloads the delivery status with growing pauses until it changes, and ends a render that failed meanwhile in the error toast and the red lamp, taking the info toast down first. After two minutes without a change the lamp stays amber and an info toast names System → Events; the status is then checked once a minute and whenever the tab becomes visible. The info toast names no place to retry, and the toast of a failed delivery stays 10 seconds.
 - `pnpm test:e2e:ci-fonts` runs the `fresh` and `flows` e2e projects in the pinned Playwright image with the DejaVu
@@ -166,6 +167,7 @@
 
 ### Fixed
 
+- The slug an editor's page title produces spells out umlauts and `ß` (`Maßnahmen 2026` becomes `massnahmen-2026`, `Über uns` becomes `ueber-uns`) and keeps `Æ`, `Ø`, `Ł` and `Œ` as letters (`Æsir` becomes `aesir`), where they became `-` or vanished. Slugs already stored do not change. The message for an invalid folder name states the limit: only a–z, A–Z, 0–9, dot, dash and underscore, no umlauts, accents or spaces.
 - `kestrel upgrade` offers the switch to `kestrel-events-queue` to a project that names a long-lived Nitro preset
   (`node-server`, `node`, `node-cluster`, `bun`, `deno-server`) in `nitro.preset`, in a `NITRO_PRESET` of a
   `package.json` script or in the `Dockerfile`. Every `nitro.preset` in `nuxt.config.ts` and every `NITRO_PRESET`
