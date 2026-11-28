@@ -39,6 +39,7 @@ for (const path of ["/", "/en", "/_preview/anything"]) {
     const response = await visitor.get(path);
     for (const name of Object.keys(ADMIN_HEADERS)) expect(response.headers()[name], name).toBeUndefined();
     expect(response.headers()["content-security-policy"]).toBeUndefined();
+    expect(response.headers()["content-security-policy-report-only"]).toBeUndefined();
   });
 }
 

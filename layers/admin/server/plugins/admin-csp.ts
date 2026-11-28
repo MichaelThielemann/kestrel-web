@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { H3Event } from "h3";
+import { isAdminPath } from "#kestrel-core/admin-path";
 
-const ADMIN_PATH = /^\/admin(\/|$)/i;
 const NONCED_TAG = /<script(?=[\s>])[^>]*>|<link(?=\s)[^>]*\srel=["']?modulepreload\b[^>]*>/gi;
 const NONCE_ATTRIBUTE = /\snonce=("[^"]*"|'[^']*'|[^\s>]*)/gi;
 const OWN_POLICY = "kestrelAdminCsp";
@@ -24,27 +24,6 @@ export function withNonce(html: string, nonce: string): string {
     const name = tag.startsWith("<l") || tag.startsWith("<L") ? "<link" : "<script";
     return `${name} nonce="${nonce}"${tag.slice(name.length).replace(NONCE_ATTRIBUTE, "")}`;
   });
-}
-
-/** The request path without `app.baseURL`, as Nitro matches it against route rules. */
-export function withoutBase(pathname: string, baseURL: string): string {
-  if (baseURL === "" || baseURL === "/") return pathname;
-  const base = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL;
-  if (!pathname.startsWith(base)) return pathname;
-  const next = pathname[base.length];
-  if (next !== undefined && next !== "/" && next !== "?") return pathname;
-  return `/${pathname.slice(base.length).replace(/^\/+/, "")}`;
-}
-
-/** Whether a request path, percent-encoded or not, names a page of the admin. */
-export function isAdminPath(pathname: string, baseURL: string): boolean {
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    decoded = pathname;
-  }
-  return ADMIN_PATH.test(withoutBase(decoded, baseURL));
 }
 
 function nonceChunks(html: HtmlChunks, nonce: string): void {
