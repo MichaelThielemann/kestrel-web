@@ -91,6 +91,13 @@
   of its own with `limit_req` (burst 40) and `limit_req_status 429`, in the filesystem, the S3, the cache and the Cloud
   Foundry examples. The section also names what the limit leaves open and how `maxLimit` of `kestrel-content-default`
   caps a list, with the admin calls that a value below 200 breaks.
+- A `fieldLayout` that leaves out a declared field now logs a warning. The editor shows only the fields a layout
+  names, so a left-out field cannot be edited and, if it is required, still blocks saving. The warning covers a
+  block's `defineBlock({ fieldLayout })` at build time (file and field names), a collection's `fieldLayout` and a
+  field named twice in it, and the `fieldLayout` of repeater fields in blocks and collections, nested ones
+  included (once per message and process, logged when the admin schema is served). `editorOwned`, `seoFields`,
+  `layout`, the workflow field and the preset's `settings.mounts` field are not reported. Nothing is rejected that worked before; in a
+  collection, list a field in `editorOwned` to hide it on purpose.
 
 ### Changed
 

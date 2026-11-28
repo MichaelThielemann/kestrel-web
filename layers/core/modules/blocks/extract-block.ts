@@ -4,6 +4,7 @@ import { parse } from "@babel/parser";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import * as factories from "../../app/utils/field-factories";
 import { KESTREL_FIELD } from "../../app/utils/field-factories";
+import { layoutGaps, quoteNames } from "../../field-layout";
 import { normalizeImageSize } from "./image-sizes";
 import type { LayoutNode, SerializedBlock, SerializedField } from "../../app/types/kestrel";
 
@@ -46,6 +47,11 @@ function normalizeFieldLayout(raw: unknown, known: Set<string>, where: string): 
   const nodes = boundaryCast<LayoutNode[]>(raw, "json");
   validateFieldLayout(nodes, known, new Set(), where);
   return nodes;
+}
+
+function layoutGapWarning(fileBase: string, repeater: string, names: string[]): string {
+  const where = repeater ? `the fieldLayout of repeater "${repeater}"` : "fieldLayout";
+  return `${fileBase}: ${where} does not name ${quoteNames(names)}. The editor shows only the fields a layout names, so ${names.length === 1 ? "this field is" : "these fields are"} hidden, and a required one still blocks saving. Add ${names.length === 1 ? "it" : "them"} to the layout`;
 }
 
 export function blockNameFromFile(fileBase: string): string {
@@ -146,6 +152,7 @@ export function extractBlockDef(
   exists: (path: string) => boolean = existsSync,
   imagesDir?: string,
   sourcePath?: string,
+  onWarning?: (message: string) => void,
 ): SerializedBlock {
   const name = blockNameFromFile(fileBase);
   const source = scriptSetup(sfcSource, fileBase);
@@ -208,6 +215,9 @@ export function extractBlockDef(
   }
   if (meta.fieldLayout !== undefined) {
     block.fieldLayout = normalizeFieldLayout(meta.fieldLayout, new Set(Object.keys(fields)), fileBase);
+  }
+  if (onWarning) {
+    for (const gap of layoutGaps(fields, block.fieldLayout)) onWarning(layoutGapWarning(fileBase, gap.repeater, gap.fields));
   }
   return block;
 }

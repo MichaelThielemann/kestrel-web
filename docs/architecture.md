@@ -695,7 +695,13 @@ partial override like `{ options: { from: 'title' } }` or `{ relation: { labelFi
 generated keys. A UI entry for an unknown collection, or `fieldLayout` (checked recursively into
 `LayoutGroup` rows) / `fieldLabels` / `fieldOverrides` / `editorOwned` naming a field the content model
 lacks, throws at collection-serialization time, naming the collection and field; `options.from` is
-checked for every field of type `slug`, not only one literally named `slug`.
+checked for every field of type `slug`, not only one literally named `slug`. Completeness is checked as a
+warning only: `serializeCollection` (so every `GET /api/admin/schema`) logs, once per message and process via
+`console.warn`, each declared field a `fieldLayout` does not name — `editorOwned` (with the derived
+`blockAliases`), `seoFields`, `layout`, the resolved workflow field and `settings.mounts` excepted — each field named twice, and the same
+gaps in repeater `options.fieldLayout`s, which it reads from the merged fields so `fieldOverrides` repeaters
+count. The helpers live in `layers/core/field-layout.ts`. A layout the editor renders without a field would
+otherwise leave that field unreachable while a required one still blocks saving.
 
 `workflow` (`{ field, live, draft, done? }`) names the field and the values that drive the admin's status
 light, publish button and the public-site filter. `resolveWorkflow(name, model, ui)`
@@ -1908,7 +1914,12 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
   `fields` length, and any violation — or a non-literal value — fails the build naming the block file and
   the offending field (`normalizeFieldLayout`/`validateFieldLayout`). Stored on `SerializedBlock.fieldLayout`
   only when present; `BlockFields.vue`'s `KestrelFieldLayout` falls back to one field per row, in
-  prop-declaration order, when it's absent — the same default a collection or repeater uses.
+  prop-declaration order, when it's absent — the same default a collection or repeater uses. Completeness is
+  a warning, not an error: `extractBlockDef` takes an optional last `onWarning(message)` (also on
+  `extractBlocks`) and calls it with the file and the names for each declared field the block's layout does not
+  name, and for each repeater's `options.fieldLayout` that leaves out a sub-field (nested repeaters
+  included). The blocks module passes it to `scan()` only, through the same `warned` set and logger as the
+  image-size warnings; the image module and `SerializedBlock` are unaffected.
 - **Source**: `SerializedBlock.source` is the block's own `.vue` path relative to the root, POSIX-separated,
   never an absolute filesystem path, which must not reach the client bundle.
 - **Details popover**: each `BlockPicker.vue` item (`BlockPickerItem.vue`) carries an (i) button —

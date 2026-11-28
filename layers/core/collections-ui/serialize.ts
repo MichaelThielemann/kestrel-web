@@ -1,5 +1,7 @@
 import type { LayoutNode, SerializedField, SerializedCollection } from "../app/types/kestrel";
 import type { CustomFieldTypes } from "../field-types";
+import { duplicateLayoutFields, layoutFieldNames, layoutGaps, quoteNames } from "../field-layout";
+import { MOUNTS_FIELD } from "../mount-path";
 import type { CollectionUi } from "./index";
 import { resolveWorkflow, validateWorkflow } from "./workflow";
 
@@ -172,10 +174,23 @@ function validateLayout(collection: string, known: Set<string>, nodes: LayoutNod
   }
 }
 
-function layoutFieldNames(nodes: LayoutNode[], out: Set<string>): void {
-  for (const node of nodes) {
-    if (node.kind === "row") node.fields.forEach((f) => out.add(f));
-    else layoutFieldNames(node.rows, out);
+const warnedLayoutProblems = new Set<string>();
+
+function warnOnce(message: string): void {
+  if (warnedLayoutProblems.has(message)) return;
+  warnedLayoutProblems.add(message);
+  console.warn(message);
+}
+
+function warnLayoutProblems(collection: string, fields: Record<string, SerializedField>, layout: LayoutNode[] | undefined, exempt: ReadonlySet<string>): void {
+  if (layout) {
+    const twice = duplicateLayoutFields(layout);
+    if (twice.length) warnOnce(`collections: "${collection}" fieldLayout names ${quoteNames(twice)} more than once; the editor renders the field in every row that names it`);
+  }
+  for (const gap of layoutGaps(fields, layout, exempt)) {
+    const where = gap.repeater ? `the fieldLayout of repeater "${gap.repeater}"` : "fieldLayout";
+    const fix = gap.repeater ? "Add it to the repeater's layout" : "Add it to fieldLayout, or list it in editorOwned if the editor handles it elsewhere";
+    warnOnce(`collections: "${collection}" ${where} does not name ${quoteNames(gap.fields)}. The editor shows only the fields a layout names, so a required one still blocks saving without a way to fill it. ${fix}`);
   }
 }
 
@@ -204,8 +219,7 @@ function validateUiFields(collection: string, def: ContentType, u: CollectionUi)
     if (layoutDef.type !== "text") throw new Error(`collections: "${collection}" field "${LAYOUT_FIELD}" must be type "text"`);
     if (layoutDef.localized) throw new Error(`collections: "${collection}" field "${LAYOUT_FIELD}" must not be localized`);
     if (u.fieldLayout) {
-      const layoutFields = new Set<string>();
-      layoutFieldNames(u.fieldLayout, layoutFields);
+      const layoutFields = layoutFieldNames(u.fieldLayout);
       if (layoutFields.has(LAYOUT_FIELD)) throw new Error(`collections: "${collection}" field "${LAYOUT_FIELD}" is editor-owned and must not appear in fieldLayout`);
     }
     if (u.seoFields?.includes(LAYOUT_FIELD)) throw new Error(`collections: "${collection}" field "${LAYOUT_FIELD}" is editor-owned and must not appear in seoFields`);
@@ -214,8 +228,7 @@ function validateUiFields(collection: string, def: ContentType, u: CollectionUi)
   if (u.seoFields?.length) {
     if (!known.has(SEO_FIELD)) throw new Error(`collections: "${collection}" seoFields requires field "${SEO_FIELD}"`);
     if (u.fieldLayout) {
-      const layoutFields = new Set<string>();
-      layoutFieldNames(u.fieldLayout, layoutFields);
+      const layoutFields = layoutFieldNames(u.fieldLayout);
       for (const field of u.seoFields) {
         if (layoutFields.has(field)) throw new Error(`collections: "${collection}" field "${field}" is in both fieldLayout and seoFields`);
       }
@@ -252,6 +265,8 @@ export function serializeCollection(
     fields[key] = mergeField(serializeField(name, key, f, def, contentTypes, u, customTypes[name]?.[key]), u.fieldOverrides?.[key]);
   }
   const workflow = resolveWorkflow(name, def, u);
+  const exempt = new Set([...owned, ...seoFields, LAYOUT_FIELD, ...(workflow ? [workflow.field] : []), ...(name === "settings" ? [MOUNTS_FIELD] : [])]);
+  warnLayoutProblems(name, fields, u.fieldLayout, exempt);
   return {
     name,
     mode: def.kind,

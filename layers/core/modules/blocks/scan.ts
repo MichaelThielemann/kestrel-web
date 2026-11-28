@@ -76,8 +76,9 @@ export function extractBlocks(
   exists: (path: string) => boolean = existsSync,
   imagesDir?: string,
   rootDir?: string,
+  onWarning?: (message: string) => void,
 ): SerializedBlock[] {
-  return paths.map((path) => extractBlockDef(read(path), basename(path), path, exists, imagesDir, rootDir ? relativeSource(rootDir, path) : undefined));
+  return paths.map((path) => extractBlockDef(read(path), basename(path), path, exists, imagesDir, rootDir ? relativeSource(rootDir, path) : undefined, onWarning));
 }
 
 /** The merged image sizes, the label of each labelled size, and the build warnings about labels that disagree. */

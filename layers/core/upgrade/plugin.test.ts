@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,24 @@ describe("the layer's upgrade plugin", () => {
       expect(findings[0]?.message).toContain("p1 (en)");
       expect(findings[1]?.message).toContain("/props/cta/url");
       expect(findings[1]?.message).toContain("p1 (en)");
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps the link-target findings in the run when the body check cannot run, and reports that it did not", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
+    dirs.push(dir);
+    const project = join(dir, "project");
+    cpSync(FIXTURE, project, { recursive: true });
+    writeFileSync(join(project, "shared", "field-types.ts"), "throw new Error('broken field types');\n");
+    const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { slug__en: "string", body__en: "json" });
+      await db.createOne("pages", { id: "p1", slug__en: "home", body__en: [{ type: "hero", props: { heading: "Welcome", cta: { type: "external", url: "javascript:alert(1)" } } }] });
+      const findings = (await createLayerPlugin().dataFindings?.(db, project, undefined)) ?? [];
+      expect(findings.map((f) => [f.id, f.severity])).toEqual([["data/link-target:pages.body", "error"], ["data/block-body:not-checked", "warning"]]);
+      expect(findings[1]?.message).toContain("broken field types");
     } finally {
       db.close();
     }

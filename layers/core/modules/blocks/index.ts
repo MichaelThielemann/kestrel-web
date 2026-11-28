@@ -73,16 +73,17 @@ export default defineNuxtModule<ModuleOptions>({
 
     const logger = useLogger("kestrel-blocks");
     const warned = new Set<string>();
+    const warnOnce = (warning: string): void => {
+      if (warned.has(warning)) return;
+      warned.add(warning);
+      logger.warn(warning);
+    };
     const scan = (): { paths: string[]; definitions: SerializedBlock[]; catalog: ImageSizeCatalog } => {
       const paths = collectBlockSfcs(roots);
-      const definitions = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir), fieldTypes);
+      const definitions = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir, warnOnce), fieldTypes);
       const catalog = collectImageSizeCatalog(paths, definitions, collectImageSizeFiles(roots));
       const nested = nestedBlockFiles(roots).map((file) => nestedBlockWarning(file, nuxt.options.rootDir));
-      for (const warning of [...catalog.warnings, ...nested]) {
-        if (warned.has(warning)) continue;
-        warned.add(warning);
-        logger.warn(warning);
-      }
+      for (const warning of [...catalog.warnings, ...nested]) warnOnce(warning);
       return { paths, definitions, catalog };
     };
 

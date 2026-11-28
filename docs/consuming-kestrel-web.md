@@ -712,6 +712,13 @@ field component supports a repeater inside a repeater generically, at any depth,
   one field per line. It nests to any depth: a `children` repeater inside a repeater gets its own
   `fieldLayout` independently of its parent's. A block's own fields support this same `fieldLayout`
   grammar and validation too, through `defineBlock({ fieldLayout })` — see **5. Define your blocks** below.
+- **A layout must name every field.** The editor renders only the fields a layout names; a field it leaves
+  out is hidden, and if it is required its error still blocks saving with nothing to fix. A collection's
+  `fieldLayout` and a repeater's `options.fieldLayout` therefore log a warning for each unnamed field (once
+  per process, naming the collection and field), and a field named twice in a collection's layout warns too.
+  Neither stops the server. Fields the editor handles elsewhere are not reported: `editorOwned` fields
+  (the way to hide a field on purpose), `seoFields`, `layout`, the workflow field (`status` unless
+  `workflow` names another), which the status toolbar sets, and the preset's `mounts` field on `settings`.
 - **Workflow**: `workflow?: { field, live, draft, done? }` names the field and the values that drive the
   status light, the publish/unpublish button and the public site's filter. You normally leave it out: a
   collection with the reserved `status` enum (`draft`, `finished`, `published`) gets
@@ -1631,6 +1638,10 @@ Every field it names must exist among the block's own fields, and none may appea
 layout; a row's `tracks` length must match its `fields` length when given. Any violation fails the build
 naming the block file and the field. Without a `fieldLayout`, `BlockFields.vue` falls back to one field per
 row, in prop-declaration order.
+
+With a `fieldLayout`, every field of the block must be named: the editor hides the others, and a required one
+still blocks saving. The build logs a warning with the block file and the field names, once per run, for a block
+layout and for the `fieldLayout` of each repeater field in the block; the build still succeeds.
 
 Every block also gets a `source` in the registry — its own `.vue` path relative to your app root — shown
 to editors in the picker's details popover; it is always that relative path, never an absolute filesystem
