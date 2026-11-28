@@ -34,8 +34,17 @@ describe('MediaNewFolderDialog', () => {
     button?.click()
     await nextTick()
     expect(dialog().querySelector('input')?.value).toBe('Buerger')
+    expect(document.activeElement).toBe(dialog().querySelector('input'))
     expect(suggestion()).toBeNull()
     expect(dialog().textContent).not.toContain(en['media.folderNameInvalid'])
+  })
+
+  it('names the suggestion in the input description while it is offered', async () => {
+    await typeName('Bürger')
+    const button = suggestion()
+    const described = dialog().querySelector('input')?.getAttribute('aria-describedby') ?? ''
+    expect(button?.id).toBeTruthy()
+    expect(described.split(' ')).toContain(button?.id)
   })
 
   it('offers a dash for a space', async () => {

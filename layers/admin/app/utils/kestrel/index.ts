@@ -1,5 +1,5 @@
 export * from './condition'
-export * from './slugify'
+export { slugify } from './slugify'
 export * from './list-limits'
 export * from './locale-path'
 export * from './filter-ops'
