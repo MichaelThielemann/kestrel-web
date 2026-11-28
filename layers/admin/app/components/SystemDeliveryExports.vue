@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { exportFormat, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
+import { codeSegments, exportFormat, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
 
 const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy }>()
 
@@ -26,8 +26,8 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
         <KestrelUiIcon :name="policy.icon" :size="16" />
         <div class="delivery-exports__body">
           <span class="delivery-exports__name">{{ policy.name }}</span>
-          <span class="delivery-exports__text">{{ policy.text }}</span>
-          <span v-if="policy.hint" class="delivery-exports__hint">{{ policy.hint }}</span>
+          <span class="delivery-exports__text"><template v-for="(part, index) in codeSegments(policy.text)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
+          <span v-if="policy.hint" class="delivery-exports__hint"><template v-for="(part, index) in codeSegments(policy.hint)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
         </div>
       </li>
     </ul>
@@ -76,7 +76,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
 
     &[data-tone='skipped'] > svg,
     &[data-tone='warning'] > svg {
-      color: var(--color-warning);
+      color: var(--color-warning-text);
     }
   }
 
@@ -98,6 +98,12 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
   &__error,
   &__hint {
     color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  &__text code,
+  &__hint code {
+    font-family: var(--font-mono, monospace);
     overflow-wrap: anywhere;
   }
 }

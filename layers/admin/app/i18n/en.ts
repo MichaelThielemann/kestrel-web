@@ -1080,9 +1080,9 @@ export const en = {
   'delivery.robotsPolicyAllow': 'Search engines may index the site.',
   'delivery.robotsPolicyDisallow': 'Search engines are asked to stay away.',
   'delivery.robotsSourceConfig': 'Set in the configuration.',
-  'delivery.robotsSourceEnv': 'Set by KESTREL_ROBOTS_POLICY.',
-  'delivery.robotsSourceDefault': 'Not set, so the default applies: allow in a production build, disallow under nuxt dev.',
-  'delivery.robotsPolicyHint': 'A staging server should set robots.policy or KESTREL_ROBOTS_POLICY to disallow, or its pages can end up in search results.',
+  'delivery.robotsSourceEnv': 'Set by `KESTREL_ROBOTS_POLICY`.',
+  'delivery.robotsSourceDefault': 'Not set, so the default applies.',
+  'delivery.robotsPolicyHint': 'Set `robots.policy` or `KESTREL_ROBOTS_POLICY` explicitly: `allow` on the live site, `disallow` on a staging server. Otherwise pages of a staging server can end up in search results.',
 
   'system.tabs.replication': 'Replication',
   'replication.notAvailable': 'Database replication is not available on this server.',

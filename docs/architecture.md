@@ -2532,7 +2532,7 @@ An exported page is refreshed when content it shows changes. The recording and t
   `llmsFull: true` (`llmsFullOf()`, from delivery-static's `llms.full`), the last llms-full.txt export from its
   `exports` (`SystemDeliveryExports.vue`), and `DashDeliveryStaleAlert.vue`; the same list carries one line for the
   robots.txt policy from the schema's `robotsPolicy` (`robotsPolicyOf()`: `policy` and `source`, `config` for a
-  `robots.policy` in the entry's own config, `env` for one the preset took from `KESTREL_ROBOTS_POLICY`, `default`
+  `robots.policy` in the entry's own config, `env` for one the preset took from `KESTREL_ROBOTS_POLICY` or one in the config that equals it, `default`
   for none, where the module decides by the running process's `NODE_ENV`), with a warning for a default that lets
   crawlers in; the field is absent when `robots` is; the publish status rows carry `stale`, `staleFailed` and `staleError` for
   the editor's delivery line. The save and delete messages fold only the `publishPage`/`unpublishPage`

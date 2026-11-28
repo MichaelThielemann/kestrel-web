@@ -2859,8 +2859,8 @@ A `kestrel-delivery-static` entry that writes `robots.txt` but carries no `robot
 running process (`allow` in production, `disallow` otherwise) and never reads `KESTREL_ROBOTS_POLICY`. That holds for
 an entry you write yourself and for one `presetModuleConfig()` builds with an `overrides` entry that replaces `robots`
 without a `policy`. A staging server run from a production build then lets crawlers in. `kestrel upgrade check`
-reports the entry as `preset/robots-policy` (`warning`, manual): give it `robots: { policy: ... }`, from
-`envRobots().policy` if the policy should differ per server. An entry with `robots: false`, one with a policy, and
+reports the entry as `preset/robots-policy` (`warning`, manual): give it
+`robots: { policy: envRobots().policy ?? "allow" }`, so `KESTREL_ROBOTS_POLICY` decides per server. An entry with `robots: false`, one with a policy, and
 the entry `presetModuleConfig()` builds without that override are not reported. System → Delivery shows the policy
 `robots.txt` carries and where it comes from, and warns when nobody set one and crawlers are let in.
 

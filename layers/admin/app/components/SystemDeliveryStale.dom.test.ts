@@ -31,6 +31,10 @@ function text(key: keyof typeof en, params: Record<string, string | number> = {}
   return Object.entries(params).reduce<string>((out, [name, value]) => out.replace(`{${name}}`, String(value)), en[key])
 }
 
+function plain(message: string): string {
+  return message.replaceAll('`', '')
+}
+
 function buttonNamed(wrapper: VueWrapper, label: string) {
   const button = wrapper.findAll('button').find((candidate) => candidate.text() === label)
   if (!button) throw new Error(`expected a button "${label}"`)
@@ -234,7 +238,8 @@ describe('SystemDeliveryStale', () => {
     expect(row.attributes('data-tone')).toBe('warning')
     expect(row.get('.delivery-exports__name').text()).toBe(en['delivery.robotsPolicyName'])
     expect(row.get('.delivery-exports__text').text()).toBe(`${en['delivery.robotsPolicyAllow']} ${en['delivery.robotsSourceDefault']}`)
-    expect(row.get('.delivery-exports__hint').text()).toBe(en['delivery.robotsPolicyHint'])
+    expect(row.get('.delivery-exports__hint').text()).toBe(plain(en['delivery.robotsPolicyHint']))
+    expect(row.findAll('.delivery-exports__hint code').map((code) => code.text())).toEqual(['robots.policy', 'KESTREL_ROBOTS_POLICY', 'allow', 'disallow'])
     expect(row.find('svg').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -245,7 +250,8 @@ describe('SystemDeliveryStale', () => {
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(3))
     const row = wrapper.get('.delivery-exports__policy')
     expect(row.attributes('data-tone')).toBe('none')
-    expect(row.get('.delivery-exports__text').text()).toBe(`${en['delivery.robotsPolicyDisallow']} ${en['delivery.robotsSourceEnv']}`)
+    expect(row.get('.delivery-exports__text').text()).toBe(plain(`${en['delivery.robotsPolicyDisallow']} ${en['delivery.robotsSourceEnv']}`))
+    expect(row.get('.delivery-exports__text code').text()).toBe('KESTREL_ROBOTS_POLICY')
     expect(row.find('.delivery-exports__hint').exists()).toBe(false)
     wrapper.unmount()
   })

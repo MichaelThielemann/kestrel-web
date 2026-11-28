@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { definePreset } from "#kestrel/pipelines";
+import { envRobots } from "../../config";
+import { presetModuleConfig } from "../../pipelines/config";
 import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
@@ -264,6 +266,42 @@ describe("robotsPolicyOf", () => {
   it("names a policy the project set itself as coming from the configuration, whatever the environment says", () => {
     expect(robotsPolicyOf(handWritten({ policy: "disallow" }), { NODE_ENV: "production", KESTREL_ROBOTS_POLICY: "allow" })).toEqual({ policy: "disallow", source: "config" });
     expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }, { robots: { policy: "disallow" } }), {})).toEqual({ policy: "disallow", source: "config" });
+  });
+
+  it("names an own policy that equals KESTREL_ROBOTS_POLICY as coming from it, as in a project that passes robots: envRobots()", () => {
+    expect(robotsPolicyOf(handWritten({ policy: "disallow" }), { KESTREL_ROBOTS_POLICY: "disallow" })).toEqual({ policy: "disallow", source: "env" });
+    expect(robotsPolicyOf(handWritten({ policy: "allow" }), { KESTREL_ROBOTS_POLICY: "disallow" })).toEqual({ policy: "allow", source: "config" });
+    expect(robotsPolicyOf(handWritten({ policy: "allow" }), { KESTREL_ROBOTS_POLICY: "nonsense" })).toEqual({ policy: "allow", source: "config" });
+  });
+
+  describe("with the template's robots: envRobots() through presetModuleConfig", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    const built = () => presetModuleConfig({
+      dataDir: "/srv/data",
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/srv/data/blobs" } },
+      model: { types: {} },
+      features: ["delivery", "sanitizeSvg"],
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: "scrypt$00$00" },
+      robots: envRobots(),
+    });
+
+    it("reports the variable as the source when it is set", () => {
+      vi.stubEnv("KESTREL_ROBOTS_POLICY", "disallow");
+      expect(robotsPolicyOf(built(), process.env)).toEqual({ policy: "disallow", source: "env" });
+    });
+
+    it("reports the default when it is unset", () => {
+      vi.stubEnv("KESTREL_ROBOTS_POLICY", undefined);
+      vi.stubEnv("NODE_ENV", "production");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const modules = built();
+      warn.mockRestore();
+      expect(robotsPolicyOf(modules, process.env)).toEqual({ policy: "allow", source: "default" });
+    });
   });
 
   it("names a policy the preset derived as coming from KESTREL_ROBOTS_POLICY when the variable is set, else as the default", () => {

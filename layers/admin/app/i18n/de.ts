@@ -1082,9 +1082,9 @@ export const de: Record<CatalogKey, string> = {
   'delivery.robotsPolicyAllow': 'Suchmaschinen dürfen die Website indexieren.',
   'delivery.robotsPolicyDisallow': 'Suchmaschinen werden gebeten, fernzubleiben.',
   'delivery.robotsSourceConfig': 'In der Konfiguration gesetzt.',
-  'delivery.robotsSourceEnv': 'Durch KESTREL_ROBOTS_POLICY gesetzt.',
-  'delivery.robotsSourceDefault': 'Nicht gesetzt, es gilt der Standard: allow im Production-Build, disallow unter nuxt dev.',
-  'delivery.robotsPolicyHint': 'Ein Staging-Server sollte robots.policy oder KESTREL_ROBOTS_POLICY auf disallow setzen, sonst können seine Seiten in Suchergebnissen landen.',
+  'delivery.robotsSourceEnv': 'Durch `KESTREL_ROBOTS_POLICY` gesetzt.',
+  'delivery.robotsSourceDefault': 'Nicht gesetzt, es gilt der Standardwert.',
+  'delivery.robotsPolicyHint': '`robots.policy` oder `KESTREL_ROBOTS_POLICY` ausdrücklich setzen: `allow` auf der Live-Site, `disallow` auf Staging. Sonst können Seiten eines Staging-Servers in Suchergebnissen landen.',
 
   'system.tabs.replication': 'Replikation',
   'replication.notAvailable': 'Datenbank-Replikation ist auf diesem Server nicht verfügbar.',

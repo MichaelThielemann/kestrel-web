@@ -31,7 +31,7 @@ export const robotsPolicyRule: Rule = {
       tier: "source",
       where: { module: DELIVERY_STATIC_MODULE, file: ctx.project.configFile },
       message: `${DELIVERY_STATIC_MODULE} sets no robots.policy, so robots.txt allows crawlers whenever the server runs with NODE_ENV=production, a staging server included, and KESTREL_ROBOTS_POLICY is not read`,
-      suggestion: 'set robots: { policy: "allow" } or { policy: "disallow" } on the entry, taken from KESTREL_ROBOTS_POLICY with envRobots() if it should differ per server',
+      suggestion: 'set robots: { policy: envRobots().policy ?? "allow" } on the entry, so KESTREL_ROBOTS_POLICY decides per server and "allow" is the live site\'s fallback',
       fix: { kind: "manual" },
       docs: docsAnchor("preset-robots-policy"),
     };

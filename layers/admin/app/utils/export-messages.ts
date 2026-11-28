@@ -69,6 +69,11 @@ export function exportLines(t: Translate, exports: StaleStatus['exports'], forma
   return [indexes, llmsFull]
 }
 
+/** A message split at its backtick pairs: the pieces between them are code. */
+export function codeSegments(text: string): { text: string, code: boolean }[] {
+  return text.split('`').map((part, index) => ({ text: part, code: index % 2 === 1 })).filter((segment) => segment.text !== '')
+}
+
 const ROBOTS_SOURCE_KEYS: Record<AdminRobotsPolicy['source'], string> = {
   config: 'delivery.robotsSourceConfig',
   env: 'delivery.robotsSourceEnv',

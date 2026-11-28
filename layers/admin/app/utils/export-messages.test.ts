@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { exportAnnouncement, exportLines, exportsRecordedSince, robotsPolicyLine } from './export-messages'
+import { exportAnnouncement, exportLines, codeSegments, exportsRecordedSince, robotsPolicyLine } from './export-messages'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
@@ -140,6 +140,7 @@ describe('robotsPolicyLine', () => {
           const line = robotsPolicyLine(lines, { policy, source })
           expect(line.name).toBe(catalog['delivery.robotsPolicyName'])
           expect(line.text).not.toMatch(/delivery\./)
+          expect(line.hint === null ? true : line.hint.includes('`robots.policy`')).toBe(true)
         }
       }
     }
@@ -151,5 +152,13 @@ describe('robotsPolicyLine', () => {
     for (const robots of [{ policy: 'disallow', source: 'default' }, { policy: 'allow', source: 'config' }, { policy: 'allow', source: 'env' }, { policy: 'disallow', source: 'env' }] as const) {
       expect(robotsPolicyLine(t, robots)).toMatchObject({ tone: 'none', hint: null })
     }
+  })
+})
+
+describe('codeSegments', () => {
+  it('marks what lies between backticks as code and drops empty pieces', () => {
+    expect(codeSegments('Set `a` or `b`.')).toEqual([{ text: 'Set ', code: false }, { text: 'a', code: true }, { text: ' or ', code: false }, { text: 'b', code: true }, { text: '.', code: false }])
+    expect(codeSegments('`a`')).toEqual([{ text: 'a', code: true }])
+    expect(codeSegments('plain')).toEqual([{ text: 'plain', code: false }])
   })
 })
