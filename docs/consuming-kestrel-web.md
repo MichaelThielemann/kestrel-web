@@ -1653,7 +1653,9 @@ path.
   no `defineProps<T>()` type-only form. Anything else fails the build naming the file. TypeScript casts
   belong in the `computed`s below the macro, not inside its argument.
 - A prop without a factory (`media: Object`) is a plain display-only Vue prop and stays out of the
-  schema — useful for values the renderer passes in rather than the editor.
+  schema — useful for values the renderer passes in rather than the editor. A block whose props all lack a
+  factory (`defineProps({ quote: String, author: String })`, or the array form) has no editable fields at all:
+  the build logs one warning naming the file and the props, and the editor shows the block without inputs.
 - A block component is instantiated once per node in the tree — in the editor preview many instances of
   the same block live side by side, often with identical (empty) props right after they were added.
   Derive everything from `props`; do not keep module-level state.

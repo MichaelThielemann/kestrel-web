@@ -1854,7 +1854,9 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
   and evaluated with the factories in scope. The arguments must therefore be **self-contained literals
   plus factory calls** — an imported constant, a computed value or the type-only `defineProps<T>()` form
   fails the build with the offending file name. A prop with no field definition (`media: Object`) is a
-  display-only Vue prop and is skipped; an uncalled factory (`heading: textField`) and a function
+  display-only Vue prop and is skipped, and a block with at least one prop and no field at all reports
+  `<file>: props "a", "b" carry no field factory — the block has no editable fields. …` (singular for one prop) through `onWarning`
+  (the array form of `defineProps` names its entries); an uncalled factory (`heading: textField`) and a function
   `default` are hard errors.
 - **Scanning** (`modules/blocks/scan.ts`): every layer's `app/blocks/*.vue`, in `nuxt.options._layers`
   order (the consumer first), deduped by block name so a consumer file shadows a same-named layer file,

@@ -98,6 +98,10 @@
   included (once per message and process, logged when the admin schema is served). `editorOwned`, `seoFields`,
   `layout`, the workflow field and the preset's `settings.mounts` field are not reported. Nothing is rejected that worked before; in a
   collection, list a field in `editorOwned` to hide it on purpose.
+- A block whose `defineProps` has props but no field factory (`defineProps({ quote: String, author: String })`, or
+  the array form) now logs one build warning naming the file and the props: the block has no editable fields, and
+  values for those props sent through the API are rejected by the body schema. A block with at least one field
+  next to display-only props, and a block without props, are not reported.
 
 ### Changed
 

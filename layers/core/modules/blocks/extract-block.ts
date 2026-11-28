@@ -217,6 +217,11 @@ export function extractBlockDef(
     block.fieldLayout = normalizeFieldLayout(meta.fieldLayout, new Set(Object.keys(fields)), fileBase);
   }
   if (onWarning) {
+    const propNames = Array.isArray(props) ? Object.values(props).filter((entry): entry is string => typeof entry === "string") : Object.keys(props);
+    if (propNames.length > 0 && Object.keys(fields).length === 0) {
+      const single = propNames.length === 1;
+      onWarning(`${fileBase}: ${single ? "prop" : "props"} ${quoteNames(propNames)} ${single ? "carries" : "carry"} no field factory — the block has no editable fields. Give each prop editors should fill a field factory such as \`textField()\`.`);
+    }
     for (const gap of layoutGaps(fields, block.fieldLayout)) onWarning(layoutGapWarning(fileBase, gap.repeater, gap.fields));
   }
   return block;

@@ -125,6 +125,13 @@ describe("collectImageSizeCatalog", () => {
 });
 
 describe("extractBlocks", () => {
+  it("reports a block with props but no field through the warning callback", () => {
+    const read = () => "<script setup lang=\"ts\">\ndefineProps({ quote: String })\n</script>\n<template><div /></template>\n";
+    const messages: string[] = [];
+    extractBlocks(["/root/app/blocks/Quote.vue"], read, undefined, undefined, undefined, (message) => messages.push(message));
+    expect(messages).toEqual(['Quote.vue: prop "quote" carries no field factory — the block has no editable fields. Give each prop editors should fill a field factory such as `textField()`.']);
+  });
+
   it("passes the warning callback to every block it reads", () => {
     const read = (path: string) => `<script setup lang="ts">\ndefineProps({ title: textField(), subtitle: textField() })\ndefineBlock({ fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })\n</script>\n<template><div />${path}</template>\n`;
     const messages: string[] = [];

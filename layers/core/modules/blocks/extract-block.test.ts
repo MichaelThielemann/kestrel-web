@@ -350,3 +350,35 @@ describe("extractBlockDef: fieldLayout completeness", () => {
   });
 });
 
+describe("extractBlockDef: props without a field factory", () => {
+  const collect = (script: string) => {
+    const messages: string[] = [];
+    const block = extractBlockDef(sfc(script), "Quote.vue", "Quote.vue", undefined, undefined, undefined, (message) => messages.push(message));
+    return { block, messages };
+  };
+
+  it("warns once with the file and the prop names when a block has props but no field", () => {
+    const { block, messages } = collect("defineProps({ quote: String, author: String })");
+    expect(messages).toEqual(['Quote.vue: props "quote", "author" carry no field factory — the block has no editable fields. Give each prop editors should fill a field factory such as `textField()`.']);
+    expect(block.fields).toEqual({});
+  });
+
+  it("names the array entries of the array form of defineProps", () => {
+    const { messages } = collect("defineProps(['quote', 'author'])");
+    expect(messages).toEqual(['Quote.vue: props "quote", "author" carry no field factory — the block has no editable fields. Give each prop editors should fill a field factory such as `textField()`.']);
+  });
+
+  it("does not warn when the block has a field next to a display-only prop", () => {
+    expect(collect("defineProps({ heading: textField(), media: Object })").messages).toEqual([]);
+  });
+
+  it("does not warn for a block without props", () => {
+    expect(collect("defineProps({})").messages).toEqual([]);
+    expect(collect("defineBlock({ label: 'Divider' })").messages).toEqual([]);
+  });
+
+  it("extracts the same block without a warning callback", () => {
+    expect(() => extractBlockDef(sfc("defineProps({ quote: String })"), "Quote.vue")).not.toThrow();
+  });
+});
+
