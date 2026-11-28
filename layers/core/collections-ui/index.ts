@@ -38,6 +38,8 @@ export interface CollectionUi {
   placement?: CollectionPlacement;
   nav?: boolean;
   workflow?: Workflow;
+  /** Pipelines of your own that read this collection without the workflow's live filter on purpose, which the status-filter check then leaves alone. */
+  unfilteredPipelines?: string[];
 }
 
 export type BlockTagLabels = Record<string, Localized>;
@@ -62,6 +64,9 @@ export function defineCollectionsUi(map: Record<string, CollectionUi>, collectio
     const model = collections?.[name];
     if (model?.kind === "multi" && (ui.placement === "system" || ui.placement === "account")) {
       throw new Error(`collections-ui: "${name}" is kind "multi" and cannot use placement "${ui.placement}" (must be "rail")`);
+    }
+    if (ui.unfilteredPipelines !== undefined && (!Array.isArray(ui.unfilteredPipelines) || ui.unfilteredPipelines.some((pipeline) => typeof pipeline !== "string"))) {
+      throw new Error(`collections-ui: "${name}" unfilteredPipelines must be an array of pipeline names`);
     }
     if (ui.workflow !== undefined) {
       if (collections === undefined) {

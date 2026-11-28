@@ -53,6 +53,14 @@ describe("serializeCollections golden fixture: synthetic collections", () => {
     warn.mockRestore();
   });
 
+  it("keeps unfilteredPipelines out of the serialized collection", () => {
+    const ui = { ...syntheticCollectionsUi, news: { ...syntheticCollectionsUi.news!, unfilteredPipelines: ["latestNews"] } };
+    const news = serializeCollections(syntheticContentTypes, ui, routingFor(syntheticContentTypes)).find((collection) => collection.name === "news");
+    expect(news).toBeDefined();
+    expect(JSON.stringify(news)).not.toContain("unfilteredPipelines");
+    expect(JSON.stringify(news)).not.toContain("latestNews");
+  });
+
   it("defaults placement to rail when the UI entry does not set one", () => {
     const [, , pages, news] = serializeCollections(syntheticContentTypes, syntheticCollectionsUi, routingFor(syntheticContentTypes));
     expect(pages!.placement).toBe("rail");

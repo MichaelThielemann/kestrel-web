@@ -104,6 +104,16 @@
   the array form) now logs one build warning naming the file and the props: the block has no editable fields, and
   values for those props sent through the API are rejected by the body schema. A block with at least one field
   next to display-only props, and a block without props, are not reported.
+- The status-filter check now also covers the pipelines of your own. A `content.list:<collection>` or
+  `content.get:<collection>` step of a collection with a workflow, in a pipeline an HTTP trigger reaches, that carries no
+  `<workflow field>=<live value>` argument and does not run behind `authn.requireUser`, lets a caller without a session
+  read drafts and withdrawn records. The server now logs one warning at start and `kestrel check` reports the warning
+  `status-filter`; the start is not stopped. Put the filter in the step argument (`content.list:news?status=published`),
+  run `authn.requireUser` before the step, or name the pipeline in the new optional `unfilteredPipelines` list of the
+  collection in `shared/collections-ui.ts` when it reads unfiltered on purpose. The collection needs an entry there with
+  `label.singular` and `label.plural`, even when its workflow is derived. The list is typed on `CollectionUi`,
+  checked by `defineCollectionsUi` and not sent to the admin. It silences only this warning, never the existing check of
+  the preset's own read pipelines, which still stops the start. kestrel-web 4 will stop the start for such a step too.
 
 ### Changed
 

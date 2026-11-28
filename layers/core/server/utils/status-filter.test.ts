@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definePreset } from "#kestrel/pipelines";
 import type { CollectionModel } from "#kestrel/pipelines";
-import { contentCollections, statusFilterFailure, statusFilterProblems, type PipelineShape } from "./status-filter";
+import { contentCollections, projectStatusFilter, statusFilterFailure, statusFilterProblems, statusFilterWarning, type PipelineShape } from "./status-filter";
 
 const baseModules = [
   { use: "@michaelthielemann/kestrel-content-default" },
@@ -15,7 +15,9 @@ const news: Record<string, CollectionModel> = {
 
 const workflowUi = { news: { workflow: { field: "status", live: "live", draft: "entwurf" } } };
 
-function shapes(collections: Record<string, CollectionModel>, collectionsUi?: typeof workflowUi): PipelineShape[] {
+type PresetUi = NonNullable<Parameters<typeof definePreset>[0]["collectionsUi"]>;
+
+function shapes(collections: Record<string, CollectionModel>, collectionsUi?: PresetUi): PipelineShape[] {
   const preset = definePreset({ modules: baseModules, features: [], collections, ...(collectionsUi ? { collectionsUi } : {}) });
   return preset.pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
 }
@@ -168,6 +170,141 @@ describe("statusFilterProblems", () => {
   it("ignores a single collection without a workflow and the hardcoded ones", () => {
     const single: Record<string, CollectionModel> = { profile: { kind: "single", fields: { bio: { type: "text" } } }, settings: { kind: "single", fields: { status: { type: "enum", options: ["draft", "published"] } } } };
     expect(statusFilterProblems(single, {}, shapes(single))).toEqual([]);
+  });
+});
+
+describe("the reads of a pipeline of your own", () => {
+  const latest: PipelineShape = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news", "authz.fields:news?shape=list"] };
+  const own = (steps: readonly string[], name = "latestNews"): PipelineShape => ({ name, steps });
+  const check = (extra: PipelineShape[], http: readonly string[] | undefined, ui: PresetUi = workflowUi, collections = news) =>
+    statusFilterProblems(collections, ui, [...shapes(collections, ui), ...extra], http);
+
+  it("reports a list step without the workflow filter in a pipeline an HTTP trigger reaches", () => {
+    expect(check([latest], ["latestNews"])).toEqual([
+      { collection: "news", pipeline: "latestNews", expected: "content.list:news?status=live", actual: "content.list:news", own: true },
+    ]);
+  });
+
+  it("reports a get step the same way", () => {
+    expect(check([own(["authn.identifyUser", "content.get:news?slug=x"])], ["latestNews"])).toEqual([
+      { collection: "news", pipeline: "latestNews", expected: "content.get:news?slug=x&status=live", actual: "content.get:news?slug=x", own: true },
+    ]);
+  });
+
+  it("does not look at pipelines of your own without the HTTP route list", () => {
+    expect(check([latest], undefined)).toEqual([]);
+  });
+
+  it("leaves a pipeline no HTTP trigger reaches alone", () => {
+    expect(check([latest], ["somethingElse"])).toEqual([]);
+  });
+
+  it("passes a step that carries the workflow filter, with other arguments in any order", () => {
+    for (const step of ["content.list:news?status=live", "content.list:news?sortable=title&status=live", "content.list:news?status=live&locale=de"]) {
+      expect(check([own(["authn.identifyUser", step])], ["latestNews"]), step).toEqual([]);
+    }
+  });
+
+  it("reports a step that filters on another status than the live one", () => {
+    expect(check([own(["authn.identifyUser", "content.list:news?status=entwurf"])], ["latestNews"]).map((problem) => problem.actual)).toEqual(["content.list:news?status=entwurf"]);
+  });
+
+  it("passes a step behind authn.requireUser and reports one before it", () => {
+    expect(check([own(["authn.requireUser", "content.list:news"])], ["latestNews"])).toEqual([]);
+    expect(check([own(["content.list:news", "authn.requireUser", "content.get:news"])], ["latestNews"]).map((problem) => problem.actual)).toEqual(["content.list:news"]);
+  });
+
+  it("does not count authz.require as a sign-in", () => {
+    expect(check([own(["authn.identifyUser", "authz.require:news.manage", "content.list:news"])], ["latestNews"])).toHaveLength(1);
+  });
+
+  it("leaves a pipeline alone that the collection names in unfilteredPipelines", () => {
+    const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["latestNews"] } };
+    expect(check([latest], ["latestNews"], ui)).toEqual([]);
+    expect(check([own(["authn.identifyUser", "content.list:news"], "other")], ["other"], ui).map((problem) => problem.pipeline)).toEqual(["other"]);
+  });
+
+  it("honours unfilteredPipelines of a collection whose workflow the status field derives", () => {
+    const derived: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } } };
+    expect(check([latest], ["latestNews"], {}, derived).map((problem) => problem.expected)).toEqual(["content.list:news?status=published"]);
+    expect(check([latest], ["latestNews"], { news: { unfilteredPipelines: ["latestNews"] } }, derived)).toEqual([]);
+  });
+
+  it("never lets unfilteredPipelines silence the preset check", () => {
+    const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["listNews", "readNews"] } };
+    const problems = statusFilterProblems(news, ui, shapes(news), ["listNews", "readNews"]);
+    expect(problems.map((problem) => problem.pipeline)).toEqual(["listNews", "readNews"]);
+    expect(problems.every((problem) => problem.own === undefined)).toBe(true);
+  });
+
+  it("passes the pipelines the preset built, which an HTTP trigger reaches", () => {
+    const built = shapes(news, workflowUi);
+    expect(statusFilterProblems(news, workflowUi, built, built.map((pipeline) => pipeline.name))).toEqual([]);
+  });
+
+  it("passes a preset pipeline with the filter the preset writes under status, whatever the workflow field is called", () => {
+    const state: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" }, state: { type: "enum", options: ["entwurf", "live"] } } } };
+    const ui = { news: { workflow: { field: "state", live: "live", draft: "entwurf" } } };
+    const built = shapes(state, ui);
+    expect(statusFilterProblems(state, ui, built, built.map((pipeline) => pipeline.name))).toEqual([]);
+    expect(statusFilterProblems(state, ui, [...built, own(["authn.identifyUser", "content.list:news?state=live"])], ["latestNews"])).toEqual([]);
+    expect(statusFilterProblems(state, ui, [...built, own(["authn.identifyUser", "content.list:news"])], ["latestNews"]).map((problem) => problem.expected)).toEqual(["content.list:news?state=live"]);
+  });
+
+  it("leaves the step the preset check already reports to that check", () => {
+    const overridden = shapes(news).map((pipeline) => (pipeline.name === "listNews" ? { name: pipeline.name, steps: ["authn.identifyUser", "content.list:news"] } : pipeline));
+    const problems = statusFilterProblems(news, workflowUi, overridden, ["listNews", "readNews"]);
+    expect(problems.map((problem) => `${problem.pipeline}:${problem.own === true}`)).toEqual(["listNews:false", "readNews:false"]);
+  });
+
+  it("checks a preset-named pipeline whose step now reads another collection", () => {
+    const both: Record<string, CollectionModel> = { ...news, archive: { kind: "multi", fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } } };
+    const overridden = shapes(both, workflowUi).map((pipeline) => (pipeline.name === "listNews" ? { name: pipeline.name, steps: ["authn.identifyUser", "content.list:archive"] } : pipeline));
+    const problems = statusFilterProblems(both, workflowUi, overridden, ["listNews"]);
+    expect(problems).toEqual([{ collection: "archive", pipeline: "listNews", expected: "content.list:archive?status=published", actual: "content.list:archive", own: true }]);
+  });
+
+  it("ignores a collection without a workflow, an unknown one and a hardcoded one", () => {
+    const plain: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" } } }, settings: { kind: "single", fields: { status: { type: "enum", options: ["draft", "published"] } } } };
+    const steps = ["authn.identifyUser", "content.list:news", "content.list:ghost", "content.get:settings"];
+    expect(statusFilterProblems(plain, {}, [own(steps)], ["latestNews"])).toEqual([]);
+  });
+});
+
+describe("statusFilterWarning", () => {
+  it("names the pipeline, the expected step and the three ways out", () => {
+    const problems = statusFilterProblems(news, workflowUi, [{ name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }], ["latestNews"]);
+    const message = statusFilterWarning(problems) ?? "";
+    expect(message).toContain('pipeline "latestNews" runs "content.list:news"');
+    expect(message).toContain("content.list:news?status=live");
+    expect(message).toContain("authn.requireUser");
+    expect(message).toContain("unfilteredPipelines");
+    expect(message).toContain("label.singular and label.plural");
+  });
+
+  it("stays silent without a problem of a pipeline of your own, and failure stays silent about them", () => {
+    expect(statusFilterWarning(statusFilterProblems(news, workflowUi, shapes(news)))).toBeUndefined();
+    const own = statusFilterProblems(news, workflowUi, [{ name: "latestNews", steps: ["content.list:news"] }], ["latestNews"]);
+    expect(own).toHaveLength(1);
+    expect(statusFilterFailure(own)).toBeUndefined();
+  });
+});
+
+describe("projectStatusFilter", () => {
+  const content = { name: "content/default" };
+  const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news } }];
+
+  it("separates the failure of the preset from the warning about a pipeline of your own", () => {
+    const pipelines = [...shapes(news), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
+    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", workflowUi, pipelines, ["latestNews"]);
+    expect(failure).toContain('pipeline "listNews"');
+    expect(failure).not.toContain("latestNews");
+    expect(warning).toContain('pipeline "latestNews"');
+    expect(warning).not.toContain("listNews");
+  });
+
+  it("reports nothing for a project that filters everywhere", () => {
+    expect(projectStatusFilter([content], configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
   });
 });
 

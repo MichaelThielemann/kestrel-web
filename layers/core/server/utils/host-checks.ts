@@ -6,7 +6,7 @@ import { fieldGrantHint } from "./field-grant-hint";
 import { projectMediaPathProblems } from "./media-paths";
 import type { ConfigEntry, ModuleLike } from "./modules";
 import { siteModelProblem, type SiteModel } from "./site-model";
-import { projectStatusFilterFailure, type PipelineShape } from "./status-filter";
+import { projectStatusFilter, type PipelineShape } from "./status-filter";
 import { projectLinkCheckFailure } from "./link-checks";
 
 const OWNER = "kestrel-web";
@@ -63,9 +63,14 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
     const owner = (step: string): string | undefined => manifest.steps.find((entry) => entry.name === step)?.module;
     problems.push(
       ...guarded("status-filter", () => {
-        const failure = projectStatusFilterFailure(input.modules, input.configModules, owner("content.list"), input.collectionsUi, input.pipelines);
+        const httpPipelines = manifest.triggers.http.map((trigger) => trigger.pipeline);
+        const { failure, warning } = projectStatusFilter(input.modules, input.configModules, owner("content.list"), input.collectionsUi, input.pipelines, httpPipelines);
         const links = projectLinkCheckFailure(input.modules, input.configModules, owner("content.list"), input.collectionsUi, input.pipelines);
-        return [...(failure === undefined ? [] : [error("status-filter", failure)]), ...(links === undefined ? [] : [error("link-check", links)])];
+        return [
+          ...(failure === undefined ? [] : [error("status-filter", failure)]),
+          ...(warning === undefined ? [] : [{ code: "status-filter", severity: "warning" as const, owner: OWNER, reason: warning }]),
+          ...(links === undefined ? [] : [error("link-check", links)]),
+        ];
       }),
     );
     if (input.complete) {

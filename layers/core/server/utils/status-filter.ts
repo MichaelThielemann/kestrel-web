@@ -15,6 +15,8 @@ export interface StatusFilterProblem {
   pipeline: string;
   expected: string;
   actual: string;
+  /** Set on a read of a pipeline the preset does not compose; absent on the preset's own problems. */
+  own?: true;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -41,13 +43,21 @@ function withoutSortable(step: string, model: CollectionModel): string {
 }
 
 const RESOLVE_STEPS = new Set(["site.resolve", "site.resolveLinks"]);
+const READ_STEPS = new Set(["content.list", "content.get"]);
 const SIGNED_IN_STEP = "authn.requireUser";
 
-function resolveStepProblems(
+interface StepScan {
+  stepNames: ReadonlySet<string>;
+  skip?: (collection: string, step: string, index: number) => boolean;
+  own?: true;
+}
+
+function unfilteredStepProblems(
   collections: Record<string, CollectionModel>,
   collectionsUi: Record<string, WorkflowUi>,
   pipeline: string,
   steps: readonly string[],
+  scan: StepScan,
 ): StatusFilterProblem[] {
   const signedIn = steps.indexOf(SIGNED_IN_STEP);
   const problems: StatusFilterProblem[] = [];
@@ -55,18 +65,28 @@ function resolveStepProblems(
     if (signedIn !== -1 && index > signedIn) break;
     const [base = step, query = ""] = step.split("?", 2);
     const separator = base.indexOf(":");
-    if (separator === -1 || !RESOLVE_STEPS.has(base.slice(0, separator))) continue;
+    if (separator === -1 || !scan.stepNames.has(base.slice(0, separator))) continue;
     const collection = base.slice(separator + 1);
     const model = collections[collection];
     if (model === undefined || !isGenericCollection(collection)) continue;
     const workflow = resolveWorkflow(collection, model, collectionsUi[collection]);
     if (workflow === undefined) continue;
+    if (scan.skip?.(collection, step, index) === true) continue;
     const params = new URLSearchParams(query);
     if (params.get(workflow.field) === workflow.live) continue;
     params.set(workflow.field, workflow.live);
-    problems.push({ collection, pipeline, expected: `${base}?${params.toString()}`, actual: step });
+    problems.push({ collection, pipeline, expected: `${base}?${params.toString()}`, actual: step, ...(scan.own === true ? { own: true as const } : {}) });
   }
   return problems;
+}
+
+function stepBase(step: string): string {
+  return step.split("?", 1)[0] ?? step;
+}
+
+function isPresetComparedStep(presetBases: ReadonlySet<string>, steps: readonly string[], step: string, index: number): boolean {
+  const base = stepBase(step);
+  return presetBases.has(base) && steps.findIndex((other) => stepBase(other) === base) === index;
 }
 
 /**
@@ -74,11 +94,16 @@ function resolveStepProblems(
  * read pipelines the preset builds for each generic collection, and every `site.resolve` or
  * `site.resolveLinks` step on such a collection that does not run behind `authn.requireUser`. The list step may
  * carry the `sortable` argument, which restricts the sort and not the rows, unless the collection has a field of that name.
+ *
+ * With `httpPipelines`, the names of the pipelines an HTTP trigger reaches, every other `content.list` and `content.get` step on such a
+ * collection in those pipelines is checked the same way and reported with `own: true`, unless the pipeline runs it behind
+ * `authn.requireUser` or the collection's `unfilteredPipelines` names the pipeline. A step the preset check compares is left to that check.
  */
 export function statusFilterProblems(
   collections: Record<string, CollectionModel>,
   collectionsUi: Record<string, WorkflowUi>,
   pipelines: readonly PipelineShape[],
+  httpPipelines?: readonly string[],
 ): StatusFilterProblem[] {
   const byName = new Map(pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps)]));
   const problems: StatusFilterProblem[] = [];
@@ -93,13 +118,41 @@ export function statusFilterProblems(
       problems.push({ collection: name, pipeline: expected.pipeline, expected: expected.step, actual });
     }
   }
-  for (const [pipeline, steps] of byName) problems.push(...resolveStepProblems(collections, collectionsUi, pipeline, steps));
+  for (const [pipeline, steps] of byName) problems.push(...unfilteredStepProblems(collections, collectionsUi, pipeline, steps, { stepNames: RESOLVE_STEPS }));
+  if (httpPipelines === undefined) return problems;
+  const presetBases = presetBasesByPipeline(collections, collectionsUi);
+  for (const pipeline of httpPipelines) {
+    const steps = byName.get(pipeline);
+    if (steps === undefined) continue;
+    const bases = presetBases.get(pipeline) ?? new Set<string>();
+    problems.push(
+      ...unfilteredStepProblems(collections, collectionsUi, pipeline, steps, {
+        stepNames: READ_STEPS,
+        own: true,
+        skip: (collection, step, index) => collectionsUi[collection]?.unfilteredPipelines?.includes(pipeline) === true || isPresetComparedStep(bases, steps, step, index),
+      }),
+    );
+  }
   return problems;
 }
 
+function presetBasesByPipeline(collections: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi>): Map<string, Set<string>> {
+  const bases = new Map<string, Set<string>>();
+  for (const [name, model] of Object.entries(collections)) {
+    if (!isGenericCollection(name)) continue;
+    for (const expected of publicCollectionSteps(name, model, collectionsUi[name])) {
+      const known = bases.get(expected.pipeline) ?? new Set<string>();
+      known.add(expected.base);
+      bases.set(expected.pipeline, known);
+    }
+  }
+  return bases;
+}
+
 export function statusFilterFailure(problems: readonly StatusFilterProblem[]): string | undefined {
-  if (problems.length === 0) return undefined;
-  const lines = problems.map(
+  const failing = problems.filter((problem) => problem.own !== true);
+  if (failing.length === 0) return undefined;
+  const lines = failing.map(
     (problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" but the declared workflow needs "${problem.expected}"`,
   );
   return [
@@ -109,15 +162,39 @@ export function statusFilterFailure(problems: readonly StatusFilterProblem[]): s
   ].join("\n");
 }
 
-/** The status-filter failure of a project whose `content.list` step `contentOwner` provides, `undefined` when its public read pipelines filter as declared. */
-export function projectStatusFilterFailure(
+/** The warning for the reads of your own pipelines that an HTTP route reaches without the workflow filter; the boot continues. */
+export function statusFilterWarning(problems: readonly StatusFilterProblem[]): string | undefined {
+  const own = problems.filter((problem) => problem.own === true);
+  if (own.length === 0) return undefined;
+  const lines = own.map((problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" – the declared workflow needs "${problem.expected}"`);
+  return [
+    "collections-ui: pipelines of your own read content without the workflow status filter, so a caller without a session can receive drafts (kestrel-web 4 will stop the boot for it)",
+    ...lines,
+    "  fix: put the filter in the step argument, run authn.requireUser before the step, or – to read unfiltered on purpose – name the pipeline in `unfilteredPipelines` of the collection's entry in shared/collections-ui.ts (the entry needs label.singular and label.plural)",
+  ].join("\n");
+}
+
+export interface ProjectStatusFilter {
+  failure?: string;
+  warning?: string;
+}
+
+/**
+ * The status-filter report of a project whose `content.list` step `contentOwner` provides: `failure` for the public read pipelines
+ * that do not filter as declared, `warning` for reads of the project's own pipelines that an HTTP trigger reaches.
+ */
+export function projectStatusFilter(
   modules: readonly ModuleLike[],
   configModules: readonly ConfigEntry[],
   contentOwner: string | undefined,
   collectionsUi: Record<string, WorkflowUi>,
   pipelines: readonly PipelineShape[],
-): string | undefined {
+  httpPipelines: readonly string[],
+): ProjectStatusFilter {
   const content = moduleConfigForStep(modules, configModules, contentOwner);
   const shapes = pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
-  return statusFilterFailure(statusFilterProblems(contentCollections(content), collectionsUi, shapes));
+  const problems = statusFilterProblems(contentCollections(content), collectionsUi, shapes, httpPipelines);
+  const failure = statusFilterFailure(problems);
+  const warning = statusFilterWarning(problems);
+  return { ...(failure === undefined ? {} : { failure }), ...(warning === undefined ? {} : { warning }) };
 }

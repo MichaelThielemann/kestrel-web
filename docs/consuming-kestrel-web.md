@@ -729,6 +729,12 @@ field component supports a repeater inside a repeater generically, at any depth,
   only the values, `workflow: { field: "status", live: "live", draft: "entwurf" }` — a declared workflow
   replaces the reserved `draft`/`finished`/`published` check on a `status` field, which still has to be
   `type: "enum"`.
+- **`unfilteredPipelines`**: `unfilteredPipelines?: string[]` names pipelines of your own that read this collection
+  without the workflow's live filter on purpose, for example because a step of your own filters after
+  `content.list`. It only silences the warning about pipelines of your own described under "What a visitor without
+  a session receives" (§4); the preset's own read pipelines are always checked. The collection needs an entry here
+  with `label.singular` and `label.plural` for the list to exist, even when its workflow is derived from a `status`
+  field. The admin does not receive the list.
   **You must pass the same map as `definePreset({ collectionsUi })` (§4)**, or the public `list`/`read`
   pipelines would keep serving every status to anonymous callers; the layer refuses to boot when they
   disagree, naming the collection, the expected `?status=…` filter and this fix. `defineCollectionsUi`
@@ -921,6 +927,15 @@ The rules for your own pipelines follow from kestrel's boot check:
   resource in `roles.anonymousFields`; `kestrel upgrade check` (`preset/field-grants`) reports a
   pipeline that needs such a grant before the server refuses to start. The boot message names the shape
   the declared output needs.
+- **A pipeline of your own that reads content** with `content.list:<collection>` or `content.get:<collection>`
+  carries the workflow filter in the step argument when a caller without a session reaches it, because the
+  step returns every status otherwise: `content.list:news?<field>=<live value>`, for the default workflow
+  `content.list:news?status=published`. The server logs a warning at start, and `kestrel check` reports the
+  warning `status-filter`, for such a step in a pipeline an HTTP trigger reaches unless the pipeline runs
+  `authn.requireUser` before it. `authz.require` does not count as a sign-in, since a permission can be granted to
+  visitors. A pipeline that reads unfiltered on purpose is named in `unfilteredPipelines` of the collection's
+  entry in `shared/collections-ui.ts` (§3.5). The preset's own `list<Plural>`, `read<Singular>` and
+  `get<Plural>` pipelines are checked separately and still stop the start.
 - **A step of your own that answers early** with `ctx.done()` declares `terminalOutput`; a run that ends
   this way without it fails, and in a pipeline anonymous callers reach every member of that early answer
   needs a grant, or the server does not start.
@@ -2159,7 +2174,7 @@ the copy; the project itself is never written. Every command prints `plugins: @m
 - `kestrel check` reports every boot problem at once, then what this layer's server refuses to start with
   beyond kestrel's own checks: a preset composition problem (the `preset/*` codes of `checkPreset()`),
   `site-model` (`site-default` disagrees with `shared/model`), `admin-bootstrap` (login, logout or me not
-  at its fixed route), `status-filter` (a public read that does not filter on the declared workflow) and
+  at its fixed route), `status-filter` (a public read that does not filter on the declared workflow; for a pipeline of your own a warning) and
   `media-paths` (media routes this server cannot answer). A `field-grant-hint` warning names the fix for a
   field grant no pipeline cuts, and a `preset/*` warning (the `warnings` of `checkPreset()`, which the server
   logs at start) names the fix for a configuration the server still starts with. It exits 1 on an error, which makes it a CI gate before `nuxt build`.

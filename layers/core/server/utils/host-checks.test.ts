@@ -83,6 +83,39 @@ describe("layerHostProblems", () => {
     expect(problems[0]?.reason).toContain("the module list and the config entries must be in the same order");
   });
 
+  describe("the status filter of a pipeline of your own", () => {
+    const content = { name: "content/default" };
+    const news = { kind: "multi", fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } };
+    const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: { news } } }];
+    const owner = { steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] };
+    const http = [...bootstrapTriggers, { method: "GET", path: "/latest-news", pipeline: "latestNews" }];
+    const latestNews = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
+    const run = (pipelines: LayerHostCheckInput["pipelines"], triggers = http, collectionsUi: LayerHostCheckInput["collectionsUi"] = {}) =>
+      layerHostProblems(input({ modules: [content], configModules, pipelines, collectionsUi, manifest: manifest({ ...owner, triggers: { http: triggers, events: [], crons: [] } }) }));
+
+    it("warns under status-filter without stopping the check", () => {
+      const problems = run([latestNews]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatchObject({ code: "status-filter", severity: "warning", owner: "kestrel-web" });
+      expect(problems[0]?.reason).toContain('pipeline "latestNews" runs "content.list:news"');
+    });
+
+    it("reports the warning next to the error of a preset pipeline", () => {
+      const listNews = { name: "listNews", steps: ["authn.identifyUser", "content.list:news"] };
+      const problems = run([listNews, latestNews], [...http, { method: "GET", path: "/news", pipeline: "listNews" }]);
+      expect(problems.map((p) => `${p.code}:${p.severity}`)).toEqual(["status-filter:error", "status-filter:warning"]);
+      expect(problems[0]?.reason).toContain('pipeline "listNews"');
+      expect(problems[0]?.reason).not.toContain("latestNews");
+      expect(problems[1]?.reason).toContain('pipeline "latestNews"');
+    });
+
+    it("stays silent for a pipeline no HTTP trigger reaches, one behind authn.requireUser and one the collection names", () => {
+      expect(run([latestNews], bootstrapTriggers)).toEqual([]);
+      expect(run([{ name: "latestNews", steps: ["authn.requireUser", "content.list:news"] }])).toEqual([]);
+      expect(run([latestNews], http, { news: { unfilteredPipelines: ["latestNews"] } })).toEqual([]);
+    });
+  });
+
   it("reports a field the collection UI shows as a link that the write pipelines do not check", () => {
     const content = { name: "content/default" };
     const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: { news: { kind: "multi", fields: { cta: { type: "json" } } } } } }];

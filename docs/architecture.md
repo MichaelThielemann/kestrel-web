@@ -723,7 +723,7 @@ instead of against `STATUS_VALUES`; `status` still has to be `type: "enum"`.
 The workflow decides what the public `list`/`read` pipelines filter on, so it has to reach
 `definePreset` as well — a consumer that declares a `workflow` in `shared/collections-ui.ts` but forgets
 `definePreset({ collectionsUi })` would serve drafts anonymously. `server/utils/status-filter.ts` is the
-pure check (`contentCollections`, `statusFilterProblems`, `statusFilterFailure`): for every generic
+pure check (`contentCollections`, `statusFilterProblems`, `statusFilterFailure`, `statusFilterWarning`): for every generic
 `multi` collection it resolves the workflow from the content module's own model plus
 `~~/shared/collections-ui` — the same inputs the schema route uses — and compares the resulting
 `content.list:<name>`/`content.get:<name>` step of `list<Plural>`/`read<Singular>` against what
@@ -735,6 +735,19 @@ it runs after `authn.requireUser` (a signed-in preview). site-default checks the
 lacks it. `server/plugins/kestrel.ts` runs the check right after `kestrel.start()` and
 before the state flips to `ready`, so a mismatch fails the boot through `recordBootFailure` with the
 collection, the expected filter and the fix in the message.
+
+Given the names of the pipelines an HTTP trigger reaches (`kestrel.describe().triggers.http`, in `kestrel check`
+`manifest.triggers.http`), the check also reads every other `content.list:<name>` and `content.get:<name>` step of
+a collection with a workflow in those pipelines, with the same argument rule and the same `authn.requireUser`
+exception, because `content.list` filters only through its step argument. A step the preset check compares (the
+first step of the preset's name for that pipeline) is left to it, so a preset pipeline whose step now reads another
+collection is checked here and an unchanged one never warns. These problems carry `own: true`, `statusFilterFailure`
+formats only the others, and `statusFilterWarning` formats these: the plugin logs the warning and goes on, and
+`layerHostProblems` reports it under `status-filter` with `severity: "warning"`, next to the error of the preset
+check. `projectStatusFilter` returns both texts. The optional `unfilteredPipelines` of a collection in
+`shared/collections-ui.ts` (`CollectionUi`, `WorkflowUi`; not serialized for the admin) names pipelines that read
+the collection unfiltered on purpose and silences only this warning. Turning the warning into a boot error breaks
+projects that start today, so it waits for the next major.
 
 ## Admin client layer
 - `app/composables/useSchema.ts` — the one place the admin learns what it is editing, and what it is

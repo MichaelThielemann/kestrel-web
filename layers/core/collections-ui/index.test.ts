@@ -108,6 +108,19 @@ describe("defineCollectionsUi workflow validation", () => {
   });
 });
 
+describe("defineCollectionsUi unfilteredPipelines", () => {
+  const label = { singular: "n", plural: "n" };
+
+  it("accepts a list of pipeline names, with or without a workflow", () => {
+    expect(() => defineCollectionsUi({ news: { label, unfilteredPipelines: ["latestNews"] } })).not.toThrow();
+  });
+
+  it("throws when it is not an array of strings", () => {
+    expect(() => defineCollectionsUi({ news: { label, unfilteredPipelines: boundaryCast("latestNews", "json") } })).toThrow(/"news" unfilteredPipelines/);
+    expect(() => defineCollectionsUi({ news: { label, unfilteredPipelines: boundaryCast(["latestNews", 3], "json") } })).toThrow(/"news" unfilteredPipelines/);
+  });
+});
+
 describe("resolveWorkflow", () => {
   it("returns the declared workflow unchanged", () => {
     const workflow = { field: "state", live: "live", draft: "entwurf" };

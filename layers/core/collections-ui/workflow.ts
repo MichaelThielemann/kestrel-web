@@ -6,6 +6,7 @@ export interface WorkflowModel {
 
 export interface WorkflowUi {
   workflow?: Workflow;
+  unfilteredPipelines?: readonly string[];
 }
 
 const STATUS_FIELD = "status";
