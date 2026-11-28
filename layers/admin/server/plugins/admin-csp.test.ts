@@ -134,6 +134,17 @@ describe("admin content security policy", () => {
     expect(render(hook, "/site/Admin").csp).toMatch(/^script-src 'nonce-/);
     expect(render(hook, "/site/pages").csp).toBeUndefined();
     expect(render(hook, "/site/administration").csp).toBeUndefined();
+    expect(render(hook, "/siteadmin").csp).toBeUndefined();
+    expect(render(hook, "/site//admin").csp).toMatch(/^script-src 'nonce-/);
+    baseURL.value = "/site";
+    expect(render(hook, "/siteadmin/login").csp).toBeUndefined();
+    expect(render(hook, "/site//admin/login").csp).toMatch(/^script-src 'nonce-/);
+  });
+
+  it("matches a percent-encoded admin path, and a malformed escape without throwing", async () => {
+    const hook = await loadHook();
+    for (const path of ["/%61dmin/login", "/admin%2Flogin", "/admin%2flogin", "/admin/%E0%A4%A", "/%41DMIN"]) expect(render(hook, path).csp, path).toMatch(/^script-src 'nonce-/);
+    for (const path of ["/%E0%A4%A/admin", "/%61dministration"]) expect(render(hook, path).csp, path).toBeUndefined();
   });
 
   it("forbids caching the admin page", async () => {

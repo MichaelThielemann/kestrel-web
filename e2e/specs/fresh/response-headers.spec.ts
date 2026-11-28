@@ -9,7 +9,7 @@ const ADMIN_HEADERS = {
 
 const ADMIN_CSP = /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'$/;
 
-for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages", "/Admin/login", "/ADMIN/pages"]) {
+for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages", "/Admin/login", "/ADMIN/pages", "/%61dmin/login", "/admin%2Flogin"]) {
   test(`${path} answers with the framing, referrer, sniffing and permissions headers`, async ({ visitor }) => {
     const response = await visitor.get(path);
     expect(response.status()).toBe(200);

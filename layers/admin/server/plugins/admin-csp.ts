@@ -28,10 +28,23 @@ export function withNonce(html: string, nonce: string): string {
 
 /** The request path without `app.baseURL`, as Nitro matches it against route rules. */
 export function withoutBase(pathname: string, baseURL: string): string {
-  const base = baseURL.replace(/\/+$/, "");
-  if (base === "" || !pathname.startsWith(base)) return pathname;
-  const rest = pathname.slice(base.length);
-  return rest.startsWith("/") ? rest : `/${rest}`;
+  if (baseURL === "" || baseURL === "/") return pathname;
+  const base = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL;
+  if (!pathname.startsWith(base)) return pathname;
+  const next = pathname[base.length];
+  if (next !== undefined && next !== "/" && next !== "?") return pathname;
+  return `/${pathname.slice(base.length).replace(/^\/+/, "")}`;
+}
+
+/** Whether a request path, percent-encoded or not, names a page of the admin. */
+export function isAdminPath(pathname: string, baseURL: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    decoded = pathname;
+  }
+  return ADMIN_PATH.test(withoutBase(decoded, baseURL));
 }
 
 function nonceChunks(html: HtmlChunks, nonce: string): void {
@@ -52,7 +65,7 @@ function setPolicy(event: H3Event, policy: string): void {
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook("render:html", (html, { event }) => {
-    if (!ADMIN_PATH.test(withoutBase(getRequestURL(event).pathname, useRuntimeConfig(event).app.baseURL))) return;
+    if (!isAdminPath(getRequestURL(event).pathname, useRuntimeConfig(event).app.baseURL)) return;
     const nonce = randomBytes(16).toString("base64");
     nonceChunks(html, nonce);
     setPolicy(event, adminContentSecurityPolicy(nonce));
