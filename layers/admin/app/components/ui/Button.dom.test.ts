@@ -11,6 +11,14 @@ function focusable(vm: unknown): Focusable {
 }
 
 describe('KestrelUiButton', () => {
+  it('lets the label wrap only with the wrap prop', async () => {
+    const plain = await mountSuspended(Button, { slots: { default: () => 'Go' } })
+    const wrapping = await mountSuspended(Button, { props: { wrap: true }, slots: { default: () => 'Go' } })
+
+    expect(plain.classes()).not.toContain('ui-button--wrap')
+    expect(wrapping.classes()).toContain('ui-button--wrap')
+  })
+
   it('renders a single root button for the bare variant', async () => {
     const wrapper = await mountSuspended(Button, { props: { variant: 'bare' }, slots: { default: () => 'Go' } })
 

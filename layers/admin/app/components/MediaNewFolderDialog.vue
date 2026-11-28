@@ -43,7 +43,7 @@ function onCreate() {
       </template>
     </KestrelUiField>
     <div v-if="suggestion" class="folder-suggestion">
-      <KestrelUiButton :id="suggestionId" size="sm" data-test="folder-suggestion" @click="applySuggestion">{{ t('media.folderNameSuggestion', { name: suggestion }) }}</KestrelUiButton>
+      <KestrelUiButton :id="suggestionId" size="sm" wrap data-test="folder-suggestion" @click="applySuggestion">{{ t('media.folderNameSuggestion', { name: suggestion }) }}</KestrelUiButton>
     </div>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <template #footer>
@@ -56,13 +56,5 @@ function onCreate() {
 <style scoped>
 .folder-suggestion {
   margin-block-start: var(--space-2);
-}
-
-.folder-suggestion :deep(.ui-button) {
-  max-inline-size: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: start;
-  block-size: auto;
 }
 </style>

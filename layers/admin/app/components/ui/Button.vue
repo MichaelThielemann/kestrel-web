@@ -11,8 +11,9 @@ const props = withDefaults(
     loading?: boolean
     icon?: IconName
     to?: string
+    wrap?: boolean
   }>(),
-  { variant: 'secondary', type: 'button', disabled: false, loading: false },
+  { variant: 'secondary', type: 'button', disabled: false, loading: false, wrap: false },
 )
 
 defineOptions({ inheritAttrs: false })
@@ -28,7 +29,7 @@ const unstyled = computed(() => props.variant === 'icon' || props.variant === 'b
 const classes = computed(() => {
   if (props.variant === 'icon') return ['ui-button--icon', props.size ? `ui-button--icon-${props.size}` : null]
   if (props.variant === 'bare') return ['ui-button--bare']
-  return ['ui-button', `ui-button--${props.variant}`, `ui-button--${props.size ?? 'md'}`]
+  return ['ui-button', `ui-button--${props.variant}`, `ui-button--${props.size ?? 'md'}`, props.wrap ? 'ui-button--wrap' : null]
 })
 
 const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
@@ -123,6 +124,14 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   &--lg {
     padding: var(--space-3) var(--space-5);
     font-size: var(--text-lg);
+  }
+
+  &--wrap {
+    max-inline-size: 100%;
+    line-height: var(--leading-normal);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   &--primary,
