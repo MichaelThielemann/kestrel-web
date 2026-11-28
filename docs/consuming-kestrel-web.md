@@ -840,16 +840,38 @@ describes the module itself):
    export default presetModules(config.modules, { "./modules/greet/module.ts": greet });
    ```
 
-4. **The pipeline**: export it from `pipelines/index.ts` next to `preset.pipelines` (above). The layer loads no other
-   file under `pipelines/`, so a `pipelines/greet.ts` that `index.ts` does not import is never read, and a trigger
+4. **The pipeline**: export it from `pipelines/index.ts` next to `preset.pipelines`. `pipelineDefiner()` widens the
+   step names `nuxt typecheck` accepts by those of your module, so a misspelled `greet.say` fails the check. The route
+   needs a signed-in caller here; see the last paragraph for a public one.
+
+   ```ts
+   // pipelines/index.ts
+   import type { StepsOf } from "@michaelthielemann/kestrel/catalogue";
+   import { pipelineDefiner } from "@michaelthielemann/kestrel/definePipeline";
+   import type { PresetStep } from "#kestrel/pipelines";
+   import { preset } from "~~/kestrel.config";
+   import greet from "~~/modules/greet/module";
+
+   const definePipeline = pipelineDefiner<PresetStep | StepsOf<typeof greet>>();
+
+   const greetPipeline = definePipeline({
+     name: "greet",
+     steps: ["authn.requireUser", "authz.requireRole", "authz.require:settings.read", "greet.say"],
+   });
+
+   export const pipelines = [...preset.pipelines, greetPipeline];
+   ```
+
+   The layer loads no other file under `pipelines/`, so a `pipelines/greet.ts` that `index.ts` does not import is never read, and a trigger
    on it fails the start with `unknown-trigger-pipeline`. The error then points at `pipelines/index.ts`, `kestrel
    check` reports the warning `pipeline-entry-hint`, and the build warns about a `pipelines/<name>.ts` or a
    `modules.ts` in a project without `pipelines/index.ts`.
 5. **Restart** the server after creating or deleting `kestrel.modules.ts` or `pipelines/index.ts`; the layer
    resolves both once at startup.
 
-Mounted under `/api`, the route above answers `GET /api/greet`. A pipeline that visitors without a session reach
-follows the rules in "What a visitor without a session receives" below.
+Mounted under `/api`, the route above answers `GET /api/greet` for a signed-in caller whose role holds
+`settings.read`. A pipeline that visitors without a session reach follows the rules in "What a visitor without a
+session receives" below.
 
 | | backend (`kestrel/docs/getting-started.md`) | this layer |
 |---|---|---|

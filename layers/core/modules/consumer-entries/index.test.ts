@@ -35,7 +35,7 @@ describe("orphanedEntryWarning", () => {
   it("names a modules.ts that nothing loads and points at kestrel.modules.ts", () => {
     write("modules.ts");
     const warning = orphanedEntryWarning(root) ?? "";
-    expect(warning).toContain("modules.ts");
+    expect(warning).toContain("modules.ts is not read");
     expect(warning).toContain("kestrel.modules.ts");
   });
 
@@ -44,6 +44,17 @@ describe("orphanedEntryWarning", () => {
     write("pipelines/greet.ts");
     write("modules.ts");
     expect(orphanedEntryWarning(root)).toBeUndefined();
+  });
+
+  it("does not name declaration and test files next to the pipelines", () => {
+    write("pipelines/types.d.ts");
+    write("pipelines/greet.test.ts");
+    expect(orphanedEntryWarning(root)).toBeUndefined();
+    write("pipelines/greet.ts");
+    const warning = orphanedEntryWarning(root) ?? "";
+    expect(warning).toContain("pipelines/greet.ts is not read as a pipeline entry");
+    expect(warning).not.toContain("types.d.ts");
+    expect(warning).not.toContain("greet.test.ts");
   });
 
   it("does not count pipelines/index.ts alone or a folder without pipeline files", () => {

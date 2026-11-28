@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createApp, toNodeListener } from "h3";
 import { boot, defineConfig, defineModule, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
 import { ok } from "@michaelthielemann/kestrel/result";
-import referencesDefault from "@michaelthielemann/kestrel-references-default";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { kestrelHandlers } from "./utils/kestrel-handlers";
@@ -21,7 +21,7 @@ const greet = defineModule({
   name: "greet/default",
   provides: [],
   requires: [],
-  configSchema: referencesDefault.configSchema,
+  configSchema: z.object({}),
   setup: () => Promise.resolve({}),
   steps: () => ({
     say: (ctx) => Promise.resolve(ok({ ...ctx, result: { message: "hello from a module of the project" } })),
@@ -65,7 +65,7 @@ function projectConfig() {
       roles: { roles: { admin: ["*"] }, anonymous: [] },
       bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
     }),
-    { use: OWN_USE, config: { targets: {} } },
+    { use: OWN_USE, config: {} },
   ];
   const preset = definePreset({ modules, features: [], collections });
   const pipelines = [...preset.pipelines, definePipeline({ name: "greet", steps: ["authn.requireUser", "authz.requireRole", "authz.require:settings.read", "greet.say"] })];
