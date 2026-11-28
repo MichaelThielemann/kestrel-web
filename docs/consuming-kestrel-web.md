@@ -952,6 +952,12 @@ with 400 `VALIDATION` and `details.unknown` before writing anything. Nobody can 
 their own account (400), and the last active holder of `users.manage` can be neither deactivated, nor
 deleted, nor stripped of that permission (409 `LAST_ADMIN`).
 
+**`users.manage` is full access.** A holder can set the password of any account, admins included
+(`PUT /users/:id/password`), with the `mfa` feature reset the second factor of any account, deactivate
+or delete accounts down to the last admin, and give any role from `presetModuleConfig`'s `roles` to any
+account. A role that grants `users.manage`, also through `users.*`, is therefore an admin role, whatever
+else it lists; a role meant only to maintain accounts must not hold it.
+
 **Recent password check.** `createUser`, `updateUser`, `setPassword`, `deactivateUser`, `activateUser`,
 `deleteUser` and, with the `replication` feature, `replicationRestore` run
 `authn.requireRecentAuth:300` after their permission check: when the session's password was last
