@@ -4,7 +4,7 @@ import { createFolder } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
-import type { PendingUpload } from '../utils/dnd'
+import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { DropResult } from './useMediaDnd'
 
 export interface UseMediaIntakeOptions {
@@ -25,11 +25,13 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   const uploadOpen = ref(false)
   const newFolderOpen = ref(false)
   const pendingUploads = ref<PendingUpload[]>([])
+  const renamedFolders = ref<FolderRename[]>([])
 
-  function queueUploads(pending: PendingUpload[]) {
+  function queueUploads(pending: PendingUpload[], renamed: FolderRename[] = []) {
     if (opts.error.value || !pending.length || !opts.canUpload()) return
     void opts.ensureUploadLimit()
     pendingUploads.value = pending
+    renamedFolders.value = renamed
     uploadOpen.value = true
   }
 
@@ -48,6 +50,7 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     if (open) return
     uploadOpen.value = false
     pendingUploads.value = []
+    renamedFolders.value = []
   }
 
   async function addFolder(path: string): Promise<boolean> {
@@ -61,14 +64,14 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     if (await addFolder(joinFolder(opts.folder.value, name))) newFolderOpen.value = false
   }
 
-  async function onDropResult({ uploads, folders }: DropResult) {
+  async function onDropResult({ uploads, folders, renamed }: DropResult) {
     if (opts.error.value) return
     if (folders.length && !opts.canCreateFolder()) return
     for (const path of folders) {
       if (!(await addFolder(path))) return
     }
-    queueUploads(uploads)
+    queueUploads(uploads, renamed)
   }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
-import type { PendingUpload } from '../utils/dnd'
+import type { FolderRename, PendingUpload } from '../utils/dnd'
 import { displayFolderPath, humanizeSize } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -35,6 +35,8 @@ const description = computed(() => {
   return `${sending} ${skipped === 1 ? t('media.upload.skippedOne') : t('media.upload.skippedCount', { n: skipped })}`
 })
 
+const renames = computed(() => props.renamedFolders ?? [])
+
 const originOptions = computed(() => PROVENANCE_ORIGINS.map((v) => ({ label: t(`media.provenance.${v}`), value: v })))
 const originModel = computed<string | null>({
   get: () => origin.value,
@@ -57,6 +59,12 @@ function confirm() {
     :description="description"
     @update:open="(v) => emit('update:open', v)"
   >
+    <div v-if="renames.length" class="media-upload__renamed">
+      <p>{{ t('media.upload.foldersRenamed') }}</p>
+      <ul>
+        <li v-for="r in renames" :key="`${r.from}>${r.to}`">{{ t('media.upload.folderRenamedItem', { from: r.from, to: r.to }) }}</li>
+      </ul>
+    </div>
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')">
       <li v-for="(row, i) in rows" :key="i">
         <KestrelUiProgressRow
@@ -94,6 +102,22 @@ function confirm() {
 </template>
 
 <style lang="scss" scoped>
+.media-upload__renamed {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-5);
+  }
+}
+
 .media-upload__list {
   list-style: none;
   margin: 0 0 var(--space-3);

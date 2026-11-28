@@ -132,12 +132,14 @@ describe('KestrelUiProgressRow title without hover', () => {
     expect(observers[0]?.disconnected).toBe(true)
   })
 
-  it('wraps the title in narrow rows instead of cutting it off', () => {
+  it('keeps the title on one line in narrow rows and gives the meta its own line', () => {
     const narrow = progressRowSource.slice(progressRowSource.indexOf('@container (max-width: 28rem)'))
-    const titleRule = narrow.slice(narrow.indexOf('.ui-progress-row__title'), narrow.indexOf('}', narrow.indexOf('.ui-progress-row__title')))
+    const rule = (selector: string) => narrow.slice(narrow.indexOf(selector), narrow.indexOf('}', narrow.indexOf(selector)))
 
-    expect(titleRule).toContain('white-space: normal')
-    expect(titleRule).toContain('overflow-wrap: anywhere')
+    expect(narrow).not.toContain('white-space: normal')
+    expect(rule('.ui-progress-row__line')).toContain('flex-wrap: wrap')
+    expect(rule('.ui-progress-row__meta')).toContain('flex: 1 1 100%')
+    expect(rule('.ui-progress-row__meta')).toContain('overflow-wrap: anywhere')
   })
 
   it('renders the details slot below the message and marks a truncating row', async () => {
@@ -148,11 +150,5 @@ describe('KestrelUiProgressRow title without hover', () => {
 
     expect(wrapper.get('.ui-progress-row__main .ui-progress-row__details .extra').text()).toBe('Used on')
     expect(wrapper.classes()).toContain('ui-progress-row--truncate')
-  })
-
-  it('keeps a truncating title on one line in narrow rows', () => {
-    const narrow = progressRowSource.slice(progressRowSource.indexOf('@container (max-width: 28rem)'))
-
-    expect(narrow).toContain('.ui-progress-row:not(.ui-progress-row--truncate) .ui-progress-row__title')
   })
 })

@@ -187,8 +187,16 @@ const truncated = useOverflowing(titleEl)
       'leading status actions';
   }
 
-  .ui-progress-row:not(.ui-progress-row--truncate) .ui-progress-row__title {
-    white-space: normal;
+  .ui-progress-row__line {
+    flex-wrap: wrap;
+  }
+
+  .ui-progress-row__title {
+    max-inline-size: 100%;
+  }
+
+  .ui-progress-row__meta {
+    flex: 1 1 100%;
     overflow-wrap: anywhere;
   }
 

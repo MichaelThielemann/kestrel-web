@@ -22,9 +22,9 @@ function confirmButton(): HTMLButtonElement | undefined {
   return Array.from(dialog().querySelectorAll('button')).find((b) => b.closest('.ui-dialog__footer') && b.classList.contains('ui-button--primary'))
 }
 
-async function mountDialog(files: File[], maxBytes: number | null) {
+async function mountDialog(files: File[], maxBytes: number | null, renamedFolders: { from: string; to: string }[] = []) {
   const wrapper = await mountSuspended(MediaUploadDialog, {
-    props: { open: true, uploads: files.map((file) => ({ file, folder: '' })), folder: '', maxBytes },
+    props: { open: true, uploads: files.map((file) => ({ file, folder: '' })), folder: '', maxBytes, renamedFolders },
     attachTo: document.body,
   })
   onTestFinished(() => wrapper.unmount())
@@ -33,6 +33,20 @@ async function mountDialog(files: File[], maxBytes: number | null) {
 }
 
 describe('MediaUploadDialog', () => {
+  it('lists the folder names that were adjusted, and nothing when none were', async () => {
+    await mountDialog([sized('a.jpg', 1024)], null, [{ from: 'Präsentation 2026', to: 'Praesentation-2026' }, { from: '日本', to: 'folder' }])
+
+    const hint = dialog().querySelector('.media-upload__renamed')
+    expect(hint?.textContent).toContain(en['media.upload.foldersRenamed'])
+    expect(Array.from(hint?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['Präsentation 2026 → Praesentation-2026', '日本 → folder'])
+  })
+
+  it('shows no folder hint without adjusted names', async () => {
+    await mountDialog([sized('a.jpg', 1024)], null)
+
+    expect(dialog().querySelector('.media-upload__renamed')).toBeNull()
+  })
+
   it('marks a file over the limit before the upload starts, with its size and the limit', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB), sized('small.jpg', 1024)], 20 * MiB)
 

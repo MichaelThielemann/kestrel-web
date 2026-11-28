@@ -809,6 +809,8 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.title': 'Dateien hochladen',
   'media.upload.descOne': '1 Datei wird nach {folder} hochgeladen.',
   'media.upload.descCount': '{n} Dateien werden nach {folder} hochgeladen.',
+  'media.upload.foldersRenamed': 'Ordnernamen an die erlaubten Zeichen angepasst:',
+  'media.upload.folderRenamedItem': '{from} → {to}',
   'media.upload.skippedOne': '1 Datei wird übersprungen.',
   'media.upload.skippedCount': '{n} Dateien werden übersprungen.',
   'media.upload.originHint': 'KI-generierte Dateien kennzeichnen (EU AI Act Art. 50).',

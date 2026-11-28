@@ -110,7 +110,7 @@ const intake = useMediaIntake({
   canUpload: () => mediaCaps.canUpload.value, canCreateFolder: () => mediaCaps.canCreateFolder.value,
   ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
 })
-const { uploadOpen, newFolderOpen, pendingUploads } = intake
+const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders } = intake
 
 const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
   deps, ops: opsPort, refresh: mediaRefresh, selection, currentFolder: () => folder.value,
@@ -191,7 +191,7 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     <KestrelUiAlert v-if="limitError" variant="error">{{ limitError }}</KestrelUiAlert>
     <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
-    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
+    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" @create="intake.onCreateFolder" />
     <KestrelMediaViewer
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"

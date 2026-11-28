@@ -807,6 +807,8 @@ export const en = {
   'media.upload.title': 'Upload files',
   'media.upload.descOne': 'Uploading 1 file to {folder}.',
   'media.upload.descCount': 'Uploading {n} files to {folder}.',
+  'media.upload.foldersRenamed': 'Folder names adjusted to the allowed characters:',
+  'media.upload.folderRenamedItem': '{from} → {to}',
   'media.upload.skippedOne': '1 file will be skipped.',
   'media.upload.skippedCount': '{n} files will be skipped.',
   'media.upload.originHint': 'Declare AI-generated files (EU AI Act Art. 50).',

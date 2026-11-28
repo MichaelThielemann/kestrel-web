@@ -1,7 +1,8 @@
 import { joinFolder, safeFolderSegment } from './library'
 
 export interface PendingUpload { file: File; folder: string }
-export interface WalkResult { uploads: PendingUpload[]; dirs: string[] }
+export interface FolderRename { from: string; to: string }
+export interface WalkResult { uploads: PendingUpload[]; dirs: string[]; renamed: FolderRename[] }
 
 export interface DirectoryReaderLike {
   readEntries(success: (entries: EntryLike[]) => void, error?: (e: unknown) => void): void
@@ -30,7 +31,9 @@ export async function walkEntry(entry: EntryLike, base: string, out: WalkResult)
   if (entry.isFile) {
     out.uploads.push({ file: await entryFile(entry), folder: base })
   } else if (entry.isDirectory && entry.createReader) {
-    const dir = joinFolder(base, safeFolderSegment(entry.name))
+    const segment = safeFolderSegment(entry.name)
+    if (segment !== entry.name && !out.renamed.some((r) => r.from === entry.name && r.to === segment)) out.renamed.push({ from: entry.name, to: segment })
+    const dir = joinFolder(base, segment)
     if (!out.dirs.includes(dir)) out.dirs.push(dir)
     for (const child of await readAllEntries(entry.createReader())) await walkEntry(child, dir, out)
   }
@@ -42,7 +45,7 @@ interface DataTransferLike {
 }
 
 export async function extractUploads(dt: DataTransferLike, base: string): Promise<WalkResult> {
-  const out: WalkResult = { uploads: [], dirs: [] }
+  const out: WalkResult = { uploads: [], dirs: [], renamed: [] }
 
   const entries = (dt.items ? Array.from(dt.items) : [])
     .map((it) => it.webkitGetAsEntry?.() ?? null)

@@ -1,9 +1,9 @@
 import { ref } from 'vue'
-import { extractUploads, selectEmptyFolders, type PendingUpload } from '../utils/dnd'
+import { extractUploads, selectEmptyFolders, type FolderRename, type PendingUpload } from '../utils/dnd'
 import type { OpItem } from '../utils/ops'
 
 const MEDIA_DRAG = 'application/x-kestrel-media'
-export interface DropResult { uploads: PendingUpload[]; folders: string[] }
+export interface DropResult { uploads: PendingUpload[]; folders: string[]; renamed: FolderRename[] }
 
 export function hoveredFolder(e: Pick<DragEvent, 'target'>): string | null {
   const target = e.target instanceof Element ? e.target : null
@@ -52,8 +52,8 @@ export function useMediaDnd(opts: {
       return
     }
     const base = dest ?? opts.currentFolder()
-    const { uploads, dirs } = await extractUploads(e.dataTransfer, base)
-    opts.onDrop({ uploads, folders: selectEmptyFolders(uploads, dirs) })
+    const { uploads, dirs, renamed } = await extractUploads(e.dataTransfer, base)
+    opts.onDrop({ uploads, folders: selectEmptyFolders(uploads, dirs), renamed })
   }
 
   return { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop }

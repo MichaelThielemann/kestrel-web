@@ -53,6 +53,22 @@ describe('extractUploads with folder names from the file manager', () => {
     expect(dirs).toEqual(['Fotos-Sommer'])
   })
 
+  it('records every renamed folder once, with its new name', async () => {
+    const tree = dir('Präsentation 2026', [dir('Fotos Sommer', []), dir('日本', []), dir('Fotos Sommer', [])])
+    const { renamed } = await extractUploads(drop(tree, dir('Fotos-Sommer', []), dir('Fotos  Sommer', [])), '')
+    expect(renamed).toEqual([
+      { from: 'Präsentation 2026', to: 'Praesentation-2026' },
+      { from: 'Fotos Sommer', to: 'Fotos-Sommer' },
+      { from: '日本', to: 'folder' },
+      { from: 'Fotos  Sommer', to: 'Fotos-Sommer' },
+    ])
+  })
+
+  it('records nothing for valid names', async () => {
+    const { renamed } = await extractUploads(drop(dir('2026_q1', [file('a.png')])), '')
+    expect(renamed).toEqual([])
+  })
+
   it('leaves valid names and the base path alone', async () => {
     const { uploads } = await extractUploads(drop(dir('2026_q1.v2', [file('a.png')])), 'archive/press')
     expect(uploads[0]?.folder).toBe('archive/press/2026_q1.v2')
