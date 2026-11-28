@@ -509,6 +509,11 @@ Points that matter:
   admin reads the effective value from `GET /api/limits` to reject an oversized file in the browser.
   A proxy limit below that turns into a 413 from the proxy, which the admin can only report as refused
   in front of the server (§11). Keep `client_max_body_size` at or above `maxBytes + 1m`.
+  The media module holds every file in memory whole, on upload and when `/media/` is served from the Node
+  server, and answers no `Range` requests, so a browser cannot seek in a video. Above 32 MiB it logs a
+  warning at start. Before raising `maxBytes` that far, put large files and video on an external service or
+  ship them as build assets; with the `delivery` feature visitors get the media from the static host or
+  object storage, which handle `Range` themselves.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
   looks like it comes from the proxy — which breaks the IP allowlists and the per-IP attempt limit on
   `login` (the `ratelimit` feature, 20 requests per address and minute by default, preselected by
