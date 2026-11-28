@@ -272,6 +272,13 @@
 
 ### Upgrading
 
+- With the `migrations` feature and `references`, every apply now rebuilds the reference index automatically.
+  `kestrel-references-default` 6.0.x empties the index before it refills it, so while that rebuild runs on a live site
+  the delete guards miss referrers and let a referenced page or file be deleted. Update `kestrel-references-default`
+  to the release whose rebuild keeps the index in place, or run migrations while nobody deletes content.
+- A project that already defines its own pipeline named `rebuildIndexesAfterMigrations` must rename or remove it:
+  boot refuses a pipeline defined twice (`[pipelines/rebuildIndexesAfterMigrations] defined twice`). A rebuild of its
+  own on `migrations.applied` keeps booting but now runs next to the preset's, so remove it.
 - If your `kestrel.config.ts` sets `dependencies` on `kestrel-delivery-static`, run `kestrel upgrade fix`: that
   object replaces the one `presetModuleConfig()` builds, so it has no `maxAgeSeconds` unless you wrote one. The fix
   adds `maxAgeSeconds: 86400` (every live page is re-rendered once a day in the background), or write

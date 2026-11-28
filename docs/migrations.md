@@ -139,7 +139,10 @@ check and show as unknown types. The warnings leave the exit code at `0`; the ch
   `kestrel-events-direct` it fires before the event triggers are subscribed and runs no pipeline; after
   such a boot, run the rebuilds from their routes (`POST /admin/paths/rebuild`,
   `POST /admin/references/rebuild`, `POST /admin/links/rebuild`). An apply from **System → Migrations**
-  reaches them with either module.
+  reaches them with either module. With `eventsQueue`, a rebuild that runs longer than the queue's
+  `lockTtlSeconds` (300 by default) loses its lock: the row is claimed again and the rebuild may run a
+  second time alongside the first. Raise `lockTtlSeconds` (`eventsQueue` option of `presetModuleConfig()`) when a rebuild of
+  your content takes longer.
 - While the index rebuilds run, and until the next check: `links.rebuild` writes every link unchecked,
   so **Broken links** is empty until the next `checkLinks` (daily at 03:00). `references.scan` restores
   **Broken references** right after `references.rebuild`. `kestrel-references-default` 6.0.x empties the
