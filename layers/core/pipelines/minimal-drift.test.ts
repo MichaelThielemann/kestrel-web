@@ -6,10 +6,15 @@ import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import type { PresetEntry } from "./index";
 
+interface Alternative {
+  steps: string[];
+  until?: string;
+}
+
 interface Deviation {
   reason: string;
   preset: string[];
-  references: string[][];
+  references: Alternative[];
   converges?: boolean;
 }
 
@@ -31,7 +36,25 @@ function same(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((step, index) => step === b[index]);
 }
 
-function findings(preset: Record<string, PresetEntry<string>[]>, reference: ReadonlyMap<string, string[]>, deviations: Readonly<Record<string, Deviation>>): string[] {
+function numbers(version: string): number[] {
+  return version.split(".").map((part) => Number.parseInt(part, 10));
+}
+
+function before(version: string, limit: string): boolean {
+  const a = numbers(version);
+  const b = numbers(limit);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+
+function installedVersion(): string {
+  return read<{ version: string }>(resolve(root, "node_modules/@michaelthielemann/kestrel/package.json")).version;
+}
+
+function findings(preset: Record<string, PresetEntry<string>[]>, reference: ReadonlyMap<string, string[]>, deviations: Readonly<Record<string, Deviation>>, installed: string): string[] {
   const found: string[] = [];
   for (const [name, entries] of Object.entries(preset)) {
     const steps = reference.get(name);
@@ -43,8 +66,15 @@ function findings(preset: Record<string, PresetEntry<string>[]>, reference: Read
       continue;
     }
     if (!same(own, deviation.preset)) found.push(`${name}: the preset changed, now ${JSON.stringify(own)}, listed ${JSON.stringify(deviation.preset)}`);
-    const accepted = deviation.references.some((listed) => same(listed, steps)) || (deviation.converges === true && same(own, steps));
-    if (!accepted) found.push(`${name}: the reference is ${JSON.stringify(steps)}, listed ${JSON.stringify(deviation.references)}${deviation.converges === true ? " or the preset's steps" : ""}`);
+    const live = deviation.references.filter((alternative) => alternative.until === undefined || before(installed, alternative.until));
+    const expired = deviation.references.filter((alternative) => !live.includes(alternative));
+    if (deviation.converges === true && live.length === 0) {
+      found.push(`${name}: every listed alternative ended with ${expired.map((alternative) => alternative.until).join(", ")}, installed is ${installed} – remove the entry`);
+      continue;
+    }
+    for (const alternative of expired) found.push(`${name}: the alternative until ${alternative.until} ended, installed is ${installed} – remove it`);
+    const accepted = live.some((alternative) => same(alternative.steps, steps)) || (deviation.converges === true && same(own, steps));
+    if (!accepted) found.push(`${name}: the reference is ${JSON.stringify(steps)}, listed ${JSON.stringify(live.map((alternative) => alternative.steps))}${deviation.converges === true ? " or the preset's steps" : ""}`);
   }
   return found;
 }
@@ -59,7 +89,7 @@ describe("the preset's playground against examples/minimal of the installed core
 
   it.skipIf(!present)(`differs only as listed, in the steps listed (${manifestPath})`, () => {
     const reference = new Map(read<Manifest>(manifestPath).pipelines.map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
-    expect(findings(preset, reference, deviations)).toEqual([]);
+    expect(findings(preset, reference, deviations, installedVersion())).toEqual([]);
   });
 
   it.skipIf(!present)(`reports a security step removed from a listed pipeline of the reference instance (${manifestPath})`, () => {
@@ -68,23 +98,38 @@ describe("the preset's playground against examples/minimal of the installed core
       const steps = reference.get(name);
       if (steps === undefined || !steps.includes(step)) continue;
       const changed = new Map(reference).set(name, steps.filter((s) => s !== step));
-      expect(findings(preset, changed, deviations).filter((line) => line.startsWith(`${name}:`)), `${name} without ${step}`).not.toEqual([]);
+      expect(findings(preset, changed, deviations, installedVersion()).filter((line) => line.startsWith(`${name}:`)), `${name} without ${step}`).not.toEqual([]);
     }
   });
 
   it("reports a security step removed from a listed pipeline, an unlisted difference and a changed preset", () => {
     const full = ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "authn.requireRecentAuth:300", "authn.createUser"];
     const old = ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "authn.createUser"];
-    const listed = { createUser: { reason: "r", preset: full, references: [old], converges: true } };
-    const run = (own: string[], steps: string[], table: Record<string, Deviation> = listed) => findings({ createUser: own }, new Map([["createUser", steps]]), table);
+    const listed: Record<string, Deviation> = { createUser: { reason: "r", preset: full, references: [{ steps: old, until: "6.1.0" }], converges: true } };
+    const run = (own: string[], steps: string[], table: Record<string, Deviation> = listed, installed = "6.0.1") => findings({ createUser: own }, new Map([["createUser", steps]]), table, installed);
     expect(run(full, full)).toEqual([]);
     expect(run(full, old)).toEqual([]);
     expect(run(full, full.filter((step) => step !== "authz.require:users.manage"))).not.toEqual([]);
-    expect(run(full, full.filter((step) => step !== "authn.requireRecentAuth:300"))).toEqual([]);
     expect(run(full, old.filter((step) => step !== "authz.require:users.manage"))).not.toEqual([]);
     expect(run(full, full, {})).toEqual([]);
     expect(run(full, old, {})).not.toEqual([]);
     expect(run(old, old, listed)).not.toEqual([]);
-    expect(run(full, full, { createUser: { reason: "r", preset: full, references: [old] } })).not.toEqual([]);
+    expect(run(full, full, { createUser: { reason: "r", preset: full, references: [{ steps: old, until: "6.1.0" }] } })).not.toEqual([]);
+  });
+
+  it("accepts an alternative below its version and rejects it from that version on, and a converged entry from then on asks to be removed", () => {
+    const full = ["authn.requireUser", "authz.require:users.manage", "authn.requireRecentAuth:300", "authn.createUser"];
+    const old = ["authn.requireUser", "authz.require:users.manage", "authn.createUser"];
+    const converged: Record<string, Deviation> = { createUser: { reason: "r", preset: full, references: [{ steps: old, until: "6.1.0" }], converges: true } };
+    const permanent: Record<string, Deviation> = { createUser: { reason: "r", preset: full, references: [{ steps: ["x"] }, { steps: old, until: "6.1.0" }] } };
+    const run = (steps: string[], table: Record<string, Deviation>, installed: string) => findings({ createUser: full }, new Map([["createUser", steps]]), table, installed);
+    for (const installed of ["6.0.0", "6.0.1", "6.0.99"]) expect(run(old, converged, installed), installed).toEqual([]);
+    for (const installed of ["6.1.0", "6.1.3", "7.0.0"]) {
+      expect(run(old, converged, installed), installed).toHaveLength(1);
+      expect(run(full, converged, installed)[0], installed).toContain("remove the entry");
+      expect(run(old, permanent, installed).some((line) => line.includes("remove it")), installed).toBe(true);
+      expect(run(["x"], permanent, installed).filter((line) => !line.includes("remove it")), installed).toEqual([]);
+    }
+    expect(run(old, permanent, "6.0.1")).toEqual([]);
   });
 });

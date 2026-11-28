@@ -11,19 +11,24 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.requireRecentAuth:300",
-        "authn.activateUser"
-      ],
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.activateUser"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.requireRecentAuth:300",
+          "authn.activateUser"
+        ]
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.activateUser"
+        ],
+        "until": "6.1.0"
+      }
     ]
   },
   "auditUsers": {
@@ -32,9 +37,11 @@
       "audit.record"
     ],
     "references": [
-      [
-        "audit.recordActor"
-      ]
+      {
+        "steps": [
+          "audit.recordActor"
+        ]
+      }
     ]
   },
   "changePassword": {
@@ -48,17 +55,22 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "ratelimit.check:passwordCheck",
-        "authn.changePassword"
-      ],
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authn.changePassword"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "ratelimit.check:passwordCheck",
+          "authn.changePassword"
+        ]
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authn.changePassword"
+        ],
+        "until": "6.1.0"
+      }
     ]
   },
   "createPage": {
@@ -82,23 +94,25 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:pages.write",
-        "validate.check:pages.body",
-        "validate.sanitize:pages.body",
-        "validate.check:pages.body",
-        "references.check:pages",
-        "content.create:pages",
-        "revisions.record:pages",
-        "references.index:pages",
-        "links.extract:pages",
-        "site.indexPath:pages",
-        "site.announcePaths",
-        "events.emit:page.created",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "validate.check:pages.body",
+          "validate.sanitize:pages.body",
+          "validate.check:pages.body",
+          "references.check:pages",
+          "content.create:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "events.emit:page.created",
+          "events.relay"
+        ]
+      }
     ]
   },
   "createUser": {
@@ -114,15 +128,18 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authz.validateRoles:roles",
-        "authn.createUser",
-        "events.emit:user.created",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authz.validateRoles:roles",
+          "authn.createUser",
+          "events.emit:user.created",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -138,14 +155,17 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.deactivateUser",
-        "events.emit:user.deactivated",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.deactivateUser",
+          "events.emit:user.deactivated",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -161,14 +181,17 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.deleteUser",
-        "events.emit:user.deleted?with=result",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.deleteUser",
+          "events.emit:user.deleted?with=result",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -182,13 +205,15 @@
       "images.export:<exportDir>"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:media.manage",
-        "media.export:./data/export",
-        "images.export:./data/export"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:media.manage",
+          "media.export:./data/export",
+          "images.export:./data/export"
+        ]
+      }
     ]
   },
   "getRedirects": {
@@ -200,11 +225,13 @@
       "authz.fields:redirects?shape=item"
     ],
     "references": [
-      [
-        "authn.identifyUser",
-        "authz.require:redirects.read",
-        "content.get:redirects"
-      ]
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:redirects.read",
+          "content.get:redirects"
+        ]
+      }
     ]
   },
   "getSettings": {
@@ -217,12 +244,14 @@
       "authz.fields:settings?shape=item"
     ],
     "references": [
-      [
-        "authn.identifyUser",
-        "authz.require:settings.read",
-        "content.get:settings",
-        "authz.fields:settings?shape=item"
-      ]
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:settings.read",
+          "content.get:settings",
+          "authz.fields:settings?shape=item"
+        ]
+      }
     ]
   },
   "listMediaFolders": {
@@ -234,12 +263,14 @@
       "media.listFolders"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:media.read",
-        "media.listFolders"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:media.read",
+          "media.listFolders"
+        ]
+      }
     ]
   },
   "listPages": {
@@ -252,12 +283,15 @@
       "authz.fields:pages?shape=list"
     ],
     "references": [
-      [
-        "authn.identifyUser",
-        "authz.require:pages.read",
-        "content.list:pages?status=published",
-        "authz.fields:pages?shape=list"
-      ]
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "content.list:pages?status=published",
+          "authz.fields:pages?shape=list"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -273,12 +307,14 @@
       "events.relay"
     ],
     "references": [
-      [
-        "ratelimit.check:login",
-        "authn.login",
-        "events.emit:auth.loggedIn",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "ratelimit.check:login",
+          "authn.login",
+          "events.emit:auth.loggedIn",
+          "events.relay"
+        ]
+      }
     ]
   },
   "publishAllPages": {
@@ -292,14 +328,16 @@
       "redirects.export"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:pages.manage",
-        "delivery.publishAll:pages",
-        "redirects.export",
-        "delivery.requestIndexes"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "delivery.publishAll:pages",
+          "redirects.export",
+          "delivery.requestIndexes"
+        ]
+      }
     ]
   },
   "purgeExpiredMedia": {
@@ -313,13 +351,15 @@
       "events.relay"
     ],
     "references": [
-      [
-        "media.selectExpiredTrash",
-        "references.dropReferenced:media",
-        "media.purge",
-        "images.removeMany",
-        "events.emit:media.deleted"
-      ]
+      {
+        "steps": [
+          "media.selectExpiredTrash",
+          "references.dropReferenced:media",
+          "media.purge",
+          "images.removeMany",
+          "events.emit:media.deleted"
+        ]
+      }
     ]
   },
   "readPage": {
@@ -332,12 +372,15 @@
       "authz.fields:pages?shape=item"
     ],
     "references": [
-      [
-        "authn.identifyUser",
-        "authz.require:pages.read",
-        "content.get:pages?status=published",
-        "authz.fields:pages?shape=item"
-      ]
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "content.get:pages?status=published",
+          "authz.fields:pages?shape=item"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -352,14 +395,16 @@
       "site.announcePaths"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:pages.manage",
-        "site.planRebuild",
-        "site.applyRebuild",
-        "site.announcePaths"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "site.planRebuild",
+          "site.applyRebuild",
+          "site.announcePaths"
+        ]
+      }
     ]
   },
   "replicationRestore": {
@@ -372,12 +417,15 @@
       "replication.prepareRestore"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:system.manage",
-        "replication.prepareRestore"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:system.manage",
+          "replication.prepareRestore"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -393,14 +441,16 @@
       "authz.fields:pages?shape=item"
     ],
     "references": [
-      [
-        "authn.identifyUser",
-        "authz.require:pages.read",
-        "redirects.lookup",
-        "site.resolve:pages?home=home&status=published&fallback=true",
-        "site.resolveLinks:pages?home=home&status=published&fallback=true",
-        "authz.fields:pages?shape=item"
-      ]
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "redirects.lookup",
+          "site.resolve:pages?home=home&status=published&fallback=true",
+          "site.resolveLinks:pages?home=home&status=published&fallback=true",
+          "authz.fields:pages?shape=item"
+        ]
+      }
     ]
   },
   "restorePageRevision": {
@@ -426,26 +476,50 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:pages.write",
-        "revisions.restore:pages",
-        "migrations.upgrade:pages",
-        "validate.check:pages.body",
-        "validate.sanitize:pages.body",
-        "validate.check:pages.body",
-        "references.check:pages",
-        "content.update:pages",
-        "revisions.record:pages",
-        "references.index:pages",
-        "links.extract:pages",
-        "site.indexPath:pages",
-        "site.announcePaths",
-        "revisions.reportRestore",
-        "events.emit:page.restored",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "revisions.restore:pages",
+          "migrations.upgrade:pages",
+          "validate.check:pages.body",
+          "validate.sanitize:pages.body",
+          "validate.check:pages.body",
+          "references.check:pages",
+          "content.update:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "revisions.reportRestore",
+          "events.emit:page.restored",
+          "events.relay"
+        ]
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "revisions.restore:pages",
+          "validate.check:pages.body",
+          "validate.sanitize:pages.body",
+          "validate.check:pages.body",
+          "references.check:pages",
+          "content.update:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "revisions.reportRestore",
+          "events.emit:page.restored",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ]
   },
   "retryAnonymizeAuditUser": {
@@ -461,15 +535,18 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.requireAbsentUser",
-        "audit.anonymize",
-        "events.emit:user.auditAnonymizeRetried",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.requireAbsentUser",
+          "audit.anonymize",
+          "events.emit:user.auditAnonymizeRetried",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   },
@@ -485,19 +562,24 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.requireRecentAuth:300",
-        "authn.setPassword"
-      ],
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authn.setPassword"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.requireRecentAuth:300",
+          "authn.setPassword"
+        ]
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.setPassword"
+        ],
+        "until": "6.1.0"
+      }
     ]
   },
   "setRedirects": {
@@ -513,15 +595,17 @@
       "redirects.export"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:redirects.write",
-        "validate.check:redirects.rules",
-        "redirects.validate",
-        "content.set:redirects",
-        "redirects.export"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:redirects.write",
+          "validate.check:redirects.rules",
+          "redirects.validate",
+          "content.set:redirects",
+          "redirects.export"
+        ]
+      }
     ]
   },
   "setSettings": {
@@ -540,15 +624,17 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:settings.write",
-        "validate.check:settings.navigation",
-        "content.set:settings",
-        "events.emit:settings.updated",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:settings.write",
+          "validate.check:settings.navigation",
+          "content.set:settings",
+          "events.emit:settings.updated",
+          "events.relay"
+        ]
+      }
     ]
   },
   "updatePage": {
@@ -572,23 +658,25 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:pages.write",
-        "validate.check:pages.body",
-        "validate.sanitize:pages.body",
-        "validate.check:pages.body",
-        "references.check:pages",
-        "content.update:pages",
-        "revisions.record:pages",
-        "references.index:pages",
-        "links.extract:pages",
-        "site.indexPath:pages",
-        "site.announcePaths",
-        "events.emit:page.updated",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "validate.check:pages.body",
+          "validate.sanitize:pages.body",
+          "validate.check:pages.body",
+          "references.check:pages",
+          "content.update:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "events.emit:page.updated",
+          "events.relay"
+        ]
+      }
     ]
   },
   "updateUser": {
@@ -604,15 +692,18 @@
       "events.relay"
     ],
     "references": [
-      [
-        "authn.requireUser",
-        "authz.requireRole",
-        "authz.require:users.manage",
-        "authz.validateRoles:roles",
-        "authn.updateUser",
-        "events.emit:user.updated",
-        "events.relay"
-      ]
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authz.validateRoles:roles",
+          "authn.updateUser",
+          "events.emit:user.updated",
+          "events.relay"
+        ],
+        "until": "6.1.0"
+      }
     ],
     "converges": true
   }
