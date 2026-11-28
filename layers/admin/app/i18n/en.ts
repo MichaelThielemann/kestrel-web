@@ -1076,6 +1076,13 @@ export const en = {
   'delivery.exportSkippedMany': 'Skipped at {at}: published pages have no rendered output yet, so {files} were left as they are.',
   'delivery.indexExportRobotsWritten': 'robots.txt was written.',
   'delivery.indexExportNone': 'No export recorded yet.',
+  'delivery.robotsPolicyName': 'robots.txt policy',
+  'delivery.robotsPolicyAllow': 'Search engines may index the site.',
+  'delivery.robotsPolicyDisallow': 'Search engines are asked to stay away.',
+  'delivery.robotsSourceConfig': 'Set in the configuration.',
+  'delivery.robotsSourceEnv': 'Set by KESTREL_ROBOTS_POLICY.',
+  'delivery.robotsSourceDefault': 'Not set, so the default applies: allow in a production build, disallow under nuxt dev.',
+  'delivery.robotsPolicyHint': 'A staging server should set robots.policy or KESTREL_ROBOTS_POLICY to disallow, or its pages can end up in search results.',
 
   'system.tabs.replication': 'Replication',
   'replication.notAvailable': 'Database replication is not available on this server.',

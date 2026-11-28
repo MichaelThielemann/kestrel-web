@@ -54,6 +54,7 @@ describe('SystemDeliveryStale', () => {
     schema.capabilities = { ...fullCapabilities }
     schema.llmsFull = true
     schema.robots = true
+    delete schema.robotsPolicy
     schema.sitemap = true
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
   })
@@ -222,6 +223,38 @@ describe('SystemDeliveryStale', () => {
     expect(indexes?.get('.delivery-exports__name').text()).toBe('llms.txt')
     expect(indexes?.get('.delivery-exports__text').text()).toBe(text('delivery.exportSkippedOne', { at: time, file: 'llms.txt' }))
     expect(wrapper.text()).not.toContain('robots.txt')
+    wrapper.unmount()
+  })
+
+  it('warns on a policy nobody set that lets crawlers in, in words and not by color alone', async () => {
+    schema.robotsPolicy = { policy: 'allow', source: 'default' }
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(3))
+    const row = wrapper.get('.delivery-exports__policy')
+    expect(row.attributes('data-tone')).toBe('warning')
+    expect(row.get('.delivery-exports__name').text()).toBe(en['delivery.robotsPolicyName'])
+    expect(row.get('.delivery-exports__text').text()).toBe(`${en['delivery.robotsPolicyAllow']} ${en['delivery.robotsSourceDefault']}`)
+    expect(row.get('.delivery-exports__hint').text()).toBe(en['delivery.robotsPolicyHint'])
+    expect(row.find('svg').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('names a policy the environment set without a warning', async () => {
+    schema.robotsPolicy = { policy: 'disallow', source: 'env' }
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(3))
+    const row = wrapper.get('.delivery-exports__policy')
+    expect(row.attributes('data-tone')).toBe('none')
+    expect(row.get('.delivery-exports__text').text()).toBe(`${en['delivery.robotsPolicyDisallow']} ${en['delivery.robotsSourceEnv']}`)
+    expect(row.find('.delivery-exports__hint').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows no policy row while the site writes no robots.txt', async () => {
+    delete schema.robots
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
+    expect(wrapper.find('.delivery-exports__policy').exists()).toBe(false)
     wrapper.unmount()
   })
 

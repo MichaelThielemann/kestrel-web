@@ -414,6 +414,11 @@ export type DeadEventsResponse = ResponseOf<'eventsDead', 200>
 export type DeadEvent = DeadEventsResponse['items'][number]
 export interface EventsRetryResult { retried: number }
 
+/** Where the effective robots.txt policy comes from: the project's configuration, `KESTREL_ROBOTS_POLICY`, or delivery-static's rule for a missing policy (`allow` in a production process, else `disallow`). */
+export type RobotsPolicySource = 'config' | 'env' | 'default'
+
+export interface AdminRobotsPolicy { policy: 'allow' | 'disallow', source: RobotsPolicySource }
+
 export interface AdminSchemaLocales { all: string[]; primary: string; prefixPrimary: boolean }
 
 export interface AdminSchema {
@@ -432,6 +437,8 @@ export interface AdminSchema {
   llmsFull?: boolean
   /** delivery-static writes robots.txt (`robots` is not `false`); absent otherwise. */
   robots?: boolean
+  /** The policy robots.txt carries and where it comes from; absent when `robots` is. */
+  robotsPolicy?: AdminRobotsPolicy
   /** delivery-static writes sitemap.xml (a `siteUrl`, and `sitemap` is not `false`); absent otherwise. */
   sitemap?: boolean
 }

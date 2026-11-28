@@ -1,4 +1,4 @@
-import type { StaleStatus } from '#kestrel-admin/types/api'
+import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -13,6 +13,15 @@ export interface ExportLine {
   icon: IconName
   text: string
   error: string | null
+}
+
+/** The line naming the policy robots.txt carries and where it comes from. */
+export interface PolicyLine {
+  name: string
+  tone: 'warning' | 'none'
+  icon: IconName
+  text: string
+  hint: string | null
 }
 
 /** Which index files the site writes, from the admin schema. */
@@ -58,6 +67,29 @@ export function exportLines(t: Translate, exports: StaleStatus['exports'], forma
   if (!files.llmsFull) return [indexes]
   const llmsFull = line(t, 'llmsFull', 'llms-full.txt', exports.llmsFull, format, (at) => skippedText(t, at, ['llms-full.txt'], format))
   return [indexes, llmsFull]
+}
+
+const ROBOTS_SOURCE_KEYS: Record<AdminRobotsPolicy['source'], string> = {
+  config: 'delivery.robotsSourceConfig',
+  env: 'delivery.robotsSourceEnv',
+  default: 'delivery.robotsSourceDefault',
+}
+
+/**
+ * The line for the robots.txt policy: what it lets crawlers do and where the value comes from. A policy nobody set that
+ * lets crawlers in carries a hint that a staging server should keep them out, as text, so the tone does not carry it alone.
+ */
+export function robotsPolicyLine(t: Translate, robots: AdminRobotsPolicy): PolicyLine {
+  const effect = t(robots.policy === 'allow' ? 'delivery.robotsPolicyAllow' : 'delivery.robotsPolicyDisallow')
+  const source = t(ROBOTS_SOURCE_KEYS[robots.source])
+  const unguarded = robots.source === 'default' && robots.policy === 'allow'
+  return {
+    name: t('delivery.robotsPolicyName'),
+    tone: unguarded ? 'warning' : 'none',
+    icon: unguarded ? 'triangle-alert' : 'info',
+    text: `${effect} ${source}`,
+    hint: unguarded ? t('delivery.robotsPolicyHint') : null,
+  }
 }
 
 /** Times with date and seconds, and lists joined by "and", in the admin's language `lang`. */

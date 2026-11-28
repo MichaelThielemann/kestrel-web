@@ -7,7 +7,7 @@ import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
-import { llmsFullOf, maxCascadeOf, robotsOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
+import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
 import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
@@ -52,6 +52,7 @@ export default defineEventHandler((event) => {
       maxCascade: maxCascadeOf(config.modules),
       llmsFull: llmsFullOf(config.modules),
       robots: robotsOf(config.modules),
+      robotsPolicy: robotsPolicyOf(config.modules, process.env),
       sitemap: sitemapOf(config.modules),
       triggers: kestrel.describe().triggers.http,
     });

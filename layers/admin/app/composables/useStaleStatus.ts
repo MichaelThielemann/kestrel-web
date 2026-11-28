@@ -39,6 +39,7 @@ export function useStaleStatus() {
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
   const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true }))
+  const robotsPolicy = computed(() => (schema.value?.robots === true ? schema.value.robotsPolicy : undefined))
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let onVisibility: (() => void) | null = null
@@ -134,5 +135,5 @@ export function useStaleStatus() {
     onVisibility = null
   })
 
-  return { status, loadError, announcement, available, progress, files, watch }
+  return { status, loadError, announcement, available, progress, files, robotsPolicy, watch }
 }

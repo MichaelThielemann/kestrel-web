@@ -1,7 +1,8 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import type { RunResult } from "@michaelthielemann/kestrel";
-import type { AdminSchema } from "../../app/types/api";
+import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
+import type { AdminRobotsPolicy, AdminSchema } from "../../app/types/api";
+import { envRobots, type EnvMap } from "../../config";
 import type { AdminCollection } from "../../app/types/kestrel";
 import type { Feature, CollectionModel, CollectionVerb } from "#kestrel/pipelines";
 import { collectionVerbs, isRoutedCollection } from "#kestrel/pipelines";
@@ -37,6 +38,8 @@ export interface AdminSchemaSources {
   llmsFull?: boolean;
   /** Whether delivery-static writes robots.txt (`robotsOf`), so System → Delivery names it with the index files. */
   robots?: boolean;
+  /** The policy robots.txt carries and where it comes from (`robotsPolicyOf`), so System → Delivery can name it. */
+  robotsPolicy?: AdminRobotsPolicy | undefined;
   /** Whether delivery-static writes sitemap.xml (`sitemapOf`), so System → Delivery names it with the index files. */
   sitemap?: boolean;
 }
@@ -45,7 +48,7 @@ function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
   return { kind: type.kind, fields: type.fields, ...(mount ? { mount: true } : {}) };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, sitemap }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   for (const name of Object.keys(model.types)) {
@@ -75,6 +78,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(robots === true ? { robots: true } : {}),
+    ...(robotsPolicy === undefined ? {} : { robotsPolicy }),
     ...(sitemap === true ? { sitemap: true } : {}),
   };
 }
@@ -144,6 +148,29 @@ export function llmsFullOf(modules: readonly { use: string; config?: unknown }[]
 export function robotsOf(modules: readonly { use: string; config?: unknown }[]): boolean {
   const config = deliveryConfig(modules);
   return config !== undefined && config.robots !== false;
+}
+
+function policyIn(value: unknown): "allow" | "disallow" | undefined {
+  if (!isRecord(value) || !isRecord(value.robots)) return undefined;
+  const { policy } = value.robots;
+  return policy === "allow" || policy === "disallow" ? policy : undefined;
+}
+
+/**
+ * The policy `delivery-static` in a module list writes to robots.txt and where it comes from, `undefined` when it writes none.
+ * A policy in `config` is the project's own (`config`); one the preset derived (`defaults`) comes from `KESTREL_ROBOTS_POLICY`
+ * when `env` sets it, else from the preset's fallback (`default`). An entry with no policy in either layer follows the module's
+ * rule: `allow` when `env.NODE_ENV` is `production`, else `disallow`. `env` is the running process's environment, since the
+ * server bundle fixes `process.env.NODE_ENV` and only a read from the map sees the real value.
+ */
+export function robotsPolicyOf(modules: readonly { use: string; config?: unknown; defaults?: ConfigDefaults }[], env: EnvMap): AdminRobotsPolicy | undefined {
+  const entry = modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE);
+  if (entry === undefined || !robotsOf(modules)) return undefined;
+  const own = policyIn(entry.config);
+  if (own !== undefined) return { policy: own, source: "config" };
+  const effective = policyIn(effectiveModuleConfig(entry));
+  if (effective !== undefined) return { policy: effective, source: envRobots(env).policy === undefined ? "default" : "env" };
+  return { policy: env.NODE_ENV === "production" ? "allow" : "disallow", source: "default" };
 }
 
 /** Whether `delivery-static` in a module list writes sitemap.xml: with a `siteUrl`, unless its `sitemap` is `false`. */

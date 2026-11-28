@@ -78,10 +78,10 @@ export function deviceKeys(fromMfa?: SigningKeys): SigningKeys {
 /**
  * presetModuleConfig's `robots` option from `KESTREL_ROBOTS_POLICY`: `allow` lets crawlers in, `disallow` keeps them
  * out. Unset or empty, the policy is left out, so presetModuleConfig allows crawlers in a production build and keeps
- * them out under `nuxt dev`, with a warning at boot. Any other value throws.
+ * them out under `nuxt dev`, with a warning at boot. Any other value throws. Read from `env`, `process.env` by default.
  */
-export function envRobots(): { policy?: "allow" | "disallow" } {
-  const value = envValue("KESTREL_ROBOTS_POLICY");
+export function envRobots(env: EnvMap = process.env): { policy?: "allow" | "disallow" } {
+  const value = envValue("KESTREL_ROBOTS_POLICY", env);
   if (value === undefined) return {};
   if (value === "allow" || value === "disallow") return { policy: value };
   throw new Error(`kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not ${JSON.stringify(value)}`);

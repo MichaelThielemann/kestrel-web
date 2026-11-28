@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { StaleStatus } from '#kestrel-admin/types/api'
-import { exportFormat, exportLines, type IndexFiles } from '../utils/export-messages'
+import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
+import { exportFormat, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
 
-const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles }>()
+const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy }>()
 
 const { t, lang } = useT()
 const format = computed(() => exportFormat(lang.value))
 const lines = computed(() => exportLines(t, props.exports, format.value, props.files))
+const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.robotsPolicy) : null))
 </script>
 
 <template>
@@ -19,6 +20,14 @@ const lines = computed(() => exportLines(t, props.exports, format.value, props.f
           <span class="delivery-exports__name">{{ line.name }}</span>
           <span class="delivery-exports__text">{{ line.text }}</span>
           <span v-if="line.error" class="delivery-exports__error">{{ line.error }}</span>
+        </div>
+      </li>
+      <li v-if="policy" class="delivery-exports__row delivery-exports__policy" :data-tone="policy.tone">
+        <KestrelUiIcon :name="policy.icon" :size="16" />
+        <div class="delivery-exports__body">
+          <span class="delivery-exports__name">{{ policy.name }}</span>
+          <span class="delivery-exports__text">{{ policy.text }}</span>
+          <span v-if="policy.hint" class="delivery-exports__hint">{{ policy.hint }}</span>
         </div>
       </li>
     </ul>
@@ -65,7 +74,8 @@ const lines = computed(() => exportLines(t, props.exports, format.value, props.f
       color: var(--color-danger);
     }
 
-    &[data-tone='skipped'] > svg {
+    &[data-tone='skipped'] > svg,
+    &[data-tone='warning'] > svg {
       color: var(--color-warning);
     }
   }
@@ -85,7 +95,8 @@ const lines = computed(() => exportLines(t, props.exports, format.value, props.f
     color: var(--color-text-muted);
   }
 
-  &__error {
+  &__error,
+  &__hint {
     color: var(--color-text);
     overflow-wrap: anywhere;
   }

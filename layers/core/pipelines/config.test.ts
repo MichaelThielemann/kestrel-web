@@ -947,6 +947,36 @@ describe("site URL, sitemap, robots and llms", () => {
     warn.mockRestore();
   });
 
+  it("keeps a robots.policy the project set in config and the one the preset derived in defaults, so the source stays readable", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./config");
+    const deliveryOf = (modules: readonly ModuleEntry[]) => modules.find((entry) => entry.use === "@michaelthielemann/kestrel-delivery-static");
+    const own = deliveryOf(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }));
+    expect(fieldOf(own?.config, "robots")).toEqual({ policy: "disallow" });
+    expect(fieldOf(own?.defaults?.values, "robots")).toBeUndefined();
+    const derived = deliveryOf(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { extra: ["Disallow: /preview/"] } }));
+    expect(fieldOf(derived?.config, "robots")).toEqual({ extra: ["Disallow: /preview/"] });
+    expect(fieldOf(derived?.defaults?.values, "robots")).toEqual({ policy: "disallow" });
+    vi.stubEnv("KESTREL_ROBOTS_POLICY", "allow");
+    const fromEnv = deliveryOf(fresh.presetModuleConfig(playgroundOptions()));
+    expect(fieldOf(fromEnv?.config, "robots")).toBeUndefined();
+    expect(fieldOf(fromEnv?.defaults?.values, "robots")).toEqual({ policy: "allow" });
+    warn.mockRestore();
+  });
+
+  it("drops the derived robots.policy when an override replaces robots, so the entry carries none", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./config");
+    vi.stubEnv("KESTREL_ROBOTS_POLICY", "disallow");
+    const modules = fresh.presetModuleConfig({ ...playgroundOptions(), overrides: { "@michaelthielemann/kestrel-delivery-static": { robots: { extra: ["Disallow: /preview/"] } } } });
+    const entry = modules.find((candidate) => candidate.use === "@michaelthielemann/kestrel-delivery-static");
+    expect(fieldOf(entry?.defaults?.values, "robots")).toBeUndefined();
+    expect(fieldOf(entry?.config, "robots")).toEqual({ extra: ["Disallow: /preview/"] });
+    warn.mockRestore();
+  });
+
   it("gives delivery-static the prefixPrimary site-default gets, so exported paths, sitemap <loc> and _paths agree", () => {
     for (const prefixPrimary of [true, false, undefined]) {
       const modules = presetModuleConfig({ ...playgroundOptions(), ...(prefixPrimary === undefined ? {} : { prefixPrimary }) });

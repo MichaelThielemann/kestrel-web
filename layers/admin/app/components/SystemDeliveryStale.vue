@@ -7,7 +7,7 @@ import { staleLines, staleProgressText } from '../utils/stale-messages'
 const { t } = useT()
 const deps = useActionDeps()
 const stale = useStaleStatus()
-const { status, loadError, announcement, available, progress, files } = stale
+const { status, loadError, announcement, available, progress, files, robotsPolicy } = stale
 
 const publishing = ref(false)
 const retrying = ref(false)
@@ -59,7 +59,7 @@ async function onRetry() {
       <div v-if="canRetry && (status?.failed ?? 0) > 0" class="delivery-stale__actions">
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
       </div>
-      <KestrelSystemDeliveryExports v-if="status" :exports="status.exports" :files="files" />
+      <KestrelSystemDeliveryExports v-if="status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
     </template>
   </div>
 </template>

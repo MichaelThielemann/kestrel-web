@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it } from "vitest";
 import { definePreset } from "#kestrel/pipelines";
-import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, schemaFromRun, sitemapOf } from "./admin-schema";
+import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -166,6 +166,11 @@ describe("buildAdminSchema", () => {
     expect(buildAdminSchema({ ...sources, llmsFull: false }).llmsFull).toBeUndefined();
   });
 
+  it("reports the effective robots.txt policy with its source, and leaves it out without one", () => {
+    expect(buildAdminSchema({ ...sources, robots: true, robotsPolicy: { policy: "allow", source: "default" } }).robotsPolicy).toEqual({ policy: "allow", source: "default" });
+    expect(buildAdminSchema({ ...sources, robots: true }).robotsPolicy).toBeUndefined();
+  });
+
   it("reports robots.txt and sitemap.xml only when delivery-static writes them", () => {
     expect(buildAdminSchema({ ...sources, robots: true, sitemap: true })).toMatchObject({ robots: true, sitemap: true });
     const off = buildAdminSchema({ ...sources, robots: false, sitemap: false });
@@ -246,5 +251,42 @@ describe("robotsOf and sitemapOf", () => {
     expect(sitemapOf(delivery({}))).toBe(false);
     expect(sitemapOf(delivery({ siteUrl: "" }))).toBe(false);
     expect(sitemapOf([])).toBe(false);
+  });
+});
+
+describe("robotsPolicyOf", () => {
+  const DELIVERY = "@michaelthielemann/kestrel-delivery-static";
+  const handWritten = (robots?: unknown) => [{ use: DELIVERY, config: { types: {}, ...(robots === undefined ? {} : { robots }) } }];
+  const fromPreset = (derived: Record<string, unknown>, own?: Record<string, unknown>) => [
+    { use: DELIVERY, defaults: { from: "preset", values: { types: {}, ...derived } }, ...(own === undefined ? {} : { config: own }) },
+  ];
+
+  it("names a policy the project set itself as coming from the configuration, whatever the environment says", () => {
+    expect(robotsPolicyOf(handWritten({ policy: "disallow" }), { NODE_ENV: "production", KESTREL_ROBOTS_POLICY: "allow" })).toEqual({ policy: "disallow", source: "config" });
+    expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }, { robots: { policy: "disallow" } }), {})).toEqual({ policy: "disallow", source: "config" });
+  });
+
+  it("names a policy the preset derived as coming from KESTREL_ROBOTS_POLICY when the variable is set, else as the default", () => {
+    expect(robotsPolicyOf(fromPreset({ robots: { policy: "disallow" } }), { NODE_ENV: "production", KESTREL_ROBOTS_POLICY: "disallow" })).toEqual({ policy: "disallow", source: "env" });
+    expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }), { NODE_ENV: "production" })).toEqual({ policy: "allow", source: "default" });
+    expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }), { NODE_ENV: "production", KESTREL_ROBOTS_POLICY: "" })).toEqual({ policy: "allow", source: "default" });
+  });
+
+  it("applies delivery-static's own rule to an entry without a policy: allow for a production process, else disallow", () => {
+    expect(robotsPolicyOf(handWritten({}), { NODE_ENV: "production" })).toEqual({ policy: "allow", source: "default" });
+    expect(robotsPolicyOf(handWritten(), { NODE_ENV: "production" })).toEqual({ policy: "allow", source: "default" });
+    expect(robotsPolicyOf(handWritten({}), { NODE_ENV: "development" })).toEqual({ policy: "disallow", source: "default" });
+    expect(robotsPolicyOf(handWritten({}), {})).toEqual({ policy: "disallow", source: "default" });
+  });
+
+  it("does not credit KESTREL_ROBOTS_POLICY to a preset entry whose robots override carries no policy", () => {
+    const overridden = fromPreset({}, { robots: { extra: ["Disallow: /preview/"] } });
+    expect(robotsPolicyOf(overridden, { NODE_ENV: "production", KESTREL_ROBOTS_POLICY: "disallow" })).toEqual({ policy: "allow", source: "default" });
+  });
+
+  it("leaves the policy out when no robots.txt is written", () => {
+    expect(robotsPolicyOf(handWritten(false), { NODE_ENV: "production" })).toBeUndefined();
+    expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }, { robots: false }), { NODE_ENV: "production" })).toBeUndefined();
+    expect(robotsPolicyOf([], { NODE_ENV: "production" })).toBeUndefined();
   });
 });

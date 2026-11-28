@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { exportAnnouncement, exportLines, exportsRecordedSince } from './export-messages'
+import { exportAnnouncement, exportLines, exportsRecordedSince, robotsPolicyLine } from './export-messages'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
@@ -129,5 +129,27 @@ describe('exportsRecordedSince', () => {
     expect(exportsRecordedSince(since, exports({ indexes: ok(1), llmsFull: ok(5) }), ['llmsFull'])).toBe(true)
     expect(exportsRecordedSince(exports(), exports({ indexes: ok(4) }), ['indexes'])).toBe(true)
     expect(exportsRecordedSince(exports(), exports(), ['indexes'])).toBe(false)
+  })
+})
+
+describe('robotsPolicyLine', () => {
+  it('words every source of an allow and a disallow policy, in English and German', () => {
+    for (const [catalog, lines] of [[en, tFor(en)], [de, tFor(de)]] as const) {
+      for (const policy of ['allow', 'disallow'] as const) {
+        for (const source of ['config', 'env', 'default'] as const) {
+          const line = robotsPolicyLine(lines, { policy, source })
+          expect(line.name).toBe(catalog['delivery.robotsPolicyName'])
+          expect(line.text).not.toMatch(/delivery\./)
+        }
+      }
+    }
+  })
+
+  it('warns only for a default that lets crawlers in', () => {
+    const t = tFor(en)
+    expect(robotsPolicyLine(t, { policy: 'allow', source: 'default' })).toMatchObject({ tone: 'warning', icon: 'triangle-alert', hint: en['delivery.robotsPolicyHint'] })
+    for (const robots of [{ policy: 'disallow', source: 'default' }, { policy: 'allow', source: 'config' }, { policy: 'allow', source: 'env' }, { policy: 'disallow', source: 'env' }] as const) {
+      expect(robotsPolicyLine(t, robots)).toMatchObject({ tone: 'none', hint: null })
+    }
   })
 })

@@ -1078,6 +1078,13 @@ export const de: Record<CatalogKey, string> = {
   'delivery.exportSkippedMany': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {files} bleiben unverändert.',
   'delivery.indexExportRobotsWritten': 'robots.txt wurde geschrieben.',
   'delivery.indexExportNone': 'Noch kein Export aufgezeichnet.',
+  'delivery.robotsPolicyName': 'robots.txt-Policy',
+  'delivery.robotsPolicyAllow': 'Suchmaschinen dürfen die Website indexieren.',
+  'delivery.robotsPolicyDisallow': 'Suchmaschinen werden gebeten, fernzubleiben.',
+  'delivery.robotsSourceConfig': 'In der Konfiguration gesetzt.',
+  'delivery.robotsSourceEnv': 'Durch KESTREL_ROBOTS_POLICY gesetzt.',
+  'delivery.robotsSourceDefault': 'Nicht gesetzt, es gilt der Standard: allow im Production-Build, disallow unter nuxt dev.',
+  'delivery.robotsPolicyHint': 'Ein Staging-Server sollte robots.policy oder KESTREL_ROBOTS_POLICY auf disallow setzen, sonst können seine Seiten in Suchergebnissen landen.',
 
   'system.tabs.replication': 'Replikation',
   'replication.notAvailable': 'Datenbank-Replikation ist auf diesem Server nicht verfügbar.',
