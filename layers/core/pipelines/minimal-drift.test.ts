@@ -36,18 +36,15 @@ function same(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((step, index) => step === b[index]);
 }
 
-function numbers(version: string): number[] {
-  return version.split(".").map((part) => Number.parseInt(part, 10));
-}
-
 function before(version: string, limit: string): boolean {
-  const a = numbers(version);
-  const b = numbers(limit);
+  const [core = "", prerelease] = version.split("-", 2);
+  const a = core.split(".").map((part) => Number.parseInt(part, 10));
+  const b = limit.split(".").map((part) => Number.parseInt(part, 10));
   for (let index = 0; index < Math.max(a.length, b.length); index++) {
     const difference = (a[index] ?? 0) - (b[index] ?? 0);
     if (difference !== 0) return difference < 0;
   }
-  return false;
+  return prerelease !== undefined;
 }
 
 function installedVersion(): string {
@@ -123,8 +120,8 @@ describe("the preset's playground against examples/minimal of the installed core
     const converged: Record<string, Deviation> = { createUser: { reason: "r", preset: full, references: [{ steps: old, until: "6.1.0" }], converges: true } };
     const permanent: Record<string, Deviation> = { createUser: { reason: "r", preset: full, references: [{ steps: ["x"] }, { steps: old, until: "6.1.0" }] } };
     const run = (steps: string[], table: Record<string, Deviation>, installed: string) => findings({ createUser: full }, new Map([["createUser", steps]]), table, installed);
-    for (const installed of ["6.0.0", "6.0.1", "6.0.99"]) expect(run(old, converged, installed), installed).toEqual([]);
-    for (const installed of ["6.1.0", "6.1.3", "7.0.0"]) {
+    for (const installed of ["6.0.0", "6.0.1", "6.0.99", "6.1.0-rc.1", "6.1.0-0"]) expect(run(old, converged, installed), installed).toEqual([]);
+    for (const installed of ["6.1.0", "6.1.3", "7.0.0", "7.0.0-rc.1"]) {
       expect(run(old, converged, installed), installed).toHaveLength(1);
       expect(run(full, converged, installed)[0], installed).toContain("remove the entry");
       expect(run(old, permanent, installed).some((line) => line.includes("remove it")), installed).toBe(true);
