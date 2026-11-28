@@ -73,7 +73,15 @@ With `failOnRenderProblems: true` the renderer answers such a page with `RENDER_
 keeps the previous export and records the error, and the editor sees the publish fail. Without it (the
 default) the page is exported without those blocks.
 
-Config: `assets` (default `true`), `failOnRenderProblems` (default `false`). A project on kestrel-web's preset
+**How long a fetch may take.** `fetchTimeoutMs` (a positive integer, unset by default) limits the wait for the
+page and for each build asset: a fetch without an answer after that many milliseconds ends the render with
+`TRANSIENT`, so the render can be repeated for the same path. The server render keeps running, since the fetch
+takes no abort signal. Unset, the renderer waits as long as the fetch takes. `delivery-static` already gives up on a
+render after `dependencies.renderTimeoutSeconds` (default 60) and counts it as `abandoned` while the call goes on; a
+`fetchTimeoutMs` at or just above `renderTimeoutSeconds * 1000` (e.g. `65000` with the default) changes no outcome
+there and only lets the abandoned call end. A value below it fails renders `delivery-static` would still wait for.
+
+Config: `assets` (default `true`), `failOnRenderProblems` (default `false`), `fetchTimeoutMs` (unset). A project on kestrel-web's preset
 turns the switch on through `presetModuleConfig()`:
 
 ```ts

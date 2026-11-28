@@ -101,6 +101,43 @@ describe("renderer/nuxt", () => {
     expect(expectErr(result, "TRANSIENT").message).toMatch(/kontakt/);
   });
 
+  it("returns TRANSIENT once fetchTimeoutMs passes without a response, and waits without the option", async () => {
+    vi.useFakeTimers();
+    try {
+      const silent = stub({ fetch: () => new Promise<Response>(() => {}) });
+      let timedOut: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>> | undefined;
+      void createRendererNuxt({ ...config, fetchTimeoutMs: 5_000 }, () => silent).render(input).then((result) => { timedOut = result; });
+      let waiting: unknown;
+      void createRendererNuxt(config, () => silent).render(input).then((result) => { waiting = result; });
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(timedOut).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(expectErr(timedOut!, "TRANSIENT").message).toBe("renderer/nuxt: /kontakt did not respond within 5000 ms");
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(waiting).toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("applies fetchTimeoutMs to the build asset fetches and clears its timer when the fetch answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const pages = stub();
+      const target = stub({ buildAssets: { dir: "/_nuxt/", paths: ["a.js"] }, fetch: (path) => (path === "/_nuxt/a.js" ? new Promise<Response>(() => {}) : pages.fetch(path)) });
+      let result: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>> | undefined;
+      void createRendererNuxt({ ...config, fetchTimeoutMs: 5_000 }, () => target).render(input).then((r) => { result = r; });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(expectErr(result!, "TRANSIENT").message).toBe("renderer/nuxt: /_nuxt/a.js did not respond within 5000 ms");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns RENDER_FAILED when no Nuxt app was registered", async () => {
     const result = await createRendererNuxt(config).render(input);
     expect(expectErr(result, "RENDER_FAILED").message).toMatch(/setNuxtRenderer/);

@@ -31,6 +31,11 @@
 - `renderer/nuxt` takes `failOnRenderProblems` (default `false`): with it on, a page whose render left blocks out
   is answered with `RENDER_FAILED`, so `delivery-static` keeps the previous export and the editor status turns
   red. Turn it on through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { failOnRenderProblems: true } }`.
+- `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset fetch
+  that has not answered within that many milliseconds ends the render with `TRANSIENT`, like a fetch that does not
+  respond at all. The server render itself goes on. Without it the renderer waits as before. Set it at or just above
+  `dependencies.renderTimeoutSeconds * 1000` of `delivery-static`, so that a render `delivery-static` has given up on
+  ends instead of running on.
 - `kestrel upgrade data` validates the stored body of `pages` and of every mounted collection without its own
   `schemas/<name>.body.json`, in every locale, against the block schema the project's `app/blocks/*.vue` build, and
   reports mismatches as the warning `data/block-body`: unknown block types with the `renameBlock` helper, props a

@@ -7,6 +7,7 @@ export const configSchema = z
   .object({
     assets: z.boolean().default(true),
     failOnRenderProblems: z.boolean().default(false),
+    fetchTimeoutMs: z.number().int().positive().optional(),
   })
   .strict();
 
