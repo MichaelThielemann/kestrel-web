@@ -809,6 +809,8 @@ export const en = {
   'media.upload.descCount': 'Uploading {n} files to {folder}.',
   'media.upload.foldersRenamed': 'Folder names adjusted to the allowed characters:',
   'media.upload.folderRenamedItem': '{from} → {to}',
+  'media.upload.folderMergedInto': '{name} (merged with {others})',
+  'media.upload.foldersRenamedMore': 'and {n} more',
   'media.upload.folderRenamedMerged': '{from} → {to} (merged)',
   'media.upload.skippedOne': '1 file will be skipped.',
   'media.upload.skippedCount': '{n} files will be skipped.',

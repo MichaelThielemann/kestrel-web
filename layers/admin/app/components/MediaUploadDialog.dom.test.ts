@@ -48,6 +48,29 @@ describe('MediaUploadDialog', () => {
     expect(item?.textContent).toBe(en['media.upload.folderRenamedMerged'].replace('{from}', 'Urlaub Fotos').replace('{to}', 'Urlaub-Fotos'))
   })
 
+  it('names the folders merged into an unchanged name without an arrow', async () => {
+    await mountDialog([sized('a.jpg', 1024)], null, [
+      { from: 'Urlaub Fotos', to: 'Urlaub-Fotos', merged: true },
+      { from: 'Urlaub-Fotos', to: 'Urlaub-Fotos', merged: true },
+    ])
+
+    const lines = Array.from(dialog().querySelectorAll('.media-upload__renamed li')).map((li) => li.textContent)
+    expect(lines).toEqual([
+      en['media.upload.folderRenamedMerged'].replace('{from}', 'Urlaub Fotos').replace('{to}', 'Urlaub-Fotos'),
+      en['media.upload.folderMergedInto'].replace('{name}', 'Urlaub-Fotos').replace('{others}', 'Urlaub Fotos'),
+    ])
+  })
+
+  it('shows the first five adjusted names and counts the rest', async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ from: `Ordner ${i}`, to: `Ordner-${i}` }))
+    await mountDialog([sized('a.jpg', 1024)], null, many)
+
+    const lines = Array.from(dialog().querySelectorAll('.media-upload__renamed li')).map((li) => li.textContent)
+    expect(lines).toHaveLength(6)
+    expect(lines[4]).toBe('Ordner 4 → Ordner-4')
+    expect(lines[5]).toBe(en['media.upload.foldersRenamedMore'].replace('{n}', '3'))
+  })
+
   it('shows no folder hint without adjusted names', async () => {
     await mountDialog([sized('a.jpg', 1024)], null)
 

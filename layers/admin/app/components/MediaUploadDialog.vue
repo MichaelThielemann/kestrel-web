@@ -35,7 +35,15 @@ const description = computed(() => {
   return `${sending} ${skipped === 1 ? t('media.upload.skippedOne') : t('media.upload.skippedCount', { n: skipped })}`
 })
 
+const RENAMES_SHOWN = 5
 const renames = computed(() => props.renamedFolders ?? [])
+const renameLines = computed(() => renames.value.slice(0, RENAMES_SHOWN).map((r) => {
+  if (!r.merged) return t('media.upload.folderRenamedItem', { from: r.from, to: r.to })
+  if (r.from !== r.to) return t('media.upload.folderRenamedMerged', { from: r.from, to: r.to })
+  const others = renames.value.filter((o) => o.to === r.to && o.from !== r.to).map((o) => o.from)
+  return t('media.upload.folderMergedInto', { name: r.to, others: others.join(', ') })
+}))
+const renamesHidden = computed(() => Math.max(0, renames.value.length - RENAMES_SHOWN))
 
 const originOptions = computed(() => PROVENANCE_ORIGINS.map((v) => ({ label: t(`media.provenance.${v}`), value: v })))
 const originModel = computed<string | null>({
@@ -62,7 +70,8 @@ function confirm() {
     <div v-if="renames.length" class="media-upload__renamed">
       <p>{{ t('media.upload.foldersRenamed') }}</p>
       <ul>
-        <li v-for="r in renames" :key="`${r.from}>${r.to}`">{{ t(r.merged ? 'media.upload.folderRenamedMerged' : 'media.upload.folderRenamedItem', { from: r.from, to: r.to }) }}</li>
+        <li v-for="line in renameLines" :key="line">{{ line }}</li>
+        <li v-if="renamesHidden">{{ t('media.upload.foldersRenamedMore', { n: renamesHidden }) }}</li>
       </ul>
     </div>
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')">
