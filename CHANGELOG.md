@@ -4,6 +4,8 @@
 
 ### Added
 
+- `pnpm test:e2e:ci-fonts` runs the `fresh` and `flows` e2e projects in the pinned Playwright image with the DejaVu
+  fonts of the CI runner, so a local run measures text like the `e2e` job does.
 - The deployment guide describes how to reset the second factor or the password of the only administrator while the
   server keeps running, with a script for a second process on the SQLite file, and recommends two administrator
   accounts; the scaffolded `README.md` does too.

@@ -26,6 +26,16 @@ end. A run takes about 40 seconds on a warm build cache, about 20 of them for th
 Playwright's own flags pass through: `pnpm test:e2e -g "mounted"`, `pnpm test:e2e --project flows
 --no-deps`, `pnpm test:e2e --headed`, `pnpm test:e2e --ui`.
 
+## Running with the fonts of the CI runner
+
+The `e2e` CI job runs on `ubuntu-latest` without a container, where the system fonts are DejaVu; a local run uses the
+host's fonts, and the Playwright image of the visual suite has others, so text measures differently and a reflow
+check can pass locally and fail in CI. `pnpm test:e2e:ci-fonts` builds `e2e/Containerfile.ci-fonts`, the pinned
+visual image plus `fonts-dejavu-core` and a fontconfig that prefers DejaVu for `sans-serif`, `system-ui`, `serif`
+and `monospace`, and runs the `fresh` and `flows` projects in it like `pnpm test:e2e:visual` runs `visual`. It needs
+podman and network access for the first image build; Playwright's flags pass through
+(`pnpm test:e2e:ci-fonts -g reflow`). The visual image and its baselines are unchanged.
+
 ## Layout
 
 - `e2e/playwright.config.ts` — Chromium, German admin locale, 1440 × 900, trace and screenshot kept

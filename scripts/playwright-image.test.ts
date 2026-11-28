@@ -36,6 +36,13 @@ describe("the Playwright runner and the visual image", () => {
     expect(ci).toContain(`image: ${VISUAL_IMAGE}\n`);
   });
 
+  it("builds the local run with the CI's fonts on the same image", () => {
+    const containerfile = readFileSync(join(ROOT, "e2e", "Containerfile.ci-fonts"), "utf8");
+    expect(containerfile.split("\n")[0]).toBe(`FROM ${VISUAL_IMAGE}`);
+    expect(containerfile).toContain("fonts-dejavu-core");
+    expect(readFileSync(join(ROOT, "e2e", "ci-fonts.conf"), "utf8")).toContain("DejaVu Sans");
+  });
+
   it("installs the image's version for the runner and for the accessibility checks", () => {
     expect(versionOf(join(ROOT, "node_modules", "@playwright", "test", "package.json"))).toBe(version);
     const fromAxe = createRequire(join(realpathSync(join(ROOT, "node_modules", "@axe-core", "playwright")), "package.json"));
