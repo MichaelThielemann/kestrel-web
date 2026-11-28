@@ -25,7 +25,7 @@ export function siteModelProblem(modules: readonly { use: string; config?: unkno
   if (pages === undefined) return undefined;
   const configured = field(site, "prefixPrimary") === true;
   if (configured !== model.prefixPrimary) {
-    return `site-default has prefixPrimary ${String(configured)} but shared/model has ${String(model.prefixPrimary)} – pass prefixPrimary from shared/model to presetModuleConfig()`;
+    return `site-default has prefixPrimary ${String(configured)} but shared/model has ${String(model.prefixPrimary)} – pass prefixPrimary from shared/model to presetModuleConfig(), or give a hand-written site-default entry prefixPrimary ${String(model.prefixPrimary)}`;
   }
   const deliveryEntry = modules.find((candidate) => candidate.use === DELIVERY_MODULE);
   const delivered = deliveryEntry === undefined ? undefined : field(effectiveModuleConfig(deliveryEntry), "prefixPrimary") === true;
@@ -34,7 +34,7 @@ export function siteModelProblem(modules: readonly { use: string; config?: unkno
   }
   const home = field(pages, "home");
   if (home !== model.homeSlug) {
-    return `site-default serves "${typeof home === "string" ? home : ""}" at the root but shared/model's homeSlug is "${model.homeSlug}" – pass homeSlug from shared/model to presetModuleConfig()`;
+    return `site-default serves "${typeof home === "string" ? home : ""}" at the root but shared/model's homeSlug is "${model.homeSlug}" – pass homeSlug from shared/model to presetModuleConfig(), or give a hand-written site-default entry routes.pages.home "${model.homeSlug}"`;
   }
   return undefined;
 }

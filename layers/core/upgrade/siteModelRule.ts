@@ -76,11 +76,17 @@ function edits(file: string, source: string): Edit[] | undefined {
   return out;
 }
 
+function handWrittenSuggestion(prefixPrimary: boolean, homeSlug: string): string {
+  return `give the hand-written site-default entry prefixPrimary ${String(prefixPrimary)} and routes.pages.home "${homeSlug}" from shared/model, and a delivery-static entry the same prefixPrimary`;
+}
+
 /**
  * `presetModuleConfig()` takes `homeSlug` and `prefixPrimary` for `site-default`, which a 2.x project does not
  * pass: the server then refuses to boot when `shared/model` declares `prefixPrimary = true` or a home slug other
  * than `"home"`. Passes both from `shared/model` to `presetModuleConfig()`, as an error when the project would not
- * boot, a warning otherwise; `definePreset()` takes `homeSlug` from `site-default` and needs neither.
+ * boot, a warning otherwise; `definePreset()` takes `homeSlug` from `site-default` and needs neither. A config
+ * without a `presetModuleConfig()` call writes `site-default` by hand: it is only reported when that entry
+ * disagrees with `shared/model`, as an error naming the entry.
  */
 export const siteModelOptionsRule: Rule = {
   id: RULE,
@@ -96,12 +102,14 @@ export const siteModelOptionsRule: Rule = {
     const passes = moduleOptions !== undefined && OPTIONS.every((name) => objectProperty(moduleOptions, name) !== undefined);
     if (passes) return [];
     const problem = siteModelProblem(ctx.project.input.config.modules, { prefixPrimary, homeSlug });
+    const handWritten = findCalls(root, "presetModuleConfig").length === 0;
+    if (handWritten && problem === undefined) return [];
     const message = problem ?? "presetModuleConfig() does not take homeSlug and prefixPrimary from shared/model, so site-default's URLs only match the site while both keep their defaults";
     const where = { file: "kestrel.config.ts" };
     const docs = docsAnchor("preset-site-model-options");
     const planned = moduleOptions === undefined ? undefined : edits(ctx.project.configFile, configSource);
     const finding = planned === undefined
-      ? manualFinding(RULE, RULE, where, message, "pass homeSlug and prefixPrimary from shared/model to presetModuleConfig()", docs)
+      ? manualFinding(RULE, RULE, where, message, handWritten ? handWrittenSuggestion(prefixPrimary, homeSlug) : "pass homeSlug and prefixPrimary from shared/model to presetModuleConfig()", docs)
       : autoFinding(RULE, RULE, where, message, "passes homeSlug and prefixPrimary from shared/model to presetModuleConfig()", planned, docs);
     return [{ ...finding, severity: problem === undefined ? "warning" : "error" }];
   },

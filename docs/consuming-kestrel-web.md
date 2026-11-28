@@ -3025,6 +3025,8 @@ What changes:
 - `presetModuleConfig()` takes `homeSlug` and `prefixPrimary` from `shared/model`, and the server refuses to
   boot when `site-default`, or `delivery-static` on `prefixPrimary`, disagrees with them. `preset/site-model-options` passes both, and
   `definePreset()` takes `homeSlug` from `site-default`; it is an error when `shared/model` sets `prefixPrimary = true` or another home slug.
+  With a hand-written module list it reports only a `site-default` entry that disagrees with `shared/model`, as
+  an error naming that entry's `prefixPrimary` and `routes.pages.home`.
   With `prefixPrimary = true`, add `&prefixPrimary=true` to the `site.resolveLinks` rules of an override of
   `resolvePage`, `getSettings` or `resolve<Name>` by hand (`preset/override-drift` notes the difference only).
   The first render of each page then removes its old unprefixed files, the root page among them, so a static

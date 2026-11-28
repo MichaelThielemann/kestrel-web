@@ -209,6 +209,11 @@
 
 ### Fixed
 
+- The upgrade rule `preset/site-model-options` no longer warns on every `kestrel upgrade check` about a hand-written
+  module list whose `site-default` entry matches `shared/model`. A disagreement there stays an error, and its
+  suggestion names the hand-written entry's `prefixPrimary` and `routes.pages.home` instead of `presetModuleConfig()`.
+  The boot messages for a `site-default` that disagrees with `shared/model` name both ways, `presetModuleConfig()` and
+  the hand-written entry.
 - The published source of the admin icons, `layers/admin/app/utils/icons.ts`, carries the licence notice of Lucide (ISC) and of the icons derived from Feather (MIT), and the README names the source.
 - Dragging a folder from the file manager into the media library no longer fails for folder names with spaces or umlauts. Folder names are transliterated and reduced to the allowed characters on the way in (`Präsentation 2026/Fotos Sommer` arrives as `Praesentation-2026/Fotos-Sommer`, composed or decomposed), where every upload inside failed and an empty folder with such a name stopped the whole drop. Two folders that reduce to the same name share it.
 - The slug an editor's page title produces spells out umlauts and `ß` (`Maßnahmen 2026` becomes `massnahmen-2026`, `Über uns` becomes `ueber-uns`) and keeps `Æ`, `Ø`, `Ł` and `Œ` as letters (`Æsir` becomes `aesir`), where they became `-` or vanished. Slugs already stored do not change. The message for an invalid folder name states the limit: only a–z, A–Z, 0–9, dot, dash and underscore, no umlauts, accents or spaces.

@@ -49,6 +49,34 @@ describe("siteModelOptionsRule", () => {
     expect(findings).toEqual([]);
   });
 
+  const handWritten = `import { definePreset } from "#kestrel/pipelines";
+import { contentTypes, features } from "./shared/model";
+
+const modules = [
+  { use: "@michaelthielemann/kestrel-site-default", config: { prefixPrimary: false, routes: { pages: { home: "home" } } } },
+];
+
+export const preset = definePreset({ modules, features, collections: contentTypes });
+`;
+
+  it("finds nothing in a hand-written module list whose site-default matches shared/model", async () => {
+    const findings = await siteModelOptionsRule.check(contextFor('export const prefixPrimary = false;\nexport const homeSlug = "home";\n', { prefixPrimary: false, routes: { pages: { home: "home" } } }, handWritten));
+    expect(findings).toEqual([]);
+  });
+
+  it("is an error naming the hand-written site-default entry when that entry disagrees with shared/model", async () => {
+    const [finding] = await siteModelOptionsRule.check(contextFor('export const prefixPrimary = true;\nexport const homeSlug = "home";\n', { prefixPrimary: false, routes: { pages: { home: "home" } } }, handWritten));
+    expect(finding).toMatchObject({ rule: "preset/site-model-options", severity: "error", fix: { kind: "manual" } });
+    expect(finding?.suggestion).toBe('give the hand-written site-default entry prefixPrimary true and routes.pages.home "home" from shared/model, and a delivery-static entry the same prefixPrimary');
+  });
+
+  it("keeps warning for presetModuleConfig() called with a variable, whose options it cannot read", async () => {
+    const variable = config.replace("presetModuleConfig({\n  model: contentModel,\n  features,\n})", "presetModuleConfig(moduleOptions)");
+    const [finding] = await siteModelOptionsRule.check(contextFor('export const prefixPrimary = false;\nexport const homeSlug = "home";\n', { routes: { pages: { home: "home" } } }, variable));
+    expect(variable).toContain("presetModuleConfig(moduleOptions)");
+    expect(finding).toMatchObject({ severity: "warning", suggestion: "pass homeSlug and prefixPrimary from shared/model to presetModuleConfig()" });
+  });
+
   it("is a warning while shared/model keeps the defaults", async () => {
     const [finding] = await siteModelOptionsRule.check(contextFor('export const prefixPrimary = false;\nexport const homeSlug = "home";\n', { routes: { pages: { home: "home" } } }));
     expect(finding?.severity).toBe("warning");
