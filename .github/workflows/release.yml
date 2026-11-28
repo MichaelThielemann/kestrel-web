@@ -51,6 +51,16 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+      - id: kestrel
+        run: echo "version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@michaelthielemann/kestrel/package.json', 'utf8')).version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MichaelThielemann/kestrel
+          ref: v${{ steps.kestrel.outputs.version }}
+          path: .kestrel-reference
+          sparse-checkout: examples/minimal/manifest.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: tag must match the package version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - name: the scaffolder must pin the versions this workspace uses
@@ -58,6 +68,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+        env:
+          KESTREL_MINIMAL_DIR: .kestrel-reference/examples/minimal
       - run: pnpm build
       - run: pnpm build:packages
       - name: pack every package of this release, with checksums

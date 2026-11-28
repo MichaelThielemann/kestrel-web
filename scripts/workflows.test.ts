@@ -140,6 +140,21 @@ describe("the ci workflow", () => {
   });
 });
 
+describe("the reference checkout of the workflows that run the tests", () => {
+  const runners: Array<[string, string]> = [["ci.yml", "verify"], ["release.yml", "build"]];
+
+  it.each(runners)("%s checks out the manifest of examples/minimal at the tag of the installed core release into a folder outside the linted and tested paths, before lint and test", (file, name) => {
+    const source = job(workflow(file), name);
+    expect(source).toMatch(/- id: kestrel\n\s+run: echo "version=.*node_modules\/@michaelthielemann\/kestrel\/package\.json.*" >> "\$GITHUB_OUTPUT"\n/);
+    expect(source).toMatch(
+      /actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+repository: MichaelThielemann\/kestrel\n\s+ref: v\$\{\{ steps\.kestrel\.outputs\.version \}\}\n\s+path: \.kestrel-reference\n\s+sparse-checkout: examples\/minimal\/manifest\.json\n\s+sparse-checkout-cone-mode: false\n\s+persist-credentials: false\n/,
+    );
+    expect(source).toMatch(/- run: pnpm test\n\s+env:\n\s+KESTREL_MINIMAL_DIR: \.kestrel-reference\/examples\/minimal\n/);
+    expect(source.indexOf("repository: MichaelThielemann/kestrel")).toBeLessThan(source.indexOf("pnpm lint"));
+    expect(source.indexOf("pnpm install --frozen-lockfile")).toBeLessThan(source.indexOf("- id: kestrel"));
+  });
+});
+
 describe("the static export job of the ci workflow", () => {
   const exportJob = job(workflow("ci.yml"), "static-export");
 
