@@ -282,18 +282,21 @@ function objectWith(file: string, source: string, node: AstNode, properties: rea
  * one edit rewriting that whole object with its own properties kept byte for byte and the missing ones
  * appended; an entry without `config` gets one. Because the edit spans the whole object, a narrower edit of
  * another rule inside it (adding one of the same properties) is superseded instead of conflicting.
- * `undefined` when no such entry, or a non-object `config`, is found, or nothing is missing.
+ * `undefined` when no such entry, or a non-object `config`, is found, or nothing is missing. `written` lists the
+ * properties the edit adds: the ones the object does not name itself.
  */
-export function setModuleEntryConfigProperties(file: string, source: string, use: string, properties: readonly PropertyText[]): Edit | undefined {
+export function setModuleEntryConfigProperties(file: string, source: string, use: string, properties: readonly PropertyText[]): { edit: Edit; written: readonly PropertyText[] } | undefined {
   const entry = moduleEntry(parseTs(source), use);
   if (entry === undefined) return undefined;
   const config = objectProperty(entry, "config");
   if (config === undefined) {
     const inner = properties.map((p) => p.text).join(", ");
-    return objectWith(file, source, entry, [{ key: "config", text: `config: { ${inner} }` }]);
+    const edit = objectWith(file, source, entry, [{ key: "config", text: `config: { ${inner} }` }]);
+    return edit === undefined ? undefined : { edit, written: properties };
   }
   if (config.type !== "ObjectExpression") return undefined;
-  return objectWith(file, source, config, properties);
+  const edit = objectWith(file, source, config, properties);
+  return edit === undefined ? undefined : { edit, written: properties.filter((p) => objectProperty(config, p.key) === undefined) };
 }
 
 /**

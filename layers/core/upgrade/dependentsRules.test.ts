@@ -304,6 +304,7 @@ describe("the lanes of a hand-written queue entry", () => {
     const ctx = contextFor({ source, modules: [{ use: QUEUE, config: { pollMs: 200, relayPipelines: ["publishPage", "unpublishPage"] } }], features: ["eventsQueue", "delivery", "images"] });
     const findings = await queueLanesRule.check(ctx);
     expect(findings[0]?.fix.kind).toBe("auto");
+    expect(findings[0]?.suggestion).toBe(`sets lanes to ${lanes} and delayMs to ${delays} on ${QUEUE}`);
     expect(patched(source, findings)).toBe(`const modules = [{ use: "${QUEUE}", config: { pollMs: 200, relayPipelines: ["publishPage", "unpublishPage"], lanes: ${lanes}, delayMs: ${delays} } }];\n`);
   });
 
@@ -312,6 +313,7 @@ describe("the lanes of a hand-written queue entry", () => {
     const ctx = contextFor({ source, modules: [{ use: QUEUE, config: {} }], features: ["eventsQueue", "delivery", "images"] });
     const findings = [...(await relayScopeRule.check(ctx)), ...(await queueLanesRule.check(ctx))];
     expect(findings.map((f) => f.fix.kind)).toEqual(["auto", "auto"]);
+    expect(findings[1]?.suggestion).toBe(`sets relayPipelines to ["publishPage", "unpublishPage"], lanes to ${lanes} and delayMs to ${delays} on ${QUEUE}`);
     expect(patched(source, findings)).toBe(`const modules = [{ use: "${QUEUE}", config: { relayPipelines: ["publishPage", "unpublishPage"], lanes: ${lanes}, delayMs: ${delays} } }];\n`);
   });
 
@@ -333,6 +335,7 @@ describe("the lanes of a hand-written queue entry", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ severity: "error", fix: { kind: "auto" } });
     expect(findings[0]?.message).toContain("the index export needs its lane");
+    expect(findings[0]?.suggestion).toBe(`adds the indexes lane, indexes: ["refreshIndexes"], to lanes and adds delayMs: ${delays} on ${QUEUE}`);
     expect(patched(source, findings)).toBe(`const modules = [{ use: "${QUEUE}", config: { lanes: { pages: ["republishOutput", "refreshLlms"], mine: ["myPipeline"], indexes: ["refreshIndexes"] }, delayMs: ${delays} } }];\n`);
   });
 
@@ -342,9 +345,38 @@ describe("the lanes of a hand-written queue entry", () => {
     const config = { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"] } };
     const findings = await queueLanesRule.check(contextFor({ source, modules: [{ use: QUEUE, config }], features: ["eventsQueue", "delivery"] }));
     expect(findings[0]).toMatchObject({ severity: "warning", fix: { kind: "auto" } });
+    expect(findings[0]?.suggestion).toBe(`adds delayMs: ${delays} on ${QUEUE}`);
     expect(patched(source, findings)).toBe(`const modules = [{ use: "${QUEUE}", config: { lanes: ${fullLanes}, delayMs: ${delays} } }];\n`);
     const complete = { ...config, delayMs: { refreshIndexes: 1000, refreshLlms: 3000 } };
     expect(await queueLanesRule.check(contextFor({ source, modules: [{ use: QUEUE, config: complete }], features: ["eventsQueue", "delivery"] }))).toEqual([]);
+  });
+
+  it("names only the indexes lane when the entry has its delayMs already", async () => {
+    const config = { lanes: { pages: ["republishOutput", "refreshLlms"], mine: ["myPipeline"] }, delayMs: { refreshIndexes: 1000, refreshLlms: 3000 } };
+    const source = `const modules = [{ use: "${QUEUE}", config: { lanes: { pages: ["republishOutput", "refreshLlms"], mine: ["myPipeline"] }, delayMs: { refreshIndexes: 1000, refreshLlms: 3000 } } }];\n`;
+    const findings = await queueLanesRule.check(
+      contextFor({ source, modules: [{ use: QUEUE, config }], features: ["eventsQueue", "delivery"], problems: [{ code: "preset/index-exports-lane", pipeline: "refreshIndexes", message: "the index export needs its lane" }] }),
+    );
+    expect(findings[0]?.fix.kind).toBe("auto");
+    expect(findings[0]?.suggestion).toBe(`adds the indexes lane, indexes: ["refreshIndexes"], to lanes on ${QUEUE}`);
+  });
+
+  it("names only the properties its edit writes, not a relayPipelines the entry's source already sets", async () => {
+    const source = `const modules = [{ use: "${QUEUE}", config: { ...shared, relayPipelines: ["publishPage", "unpublishPage"] } }];\n`;
+    const ctx = contextFor({ source, modules: [{ use: QUEUE, config: {} }], features: ["eventsQueue", "delivery"] });
+    const findings = await queueLanesRule.check(ctx);
+    expect(findings[0]?.fix.kind).toBe("auto");
+    expect(findings[0]?.suggestion).not.toContain("relayPipelines");
+    expect(findings[0]?.suggestion).toBe(`sets lanes to { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"] } and delayMs to ${delays} on ${QUEUE}`);
+    expect(patched(source, findings).match(/relayPipelines/g)).toHaveLength(1);
+  });
+
+  it("never names an empty delayMs when the features compose no delayed pipeline", async () => {
+    const source = `const modules = [{ use: "${QUEUE}", config: {} }];\n`;
+    const findings = await queueLanesRule.check(contextFor({ source, modules: [{ use: QUEUE, config: {} }], features: ["eventsQueue", "images"] }));
+    expect(findings[0]?.fix.kind).toBe("auto");
+    expect(findings[0]?.suggestion).toBe(`sets relayPipelines to [] and lanes to { variants: ["generateImageVariants"] } on ${QUEUE}`);
+    expect(findings[0]?.suggestion).not.toContain("delayMs");
   });
 
   it("stays manual when delayMs names a pipeline the preset does not compose", async () => {

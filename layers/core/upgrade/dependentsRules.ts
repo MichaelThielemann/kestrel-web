@@ -203,6 +203,15 @@ interface LanePart {
   severity: "error" | "warning";
   edits?: Edit[];
   manual?: string;
+  change?: string;
+}
+
+function settingText(property: PropertyText): string {
+  return property.text.replace(/^(\w+): /, "$1 to ");
+}
+
+function listOf(texts: readonly string[]): string {
+  return texts.length < 2 ? (texts[0] ?? "") : `${texts.slice(0, -1).join(", ")} and ${texts[texts.length - 1]}`;
 }
 
 function lanesParts(ctx: RuleContext, config: Record<string, unknown> | undefined, features: readonly Feature[], source: string | undefined): LanePart[] {
@@ -218,9 +227,9 @@ function lanesParts(ctx: RuleContext, config: Record<string, unknown> | undefine
     }
     const delays = delaysFor(features);
     if (Object.keys(delays).length > 0 && (config === undefined || !("delayMs" in config))) properties.push({ key: "delayMs", text: `delayMs: ${delaysLiteral(delays)}` });
-    const edit = source === undefined ? undefined : setModuleEntryConfigProperties(file, source, EVENTS_QUEUE_MODULE, properties);
+    const set = source === undefined ? undefined : setModuleEntryConfigProperties(file, source, EVENTS_QUEUE_MODULE, properties);
     const message = `${EVENTS_QUEUE_MODULE} has no lanes, so page re-renders, the index exports and image variants would run in the main lane and delay uploads, publishing and the login audit`;
-    return [edit === undefined ? { message, severity: "error", manual: `add lanes: ${literal} (lanesFor(features))` } : { message, severity: "error", edits: [edit] }];
+    return [set === undefined ? { message, severity: "error", manual: `add lanes: ${literal} (lanesFor(features))` } : { message, severity: "error", edits: [set.edit], change: `sets ${listOf(set.written.map(settingText))}` }];
   }
   if (problems.length === 0) return [];
   const configured: unknown = config.lanes;
@@ -228,7 +237,8 @@ function lanesParts(ctx: RuleContext, config: Record<string, unknown> | undefine
   const onlyIndexLane = codes.size === 1 && codes.has(INDEX_LANE_PROBLEM);
   const addable = onlyIndexLane && typeof configured === "object" && configured !== null && !(INDEX_LANE in configured) && !members.includes(REFRESH_INDEXES_PIPELINE);
   const edit = addable && source !== undefined ? addModuleEntryNestedConfigProperties(file, source, EVENTS_QUEUE_MODULE, ["lanes"], [INDEX_LANE], [`${INDEX_LANE}: ["${REFRESH_INDEXES_PIPELINE}"]`]) : undefined;
-  return [edit === undefined ? { message: problems.join("; "), severity: "error", manual: `set lanes to ${literal} (lanesFor(features))` } : { message: problems.join("; "), severity: "error", edits: [edit] }];
+  const change = `adds the ${INDEX_LANE} lane, ${INDEX_LANE}: ["${REFRESH_INDEXES_PIPELINE}"], to lanes`;
+  return [edit === undefined ? { message: problems.join("; "), severity: "error", manual: `set lanes to ${literal} (lanesFor(features))` } : { message: problems.join("; "), severity: "error", edits: [edit], change }];
 }
 
 function delayParts(ctx: RuleContext, config: Record<string, unknown> | undefined, features: readonly Feature[], source: string | undefined, lanesRewritten: boolean): LanePart[] {
@@ -242,7 +252,7 @@ function delayParts(ctx: RuleContext, config: Record<string, unknown> | undefine
   if (lanesRewritten) return [];
   const edit = source === undefined ? undefined : addModuleEntryConfigProperty(ctx.project.configFile, source, EVENTS_QUEUE_MODULE, "delayMs", `delayMs: ${literal}`);
   const message = `${EVENTS_QUEUE_MODULE} has no delayMs, so every save exports sitemap.xml, robots.txt and llms.txt at once instead of once per burst, and llms-full.txt does not trail the re-renders it reads`;
-  return [edit === undefined ? { message, severity: "warning", manual: `add delayMs: ${literal} (delaysFor(features))` } : { message, severity: "warning", edits: [edit] }];
+  return [edit === undefined ? { message, severity: "warning", manual: `add delayMs: ${literal} (delaysFor(features))` } : { message, severity: "warning", edits: [edit], change: `adds delayMs: ${literal}` }];
 }
 
 /**
@@ -275,7 +285,7 @@ export const queueLanesRule: Rule = {
     const manual = parts.flatMap((part) => (part.manual === undefined ? [] : [part.manual]));
     if (manual.length > 0) return [finding(rule, rule, severity, where, message, `${manual.join(" and ")} on ${EVENTS_QUEUE_MODULE}`, { kind: "manual" })];
     const edits = parts.flatMap((part) => part.edits ?? []);
-    const suggestion = `sets lanes to ${lanesLiteral(lanesFor(features))} and delayMs to ${delaysLiteral(delaysFor(features))}, what lanesFor(features) and delaysFor(features) give`;
+    const suggestion = `${parts.flatMap((part) => (part.change === undefined ? [] : [part.change])).join(" and ")} on ${EVENTS_QUEUE_MODULE}`;
     return [finding(rule, rule, severity, where, message, suggestion, { kind: "auto", edits })];
   },
 };

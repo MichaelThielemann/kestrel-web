@@ -153,6 +153,10 @@
 
 ### Fixed
 
+- `kestrel upgrade fix` describes the change of `preset/queue-lanes` as what it does: only the `indexes` lane added to
+  your lanes, only `delayMs` added, or `lanes` set with the `relayPipelines` and `delayMs` it sets in the same edit.
+  The text no longer says it sets your lanes to the preset's when it only adds the missing lane, and no longer names
+  an empty `delayMs`. The edits and their severity are unchanged.
 - `kestrel upgrade check` treats a `kestrel-delivery-static` entry without `prefix` as the empty prefix the boot gives
   it. `site/media-paths` no longer reports a `publicCopy: { prefix: "" }` as wrong, and it reports a `media-default` or
   `images-default` entry without `publicCopy` next to such an entry, which the boot refuses.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEdits } from "@michaelthielemann/kestrel-upgrade/codemods";
+import type { Edit } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { addDependenciesMaxAge, addModuleEntryConfigProperty, setDependenciesRender, setModuleEntryConfigProperties, setPresetModuleConfigOverride } from "./edits";
 
 const FILE = "/fake/kestrel.config.ts";
@@ -13,7 +14,7 @@ function patched(source: string): string {
   return text;
 }
 
-function applyEdit(source: string, edit: ReturnType<typeof setModuleEntryConfigProperties>): string {
+function applyEdit(source: string, edit: Edit | undefined): string {
   expect(edit).toBeDefined();
   const { text, conflicted } = applyEdits(source, [edit!]);
   expect(conflicted).toEqual([]);
@@ -67,14 +68,14 @@ describe("setModuleEntryConfigProperties (multi-line, with and without a trailin
 
   it("adds a comma before the new property when the config has none yet", () => {
     const source = `const modules = [\n  {\n    use: "${QUEUE}",\n    config: {\n      relayPipelines: ["publishPage"]\n    }\n  },\n];\n`;
-    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, props));
+    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, props)?.edit);
     expect(text).not.toMatch(/,\s*,/);
     expect(text).toContain('relayPipelines: ["publishPage"],\n      lanes: { pages: ["republishOutput"] },\n    }');
   });
 
   it("does not double the comma when the config already ends in one", () => {
     const source = `const modules = [\n  {\n    use: "${QUEUE}",\n    config: {\n      relayPipelines: ["publishPage"],\n    }\n  },\n];\n`;
-    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, props));
+    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, props)?.edit);
     expect(text).not.toMatch(/,\s*,/);
     expect(text).toContain('relayPipelines: ["publishPage"],\n      lanes: { pages: ["republishOutput"] },\n    }');
   });
@@ -150,11 +151,11 @@ describe("an insertion keeps the comments after the last property", () => {
 
   it("keeps the comments in the config object when other properties are added to it", () => {
     const source = `const m = [\n  {\n    use: "${QUEUE}",\n    config: {\n      relayPipelines: ["publishPage"] /* inline */, // line\n      // closing note\n    },\n  },\n];\n`;
-    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, lanes));
+    const text = applyEdit(source, setModuleEntryConfigProperties(FILE, source, QUEUE, lanes)?.edit);
     expect(text).toContain('relayPipelines: ["publishPage"] /* inline */, // line\n      lanes: {},\n      // closing note\n    },');
 
     const single = `const m = [{ use: "${QUEUE}", config: { relayPipelines: [] /* inline */ } }];\n`;
-    expect(applyEdit(single, setModuleEntryConfigProperties(FILE, single, QUEUE, lanes))).toContain("relayPipelines: [], lanes: {} /* inline */ }");
+    expect(applyEdit(single, setModuleEntryConfigProperties(FILE, single, QUEUE, lanes)?.edit)).toContain("relayPipelines: [], lanes: {} /* inline */ }");
 
     const added = `const m = [{ use: "${USE}", config: { types: {} /* inline */ } }];\n`;
     expect(patched(added)).toContain('types: {}, dependencies: { render: "background" } /* inline */ }');
@@ -164,5 +165,30 @@ describe("an insertion keeps the comments after the last property", () => {
     const source = `const m = [{ use: "${USE}", config: { dependencies: { rendererReadsDocument: true /* keep */ } } }];\n`;
     const text = applyEdit(source, setDependenciesRender(FILE, source, USE, "events", 'dependencies: {}'));
     expect(text).toContain('rendererReadsDocument: true, render: "events" /* keep */ }');
+  });
+});
+
+describe("setModuleEntryConfigProperties reports what it writes", () => {
+  const QUEUE = "@michaelthielemann/kestrel-events-queue";
+  const properties = [
+    { key: "relayPipelines", text: "relayPipelines: []" },
+    { key: "lanes", text: "lanes: {}" },
+  ];
+
+  it("lists only the properties the config object does not name", () => {
+    const source = `const m = [{ use: "${QUEUE}", config: { ...shared, relayPipelines: ["publishPage"] } }];\n`;
+    const result = setModuleEntryConfigProperties(FILE, source, QUEUE, properties);
+    expect(result?.written.map((p) => p.key)).toEqual(["lanes"]);
+    expect(applyEdit(source, result?.edit)).toBe(`const m = [{ use: "${QUEUE}", config: { ...shared, relayPipelines: ["publishPage"], lanes: {} } }];\n`);
+  });
+
+  it("lists every property when the entry gets a config of its own", () => {
+    const source = `const m = [{ use: "${QUEUE}" }];\n`;
+    expect(setModuleEntryConfigProperties(FILE, source, QUEUE, properties)?.written.map((p) => p.key)).toEqual(["relayPipelines", "lanes"]);
+  });
+
+  it("returns nothing when every property is there", () => {
+    const source = `const m = [{ use: "${QUEUE}", config: { relayPipelines: [], lanes: {} } }];\n`;
+    expect(setModuleEntryConfigProperties(FILE, source, QUEUE, properties)).toBeUndefined();
   });
 });
