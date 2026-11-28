@@ -6,7 +6,7 @@ import { layerIdempotentPipelines, layerSwitchEdits } from "./switchEdits";
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
-  return { ...actual, existsSync: vi.fn(actual.existsSync), readdirSync: vi.fn(() => []) };
+  return { ...actual, existsSync: vi.fn(actual.existsSync) };
 });
 
 const MODEL_FILE = "/fake/shared/model.ts";
@@ -57,6 +57,77 @@ describe("layerSwitchEdits", () => {
   it("blocks on NITRO_PRESET in a package.json script", async () => {
     const result = await layerSwitchEdits(contextFor({ files: { "/fake/package.json": JSON.stringify({ scripts: { build: "NITRO_PRESET=vercel nuxt build" } }) } }), []);
     expect(result.blockers.some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+  });
+
+  describe("the deployment presets that block the queue offer", () => {
+    const NUXT = "/fake/nuxt.config.ts";
+    const PACKAGE = "/fake/package.json";
+    const DOCKERFILE = "/fake/Dockerfile";
+    const nuxtWith = (...presets: string[]) => `export default defineNuxtConfig({ nitro: { preset: "${presets[0]}" }, $production: { nitro: { preset: "${presets[1] ?? presets[0]}" } } });\n`;
+    const scriptWith = (script: string) => JSON.stringify({ scripts: { build: script } });
+    const blockers = async (files: Record<string, string>) => (await layerSwitchEdits(contextFor({ files }), [])).blockers;
+
+    it("blocks on a short-lived preset and not on a long-lived one in nuxt.config.ts", async () => {
+      expect((await blockers({ [NUXT]: 'export default defineNuxtConfig({ nitro: { preset: "vercel" } });\n' })).some((b) => b.includes('nitro.preset ("vercel")'))).toBe(true);
+      expect(await blockers({ [NUXT]: 'export default defineNuxtConfig({ nitro: { preset: "node-server" } });\n' })).toEqual([]);
+      for (const preset of ["node", "node-cluster", "bun", "deno-server"]) {
+        expect(await blockers({ [NUXT]: `export default defineNuxtConfig({ nitro: { preset: "${preset}" } });\n` })).toEqual([]);
+      }
+    });
+
+    it("blocks on a computed preset, and on a short-lived one under $production next to a long-lived one", async () => {
+      expect((await blockers({ [NUXT]: "export default defineNuxtConfig({ nitro: { preset: process.env.PRESET } });\n" })).some((b) => b.includes("(computed)"))).toBe(true);
+      const mixed = await blockers({ [NUXT]: nuxtWith("node-server", "vercel") });
+      expect(mixed.some((b) => b.includes('nitro.preset ("vercel")'))).toBe(true);
+      expect(await blockers({ [NUXT]: nuxtWith("node-server", "bun") })).toEqual([]);
+    });
+
+    it("checks every NITRO_PRESET of a package.json script", async () => {
+      expect(await blockers({ [PACKAGE]: scriptWith("NITRO_PRESET=node-server nuxt build") })).toEqual([]);
+      expect((await blockers({ [PACKAGE]: scriptWith("NITRO_PRESET=vercel nuxt build") })).some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+      expect((await blockers({ [PACKAGE]: scriptWith("NITRO_PRESET=node-server nuxt build && NITRO_PRESET=vercel nuxt build") })).some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+      expect((await blockers({ [PACKAGE]: scriptWith("NITRO_PRESET=$PRESET nuxt build") })).some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+      expect((await blockers({ [PACKAGE]: scriptWith("echo $NITRO_PRESET") })).some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+    });
+
+    it("checks every NITRO_PRESET of the Dockerfile, in both ENV forms", async () => {
+      expect(await blockers({ [DOCKERFILE]: "FROM node:22\nENV NITRO_PRESET node-server\n" })).toEqual([]);
+      expect(await blockers({ [DOCKERFILE]: 'FROM node:22\nENV NITRO_PRESET="node-server"\n' })).toEqual([]);
+      expect((await blockers({ [DOCKERFILE]: "FROM node:22\nENV NITRO_PRESET vercel\n" })).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers({ [DOCKERFILE]: "FROM node:22\nARG NITRO_PRESET\nRUN nuxt build\n" })).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers({ [DOCKERFILE]: "ENV NITRO_PRESET node-server\nRUN NITRO_PRESET=vercel nuxt build\n" })).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+    });
+
+    it("resolves a $NAME or ${NAME} against a literal ARG or ENV of the same file, and blocks when none resolves it", async () => {
+      const docker = (body: string) => ({ [DOCKERFILE]: `FROM node:22\n${body}\n` });
+      expect(await blockers(docker("ARG NITRO_PRESET=node-server\nENV NITRO_PRESET=$NITRO_PRESET"))).toEqual([]);
+      expect(await blockers(docker("ARG PRESET=node-server\nENV NITRO_PRESET=${PRESET}\nRUN echo $NITRO_PRESET"))).toEqual([]);
+      expect(await blockers(docker("ENV PRESET node-server\nENV NITRO_PRESET=$PRESET"))).toEqual([]);
+      expect((await blockers(docker("ENV NITRO_PRESET=$NITRO_PRESET"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers(docker("ARG PRESET=vercel\nENV NITRO_PRESET=$PRESET"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers(docker("ARG PRESET=node-server\nARG PRESET=vercel\nENV NITRO_PRESET=$PRESET"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers(docker("ARG PRESET\nENV NITRO_PRESET=$PRESET"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers(docker("ARG PRESET=node-server\nENV NITRO_PRESET=${PRESET:-vercel}"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+      expect((await blockers(docker("ARG NITRO_PRESET=node-server\nENV NITRO_PRESET=$NITRO_PRESET\nRUN NITRO_PRESET=vercel nuxt build"))).some((b) => b.includes('"Dockerfile"'))).toBe(true);
+    });
+
+    it("resolves a variable of a package.json script the same way", async () => {
+      expect(await blockers({ [PACKAGE]: scriptWith("PRESET=node-server NITRO_PRESET=$PRESET nuxt build") })).toEqual([]);
+      expect((await blockers({ [PACKAGE]: scriptWith("PRESET=vercel NITRO_PRESET=$PRESET nuxt build") })).some((b) => b.includes("NITRO_PRESET"))).toBe(true);
+    });
+
+    it("also reads a Containerfile and the Dockerfile or Containerfile of a docker/ folder", async () => {
+      for (const file of ["/fake/Containerfile", "/fake/docker/Dockerfile", "/fake/docker/Containerfile"]) {
+        const name = file.slice("/fake/".length);
+        expect((await blockers({ [file]: "ENV NITRO_PRESET vercel\n" })).some((b) => b.includes(`"${name}"`))).toBe(true);
+        expect(await blockers({ [file]: "ENV NITRO_PRESET node-server\n" })).toEqual([]);
+      }
+    });
+
+    it("reads the Dockerfile even when a .envrc or another .env* file sits next to it", async () => {
+      const result = await blockers({ "/fake/.envrc": "export FOO=1\n", "/fake/.env-local": "FOO=1\n", [DOCKERFILE]: "ENV NITRO_PRESET vercel\n" });
+      expect(result.some((b) => b.includes('"Dockerfile"'))).toBe(true);
+    });
   });
 
   it("replaces a hand-written events-direct entry with events-queue and the caller's own relayPipelines answer", async () => {

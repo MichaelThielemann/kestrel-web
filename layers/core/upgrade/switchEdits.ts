@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { findCalls, firstArgument, objectProperty, parseTs, replaceModuleListEntry, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { Edit, LoadedProject, RuleContext, SwitchEditsResult } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -22,19 +22,69 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+const LONG_LIVED_PRESETS: readonly string[] = ["node-server", "node", "node-cluster", "bun", "deno-server"];
+const NITRO_PRESET_VARIABLE = /NITRO_PRESET/g;
+const VALUE_TOKEN = `(["']?)([^\\s"'&;|]*)`;
+const NITRO_PRESET_VALUE = new RegExp(`NITRO_PRESET(?:[ \\t]*=[ \\t]*|[ \\t]+)${VALUE_TOKEN}`, "y");
+const VARIABLE_REFERENCE = /^\$(?:\{(\w+)\}|(\w+))$/;
+const LITERAL = /^[\w-]+$/;
+
+function isLongLived(preset: string | undefined): boolean {
+  return preset !== undefined && LONG_LIVED_PRESETS.includes(preset);
+}
+
+function referencedName(token: string): string | undefined {
+  const match = VARIABLE_REFERENCE.exec(token);
+  return match?.[1] ?? match?.[2];
+}
+
+function assignedTokens(text: string, name: string): string[] {
+  const equals = new RegExp(`(?<![\\w$])${name}[ \\t]*=[ \\t]*${VALUE_TOKEN}`, "g");
+  const declared = new RegExp(`^[ \\t]*(?:ARG|ENV)[ \\t]+${name}[ \\t]+${VALUE_TOKEN}`, "gm");
+  return [...text.matchAll(equals), ...text.matchAll(declared)].map((match) => match[2] ?? "").filter((token) => referencedName(token) !== name);
+}
+
+function resolvesToLongLived(text: string, name: string, seen: readonly string[] = []): boolean {
+  if (seen.includes(name)) return false;
+  const tokens = assignedTokens(text, name);
+  const resolved = (token: string): boolean => {
+    const reference = referencedName(token);
+    return reference === undefined ? LITERAL.test(token) && isLongLived(token) : resolvesToLongLived(text, reference, [...seen, name]);
+  };
+  return tokens.length > 0 && tokens.every(resolved);
+}
+
+function everyNitroPresetLongLived(text: string): boolean {
+  for (const occurrence of text.matchAll(NITRO_PRESET_VARIABLE)) {
+    const at = occurrence.index;
+    if (text[at - 1] === "$" || (text[at - 1] === "{" && text[at - 2] === "$")) {
+      if (!resolvesToLongLived(text, "NITRO_PRESET")) return false;
+      continue;
+    }
+    NITRO_PRESET_VALUE.lastIndex = at;
+    const token = NITRO_PRESET_VALUE.exec(text)?.[2];
+    if (token === undefined) return false;
+    const reference = referencedName(token);
+    if (reference === undefined ? !isLongLived(token) : !resolvesToLongLived(text, reference)) return false;
+  }
+  return true;
+}
+
 function nitroPresetMarker(ctx: RuleContext): string | undefined {
   const source = ctx.readFile(join(ctx.root, "nuxt.config.ts"));
   if (source === undefined) return undefined;
   const root = parseTs(source);
-  let preset: string | undefined;
+  let blocking: string | undefined;
   walk(root, (node) => {
-    if (preset !== undefined || node.type !== "ObjectExpression") return;
+    if (blocking !== undefined || node.type !== "ObjectExpression") return;
     const nitro = objectProperty(node, "nitro");
     if (nitro === undefined || nitro.type !== "ObjectExpression") return;
     const presetNode = objectProperty(nitro, "preset");
-    if (presetNode !== undefined) preset = stringValue(presetNode) ?? "(computed)";
+    if (presetNode === undefined) return;
+    const preset = stringValue(presetNode);
+    if (!isLongLived(preset)) blocking = preset ?? "(computed)";
   });
-  return preset === undefined ? undefined : `nitro.preset ("${preset}") in nuxt.config.ts`;
+  return blocking === undefined ? undefined : `nitro.preset ("${blocking}") in nuxt.config.ts`;
 }
 
 function nitroPresetScriptMarker(ctx: RuleContext): string | undefined {
@@ -42,28 +92,21 @@ function nitroPresetScriptMarker(ctx: RuleContext): string | undefined {
   if (source === undefined) return undefined;
   try {
     const scripts: unknown = JSON.parse(source).scripts;
-    if (isRecord(scripts) && Object.values(scripts).some((s) => typeof s === "string" && s.includes("NITRO_PRESET"))) return "NITRO_PRESET in package.json's scripts";
+    if (isRecord(scripts) && Object.values(scripts).some((s) => typeof s === "string" && !everyNitroPresetLongLived(s))) return "NITRO_PRESET in package.json's scripts";
   } catch {
     return undefined;
   }
   return undefined;
 }
 
+const CONTAINER_FILES = ["Dockerfile", "Containerfile", "docker/Dockerfile", "docker/Containerfile"];
+
 function nitroPresetFileMarker(ctx: RuleContext): string | undefined {
-  let entries: string[];
-  try {
-    entries = readdirSync(ctx.root);
-  } catch {
-    return undefined;
-  }
-  const candidate = entries.find((e) => e === "Dockerfile" || e.startsWith(".env"));
-  if (candidate === undefined) return undefined;
-  try {
-    if (readFileSync(join(ctx.root, candidate), "utf8").includes("NITRO_PRESET")) return `NITRO_PRESET in "${candidate}"`;
-  } catch {
-    return undefined;
-  }
-  return undefined;
+  const blocking = CONTAINER_FILES.find((name) => {
+    const source = ctx.readFile(join(ctx.root, name));
+    return source !== undefined && !everyNitroPresetLongLived(source);
+  });
+  return blocking === undefined ? undefined : `NITRO_PRESET in "${blocking}"`;
 }
 
 function deploymentBlockers(ctx: RuleContext): string[] {

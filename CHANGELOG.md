@@ -153,6 +153,15 @@
 
 ### Fixed
 
+- `kestrel upgrade` offers the switch to `kestrel-events-queue` to a project that names a long-lived Nitro preset
+  (`node-server`, `node`, `node-cluster`, `bun`, `deno-server`) in `nitro.preset`, in a `NITRO_PRESET` of a
+  `package.json` script or in the `Dockerfile`. Every `nitro.preset` in `nuxt.config.ts` and every `NITRO_PRESET`
+  counts, so a short-lived preset under `$production` or in a second script still blocks the offer, and so does a
+  computed one (`NITRO_PRESET=$PRESET`) unless `$PRESET` or `${PRESET}` is set to a long-lived preset by a literal
+  `ARG`, `ENV` or assignment in the same file or script (`ARG NITRO_PRESET=node-server` with
+  `ENV NITRO_PRESET=$NITRO_PRESET` does not block). The `Dockerfile`, `Containerfile`, `docker/Dockerfile` and
+  `docker/Containerfile` are read by name: a `.envrc` or another `.env*` file next to them no longer hides them, and
+  no `.env*` file is read.
 - `kestrel upgrade fix` describes the change of `preset/queue-lanes` as what it does: only the `indexes` lane added to
   your lanes, only `delayMs` added, or `lanes` set with the `relayPipelines` and `delayMs` it sets in the same edit.
   The text no longer says it sets your lanes to the preset's when it only adds the missing lane, and no longer names
