@@ -389,9 +389,10 @@ function configuredLaneMembers(modules: readonly { use: string; config?: unknown
 
 function configuredRenderMode(modules: readonly { use: string; config?: unknown }[]): unknown {
   const config = parsedConfigOf(modules, DELIVERY_STATIC_MODULE);
-  if (config === undefined) return undefined;
+  if (config === undefined) return "background";
   const dependencies = config.parsed === undefined ? writtenDependencies(modules) : config.parsed.dependencies;
-  return isRecord(dependencies) ? dependencies.render : undefined;
+  const render = isRecord(dependencies) ? dependencies.render : undefined;
+  return render ?? "background";
 }
 
 const GUARD_STEPS: ReadonlySet<string> = new Set(["authn.requireUser", "mfa.check"]);

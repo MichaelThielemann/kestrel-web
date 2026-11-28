@@ -784,9 +784,20 @@ describe("checkPreset: module configs that do not parse or leave keys out", () =
 
   it("reports nothing about delayMs, relayPipelines or lanes a queue leaves out, nor about dependencies a delivery leaves out, that the backend's defaults would fill", () => {
     const delivery = [{ use: "@michaelthielemann/kestrel-renderer-nuxt" }];
-    const bare = [...withoutBus, { use: queue }, ...delivery, { use: deliveryStatic, config: {} }];
+    const parsing = { use: deliveryStatic, config: { types: { pages: {} } } };
+    const bare = [...withoutBus, { use: queue }, ...delivery, parsing];
     expect(codes(bare, ["delivery", "eventsQueue"])).toEqual(["preset/render-mode-needs-events", "preset/page-renders-lane", "preset/index-exports-lane"]);
-    const withoutQueue = [...baseModules, ...delivery, { use: deliveryStatic, config: {} }];
+    const withoutQueue = [...baseModules, ...delivery, parsing];
     expect(codes(withoutQueue, ["delivery"])).toEqual([]);
+  });
+
+  it("takes a delivery that does not parse and names no render mode for one that renders in the background", () => {
+    const delivery = [{ use: "@michaelthielemann/kestrel-renderer-nuxt" }];
+    const unparsed = { use: deliveryStatic, config: {} };
+    expect(codes([...withoutBus, { use: queue }, ...delivery, unparsed], ["delivery", "eventsQueue"])).toContain("preset/render-mode-needs-events");
+    expect(codes([...baseModules, ...delivery, unparsed], ["delivery"])).toEqual([]);
+    const delayed = { use: deliveryStatic, config: { dependencies: { indexesDelayMs: 5000 } } };
+    expect(codes([...baseModules, ...delivery, delayed], ["delivery"])).toContain("preset/index-export-delays");
+    expect(codes([...withoutBus, { use: queue }, ...delivery, { use: deliveryStatic, config: { dependencies: { render: "events" } } }], ["delivery", "eventsQueue"])).not.toContain("preset/render-mode-needs-events");
   });
 });
