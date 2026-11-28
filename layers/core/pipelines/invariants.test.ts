@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { customFieldTypes } from "../field-types";
 import { contentTypes } from "../../../playground/shared/model";
@@ -88,6 +89,23 @@ describe("HTTP triggers", () => {
     const boundTwice = [...perPipeline.entries()].filter(([, triggers]) => triggers.length > 1);
 
     expect(boundTwice).toEqual([]);
+  });
+});
+
+describe("permission gates", () => {
+  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "adminSchemaModel"];
+
+  it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
+    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
+    const ungated = preset.pipelines
+      .filter((pipeline) => {
+        const steps = pipelineSteps(pipeline.steps);
+        return steps.includes("authn.requireUser") && !steps.some((step) => step.startsWith("authz.require:"));
+      })
+      .map((pipeline) => pipeline.name);
+
+    expect(ungated.filter((name) => !WITHOUT_PERMISSION.includes(name)), "add authz.require:<permission> to these pipelines").toEqual([]);
+    expect([...ungated].sort(), "the list names a pipeline that has a permission step or does not exist").toEqual([...WITHOUT_PERMISSION].sort());
   });
 });
 
