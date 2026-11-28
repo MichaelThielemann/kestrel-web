@@ -7,9 +7,11 @@
 - `runtimeConfig.kestrel.siteCspReportOnly` (`NUXT_KESTREL_SITE_CSP_REPORT_ONLY`) takes a Content Security Policy that
   the site's pages rendered by the server and the editor's preview under `/_preview` send as
   `Content-Security-Policy-Report-Only`; `/admin` keeps its own policy and never gets it. The browser blocks nothing
-  and reports what the policy would block to the endpoint the policy names. The default, an empty string, sends no
-  header; a policy that spans lines stops the start. A statically exported site served by another host never carries
-  it.
+  and reports what the policy would block to the endpoint the policy names, or only to the console without one. The
+  default, an empty string, sends no header; a policy with a line break or a character beyond Latin-1 stops the start.
+  A report-only policy the app sets itself (route rule `headers`) wins. A statically exported site served by another
+  host never carries it. Nuxt's inline import map and `window.__NUXT__` script report on every page against a
+  `script-src` without `'unsafe-inline'`; the layer gives the site no nonce (`docs/deployment.md` §7).
 - `runtimeConfig.kestrel.hstsMaxAge` (`NUXT_KESTREL_HSTS_MAX_AGE`) makes the server send
   `Strict-Transport-Security: max-age=<n>` on every answer, without `includeSubDomains` or `preload`. The default `0`
   sends no header; a value that is not a whole number of seconds stops the start. A header the app sets itself (route

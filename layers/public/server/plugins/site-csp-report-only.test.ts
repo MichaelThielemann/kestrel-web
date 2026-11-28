@@ -23,8 +23,8 @@ async function start(siteCspReportOnly: unknown, baseURL = "/"): Promise<RenderH
   return renderHtml;
 }
 
-function render(hook: RenderHtml | undefined, path: string): string | undefined {
-  const event: FakeEvent = { path, headers: new Map() };
+function render(hook: RenderHtml | undefined, path: string, headers: [string, string][] = []): string | undefined {
+  const event: FakeEvent = { path, headers: new Map(headers) };
   hook?.({}, { event });
   return event.headers.get("content-security-policy-report-only");
 }
@@ -35,6 +35,7 @@ describe("site report-only content security policy", () => {
     vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
     vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
     vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string) => event.headers.set(name, value));
+    vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
   });
 
   afterEach(() => {
@@ -66,7 +67,19 @@ describe("site report-only content security policy", () => {
     expect(render(await start(`  ${POLICY}  `), "/")).toBe(POLICY);
   });
 
-  it("stops the start on a policy that spans lines", async () => {
-    await expect(start("default-src 'self';\nscript-src 'none'")).rejects.toThrow("site csp: siteCspReportOnly (NUXT_KESTREL_SITE_CSP_REPORT_ONLY) must be one line");
+  it("keeps a report-only policy the app set for the page itself", async () => {
+    const hook = await start(POLICY);
+    expect(render(hook, "/", [["content-security-policy-report-only", "img-src 'self'"]])).toBe("img-src 'self'");
+  });
+
+  it("stops the start on a policy a response header cannot carry", async () => {
+    for (const value of ["default-src 'self';\nscript-src 'none'", "default-src 'self';\rscript-src 'none'", "script-src \u2018self\u2019", "default-src 'self' \u0000"]) {
+      vi.resetModules();
+      await expect(start(value), JSON.stringify(value)).rejects.toThrow("site csp: siteCspReportOnly (NUXT_KESTREL_SITE_CSP_REPORT_ONLY) may only hold characters a response header can carry: one line, no characters beyond Latin-1");
+    }
+  });
+
+  it("accepts tabs and Latin-1 characters, which a response header can carry", async () => {
+    expect(render(await start("default-src\t'self'; report-uri /berichte-\u00fc"), "/")).toBe("default-src\t'self'; report-uri /berichte-\u00fc");
   });
 });
