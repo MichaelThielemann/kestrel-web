@@ -11,7 +11,7 @@ function dateTimeIn(adminLang: string | undefined): Intl.DateTimeFormat {
     try {
       format = new Intl.DateTimeFormat(adminLang, dateTimeOptions)
     } catch {
-      format = new Intl.DateTimeFormat(undefined, dateTimeOptions)
+      format = new Intl.DateTimeFormat('en', dateTimeOptions)
     }
     dateTimeFormats.set(key, format)
   }

@@ -20,7 +20,7 @@ const note = computed(() => (typeof status.value?.note === 'string' ? status.val
 const snapshotBusy = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
-const restoreAt = ref('')
+const restoreAt = ref<string | null>(null)
 const confirmPoint = ref<ReplicationPoint | null>(null)
 const confirmTime = ref<number | null>(null)
 const resultAlert = ref<{ $el: Element } | null>(null)
@@ -117,8 +117,9 @@ function confirmRestore() {
   if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
-const { formatDateTime, formatSize } = useAdminFormat()
+const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
 function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
+function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
@@ -130,7 +131,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     <template v-else-if="status">
       <KestrelUiAlert v-if="restoreResult" ref="resultAlert" variant="success" tabindex="-1">
         <template #title>{{ t('replication.restoreDoneTitle') }}</template>
-        {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absolute(restoreResult.at), file: restoreResult.file }) }}
+        {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absoluteWithZone(restoreResult.at), file: restoreResult.file }) }}
       </KestrelUiAlert>
 
       <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning" :title="status.pendingRestore ?? undefined">
@@ -167,9 +168,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           {{ t('replication.snapshotNow') }}
         </KestrelUiButton>
         <div v-if="canRestore" class="replication__restore-time">
-          <label class="replication__restore-time-label" for="replication-restore-at">{{ t('replication.restoreToTime') }}</label>
-          <KestrelUiTextInput id="replication-restore-at" v-model="restoreAt" type="datetime-local" slim />
+          <span class="replication__restore-time-label" aria-hidden="true">{{ t('replication.restoreToTime') }}</span>
+          <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" :aria-label="t('replication.restoreToTime')" />
           <KestrelUiButton
+            class="replication__restore"
             type="button"
             variant="secondary"
             size="sm"
@@ -229,8 +231,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"
       @update:open="(v) => { if (!v) closeConfirm() }"
     >
-      <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absolute(confirmAt) }) }}</p>
-      <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint', { at: absolute(confirmAt) }) }}</p>
+      <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absoluteWithZone(confirmAt) }) }}</p>
+      <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint', { at: absoluteWithZone(confirmAt) }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger" :loading="confirmBusy" @click="confirmRestore">

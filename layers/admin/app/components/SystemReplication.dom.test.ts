@@ -5,6 +5,8 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, ReplicationStatus, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
+import type { VueWrapper } from '@vue/test-utils'
+import UiDatePicker from './ui/DatePicker.vue'
 import SystemReplication from './SystemReplication.vue'
 
 const schema: AdminSchema = {
@@ -28,6 +30,10 @@ const status: ReplicationStatus = {
   lastCheckpointAt: Date.UTC(2026, 8, 19, 9, 30, 0),
   walBytes: 1024,
   pendingRestore: null,
+}
+
+async function enterTime(wrapper: VueWrapper, iso: string) {
+  await wrapper.getComponent(UiDatePicker).setValue(iso)
 }
 
 function findDialogButton(label: string): Promise<HTMLButtonElement> {
@@ -199,8 +205,8 @@ describe('SystemReplication', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
-    await wrapper.find('#replication-restore-at').setValue('2026-09-19T09:00')
-    await wrapper.find('.replication__restore-time button').trigger('click')
+    await enterTime(wrapper, '2026-09-19T09:00')
+    await wrapper.find('.replication__restore').trigger('click')
     const confirm = await findDialogRestoreButton()
     confirm.click()
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
@@ -225,6 +231,39 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it('names the time zone of the entered time in the confirmation', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+    await enterTime(wrapper, '2026-09-19T09:00')
+    await wrapper.find('.replication__restore').trigger('click')
+    const dialog = await vi.waitFor(() => {
+      const el = document.querySelector('.ui-dialog__content')
+      if (!el) throw new Error('the confirmation is not open yet')
+      return el
+    })
+    const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(new Date(2026, 8, 19, 9)).find((part) => part.type === 'timeZoneName')?.value
+    expect(zone).toBeTruthy()
+    expect(dialog.textContent).toContain(`9:00:00 AM ${zone}`)
+    wrapper.unmount()
+  })
+
+  it('opens the picker for the restore time in the admin language', async () => {
+    document.cookie = 'kestrel-admin-lang=de; path=/'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+
+    expect(wrapper.getComponent(UiDatePicker).props('locale')).toBe('de')
+    wrapper.unmount()
+  })
+
   it('asks before restoring to an entered time and sends nothing on cancel', async () => {
     const bodies: unknown[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -240,8 +279,8 @@ describe('SystemReplication', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
-    await wrapper.find('#replication-restore-at').setValue('2026-09-19T09:00')
-    await wrapper.find('.replication__restore-time button').trigger('click')
+    await enterTime(wrapper, '2026-09-19T09:00')
+    await wrapper.find('.replication__restore').trigger('click')
 
     const dialog = await vi.waitFor(() => {
       const el = document.querySelector('.ui-dialog__content')

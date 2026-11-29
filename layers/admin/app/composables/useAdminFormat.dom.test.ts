@@ -14,6 +14,13 @@ const Probe = defineComponent({
 })
 
 describe('useAdminFormat', () => {
+  it('writes in English, not in the browser language, when the admin language is not a language tag', async () => {
+    document.cookie = 'kestrel-admin-lang=not a tag; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(api.formatDateTime(at)).toMatch(/^Nov 20, 2026/)
+    wrapper.unmount()
+  })
+
   afterEach(() => {
     document.cookie = 'kestrel-admin-lang=; Max-Age=0; path=/'
   })

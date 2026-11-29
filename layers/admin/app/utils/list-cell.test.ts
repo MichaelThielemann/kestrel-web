@@ -17,7 +17,7 @@ describe('the updatedAt column', () => {
   })
 
   it('keeps a bad admin language tag from breaking the list', () => {
-    expect(cellDisplay(updatedAt, row, 'en', 'not a tag')).toMatch(/2026/)
+    expect(cellDisplay(updatedAt, row, 'en', 'not a tag')).toMatch(/^Nov 20, 2026/)
   })
 })
 
