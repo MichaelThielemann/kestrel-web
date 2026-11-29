@@ -696,7 +696,7 @@ export const en = {
 
   'field.datetime.range_start': 'Start',
   'field.datetime.range_end': 'End',
-  'field.datetime.unreadable': 'The stored value cannot be shown here; picking a date replaces it.',
+  'field.datetime.unreadable': 'The stored value cannot be shown here; a new entry replaces it.',
   'field.link.type_internal': 'Internal',
   'field.link.type_url': 'URL',
   'field.link.type_email': 'Email',

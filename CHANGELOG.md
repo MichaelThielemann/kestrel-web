@@ -440,9 +440,9 @@
   whole box.
 - A datetime field with the option `range` renders and stores one point in time like every other datetime field. The
   range branch never completed a range with the mouse, stored `0` as a missing end and reported a required range as
-  empty. A record that already holds a range object shows an empty field with the hint that the stored value cannot be shown, and keeps the object
-  unchanged until a date is picked. The field's list filter is offered again, and a stored number that is not finite is reported as
-  an invalid date or time.
+  empty. A record that already holds a range object shows an empty field with the hint that the stored value cannot be
+  shown, and keeps the object unchanged until a new entry replaces it. The field's list filter is offered again, and a
+  stored number that is not finite is reported as an invalid date or time.
 
 ### Upgrading
 

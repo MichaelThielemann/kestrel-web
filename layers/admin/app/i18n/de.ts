@@ -698,7 +698,7 @@ export const de: Record<CatalogKey, string> = {
 
   'field.datetime.range_start': 'Start',
   'field.datetime.range_end': 'Ende',
-  'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine Auswahl ersetzt ihn.',
+  'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn.',
   'field.link.type_internal': 'Intern',
   'field.link.type_url': 'URL',
   'field.link.type_email': 'E-Mail',
