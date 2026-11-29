@@ -1354,6 +1354,7 @@ What is personal is the *reference*: who wrote something, and who was logged in 
 | the event queue (`eventsQueue` feature) | the whole event envelope of every event that has a subscriber, with the acting identity (id, username, roles) and the client address | `retentionDays` (7 by default) deletes delivered events; a dead letter stays until it is delivered again |
 | replica generations (`replication` feature) | a copy of the whole database, password hashes and second factors included | a generation goes after `retentionSeconds` (48 hours by default) |
 | backups (§9 of the deployment guide) | the whole database, password hashes and second factors included | the retention of the backup tool, see the deployment guide; a deleted account lives on in every backup taken before |
+| the browser's local backup of an editor (admin) | in the editor's browser, IndexedDB `kestrel-admin-drafts`: the account id and the unsaved form values of one record and language, with the base URL of the site | a successful save or "Discard" in the editor removes it; signing out, a session that ended and deleting the user do not, because the backup lives on the editor's machine and is offered again only to the same account |
 
 Documents, media, the reference and link indexes, delivery status and the revision *snapshots* hold
 no user id.

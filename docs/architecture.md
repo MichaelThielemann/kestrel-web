@@ -937,7 +937,7 @@ projects that start today, so it waits for the next major.
   language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write
   500 ms later, leaving the editor writes at once, and a form that is back at the saved content removes the draft.
   `useEditForm` calls `begin()` after loading: a stored draft that differs from the loaded record becomes
-  `draftOffer`, which `CollectionEditor.vue` shows as `EditorDraftOffer.vue` above the form (a notice; a warning
+  `draftOffer`, which `CollectionEditor.vue` shows as `EditorDraftOffer.vue` above the form, before the first paint, with the time the backup was saved (a notice; a warning
   with the reminder that saving overwrites a newer saved version when the draft's `updatedAt` differs from the loaded
   record's). While the offer is open nothing is written. Restoring sets every differing field the collection still
   has through `setField` under the one history key `draft:restore`, so a single undo takes the restore back, and

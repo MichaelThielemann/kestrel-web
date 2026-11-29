@@ -138,12 +138,13 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const draft = useEditDraft({
+    site: useRuntimeConfig().app.baseURL,
     account: auth.identity.value?.id ?? null,
     collection,
     id,
     locale: () => locale.value,
     values,
-    dirty: () => dirty.value,
+    dirtyKeys: () => dirtyKeys.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
     apply: (name, value) => setField(name, value, 'draft:restore'),

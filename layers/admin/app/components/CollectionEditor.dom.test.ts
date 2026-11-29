@@ -431,7 +431,7 @@ describe('CollectionEditor when the session expired while editing', () => {
 
 describe('CollectionEditor with unsaved content kept in the browser', () => {
   const unregisterAll: (() => void)[] = []
-  const KEY = draftKey('u1', 'widgets', 'w1', 'en')
+  const KEY = draftKey('/', 'u1', 'widgets', 'w1', 'en')
   const draftOf = (values: Record<string, unknown>, updatedAt = 0): DraftEntry => ({ values, updatedAt, savedAt: 1 })
 
   async function openEditor() {
@@ -457,6 +457,9 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     const offer = wrapper.get('.editor-draft')
     expect(offer.attributes('role')).toBe('status')
     expect(offer.text()).not.toContain(en['editor.draftStale'])
+    expect(offer.text()).toContain(en['editor.draftTitle'])
+    expect(offer.text()).toContain(en['editor.draftUndoHint'])
+    expect(offer.text()).toContain('1970')
     expect(wrapper.get('input').element.value).toBe('Old title')
 
     await offer.findAll('button').find((button) => button.text() === en['editor.draftRestore'])?.trigger('click')
@@ -489,8 +492,8 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
   })
 
   it('shows no offer for another language or another account', async () => {
-    drafts.entries.set(draftKey('u1', 'widgets', 'w1', 'de'), draftOf({ title: 'Deutsch' }))
-    drafts.entries.set(draftKey('u2', 'widgets', 'w1', 'en'), draftOf({ title: 'Anderes Konto' }))
+    drafts.entries.set(draftKey('/', 'u1', 'widgets', 'w1', 'de'), draftOf({ title: 'Deutsch' }))
+    drafts.entries.set(draftKey('/', 'u2', 'widgets', 'w1', 'en'), draftOf({ title: 'Anderes Konto' }))
     const wrapper = await openEditor()
 
     expect(wrapper.find('.editor-draft').exists()).toBe(false)

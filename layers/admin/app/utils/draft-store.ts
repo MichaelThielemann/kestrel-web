@@ -12,9 +12,9 @@ export interface DraftStore {
   remove: (key: string) => Promise<void>
 }
 
-/** One draft per account, collection, record and language, so another account or language never sees it. */
-export function draftKey(account: string, collection: string, id: string, locale: string): string {
-  return JSON.stringify([account, collection, id, locale])
+/** One draft per site (the app's base URL), account, collection, record and language, so none of them sees another's. */
+export function draftKey(site: string, account: string, collection: string, id: string, locale: string): string {
+  return JSON.stringify([site, account, collection, id, locale])
 }
 
 export const noDraftStore: DraftStore = {
@@ -77,7 +77,10 @@ function isDraftEntry(value: unknown): value is DraftEntry {
   return typeof value.values === 'object' && value.values !== null && typeof value.savedAt === 'number'
 }
 
-/** The browser's IndexedDB, or no storage on the server and in an environment without it. */
+let browserStore: DraftStore | undefined
+
+/** The browser's IndexedDB, one store with one connection for the whole page, or no storage on the server and without IndexedDB. */
 export function browserDraftStore(): DraftStore {
-  return import.meta.client ? createIndexedDbDraftStore(globalThis.indexedDB) : noDraftStore
+  if (!import.meta.client) return noDraftStore
+  return (browserStore ??= createIndexedDbDraftStore(globalThis.indexedDB))
 }

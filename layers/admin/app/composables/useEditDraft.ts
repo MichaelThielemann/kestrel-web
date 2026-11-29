@@ -1,17 +1,21 @@
 import { onUnmounted, ref, watch } from 'vue'
-import { browserDraftStore, draftKey, noDraftStore, type DraftStore } from '../utils/draft-store'
+import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
 
 const WRITE_DELAY_MS = 500
+const READ_TIMEOUT_MS = 2000
 
 export interface UseEditDraftOptions {
+  /** The app's base URL, so two sites on one origin keep their own drafts. */
+  site: string
   /** The signed-in account's id, held from the moment the editor opens. Without one nothing is kept. */
   account: string | null
   collection: string
   id: string
   locale: () => string
   values: Record<string, unknown>
-  dirty: () => boolean
+  /** The fields whose value differs from the saved record; only these are kept. */
+  dirtyKeys: () => string[]
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
@@ -24,6 +28,7 @@ export interface UseEditDraftOptions {
 export interface DraftOffer {
   /** The values of the draft that differ from the loaded record, by field. */
   changes: Record<string, unknown>
+  savedAt: number
   /** The draft carries another `updatedAt` than the loaded record. */
   stale: boolean
 }
@@ -34,9 +39,9 @@ export interface DraftOffer {
  * successful save.
  */
 export function useEditDraft(opts: UseEditDraftOptions) {
-  const { values, dirty } = opts
+  const { values } = opts
   const store = opts.account === null ? noDraftStore : (opts.store ?? browserDraftStore())
-  const key = () => draftKey(opts.account ?? '', opts.collection, opts.id, opts.locale())
+  const key = () => draftKey(opts.site, opts.account ?? '', opts.collection, opts.id, opts.locale())
   const offer = ref<DraftOffer | null>(null)
 
   let started = false
@@ -51,8 +56,10 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     if (timer !== null) clearTimeout(timer)
     timer = null
     const draftKeyNow = key()
-    if (dirty()) {
-      const entry = { values: snapshotValues(values), updatedAt: opts.loadedUpdatedAt(), savedAt: Date.now() }
+    const changed = opts.dirtyKeys()
+    if (changed.length > 0) {
+      const kept = Object.fromEntries(changed.map((name) => [name, values[name]]))
+      const entry = { values: snapshotValues(kept), updatedAt: opts.loadedUpdatedAt(), savedAt: Date.now() }
       enqueue(() => store.put(draftKeyNow, entry))
     } else {
       enqueue(() => store.remove(draftKeyNow))
@@ -65,22 +72,32 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     timer = setTimeout(writeNow, opts.delayMs ?? WRITE_DELAY_MS)
   }
 
-  watch(values, schedule, { deep: true, flush: 'sync' })
+  watch(values, schedule, { deep: true })
 
   onUnmounted(() => {
-    if (timer !== null && offer.value === null) writeNow()
+    if (started && offer.value === null && (timer !== null || opts.dirtyKeys().length > 0)) writeNow()
     if (timer !== null) clearTimeout(timer)
     timer = null
   })
 
+  async function readWithin(read: Promise<DraftEntry | undefined>): Promise<DraftEntry | undefined> {
+    let giveUp: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<undefined>((resolve) => { giveUp = setTimeout(() => resolve(undefined), READ_TIMEOUT_MS) })
+    try {
+      return await Promise.race([read.catch(() => undefined), timeout])
+    } finally {
+      clearTimeout(giveUp)
+    }
+  }
+
   async function begin(): Promise<void> {
-    const stored = await store.get(key()).catch(() => undefined)
+    const stored = await readWithin(store.get(key()))
     if (stored) {
       const changes: Record<string, unknown> = {}
       for (const name of opts.fieldKeys()) {
         if (name in stored.values && !valuesEqual(stored.values[name], values[name])) changes[name] = stored.values[name]
       }
-      if (Object.keys(changes).length > 0) offer.value = { changes, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
+      if (Object.keys(changes).length > 0) offer.value = { changes, savedAt: stored.savedAt, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
       else enqueue(() => store.remove(key()))
     }
     started = true

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-defineProps<{ stale: boolean }>()
+defineProps<{ stale: boolean, savedAt: number }>()
 const emit = defineEmits<{ restore: []; discard: [] }>()
 
 const { t } = useT()
+const { formatDateTime } = useAdminFormat()
 </script>
 
 <template>
   <KestrelUiAlert :variant="stale ? 'warning' : 'info'" class="editor-draft">
     <template #title>{{ t('editor.draftTitle') }}</template>
-    <p class="editor-draft__text">{{ t('editor.draftBody') }}</p>
+    <p class="editor-draft__text">{{ t('editor.draftBody', { date: formatDateTime(savedAt) }) }}</p>
     <p v-if="stale" class="editor-draft__text">{{ t('editor.draftStale') }}</p>
+    <p class="editor-draft__text">{{ t('editor.draftUndoHint') }}</p>
     <div class="editor-draft__actions">
       <KestrelUiButton type="button" variant="secondary" size="sm" @click="emit('restore')">{{ t('editor.draftRestore') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" @click="emit('discard')">{{ t('editor.draftDiscard') }}</KestrelUiButton>

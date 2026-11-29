@@ -15,7 +15,9 @@ function memoryStore(initial: Record<string, DraftEntry> = {}) {
   return { store, entries, puts }
 }
 
-const KEY = draftKey('u1', 'pages', 'p1', 'de')
+const SITE = '/'
+const key = (account: string, collection: string, id: string, locale: string, site = SITE) => draftKey(site, account, collection, id, locale)
+const KEY = key('u1', 'pages', 'p1', 'de')
 const entry = (values: Record<string, unknown>, updatedAt: number | null = 100): DraftEntry => ({ values, updatedAt, savedAt: 1 })
 
 async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftStore }, loaded: Record<string, unknown> = { title: 'Saved', teaser: '' }) {
@@ -26,12 +28,13 @@ async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftSto
   const wrapper = await mountSuspended(defineComponent({
     setup() {
       draft = useEditDraft({
+        site: SITE,
         account: 'u1',
         collection: 'pages',
         id: 'p1',
         locale: () => 'de',
         values,
-        dirty: () => JSON.stringify(values) !== JSON.stringify(baseline),
+        dirtyKeys: () => Object.keys(values).filter((name) => JSON.stringify(values[name]) !== JSON.stringify(baseline[name])),
         loadedUpdatedAt: () => 100,
         fieldKeys: () => ['title', 'teaser'],
         apply: (name, value) => { applied.push([name, value]); values[name] = value },
@@ -93,7 +96,7 @@ describe('useEditDraft', () => {
     const { values, draft } = await mountDraft({ store })
     await draft.begin()
 
-    expect(draft.offer.value).toEqual({ changes: { title: 'Draft title' }, stale: false })
+    expect(draft.offer.value).toEqual({ changes: { title: 'Draft title' }, savedAt: 1, stale: false })
     values.title = 'Typed meanwhile'
     await vi.advanceTimersByTimeAsync(1000)
     expect(puts).toEqual([])
@@ -174,8 +177,37 @@ describe('useEditDraft', () => {
     expect(entries.get(KEY)?.values.title).toBe('Typed while saving')
   })
 
+  it('keeps only the fields that differ from the saved record, so restoring never reverts what was not touched', async () => {
+    const { store, entries } = memoryStore()
+    const { values, draft } = await mountDraft({ store })
+    await draft.begin()
+
+    values.title = 'Edited'
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(entries.get(KEY)?.values).toEqual({ title: 'Edited' })
+  })
+
+  it('does not offer a German draft in the English editor, nor one of another site on the same origin', async () => {
+    const { store } = memoryStore({ [key('u1', 'pages', 'p1', 'de')]: entry({ title: 'Deutsch' }), [key('u1', 'pages', 'p1', 'en', '/other/')]: entry({ title: 'Other site' }) })
+    const { draft } = await mountDraft({ store, locale: () => 'en' })
+    await draft.begin()
+
+    expect(draft.offer.value).toBeNull()
+  })
+
+  it('goes on without an offer when reading the stored draft never answers', async () => {
+    const hanging: DraftStore = { get: () => new Promise(() => undefined), put: () => Promise.resolve(), remove: () => Promise.resolve() }
+    const { draft } = await mountDraft({ store: hanging })
+    const begun = draft.begin()
+    await vi.advanceTimersByTimeAsync(2000)
+    await begun
+
+    expect(draft.offer.value).toBeNull()
+  })
+
   it('keeps one draft per account, collection, record and language', async () => {
-    const other = { [draftKey('u2', 'pages', 'p1', 'de')]: entry({ title: 'Other account' }), [draftKey('u1', 'pages', 'p1', 'en')]: entry({ title: 'English' }), [draftKey('u1', 'news', 'p1', 'de')]: entry({ title: 'Other type' }) }
+    const other = { [key('u2', 'pages', 'p1', 'de')]: entry({ title: 'Other account' }), [key('u1', 'pages', 'p1', 'en')]: entry({ title: 'English' }), [key('u1', 'news', 'p1', 'de')]: entry({ title: 'Other type' }) }
     const { store } = memoryStore(other)
     const { draft } = await mountDraft({ store })
     await draft.begin()
@@ -191,7 +223,7 @@ describe('useEditDraft', () => {
     values.title = 'Brand new'
     await vi.advanceTimersByTimeAsync(500)
 
-    expect(entries.get(draftKey('u1', 'pages', 'new', 'de'))).toMatchObject({ values: { title: 'Brand new' }, updatedAt: null })
+    expect(entries.get(key('u1', 'pages', 'new', 'de'))).toMatchObject({ values: { title: 'Brand new' }, updatedAt: null })
   })
 
   it('keeps nothing without a signed-in account', async () => {
