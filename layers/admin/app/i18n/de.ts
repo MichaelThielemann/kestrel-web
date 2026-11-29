@@ -199,6 +199,7 @@ export const de: Record<CatalogKey, string> = {
   'pageSettings.slugLabel': 'Slug',
   'pageSettings.slugHint': 'URL-Pfad, z. B. /about (leer = automatisch aus dem Titel)',
   'field.slug.rootPlaceholder': 'Startseite (/)',
+  'field.slug.following': 'Folgt „{field}“, bis der Slug geändert wird.',
   'field.slug.reserved': '„{slug}“ wird vom System verwendet. Bitte eine andere Adresse wählen.',
   'field.slug.locale': '„{slug}“ ist ein Sprachkürzel und kann keine Adresse beginnen. Bitte eine andere Adresse wählen.',
   'field.slug.taken': 'Diese Adresse ist vergeben: {path} ({locale}) gehört zu „{label}“.',

@@ -197,7 +197,7 @@ describe('field/Slug following its source field', () => {
   const sourced = boundaryCast<FieldDef>({ type: 'slug', label: 'Address', options: { from: 'title' } }, 'json')
 
   function editing(following: boolean): EditorFormContext {
-    return boundaryCast<EditorFormContext>({ values: reactive({ title: 'Startseite' }), following: reactive({ slug: following }) }, 'host')
+    return boundaryCast<EditorFormContext>({ values: reactive({ title: 'Startseite' }), following: reactive({ slug: following }), fields: ref({ title: { type: 'text', required: true, unique: false, label: 'Titel' } }) }, 'host')
   }
 
   function mountRendered(following: boolean) {
@@ -216,6 +216,20 @@ describe('field/Slug following its source field', () => {
     const element = input.element as HTMLInputElement
     expect(element.selectionStart).toBe(0)
     expect(element.selectionEnd).toBe(element.value.length)
+    wrapper.unmount()
+  })
+
+  it('says in text and through aria-describedby that the slug follows its source field', async () => {
+    const wrapper = await mountRendered(true)
+    const hint = wrapper.get('.ui-field__hint')
+    expect(hint.text()).toBe(en['field.slug.following'].replace('{field}', 'Titel'))
+    expect(wrapper.get('input').attributes('aria-describedby')).toContain(hint.attributes('id'))
+    wrapper.unmount()
+  })
+
+  it('shows no such hint once the slug no longer follows', async () => {
+    const wrapper = await mountRendered(false)
+    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
     wrapper.unmount()
   })
 

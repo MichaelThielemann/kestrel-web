@@ -7,11 +7,13 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import { pathPreviewKey } from '../../composables/usePathPreview'
 import { pathReasonText } from '../../utils/path-reasons'
+import { resolveLocalized } from '../../utils/localized'
+import { humanizeFieldName } from '../../utils/humanize'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const { locales, primary, prefixPrimary } = useContentLocales()
 const form = inject(editorFormContextKey, null)
 const capabilities = useCapabilities()
@@ -40,7 +42,15 @@ const prefix = computed(() => {
 })
 
 const rootPlaceholder = computed(() => (model.value ? undefined : t('field.slug.rootPlaceholder')))
-const rootHint = computed(() => (model.value ? undefined : t('pageSettings.slugHomeHint')))
+const followedLabel = computed(() => {
+  const from = fromField.value
+  if (!from) return ''
+  return resolveLocalized(form?.fields.value[from]?.label, lang.value) ?? humanizeFieldName(from)
+})
+const hint = computed(() => {
+  if (!model.value) return t('pageSettings.slugHomeHint')
+  return auto.value ? t('field.slug.following', { field: followedLabel.value }) : undefined
+})
 
 const topLevel = computed(() => {
   const parent = form?.values.parent
@@ -87,7 +97,7 @@ function onFocus(event: FocusEvent) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="rootHint" :error="displayError">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="displayError">
     <template #default="f">
       <div class="field-slug">
         <span class="field-slug__prefix">{{ prefix }}</span>
@@ -131,6 +141,7 @@ function onFocus(event: FocusEvent) {
   &.field-slug__input--auto { color: var(--color-text-muted); }
 }
 .field-slug:focus-within { border-color: var(--color-primary); }
+.field-slug:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: var(--space-1);

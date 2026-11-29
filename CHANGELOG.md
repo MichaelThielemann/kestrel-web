@@ -432,7 +432,9 @@
   version without a stored snapshot says it carries no content. The confirmation no longer says that nothing is
   deleted for the record itself, only that the history keeps every version.
 - A slug that still follows its source field is dimmed and selected as a whole on focus, so typing replaces it instead
-  of being appended to it. The field looked up its state under the label instead of the field's key and never found it.
+  of being appended to it, and a hint below the field says that it follows its source field. The field looked up its
+  state under the label instead of the field's key and never found it. The slug field shows the focus ring around its
+  whole box.
 
 ### Upgrading
 

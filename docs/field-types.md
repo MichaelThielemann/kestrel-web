@@ -199,7 +199,8 @@ after the field first rendered:
 
 A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `error?`, `rowErrors?`,
 `disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `fieldKey` is the field's key in the
-record, set by the renderer.
+record, set by the renderer. A component whose template has several root nodes does not inherit the passed
+`field-key` attribute and Vue warns about it in development; declare the prop or set `inheritAttrs: false`.
 
 ### The media field
 

@@ -197,6 +197,7 @@ export const en = {
   'pageSettings.slugLabel': 'Slug',
   'pageSettings.slugHint': 'URL path, e.g. /about (blank = auto-generated from the title)',
   'field.slug.rootPlaceholder': 'Start page (/)',
+  'field.slug.following': 'Follows "{field}" until the slug is edited.',
   'field.slug.reserved': '"{slug}" is used by the system. Choose another address.',
   'field.slug.locale': '"{slug}" is a language code and cannot start an address. Choose another address.',
   'field.slug.taken': 'This address is taken: {path} ({locale}) belongs to "{label}".',
