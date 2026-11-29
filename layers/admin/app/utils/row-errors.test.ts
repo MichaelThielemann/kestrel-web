@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { catalogTranslate } from '../i18n/catalog-translate.fixture'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { nestedRowErrorsOf, parseSchemaRowErrors, rowFieldErrors, rowMessage, scalarErrorsOf } from './row-errors'
 
 const t = catalogTranslate('en')
 
 describe('parseSchemaRowErrors', () => {
   it('returns null when the message is not for this target', () => {
-    expect(parseSchemaRowErrors(t, 'other.field: /0 bad', 'sections.blocks')).toBeNull()
+    expect(parseSchemaRowErrors(t, 'en', 'other.field: /0 bad', 'sections.blocks')).toBeNull()
   })
 
   it('moves a missing required property onto that field', () => {
-    const tree = parseSchemaRowErrors(t, 'sections.blocks: /1 must have required property \'kind\'', 'sections.blocks')
+    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /1 must have required property \'kind\'', 'sections.blocks')
     expect(tree).toEqual({ 1: { fields: { kind: 'This field is required.' } } })
   })
 
   it('maps a scalar field error one level deep', () => {
-    const tree = parseSchemaRowErrors(t, 'sections.blocks: /0/heading must NOT have fewer than 1 characters', 'sections.blocks')
+    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /0/heading must NOT have fewer than 1 characters', 'sections.blocks')
     expect(tree).toEqual({ 0: { fields: { heading: 'Must be at least 1 characters.' } } })
   })
 
   it('maps an arbitrarily nested repeater-in-repeater field error', () => {
-    const tree = parseSchemaRowErrors(t, 'sections.blocks: /2/items/0/label must NOT have fewer than 1 characters', 'sections.blocks')
+    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /2/items/0/label must NOT have fewer than 1 characters', 'sections.blocks')
     expect(tree).toEqual({
       2: { fields: { items: { rows: { 0: { fields: { label: 'Must be at least 1 characters.' } } } } } },
     })
@@ -32,7 +32,7 @@ describe('parseSchemaRowErrors', () => {
       '/0/items/1/label must NOT have fewer than 1 characters',
       '/3 must have required property \'kind\'',
     ].join('; ')
-    const tree = parseSchemaRowErrors(t, message, 'sections.blocks')
+    const tree = parseSchemaRowErrors(t, 'en', message, 'sections.blocks')
     expect(tree).toEqual({
       0: {
         fields: {
@@ -45,7 +45,7 @@ describe('parseSchemaRowErrors', () => {
   })
 
   it('supports three levels of repeater nesting', () => {
-    const tree = parseSchemaRowErrors(t, 'a.b: /0/kids/1/grandkids/2/name must NOT have fewer than 1 characters', 'a.b')
+    const tree = parseSchemaRowErrors(t, 'en', 'a.b: /0/kids/1/grandkids/2/name must NOT have fewer than 1 characters', 'a.b')
     expect(tree).toEqual({
       0: {
         fields: {

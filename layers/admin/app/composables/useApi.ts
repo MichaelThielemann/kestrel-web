@@ -177,8 +177,7 @@ export function failureText(t: Translate, message: string, trace: FailureTrace):
   return message ? t('error.withReference', { message: withoutFinalPeriod(message), reference }) : reference
 }
 
-/** The short `details.reason` values of HTTP rejections, as the catalog words them. */
-export const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
+const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
   'scope-timeout': 'error.reason.scopeTimeout',
 }
 

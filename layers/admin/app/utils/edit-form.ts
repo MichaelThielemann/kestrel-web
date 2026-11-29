@@ -160,7 +160,7 @@ export function parseRowErrors(message: string, collection: string): RowError[] 
 
 export interface BlockError { blockId: string; field?: string; message: string; path?: string[] }
 
-export function blockErrorFromPointer(t: Translate, blocks: BlockRow[], error: BodyError): BlockError | null {
+export function blockErrorFromPointer(t: Translate, lang: string | undefined, blocks: BlockRow[], error: BodyError): BlockError | null {
   const tokens = error.pointer.split('/').filter(Boolean)
   let arr: BlockRow[] = blocks
   let blockId: string | null = null
@@ -190,7 +190,7 @@ export function blockErrorFromPointer(t: Translate, blocks: BlockRow[], error: B
   }
   if (!blockId) return null
   if (!field) field = /'([^']+)'/.exec(error.message)?.[1]
-  return { blockId, field, message: humanizeSchemaMessage(t, error.message), path }
+  return { blockId, field, message: humanizeSchemaMessage(t, lang, error.message), path }
 }
 
 export function blockRowErrors(errors: { field?: string; message: string; path?: string[] }[]): Record<string, RowErrorMap> {

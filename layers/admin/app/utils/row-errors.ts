@@ -46,7 +46,7 @@ export function insert(tree: RowErrorMap, segments: string[], message: string): 
   insert(fieldRowsOf(row, name!), deeper, message)
 }
 
-export function parseSchemaRowErrors(t: Translate, message: string, target: string): RowErrorMap | null {
+export function parseSchemaRowErrors(t: Translate, lang: string | undefined, message: string, target: string): RowErrorMap | null {
   const prefix = `${target}: `
   if (!message.startsWith(prefix)) return null
   const tree: RowErrorMap = {}
@@ -56,7 +56,7 @@ export function parseSchemaRowErrors(t: Translate, message: string, target: stri
     if (!m) continue
     const segments = m[1]!.split('/').filter(Boolean)
     if (segments.length === 0) continue
-    const problem = humanizeSchemaProblem(t, segments, m[2]!)
+    const problem = humanizeSchemaProblem(t, lang, segments, m[2]!)
     insert(tree, problem.segments, problem.message)
     found = true
   }

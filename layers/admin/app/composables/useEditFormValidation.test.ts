@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { useEditFormValidation } from './useEditFormValidation'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
-import { catalogTranslate } from '../i18n/catalog-translate.fixture'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
 const fieldsDef: Record<string, SerializedField> = {
   title: { type: 'text', required: true, unique: false },
@@ -13,7 +13,7 @@ const fieldsDef: Record<string, SerializedField> = {
 function setup(defs: Record<string, SerializedField> = fieldsDef, lang: 'en' | 'de' = 'en') {
   const fields = ref(defs)
   const values = reactive<Record<string, unknown>>({ title: '', subtitle: '' })
-  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang) })
+  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang), lang: () => lang })
   return { values, validation }
 }
 
@@ -93,5 +93,16 @@ describe('useEditFormValidation', () => {
     expect(validation.errors.count).toBe(text.count)
     expect(validation.errors.kind).toBe(text.kind)
     expect(validation.errors.target).toBe(text.target)
+  })
+
+  it('writes the limit of a problem in the number format of the admin language', () => {
+    const defs = { title: field('text', { options: { minLength: 10000 } }), count: field('number', { options: { min: 1.5 } }) }
+    const { values, validation } = setup(defs, 'de')
+    values.title = 'kurz'
+    values.count = 1
+
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.title).toBe('Muss mindestens 10.000 Zeichen lang sein.')
+    expect(validation.errors.count).toBe('Muss mindestens 1,5 sein.')
   })
 })

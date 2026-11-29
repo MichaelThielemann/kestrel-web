@@ -443,12 +443,14 @@
   empty. A record that already holds a range object shows an empty field with the hint that the stored value cannot be
   shown, and keeps the object unchanged until a new entry replaces it. The field's list filter is offered again, and a
   stored number that is not finite is reported as an invalid date or time.
-- A field's validation message, the messages of the server's JSON schema for a repeater row or a block, "Invalid JSON."
-  of the JSON field and the note of a field type the admin has no component for are worded in the admin language
-  instead of English. The new keys are `validation.*`, `field.unsupported` and `error.reason.scopeTimeout`; a
-  catalog of your own falls back to English for them. A schema message about a length or a range now reads like the
-  field's own ("Must be at least 3 characters."). A save the server answers with `details.reason` `scope-timeout`
-  says that the server is busy instead of quoting the server's text.
+- A field's validation message, the messages of the server's JSON schema for a field, a repeater row or a block, the message of
+  the JSON field and the note of a field type the admin has no component for are worded in the admin language
+  instead of English. The new keys are `validation.*`, `field.unsupported`, `error.reason.scopeTimeout` and
+  `editor.blocksHaveProblems_one`; a catalog of your own falls back to English for them. Numbers in a validation
+  message follow the number format of the admin language, the item limits of a schema message pick the singular or
+  the plural form, and the count of blocks with problems no longer reads "block(s)". A schema message about a length
+  or a range now reads like the field's own ("Must be at least 3 characters."). A save the server answers with
+  `details.reason` `scope-timeout` says that the server is busy instead of quoting the server's text.
 
 ### Upgrading
 

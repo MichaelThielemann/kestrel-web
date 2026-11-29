@@ -4,6 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import type { Translate } from '../actions/types'
+import { validationText } from '../utils/validation-text'
 import { asFieldDef, blocksOf } from '../utils/edit-form'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
@@ -16,10 +17,11 @@ export interface UseEditFormValidationOptions {
   values: Record<string, unknown>
   blocksField: ComputedRef<string>
   t: Translate
+  lang?: () => string
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
-  const { fields, values, blocksField, t } = opts
+  const { fields, values, blocksField, t, lang } = opts
 
   const errors = reactive<Record<string, string>>({})
   const blockErrors = ref<BlockErrors>(new Map())
@@ -27,7 +29,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function problemText(field: SerializedField, value: unknown): string {
     const problem = validateField(asFieldDef(field), value)
-    return problem ? t(problem.key, problem.params) : ''
+    return problem ? validationText(t, lang?.(), problem) : ''
   }
 
   function validateOne(name: string) {

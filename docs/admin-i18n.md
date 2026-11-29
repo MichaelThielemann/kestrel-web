@@ -53,9 +53,11 @@ export function useT() {
   UI.
 - **Interpolation** is a `{name}` replacement over the params object. A param that is `null` or absent
   leaves the placeholder in place.
-- **Plurals** do not exist, and no key is chosen by a count. The 19 `{count}` strings carry one fixed
-  wording that reads in both forms (`'{count} file(s) already exist.'`), so a language that needs a
-  real plural rule needs its own key per form and a caller that picks between them.
+- **Plurals** do not exist as a mechanism: no key is chosen by a count, and the 19 older `{count}` strings carry
+  one fixed wording that reads in both forms (`'{count} file(s) already exist.'`). The exceptions are keys that come
+  as a pair and whose caller picks the form with `Intl.PluralRules` of the admin language: `validation.minItems_one` /
+  `_other`, `validation.maxItems_one` / `_other` and `editor.blocksHaveProblems_one` next to `editor.blocksHaveProblems`.
+  A language with more plural forms than one and other reads every other count as `other`.
 
 ## Rejected redirect rules
 
@@ -79,9 +81,9 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 | keys | used for |
 |---|---|
 | `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection`, `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
-| `validation.minItems`, `validation.maxItems`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
+| `validation.minItems_one` / `_other`, `validation.maxItems_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
 
-`{min}`, `{max}` and `{count}` carry the limit. A schema message that no rule knows is shown as the server wrote it.
+`{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
 A rejection whose `details.reason` is `scope-timeout` shows `error.reason.scopeTimeout` after the lead of the
 action; any other reason, and any answer without one, shows the message of the answer as before.
 

@@ -15,7 +15,7 @@ import {
   stripLinkResolution,
   toSubmitResult, pruneBlockProps, writeKeys } from './edit-form'
 import { registerFieldEmpty } from './field-empty'
-import { catalogTranslate } from '../i18n/catalog-translate.fixture'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from './block-tree'
 
@@ -221,13 +221,13 @@ describe('blockErrorFromPointer', () => {
   it('captures the remaining pointer as a path when the error points into a repeater row', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0/props/tiles/0/link', message: 'must be object' }
-    expect(blockErrorFromPointer(t, blocks, error)).toEqual({ blockId: 'b1', field: 'tiles', message: 'This field is required.', path: ['0', 'link'] })
+    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({ blockId: 'b1', field: 'tiles', message: 'This field is required.', path: ['0', 'link'] })
   })
 
   it('leaves path undefined for a plain field-level error', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0/props/heading', message: 'must NOT have fewer than 1 characters' }
-    const result = blockErrorFromPointer(t, blocks, error)
+    const result = blockErrorFromPointer(t, 'en', blocks, error)
     expect(result?.path).toBeUndefined()
   })
 
@@ -235,19 +235,19 @@ describe('blockErrorFromPointer', () => {
     const child = block('c1')
     const parent = block('b1', { slots: { items: [child] } })
     const error = { pointer: '/0/slots/items/0/props/tiles/2/link', message: 'must be object' }
-    expect(blockErrorFromPointer(t, [parent], error)).toEqual({ blockId: 'c1', field: 'tiles', message: 'This field is required.', path: ['2', 'link'] })
+    expect(blockErrorFromPointer(t, 'en', [parent], error)).toEqual({ blockId: 'c1', field: 'tiles', message: 'This field is required.', path: ['2', 'link'] })
   })
 
   it('falls back to deriving the field from the message when the pointer has no props segment', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0', message: "must have required property 'heading'" }
-    expect(blockErrorFromPointer(t, blocks, error)).toEqual({ blockId: 'b1', field: 'heading', message: 'This field is required.', path: undefined })
+    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({ blockId: 'b1', field: 'heading', message: 'This field is required.', path: undefined })
   })
 
   it('returns null when the block index cannot be resolved', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/5/props/heading', message: 'bad' }
-    expect(blockErrorFromPointer(t, blocks, error)).toBeNull()
+    expect(blockErrorFromPointer(t, 'en', blocks, error)).toBeNull()
   })
 })
 

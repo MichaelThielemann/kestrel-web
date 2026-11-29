@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
-import { en } from '../../i18n/en'
-import { de } from '../../i18n/de'
+import { catalogEntry } from '../../i18n/__fixtures__/catalog-translate'
+import { validationKeys } from '../validation-text'
 import { validateField, type ValidationProblem } from './field-validate'
 
 const link: FieldDef = { type: 'link', required: false, unique: false }
@@ -89,7 +89,9 @@ describe('validateField for the other field types', () => {
   it.each(cases)('has the key of the %s problem in the English and the German catalog', (_name, problem) => {
     expect(problem).not.toBeNull()
     if (problem === null) return
-    expect(en[problem.key]).toBeTypeOf('string')
-    expect(de[problem.key]).toBeTypeOf('string')
+    for (const key of validationKeys(problem)) {
+      expect(catalogEntry('en', key)).toBeTypeOf('string')
+      expect(catalogEntry('de', key)).toBeTypeOf('string')
+    }
   })
 })

@@ -1,7 +1,6 @@
 import type { Translate } from '../actions/types'
-import type { ValidationProblem } from './kestrel/field-validate'
-
-const REQUIRED: ValidationProblem = { key: 'validation.required' }
+import { REQUIRED, type ValidationProblem } from './kestrel/field-validate'
+import { validationText } from './validation-text'
 
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
@@ -27,13 +26,13 @@ export function schemaMessageProblem(message: string): ValidationProblem | null 
   return null
 }
 
-export function humanizeSchemaMessage(t: Translate, message: string): string {
+export function humanizeSchemaMessage(t: Translate, lang: string | undefined, message: string): string {
   const problem = schemaMessageProblem(message)
-  return problem ? t(problem.key, problem.params) : message
+  return problem ? validationText(t, lang, problem) : message
 }
 
-export function humanizeSchemaProblem(t: Translate, segments: string[], message: string): { segments: string[]; message: string } {
+export function humanizeSchemaProblem(t: Translate, lang: string | undefined, segments: string[], message: string): { segments: string[]; message: string } {
   const required = /^must have required property '([^']+)'$/.exec(message)
-  if (required) return { segments: [...segments, required[1]!], message: t(REQUIRED.key) }
-  return { segments, message: humanizeSchemaMessage(t, message) }
+  if (required) return { segments: [...segments, required[1]!], message: validationText(t, lang, REQUIRED) }
+  return { segments, message: humanizeSchemaMessage(t, lang, message) }
 }

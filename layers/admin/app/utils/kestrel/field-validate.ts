@@ -4,7 +4,7 @@ import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
 import type { CatalogKey } from '../../i18n/define'
 import { choiceValues, numberIsInteger } from './field-constraints.js'
 
-export type ValidationKey = Extract<CatalogKey, `validation.${string}`>
+export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
 
 /** A rejected value as a catalog key and the values its text names; `useEditFormValidation` translates it. */
 export interface ValidationProblem {
@@ -12,7 +12,7 @@ export interface ValidationProblem {
   params?: Record<string, number>
 }
 
-const REQUIRED: ValidationProblem = { key: 'validation.required' }
+export const REQUIRED: ValidationProblem = { key: 'validation.required' }
 const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
 

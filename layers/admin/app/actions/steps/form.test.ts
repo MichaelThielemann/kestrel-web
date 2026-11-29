@@ -87,6 +87,17 @@ describe('formMapErrors', () => {
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title is required; slug is not unique'), 400))
   })
 
+  it('words a JSON-schema message of a field error from the catalog and leaves any other text', () => {
+    const state = runMapErrors({
+      status: 400,
+      code: 'VALIDATION',
+      retryable: false,
+      message: 'pages: title must NOT have fewer than 3 characters; slug is not unique',
+      details: { fields: [{ field: 'title', message: 'must NOT have fewer than 3 characters' }, { field: 'slug', message: 'is not unique' }] },
+    })
+    expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}', slug: 'is not unique' })
+  })
+
   it('ignores details that name no known field and falls back to text matching', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'title must not be empty', details: { fields: [{ field: 'nope', message: 'x' }] } })
     expect(state.fieldErrors).toEqual({ title: 'title must not be empty' })

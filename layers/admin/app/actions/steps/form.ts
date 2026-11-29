@@ -5,6 +5,8 @@ import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseBodyErrors, parseRowErrors } from '../../utils/edit-form'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { parseSchemaRowErrors } from '../../utils/row-errors'
+import { humanizeSchemaMessage } from '../../utils/schema-messages'
+import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
 import type { EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
@@ -14,7 +16,11 @@ export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string)
   return ctx.result
 }
 
-function mapBodyError(t: Translate, form: EditFormPort, message: string, setFormError: (text: string) => void): boolean {
+function blocksProblemText(t: Translate, lang: string | undefined, n: number): string {
+  return t(pluralRule(lang, n) === 'one' ? 'editor.blocksHaveProblems_one' : 'editor.blocksHaveProblems', { n })
+}
+
+function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, message: string, setFormError: (text: string) => void): boolean {
   const blocksField = form.blocksField()
   if (!blocksField) return false
   const bodyErrors = parseBodyErrors(message, `${form.collection}.${blocksField}`)
@@ -23,7 +29,7 @@ function mapBodyError(t: Translate, form: EditFormPort, message: string, setForm
   const blocks = form.blocks()
   const map: BlockErrors = new Map()
   for (const bodyError of bodyErrors) {
-    const resolved = blockErrorFromPointer(t, blocks, bodyError)
+    const resolved = blockErrorFromPointer(t, lang, blocks, bodyError)
     if (!resolved) continue
     const list = map.get(resolved.blockId) ?? []
     list.push({ field: resolved.field, message: resolved.message, path: resolved.path })
@@ -32,7 +38,7 @@ function mapBodyError(t: Translate, form: EditFormPort, message: string, setForm
   if (!map.size) return false
 
   form.setBlockErrors(map)
-  setFormError(t('editor.blocksHaveProblems', { n: map.size }))
+  setFormError(blocksProblemText(t, lang, map.size))
   return true
 }
 
@@ -46,17 +52,17 @@ function mapRowError(form: EditFormPort, message: string): boolean {
   return true
 }
 
-function mapFieldDetails(form: EditFormPort, details: ApiErrorDetails | undefined): boolean {
+function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): boolean {
   const fields = fieldErrorsFromDetails(details, form.fieldKeys())
   if (!fields.length) return false
-  for (const field of fields) form.setFieldError(field.field, field.message)
+  for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, field.message))
   return true
 }
 
-function mapSchemaRowError(t: Translate, form: EditFormPort, message: string): boolean {
+function mapSchemaRowError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
   const repeater = form.repeaterField()
   if (!repeater) return false
-  const tree = parseSchemaRowErrors(t, message, `${form.collection}.${repeater}`)
+  const tree = parseSchemaRowErrors(t, lang, message, `${form.collection}.${repeater}`)
   if (!tree) return false
 
   form.setRowErrors(repeater, tree)
@@ -97,7 +103,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     }
 
     const n = form.validateBlocks()
-    if (n > 0) form.setFormError(deps.t('editor.blocksHaveProblems', { n }))
+    if (n > 0) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
   })
 }
 
@@ -143,12 +149,12 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const problems = localizedPathProblems(deps, details)
       const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
-      if (mapBodyError(t, form, message, setFormError)) return
-      if (mapRowError(form, message) || mapSchemaRowError(t, form, message)) {
+      if (mapBodyError(t, deps.lang?.(), form, message, setFormError)) return
+      if (mapRowError(form, message) || mapSchemaRowError(t, deps.lang?.(), form, message)) {
         setFormError(shown)
         return
       }
-      if (!mapFieldDetails(form, problems.details)) {
+      if (!mapFieldDetails(t, deps.lang?.(), form, problems.details)) {
         const key = fieldFromErrorMessage(message, form.fieldKeys())
         if (key) form.setFieldError(key, message)
       }
@@ -158,7 +164,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (code === 'CONFLICT') {
       const problems = localizedPathProblems(deps, details)
-      mapFieldDetails(form, problems.details)
+      mapFieldDetails(t, deps.lang?.(), form, problems.details)
       setFormError(problems.text || answered('editor.saveConflict'))
       return
     }
