@@ -21,6 +21,7 @@ const props = withDefaults(
     locale?: string
 
     ariaLabel?: string
+    labelledby?: string
     describedby?: string
     invalid?: boolean
     required?: boolean
@@ -44,6 +45,7 @@ const value = computed<DateValue | undefined>({
       class="ui-datepicker__field"
       role="group"
       :aria-label="ariaLabel"
+      :aria-labelledby="labelledby"
       :aria-describedby="describedby"
       :aria-invalid="invalid || undefined"
       :aria-required="required || undefined"

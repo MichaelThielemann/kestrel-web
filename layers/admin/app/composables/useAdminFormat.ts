@@ -12,7 +12,7 @@ function formatterFor(lang: string, options: Intl.DateTimeFormatOptions): Intl.D
 export function useAdminFormat() {
   const { lang } = useT()
   const dateTime = computed(() => formatterFor(lang.value, { dateStyle: 'medium', timeStyle: 'medium' }))
-  const dateTimeZone = computed(() => formatterFor(lang.value, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }))
+  const dateTimeZone = computed(() => formatterFor(lang.value, { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }))
   const date = computed(() => formatterFor(lang.value, { year: 'numeric', month: 'short', day: '2-digit' }))
   return {
     lang,

@@ -168,8 +168,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           {{ t('replication.snapshotNow') }}
         </KestrelUiButton>
         <div v-if="canRestore" class="replication__restore-time">
-          <span class="replication__restore-time-label" aria-hidden="true">{{ t('replication.restoreToTime') }}</span>
-          <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" :aria-label="t('replication.restoreToTime')" />
+          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTime') }}</span>
+          <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
           <KestrelUiButton
             class="replication__restore"
             type="button"
