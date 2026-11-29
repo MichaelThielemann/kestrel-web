@@ -1,5 +1,5 @@
 import { basename, resolve } from "node:path";
-import { BLOBSTORES, PACKAGE_MANAGERS, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
+import { BLOBSTORES, PACKAGE_MANAGERS, duplicateLocaleProblem, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, FEATURE_SUMMARY, normalizeFeatures } from "./features.mjs";
 import { MIN_PASSWORD_LENGTH, generatePassword, passwordProblem } from "./password.mjs";
 import { occupiedProblem } from "./scaffold.mjs";
@@ -110,7 +110,7 @@ export async function collectAnswers(io, options, detectedPackageManager) {
           const problem = localeProblem(locale);
           if (problem !== null) return problem;
         }
-        return new Set(list).size === list.length ? null : "the list names the same locale twice";
+        return duplicateLocaleProblem(list, "the list names");
       }))
       : [];
 

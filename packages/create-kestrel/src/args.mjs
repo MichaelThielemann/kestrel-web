@@ -86,6 +86,10 @@ export function localeProblem(locale) {
   return LOCALE_PATTERN.test(locale) ? null : `"${locale}" is not a locale code such as "de" or "pt-BR"`;
 }
 
+export function duplicateLocaleProblem(locales, prefix) {
+  return new Set(locales).size === locales.length ? null : `${prefix} the same locale twice`;
+}
+
 export function timeZoneProblem(timeZone) {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone });
@@ -136,7 +140,8 @@ export function resolveOptions(argv, env) {
       const problem = localeProblem(locale);
       if (problem !== null) errors.push(problem);
     }
-    if (new Set(locales).size !== locales.length) errors.push("--locales lists the same locale twice");
+    const duplicate = duplicateLocaleProblem(locales, "--locales lists");
+    if (duplicate !== null) errors.push(duplicate);
     options.locales = locales;
   }
 

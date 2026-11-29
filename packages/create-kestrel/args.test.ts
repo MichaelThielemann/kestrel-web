@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { detectPackageManager, parseArgs, resolveOptions, toPackageName } from "./src/args.mjs";
+import { detectPackageManager, duplicateLocaleProblem, parseArgs, resolveOptions, toPackageName } from "./src/args.mjs";
 
 const NO_ENV = {};
 
@@ -71,6 +71,13 @@ describe("resolveOptions", () => {
     for (const zone of ["Europe/Berln", "Berlin", ""]) {
       expect(resolveOptions([`--time-zone=${zone}`], NO_ENV).errors, zone).toEqual([`"${zone}" is not a time zone name (e.g. Europe/Berlin or UTC).`]);
     }
+  });
+
+  it("names a locale listed twice in the words of its caller", () => {
+    expect(duplicateLocaleProblem(["de", "en"], "--locales lists")).toBeNull();
+    expect(duplicateLocaleProblem([], "the list names")).toBeNull();
+    expect(duplicateLocaleProblem(["de", "en", "de"], "--locales lists")).toBe("--locales lists the same locale twice");
+    expect(duplicateLocaleProblem(["fr", "fr"], "the list names")).toBe("the list names the same locale twice");
   });
 
   it("takes the password from the environment when no flag gives one", () => {
