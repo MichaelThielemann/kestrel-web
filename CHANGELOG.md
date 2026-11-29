@@ -250,6 +250,9 @@
 
 ### Fixed
 
+- The media library's path bar moves focus into the path input when editing starts and back to the edit button after
+  Enter, Escape or a click on a suggestion. Escape in the path input no longer reaches the media picker, which cleared
+  the selection or closed the dialog with it.
 - The media viewer asks before it drops unsaved alt, title or description texts: switching the content language asks
   when a text changed, and closing the dialog (Escape, a click outside, the title-bar close or "Close") asks when a
   text or the provenance changed. Declining keeps the language, the dialog and the typed values. A late answer or

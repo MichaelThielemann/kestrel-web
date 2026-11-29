@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { splitPathInput, joinFolder, displayFolderPath } from '../utils/library'
 
 const props = defineProps<{ folder: string; folders: string[] }>()
@@ -9,6 +9,8 @@ const { t } = useT()
 
 const editing = ref(false)
 const draft = ref('')
+const editor = ref<HTMLElement | null>(null)
+const editButton = ref<{ focus: () => void } | null>(null)
 
 const segments = computed(() => {
   const out: { label: string; path: string }[] = []
@@ -29,9 +31,17 @@ const suggestions = computed(() => {
   })
 })
 
-function startEdit() { draft.value = displayFolderPath(props.folder); editing.value = true }
-function commit(path: string) { editing.value = false; emit('navigate', path) }
-function cancel() { editing.value = false }
+function startEdit() {
+  draft.value = displayFolderPath(props.folder)
+  editing.value = true
+  void nextTick(() => editor.value?.querySelector('input')?.focus())
+}
+function stopEdit() {
+  editing.value = false
+  void nextTick(() => editButton.value?.focus())
+}
+function commit(path: string) { stopEdit(); emit('navigate', path) }
+function cancel() { stopEdit() }
 </script>
 
 <template>
@@ -44,16 +54,16 @@ function cancel() { editing.value = false }
           <span class="media-pathbar__sep" aria-hidden="true">/</span>
         </template>
       </nav>
-      <KestrelUiButton type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
+      <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
     </template>
-    <div v-else class="media-pathbar__editor">
+    <div v-else ref="editor" class="media-pathbar__editor">
       <KestrelUiTextInput
         v-model="draft"
         class="media-pathbar__input"
         slim
         :aria-label="t('mediaPath.inputAriaLabel')"
-        @keydown.enter="commit(joinFolder(draft))"
-        @keydown.esc="cancel"
+        @keydown.enter.prevent="commit(joinFolder(draft))"
+        @keydown.esc.stop="cancel"
       />
       <ul v-if="suggestions.length" class="media-pathbar__suggestions">
         <li v-for="s in suggestions" :key="s">
