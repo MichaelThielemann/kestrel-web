@@ -8,7 +8,7 @@ import { featureOrder } from "#kestrel/pipelines";
 import { expectedVersions, serialize } from "../../scripts/create-kestrel-versions.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, normalizeFeatures } from "./src/features.mjs";
 import { renderTemplate } from "./src/render.mjs";
-import { occupants, projectFiles, readVersions, targetName, writeProject } from "./src/scaffold.mjs";
+import { occupiedProblem, occupants, projectFiles, readVersions, targetName, writeProject } from "./src/scaffold.mjs";
 
 const PACKAGE_ROOT = fileURLToPath(new URL(".", import.meta.url));
 const TEMPLATE_DIR = fileURLToPath(new URL("./template", import.meta.url));
@@ -426,6 +426,33 @@ describe("occupants", () => {
       closeSync(handle);
     }
     expect(readFileSync(join(target, ".env"), "utf8")).toContain("KESTREL_DEVICE_KEY=");
+  });
+
+  it("says why an occupied directory stops the scaffold and says nothing about a free one", () => {
+    const root = temporaryDirectory();
+    const target = join(root, "site");
+    expect(occupiedProblem(target, root)).toBeNull();
+    mkdirSync(target);
+    for (const name of ["a.txt", "b.txt", "c.txt", "d.txt"]) writeFileSync(join(target, name), "");
+    expect(occupiedProblem(target, root)).toBe("site is not empty (a.txt, b.txt, c.txt) — pass --force to scaffold into it anyway");
+    expect(occupiedProblem(target, target)).toBe("the current directory is not empty (a.txt, b.txt, c.txt) — pass --force to scaffold into it anyway");
+  });
+
+  it("stops before the first question when the target directory from the command line is occupied", () => {
+    const root = temporaryDirectory();
+    writeFileSync(join(root, "package.json"), "{}");
+    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root], { cwd: root, encoding: "utf8", input: "", timeout: 10_000 });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("is not empty (package.json)");
+    expect(run.stdout).not.toContain("Package name");
+  });
+
+  it("asks its questions in an occupied directory with --force", () => {
+    const root = temporaryDirectory();
+    writeFileSync(join(root, "package.json"), "{}");
+    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root, "--force"], { cwd: root, encoding: "utf8", input: "", timeout: 10_000 });
+    expect(run.stdout).toContain("Package name");
+    expect(run.stderr).not.toContain("is not empty");
   });
 
   it("sees every file writeProject wrote", () => {

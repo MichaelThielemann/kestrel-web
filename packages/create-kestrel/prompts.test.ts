@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveOptions } from "./src/args.mjs";
 import { DEFAULT_FEATURES } from "./src/features.mjs";
@@ -125,6 +127,27 @@ describe("collectAnswers", () => {
     expect(written).toContain('"Europe/Berln" is not a time zone name (e.g. Europe/Berlin or UTC). Please try again.');
     expect(written).toContain("Editors enter dates and the site shows them in the site time zone; Enter keeps UTC.");
     expect(asked.filter((question) => question === "Site time zone")).toHaveLength(2);
+  });
+
+  it("asks again for a project directory that is not empty and takes an occupied one with --force", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kestrel-create-prompts-"));
+    try {
+      const occupied = join(root, "occupied");
+      mkdirSync(occupied);
+      writeFileSync(join(occupied, "package.json"), "{}");
+      const free = join(root, "free");
+      const { io, asked, written } = scriptedIo({ answers: [occupied, free], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+      const answers = await collectAnswers(io, options([]), "pnpm");
+      expect(answers.directory).toBe(free);
+      expect(asked.filter((question) => question === "Project directory")).toHaveLength(2);
+      expect(written.some((line) => line.endsWith("is not empty (package.json) — pass --force to scaffold into it anyway"))).toBe(true);
+
+      const forced = scriptedIo({ answers: [occupied], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+      expect((await collectAnswers(forced.io, options(["--force"]), "pnpm")).directory).toBe(occupied);
+      expect(forced.asked.filter((question) => question === "Project directory")).toHaveLength(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("gives up rather than looping forever", async () => {

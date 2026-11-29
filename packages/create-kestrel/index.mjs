@@ -7,7 +7,7 @@ import { ALL_FEATURES, DEFAULT_FEATURES } from "./src/features.mjs";
 import { createIo } from "./src/io.mjs";
 import { collectAnswers } from "./src/prompts.mjs";
 import { INSTALL_COMMANDS, RUN_PREFIXES } from "./src/render.mjs";
-import { occupants, projectFiles, readVersions, writeProject } from "./src/scaffold.mjs";
+import { occupiedProblem, projectFiles, readVersions, writeProject } from "./src/scaffold.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(readFileSync(resolve(HERE, "package.json"), "utf8")).version;
@@ -53,6 +53,12 @@ async function main() {
     return;
   }
 
+  const early = options.directory !== null && !options.force ? occupiedProblem(options.directory, process.cwd()) : null;
+  if (early !== null) {
+    fail(early);
+    return;
+  }
+
   const io = createIo(process.stdin, process.stdout);
   let answers;
   try {
@@ -62,9 +68,9 @@ async function main() {
   }
 
   const directory = answers.directory;
-  const taken = occupants(directory);
-  if (taken.length > 0 && !options.force) {
-    fail(`${relative(process.cwd(), directory) || "the current directory"} is not empty (${taken.slice(0, 3).join(", ")}) — pass --force to scaffold into it anyway`);
+  const occupied = options.force ? null : occupiedProblem(directory, process.cwd());
+  if (occupied !== null) {
+    fail(occupied);
     return;
   }
 

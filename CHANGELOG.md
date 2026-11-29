@@ -291,6 +291,9 @@
 
 ### Fixed
 
+- `create-kestrel` stops before its first question when the target directory given on the command line is not
+  empty, and asks again when one entered at the "Project directory" prompt is not, instead of finding out after every
+  question and the password. `--force` and the message stay as they were.
 - A disabled `KestrelUiDatePicker` is dimmed and shows the not-allowed cursor like the other disabled inputs; before,
   it looked editable.
 - Dates and times in System, Insights, the collection list and the date picker, file sizes (`1,5 MB` in German) and

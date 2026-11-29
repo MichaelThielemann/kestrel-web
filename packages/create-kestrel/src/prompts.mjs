@@ -2,6 +2,7 @@ import { basename, resolve } from "node:path";
 import { BLOBSTORES, PACKAGE_MANAGERS, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, FEATURE_SUMMARY, normalizeFeatures } from "./features.mjs";
 import { MIN_PASSWORD_LENGTH, generatePassword, passwordProblem } from "./password.mjs";
+import { occupiedProblem } from "./scaffold.mjs";
 
 export const DEFAULT_DIRECTORY = "my-site";
 export const DEFAULT_ADMIN_USER = "admin";
@@ -78,7 +79,10 @@ export async function collectAnswers(io, options, detectedPackageManager) {
   const directoryInput = options.directory !== null
     ? options.directory
     : resolve(interactive
-      ? await askValid(io, "Project directory", DEFAULT_DIRECTORY, (value) => (value.length === 0 ? "the directory must not be empty" : null))
+      ? await askValid(io, "Project directory", DEFAULT_DIRECTORY, (value) => {
+        if (value.length === 0) return "the directory must not be empty";
+        return options.force ? null : occupiedProblem(resolve(value), process.cwd());
+      })
       : DEFAULT_DIRECTORY);
 
   const nameFallback = options.name ?? toPackageName(basename(directoryInput));

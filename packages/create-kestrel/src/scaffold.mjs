@@ -50,6 +50,12 @@ export function occupants(directory) {
   }
 }
 
+export function occupiedProblem(directory, cwd) {
+  const taken = occupants(directory);
+  if (taken.length === 0) return null;
+  return `${relative(cwd, directory) || "the current directory"} is not empty (${taken.slice(0, 3).join(", ")}) — pass --force to scaffold into it anyway`;
+}
+
 export function writeProject(directory, files) {
   for (const [path, content] of files) {
     const full = join(directory, path);
