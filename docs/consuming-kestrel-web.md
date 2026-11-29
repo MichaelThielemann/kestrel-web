@@ -3024,8 +3024,8 @@ What changes:
     appends it when it can tell the resource from the step that reads the answer.
   - A page keeps that shape for every viewer: its data (`useSitePage()`, the `site:<path>` key) carries no
     `createdAt` or `updatedAt`, signed in or not. Show a date through a field of your content model.
-    `site/private-fields` reports your code reading them, in `<script>` blocks and in the `{{ … }}` and `:attr`
-    bindings of the same `.vue` file.
+    `site/private-fields` reports your code reading them, in `<script>` blocks and in the `{{ … }}` and `v-bind`
+    expressions of the same `.vue` file.
   - `MediaItem` is the signed-in media answer; `PublicMediaItem` and the new `PublicPageDocument` are the
     anonymous answers the API documents, and a media item the layer loads from a preset without `images`
     has an empty `variants` list.
@@ -3197,9 +3197,10 @@ of these, each named there:
   route once `delivery` is on, since `delivery-static` cannot publish through it; `site/private-fields`
   reports your own code reading a media item's `folder`, `createdAt`, `updatedAt`, `variantCounts` or a
   variant's `state` — none of them survive into `PublicMediaItem` — and a page's `createdAt` or `updatedAt`
-  read off `useSitePage()`, a `site:` data key or a value typed `PageDocument`, whether the call is awaited or not.
-  It reads `<script>` blocks and, for the names they bind, the `{{ … }}` and attribute bindings (`:attr`,
-  `v-bind:attr`) of the same `.vue` file; it does not follow a value handed on through a prop or a function, nor
+  read directly off `useSitePage()`, a `site:` data key or a value typed `PageDocument`, whether the call is awaited
+  or not. Each `<script>` block is checked with the names it binds itself, and the `{{ … }}` and `v-bind`
+  expressions of the same `.vue` file's template with the names its scripts bind, except where a `v-for` or
+  `v-slot` declares the same name; it does not follow a value handed on through a prop or a function, nor
   directives such as `v-if`, `v-show` or `v-html`. `site/raw-html` warns about
   every block, layout or collection view that renders HTML itself instead of through `<KestrelRichtext>`
   (§5, "Block authoring rules"), the `Prose.vue` block earlier projects were created with among them.

@@ -322,6 +322,43 @@ describe("privateFieldsRule", () => {
     });
     expect(await privateFieldsRule.check(ctx)).toEqual([]);
   });
+
+  it("leaves a template name alone that a v-for or a v-slot declares again", async () => {
+    const ctx = projectWith({
+      "app/components/List.vue": '<script setup lang="ts">\nconst { data: media } = await useMediaItem(() => id, locale)\nconst list = useEntries()\n</script>\n<template>\n  <ul><li v-for="(media, index) in list" :key="index" :title="media.folder">{{ media.folder }}</li></ul>\n</template>\n',
+      "app/components/Slot.vue": '<script setup lang="ts">\nconst page = useSitePage()\n</script>\n<template>\n  <EntryList #default="{ page }"><time :datetime="page.updatedAt" /></EntryList>\n  <EntryList v-slot="{ item: { page: other } }">{{ other.updatedAt }}</EntryList>\n</template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toEqual([]);
+  });
+
+  it("still reads the template outside the v-for that declares the name again", async () => {
+    const ctx = projectWith({
+      "app/components/List.vue": '<script setup lang="ts">\nconst { data: media } = await useMediaItem(() => id, locale)\n</script>\n<template>\n  <p>{{ media.folder }}</p>\n  <ul><li v-for="media in list">{{ media.folder }}</li></ul>\n</template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toHaveLength(1);
+  });
+
+  it("ignores a template comment and a string literal in the script that look like a binding", async () => {
+    const ctx = projectWith({
+      "app/components/Comment.vue": '<script setup lang="ts">\nconst page = useSitePage()\n</script>\n<template>\n  <!-- <time :datetime="page.updatedAt" /> -->\n  <p />\n</template>\n',
+      "app/components/Literal.vue": '<script setup lang="ts">\nconst page = useSitePage()\nconst markup = \'<time :datetime="page.updatedAt" />\'\n</script>\n<template><p /></template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toEqual([]);
+  });
+
+  it("checks each script block with the names it binds itself", async () => {
+    const ctx = projectWith({
+      "app/components/Two.vue": '<script lang="ts">\nexport function current() {\n  const page = useSitePage()\n  return page\n}\n</script>\n<script setup lang="ts">\nconst page = useEntry()\nconst stamp = page.updatedAt\n</script>\n<template><p /></template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toEqual([]);
+  });
+
+  it("flags a page timestamp only directly on the page, not on a content field of the same name", async () => {
+    const ctx = projectWith({
+      "app/components/Event.vue": '<script setup lang="ts">\nconst page = useSitePage()\nconst start = page.value?.content.event.updatedAt\n</script>\n<template>\n  <time :datetime="page.content.event.updatedAt" />\n</template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toEqual([]);
+  });
 });
 
 describe("trustedProxiesRule", () => {

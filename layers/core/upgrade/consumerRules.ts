@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { findCalls, firstArgument, isAstNode, objectProperty, parseTs, propertyKeyName, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { parse as parseSfc } from "vue/compiler-sfc";
 import { RAW_HTML_DIRS, rawHtmlSinks } from "../modules/blocks/raw-html";
 import { deliveryEnabled, docsAnchor, manualFinding } from "./ruleHelpers";
 
@@ -482,55 +483,133 @@ const LOADED_WORDING: Record<LoadedKind, { what: string; shape: string; suggesti
   },
 };
 
-function fileExpressions(ctx: SourceRuleContext): Map<string, { scripts: AstNode[]; template: AstNode[] }> {
-  const byFile = new Map<string, { scripts: AstNode[]; template: AstNode[] }>();
-  for (const { file, root } of consumerScripts(ctx)) {
-    const entry = byFile.get(file) ?? { scripts: [], template: [] };
-    entry.scripts.push(root);
-    byFile.set(file, entry);
+const TEMPLATE_ELEMENT = 1;
+const TEMPLATE_INTERPOLATION = 5;
+const TEMPLATE_DIRECTIVE = 7;
+
+interface TemplateExpression {
+  root: AstNode;
+  shadowed: ReadonlySet<string>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function expressionSource(exp: unknown): string | undefined {
+  return isRecord(exp) && typeof exp.content === "string" && exp.content.trim() !== "" ? exp.content : undefined;
+}
+
+function aliasNames(params: string): string[] {
+  const names: string[] = [];
+  let program: AstNode;
+  try {
+    program = parseTs(`(${params}) => 0`);
+  } catch {
+    return names;
   }
-  for (const [file, entry] of byFile) {
-    if (!file.endsWith(".vue")) continue;
-    const source = ctx.readFile(file);
-    if (source === undefined) continue;
-    for (const snippet of templateExpressionSnippets(source)) {
-      try {
-        entry.template.push(parseTs(snippet));
-      } catch {
-        continue;
-      }
+  walk(program, (node) => {
+    if (node.type !== "ArrowFunctionExpression" || !Array.isArray(node.params)) return;
+    for (const param of node.params) {
+      if (!isAstNode(param)) continue;
+      walk(param, (n) => {
+        if (n.type === "Identifier" && typeof n.name === "string") names.push(n.name);
+      });
     }
+  });
+  return names;
+}
+
+function scopeAliases(directive: Record<string, unknown>): string[] {
+  const source = expressionSource(directive.exp);
+  if (source === undefined) return [];
+  if (directive.name === "slot") return aliasNames(source);
+  if (directive.name !== "for") return [];
+  const alias = /^\s*([\s\S]+?)\s+(?:in|of)\s+/.exec(source)?.[1]?.trim();
+  return alias === undefined ? [] : aliasNames(alias.replace(/^\(([\s\S]*)\)$/, "$1"));
+}
+
+function collectTemplateExpressions(node: unknown, shadowed: ReadonlySet<string>, out: TemplateExpression[]): void {
+  if (!isRecord(node)) return;
+  const push = (exp: unknown, scope: ReadonlySet<string>): void => {
+    const source = expressionSource(exp);
+    if (source === undefined) return;
+    try {
+      out.push({ root: parseTs(`(${source})`), shadowed: scope });
+    } catch {
+      return;
+    }
+  };
+  if (node.type === TEMPLATE_INTERPOLATION) push(node.content, shadowed);
+  let scope = shadowed;
+  if (node.type === TEMPLATE_ELEMENT && Array.isArray(node.props)) {
+    const directives = node.props.filter((prop): prop is Record<string, unknown> => isRecord(prop) && prop.type === TEMPLATE_DIRECTIVE);
+    const aliases = directives.flatMap(scopeAliases);
+    if (aliases.length > 0) scope = new Set([...shadowed, ...aliases]);
+    for (const directive of directives) if (directive.name === "bind") push(directive.exp, scope);
   }
+  if (Array.isArray(node.children)) for (const child of node.children) collectTemplateExpressions(child, scope, out);
+}
+
+function templateExpressions(source: string): TemplateExpression[] {
+  const out: TemplateExpression[] = [];
+  let ast: unknown;
+  try {
+    ast = parseSfc(source).descriptor.template?.ast;
+  } catch {
+    return out;
+  }
+  collectTemplateExpressions(ast, new Set(), out);
+  return out;
+}
+
+function readsPageDirectly(object: unknown, rootName: string): boolean {
+  if (!isAstNode(object)) return false;
+  if (object.type === "Identifier") return object.name === rootName;
+  if (!isMemberAccess(object) || object.computed === true) return false;
+  const property = object.property;
+  return isAstNode(property) && property.type === "Identifier" && property.name === "value" && isAstNode(object.object) && object.object.type === "Identifier" && object.object.name === rootName;
+}
+
+function filesWithScripts(ctx: SourceRuleContext): Map<string, AstNode[]> {
+  const byFile = new Map<string, AstNode[]>();
+  for (const { file, root } of consumerScripts(ctx)) byFile.set(file, [...(byFile.get(file) ?? []), root]);
   return byFile;
 }
 
 /**
  * A public page and a media item the layer loaded carry only what a visitor without a session receives:
  * reading `folder`, a timestamp, `variantCounts` or a variant's `state` off a `useMediaItem()` result, or a
- * timestamp off `useSitePage()`, the page data under a `site:` key or a value typed `PageDocument`, gets
- * `undefined`. A result counts awaited or not. Checked are the `<script>` blocks and, for the names those
- * scripts bind, the `{{ … }}` and attribute bindings (`:attr`, `v-bind:attr`) of the same `.vue` file; a value
- * handed on through a prop or a function, and directives such as `v-if`, `v-show` or `v-html`, are not followed.
- * Info only, since the fix is to stop reading the field.
+ * timestamp directly off `useSitePage()`, the page data under a `site:` key or a value typed `PageDocument`, gets
+ * `undefined`. A result counts awaited or not. Each `<script>` block is checked with the names it binds itself;
+ * the `{{ … }}` and `v-bind` expressions of a `.vue` file's template with the names any of its scripts bind,
+ * except where a `v-for` or `v-slot` declares the same name. A value handed on through a prop or a function, and
+ * directives such as `v-if`, `v-show` or `v-html`, are not followed. Info only, since the fix is to stop reading
+ * the field.
  */
 export const privateFieldsRule: SourceRule = {
   id: "site/private-fields",
   needs: "source",
   check(ctx) {
     const findings: Finding[] = [];
-    for (const [file, { scripts, template }] of fileExpressions(ctx)) {
-      const bindings = new Map<string, LoadedKind>();
-      for (const root of scripts) for (const [name, kind] of loadedBindings(root)) bindings.set(name, kind);
-      if (bindings.size === 0) continue;
+    for (const [file, scripts] of filesWithScripts(ctx)) {
+      const perScript = scripts.map((root) => ({ root, bindings: loadedBindings(root), shadowed: new Set<string>() }));
+      const merged = new Map<string, LoadedKind>();
+      for (const { bindings } of perScript) for (const [name, kind] of bindings) merged.set(name, kind);
+      if (merged.size === 0) continue;
+      const source = file.endsWith(".vue") ? ctx.readFile(file) : undefined;
+      const template = source === undefined ? [] : templateExpressions(source).map(({ root, shadowed }) => ({ root, bindings: merged, shadowed }));
       const reported = new Set<string>();
-      for (const root of [...scripts, ...template]) {
+      for (const { root, bindings, shadowed } of [...perScript, ...template]) {
         walk(root, (node) => {
           if (!isMemberAccess(node) || node.computed === true) return;
           const property = node.property;
           if (!isAstNode(property) || property.type !== "Identifier" || typeof property.name !== "string") return;
           const rootName = chainRootName(node.object);
-          const kind = rootName === undefined ? undefined : bindings.get(rootName);
+          if (rootName === undefined || shadowed.has(rootName)) return;
+          const kind = bindings.get(rootName);
           if (kind === undefined) return;
+          if (kind === "page" && !readsPageDirectly(node.object, rootName)) return;
           const field = privateFieldOf(kind, property.name, node.object);
           if (field === undefined || reported.has(`${kind}:${field}`)) return;
           reported.add(`${kind}:${field}`);
