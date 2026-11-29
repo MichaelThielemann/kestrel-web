@@ -16,7 +16,8 @@ describe('admin catalogs', () => {
 
   it('uses the same placeholders in every shipped language', () => {
     const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort()
-    const differing = Object.keys(en).filter((key) => key in de && placeholders(en[key] ?? '').join() !== placeholders(de[key] ?? '').join())
+    const german: Record<string, string> = de
+    const differing = Object.entries(en).filter(([key, text]) => key in german && placeholders(text).join() !== placeholders(german[key] ?? '').join()).map(([key]) => key)
     expect(differing).toEqual([])
   })
 })
