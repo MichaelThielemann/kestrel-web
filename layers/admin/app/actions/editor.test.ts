@@ -182,14 +182,14 @@ describe('saveRecord', () => {
     expect(state.formError).toBe('editor.fixPageFields')
   })
 
-  it('keeps the server text when a part of a row message names no row', async () => {
+  it('names only the part of a row message that names no row', async () => {
     const { deps } = fakeDeps([apiError(400, 'pages: Row 2: from is required; the list is too long')])
     const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'rules' })
 
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({ rules: { 1: 'from is required' } })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Row 2: from is required; the list is too long'), 400))
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'the list is too long'), 400))
   })
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {

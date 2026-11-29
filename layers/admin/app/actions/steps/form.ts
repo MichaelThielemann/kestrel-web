@@ -58,20 +58,23 @@ function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormP
   return fields.map((field) => field.field)
 }
 
-function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, message: string): 'none' | 'all' | 'some' {
-  if (mapRowError(form, message)) return unparsedRowParts(message, form.collection) === 0 ? 'all' : 'some'
-  if (mapSchemaRowError(t, lang, form, message)) return unparsedSchemaParts(message, `${form.collection}.${form.repeaterField()}`) === 0 ? 'all' : 'some'
-  return 'none'
+function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, message: string): { unmapped: string[] } | null {
+  if (mapRowError(form, message)) return { unmapped: unparsedRowParts(message, form.collection) }
+  if (mapSchemaRowError(t, lang, form, message)) return { unmapped: unparsedSchemaParts(message, `${form.collection}.${form.repeaterField()}`) }
+  return null
 }
 
 function problemField(path: string): string {
   return path.replace(/^\$\.?|^\//, '').split(/[./]/)[0] ?? ''
 }
 
-function everyProblemMapped(details: ApiErrorDetails | undefined, mapped: string[]): boolean {
-  const total = details?.fields?.length ?? 0
-  if (total === 0 || mapped.length < total) return false
-  return (details?.problems ?? []).every((problem) => mapped.includes(problemField(problem.path)))
+function unmappedProblems(details: ApiErrorDetails | undefined, mapped: string[]): string[] {
+  const parts = (details?.fields ?? []).filter((field) => !mapped.includes(field.field)).map((field) => `${field.field}: ${field.message}`)
+  for (const problem of details?.problems ?? []) {
+    const name = problemField(problem.path)
+    if (!mapped.includes(name)) parts.push(`${name}: ${problem.message}`)
+  }
+  return parts
 }
 
 function mapSchemaRowError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
@@ -166,9 +169,11 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, message)) return
       const rows = mapRows(t, deps.lang?.(), form, message)
-      if (rows !== 'none') {
-        if (rows === 'all' && code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') form.setFormError(t('editor.fixPageFields'))
-        else setFormError(shown)
+      if (rows) {
+        if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
+          if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
+          else setFormError(withDetail(t, t('editor.saveFailed'), rows.unmapped.join('; ')))
+        } else setFormError(shown)
         return
       }
       const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
@@ -176,8 +181,10 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
         const key = fieldFromErrorMessage(message, form.fieldKeys())
         if (key) form.setFieldError(key, message)
       }
-      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && everyProblemMapped(problems.details, mappedFields)) {
-        form.setFormError(t('editor.fixPageFields'))
+      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && mappedFields.length) {
+        const unmapped = unmappedProblems(problems.details, mappedFields)
+        if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
+        else setFormError(withDetail(t, t('editor.saveFailed'), unmapped.join('; ')))
         return
       }
       setFormError(hasAdditionalPropertiesProblem(details) ? `${t('editor.unknownFieldSent')} ${message}` : shown)
