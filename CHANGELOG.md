@@ -462,6 +462,9 @@
 - After a refused save the editor puts the focus on the first field it marked and scrolls it into view. The error toast
   of a refused save goes away once a later save succeeds, so it no longer stands next to "Saved". At widths up to
   1100 px the field pane of a block grows with its content instead of cutting its border off.
+- A field the form marked as invalid shows the focus ring when it takes the focus, also after a click on Save, in
+  addition to the error colour of its border. Leaving a block while one of its fields holds invalid JSON, by choosing
+  another block or removing it, says in a toast that the input of that field was discarded.
 
 ### Upgrading
 

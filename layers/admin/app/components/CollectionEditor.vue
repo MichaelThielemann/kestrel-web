@@ -70,6 +70,7 @@ provide(editorFormContextKey, {
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid,
+  invalidLabels: f.invalidLabels,
 })
 
 defineExpose({

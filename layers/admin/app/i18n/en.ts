@@ -397,6 +397,7 @@ export const en = {
 
   'blocks.empty': 'No blocks yet.',
   'blocks.moveUp': 'Move block {n} up',
+  'blocks.invalidInputDiscarded': 'Invalid input in ‘{field}’ discarded.',
   'blocks.more': 'More actions for block {n}',
   'blocks.menuDuplicate': 'Duplicate',
   'blocks.menuCopy': 'Copy',

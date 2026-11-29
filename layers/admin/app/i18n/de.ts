@@ -399,6 +399,7 @@ export const de: Record<CatalogKey, string> = {
 
   'blocks.empty': 'Noch keine Blöcke.',
   'blocks.moveUp': 'Block {n} nach oben verschieben',
+  'blocks.invalidInputDiscarded': 'Ungültige Eingabe in ‚{field}‘ verworfen.',
   'blocks.more': 'Weitere Aktionen für Block {n}',
   'blocks.menuDuplicate': 'Duplizieren',
   'blocks.menuCopy': 'Kopieren',

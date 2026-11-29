@@ -28,6 +28,7 @@ const tree = useBlockTree(
   aliasBinding?.setAliases,
 )
 const { selectedId, selectedBlock } = tree
+useInvalidInputNotice(selectedId, ctx)
 
 const toast = useToast()
 const clipboard = useBlockClipboard(tree, { t, toast })

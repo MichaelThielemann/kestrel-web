@@ -80,6 +80,15 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
     expect(validation.errors.items).toBe('')
   })
 
+  it('lists the labels of the fields that hold such input under a key', () => {
+    const validation = setup()
+    validation.markInvalid(blockScopeKey('b1'), Symbol('a'), true, 'Data')
+    validation.markInvalid(blockScopeKey('b1'), Symbol('b'), true)
+
+    expect(validation.invalidLabels(blockScopeKey('b1'))).toEqual(['Data'])
+    expect(validation.invalidLabels(blockScopeKey('b2'))).toEqual([])
+  })
+
   it('counts no block when only a page field is marked', () => {
     const validation = setup()
     validation.markInvalid('meta', Symbol('x'), true)

@@ -44,6 +44,10 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
 
+  function invalidLabels(key: string): string[] {
+    return [...(invalidInputs.get(key)?.values() ?? [])].filter((label): label is string => label !== undefined)
+  }
+
   function invalidBlockInputs(): number {
     return [...invalidInputs.keys()].filter((key) => key.startsWith(BLOCK_SCOPE_PREFIX)).length
   }
@@ -95,5 +99,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
-  return { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidBlockInputs }
+  return { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs }
 }
