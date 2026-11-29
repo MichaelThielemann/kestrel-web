@@ -459,6 +459,9 @@
   with the note to fix the page fields; before, the save went through and wrote the last valid value, and the text
   typed since was lost. This holds for a JSON field on the top level, in a repeater row (the repeater is marked) and
   in a block, where the save is refused with the note that blocks have problems and the block names the problem.
+- After a refused save the editor puts the focus on the first field it marked and scrolls it into view. The error toast
+  of a refused save goes away once a later save succeeds, so it no longer stands next to "Saved". At widths up to
+  1100 px the field pane of a block grows with its content instead of cutting its border off.
 
 ### Upgrading
 

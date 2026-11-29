@@ -50,12 +50,34 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
 
   it('names the block that holds such input among its problems and counts it', () => {
     const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }, { id: 'b2', type: 'hero', props: { heading: 'x' } }] }, 'body')
-    validation.markInvalid(blockScopeKey('b2'), Symbol('x'), true)
+    validation.markInvalid(blockScopeKey('b2'), Symbol('x'), true, 'Data')
 
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect([...validation.blockErrors.value.keys()]).toEqual(['b2'])
-    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Not valid JSON: check the brackets, quotes and commas.' }])
+    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Data: Not valid JSON: check the brackets, quotes and commas.' }])
     expect(validation.invalidBlockInputs()).toBe(1)
+  })
+
+  it('names every field of a block that holds such input', () => {
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }] }, 'body')
+    validation.markInvalid(blockScopeKey('b1'), Symbol('a'), true, 'Data')
+    validation.markInvalid(blockScopeKey('b1'), Symbol('b'), true, 'Notes')
+
+    validation.validateBlocksClientSide()
+    expect(validation.blockErrors.value.get('b1')?.map((entry) => entry.message)).toEqual([
+      'Data: Not valid JSON: check the brackets, quotes and commas.',
+      'Notes: Not valid JSON: check the brackets, quotes and commas.',
+    ])
+  })
+
+  it('refuses the save for a marked repeater without repeating the message of the row at the repeater', () => {
+    const items = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: {} } }, 'json')
+    const fields = ref<Record<string, SerializedField>>({ items })
+    const validation = useEditFormValidation({ fields, values: reactive({}), blocksField: computed(() => ''), t: catalogTranslate('en') })
+    validation.markInvalid('items', Symbol('row'), true, 'Data')
+
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.items).toBe('')
   })
 
   it('counts no block when only a page field is marked', () => {

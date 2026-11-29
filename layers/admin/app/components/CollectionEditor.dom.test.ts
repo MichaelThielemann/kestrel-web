@@ -138,6 +138,35 @@ describe('CollectionEditor', () => {
     expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] })
   })
 
+  it('takes the failure toast of a refused save down once a later save succeeds', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }) }))
+
+    const toast = useToast()
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+
+    await wrapper.get('input').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.fixPageFields'])).toBe(true))
+
+    await wrapper.get('input').setValue('A title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    expect(toast.items.some((item) => item.type === 'error')).toBe(false)
+  })
+
+  it('puts the focus on the first field a refused save marked', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' }, attachTo: document.body })
+    await wrapper.get('input').setValue('')
+    await wrapper.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('input').element))
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    wrapper.unmount()
+  })
+
   it('exposes the saved record apart from what the editor holds, so a version can be compared with the saved state', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 

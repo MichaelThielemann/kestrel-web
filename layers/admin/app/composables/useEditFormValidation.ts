@@ -32,11 +32,11 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
-  const invalidInputs = new Map<string, Set<symbol>>()
+  const invalidInputs = new Map<string, Map<symbol, string | undefined>>()
 
-  function markInvalid(key: string, token: symbol, invalid: boolean) {
-    const tokens = invalidInputs.get(key) ?? new Set<symbol>()
-    if (invalid) tokens.add(token)
+  function markInvalid(key: string, token: symbol, invalid: boolean, label?: string) {
+    const tokens = invalidInputs.get(key) ?? new Map<symbol, string | undefined>()
+    if (invalid) tokens.set(token, label)
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
@@ -62,9 +62,10 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     let ok = true
     for (const [name, field] of Object.entries(fields.value)) {
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const msg = problemText(field, values[name]) || (holdsInvalidInput(name) ? t('validation.invalidJson') : '')
-      errors[name] = msg
-      if (msg) ok = false
+      const own = problemText(field, values[name])
+      const held = holdsInvalidInput(name)
+      errors[name] = own || (held && field.type !== 'repeater' ? t('validation.invalidJson') : '')
+      if (own || held) ok = false
     }
     return ok
   }
@@ -82,7 +83,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
           const msg = problemText(field, b.props?.[name])
           if (msg) list.push({ field: name, message: msg })
         }
-        if (holdsInvalidInput(blockScopeKey(b.id))) list.push({ message: t('validation.invalidJson') })
+        for (const label of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {
+          list.push({ message: label ? `${label}: ${t('validation.invalidJson')}` : t('validation.invalidJson') })
+        }
         if (list.length) map.set(b.id, list)
         if (b.slots) for (const sub of Object.values(b.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }

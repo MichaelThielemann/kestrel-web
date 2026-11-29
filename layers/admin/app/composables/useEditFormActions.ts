@@ -125,6 +125,23 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   let sessionToast: number | null = null
+  const failureToasts = new Set<number>()
+  const trackedDeps: ActionDeps = {
+    ...deps,
+    toast: {
+      ...deps.toast,
+      error: (message, timeout) => {
+        const id = deps.toast.error(message, timeout)
+        if (typeof id === 'number') failureToasts.add(id)
+        return id
+      },
+    },
+  }
+
+  function dismissFailureToasts() {
+    for (const id of failureToasts) toasts.dismiss(id)
+    failureToasts.clear()
+  }
 
   function dismissSessionToast() {
     if (sessionToast !== null) toasts.dismiss(sessionToast)
@@ -133,6 +150,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   async function write(run: () => Promise<ActionResult<SaveOutcome>>): Promise<SubmitResult> {
     const afterExpiry = sessionExpired.value
+    dismissFailureToasts()
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
@@ -142,11 +160,11 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   function submit(): Promise<SubmitResult> {
-    return write(() => runAction(saveRecord, { deps, form: port() }))
+    return write(() => runAction(saveRecord, { deps: trackedDeps, form: port() }))
   }
 
   function setStatus(next: string): Promise<SubmitResult> {
-    return write(() => runAction(setStatusAction, { deps, form: port(), status: next }))
+    return write(() => runAction(setStatusAction, { deps: trackedDeps, form: port(), status: next }))
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {

@@ -181,6 +181,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
   @media (max-width: 1100px) {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
 
     overflow-x: hidden;
     overflow-y: auto;

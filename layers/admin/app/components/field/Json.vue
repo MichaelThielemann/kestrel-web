@@ -17,7 +17,7 @@ function report(invalid: boolean) {
   if (!form) return
   const key = invalid ? (scope ?? props.fieldKey) : reportedKey
   if (!key) return
-  form.markInvalid(key, token, invalid)
+  form.markInvalid(key, token, invalid, props.name)
   reportedKey = invalid ? key : null
 }
 onUnmounted(() => report(false))

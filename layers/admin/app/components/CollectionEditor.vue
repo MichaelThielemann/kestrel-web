@@ -88,15 +88,29 @@ await f.ready
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
+const formEl = ref<HTMLFormElement | null>(null)
+
+async function focusFirstInvalid() {
+  await nextTick()
+  const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  if (!target) return
+  target.focus({ preventScroll: true })
+  if (typeof target.scrollIntoView !== 'function') return
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+}
+
 async function onSave() {
   if (!canSave.value || saving.value) return
   const r = await submit()
   if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
 }
 
 async function setStatus(next: string) {
   const r = await f.setStatus(next)
   if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
 }
 
 async function onCopyTranslation(source: string) {
@@ -116,7 +130,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
 <template>
 
-  <form :id="formId" class="editor" novalidate @submit.prevent="onSave">
+  <form :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <p v-if="formError" class="editor__error" role="alert">
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>

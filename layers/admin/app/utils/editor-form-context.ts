@@ -50,8 +50,8 @@ export interface EditorFormContext {
 
   registerRevealError: (fn: () => void) => void
 
-  /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. */
-  markInvalid: (key: string, token: symbol, invalid: boolean) => void
+  /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. `label` names the field in the note of a block. */
+  markInvalid: (key: string, token: symbol, invalid: boolean, label?: string) => void
 }
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */
