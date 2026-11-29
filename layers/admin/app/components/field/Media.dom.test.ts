@@ -144,8 +144,8 @@ describe('field/Media load watch', () => {
 
     const wrapper = await mountSuspended(FieldMedia, { props: { field: multiple, name: 'gallery', locale: 'en', modelValue: ['f1'] } })
     await vi.waitFor(() => expect(asked).toEqual(['f1']))
-    await nextTick()
-    expect(wrapper.find('.field-media__filename').text()).toBe(en['field.media.itemAt'].replace('{pos}', '1'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.loadFailed']))
+    expect(wrapper.find('.field-media__item').exists()).toBe(false)
 
     failing = false
     await wrapper.setProps({ modelValue: ['f1', 'f2'] })
@@ -158,13 +158,41 @@ describe('field/Media load watch', () => {
     apiHandler.fn = () => (failing ? Promise.reject(new Error('503')) : Promise.resolve({ items: [mediaItem({ id: 'f1', filename: 'hero.jpg' })], total: 1 }))
 
     const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
-    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').exists()).toBe(true))
-    await nextTick()
-    expect(wrapper.find('.field-media__filename').text()).toBe(en['field.media.itemAt'].replace('{pos}', '1'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.loadFailed']))
 
     failing = false
     await notifyMediaChanged({ restored: ['f1'] })
     await vi.waitFor(() => expect(wrapper.find('.field-media__filename').text()).toBe('hero.jpg'))
+    expect(wrapper.text()).not.toContain(en['field.media.loadFailed'])
+  })
+
+  it('offers to reload after the first load failed instead of showing a placeholder, and keeps the value', async () => {
+    let failing = true
+    apiHandler.fn = () => (failing ? Promise.reject(new Error('503')) : Promise.resolve({ items: [mediaItem({ id: 'f1', filename: 'hero.jpg' })], total: 1 }))
+
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.loadFailed'])
+    expect(wrapper.find('.field-media__item').exists()).toBe(false)
+    expect(wrapper.find('.field-media__empty').exists()).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    failing = false
+    await wrapper.get('[data-test="media-reload"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').text()).toBe('hero.jpg'))
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('shows the reload again when the reload fails too', async () => {
+    apiHandler.fn = () => Promise.reject(new Error('503'))
+
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-reload"]').exists()).toBe(true))
+
+    await wrapper.get('[data-test="media-reload"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-reload"]').exists()).toBe(true))
+    expect(wrapper.text()).toContain(en['field.media.loadFailed'])
   })
 
   it('names a stored id that lies in the trash and says so, keeping the id', async () => {
@@ -288,6 +316,25 @@ describe('field/Media confirm gate', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed']))
 
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('names the HTTP status of a failed fresh check, keeping the value that was there', async () => {
+    apiHandler.fn = (_path: string, options?: unknown) => (queryIds(options) === 'f2'
+      ? Promise.reject(Object.assign(new Error('unavailable'), { statusCode: 503 }))
+      : Promise.resolve({ items: [mediaItem({ id: 'f1' })], total: 1 }))
+
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: { field, name: 'hero', locale: 'en', modelValue: 'f1' },
+      global: { stubs: { KestrelMediaPicker: PickerStub } },
+    })
+    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').exists()).toBe(true))
+    await wrapper.get('[data-test="stub-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, ''))
+    expect(wrapper.get('[role="alert"]').text()).toContain('HTTP 503')
+    expect(wrapper.find('.field-media__filename').text()).toBe('a.jpg')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 

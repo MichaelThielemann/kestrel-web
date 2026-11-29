@@ -714,6 +714,8 @@ export const de: Record<CatalogKey, string> = {
   'field.media.moved': '{name} an Position {pos} von {total} verschoben',
   'field.media.gone': 'Eine gewählte Datei ist nicht mehr in der Mediathek. Bitte erneut auswählen.',
   'field.media.lookupFailed': 'Die Mediathek ist nicht erreichbar, die Auswahl wurde nicht übernommen. Bitte erneut auswählen.',
+  'field.media.loadFailed': 'Die Medien dieses Felds konnten nicht geladen werden.',
+  'field.media.reload': 'Erneut laden',
   'field.media.processing': 'Diese Datei wird noch verarbeitet. Bitte gleich noch einmal auswählen.',
   'field.media.storedProcessing': 'Eine Datei in diesem Feld wird noch verarbeitet. Sie bleibt hier; bis dahin zeigt die Seite ihr Original.',
 

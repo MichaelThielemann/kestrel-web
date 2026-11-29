@@ -36,6 +36,7 @@ const ids = computed<string[]>(() => {
 const meta = ref<Record<string, MediaItem | null>>({})
 const trashed = ref<Record<string, string>>({})
 const processingError = ref('')
+const loadFailed = ref(false)
 
 function removeId(id: string) {
   if (multiple.value) model.value = (Array.isArray(model.value) ? model.value : []).filter((x) => x !== id)
@@ -44,6 +45,7 @@ function removeId(id: string) {
 
 async function resolve(missing: string[]) {
   if (!missing.length) return
+  loadFailed.value = false
   for (const id of missing) meta.value[id] = null
   if (!capabilities.has('listMedia')) return
   try {
@@ -53,8 +55,11 @@ async function resolve(missing: string[]) {
     for (const [id, filename] of await findTrashed(api, capabilities, unresolved)) trashed.value[id] = filename
   } catch {
     meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
+    loadFailed.value = true
   }
 }
+
+const reload = () => resolve(ids.value.filter((id) => !(id in meta.value)))
 
 watch(ids, (list) => resolve(list.filter((id) => !(id in meta.value))), { immediate: true })
 
@@ -70,6 +75,7 @@ onMediaRemoved(reresolve)
 onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
+const listed = computed(() => (loadFailed.value ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
 async function refresh(id: string) {
   if (!ids.value.includes(id) || !capabilities.has('listMedia')) return
@@ -108,8 +114,8 @@ async function onConfirm(picked: string[]) {
     const found = new Map<string, MediaItem>()
     try {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
-    } catch {
-      processingError.value = t('field.media.lookupFailed')
+    } catch (e) {
+      processingError.value = failureText(t, t('field.media.lookupFailed'), toApiError(e))
       return
     }
     for (const [id, item] of found) meta.value[id] = item
@@ -134,8 +140,12 @@ async function onConfirm(picked: string[]) {
         <KestrelUiAlert v-if="processingError" variant="error">{{ processingError }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
-        <ul v-if="resolved.length" class="field-media__items">
-          <li v-for="(r, i) in resolved" :key="r.id" class="field-media__item">
+        <KestrelUiAlert v-if="loadFailed" variant="warning">
+          <p class="field-media__failed">{{ t('field.media.loadFailed') }}</p>
+          <KestrelUiButton type="button" size="sm" variant="secondary" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
+        </KestrelUiAlert>
+        <ul v-if="listed.length" class="field-media__items">
+          <li v-for="(r, i) in listed" :key="r.id" class="field-media__item">
             <KestrelMediaThumb :path="r.item?.path ?? null" class="field-media__thumb" :content-type="r.item?.contentType" :alt="r.item?.alt ?? r.item?.filename ?? ''" />
             <span class="field-media__filename">{{ nameOf(r.id, r.item, i) }}</span>
             <span v-if="!r.item && trashed[r.id] !== undefined" class="field-media__trashed">{{ t('field.media.trashed') }}</span>
@@ -143,7 +153,7 @@ async function onConfirm(picked: string[]) {
             <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item, i) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
           </li>
         </ul>
-        <p v-else class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <p v-else-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
         <KestrelUiButton
           v-if="!disabled && capabilities.has('listMediaFolders')"
           :id="f.id"
@@ -216,5 +226,6 @@ async function onConfirm(picked: string[]) {
   .field-media__remove:hover { transform: none; }
 }
 
+.field-media__failed { margin: 0 0 var(--space-2); }
 .field-media__empty { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
 </style>

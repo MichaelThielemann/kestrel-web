@@ -712,6 +712,8 @@ export const en = {
   'field.media.moved': 'Moved {name} to position {pos} of {total}',
   'field.media.gone': 'A chosen file is no longer in the library. Choose again.',
   'field.media.lookupFailed': 'The media library could not be reached, so the selection was not applied. Choose again.',
+  'field.media.loadFailed': 'The media of this field could not be loaded.',
+  'field.media.reload': 'Reload',
   'field.media.processing': 'This file is still being processed. Choose it again in a moment.',
   'field.media.storedProcessing': 'A file in this field is still being processed. It stays here; until then the page shows its original.',
 

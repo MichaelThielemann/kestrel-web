@@ -250,9 +250,10 @@
 
 ### Fixed
 
-- The media field reports a failed lookup when a pick is confirmed: it keeps its value and shows a message above the
-  list instead of closing the picker without a word. A tile whose first lookup failed no longer stays a placeholder
-  for good; the next change of the field or media event loads it again.
+- The media field reports a failed lookup when a pick is confirmed: it keeps its value and shows a message with the
+  HTTP status and error id above the list instead of closing the picker without a word. When the first lookup of the
+  chosen items fails, the field shows a warning with a "Reload" button instead of placeholder tiles that look like
+  existing files; the stored value stays, and the next change of the field or media event loads the items again.
 - The media library's path bar moves focus into the path input when editing starts and back to the edit button after
   Enter, Escape or a click on a suggestion. Escape in the path input or on a suggestion no longer reaches the media
   picker, which cleared the selection or closed the dialog with it. The path input closes when focus leaves it, and the
