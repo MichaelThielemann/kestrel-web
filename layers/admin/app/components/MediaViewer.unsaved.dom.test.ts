@@ -137,12 +137,14 @@ describe('MediaViewer unsaved texts', () => {
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(titleInput(), 'Harbour')
+      titleInput()?.focus()
       close()
       await nextTick()
 
       expect(ask).toHaveBeenCalledWith(en['editor.discardConfirm'])
       expect(wrapper.emitted('update:open')).toBeUndefined()
       expect(titleInput()?.value).toBe('Harbour')
+      expect(q('[role="dialog"]')?.contains(document.activeElement)).toBe(true)
 
       ask.mockReturnValue(true)
       close()
