@@ -9,6 +9,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { hasUnsavedChanges } from '#kestrel-admin/composables/useUnsavedGuard'
+import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema, schemaCalls } = vi.hoisted(() => {
@@ -120,6 +121,17 @@ describe('CollectionEditor', () => {
 
     expect(receivedBody).toEqual({ locale: 'en', title: 'New title' })
     expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] })
+  })
+
+  it('exposes the saved record apart from what the editor holds, so a version can be compared with the saved state', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    await wrapper.get('input').setValue('Unsaved title')
+
+    const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+    expect(exposed.values.title).toBe('Unsaved title')
+    expect(exposed.savedValues).toMatchObject({ title: 'Old title' })
   })
 
   it('maps a 400 field error from the save response onto the field', async () => {

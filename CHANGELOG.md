@@ -182,6 +182,13 @@
   uses these types instead of copies of its own; an existing one keeps working unchanged. Such a project needs a
   kestrel-web with these exports, so `create-kestrel` is released from the same commit as this kestrel-web minor,
   after `scripts/create-kestrel-versions.mjs` has raised its `kestrelWeb` floor to it.
+- The confirmation of a restore in the version history names what restoring does to the saved record: a draft version
+  over a live language takes it offline and removes its delivered files, a live version over a draft publishes the old
+  content at once, a live version over a live language publishes it again, and a version with another address or
+  parent says so, with the redirect that is created when the `redirects` feature is on. Fields that are not localized
+  are listed as applying to every language. The comparison runs against the saved record, not the editor's unsaved
+  content. `EditorExpose.savedValues` (optional) gives that record, `ApiErrorDetails.bytes` is the size a restore
+  reports for a version without stored content.
 
 ### Changed
 
@@ -401,6 +408,10 @@
   skip the top-level rule that answers 404 for them, and the regex location for variants, which nginx tries first,
   served the files below `variants/` even without it. Both examples now declare `location /media/` without `^~` and
   hold the rule inside it. A copy of the old example should do the same.
+- Restoring a version no longer reports "no content" for every conflict. A path another page holds, or a path claimed
+  at the same moment, shows its own message, with the page that holds the path named in the admin language; only a
+  version without a stored snapshot says it carries no content. The confirmation no longer says that nothing is
+  deleted for the record itself, only that the history keeps every version.
 
 ### Upgrading
 

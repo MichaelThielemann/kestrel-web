@@ -20,6 +20,9 @@ export interface EditorExpose {
 
   savedStatus: string
 
+  /** The saved record in the editor's form: what `values` is compared with to tell what is unsaved. */
+  savedValues?: Record<string, unknown>
+
   setStatus: (next: string) => Promise<void>
 
   recordTitle: string

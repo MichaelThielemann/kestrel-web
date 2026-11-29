@@ -1328,9 +1328,11 @@ through `overrides["@michaelthielemann/kestrel-revisions-default"]` in that case
 
 Reading the history needs `<collection>.manage`, restoring and naming a version `<collection>.write`.
 A restore is an ordinary save: it runs the same validation, reference check, indexing and publishing
-as `PATCH /<collection>/:id`, so restoring a published state republishes it and restoring a draft does
-not. The next save after a restore branches the history there; the versions that were newer stay and
-can be restored again, which is how you switch back to the other branch. There are no merges.
+as `PATCH /<collection>/:id`, so restoring a published state republishes it, and restoring a draft over a
+published language takes that language offline and removes its delivered files; over a draft nothing is
+published. The confirmation in the history dialog says which of these applies, together with a changed
+address, a moved parent and the fields that apply to every language. The next save after a restore branches
+the history there; the versions that were newer stay and can be restored again, which is how you switch back to the other branch. There are no merges.
 
 A snapshot older than a model change still restores: fields your model no longer has are left out,
 fields it gained keep their current value, and both lists are named in the history — as a warning

@@ -16,7 +16,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError,
 } = f
 
@@ -64,7 +64,7 @@ provide(editorFormContextKey, {
 })
 
 defineExpose({
-  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, setStatus,
+  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,

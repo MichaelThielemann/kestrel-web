@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePageHistory } from '../composables/usePageHistory'
-import { fieldNames, hasRestoreGap } from '../utils/revision-restore'
+import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
 
 const props = defineProps<{
   open: boolean
@@ -11,6 +11,7 @@ const props = defineProps<{
   canRestore: boolean
   dirty: boolean
   values: Record<string, unknown>
+  restoreBaseline: RestoreBaseline
   fieldKeys: readonly string[]
   fieldLabels: Record<string, string>
   blocksField: string
@@ -33,6 +34,8 @@ const report = computed(() => history.detail.value?.restore)
 const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fieldLabels))
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))
 const showGap = computed(() => hasRestoreGap(report.value))
+
+const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline))
 
 const confirmOpen = ref(false)
 
@@ -114,6 +117,7 @@ async function onLabel(label: string | null): Promise<void> {
       @update:open="confirmOpen = $event"
     >
       <p>{{ t('revisions.confirmBody') }}</p>
+      <KestrelPageHistoryConsequences :consequences="consequences" :field-labels="fieldLabels" />
       <KestrelUiAlert v-if="showGap" variant="warning">
         <p v-if="droppedNames.length" class="page-history__gap">{{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}</p>
         <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>

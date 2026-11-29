@@ -1730,7 +1730,8 @@ fields on every save, per collection, document and locale. The `revisions` featu
   `revisions` is last in `featureOrder` — the tail it copies has to be complete. A restore is
   therefore exactly a save: it validates, sanitizes, checks references and records its own revision and
   indexes, and its `page.restored` emit triggers `publishPage` the same way `updatePage`'s does, so a
-  restored published page goes live again and a restored draft does not. `revisions.reportRestore` sits
+  restored published page goes live again, and a restored draft takes a published language offline.
+  `revisions.reportRestore` sits
   between the tail and the event and puts what the restore had to
   leave out on the response as `restore: { revisionId, dropped, missing }` — `dropped` are the
   snapshot's fields the model no longer has (the restore leaves them out instead of failing),

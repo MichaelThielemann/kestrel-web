@@ -1,11 +1,12 @@
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText } from '../composables/useApi'
+import { answeredMessage, failureText, withDetail } from '../composables/useApi'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
 import { fieldNames, restoreProblems } from '../utils/revision-restore'
+import { localizedPathProblems } from './path-problems'
 import type { BusyPort, RefreshPort, WithDeps } from './types'
 
 export interface RevisionScope extends WithDeps {
@@ -83,11 +84,19 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         ctx.result = response.restore ?? null
       },
       onError: (ctx, err) => {
-        const problems = restoreProblems(err.details, ctx.input.fieldLabels)
-        const { t } = ctx.input.deps
-        const message = err.code === 'CONFLICT'
-          ? t('revisions.skippedCannotRestore')
-          : [answeredMessage(t, err, t('revisions.restoreFailed')), ...problems].join(' — ')
+        const { deps } = ctx.input
+        const { t } = deps
+        const lead = t('revisions.restoreFailed')
+        let message: string
+        if (err.code === 'CONFLICT' && typeof err.details?.bytes === 'number') {
+          message = t('revisions.skippedCannotRestore')
+        } else {
+          const paths = localizedPathProblems(deps, err.details)
+          const lines = [...paths.texts, ...restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels)]
+          message = (err.code === 'CONFLICT' || paths.texts.length > 0) && lines.length > 0
+            ? withDetail(t, lead, lines.join(' — '))
+            : [answeredMessage(t, err, lead), ...lines].join(' — ')
+        }
         ctx.input.ops.setError?.(failureText(t, message, err))
         ctx.fail(message)
       },

@@ -227,6 +227,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     canSave,
     canWrite,
     savedStatus,
+    savedValues: baseline,
     saving,
     ready,
     setField,

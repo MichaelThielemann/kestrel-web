@@ -87,6 +87,8 @@ const showHistory = computed(() => id !== 'new' && capabilities.hasVerb(collecti
 const canLabel = computed(() => capabilities.hasVerb(collection, 'labelRevision'))
 const canRestore = computed(() => capabilities.hasVerb(collection, 'restoreRevision'))
 
+const restoreBaseline = useRestoreBaseline(collection, editorRef)
+
 const fieldLabels = computed(() =>
   Object.fromEntries(
     Object.entries(def.value?.fields ?? {}).map(([name, field]) => [name, resolveLocalized(field.label, lang.value) ?? name]),
@@ -238,6 +240,7 @@ async function confirmDeleteTranslation() {
       :can-restore="canRestore"
       :dirty="editorRef?.dirty ?? false"
       :values="editorRef?.values ?? {}"
+      :restore-baseline="restoreBaseline"
       :field-keys="editorRef?.fieldKeys ?? []"
       :field-labels="fieldLabels"
       :blocks-field="editorRef?.blocksField ?? ''"

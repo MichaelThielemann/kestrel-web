@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { labelRevision, loadRevisions, readRevision, restoreRevision } from './revisions'
 import type { BusyPort } from './types'
-import { fakeDeps, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { capabilityResolver } from '../utils/capabilities'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = { 400: 'VALIDATION', 404: 'NOT_FOUND', 409: 'CONFLICT', 500: 'INTERNAL' }
 
@@ -87,7 +88,7 @@ describe('restoreRevision', () => {
   })
 
   it('explains a 409 as a version without stored content and leaves the editor untouched', async () => {
-    const { deps } = fakeDeps([apiError(409, 'no snapshot')])
+    const { deps } = fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })])
     const { ops, errors } = fakeOps()
     const refresh = vi.fn()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh })
@@ -95,6 +96,55 @@ describe('restoreRevision', () => {
     expect(result.ok).toBe(false)
     expect(errors).toEqual([null, referencedFailure('revisions.skippedCannotRestore', 409)])
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('names a taken path in the admin language instead of calling the version empty', async () => {
+    const message = '/ueber-uns (de) is taken by pages "About us"'
+    const details = { fields: [{ field: 'slug', message }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }] }
+    const { deps } = fakeDeps([apiError(409, `pages: ${message}`, details)])
+    const { ops, errors } = fakeOps()
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+
+    const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
+    expect(result).toEqual({ ok: false, error: ledFailure('revisions.restoreFailed', taken) })
+    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', taken), 409))
+    expect(JSON.stringify(errors)).not.toContain('is taken by')
+    expect(JSON.stringify(errors)).not.toContain('skippedCannotRestore')
+  })
+
+  it('names a taken path by its path only for a caller who cannot read the collection that holds it', async () => {
+    const message = '/team (de) is taken by blog "Unreleased launch plan"'
+    const details = { fields: [{ field: 'slug', message }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan' }] }
+    const withoutBlog = capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })
+    const { deps } = fakeDeps([apiError(409, message, details)], withoutBlog)
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+
+    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'editor.pathTaken:{"path":"/team","locale":"DE"}'), 409))
+    expect(JSON.stringify(errors)).not.toContain('Unreleased')
+  })
+
+  it('keeps the other field messages of a conflict next to the translated path, each once', async () => {
+    const taken = '/ueber-uns (de) is taken by pages "About us"'
+    const details = {
+      fields: [{ field: 'slug', message: taken }, { field: 'parent', message: 'cannot be used as a parent' }],
+      conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }],
+    }
+    const { deps } = fakeDeps([apiError(409, `${taken}; cannot be used as a parent`, details)])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, parent: 'Parent' }, ops, refresh: vi.fn() })
+
+    const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Parent: cannot be used as a parent'
+    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', text), 409))
+  })
+
+  it('shows the message of a conflict that carries no details, such as a path claimed in the meantime', async () => {
+    const { deps } = fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')])
+    const { ops, errors } = fakeOps()
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+
+    expect(result.ok).toBe(false)
+    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'a path was claimed concurrently; save again'), 409))
   })
 
   it('shows what the validator rejected instead of a bare 400', async () => {

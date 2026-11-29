@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, ApiPathConflict } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText, retryableMessage, withDetail } from '../../composables/useApi'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -6,7 +6,8 @@ import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, h
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { parseSchemaRowErrors } from '../../utils/row-errors'
 import { defineUiStep } from '../define'
-import type { ActionDeps, EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
+import { localizedPathProblems } from '../path-problems'
+import type { EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
 
 export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string): SaveOutcome {
   if (ctx.result === undefined) throw new Error(`form.reset must run before ${step}`)
@@ -75,40 +76,6 @@ function mapRedirectRule(t: Translate, form: EditFormPort, details: ApiErrorDeta
   const detail = rejected.row === undefined ? rejected.text : t('redirects.rowReason', { row: rejected.row, text: rejected.text })
   setFormError(withDetail(t, t('editor.saveFailed'), detail))
   return true
-}
-
-const LOCALE_CODE_PROBLEM = /^"(.+)" is a locale code and cannot start a path$/
-
-interface PathProblems { details: ApiErrorDetails | undefined, text: string }
-
-function pathProblemText(deps: ActionDeps, message: string, conflicts: readonly ApiPathConflict[]): string | undefined {
-  const conflict = conflicts.find((entry) => message.startsWith(`${entry.path} (`))
-  if (conflict !== undefined) {
-    const locale = conflict.locale.toUpperCase()
-    return deps.capabilities.hasVerb(conflict.type, 'readAny')
-      ? deps.t('field.slug.taken', { path: conflict.path, locale, label: conflict.label })
-      : deps.t('editor.pathTaken', { path: conflict.path, locale })
-  }
-  const slug = LOCALE_CODE_PROBLEM.exec(message)?.[1]
-  return slug === undefined ? undefined : deps.t('field.slug.locale', { slug })
-}
-
-function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
-  const conflicts = details?.conflicts ?? []
-  if (details === undefined) return { details, text: '' }
-  let translated = false
-  const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field.message, conflicts)
-    if (text === undefined) return field
-    translated = true
-    return { ...field, message: text }
-  })
-  if (!translated) return { details, text: '' }
-  const readable = (conflict: ApiPathConflict) => deps.capabilities.hasVerb(conflict.type, 'readAny')
-  return {
-    details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },
-    text: [...new Set(fields.map((field) => field.message))].join('; '),
-  }
 }
 
 export function formReset<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
