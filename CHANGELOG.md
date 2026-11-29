@@ -202,6 +202,9 @@
   editor, a session that ended and signing out keep it. It holds form values only and is never offered to another
   account. Without IndexedDB, or in a window that does not allow it, nothing is kept. `docs/consuming-kestrel-web.md`
   lists it under Personal data.
+- `FieldComponentProps` has an optional `fieldKey`, the field's key in the record; `name` stays the resolved label. A
+  custom field component declared with `defineProps<FieldComponentProps>()` receives it as a prop, one with its own
+  prop list as the attribute `field-key` on its root element.
 
 ### Changed
 
@@ -428,6 +431,8 @@
   at the same moment, shows its own message in the admin language, with the page that holds the path named; only a
   version without a stored snapshot says it carries no content. The confirmation no longer says that nothing is
   deleted for the record itself, only that the history keeps every version.
+- A slug that still follows its source field is dimmed and selected as a whole on focus, so typing replaces it instead
+  of being appended to it. The field looked up its state under the label instead of the field's key and never found it.
 
 ### Upgrading
 

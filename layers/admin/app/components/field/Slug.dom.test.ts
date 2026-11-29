@@ -1,11 +1,15 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import type { AdminSchema, PathPreview } from '#kestrel-admin/types/api'
 import { useSchema } from '../../composables/useSchema'
 import { en } from '#kestrel-admin/i18n/en'
 import { pathPreviewKey } from '../../composables/usePathPreview'
+import { boundaryCast } from '#kestrel/cast'
+import { editorFormContextKey } from '../../utils/editor-form-context'
+import type { EditorFormContext } from '../../utils/editor-form-context'
+import FieldRenderer from './Renderer.vue'
 import FieldSlug from './Slug.vue'
 
 const field: FieldDef = { type: 'slug', label: 'Slug' }
@@ -186,5 +190,44 @@ describe('field/Slug full path preview', () => {
     })
     expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
+  })
+})
+
+describe('field/Slug following its source field', () => {
+  const sourced = boundaryCast<FieldDef>({ type: 'slug', label: 'Address', options: { from: 'title' } }, 'json')
+
+  function editing(following: boolean): EditorFormContext {
+    return boundaryCast<EditorFormContext>({ values: reactive({ title: 'Startseite' }), following: reactive({ slug: following }) }, 'host')
+  }
+
+  function mountRendered(following: boolean) {
+    return mountSuspended(FieldRenderer, {
+      props: { field: sourced, name: 'slug', locale: 'en', modelValue: 'startseite' },
+      attachTo: document.body,
+      global: { provide: { [editorFormContextKey]: editing(following) } },
+    })
+  }
+
+  it('marks the value as derived and selects it on focus while the slug follows the title', async () => {
+    const wrapper = await mountRendered(true)
+    const input = wrapper.get('input')
+    expect(input.classes()).toContain('field-slug__input--auto')
+    await input.trigger('focus')
+    const element = input.element as HTMLInputElement
+    expect(element.selectionStart).toBe(0)
+    expect(element.selectionEnd).toBe(element.value.length)
+    wrapper.unmount()
+  })
+
+  it('neither marks nor selects a slug that no longer follows the title', async () => {
+    const wrapper = await mountRendered(false)
+    const input = wrapper.get('input')
+    expect(input.classes()).not.toContain('field-slug__input--auto')
+    const element = input.element as HTMLInputElement
+    element.setSelectionRange(3, 3)
+    await input.trigger('focus')
+    expect(element.selectionStart).toBe(3)
+    expect(element.selectionEnd).toBe(3)
+    wrapper.unmount()
   })
 })

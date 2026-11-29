@@ -25,6 +25,7 @@ const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? 
     v-model="model"
     :field="field"
     :name="label"
+    :field-key="name"
     :locale="locale"
     :error="error"
     :row-errors="rowErrors"

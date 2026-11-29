@@ -11,6 +11,8 @@ export interface FieldOption {
 export interface FieldComponentProps {
   field: FieldDef
   name: string
+  /** The field's key in the record; `name` is the resolved label. */
+  fieldKey?: string
   locale: string
   error?: string | null
   rowErrors?: RowErrorMap

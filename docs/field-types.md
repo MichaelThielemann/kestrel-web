@@ -197,8 +197,9 @@ after the field first rendered:
 | `registerFieldComponent(type, component)` | `utils/field-registry.ts` | maps a type name to a component |
 | `registerFieldEmpty(type, make)` | `utils/field-empty.ts` | the value a new, empty field of that type starts at, copied for every new field, so it must be a JSON value (a function throws, a class instance loses its prototype); `empty` in the declaration registers this for you |
 
-A component receives `FieldComponentProps` (`field`, `name`, `locale`, `error?`, `rowErrors?`,
-`disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label, not the field's key.
+A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `error?`, `rowErrors?`,
+`disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `fieldKey` is the field's key in the
+record, set by the renderer.
 
 ### The media field
 

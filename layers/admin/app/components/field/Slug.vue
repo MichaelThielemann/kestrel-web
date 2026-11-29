@@ -19,7 +19,7 @@ const capabilities = useCapabilities()
 const auto = computed(() => {
   const from = fromField.value
   if (!from || !form || !model.value) return false
-  return Boolean(form.following[props.name]) && slugify(String(form.values[from] ?? '')) === model.value
+  return Boolean(form.following[props.fieldKey ?? props.name]) && slugify(String(form.values[from] ?? '')) === model.value
 })
 
 const opts = computed(() => {
