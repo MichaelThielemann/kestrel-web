@@ -6,10 +6,10 @@ import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 
-const { lang } = useT()
+const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
 
-const model = defineModel<number | null>()
+const model = defineModel<unknown>()
 
 const cfg = computed(() => {
   const field = props.field
@@ -40,6 +40,8 @@ function toMs(iso: string | null | undefined): number | null {
   return Number.isNaN(parsed) ? null : parsed
 }
 
+const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
+
 const single = computed<string | null>({
   get: () => toIso(model.value),
   set: (v) => { model.value = toMs(v) },
@@ -47,7 +49,7 @@ const single = computed<string | null>({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="unreadable ? t('field.datetime.unreadable') : undefined" :error="error" :required="required">
     <template #default="f">
       <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled" v-bind="f" />
       <UiDatePicker
