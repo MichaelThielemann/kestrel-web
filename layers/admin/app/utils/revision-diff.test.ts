@@ -240,3 +240,21 @@ describe('diffRevision block list', () => {
     expect(diff.blockContentChanged).toBe(false)
   })
 })
+
+describe('diffRevision fields the record never had', () => {
+  const keys = ['title', 'accent']
+
+  it('does not list a field the version leaves empty while the editor shows its placeholder value', () => {
+    const diff = diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '', undefined, { accent: '#2266cc' })
+    expect(diff.fields).toEqual([])
+    expect(diff.equal).toBe(true)
+  })
+
+  it('lists it once the editor holds another value', () => {
+    expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#aa0000' }, keys, '', undefined, { accent: '#2266cc' }).fields).toEqual(['accent'])
+  })
+
+  it('lists it without the placeholder values', () => {
+    expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '').fields).toEqual(['accent'])
+  })
+})

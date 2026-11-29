@@ -8,29 +8,29 @@ const props = defineProps<{
 
 const { t } = useT()
 
-const STATUS_KEYS = {
-  offline: 'revisions.consequenceOffline',
-  live: 'revisions.consequenceLive',
-  republish: 'revisions.consequenceRepublish',
-} as const
-
 function describe(consequence: RestoreConsequence): string {
   switch (consequence.kind) {
-    case 'status':
-      return t(STATUS_KEYS[consequence.change])
+    case 'status': {
+      const { change, allLocales } = consequence
+      if (change === 'republish') return t('revisions.consequenceRepublish')
+      if (change === 'live') return t(allLocales ? 'revisions.consequenceLiveAll' : 'revisions.consequenceLive')
+      const offline = t(allLocales ? 'revisions.consequenceOfflineAll' : 'revisions.consequenceOffline')
+      return consequence.files ? `${offline} ${t('revisions.consequenceFiles')}` : offline
+    }
     case 'shared':
       return t('revisions.consequenceShared', { fields: fieldNames(consequence.fields, props.fieldLabels).join(', ') })
     case 'address':
+      return t(consequence.allLocales ? 'revisions.consequenceAddressAll' : 'revisions.consequenceAddress', { from: consequence.from, to: consequence.to })
     case 'parent':
-      return [
-        t(consequence.kind === 'address' ? 'revisions.consequenceAddress' : 'revisions.consequenceParent'),
-        consequence.allLocales ? t('revisions.consequenceAllLocales') : '',
-        consequence.redirect ? t('revisions.consequenceRedirect') : '',
-      ].filter(Boolean).join(' ')
+      return consequence.allLocales ? `${t('revisions.consequenceParent')} ${t('revisions.consequenceAllLocales')}` : t('revisions.consequenceParent')
   }
 }
 
-const lines = computed(() => props.consequences.map((consequence) => ({ key: consequence.kind, text: describe(consequence) })))
+const lines = computed(() => {
+  const list = props.consequences.map((consequence) => ({ key: consequence.kind, text: describe(consequence) }))
+  const redirect = props.consequences.some((consequence) => (consequence.kind === 'address' || consequence.kind === 'parent') && consequence.redirect)
+  return redirect ? [...list, { key: 'redirect', text: t('revisions.consequenceRedirect') }] : list
+})
 </script>
 
 <template>

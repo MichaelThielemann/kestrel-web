@@ -1,8 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { labelRevision, loadRevisions, readRevision, restoreRevision } from './revisions'
-import type { BusyPort } from './types'
+import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from './revisions'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 
@@ -16,13 +15,15 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 
 function fakeOps() {
   const errors: (string | null)[] = []
+  const refused: boolean[] = []
   let busy = false
-  const ops: BusyPort = {
+  const ops: RestorePort = {
     setBusy: (on) => { busy = on },
     busy: () => busy,
     setError: (message) => { errors.push(message) },
+    setRefused: (on) => { refused.push(on) },
   }
-  return { ops, errors }
+  return { ops, errors, refused }
 }
 
 const scope = { collection: 'pages', id: 'p 1', locale: 'de' }
@@ -94,7 +95,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toEqual([null, referencedFailure('revisions.skippedCannotRestore', 409)])
+    expect(errors).toEqual([null, 'revisions.skippedCannotRestore'])
     expect(refresh).not.toHaveBeenCalled()
   })
 
@@ -107,7 +108,7 @@ describe('restoreRevision', () => {
 
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
     expect(result).toEqual({ ok: false, error: ledFailure('revisions.restoreFailed', taken) })
-    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', taken), 409))
+    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', taken))
     expect(JSON.stringify(errors)).not.toContain('is taken by')
     expect(JSON.stringify(errors)).not.toContain('skippedCannotRestore')
   })
@@ -120,7 +121,7 @@ describe('restoreRevision', () => {
     const { ops, errors } = fakeOps()
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
 
-    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'editor.pathTaken:{"path":"/team","locale":"DE"}'), 409))
+    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'editor.pathTaken:{"path":"/team","locale":"DE"}'))
     expect(JSON.stringify(errors)).not.toContain('Unreleased')
   })
 
@@ -135,7 +136,7 @@ describe('restoreRevision', () => {
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, parent: 'Parent' }, ops, refresh: vi.fn() })
 
     const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Parent: cannot be used as a parent'
-    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', text), 409))
+    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', text))
   })
 
   it('shows the message of a conflict that carries no details, such as a path claimed in the meantime', async () => {
@@ -144,7 +145,18 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'a path was claimed concurrently; save again'), 409))
+    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'revisions.pathClaimed'))
+    expect(JSON.stringify(errors)).not.toContain('claimed concurrently')
+  })
+
+  it('marks a conflict as a refusal to expect and a validation failure as a failure', async () => {
+    const conflict = fakeOps()
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: conflict.ops, refresh: vi.fn() })
+    expect(conflict.refused).toEqual([true])
+
+    const invalid = fakeOps()
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(400, 'invalid')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: invalid.ops, refresh: vi.fn() })
+    expect(invalid.refused).toEqual([false])
   })
 
   it('shows what the validator rejected instead of a bare 400', async () => {

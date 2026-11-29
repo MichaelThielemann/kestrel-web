@@ -25,6 +25,7 @@ const props = defineProps<{
   canRestore: boolean
   dirty: boolean
   values: Record<string, unknown>
+  emptyValues?: Record<string, unknown>
   fieldKeys: readonly string[]
   blocksField: string
   fieldLabels: Record<string, string>
@@ -49,7 +50,7 @@ const blockDefinitionByType = computed(() => Object.fromEntries(blockDefinitions
 const diff = computed(() => {
   if (!props.detail) return null
   const fieldsByType = Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def.fields]))
-  return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField, fieldsByType)
+  return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField, fieldsByType, props.emptyValues)
 })
 
 const changedFields = computed(() => fieldNames(diff.value?.fields, props.fieldLabels))

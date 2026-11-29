@@ -24,11 +24,16 @@ export interface ReadRevisionInput extends RevisionScope {
   revisionId: string
 }
 
+export interface RestorePort extends BusyPort {
+  /** Called with `true` when the server refused the restore as a conflict: a refusal to expect, not a failure of the request. */
+  setRefused: (refused: boolean) => void
+}
+
 export interface RestoreRevisionInput extends RevisionScope {
   revisionId: string
   confirmed: boolean
   fieldLabels: Record<string, string>
-  ops: BusyPort
+  ops: RestorePort
   refresh: RefreshPort
 }
 
@@ -87,17 +92,19 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         const { deps } = ctx.input
         const { t } = deps
         const lead = t('revisions.restoreFailed')
+        const refused = err.code === 'CONFLICT'
         let message: string
-        if (err.code === 'CONFLICT' && typeof err.details?.bytes === 'number') {
+        if (refused && typeof err.details?.bytes === 'number') {
           message = t('revisions.skippedCannotRestore')
         } else {
           const paths = localizedPathProblems(deps, err.details)
           const lines = [...paths.texts, ...restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels)]
-          message = (err.code === 'CONFLICT' || paths.texts.length > 0) && lines.length > 0
-            ? withDetail(t, lead, lines.join(' — '))
-            : [answeredMessage(t, err, lead), ...lines].join(' — ')
+          if (refused) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
+          else if (paths.texts.length > 0) message = withDetail(t, lead, lines.join(' — '))
+          else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
-        ctx.input.ops.setError?.(failureText(t, message, err))
+        ctx.input.ops.setRefused(refused)
+        ctx.input.ops.setError?.(refused ? message : failureText(t, message, err))
         ctx.fail(message)
       },
     }),

@@ -1,5 +1,5 @@
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
-import { labelRevision, loadRevisions, readRevision, restoreRevision } from '../actions/revisions'
+import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from '../actions/revisions'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
 import { layoutRevisions } from '../utils/revision-lanes'
@@ -24,6 +24,8 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const loadingMore = ref(false)
   const busy = ref(false)
   const error = ref<string | null>(null)
+  const restoreError = ref<string | null>(null)
+  const restoreRefused = ref(false)
   const selectedId = ref<string | null>(null)
   const detail = ref<RevisionDetail | null>(null)
   const detailLoading = ref(false)
@@ -32,6 +34,17 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     setBusy: (on) => { busy.value = on },
     busy: () => busy.value,
     setError: (message) => { error.value = message },
+  }
+
+  const restoreOps: RestorePort = {
+    ...ops,
+    setError: (message) => { restoreError.value = message },
+    setRefused: (refused) => { restoreRefused.value = refused },
+  }
+
+  function clearRestoreFailure(): void {
+    restoreError.value = null
+    restoreRefused.value = false
   }
 
   const layout = computed(() => layoutRevisions(items.value, head.value))
@@ -98,12 +111,13 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   }
 
   async function restore(revisionId: string): Promise<boolean> {
+    clearRestoreFailure()
     const result = await runAction(restoreRevision, {
       ...scope(),
       revisionId,
       confirmed: true,
       fieldLabels: opts.fieldLabels.value,
-      ops,
+      ops: restoreOps,
       refresh: async () => {
         await opts.onRestored()
         await reload()
@@ -123,5 +137,5 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
 }

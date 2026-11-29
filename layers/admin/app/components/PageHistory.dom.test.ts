@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -30,6 +31,7 @@ function baseline(over: Partial<RestoreBaseline> = {}): RestoreBaseline {
     homeSlug: 'home',
     sharedFields: ['shareImage', 'parent', 'layout'],
     redirects: true,
+    delivery: true,
     ...over,
   }
 }
@@ -82,16 +84,31 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}) {
   return document.body.textContent ?? ''
 }
 
+const occurrences = (text: string, part: string) => text.split(part).length - 1
+const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
+
 describe('PageHistory restore confirmation', () => {
-  it('says what a draft version does to a live page: offline, a new address, a moved parent and a field of every language', async () => {
+  it('says what a draft version does to a live page: offline with its files, a moved parent and a field of every language', async () => {
     serveHistory({ ...SAVED, status: 'draft', slug: 'old-team', parent: 'p9', layout: 'wide' })
     const text = await openConfirm()
 
     expect(text).toContain(en['revisions.consequencesTitle'])
-    expect(text).toContain(en['revisions.consequenceOffline'])
-    expect(text).toContain(`${en['revisions.consequenceAddress']} ${en['revisions.consequenceRedirect']}`)
-    expect(text).toContain(`${en['revisions.consequenceParent']} ${en['revisions.consequenceAllLocales']} ${en['revisions.consequenceRedirect']}`)
+    expect(text).toContain(`${en['revisions.consequenceOffline']} ${en['revisions.consequenceFiles']}`)
+    expect(text).toContain(en['revisions.consequenceAddress'].replace('{from}', '/team').replace('{to}', '/old-team'))
+    expect(text).toContain(`${en['revisions.consequenceParent']} ${en['revisions.consequenceAllLocales']}`)
     expect(text).toContain(en['revisions.consequenceShared'].replace('{fields}', 'Layout'))
+    expect(text).not.toContain(en['revisions.consequenceRedirect'])
+    expect(confirmButton()?.className).toContain('ui-button--danger')
+  })
+
+  it('promises one redirect, as the last line, for a live page whose address and parent change', async () => {
+    serveHistory({ ...SAVED, slug: 'old-team', parent: 'p9' })
+    const text = await openConfirm()
+
+    expect(occurrences(text, en['revisions.consequenceRedirect'])).toBe(1)
+    const items = [...document.querySelectorAll('.page-history-consequences li')].map((item) => item.textContent)
+    expect(items.at(-1)).toBe(en['revisions.consequenceRedirect'])
+    expect(confirmButton()?.className).not.toContain('ui-button--danger')
   })
 
   it('does not claim that nothing is deleted, only that the history keeps every version', async () => {
@@ -107,7 +124,7 @@ describe('PageHistory restore confirmation', () => {
     const text = await openConfirm({ savedValues: { ...SAVED, slug: '' } })
 
     expect(text).toContain(en['revisions.consequenceRepublish'])
-    expect(text).not.toContain(en['revisions.consequenceAddress'])
+    expect(text).not.toContain(en['revisions.consequenceAddress'].replace(': {from} → {to}', ''))
   })
 
   it('shows no consequences box when neither the page nor the version is live', async () => {
@@ -115,5 +132,28 @@ describe('PageHistory restore confirmation', () => {
     const text = await openConfirm({ savedValues: { ...SAVED, status: 'draft' } })
 
     expect(text).not.toContain(en['revisions.consequencesTitle'])
+  })
+
+  it('shows a refusal once as a warning, withdraws the promises and disables the restore', async () => {
+    serveHistory({ ...SAVED, status: 'draft', slug: 'old-team' })
+    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 409)
+        const message = '/old-team (de) is taken by pages "Other"'
+        return { error: `site: ${message}`, code: 'CONFLICT', retryable: false, details: { fields: [{ field: 'slug', message }], conflicts: [{ path: '/old-team', locale: 'de', type: 'pages', id: 'p2', label: 'Other' }] } }
+      },
+    }))
+    await openConfirm()
+    confirmButton()?.click()
+    const taken = en['field.slug.taken'].replace('{path}', '/old-team').replace('{locale}', 'DE').replace('{label}', 'Other')
+    await vi.waitFor(() => expect(document.body.textContent).toContain(taken))
+
+    const text = document.body.textContent ?? ''
+    expect(occurrences(text, taken)).toBe(1)
+    expect(text).not.toContain('HTTP 409')
+    expect(text).not.toContain(en['revisions.consequencesTitle'])
+    expect(document.querySelector('.ui-alert--warning')?.textContent).toContain(taken)
+    expect(confirmButton()?.disabled).toBe(true)
   })
 })

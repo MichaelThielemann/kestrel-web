@@ -119,5 +119,15 @@ describe('PageHistoryDetails', () => {
       expect(wrapper.text()).toContain('Changed fields: Title')
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
     })
+
+    it('does not list a field the version leaves empty while the editor shows its placeholder value', async () => {
+      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', accent: null, body: [] } }, 'json')
+      const wrapper = await mountSuspended(PageHistoryDetails, {
+        props: { ...baseProps, canRestore: false, detail, values: { title: 'New', accent: '#2266cc', body: [] }, emptyValues: { accent: '#2266cc' }, fieldKeys: ['title', 'accent', 'body'], blocksField: 'body' },
+      })
+
+      expect(wrapper.text()).toContain('Changed fields: Title')
+      expect(wrapper.text()).not.toContain('Accent')
+    })
   })
 })

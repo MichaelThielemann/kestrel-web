@@ -38,6 +38,9 @@ const showGap = computed(() => hasRestoreGap(report.value))
 const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline))
 
 const confirmOpen = ref(false)
+const offlineChange = computed(() => consequences.value.some((consequence) => consequence.kind === 'status' && consequence.change === 'offline'))
+
+watch(confirmOpen, history.clearRestoreFailure)
 
 const selectedRow = computed(() => history.layout.value.rows.find((row) => row.revision.id === history.selectedId.value) ?? null)
 
@@ -99,6 +102,7 @@ async function onLabel(label: string | null): Promise<void> {
           :can-restore="canRestore"
           :dirty="dirty"
           :values="values"
+          :empty-values="restoreBaseline.emptyValues"
           :field-keys="fieldKeys"
           :field-labels="fieldLabels"
           :blocks-field="blocksField"
@@ -117,16 +121,16 @@ async function onLabel(label: string | null): Promise<void> {
       @update:open="confirmOpen = $event"
     >
       <p>{{ t('revisions.confirmBody') }}</p>
-      <KestrelPageHistoryConsequences :consequences="consequences" :field-labels="fieldLabels" />
-      <KestrelUiAlert v-if="showGap" variant="warning">
+      <KestrelPageHistoryConsequences v-if="!history.restoreRefused.value" :consequences="consequences" :field-labels="fieldLabels" />
+      <KestrelUiAlert v-if="showGap && !history.restoreRefused.value" variant="warning">
         <p v-if="droppedNames.length" class="page-history__gap">{{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}</p>
         <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="dirty" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="history.error.value" variant="error">{{ history.error.value }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'">{{ history.restoreError.value }}</KestrelUiAlert>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="history.busy.value" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="primary" :loading="history.busy.value" @click="onRestore">{{ t('revisions.restoreAction') }}</KestrelUiButton>
+        <KestrelUiButton :variant="offlineChange ? 'danger' : 'primary'" :loading="history.busy.value" :disabled="history.restoreRefused.value" @click="onRestore">{{ t('revisions.restoreAction') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </KestrelUiDialog>

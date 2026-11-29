@@ -57,41 +57,63 @@ describe('restoreConsequences', () => {
     homeSlug: 'home',
     sharedFields: ['shareImage', 'parent', 'layout'],
     redirects: false,
+    delivery: false,
     ...over,
   })
   const version = (over: Record<string, unknown> = {}) => ({ ...saved, ...over })
+  const draftSaved = { ...saved, status: 'draft' }
+  const status = (change: 'offline' | 'live' | 'republish', over: { allLocales?: boolean, files?: boolean } = {}) => ({ kind: 'status', change, allLocales: false, files: false, ...over })
 
   it('says that a draft over a live language takes it offline', () => {
-    expect(restoreConsequences(version({ status: 'draft' }), baseline())).toEqual([{ kind: 'status', change: 'offline' }])
+    expect(restoreConsequences(version({ status: 'draft' }), baseline())).toEqual([status('offline')])
+  })
+
+  it('names the removal of the delivered files only for a collection that is delivered', () => {
+    expect(restoreConsequences(version({ status: 'draft' }), baseline({ delivery: true }))).toEqual([status('offline', { files: true })])
+    expect(restoreConsequences(version({ title: 'Old title' }), baseline({ delivery: true }))).toEqual([status('republish')])
+  })
+
+  it('says that every language is affected when the status field is not localized', () => {
+    expect(restoreConsequences(version({ status: 'draft' }), baseline({ sharedFields: ['status'] }))).toEqual([status('offline', { allLocales: true })])
+    expect(restoreConsequences(version({ title: 'Old title' }), baseline({ sharedFields: ['status'], savedValues: draftSaved }))).toEqual([status('live', { allLocales: true })])
   })
 
   it('says that a live version over a draft publishes the old content at once', () => {
-    const draft = { ...saved, status: 'draft' }
-    expect(restoreConsequences(version({ status: 'published' }), baseline({ savedValues: draft }))).toEqual([{ kind: 'status', change: 'live' }])
+    expect(restoreConsequences(version({ status: 'published' }), baseline({ savedValues: draftSaved }))).toEqual([status('live')])
   })
 
   it('says that a live version over a live language publishes it again', () => {
-    expect(restoreConsequences(version({ title: 'Old title' }), baseline())).toEqual([{ kind: 'status', change: 'republish' }])
+    expect(restoreConsequences(version({ title: 'Old title' }), baseline())).toEqual([status('republish')])
   })
 
   it('has nothing to say when neither the record nor the version is live', () => {
-    const draft = { ...saved, status: 'draft' }
-    expect(restoreConsequences(version({ status: 'draft', title: 'Old title' }), baseline({ savedValues: draft }))).toEqual([])
+    expect(restoreConsequences(version({ status: 'draft', title: 'Old title' }), baseline({ savedValues: draftSaved }))).toEqual([])
   })
 
   it('treats a version without the status field as keeping the saved status', () => {
     const { status: _status, ...withoutStatus } = saved
-    expect(restoreConsequences(withoutStatus, baseline())).toEqual([{ kind: 'status', change: 'republish' }])
+    expect(restoreConsequences(withoutStatus, baseline())).toEqual([status('republish')])
   })
 
   it('names no status for a collection without a workflow', () => {
     expect(restoreConsequences(version({ title: 'Old title' }), baseline({ workflow: undefined }))).toEqual([])
   })
 
-  it('reports a new address, with the redirect only when the feature is on', () => {
-    const snapshot = version({ slug: 'old-team' })
-    expect(restoreConsequences(snapshot, baseline())).toContainEqual({ kind: 'address', redirect: false, allLocales: false })
-    expect(restoreConsequences(snapshot, baseline({ redirects: true }))).toContainEqual({ kind: 'address', redirect: true, allLocales: false })
+  it('reports a new address from the saved to the restored one', () => {
+    expect(restoreConsequences(version({ slug: 'old-team' }), baseline())).toContainEqual({ kind: 'address', from: '/team', to: '/old-team', allLocales: false, redirect: false })
+  })
+
+  it('promises a redirect when the address changes of a page that is live before and after, and the feature is on', () => {
+    expect(restoreConsequences(version({ slug: 'old-team' }), baseline({ redirects: true }))).toContainEqual({ kind: 'address', from: '/team', to: '/old-team', allLocales: false, redirect: true })
+  })
+
+  it('promises no redirect when the restore takes the page offline or the page is a draft', () => {
+    const offline = restoreConsequences(version({ slug: 'old-team', status: 'draft' }), baseline({ redirects: true }))
+    expect(offline).toContainEqual(expect.objectContaining({ kind: 'address', redirect: false }))
+    const draft = restoreConsequences(version({ slug: 'old-team', status: 'draft' }), baseline({ redirects: true, savedValues: draftSaved }))
+    expect(draft).toEqual([expect.objectContaining({ kind: 'address', redirect: false })])
+    const goesLive = restoreConsequences(version({ slug: 'old-team' }), baseline({ redirects: true, savedValues: draftSaved }))
+    expect(goesLive).toContainEqual(expect.objectContaining({ kind: 'address', redirect: false }))
   })
 
   it('reports a moved parent and does not list it again as a field of every language', () => {
@@ -102,7 +124,7 @@ describe('restoreConsequences', () => {
 
   it('says a moved parent or a new address reaches every language when the field is not localized', () => {
     const consequences = restoreConsequences(version({ slug: 'old-team' }), baseline({ sharedFields: ['slug'] }))
-    expect(consequences).toContainEqual({ kind: 'address', redirect: false, allLocales: true })
+    expect(consequences).toContainEqual(expect.objectContaining({ kind: 'address', allLocales: true }))
     expect(consequences.some((entry) => entry.kind === 'shared')).toBe(false)
   })
 
@@ -117,13 +139,12 @@ describe('restoreConsequences', () => {
   })
 
   it('reads null in the version and an empty value in the saved record as the same', () => {
-    const consequences = restoreConsequences(version({ shareImage: null, parent: null }), baseline())
-    expect(consequences).toEqual([{ kind: 'status', change: 'republish' }])
+    expect(restoreConsequences(version({ shareImage: null, parent: null }), baseline())).toEqual([status('republish')])
   })
 
   it('reads a field the record never had as unchanged although the editor shows a placeholder value for it', () => {
     const withAccent = baseline({ fieldKeys: [...FIELD_KEYS, 'accent'], emptyValues: { accent: '#2266cc' }, sharedFields: ['accent'], savedValues: { ...saved, accent: '#2266cc' } })
-    expect(restoreConsequences(version({ accent: null }), withAccent)).toEqual([{ kind: 'status', change: 'republish' }])
+    expect(restoreConsequences(version({ accent: null }), withAccent)).toEqual([status('republish')])
     expect(restoreConsequences(version({ accent: '#aa0000' }), withAccent)).toContainEqual({ kind: 'shared', fields: ['accent'] })
   })
 

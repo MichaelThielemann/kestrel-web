@@ -23,6 +23,7 @@ export function useRestoreBaseline(collection: string, editor: Ref<EditorExpose 
       homeSlug: homeSlugOf(schema.value),
       sharedFields: sharedAcrossLocales ? Object.entries(def.fields).filter(([, field]) => field.localized !== true).map(([name]) => name) : [],
       redirects: features.has('redirects'),
+      delivery: features.has('delivery'),
     }
   })
 }

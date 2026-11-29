@@ -39,12 +39,17 @@ export function countRevisionBlocks(nodes: readonly BlockNode[]): BlockCount {
   return { total, byType }
 }
 
+/**
+ * What differs between a stored version and the editor's content. `unsetValues` are the values the editor shows for a
+ * field the record has no value for: a field that is empty in the version and holds that value in `current` is unchanged.
+ */
 export function diffRevision(
   snapshot: Record<string, unknown> | null,
   current: Record<string, unknown>,
   fieldKeys: readonly string[],
   blocksField: string,
   fieldsByType?: BlockFieldsByType,
+  unsetValues?: Record<string, unknown>,
 ): RevisionDiff {
   const fields: string[] = []
   for (const key of fieldKeys) {
@@ -52,6 +57,7 @@ export function diffRevision(
     const before = snapshot?.[key]
     const after = current[key]
     if (isEmpty(before) && isEmpty(after)) continue
+    if (isEmpty(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key])) continue
     if (stable(before) !== stable(after)) fields.push(key)
   }
 

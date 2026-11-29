@@ -183,12 +183,17 @@
   kestrel-web with these exports, so `create-kestrel` is released from the same commit as this kestrel-web minor,
   after `scripts/create-kestrel-versions.mjs` has raised its `kestrelWeb` floor to it.
 - The confirmation of a restore in the version history names what restoring does to the saved record: a draft version
-  over a live language takes it offline and removes its delivered files, a live version over a draft publishes the old
-  content at once, a live version over a live language publishes it again, and a version with another address or
-  parent says so, with the redirect that is created when the `redirects` feature is on. Fields that are not localized
-  are listed as applying to every language. The comparison runs against the saved record, not the editor's unsaved
-  content. `EditorExpose.savedValues` (optional) gives that record, `ApiErrorDetails.bytes` is the size a restore
-  reports for a version without stored content.
+  over a live language takes it offline (and removes its delivered files when the pages are delivered as files), a
+  live version over a draft publishes the old content at once, a live version over a live language publishes it
+  again, and a version with another address or parent says so, with the old and the new address. The redirect that
+  the `redirects` feature records is promised once, only for a page that is live before and after the restore. Fields
+  that are not localized, the status included, are named as applying to every language. A refused restore (a
+  taken address, a version without stored content) is shown once as a notice without status code and error id, the
+  consequences are withdrawn and the restore button is disabled. The comparison runs against the saved record, not the
+  editor's unsaved content, and a field the record never had is not listed as changed because the editor shows a
+  placeholder value for it, in the confirmation and in the version's changed fields alike. `EditorExpose.savedValues`
+  (optional) gives that record, `ApiErrorDetails.bytes` is the size a restore reports for a version without stored
+  content.
 
 ### Changed
 
@@ -409,7 +414,7 @@
   served the files below `variants/` even without it. Both examples now declare `location /media/` without `^~` and
   hold the rule inside it. A copy of the old example should do the same.
 - Restoring a version no longer reports "no content" for every conflict. A path another page holds, or a path claimed
-  at the same moment, shows its own message, with the page that holds the path named in the admin language; only a
+  at the same moment, shows its own message in the admin language, with the page that holds the path named; only a
   version without a stored snapshot says it carries no content. The confirmation no longer says that nothing is
   deleted for the record itself, only that the history keeps every version.
 

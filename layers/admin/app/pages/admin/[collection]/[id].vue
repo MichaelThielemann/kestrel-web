@@ -91,7 +91,10 @@ const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const fieldLabels = computed(() =>
   Object.fromEntries(
-    Object.entries(def.value?.fields ?? {}).map(([name, field]) => [name, resolveLocalized(field.label, lang.value) ?? name]),
+    Object.entries(def.value?.fields ?? {}).flatMap(([name, field]) => {
+      const label = resolveLocalized(field.label, lang.value)
+      return label === undefined ? [] : [[name, label]]
+    }),
   ),
 )
 
