@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { findCalls, firstArgument, isAstNode, objectProperty, parseTs, propertyKeyName, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { RAW_HTML_DIRS, rawHtmlSinks } from "../modules/blocks/raw-html";
 import { deliveryEnabled, docsAnchor, manualFinding } from "./ruleHelpers";
 
 const CONSUMER_APP_EXTENSIONS = [".ts", ".vue"];
@@ -583,4 +584,38 @@ export const trustedProxiesRule: SourceRule = {
   },
 };
 
-export const consumerRules: readonly SourceRule[] = [settingsKeyRule, mediaUrlFromIdRule, unstableKeyRule, routeCacheRule, publishAllRule, privateFieldsRule, trustedProxiesRule];
+/**
+ * A block, layout or collection view that renders HTML itself (`v-html`, a template binding of `innerHTML`, an
+ * assignment to an element's `innerHTML`) instead of through `<KestrelRichtext>`, including the `Prose.vue`
+ * block earlier projects were created with. A warning: the file may sanitize the HTML first, which the tool
+ * cannot tell.
+ */
+export const rawHtmlRule: SourceRule = {
+  id: "site/raw-html",
+  needs: "source",
+  check(ctx) {
+    const findings: Finding[] = [];
+    for (const file of consumerFiles(ctx, RAW_HTML_DIRS)) {
+      if (!file.endsWith(".vue")) continue;
+      const source = ctx.readFile(file);
+      if (source === undefined) continue;
+      const sinks = rawHtmlSinks(source);
+      if (sinks.length === 0) continue;
+      const relativeFile = relative(ctx.root, file);
+      findings.push({
+        id: `site/raw-html:${relativeFile}`,
+        rule: "site/raw-html",
+        severity: "warning",
+        tier: "source",
+        where: { file },
+        message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ")}); markup an editor enters would run as script on the site and in the admin preview unless it is sanitized first`,
+        suggestion: 'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() and stripBrokenPageLinks() return, as the Prose block does',
+        fix: { kind: "manual" },
+        docs: docsAnchor("block-authoring-rules"),
+      });
+    }
+    return findings;
+  },
+};
+
+export const consumerRules: readonly SourceRule[] = [settingsKeyRule, mediaUrlFromIdRule, unstableKeyRule, routeCacheRule, publishAllRule, privateFieldsRule, trustedProxiesRule, rawHtmlRule];

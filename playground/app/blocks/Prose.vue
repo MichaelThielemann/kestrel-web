@@ -5,13 +5,11 @@ const props = defineProps({
 })
 defineBlock({ label: { en: 'Prose', de: 'Fließtext' }, icon: 'file-text' })
 
-const raw = computed(() => stripBrokenPageLinks(resolveRichtextLinks(props.body ?? '', (collection, id) => linkHref({ type: 'internal', collection, id }))))
-const { data: html } = await useSanitizedHtml(raw)
+const html = computed(() => stripBrokenPageLinks(resolveRichtextLinks(props.body ?? '', (collection, id) => linkHref({ type: 'internal', collection, id }))))
 </script>
 
 <template>
-  <!-- eslint-disable-next-line vue/no-v-html -- sanitized by useSanitizedHtml -->
-  <div class="block-prose" v-html="html" />
+  <KestrelRichtext class="block-prose" :html="html" />
 </template>
 
 <style lang="scss">

@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { mediaUrlFromIdRule, privateFieldsRule, publishAllRule, routeCacheRule, settingsKeyRule, trustedProxiesRule, unstableKeyRule } from "./consumerRules";
+import { mediaUrlFromIdRule, privateFieldsRule, publishAllRule, rawHtmlRule, routeCacheRule, settingsKeyRule, trustedProxiesRule, unstableKeyRule } from "./consumerRules";
 
 const created: string[] = [];
 
@@ -286,5 +287,43 @@ describe("trustedProxiesRule", () => {
   it("stays quiet when the project lists trusted proxies or sets no forwarding policy", async () => {
     expect(await trustedProxiesRule.check(projectWith({ "start.sh": "NUXT_KESTREL_ACCESS_TRUSTED_HEADER=x-real-ip\nNUXT_KESTREL_ACCESS_TRUSTED_PROXIES=10.0.0.0/8\n" }))).toEqual([]);
     expect(await trustedProxiesRule.check(projectWith({ "start.sh": "NUXT_KESTREL_ACCESS_ADMIN=10.0.0.0/8\n" }))).toEqual([]);
+  });
+});
+
+const OLD_PROSE = readFileSync(fileURLToPath(new URL("./__fixtures__/site-2.0/app/blocks/Prose.vue", import.meta.url)), "utf8");
+const TEMPLATE_PROSE = readFileSync(fileURLToPath(new URL("../../../packages/create-kestrel/template/app/blocks/Prose.vue", import.meta.url)), "utf8");
+
+describe("rawHtmlRule", () => {
+  it("warns about the Prose block earlier projects were created with, naming the file and the line", async () => {
+    const ctx = projectWith({ "app/blocks/Prose.vue": OLD_PROSE });
+    const findings = await rawHtmlRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.severity).toBe("warning");
+    expect(findings[0]?.fix.kind).toBe("manual");
+    expect(findings[0]?.message).toContain("app/blocks/Prose.vue renders HTML itself (v-html at line 13)");
+    expect(findings[0]?.suggestion).toContain("<KestrelRichtext");
+  });
+
+  it("is quiet about the Prose block new projects are created with", async () => {
+    expect(await rawHtmlRule.check(projectWith({ "app/blocks/Prose.vue": TEMPLATE_PROSE }))).toEqual([]);
+  });
+
+  it("warns about innerHTML bound in a layout's template and assigned in a collection view's script", async () => {
+    const ctx = projectWith({
+      "app/layouts/default.vue": '<template>\n  <main :innerHTML="banner" />\n</template>\n',
+      "app/components/global/NewsList.vue": '<script setup lang="ts">\nconst box = ref()\nonMounted(() => { box.value.innerHTML = props.teaser })\n</script>\n<template><div ref="box" /></template>\n',
+    });
+    const findings = await rawHtmlRule.check(ctx);
+    expect(findings.map((f) => f.where.file?.slice(ctx.root.length + 1)).sort()).toEqual(["app/components/global/NewsList.vue", "app/layouts/default.vue"]);
+    expect(findings.map((f) => f.message).join("\n")).toContain(":innerHTML at line 2");
+    expect(findings.map((f) => f.message).join("\n")).toContain("innerHTML assignment at line 3");
+  });
+
+  it("leaves an innerHTML key in useHead and a v-html outside blocks, layouts and collection views alone", async () => {
+    const ctx = projectWith({
+      "app/layouts/default.vue": "<script setup lang=\"ts\">\nuseHead({ script: [{ type: 'application/ld+json', innerHTML: '{}' }] })\n</script>\n<template><slot /></template>\n",
+      "app/components/Legacy.vue": '<template><div v-html="x" /></template>\n',
+    });
+    expect(await rawHtmlRule.check(ctx)).toEqual([]);
   });
 });

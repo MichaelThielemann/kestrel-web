@@ -1675,8 +1675,9 @@ and leave it out of `roles.anonymousFields`. Without the field the editor offers
 **Block name** = the kebab-cased file name: `Hero.vue` → `hero`, `BoxedContainer.vue` → `boxed-container`.
 
 **Rendering helpers** (auto-imported as well): `resolveRichtextLinks(html, (collection, id) => href)` turns the
-editor's internal link scheme into real hrefs, `stripBrokenPageLinks` drops links to unpublished pages,
-`useSanitizedHtml` sanitizes the result SSR-safe. Blocks do not import from `#kestrel-admin/*`; that alias is the
+editor's internal link scheme into real hrefs, `stripBrokenPageLinks` drops links to unpublished pages, and
+`<KestrelRichtext :html="…" />` sanitizes the result SSR-safe through `useSanitizedHtml` and renders it inside one
+`<div>`, which takes the `class` you give the component. Blocks do not import from `#kestrel-admin/*`; that alias is the
 admin layer's own entry, but what it exports is part of the versioned surface: removing or changing what it exports
 needs a new major and is listed under Breaking.
 
@@ -1772,8 +1773,15 @@ path.
   client hydration, so the client misses the server's cached entry and recomputes it. `useSanitizedHtml()`
   keys by a hash of its input instead: identical content across instances correctly shares one entry,
   and different content never collides.
-- Rich text goes through `useSanitizedHtml()` (SSR-safe, same allowlist as the backend); internal links
-  arrive resolved (`href`, `path`, `broken`) — use `useLinkHref()` for link fields. An element keeps its `id`
+- Rich text and any other HTML goes through `<KestrelRichtext :html="…" />` (sanitized by `useSanitizedHtml()`,
+  SSR-safe, same allowlist as the backend), never through a `v-html` of your own: markup an editor enters would
+  run as script on the site and in the admin preview, with the viewer's session. The build warns about every file
+  under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself, with `v-html`, a
+  template binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`) or an assignment to an element's
+  `innerHTML`; an `innerHTML` key passed to `useHead()` is no such place. A rich text field's value arrives with its
+  internal links still in the editor's scheme: pass `stripBrokenPageLinks(resolveRichtextLinks(...))` to the
+  component, as `playground/app/blocks/Prose.vue` does. The internal link of a link field arrives resolved
+  (`href`, `path`, `broken`) — use `useLinkHref()` for it. In rich text, an element keeps its `id`
   only when the id starts with an ASCII letter and holds at most 64 ASCII letters, digits, `-` and `_` (the
   backend applies the same rule on save) and is none of the ids the page itself uses: `teleports`,
   `site-main` and anything starting with `nuxt`, in any letter case. Other ids are dropped, the element
@@ -3181,7 +3189,9 @@ of these, each named there:
   route once `delivery` is on, since `delivery-static` cannot publish through it; `site/private-fields`
   reports your own code reading a media item's `folder`, `createdAt`, `updatedAt`, `variantCounts` or a
   variant's `state` — none of them survive into `PublicMediaItem` — and a page's `createdAt` or `updatedAt`
-  read off `useSitePage()`, a `site:` data key or a value typed `PageDocument`.
+  read off `useSitePage()`, a `site:` data key or a value typed `PageDocument`; `site/raw-html` warns about
+  every block, layout or collection view that renders HTML itself instead of through `<KestrelRichtext>`
+  (§5, "Block authoring rules"), the `Prose.vue` block earlier projects were created with among them.
 - A hand-written `modules` list needs `events-inmemory` plus exactly one of `events-direct`/`events-queue`;
   a project built with `presetModuleConfig()` already has this and needs no change.
 - An `overrides` entry of a write pipeline must keep the atomic group around its content write, and keep

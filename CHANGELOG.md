@@ -4,6 +4,15 @@
 
 ### Added
 
+- `<KestrelRichtext :html="…" />` sanitizes an HTML string through `useSanitizedHtml()` and renders it inside one
+  `<div>`, which takes the `class` you give it. The `Prose.vue` block of `create-kestrel` and of the playground
+  render through it instead of a `v-html` of their own; new projects get that block from the next `create-kestrel`,
+  which is released together with this kestrel-web minor.
+- The build warns about every `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that
+  renders HTML itself: `v-html`, a template binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`)
+  or an assignment to an element's `innerHTML`. An `innerHTML` key passed to `useHead()` does not count. The build
+  goes on; `kestrel upgrade check` reports the same files as `site/raw-html` warnings.
+
 - `runtimeConfig.kestrel.siteCspReportOnly` (`NUXT_KESTREL_SITE_CSP_REPORT_ONLY`) takes a Content Security Policy that
   the site's pages rendered by the server and the editor's preview under `/_preview` send as
   `Content-Security-Policy-Report-Only`; `/admin` keeps its own policy and never gets it. The browser blocks nothing
@@ -354,6 +363,10 @@
 
 ### Upgrading
 
+- A project created with an earlier `create-kestrel` has a `Prose.vue` block that renders its sanitized HTML with
+  `v-html`, so the build now warns about it. Replace its `<div class="block-prose" v-html="html" />` with
+  `<KestrelRichtext class="block-prose" :html="raw" />` and drop the `useSanitizedHtml()` call; the page renders the
+  same. Any other block, layout or collection view the build names should do the same.
 - With the `migrations` feature and `references`, every apply now rebuilds the reference index automatically.
   `kestrel-references-default` 6.0.x empties the index before it refills it, so while that rebuild runs on a live site
   the delete guards miss referrers and let a referenced page or file be deleted. Update `kestrel-references-default`
