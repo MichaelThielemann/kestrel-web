@@ -91,7 +91,7 @@ export function timeZoneProblem(timeZone) {
     new Intl.DateTimeFormat("en-US", { timeZone });
     return null;
   } catch {
-    return `"${timeZone}" is not a time zone name such as "Europe/Berlin" or "UTC"`;
+    return `"${timeZone}" is not a time zone name (e.g. Europe/Berlin or UTC).`;
   }
 }
 

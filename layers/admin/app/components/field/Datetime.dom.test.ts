@@ -117,14 +117,15 @@ describe('field/Datetime in the site time zone', () => {
     wrapper.unmount()
   })
 
-  it('takes no input and says why when the browser does not know the site time zone', async () => {
+  it('takes no input and points to the notice when the browser does not know the site time zone', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     useZones('Mars/Olympus_Mons', 'UTC')
     const wrapper = await mountField({ precision: 'date' }, FIRST_OF_DECEMBER_IN_BERLIN)
     const picker = wrapper.getComponent(UiDatePicker)
     expect(picker.props('disabled')).toBe(true)
     expect(picker.props('modelValue')).toBeNull()
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.datetime.zone_unknown'].replace('{zone}', 'Mars/Olympus_Mons'))
+    expect(wrapper.get('.ui-field__hint').text()).toBe(en['field.datetime.zone_unavailable'])
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
     await picker.setValue('2026-12-01')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     wrapper.unmount()

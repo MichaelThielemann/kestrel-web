@@ -44,6 +44,8 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
 </script>
 
 <template>
+  <KestrelFieldDatetimeZoneNotice :fields="fields" />
+
   <KestrelFieldLayout
     :layout="layoutSplit[0]"
     :fields="fields"

@@ -75,11 +75,12 @@
   feature list recommends `mfa` when the admin is reachable from the internet. `mfa` stays off unless chosen.
 - `runtimeConfig.public.kestrelTimeZone` (`NUXT_PUBLIC_KESTREL_TIME_ZONE`) sets the site time zone, an IANA name
   such as `"Europe/Berlin"`. With it, the admin's date fields of every precision read and write their value in that
-  zone instead of the editor's browser zone, and the new auto-imported `formatFieldDate(ms, locale, precision?,
-  options?)` renders a date field in it, so the server render, a static export and the browser show the same day.
-  The default, an empty string, keeps the browser zone in the admin, and `formatFieldDate` then formats in UTC; a
-  name the server does not know stops the start. A browser that does not know the name shows the admin's date
-  fields without a value and takes no input there. `siteTimeZone()` reads the setting.
+  zone instead of the editor's browser zone, a form with date fields names the zone once above its fields, and the new
+  auto-imported `formatFieldDate(ms, locale, precision?, options?, timeZone?)` renders a date field in it, so the
+  server render, a static export and the browser show the same day; `timeZone` serves a caller outside a Nuxt app
+  context. The default, an empty string, keeps the browser zone in the admin, and `formatFieldDate` then formats in
+  UTC; a name the server does not know stops the start. A browser that does not know the name shows a warning above
+  the form, and its date fields show no value and take no input. `siteTimeZone()` reads the setting.
 - `create-kestrel` asks for the site time zone (`--time-zone`, default `UTC`, also under `--yes`), refuses a name it
   does not know and writes it to the project's `nuxt.config.ts`. Its template sets the key that this kestrel-web minor
   adds, so `create-kestrel` is released from the same commit, after `scripts/create-kestrel-versions.mjs` has raised
@@ -290,6 +291,8 @@
 
 ### Fixed
 
+- A disabled `KestrelUiDatePicker` is dimmed and shows the not-allowed cursor like the other disabled inputs; before,
+  it looked editable.
 - Dates and times in System, Insights, the collection list and the date picker, file sizes (`1,5 MB` in German) and
   Insights durations follow the admin language instead of the browser's language, and a language switch applies
   without a reload. Insights durations and uptimes use the short unit forms of the language (`1.2 sec`,
@@ -487,7 +490,11 @@
 - Set `runtimeConfig.public.kestrelTimeZone` in `nuxt.config.ts` to the zone your editors enter dates in, such as
   `"Europe/Berlin"`, and render date fields with `formatFieldDate`. Without it, the admin keeps reading and writing
   dates in each editor's browser zone, while a page rendered by the server or exported formats in the process zone or
-  in UTC, so a date entered in Berlin can show the previous day on the site. Stored values need no migration.
+  in UTC, so a date entered in Berlin can show the previous day on the site. Setting the zone changes how values
+  already stored are shown and saved back: a date-only value an editor entered in another zone can move by a day,
+  and a time-only value by the difference between the two zones. Check such values after setting the zone; nothing
+  converts them for you. A time-only value is that time on 1970-01-01 in the zone, so its offset is the zone's offset
+  of 1970, which can differ from today's.
 - An image block copied from the playground or the docs passes its alt field to `<KestrelImage>` as `:alt="alt"`.
   Change it to `:alt="alt?.trim() || null"`, so that an empty field renders the image's alt text from the media
   library; stored blocks need no migration. To keep one use of an image decorative, see the `decorative` field in

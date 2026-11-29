@@ -1705,23 +1705,29 @@ needs a new major and is listed under Breaking.
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the
 IANA name in `runtimeConfig.public.kestrelTimeZone` (`NUXT_PUBLIC_KESTREL_TIME_ZONE`), such as `"Europe/Berlin"`:
 the admin turns the date `2026-12-01` into midnight of that day in that zone, a time (`precision: "time"`) into
-that time on 1970-01-01 in that zone, and shows a stored value the same way back. Set it in `nuxt.config.ts`, since
-it is the same in every environment; `create-kestrel` writes it there. A name the server does not know stops the
-start, naming the key, the variable and the value.
+that time on 1970-01-01 in that zone, and shows a stored value the same way back. A time-only value therefore
+carries the zone's offset of 1970, which can differ from today's. Set the zone in `nuxt.config.ts`, since it is the
+same in every environment; `create-kestrel` writes it there. A name the server does not know stops the start,
+naming the key, the variable and the value. A form with date fields names the zone once above its fields.
 
-Render such a value with `formatFieldDate(ms, locale, precision?, options?)` (auto-imported): it formats with
-`Intl.DateTimeFormat` in the site time zone, so the server render, a static export and the browser show the same
-day and time, whatever zone the process runs in. `precision` (`"date"`, `"datetime"` or `"time"`, default
+Render such a value with `formatFieldDate(ms, locale, precision?, options?, timeZone?)` (auto-imported): it formats
+with `Intl.DateTimeFormat` in the site time zone, so the server render, a static export and the browser show the
+same day and time, whatever zone the process runs in. `precision` (`"date"`, `"datetime"` or `"time"`, default
 `"datetime"`) picks a medium date, a short time or both; `options` replace that format, and the time zone stays the
-site's. A value that is not a finite number gives `""`. `siteTimeZone()` reads the setting as `{ state: "unset" }`,
-`{ state: "set", name }` or `{ state: "unknown", name }`.
+site's. `timeZone` names the zone in place of the runtime config, for a caller outside a Nuxt app context, such as a
+server route or a script, where `useRuntimeConfig()` of the app is not available. A value that is not a finite
+number gives `""`. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
+`{ state: "unknown", name }`.
 
 Without a site time zone, the admin reads and writes dates in the editor's browser zone, and `formatFieldDate`
 formats in UTC, so an editor in Berlin who enters 1 December sees 30 November on the site. Set the zone before
-editors enter dates: values entered in another zone keep their point in time and show as that point in the site
-zone. A browser whose time-zone data does not know the configured name shows no value in the admin's date fields
-and takes no input there, with a message naming the zone; `formatFieldDate` then formats in UTC and logs the name
-once with `console.error`.
+editors enter dates. Setting it on an existing project changes how stored values are shown and saved back: a
+date-only value an editor entered in another zone can show one day off, and a time-only value is off by the
+difference between the two zones. Nothing converts them; check and re-enter such values after setting the zone.
+
+A browser whose time-zone data does not know the configured name shows a warning above the form, and its date
+fields show no value and take no input; `formatFieldDate` then formats in UTC and logs the name once with
+`console.error`.
 
 Every factory also takes `required`, `unique`, `label` (a string or a `{ locale: string }` map),
 `default` and `condition`. `field("myType", { … })` declares a prop of a type of your own — declare

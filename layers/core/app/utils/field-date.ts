@@ -9,16 +9,20 @@ export type SiteTimeZone = { state: "unset" } | { state: "set"; name: string } |
 
 const reported = new Set<string>();
 
-/** Reads the site time zone; a name this runtime does not know is reported once with `console.error`. */
-export function siteTimeZone(): SiteTimeZone {
-  const name = timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone);
+function readTimeZone(value: unknown, source: string): SiteTimeZone {
+  const name = timeZoneSetting(value);
   if (name === "") return { state: "unset" };
   if (isKnownTimeZone(name)) return { state: "set", name };
   if (!reported.has(name)) {
     reported.add(name);
-    console.error(`kestrel: the site time zone ${JSON.stringify(name)} (runtimeConfig.public.kestrelTimeZone) is unknown to this runtime; field dates are formatted in UTC and the admin's date fields take no input`);
+    console.error(`kestrel: the time zone ${JSON.stringify(name)} (${source}) is unknown to this runtime; field dates are formatted in UTC and the admin's date fields take no input`);
   }
   return { state: "unknown", name };
+}
+
+/** Reads the site time zone from the app's runtime config; a name this runtime does not know is reported once with `console.error`. */
+export function siteTimeZone(): SiteTimeZone {
+  return readTimeZone(useRuntimeConfig().public.kestrelTimeZone, "runtimeConfig.public.kestrelTimeZone");
 }
 
 const FORMATS: Record<NonNullable<DatetimeFieldOptions["precision"]>, Intl.DateTimeFormatOptions> = {
@@ -38,11 +42,12 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
 /**
  * A `datetimeField` value written in `locale` and in the site time zone, so that the server render, a static export
  * and the browser show the same day and time. Without a site time zone, or with one this runtime does not know, it
- * formats in UTC. `options` replace the default format of the precision except for `timeZone`. A value that is not a
- * finite number gives an empty string.
+ * formats in UTC. `options` replace the default format of the precision except for `timeZone`. `timeZone` names the
+ * zone in place of the app's runtime config, for a caller outside a Nuxt app context such as a server route or a
+ * script. A value that is not a finite number gives an empty string.
  */
-export function formatFieldDate(ms: unknown, locale: string, precision: NonNullable<DatetimeFieldOptions["precision"]> = "datetime", options?: Intl.DateTimeFormatOptions): string {
+export function formatFieldDate(ms: unknown, locale: string, precision: NonNullable<DatetimeFieldOptions["precision"]> = "datetime", options?: Intl.DateTimeFormatOptions, timeZone?: string): string {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
-  const zone = siteTimeZone();
+  const zone = timeZone === undefined ? siteTimeZone() : readTimeZone(timeZone, "the timeZone argument of formatFieldDate");
   return formatter(locale, { ...(options ?? FORMATS[precision]), timeZone: zone.state === "set" ? zone.name : "UTC" }).format(ms);
 }

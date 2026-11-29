@@ -1,6 +1,8 @@
 import { fromDate, parseDate, parseDateTime } from '@internationalized/date'
+import type { DatetimeFieldOptions } from '#kestrel-core/app/utils/field-factories'
+import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 
-export type DatetimePrecision = 'date' | 'datetime' | 'time'
+type DatetimePrecision = NonNullable<DatetimeFieldOptions['precision']>
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -46,4 +48,10 @@ export function isoToStored(iso: string | null | undefined, precision: DatetimeP
   } catch {
     return null
   }
+}
+
+/** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone. */
+export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
+  return Object.values(fields).some((field) =>
+    field.type === 'datetime' || field.storageType === 'datetime' || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
 }

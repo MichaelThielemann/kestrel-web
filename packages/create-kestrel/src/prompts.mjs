@@ -49,6 +49,14 @@ async function askFeatures(io) {
   return normalizeFeatures(splitList(answer)).features;
 }
 
+async function askTimeZone(io) {
+  io.write(`Editors enter dates and the site shows them in the site time zone; Enter keeps ${DEFAULT_TIME_ZONE}.`);
+  return askValid(io, "Site time zone", DEFAULT_TIME_ZONE, (value) => {
+    const problem = timeZoneProblem(value);
+    return problem === null ? null : `${problem} Please try again.`;
+  });
+}
+
 async function askPassword(io) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const first = await io.secret(`Admin password (at least ${MIN_PASSWORD_LENGTH} characters)`);
@@ -103,9 +111,7 @@ export async function collectAnswers(io, options, detectedPackageManager) {
 
   const locales = [defaultLocale, ...furtherLocales.filter((locale) => locale !== defaultLocale)];
 
-  const timeZone = options.timeZone ?? (interactive
-    ? await askValid(io, "Site time zone", DEFAULT_TIME_ZONE, timeZoneProblem)
-    : DEFAULT_TIME_ZONE);
+  const timeZone = options.timeZone ?? (interactive ? await askTimeZone(io) : DEFAULT_TIME_ZONE);
 
   const features = options.features ?? (interactive ? await askFeatures(io) : [...DEFAULT_FEATURES]);
 

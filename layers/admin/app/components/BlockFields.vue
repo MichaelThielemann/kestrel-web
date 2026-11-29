@@ -56,6 +56,7 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
         />
       </template>
     </KestrelUiField>
+    <KestrelFieldDatetimeZoneNotice :fields="subFields" />
     <KestrelFieldLayout
       :layout="blockLayout"
       :fields="subFields"

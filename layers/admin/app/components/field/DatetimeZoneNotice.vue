@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
+import UiAlert from '../ui/Alert.vue'
+import { hasDatetimeField } from '../../utils/kestrel/datetime-value'
+
+const props = defineProps<{ fields: Record<string, FieldDef> }>()
+const { t } = useT()
+
+const zone = siteTimeZone()
+const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fields))
+</script>
+
+<template>
+  <template v-if="shown && zone.state !== 'unset'">
+    <UiAlert v-if="zone.state === 'unknown'" variant="warning" class="field-zone-notice">
+      {{ t('field.datetime.zone_unknown', { zone: zone.name }) }}
+    </UiAlert>
+    <p v-else class="field-zone-hint">{{ t('field.datetime.zone_hint', { zone: zone.name }) }}</p>
+  </template>
+</template>
+
+<style lang="scss">
+.field-zone-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+</style>

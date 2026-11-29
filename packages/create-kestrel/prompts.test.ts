@@ -122,7 +122,8 @@ describe("collectAnswers", () => {
     const { io, asked, written } = scriptedIo({ answers: ["", "", "", "", "", "Europe/Berln", "Europe/Berlin"], secrets: ["long-enough-phrase", "long-enough-phrase"] });
     const answers = await collectAnswers(io, options([]), "pnpm");
     expect(answers.timeZone).toBe("Europe/Berlin");
-    expect(written).toContain('"Europe/Berln" is not a time zone name such as "Europe/Berlin" or "UTC"');
+    expect(written).toContain('"Europe/Berln" is not a time zone name (e.g. Europe/Berlin or UTC). Please try again.');
+    expect(written).toContain("Editors enter dates and the site shows them in the site time zone; Enter keeps UTC.");
     expect(asked.filter((question) => question === "Site time zone")).toHaveLength(2);
   });
 

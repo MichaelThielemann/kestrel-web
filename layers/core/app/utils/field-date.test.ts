@@ -47,6 +47,16 @@ describe("formatFieldDate", () => {
     expect(formatFieldDate(FIRST_OF_DECEMBER_IN_BERLIN, "de-DE", "date", { dateStyle: "long", timeZone: "UTC" })).toBe("1. Dezember 2026");
   });
 
+  it("takes the zone from its argument without reading the runtime config", async () => {
+    process.env.TZ = "UTC";
+    vi.stubGlobal("useRuntimeConfig", () => {
+      throw new Error("no Nuxt app context");
+    });
+    const { formatFieldDate } = await import("./field-date");
+    expect(formatFieldDate(FIRST_OF_DECEMBER_IN_BERLIN, "de-DE", "date", undefined, "Europe/Berlin")).toBe("01.12.2026");
+    expect(formatFieldDate(FIRST_OF_DECEMBER_IN_BERLIN, "de-DE", "date", undefined, "")).toBe("30.11.2026");
+  });
+
   it("gives an empty string for a value that is not a finite number", async () => {
     const { formatFieldDate } = await load("Europe/Berlin");
     for (const value of [null, undefined, Number.NaN, "2026-12-01", { start: 1 }]) expect(formatFieldDate(value, "de-DE"), String(value)).toBe("");

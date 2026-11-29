@@ -69,7 +69,7 @@ describe("resolveOptions", () => {
     expect(resolveOptions(["--time-zone= UTC "], NO_ENV)).toMatchObject({ options: { timeZone: "UTC" }, errors: [] });
     expect(resolveOptions([], NO_ENV).options.timeZone).toBeNull();
     for (const zone of ["Europe/Berln", "Berlin", ""]) {
-      expect(resolveOptions([`--time-zone=${zone}`], NO_ENV).errors, zone).toEqual([`"${zone}" is not a time zone name such as "Europe/Berlin" or "UTC"`]);
+      expect(resolveOptions([`--time-zone=${zone}`], NO_ENV).errors, zone).toEqual([`"${zone}" is not a time zone name (e.g. Europe/Berlin or UTC).`]);
     }
   });
 

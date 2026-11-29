@@ -12,6 +12,7 @@
       background: var(--color-surface);
 
       &[aria-invalid='true'] { border-color: var(--color-danger); }
+      &[data-disabled] { opacity: 0.6; cursor: not-allowed; }
     }
     &__segment {
       @include focus-ring;
@@ -30,6 +31,8 @@
       border: 0;
       background: transparent;
       cursor: pointer;
+
+      &:disabled { cursor: not-allowed; }
     }
     &__content {
       background: var(--color-surface);
