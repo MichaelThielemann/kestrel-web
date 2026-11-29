@@ -59,9 +59,9 @@ The `insights` feature needs three optional peers on top: `@michaelthielemann/ke
 of this repository, point `extends` at its path instead (as `playground/nuxt.config.ts` does with
 `extends: [".."]`).
 
-A kestrel-web release pins one Kestrel minor line — its `@michaelthielemann/kestrel*` dependencies are
-`^6.0.0` — so the `@michaelthielemann/kestrel` you install directly has to come from that same line.
-See §11 before moving to a newer kestrel-web.
+A kestrel-web release depends on one Kestrel major line — its `@michaelthielemann/kestrel*` dependencies are
+`^6.0.0`, which any 6.x satisfies — so the `@michaelthielemann/kestrel` you install directly has to come from
+that same major. See §11 before moving to a newer kestrel-web.
 
 ## 2. Define your content model
 
@@ -2839,11 +2839,12 @@ writes nothing) and an apply button (confirm, then run, then refresh) — see
 
 ## 11. Upgrading
 
-kestrel-web and the Kestrel backend move together: a kestrel-web release depends on one Kestrel minor
-line (currently `^6.0.0`), so bump `@michaelthielemann/kestrel` — and any `@michaelthielemann/kestrel-*`
-package you list yourself, such as `kestrel-insights` — in the same step as
-`@michaelthielemann/kestrel-web`. A mismatched pair fails at boot with the missing step or contract
-named, not silently.
+kestrel-web and the Kestrel backend move together: a kestrel-web release depends on one Kestrel major
+line (currently `^6.0.0`, which any 6.x satisfies), so bump `@michaelthielemann/kestrel` — and any
+`@michaelthielemann/kestrel-*` package you list yourself, such as `kestrel-insights` — in the same step as
+`@michaelthielemann/kestrel-web`. The Kestrel packages are released together, but the ranges do not force
+them onto one version: a partial update, such as the core alone, boots without a message as long as no step
+or contract is missing. Only a missing step or contract fails the boot, naming it.
 
 1. Read `CHANGELOG.md` from your current version upwards. It is the only place that records behaviour
    changes; everything in `docs/` describes the current version only. `### Breaking` entries name what a
