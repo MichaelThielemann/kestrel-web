@@ -33,7 +33,6 @@ export function useEditForm(opts: UseEditFormOptions) {
   const mode = ref<'multi' | 'single'>('multi')
   const translatable = ref(false)
   const blocksEnabled = ref(false)
-  const blocksAllowed = ref<string[] | undefined>(undefined)
   const workflow = ref<Workflow | undefined>(undefined)
   const editorType = ref('fields')
   const editorOwned = ref<string[]>([])
@@ -76,7 +75,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot } = useEditFormLoad({
     deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
-    blocksEnabled, blocksAllowed, workflow, editorType, editorOwned, stored, baseline,
+    blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadPrimaryTitle, loadDelivery,
   })
@@ -213,7 +212,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     copyTranslation,
     blocksEnabled,
     blocksField,
-    blocksAllowed,
     editorType,
     workflow,
     values,

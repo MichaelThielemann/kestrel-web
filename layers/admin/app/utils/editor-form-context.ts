@@ -38,6 +38,7 @@ export interface EditorFormContext {
   translatable: Ref<boolean>
 
   blocksField: ComputedRef<string>
+  /** @deprecated Always `undefined`: no collection sets it. */
   blocksAllowed: Ref<string[] | undefined>
 
   renderable: ComputedRef<Record<string, FieldDef>>

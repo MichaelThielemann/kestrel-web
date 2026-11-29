@@ -259,6 +259,9 @@
 - `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
   kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
   warning about pipelines of your own.
+- `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`) are
+  deprecated and are removed in kestrel-web 4. The server never sent `blocks.allowed`, so `blocksAllowed` was always
+  `undefined` and the block picker has always offered every block; the editor no longer reads either of them.
 
 ### Fixed
 

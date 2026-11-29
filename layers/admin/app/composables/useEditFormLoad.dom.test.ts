@@ -29,7 +29,6 @@ function loader(verbs: CollectionVerb[]) {
     mode: ref('single'),
     translatable: ref(false),
     blocksEnabled: ref(false),
-    blocksAllowed: ref(undefined),
     workflow: ref(undefined),
     editorType: ref('fields'),
     editorOwned: ref([]),

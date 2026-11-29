@@ -133,7 +133,11 @@ export interface SerializedCollection {
   seo: boolean
   status: boolean
   layoutField: boolean
-  blocks: { enabled: boolean; allowed?: string[] }
+  blocks: {
+    enabled: boolean
+    /** @deprecated The server does not send it. */
+    allowed?: string[]
+  }
   editor: string
   nav: boolean
   placement: 'rail' | 'system' | 'account'

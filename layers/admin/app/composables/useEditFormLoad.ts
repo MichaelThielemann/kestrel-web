@@ -18,7 +18,6 @@ export interface UseEditFormLoadOptions {
   mode: Ref<'multi' | 'single'>
   translatable: Ref<boolean>
   blocksEnabled: Ref<boolean>
-  blocksAllowed: Ref<string[] | undefined>
   workflow: Ref<Workflow | undefined>
   editorType: Ref<string>
   editorOwned: Ref<string[]>
@@ -39,7 +38,7 @@ export interface UseEditFormLoadOptions {
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const {
     deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
-    blocksEnabled, blocksAllowed, workflow, editorType, editorOwned, stored, baseline,
+    blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadPrimaryTitle, loadDelivery,
   } = opts
@@ -107,7 +106,6 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     mode.value = def.mode
     translatable.value = def.translatable
     blocksEnabled.value = def.blocks?.enabled ?? false
-    blocksAllowed.value = def.blocks?.allowed
     workflow.value = def.workflow
     editorType.value = def.editor || (def.blocks?.enabled ? 'blocks' : 'fields')
     editorOwned.value = editorOwnedFields(schema.value, collection)

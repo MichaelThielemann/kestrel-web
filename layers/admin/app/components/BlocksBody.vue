@@ -8,10 +8,10 @@ import { boundaryCast } from '#kestrel/cast'
 
 const { t } = useT()
 const ctx = useEditorFormContext()
-const { values, setField, saving, locale, blocksAllowed, blocksField } = ctx
+const { values, setField, saving, locale, blocksField } = ctx
 
 const byName = computed<Record<string, SerializedBlock>>(() => Object.fromEntries(blocksWithImages.map((b) => [b.name, b])))
-const allowedTypes = computed(() => (blocksAllowed.value?.length ? blocksWithImages.filter((b) => blocksAllowed.value!.includes(b.name)) : blocksWithImages))
+const allowedTypes = computed(() => blocksWithImages)
 
 const key = blocksField.value
 const content = computed<unknown[]>({
