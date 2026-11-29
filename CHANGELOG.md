@@ -250,6 +250,10 @@
 
 ### Fixed
 
+- The upgrade rule `site/private-fields` reports a private field read off an awaited `useMediaItem()`,
+  `useAsyncData('site:…')` or `useNuxtData('site:…')` as well, the form the docs use, and reads the `{{ … }}` and
+  `:attr`/`v-bind:attr` bindings of a `.vue` file for the names its `<script>` blocks bind. It reported only calls
+  without `await` and only `<script>` blocks before.
 - The playground's image block and the image block examples in `docs/consuming-kestrel-web.md` §6 and
   `docs/architecture.md` (`KestrelImage`) bind `:alt="alt?.trim() || null"`. They bound the alt field directly, and
   since a text field stores `""` once the editor leaves it empty, every such block rendered `alt=""` and hid the

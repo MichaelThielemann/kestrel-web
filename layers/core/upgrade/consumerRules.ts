@@ -401,11 +401,12 @@ function isPageDataKey(node: AstNode | undefined): boolean {
 }
 
 function loadedKindOf(init: AstNode): LoadedKind | undefined {
-  if (init.type !== "CallExpression") return undefined;
-  const name = calleeName(init);
+  const call = init.type === "AwaitExpression" && isAstNode(init.argument) ? init.argument : init;
+  if (call.type !== "CallExpression") return undefined;
+  const name = calleeName(call);
   if (name === "useMediaItem") return "media";
   if (name === "useSitePage") return "page";
-  if (name !== undefined && PAGE_DATA_FUNCTIONS.includes(name) && isPageDataKey(firstArgument(init))) return "page";
+  if (name !== undefined && PAGE_DATA_FUNCTIONS.includes(name) && isPageDataKey(firstArgument(call))) return "page";
   return undefined;
 }
 
@@ -481,44 +482,72 @@ const LOADED_WORDING: Record<LoadedKind, { what: string; shape: string; suggesti
   },
 };
 
+function fileExpressions(ctx: SourceRuleContext): Map<string, { scripts: AstNode[]; template: AstNode[] }> {
+  const byFile = new Map<string, { scripts: AstNode[]; template: AstNode[] }>();
+  for (const { file, root } of consumerScripts(ctx)) {
+    const entry = byFile.get(file) ?? { scripts: [], template: [] };
+    entry.scripts.push(root);
+    byFile.set(file, entry);
+  }
+  for (const [file, entry] of byFile) {
+    if (!file.endsWith(".vue")) continue;
+    const source = ctx.readFile(file);
+    if (source === undefined) continue;
+    for (const snippet of templateExpressionSnippets(source)) {
+      try {
+        entry.template.push(parseTs(snippet));
+      } catch {
+        continue;
+      }
+    }
+  }
+  return byFile;
+}
+
 /**
  * A public page and a media item the layer loaded carry only what a visitor without a session receives:
  * reading `folder`, a timestamp, `variantCounts` or a variant's `state` off a `useMediaItem()` result, or a
  * timestamp off `useSitePage()`, the page data under a `site:` key or a value typed `PageDocument`, gets
- * `undefined`. Info only, since the fix is to stop reading the field.
+ * `undefined`. A result counts awaited or not. Checked are the `<script>` blocks and, for the names those
+ * scripts bind, the `{{ … }}` and attribute bindings (`:attr`, `v-bind:attr`) of the same `.vue` file; a value
+ * handed on through a prop or a function, and directives such as `v-if`, `v-show` or `v-html`, are not followed.
+ * Info only, since the fix is to stop reading the field.
  */
 export const privateFieldsRule: SourceRule = {
   id: "site/private-fields",
   needs: "source",
   check(ctx) {
     const findings: Finding[] = [];
-    for (const { file, root } of consumerScripts(ctx)) {
-      const bindings = loadedBindings(root);
+    for (const [file, { scripts, template }] of fileExpressions(ctx)) {
+      const bindings = new Map<string, LoadedKind>();
+      for (const root of scripts) for (const [name, kind] of loadedBindings(root)) bindings.set(name, kind);
       if (bindings.size === 0) continue;
       const reported = new Set<string>();
-      walk(root, (node) => {
-        if (!isMemberAccess(node) || node.computed === true) return;
-        const property = node.property;
-        if (!isAstNode(property) || property.type !== "Identifier" || typeof property.name !== "string") return;
-        const rootName = chainRootName(node.object);
-        const kind = rootName === undefined ? undefined : bindings.get(rootName);
-        if (kind === undefined) return;
-        const field = privateFieldOf(kind, property.name, node.object);
-        if (field === undefined || reported.has(`${kind}:${field}`)) return;
-        reported.add(`${kind}:${field}`);
-        const wording = LOADED_WORDING[kind];
-        findings.push({
-          id: `site/private-fields:${kind === "page" ? "page." : ""}${field}`,
-          rule: "site/private-fields",
-          severity: "info",
-          tier: "source",
-          where: { file, path: field },
-          message: `reads "${field}" of ${wording.what} the layer loaded; ${wording.shape}`,
-          suggestion: wording.suggestion(field),
-          fix: { kind: "none" },
-          docs: docsAnchor("site-private-fields"),
+      for (const root of [...scripts, ...template]) {
+        walk(root, (node) => {
+          if (!isMemberAccess(node) || node.computed === true) return;
+          const property = node.property;
+          if (!isAstNode(property) || property.type !== "Identifier" || typeof property.name !== "string") return;
+          const rootName = chainRootName(node.object);
+          const kind = rootName === undefined ? undefined : bindings.get(rootName);
+          if (kind === undefined) return;
+          const field = privateFieldOf(kind, property.name, node.object);
+          if (field === undefined || reported.has(`${kind}:${field}`)) return;
+          reported.add(`${kind}:${field}`);
+          const wording = LOADED_WORDING[kind];
+          findings.push({
+            id: `site/private-fields:${kind === "page" ? "page." : ""}${field}`,
+            rule: "site/private-fields",
+            severity: "info",
+            tier: "source",
+            where: { file, path: field },
+            message: `reads "${field}" of ${wording.what} the layer loaded; ${wording.shape}`,
+            suggestion: wording.suggestion(field),
+            fix: { kind: "none" },
+            docs: docsAnchor("site-private-fields"),
+          });
         });
-      });
+      }
     }
     return findings;
   },

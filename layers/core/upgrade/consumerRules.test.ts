@@ -267,6 +267,61 @@ describe("privateFieldsRule", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.where.file).toContain("stamp.ts");
   });
+
+  it("flags a private field read off an awaited useMediaItem() result, the docs' own shape", async () => {
+    const ctx = projectWith({
+      "app/components/Video.vue": '<script setup lang="ts">\nconst { data: videoItem } = await useMediaItem(() => props.id, locale)\nconst folder = computed(() => videoItem.value?.folder)\n</script>\n',
+    });
+    const findings = await privateFieldsRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain('"folder" of a media item');
+  });
+
+  it("flags a page timestamp read off an awaited useAsyncData() under a site: key", async () => {
+    const ctx = projectWith({
+      "app/pages/[...slug].vue": "<script setup lang=\"ts\">\nconst { data: page } = await useAsyncData(`site:page:${route.path}`, () => fetchPage())\nconst stamp = page.value?.updatedAt\n</script>\n",
+    });
+    const findings = await privateFieldsRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.id).toBe("site/private-fields:page.updatedAt");
+  });
+
+  it("flags a page timestamp read off an awaited useNuxtData() under a site: key, and leaves the awaited settings and locales keys alone", async () => {
+    const ctx = projectWith({
+      "app/composables/usePageDate.ts": "export async function usePageDate(path: string) {\n  const { data } = await useNuxtData(`site:${path}`)\n  return data.value?.updatedAt\n}\n",
+      "app/composables/useTitle.ts": "export async function useTitle() {\n  const { data } = await useNuxtData('site:settings:de')\n  const { data: locales } = await useAsyncData('site:locales', () => load())\n  return [data.value?.updatedAt, locales.value?.createdAt]\n}\n",
+    });
+    const findings = await privateFieldsRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.where.file).toContain("usePageDate.ts");
+  });
+
+  it("flags a private field read in the template off a name the script bound", async () => {
+    const ctx = projectWith({
+      "app/components/MediaInfo.vue": '<script setup lang="ts">\nconst { data: media } = await useMediaItem(() => props.id, locale)\n</script>\n<template>\n  <p>{{ media.folder }}</p>\n</template>\n',
+      "app/components/PageDate.vue": '<script setup lang="ts">\nconst page = useSitePage()\n</script>\n<template>\n  <time v-bind:title="page?.title" :datetime="page.updatedAt">{{ page?.title }}</time>\n</template>\n',
+    });
+    const findings = await privateFieldsRule.check(ctx);
+    expect(findings.map((f) => [f.where.file?.slice(ctx.root.length + 1), f.id]).sort()).toEqual([
+      ["app/components/MediaInfo.vue", "site/private-fields:folder"],
+      ["app/components/PageDate.vue", "site/private-fields:page.updatedAt"],
+    ]);
+  });
+
+  it("reports a field once per file when both the script and the template read it", async () => {
+    const ctx = projectWith({
+      "app/components/PageDate.vue": '<script setup lang="ts">\nconst page = useSitePage()\nconst stamp = computed(() => page.value?.updatedAt)\n</script>\n<template>\n  <time :datetime="page.updatedAt" />\n</template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toHaveLength(1);
+  });
+
+  it("does not flag a template reading the same field name off a name no script of the file bound", async () => {
+    const ctx = projectWith({
+      "app/components/Entry.vue": '<script setup lang="ts">\nconst entry = useEntry()\n</script>\n<template>\n  <time :datetime="entry.updatedAt">{{ media.folder }}</time>\n</template>\n',
+      "app/components/Other.vue": '<script setup lang="ts">\nconst media = useMediaItem(() => id, locale)\n</script>\n<template><p /></template>\n',
+    });
+    expect(await privateFieldsRule.check(ctx)).toEqual([]);
+  });
 });
 
 describe("trustedProxiesRule", () => {
