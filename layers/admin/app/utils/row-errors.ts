@@ -1,3 +1,4 @@
+import type { Translate } from '../actions/types'
 import { humanizeSchemaProblem } from './schema-messages'
 export interface FieldError {
   message?: string
@@ -27,8 +28,7 @@ function fieldRowsOf(row: RepeaterRowError, name: string): RowErrorMap {
   return field.rows
 }
 
-export function insert(tree: RowErrorMap, rawSegments: string[], rawMessage: string): void {
-  const { segments, message } = humanizeSchemaProblem(rawSegments, rawMessage)
+export function insert(tree: RowErrorMap, segments: string[], message: string): void {
   const [head, ...rest] = segments
   const index = Number(head)
   if (!Number.isInteger(index)) return
@@ -46,7 +46,7 @@ export function insert(tree: RowErrorMap, rawSegments: string[], rawMessage: str
   insert(fieldRowsOf(row, name!), deeper, message)
 }
 
-export function parseSchemaRowErrors(message: string, target: string): RowErrorMap | null {
+export function parseSchemaRowErrors(t: Translate, message: string, target: string): RowErrorMap | null {
   const prefix = `${target}: `
   if (!message.startsWith(prefix)) return null
   const tree: RowErrorMap = {}
@@ -56,7 +56,8 @@ export function parseSchemaRowErrors(message: string, target: string): RowErrorM
     if (!m) continue
     const segments = m[1]!.split('/').filter(Boolean)
     if (segments.length === 0) continue
-    insert(tree, segments, m[2]!)
+    const problem = humanizeSchemaProblem(t, segments, m[2]!)
+    insert(tree, problem.segments, problem.message)
     found = true
   }
   return found ? tree : null

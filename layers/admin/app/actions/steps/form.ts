@@ -23,7 +23,7 @@ function mapBodyError(t: Translate, form: EditFormPort, message: string, setForm
   const blocks = form.blocks()
   const map: BlockErrors = new Map()
   for (const bodyError of bodyErrors) {
-    const resolved = blockErrorFromPointer(blocks, bodyError)
+    const resolved = blockErrorFromPointer(t, blocks, bodyError)
     if (!resolved) continue
     const list = map.get(resolved.blockId) ?? []
     list.push({ field: resolved.field, message: resolved.message, path: resolved.path })
@@ -53,10 +53,10 @@ function mapFieldDetails(form: EditFormPort, details: ApiErrorDetails | undefine
   return true
 }
 
-function mapSchemaRowError(form: EditFormPort, message: string): boolean {
+function mapSchemaRowError(t: Translate, form: EditFormPort, message: string): boolean {
   const repeater = form.repeaterField()
   if (!repeater) return false
-  const tree = parseSchemaRowErrors(message, `${form.collection}.${repeater}`)
+  const tree = parseSchemaRowErrors(t, message, `${form.collection}.${repeater}`)
   if (!tree) return false
 
   form.setRowErrors(repeater, tree)
@@ -144,7 +144,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, form, message, setFormError)) return
-      if (mapRowError(form, message) || mapSchemaRowError(form, message)) {
+      if (mapRowError(form, message) || mapSchemaRowError(t, form, message)) {
         setFormError(shown)
         return
       }

@@ -72,6 +72,19 @@ that `details.path` names, and the `…Any` key is used when the answer names no
 reason, with a reason that does not belong to its field, or without a reason, as from a kestrel that does not send
 one yet, shows the server's own text as for any other rejection. Other errors of the redirects editor are not affected.
 
+## Validation messages
+
+The editor's own checks and the messages of the server's JSON schema are worded from the catalog:
+
+| keys | used for |
+|---|---|
+| `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection`, `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
+| `validation.minItems`, `validation.maxItems`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
+
+`{min}`, `{max}` and `{count}` carry the limit. A schema message that no rule knows is shown as the server wrote it.
+A rejection whose `details.reason` is `scope-timeout` shows `error.reason.scopeTimeout` after the lead of the
+action; any other reason, and any answer without one, shows the message of the answer as before.
+
 ## Choosing the language
 
 `useAdminLang()` is a cookie, and the cookie wins whenever it is set:

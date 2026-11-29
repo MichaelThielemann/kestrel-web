@@ -3,6 +3,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
+import type { Translate } from '../actions/types'
 import { asFieldDef, blocksOf } from '../utils/edit-form'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
@@ -14,26 +15,32 @@ export interface UseEditFormValidationOptions {
   fields: Ref<Record<string, SerializedField>>
   values: Record<string, unknown>
   blocksField: ComputedRef<string>
+  t: Translate
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
-  const { fields, values, blocksField } = opts
+  const { fields, values, blocksField, t } = opts
 
   const errors = reactive<Record<string, string>>({})
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
+  function problemText(field: SerializedField, value: unknown): string {
+    const problem = validateField(asFieldDef(field), value)
+    return problem ? t(problem.key, problem.params) : ''
+  }
+
   function validateOne(name: string) {
     const field = fields.value[name]
-    if (field) errors[name] = isFieldVisible(field, values) ? (validateField(asFieldDef(field), values[name]) ?? '') : ''
+    if (field) errors[name] = isFieldVisible(field, values) ? problemText(field, values[name]) : ''
   }
 
   function validateAll(): boolean {
     let ok = true
     for (const [name, field] of Object.entries(fields.value)) {
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const msg = validateField(asFieldDef(field), values[name])
-      errors[name] = msg ?? ''
+      const msg = problemText(field, values[name])
+      errors[name] = msg
       if (msg) ok = false
     }
     return ok
@@ -49,7 +56,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const def = byName[b.type]
         const list: { field?: string; message: string }[] = []
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          const msg = validateField(asFieldDef(field), b.props?.[name])
+          const msg = problemText(field, b.props?.[name])
           if (msg) list.push({ field: name, message: msg })
         }
         if (list.length) map.set(b.id, list)

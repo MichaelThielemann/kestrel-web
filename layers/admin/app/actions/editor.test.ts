@@ -189,7 +189,7 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({
-      blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'Enter at least 1 characters.' } } } } } } },
+      blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.minLength:{"min":1}' } } } } } } },
     })
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'pages.blocks: /0/items/1/label must NOT have fewer than 1 characters'), 400))
   })

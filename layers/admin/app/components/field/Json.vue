@@ -6,6 +6,7 @@ import { fieldConstraints, tryParseJson } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 
 const props = defineProps<FieldComponentProps>()
+const { t } = useT()
 const model = defineModel<unknown>()
 const c = computed(() => fieldConstraints(props.field))
 
@@ -35,7 +36,7 @@ function onInput(value: string | null | undefined) {
     localError.value = null
     model.value = parsed.value
   } else {
-    localError.value = 'Invalid JSON.'
+    localError.value = t('validation.invalidJson')
   }
 }
 

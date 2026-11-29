@@ -43,6 +43,7 @@ describe('field Renderer and the component registry', () => {
   it('shows the unsupported note when neither the declared nor a storage type resolves', async () => {
     const wrapper = await mountField({ type: 'duration', label: 'Duration' })
     expect(wrapper.find('.field-unsupported').exists()).toBe(true)
+    expect(wrapper.get('.field-unsupported__note').text()).toBe(interpolate(en['field.unsupported'], { type: 'duration' }))
     expect(wrapper.find('.field-fallback-note').exists()).toBe(false)
     wrapper.unmount()
   })

@@ -1,30 +1,43 @@
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
+import type { CatalogKey } from '../../i18n/define'
 import { choiceValues, numberIsInteger } from './field-constraints.js'
+
+export type ValidationKey = Extract<CatalogKey, `validation.${string}`>
+
+/** A rejected value as a catalog key and the values its text names; `useEditFormValidation` translates it. */
+export interface ValidationProblem {
+  key: ValidationKey
+  params?: Record<string, number>
+}
+
+const REQUIRED: ValidationProblem = { key: 'validation.required' }
+const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
+const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
 
 function isEmpty(value: unknown): boolean {
   return value === undefined || value === null || value === ''
 }
 
-export function validateField(field: FieldDef, value: unknown): string | null {
-  if (isEmpty(value)) return field.required ? 'This field is required.' : null
+export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
+  if (isEmpty(value)) return field.required ? REQUIRED : null
 
   if (fieldIs(field, 'text')) {
     if (typeof value !== 'string') return null
     const { minLength, maxLength } = field.options ?? {}
-    if (minLength !== undefined && value.length < minLength) return `Must be at least ${minLength} characters.`
-    if (maxLength !== undefined && value.length > maxLength) return `Must be at most ${maxLength} characters.`
+    if (minLength !== undefined && value.length < minLength) return { key: 'validation.minLength', params: { min: minLength } }
+    if (maxLength !== undefined && value.length > maxLength) return { key: 'validation.maxLength', params: { max: maxLength } }
     return null
   }
 
   if (fieldIs(field, 'number')) {
-    if (typeof value !== 'number' || Number.isNaN(value)) return 'Must be a number.'
+    if (typeof value !== 'number' || Number.isNaN(value)) return { key: 'validation.number' }
     const opts = field.options
     const { min, max } = opts ?? {}
-    if (numberIsInteger(opts) && !Number.isInteger(value)) return 'Must be a whole number.'
-    if (min !== undefined && value < min) return `Must be at least ${min}.`
-    if (max !== undefined && value > max) return `Must be at most ${max}.`
+    if (numberIsInteger(opts) && !Number.isInteger(value)) return { key: 'validation.integer' }
+    if (min !== undefined && value < min) return { key: 'validation.min', params: { min } }
+    if (max !== undefined && value > max) return { key: 'validation.max', params: { max } }
     return null
   }
 
@@ -33,7 +46,7 @@ export function validateField(field: FieldDef, value: unknown): string | null {
   if (fieldIs(field, 'link')) {
     const link = typeof value === 'object' ? boundaryCast<{ type?: unknown; url?: unknown }>(value, 'json') : {}
     if (link.type === 'external' && typeof link.url === 'string' && safeLinkUrl(link.url) === null) {
-      return 'Use an http(s), mailto or tel address, or a path starting with /, # or ?.'
+      return { key: 'validation.linkAddress' }
     }
     return null
   }
@@ -46,8 +59,8 @@ export function validateField(field: FieldDef, value: unknown): string | null {
       : p === 'time'
         ? /^\d{2}:\d{2}(:\d{2})?$/
         : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
-    if (typeof value === 'number') return Number.isFinite(value) ? null : 'Invalid date or time.'
-    return typeof value === 'string' && value && !re.test(value) ? 'Invalid date or time.' : null
+    if (typeof value === 'number') return Number.isFinite(value) ? null : INVALID_DATE_TIME
+    return typeof value === 'string' && value && !re.test(value) ? INVALID_DATE_TIME : null
   }
 
   if (fieldIs(field, 'choice')) {
@@ -55,11 +68,11 @@ export function validateField(field: FieldDef, value: unknown): string | null {
     const allowed = new Set(choiceValues(opts))
     if (opts.multiple) {
       const arr = Array.isArray(value) ? boundaryCast<unknown[]>(value, 'json') : []
-      if (field.required && arr.length === 0) return 'Select at least one option.'
-      if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return 'Invalid selection.'
+      if (field.required && arr.length === 0) return { key: 'validation.selectAtLeastOne' }
+      if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTION
       return null
     }
-    if (typeof value === 'string' && !allowed.has(value)) return 'Invalid selection.'
+    if (typeof value === 'string' && !allowed.has(value)) return INVALID_SELECTION
     return null
   }
 

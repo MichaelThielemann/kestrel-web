@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as useApiModule from './useApi'
-import { answeredByServer, answeredMessage, ApiError, refuseAnswerFromFront, apiErrorCode, apiErrorMessage, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorText, failureText, retryableMessage, serverDetail, toApiError } from './useApi'
+import { en } from '../i18n/en'
+import { de } from '../i18n/de'
+import { REASON_KEYS, answeredByServer, answeredMessage, ApiError, refuseAnswerFromFront, apiErrorCode, apiErrorMessage, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorText, failureText, retryableMessage, serverDetail, toApiError } from './useApi'
 
 const unsaved = vi.hoisted(() => ({ value: false }))
 
@@ -260,6 +262,31 @@ describe('answeredMessage', () => {
 
   it('takes the message alone without a lead', () => {
     expect(answeredMessage(t, { message: 'users: name taken' }, '')).toBe('name taken')
+  })
+
+  it('words a reason the catalog knows instead of the server message', () => {
+    expect(answeredMessage(t, { message: 'persistence-sqlite: query took longer than the scope allows', details: { reason: 'scope-timeout' } }, 'Saving failed.'))
+      .toBe(t('error.detail', { lead: 'Saving failed', detail: 'error.reason.scopeTimeout' }))
+  })
+
+  it('keeps the server message for an unknown reason, a missing reason and a sentence as reason', () => {
+    for (const details of [{ reason: 'something-else' }, {}, { reason: 'constructor' }, { reason: 'a whole sentence the server wrote' }]) {
+      expect(answeredMessage(t, { message: 'users: name taken', details }, 'Saving failed.'))
+        .toBe(t('error.detail', { lead: 'Saving failed', detail: 'name taken' }))
+    }
+    expect(answeredMessage(t, { message: 'users: name taken' }, 'Saving failed.')).toBe(t('error.detail', { lead: 'Saving failed', detail: 'name taken' }))
+  })
+
+  it('puts no reason text where no server answered', () => {
+    expect(answeredMessage(t, { message: 'Request failed', reached: false, details: { reason: 'scope-timeout' } }, 'Saving failed.')).toBe('Saving failed.')
+  })
+
+  it('has every reason of the table in both catalogs', () => {
+    expect(Object.keys(REASON_KEYS)).toEqual(['scope-timeout'])
+    for (const key of Object.values(REASON_KEYS)) {
+      expect(en[key]).toBeTypeOf('string')
+      expect(de[key]).toBeTypeOf('string')
+    }
   })
 })
 

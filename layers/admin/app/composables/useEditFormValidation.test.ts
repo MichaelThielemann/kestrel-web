@@ -2,17 +2,28 @@ import { computed, reactive, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { useEditFormValidation } from './useEditFormValidation'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { boundaryCast } from '#kestrel/cast'
+import { catalogTranslate } from '../i18n/catalog-translate.fixture'
 
 const fieldsDef: Record<string, SerializedField> = {
   title: { type: 'text', required: true, unique: false },
   subtitle: { type: 'text', required: false, unique: false, condition: { field: 'title' } },
 }
 
-function setup() {
-  const fields = ref(fieldsDef)
+function setup(defs: Record<string, SerializedField> = fieldsDef, lang: 'en' | 'de' = 'en') {
+  const fields = ref(defs)
   const values = reactive<Record<string, unknown>>({ title: '', subtitle: '' })
-  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => '') })
+  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang) })
   return { values, validation }
+}
+
+const field = (type: string, extra: Record<string, unknown> = {}) => boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
+
+const formFields: Record<string, SerializedField> = {
+  title: field('text', { required: true, options: { minLength: 3 } }),
+  count: field('number', { options: { min: 1, max: 5 } }),
+  kind: field('choice', { options: { choices: [{ label: 'A', value: 'a' }] } }),
+  target: field('link'),
 }
 
 describe('useEditFormValidation', () => {
@@ -56,5 +67,31 @@ describe('useEditFormValidation', () => {
 
     expect(validation.validateBlocksClientSide()).toBe(true)
     expect(validation.blockErrors.value.size).toBe(0)
+  })
+
+  it.each<['en' | 'de', Record<'title' | 'short' | 'count' | 'kind' | 'target', string>]>([
+    ['en', {
+      title: 'This field is required.', short: 'Must be at least 3 characters.', count: 'Must be at most 5.',
+      kind: 'Invalid selection.', target: 'Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
+    }],
+    ['de', {
+      title: 'Dieses Feld ist erforderlich.', short: 'Muss mindestens 3 Zeichen lang sein.', count: 'Darf höchstens 5 sein.',
+      kind: 'Ungültige Auswahl.', target: 'Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
+    }],
+  ])('words the problems of a form in the admin language %s', (lang, text) => {
+    const { values, validation } = setup(formFields, lang)
+
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.title).toBe(text.title)
+
+    values.title = 'ab'
+    values.count = 9
+    values.kind = 'z'
+    values.target = { type: 'external', url: 'kontakt' }
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.title).toBe(text.short)
+    expect(validation.errors.count).toBe(text.count)
+    expect(validation.errors.kind).toBe(text.kind)
+    expect(validation.errors.target).toBe(text.target)
   })
 })

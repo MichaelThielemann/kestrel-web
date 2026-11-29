@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
-import { validateField } from './field-validate'
+import { en } from '../../i18n/en'
+import { de } from '../../i18n/de'
+import { validateField, type ValidationProblem } from './field-validate'
 
 const link: FieldDef = { type: 'link', required: false, unique: false }
 
 describe('validateField for a link field', () => {
   it('flags an external target the server refuses', () => {
-    expect(validateField(link, { type: 'external', url: 'javascript:alert(1)' })).toMatch(/http/)
-    expect(validateField(link, { type: 'external', url: 'kontakt' })).toMatch(/http/)
+    expect(validateField(link, { type: 'external', url: 'javascript:alert(1)' })).toEqual({ key: 'validation.linkAddress' })
+    expect(validateField(link, { type: 'external', url: 'kontakt' })).toEqual({ key: 'validation.linkAddress' })
   })
 
   it('accepts web, mail, phone and site-relative targets', () => {
@@ -28,24 +30,66 @@ describe('validateField for a datetime field', () => {
   })
 
   it('refuses a number that is not a point in time', () => {
-    expect(validateField(datetime(), Number.NaN)).toBe('Invalid date or time.')
-    expect(validateField(datetime(), Number.POSITIVE_INFINITY)).toBe('Invalid date or time.')
+    expect(validateField(datetime(), Number.NaN)).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(datetime(), Number.POSITIVE_INFINITY)).toEqual({ key: 'validation.invalidDateTime' })
   })
 
   it('reports an empty required field and nothing for an empty optional one', () => {
-    expect(validateField(datetime({}, true), null)).toBe('This field is required.')
+    expect(validateField(datetime({}, true), null)).toEqual({ key: 'validation.required' })
     expect(validateField(datetime(), null)).toBeNull()
   })
 
   it('keeps accepting a stored range object and a matching string', () => {
     expect(validateField(datetime(), { start: 1, end: 2 })).toBeNull()
     expect(validateField(datetime({ precision: 'date' }), '2026-03-04')).toBeNull()
-    expect(validateField(datetime({ precision: 'date' }), '04.03.2026')).toBe('Invalid date or time.')
+    expect(validateField(datetime({ precision: 'date' }), '04.03.2026')).toEqual({ key: 'validation.invalidDateTime' })
   })
 
   it('treats a range option like any other datetime field', () => {
-    expect(validateField(datetime({ range: true }, true), null)).toBe('This field is required.')
+    expect(validateField(datetime({ range: true }, true), null)).toEqual({ key: 'validation.required' })
     expect(validateField(datetime({ range: true }), 1_767_225_600_000)).toBeNull()
-    expect(validateField(datetime({ range: true }), Number.NaN)).toBe('Invalid date or time.')
+    expect(validateField(datetime({ range: true }), Number.NaN)).toEqual({ key: 'validation.invalidDateTime' })
+  })
+})
+
+describe('validateField for the other field types', () => {
+  const field = (type: string, options: Record<string, unknown> = {}, required = false) => boundaryCast<FieldDef>({ type, required, unique: false, options }, 'json')
+  const choice = (multiple: boolean, required = false) => field('choice', { choices: [{ label: 'A', value: 'a' }], multiple }, required)
+
+  const cases: [string, ValidationProblem | null][] = [
+    ['required text', validateField(field('text', {}, true), '')],
+    ['short text', validateField(field('text', { minLength: 3 }), 'ab')],
+    ['long text', validateField(field('text', { maxLength: 3 }), 'abcd')],
+    ['no number', validateField(field('number'), 'x')],
+    ['fraction', validateField(field('number', { integer: true }), 1.5)],
+    ['below min', validateField(field('number', { min: 2 }), 1)],
+    ['above max', validateField(field('number', { max: 2 }), 3)],
+    ['link', validateField(field('link'), { type: 'external', url: 'kontakt' })],
+    ['date', validateField(field('datetime', { precision: 'date' }), 'x')],
+    ['nothing selected', validateField(choice(true, true), [])],
+    ['unknown multiple choice', validateField(choice(true), ['z'])],
+    ['unknown choice', validateField(choice(false), 'z')],
+  ]
+
+  it('names the parameters of a text, number and range problem', () => {
+    expect(validateField(field('text', { minLength: 3 }), 'ab')).toEqual({ key: 'validation.minLength', params: { min: 3 } })
+    expect(validateField(field('text', { maxLength: 3 }), 'abcd')).toEqual({ key: 'validation.maxLength', params: { max: 3 } })
+    expect(validateField(field('number', { min: 2 }), 1)).toEqual({ key: 'validation.min', params: { min: 2 } })
+    expect(validateField(field('number', { max: 2 }), 3)).toEqual({ key: 'validation.max', params: { max: 2 } })
+    expect(validateField(field('number'), 'x')).toEqual({ key: 'validation.number' })
+    expect(validateField(field('number', { integer: true }), 1.5)).toEqual({ key: 'validation.integer' })
+  })
+
+  it('names the selection problems', () => {
+    expect(validateField(choice(true, true), [])).toEqual({ key: 'validation.selectAtLeastOne' })
+    expect(validateField(choice(true), ['z'])).toEqual({ key: 'validation.invalidSelection' })
+    expect(validateField(choice(false), 'z')).toEqual({ key: 'validation.invalidSelection' })
+  })
+
+  it.each(cases)('has the key of the %s problem in the English and the German catalog', (_name, problem) => {
+    expect(problem).not.toBeNull()
+    if (problem === null) return
+    expect(en[problem.key]).toBeTypeOf('string')
+    expect(de[problem.key]).toBeTypeOf('string')
   })
 })

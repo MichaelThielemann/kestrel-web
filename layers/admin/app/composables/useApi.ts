@@ -3,6 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { isStaticDelivery } from '#kestrel-core/app/utils/static-delivery'
 import type { Translate } from '../actions/types'
+import type { CatalogKey } from '../i18n/define'
 import { headerOf, REQUEST_ID_HEADER, requestIdOfFetchError, setRequestId } from '../utils/request-id'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 
@@ -176,6 +177,11 @@ export function failureText(t: Translate, message: string, trace: FailureTrace):
   return message ? t('error.withReference', { message: withoutFinalPeriod(message), reference }) : reference
 }
 
+/** The short `details.reason` values of HTTP rejections, as the catalog words them. */
+export const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
+  'scope-timeout': 'error.reason.scopeTimeout',
+}
+
 const MODULE_PREFIX = /^[a-z][\w-]*(?:\/[\w-]+)?:\s+/
 
 /** A message of a kestrel answer as the admin shows it: without the `module:` or `scope/module:` prefix in front. */
@@ -185,11 +191,15 @@ export function serverDetail(message: string): string {
 
 /**
  * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
- * shows it; `lead` alone when the answer carries no message or no server answered the request.
+ * shows it, or by the catalog's wording of a `details.reason` it knows; `lead` alone when the answer carries no
+ * message or no server answered the request.
  */
-export function answeredMessage(t: Translate, err: { message?: string, reached?: boolean }, lead: string): string {
-  const detail = err.reached === false || !err.message ? '' : serverDetail(err.message)
-  return withDetail(t, lead, detail)
+export function answeredMessage(t: Translate, err: { message?: string, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
+  if (err.reached === false) return withDetail(t, lead, '')
+  const reason = err.details?.reason
+  const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
+  if (key) return withDetail(t, lead, t(key))
+  return withDetail(t, lead, err.message ? serverDetail(err.message) : '')
 }
 
 /** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone without a detail. */

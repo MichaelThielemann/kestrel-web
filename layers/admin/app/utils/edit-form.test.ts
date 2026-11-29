@@ -15,6 +15,7 @@ import {
   stripLinkResolution,
   toSubmitResult, pruneBlockProps, writeKeys } from './edit-form'
 import { registerFieldEmpty } from './field-empty'
+import { catalogTranslate } from '../i18n/catalog-translate.fixture'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from './block-tree'
 
@@ -212,19 +213,21 @@ describe('stripLinkResolution', () => {
   })
 })
 
+const t = catalogTranslate('en')
+
 describe('blockErrorFromPointer', () => {
   const block = (id: string, overrides: Partial<BlockRow> = {}): BlockRow => ({ id, type: 'text', props: {}, ...overrides })
 
   it('captures the remaining pointer as a path when the error points into a repeater row', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0/props/tiles/0/link', message: 'must be object' }
-    expect(blockErrorFromPointer(blocks, error)).toEqual({ blockId: 'b1', field: 'tiles', message: 'This field is required.', path: ['0', 'link'] })
+    expect(blockErrorFromPointer(t, blocks, error)).toEqual({ blockId: 'b1', field: 'tiles', message: 'This field is required.', path: ['0', 'link'] })
   })
 
   it('leaves path undefined for a plain field-level error', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0/props/heading', message: 'must NOT have fewer than 1 characters' }
-    const result = blockErrorFromPointer(blocks, error)
+    const result = blockErrorFromPointer(t, blocks, error)
     expect(result?.path).toBeUndefined()
   })
 
@@ -232,25 +235,25 @@ describe('blockErrorFromPointer', () => {
     const child = block('c1')
     const parent = block('b1', { slots: { items: [child] } })
     const error = { pointer: '/0/slots/items/0/props/tiles/2/link', message: 'must be object' }
-    expect(blockErrorFromPointer([parent], error)).toEqual({ blockId: 'c1', field: 'tiles', message: 'This field is required.', path: ['2', 'link'] })
+    expect(blockErrorFromPointer(t, [parent], error)).toEqual({ blockId: 'c1', field: 'tiles', message: 'This field is required.', path: ['2', 'link'] })
   })
 
   it('falls back to deriving the field from the message when the pointer has no props segment', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0', message: "must have required property 'heading'" }
-    expect(blockErrorFromPointer(blocks, error)).toEqual({ blockId: 'b1', field: 'heading', message: 'This field is required.', path: undefined })
+    expect(blockErrorFromPointer(t, blocks, error)).toEqual({ blockId: 'b1', field: 'heading', message: 'This field is required.', path: undefined })
   })
 
   it('returns null when the block index cannot be resolved', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/5/props/heading', message: 'bad' }
-    expect(blockErrorFromPointer(blocks, error)).toBeNull()
+    expect(blockErrorFromPointer(t, blocks, error)).toBeNull()
   })
 })
 
 describe('blockRowErrors', () => {
   it('builds a RowErrorMap keyed by field name for path-bearing errors', () => {
-    const errors = [{ field: 'tiles', message: 'must be object', path: ['0', 'link'] }]
+    const errors = [{ field: 'tiles', message: 'This field is required.', path: ['0', 'link'] }]
     expect(blockRowErrors(errors)).toEqual({ tiles: { 0: { fields: { link: 'This field is required.' } } } })
   })
 
@@ -264,7 +267,7 @@ describe('blockRowErrors', () => {
 
   it('merges multiple row errors for the same repeater field', () => {
     const errors = [
-      { field: 'tiles', message: 'must be object', path: ['0', 'link'] },
+      { field: 'tiles', message: 'This field is required.', path: ['0', 'link'] },
       { field: 'tiles', message: 'is required', path: ['1', 'label'] },
     ]
     expect(blockRowErrors(errors)).toEqual({

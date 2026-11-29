@@ -1,30 +1,39 @@
-const REQUIRED = 'This field is required.'
+import type { Translate } from '../actions/types'
+import type { ValidationProblem } from './kestrel/field-validate'
 
-const RULES: [RegExp, (m: RegExpMatchArray) => string][] = [
+const REQUIRED: ValidationProblem = { key: 'validation.required' }
+
+const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
   [/^must be (?:object|string|number|integer|boolean|array)$/, () => REQUIRED],
-  [/^must NOT have fewer than (\d+) items$/, (m) => `Add at least ${m[1]} item(s).`],
-  [/^must NOT have more than (\d+) items$/, (m) => `Use at most ${m[1]} item(s).`],
-  [/^must NOT have fewer than (\d+) characters$/, (m) => `Enter at least ${m[1]} characters.`],
-  [/^must NOT have more than (\d+) characters$/, (m) => `Enter at most ${m[1]} characters.`],
-  [/^must be >= (-?[\d.]+)$/, (m) => `Enter a value of at least ${m[1]}.`],
-  [/^must be <= (-?[\d.]+)$/, (m) => `Enter a value of at most ${m[1]}.`],
-  [/^must match pattern/, () => 'Invalid format.'],
-  [/^must match format/, () => 'Invalid format.'],
-  [/^must be equal to one of the allowed values$/, () => 'Choose one of the allowed values.'],
-  [/^must be null$/, () => 'Unexpected value.'],
+  [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minItems', params: { count: Number(m[1]) } })],
+  [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxItems', params: { count: Number(m[1]) } })],
+  [/^must NOT have fewer than (\d+) characters$/, (m) => ({ key: 'validation.minLength', params: { min: Number(m[1]) } })],
+  [/^must NOT have more than (\d+) characters$/, (m) => ({ key: 'validation.maxLength', params: { max: Number(m[1]) } })],
+  [/^must be >= (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],
+  [/^must be <= (-?[\d.]+)$/, (m) => ({ key: 'validation.max', params: { max: Number(m[1]) } })],
+  [/^must match pattern/, () => ({ key: 'validation.invalidFormat' })],
+  [/^must match format/, () => ({ key: 'validation.invalidFormat' })],
+  [/^must be equal to one of the allowed values$/, () => ({ key: 'validation.allowedValue' })],
+  [/^must be null$/, () => ({ key: 'validation.unexpected' })],
 ]
 
-export function humanizeSchemaMessage(message: string): string {
+/** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */
+export function schemaMessageProblem(message: string): ValidationProblem | null {
   for (const [pattern, render] of RULES) {
     const m = pattern.exec(message)
     if (m) return render(m)
   }
-  return message
+  return null
 }
 
-export function humanizeSchemaProblem(segments: string[], message: string): { segments: string[]; message: string } {
+export function humanizeSchemaMessage(t: Translate, message: string): string {
+  const problem = schemaMessageProblem(message)
+  return problem ? t(problem.key, problem.params) : message
+}
+
+export function humanizeSchemaProblem(t: Translate, segments: string[], message: string): { segments: string[]; message: string } {
   const required = /^must have required property '([^']+)'$/.exec(message)
-  if (required) return { segments: [...segments, required[1]!], message: REQUIRED }
-  return { segments, message: humanizeSchemaMessage(message) }
+  if (required) return { segments: [...segments, required[1]!], message: t(REQUIRED.key) }
+  return { segments, message: humanizeSchemaMessage(t, message) }
 }

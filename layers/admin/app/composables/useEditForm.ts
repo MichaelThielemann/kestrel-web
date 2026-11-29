@@ -54,6 +54,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     fields,
     values,
     blocksField,
+    t: deps.t,
   })
 
   const {

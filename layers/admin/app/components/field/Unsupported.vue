@@ -3,12 +3,13 @@ import type { FieldComponentProps } from '../../utils/field-component'
 
 defineProps<FieldComponentProps>()
 defineModel<unknown>()
+const { t } = useT()
 </script>
 
 <template>
   <div class="field-unsupported">
     <span class="field-unsupported__label">{{ name }}</span>
-    <p class="field-unsupported__note">Field type "{{ field.type }}" is not yet available.</p>
+    <p class="field-unsupported__note">{{ t('field.unsupported', { type: field.type }) }}</p>
   </div>
 </template>
 
