@@ -131,6 +131,42 @@ describe('field/Media load watch', () => {
     }
   })
 
+  it('loads an id again on the next change of the field after its first load failed', async () => {
+    const multiple: FieldDef = { type: 'media', label: 'Gallery', options: { multiple: true, accept: 'any' } }
+    let failing = true
+    const asked: (string | undefined)[] = []
+    apiHandler.fn = (_path: string, options?: unknown) => {
+      asked.push(queryIds(options))
+      if (failing) return Promise.reject(new Error('503'))
+      const items = (queryIds(options) ?? '').split(',').map((id) => mediaItem({ id, filename: `${id}.jpg` }))
+      return Promise.resolve({ items, total: items.length })
+    }
+
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: multiple, name: 'gallery', locale: 'en', modelValue: ['f1'] } })
+    await vi.waitFor(() => expect(asked).toEqual(['f1']))
+    await nextTick()
+    expect(wrapper.find('.field-media__filename').text()).toBe(en['field.media.itemAt'].replace('{pos}', '1'))
+
+    failing = false
+    await wrapper.setProps({ modelValue: ['f1', 'f2'] })
+    await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename').map((n) => n.text())).toEqual(['f1.jpg', 'f2.jpg']))
+    expect(asked).toEqual(['f1', 'f1,f2'])
+  })
+
+  it('loads an id again on the next media change after its first load failed', async () => {
+    let failing = true
+    apiHandler.fn = () => (failing ? Promise.reject(new Error('503')) : Promise.resolve({ items: [mediaItem({ id: 'f1', filename: 'hero.jpg' })], total: 1 }))
+
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').exists()).toBe(true))
+    await nextTick()
+    expect(wrapper.find('.field-media__filename').text()).toBe(en['field.media.itemAt'].replace('{pos}', '1'))
+
+    failing = false
+    await notifyMediaChanged({ restored: ['f1'] })
+    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').text()).toBe('hero.jpg'))
+  })
+
   it('names a stored id that lies in the trash and says so, keeping the id', async () => {
     schema.capabilities.listMediaTrash = { method: 'GET', path: '/media/trash' }
     apiHandler.fn = (route) => Promise.resolve(JSON.stringify(route).includes('/media/trash')
@@ -239,6 +275,37 @@ describe('field/Media confirm gate', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.gone']))
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('says so and keeps the previous value when the fresh check fails', async () => {
+    apiHandler.fn = () => Promise.reject(new Error('503'))
+
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: { field, name: 'hero', locale: 'en', modelValue: null },
+      global: { stubs: { KestrelMediaPicker: PickerStub } },
+    })
+    await wrapper.get('[data-test="stub-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed']))
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('drops the message once a later confirm succeeds', async () => {
+    let failing = true
+    apiHandler.fn = () => (failing ? Promise.reject(new Error('503')) : Promise.resolve({ items: [mediaItem({ id: 'f2', available: true })], total: 1 }))
+
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: { field, name: 'hero', locale: 'en', modelValue: null },
+      global: { stubs: { KestrelMediaPicker: PickerStub } },
+    })
+    await wrapper.get('[data-test="stub-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed']))
+
+    failing = false
+    await wrapper.get('[data-test="stub-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['f2']))
+    expect(wrapper.text()).not.toContain(en['field.media.lookupFailed'])
   })
 
   it('accepts a newly picked id the fresh check finds available', async () => {

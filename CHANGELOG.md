@@ -250,6 +250,9 @@
 
 ### Fixed
 
+- The media field reports a failed lookup when a pick is confirmed: it keeps its value and shows a message above the
+  list instead of closing the picker without a word. A tile whose first lookup failed no longer stays a placeholder
+  for good; the next change of the field or media event loads it again.
 - The media library's path bar moves focus into the path input when editing starts and back to the edit button after
   Enter, Escape or a click on a suggestion. Escape in the path input or on a suggestion no longer reaches the media
   picker, which cleared the selection or closed the dialog with it. The path input closes when focus leaves it, and the

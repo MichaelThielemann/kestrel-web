@@ -52,7 +52,7 @@ async function resolve(missing: string[]) {
     const unresolved = missing.filter((id) => !meta.value[id])
     for (const [id, filename] of await findTrashed(api, capabilities, unresolved)) trashed.value[id] = filename
   } catch {
-    return
+    meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
   }
 }
 
@@ -109,6 +109,7 @@ async function onConfirm(picked: string[]) {
     try {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
     } catch {
+      processingError.value = t('field.media.lookupFailed')
       return
     }
     for (const [id, item] of found) meta.value[id] = item

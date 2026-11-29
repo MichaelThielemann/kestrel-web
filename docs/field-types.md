@@ -207,6 +207,9 @@ A component receives `FieldComponentProps` (`field`, `name`, `locale`, `error?`,
 its name and a remove button; a button below opens the
 picker over the library. Neither the remove nor the picker button appears on a read-only field. An id
 whose item went to the trash keeps its tile, marked as in the trash, with a hint above the list.
+When the library cannot be reached while a pick is confirmed, the field keeps its value and shows a message above
+the list asking to choose again. A tile whose first lookup failed shows a numbered placeholder until the field
+changes or a media event makes the field look the item up again.
 
 An image tile also carries an "Adjust crop" icon button when the item is an image the server reports
 oriented dimensions for (or one browsers display, whose dimensions the editor measures), that the editor
