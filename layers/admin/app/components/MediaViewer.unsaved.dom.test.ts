@@ -127,6 +127,53 @@ describe('MediaViewer unsaved texts', () => {
     })
   })
 
+  describe('while another language loads', () => {
+    it('clears the fields and cannot save the previous language under the new one', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      api.answer = () => new Promise(() => {})
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+
+      await type(altInput(), 'Hafen im Nebel')
+      await type(toolInput(), 'Midjourney')
+      localeButton('DE')?.click()
+      await vi.waitFor(() => expect(altInput()?.disabled).toBe(true))
+
+      expect(altInput()?.value).toBe('')
+      expect(titleInput()?.value).toBe('')
+      expect(altInput()?.placeholder).toBe('')
+      expect(saveButton()?.disabled).toBe(true)
+      toolInput()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await nextTick()
+      expect(wrapper.emitted('save')).toBeUndefined()
+      wrapper.unmount()
+    })
+  })
+
+  describe('when the other language cannot be loaded', () => {
+    it('shows no text of another language and keeps the fields locked until a language loads', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      api.answer = () => Promise.reject(new Error('unavailable'))
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+
+      await type(altInput(), 'Hafen im Nebel')
+      localeButton('DE')?.click()
+      await vi.waitFor(() => expect(q('.media-viewer__meta .ui-alert')).not.toBeNull())
+
+      expect(localeButton('DE')?.getAttribute('data-state')).toBe('on')
+      expect(altInput()?.value).toBe('')
+      expect(altInput()?.disabled).toBe(true)
+      expect(titleInput()?.disabled).toBe(true)
+      expect(qa<HTMLTextAreaElement>('.media-viewer__meta textarea')[0]?.disabled).toBe(true)
+      expect(saveButton()?.disabled).toBe(true)
+
+      localeButton('EN')?.click()
+      await vi.waitFor(() => expect(altInput()?.value).toBe('f1 alt'))
+      expect(altInput()?.disabled).toBe(false)
+      expect(q('.media-viewer__meta .ui-alert')).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
   describe('closing the dialog', () => {
     it.each([
       ['Escape', pressEscape],

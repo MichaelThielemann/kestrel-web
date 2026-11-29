@@ -50,9 +50,11 @@ const title = ref('')
 const description = ref('')
 const metaFields = computed(() => changedMetaFields(loaded.value, { alt: alt.value, title: title.value, description: description.value }))
 const metaDirty = computed(() => Object.keys(metaFields.value).length > 0)
-const altPlaceholder = computed(() => (loaded.value.alt == null ? t('mediaViewer.notTranslated') : ''))
-const titlePlaceholder = computed(() => (loaded.value.title == null ? t('mediaViewer.notTranslated') : ''))
-const descriptionPlaceholder = computed(() => (loaded.value.description == null ? t('mediaViewer.notTranslated') : ''))
+const metaLocked = computed(() => metaLoading.value || metaError.value !== '')
+const placeholderFor = (value: string | null) => (value == null && !metaLocked.value ? t('mediaViewer.notTranslated') : '')
+const altPlaceholder = computed(() => placeholderFor(loaded.value.alt))
+const titlePlaceholder = computed(() => placeholderFor(loaded.value.title))
+const descriptionPlaceholder = computed(() => placeholderFor(loaded.value.description))
 
 let metaRequest = 0
 
@@ -71,6 +73,8 @@ async function loadMeta(locale: string) {
   }
   metaLoading.value = true
   metaError.value = ''
+  loaded.value = { alt: null, title: null, description: null }
+  alt.value = ''; title.value = ''; description.value = ''
   try {
     const item = await api<MediaItem>(capabilities.route('getMedia', { id: f.id }), { query: { locale } })
     if (mine !== metaRequest) return
@@ -113,7 +117,7 @@ function onOpenChange(value: boolean) {
 }
 
 function save() {
-  if (!dirty.value || props.busy) return
+  if (!dirty.value || props.busy || metaLoading.value) return
   const payload: MediaViewerSave = {}
   if (provenanceDirty.value) {
     const p: Provenance = { origin: origin.value }
@@ -160,17 +164,17 @@ function save() {
           <KestrelUiAlert v-if="metaError" variant="error">{{ metaError }}</KestrelUiAlert>
           <KestrelUiField :label="t('mediaViewer.alt')" :hint="t('mediaViewer.altHint')">
             <template #default="f">
-              <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLoading || !canSave" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
           <KestrelUiField :label="t('mediaViewer.titleLabel')">
             <template #default="f">
-              <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="metaLoading || !canSave" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
           <KestrelUiField :label="t('mediaViewer.descriptionLabel')">
             <template #default="f">
-              <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="metaLoading || !canSave" v-bind="f" />
+              <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" />
             </template>
           </KestrelUiField>
         </div>
@@ -198,7 +202,7 @@ function save() {
     <template v-if="file" #footer>
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
-      <KestrelUiButton v-if="canSave" variant="primary" :disabled="busy || !dirty" @click="save">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton v-if="canSave" variant="primary" :disabled="busy || !dirty || metaLoading" @click="save">{{ t('common.save') }}</KestrelUiButton>
     </template>
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />
   </KestrelUiDialog>

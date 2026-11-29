@@ -254,7 +254,9 @@
   when a text changed, and closing the dialog (Escape, a click outside, the title-bar close or "Close") asks when a
   text or the provenance changed. Declining keeps the language, the dialog and the typed values. A late answer or
   error for a file or language the viewer has left no longer overwrites the fields of the file opened since and no
-  longer leaves the fields and the language choice locked.
+  longer leaves the fields and the language choice locked. While another language loads, the fields are empty and
+  "Save" is disabled, and when it cannot be loaded the fields stay empty and locked, so texts of one language are
+  never shown or saved under another.
 - The upgrade rule `site/private-fields` reports a private field read off an awaited `useMediaItem()`,
   `useAsyncData('site:…')` or `useNuxtData('site:…')` as well, the form the docs use, and reads the `{{ … }}` and
   `v-bind` expressions of a `.vue` file's template for the names its `<script>` blocks bind, leaving out names a
