@@ -8,6 +8,7 @@ import LinkInternalPicker from './LinkInternalPicker.vue'
 import LinkSettings from './LinkSettings.vue'
 import { hasExtras, useLinkField } from '../../composables/useLinkField'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { contentLang } from '../../utils/field-lang'
 import { fieldIs, type LinkType, type LinkValue } from '#kestrel-admin/types/kestrel'
 
 const ALL: LinkType[] = ['external', 'email', 'tel', 'internal']
@@ -17,6 +18,7 @@ const props = defineProps<FieldComponentProps>()
 const model = defineModel<LinkValue | null>()
 
 const required = computed(() => !!props.field.required)
+const lang = computed(() => contentLang(props.field, props.locale))
 const allowed = computed<LinkType[]>(() => {
   const field = props.field
   return fieldIs(field, 'link') ? (field.options?.types ?? ALL) : ALL
@@ -60,6 +62,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
+              :lang="lang"
             />
           </div>
         </div>
@@ -87,6 +90,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
+              :lang="lang"
             />
           </div>
         </div>
@@ -114,6 +118,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
+              :lang="lang"
             />
           </div>
         </div>
@@ -138,6 +143,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
+              :lang="lang"
             />
           </template>
         </LinkInternalPicker>

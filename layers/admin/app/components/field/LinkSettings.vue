@@ -18,6 +18,7 @@ const props = defineProps<{
   allowed: LinkType[]
   disabled?: boolean
   active?: boolean
+  lang?: string
 }>()
 
 const typeModel = defineModel<LinkType>('type', { required: true })
@@ -62,6 +63,7 @@ const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype,
 
     <UiTextInput
       v-model="label"
+      :lang="lang"
       :disabled="disabled"
       :placeholder="t('field.link.label_placeholder')"
       :aria-label="t('field.link.label_placeholder')"

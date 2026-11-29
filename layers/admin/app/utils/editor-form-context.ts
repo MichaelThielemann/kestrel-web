@@ -12,6 +12,7 @@ export interface PageFieldsBindings {
   fields: Record<string, FieldDef>
 
   fieldLayout?: LayoutNode[]
+  seoLocalized?: boolean
   values: Record<string, unknown>
   errors: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>

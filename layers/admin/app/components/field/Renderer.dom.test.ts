@@ -68,6 +68,7 @@ describe('field Renderer and the language of the edited content', () => {
     const wrapper = await mountText({ localized: true })
     expect(wrapper.get('input').attributes('lang')).toBe('en')
     expect(wrapper.get('label').attributes('lang')).toBeUndefined()
+    expect(wrapper.get('input').attributes('aria-label')).toBeUndefined()
     expect(wrapper.findAll('[lang]')).toHaveLength(1)
     wrapper.unmount()
   })

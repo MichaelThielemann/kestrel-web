@@ -41,6 +41,7 @@ const heading = computed(() => recordTitle(renderable.value, f.values))
 const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
+  seoLocalized: f.fields.value.seo?.localized === true,
   values: f.values, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value,
 }))
 

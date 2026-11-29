@@ -28,6 +28,7 @@ const layoutField = computed(() => def.value?.layoutField ?? false)
       :row-errors="rowErrors"
       :locale="locale"
       :seo="seo"
+      :seo-localized="seoLocalized"
       :layout-field="layoutField"
       :disabled="disabled"
       @update="(name, value) => emit('update', name, value)"

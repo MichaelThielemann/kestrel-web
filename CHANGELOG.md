@@ -467,8 +467,9 @@
   another block or removing it, says in a toast that the input of that field was discarded.
 - The inputs of localized fields carry `lang` of the translation being edited, so a screen reader pronounces and a
   spell checker checks the German admin's English text in English. This holds for text, slug and rich-text fields, for
-  the text inputs of a repeater row of a localized field and for the props of a block in a localized body; the
-  rich-text toolbar, labels and a field whose value all locales share keep the admin language.
+  the text inputs of a repeater row of a localized field, the link text of a localized link field, the meta title and
+  description of a localized SEO field and for the props of a block in a localized body; the rich-text toolbar, labels
+  and a field whose value all locales share keep the admin language.
 
 ### Upgrading
 

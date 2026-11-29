@@ -10,6 +10,7 @@ const props = defineProps<{
   slug?: string
   path?: string
   locale: string
+  localized?: boolean
   disabled?: boolean
 }>()
 const emit = defineEmits<{ update: [seo: PageSeo] }>()
@@ -36,6 +37,7 @@ const previewUrl = computed(() => {
   return `${siteUrl.value || (import.meta.client ? window.location.host : '')}${path}`
 })
 
+const textLang = computed(() => (props.localized ? props.locale : undefined))
 const titleLen = computed(() => (props.value.title ?? '').length)
 const descLen = computed(() => (props.value.description ?? '').length)
 </script>
@@ -55,6 +57,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
           :placeholder="pageTitle"
+          :lang="textLang"
           :disabled="disabled"
           v-bind="f"
           @update:model-value="(v) => patch({ title: v ?? '' })"
@@ -68,6 +71,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
           :model-value="value.description ?? ''"
           :placeholder="descPlaceholder"
           :rows="3"
+          :lang="textLang"
           :disabled="disabled"
           v-bind="f"
           @update:model-value="(v) => patch({ description: v ?? '' })"

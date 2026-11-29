@@ -17,6 +17,7 @@ const props = defineProps<{
   rowErrors?: Record<string, RowErrorMap>
   locale: string
   seo?: boolean
+  seoLocalized?: boolean
   layoutField?: boolean
   disabled?: boolean
 }>()
@@ -90,6 +91,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :slug="(values.slug as string | null) ?? ''"
     :path="previewPath"
     :locale="locale"
+    :localized="seoLocalized"
     :disabled="disabled"
     @update="(v) => emit('update', 'seo', v)"
   >
