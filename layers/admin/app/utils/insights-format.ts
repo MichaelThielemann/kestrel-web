@@ -57,7 +57,7 @@ const UPTIME_UNIT_LABEL: Record<'day' | 'hour' | 'minute', Record<string, string
 }
 
 function formatUnit(lang: string, value: number, unit: 'day' | 'hour' | 'minute'): string {
-  const short = UPTIME_UNIT_LABEL[unit][lang] ?? UPTIME_UNIT_LABEL[unit].en
+  const short = UPTIME_UNIT_LABEL[unit][lang] ?? UPTIME_UNIT_LABEL[unit][lang.split('-')[0] ?? lang] ?? UPTIME_UNIT_LABEL[unit].en
   return `${value} ${short}`
 }
 

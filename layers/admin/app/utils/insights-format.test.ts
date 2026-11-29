@@ -37,6 +37,7 @@ describe('formatMs', () => {
 describe('formatUptime', () => {
   it('formats days and hours', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'en')).toBe('2 d 3 h'))
   it('formats hours and minutes', () => expect(formatUptime((3 * 60 + 5) * 60000, 'en')).toBe('3 h 5 min'))
+  it('uses the units of the base language for a regional admin language', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'de-DE')).toBe('2 T 3 Std'))
   it('formats minutes only', () => expect(formatUptime(5 * 60000, 'en')).toBe('5 min'))
   it('formats with German unit labels', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'de')).toBe('2 T 3 Std'))
   it('falls back to English units for an unknown language', () => expect(formatUptime(5 * 60000, 'fr')).toBe('5 min'))

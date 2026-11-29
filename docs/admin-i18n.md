@@ -109,7 +109,7 @@ export type Localized = string | Record<string, string>
 ```
 
 `resolveLocalized(value, lang)` (`layers/admin/app/utils/localized.ts`) resolves it against **the admin
-language**, never the content locale: the `lang` key, else `en`, else the first entry, else nothing —
+language**, never the content locale: the `lang` key, else its base language (`de` for `de-DE`), else `en`, else the first entry, else nothing —
 at which point the caller falls back to the raw name (the collection name, the field name humanized,
 the block type, the image size name). A plain string is returned as-is and is the right choice for a
 label that is the same in every language (`"Status"`, `"SEO"`).
@@ -138,7 +138,10 @@ export default defineAdminI18n({
 });
 ```
 
-- **A language the admin ships** (`en`, `de`) takes the keys you name and keeps the other ~900.
+- **A language the admin ships** (`en`, `de`) takes the keys you name and keeps the others (about 1,400). A tag that differs from `en` or `de` only in
+  case (`DE`) is the shipped language.
+- **A regional tag of a shipped language** (`de-DE`, `de-CH`) starts from that language, with its overrides, and
+  adds your keys on top. It appears as its own language and is chosen for browsers that report exactly that tag.
 - **Any other language tag** adds a language. It is appended to `ADMIN_LANGS`, appears in the account
   menu's language switch, and needs no completeness: every key you leave out falls back to English at
   lookup time, so the French admin above is French where you translated it, English everywhere else.

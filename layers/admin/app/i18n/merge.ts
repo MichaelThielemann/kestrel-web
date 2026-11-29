@@ -13,19 +13,24 @@ export function mergeAdminI18n(overrides: AdminI18n): MergedAdminI18n {
   const langs = ['en', 'de']
   const unknownKeys: Record<string, string[]> = {}
 
-  for (const [lang, strings] of Object.entries(overrides)) {
-    const catalog = catalogs[lang] ?? {}
+  const shippedTag = (lang: string): string => (lang.toLowerCase() in catalogs ? lang.toLowerCase() : lang)
+  const isRegionalOfShipped = (lang: string): boolean => !(shippedTag(lang) in catalogs) && (lang.split('-')[0]?.toLowerCase() ?? '') in catalogs && lang.includes('-')
+  const entries = Object.entries(overrides).map(([lang, strings]) => [shippedTag(lang), strings] as const)
+  const ordered = [...entries.filter(([lang]) => !isRegionalOfShipped(lang)), ...entries.filter(([lang]) => isRegionalOfShipped(lang))]
+
+  for (const [lang, strings] of ordered) {
     if (!(lang in catalogs)) {
-      catalogs[lang] = catalog
+      catalogs[lang] = isRegionalOfShipped(lang) ? { ...catalogs[lang.split('-')[0]?.toLowerCase() ?? 'en'] } : {}
       langs.push(lang)
     }
+    const catalog = catalogs[lang] ?? {}
     const unknown: string[] = []
     for (const [key, value] of Object.entries(strings)) {
       if (value === undefined) continue
       if (!(key in en)) unknown.push(key)
       catalog[key] = value
     }
-    if (unknown.length > 0) unknownKeys[lang] = unknown
+    if (unknown.length > 0) unknownKeys[lang] = [...(unknownKeys[lang] ?? []), ...unknown]
   }
 
   return { catalogs, langs, unknownKeys }

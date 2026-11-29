@@ -10,6 +10,10 @@ describe('pickLang', () => {
     expect(pickLang(['en', 'de'], ['de-AT', 'en-US'])).toBe('de')
   })
 
+  it('prefers an exact regional catalog over its base language', () => {
+    expect(pickLang(['en', 'de', 'de-DE'], ['de-DE'])).toBe('de-DE')
+  })
+
   it('ignores case', () => {
     expect(pickLang(['en', 'de'], ['DE'])).toBe('de')
   })
