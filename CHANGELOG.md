@@ -250,6 +250,11 @@
 
 ### Fixed
 
+- The media viewer asks before it drops unsaved alt, title or description texts: switching the content language asks
+  when a text changed, and closing the dialog (Escape, a click outside, the title-bar close or "Close") asks when a
+  text or the provenance changed. Declining keeps the language, the dialog and the typed values. A late answer or
+  error for a file or language the viewer has left no longer overwrites the fields of the file opened since and no
+  longer leaves the fields and the language choice locked.
 - The upgrade rule `site/private-fields` reports a private field read off an awaited `useMediaItem()`,
   `useAsyncData('site:…')` or `useNuxtData('site:…')` as well, the form the docs use, and reads the `{{ … }}` and
   `v-bind` expressions of a `.vue` file's template for the names its `<script>` blocks bind, leaving out names a
