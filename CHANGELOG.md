@@ -10,7 +10,9 @@
   which is released together with this kestrel-web minor.
 - The build warns about every `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that
   renders HTML itself: `v-html`, a template binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`)
-  or an assignment to an element's `innerHTML`. An `innerHTML` key passed to `useHead()` does not count. The build
+  or an `innerHTML` key in a `v-bind` object, and in a `<script>` block (TSX and JSX included) an assignment to an
+  element's `innerHTML` or `outerHTML`, a call of `insertAdjacentHTML`, an `innerHTML` key in the props of `h()` or
+  `createVNode()` or an `innerHTML` JSX attribute. An `innerHTML` key passed to `useHead()` does not count. The build
   goes on; `kestrel upgrade check` reports the same files as `site/raw-html` warnings.
 
 - `runtimeConfig.kestrel.siteCspReportOnly` (`NUXT_KESTREL_SITE_CSP_REPORT_ONLY`) takes a Content Security Policy that

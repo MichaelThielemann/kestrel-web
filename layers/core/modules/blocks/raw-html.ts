@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { parse as parseScript } from "@babel/parser";
+import { parseExpression, parse as parseScript } from "@babel/parser";
+import type { ParserPlugin } from "@babel/parser";
 import { parse as parseSfc } from "vue/compiler-sfc";
 import { relativeSource } from "./scan";
 
@@ -44,17 +45,58 @@ function templateSinks(node: unknown, out: RawHtmlSink[]): void {
       if (prop.name === "html") out.push({ form: "v-html", line: lineOf(prop.loc) });
       const arg = prop.arg;
       if (prop.name === "bind" && isRecord(arg) && arg.type === SIMPLE_EXPRESSION && arg.isStatic === true && arg.content === "innerHTML") out.push({ form: rawName, line: lineOf(prop.loc) });
+      if (prop.name === "bind" && arg === undefined && bindsInnerHtmlObject(prop.exp)) out.push({ form: "innerHTML in a v-bind object", line: lineOf(prop.loc) });
     }
   }
   if (Array.isArray(node.children)) for (const child of node.children) templateSinks(child, out);
 }
 
-function assignsInnerHtml(target: unknown): boolean {
-  if (!isAstNode(target) || (target.type !== "MemberExpression" && target.type !== "OptionalMemberExpression")) return false;
-  const property = target.property;
-  if (!isAstNode(property)) return false;
-  if (target.computed === true) return property.type === "StringLiteral" && property.value === "innerHTML";
-  return property.type === "Identifier" && property.name === "innerHTML";
+const HTML_PROPERTIES = new Set(["innerHTML", "outerHTML"]);
+const VNODE_FACTORIES = new Set(["h", "createVNode"]);
+
+function keyName(node: unknown): string | undefined {
+  if (!isAstNode(node)) return undefined;
+  if (node.type === "Identifier" || node.type === "JSXIdentifier") return typeof node.name === "string" ? node.name : undefined;
+  return node.type === "StringLiteral" && typeof node.value === "string" ? node.value : undefined;
+}
+
+function memberName(node: unknown): string | undefined {
+  if (!isAstNode(node) || (node.type !== "MemberExpression" && node.type !== "OptionalMemberExpression")) return undefined;
+  if (node.computed === true) return isAstNode(node.property) && node.property.type === "StringLiteral" ? keyName(node.property) : undefined;
+  return keyName(node.property);
+}
+
+function calleeName(node: unknown): string | undefined {
+  return isAstNode(node) && node.type === "Identifier" ? keyName(node) : memberName(node);
+}
+
+function hasInnerHtmlKey(node: unknown): boolean {
+  if (!isAstNode(node) || node.type !== "ObjectExpression" || !Array.isArray(node.properties)) return false;
+  return node.properties.some((property) => isAstNode(property) && property.type === "ObjectProperty" && property.computed !== true && keyName(property.key) === "innerHTML");
+}
+
+function bindsInnerHtmlObject(exp: unknown): boolean {
+  if (!isRecord(exp) || typeof exp.content !== "string") return false;
+  try {
+    return hasInnerHtmlKey(parseExpression(exp.content, { plugins: ["typescript"] }));
+  } catch {
+    return false;
+  }
+}
+
+function scriptSink(node: AstNode): string | undefined {
+  if (node.type === "AssignmentExpression") {
+    const property = memberName(node.left);
+    return property !== undefined && HTML_PROPERTIES.has(property) ? `${property} assignment` : undefined;
+  }
+  if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
+    const callee = calleeName(node.callee);
+    if (callee === "insertAdjacentHTML" && memberName(node.callee) !== undefined) return "insertAdjacentHTML call";
+    const props: unknown = Array.isArray(node.arguments) ? node.arguments[1] : undefined;
+    return callee !== undefined && VNODE_FACTORIES.has(callee) && hasInnerHtmlKey(props) ? `innerHTML in ${callee}()` : undefined;
+  }
+  if (node.type === "JSXAttribute") return keyName(node.name) === "innerHTML" ? "innerHTML JSX attribute" : undefined;
+  return undefined;
 }
 
 function scriptSinks(node: unknown, firstLine: number, out: RawHtmlSink[]): void {
@@ -63,16 +105,25 @@ function scriptSinks(node: unknown, firstLine: number, out: RawHtmlSink[]): void
     return;
   }
   if (!isAstNode(node)) return;
-  if (node.type === "AssignmentExpression" && assignsInnerHtml(node.left)) out.push({ form: "innerHTML assignment", line: firstLine + lineOf(node.loc) - 1 });
+  const form = scriptSink(node);
+  if (form !== undefined) out.push({ form, line: firstLine + lineOf(node.loc) - 1 });
   for (const [key, value] of Object.entries(node)) {
     if (key !== "loc" && typeof value === "object") scriptSinks(value, firstLine, out);
   }
 }
 
+function scriptPlugins(lang: string | undefined): ParserPlugin[] {
+  if (lang === "tsx") return ["typescript", "jsx"];
+  if (lang === "jsx") return ["jsx"];
+  return ["typescript"];
+}
+
 /**
- * Where a `.vue` file renders a string as HTML itself: `v-html`, a template binding of `innerHTML`
- * (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`) and an assignment to an element's `innerHTML` in a
- * `<script>` block. An `innerHTML` key in an object, as `useHead` takes it, is no sink.
+ * Where a `.vue` file renders a string as HTML itself. In the template: `v-html`, a binding of `innerHTML`
+ * (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`) and an `innerHTML` key in an object passed to `v-bind`. In a
+ * `<script>` block (`lang="tsx"`/`"jsx"` included): an assignment to an element's `innerHTML` or `outerHTML`, a call
+ * of `insertAdjacentHTML`, an `innerHTML` key in the props of `h()` or `createVNode()` and an `innerHTML` JSX
+ * attribute. An `innerHTML` key in any other object, as `useHead` takes it, is no sink.
  */
 export function rawHtmlSinks(source: string): RawHtmlSink[] {
   const { descriptor } = parseSfc(source);
@@ -82,7 +133,7 @@ export function rawHtmlSinks(source: string): RawHtmlSink[] {
     if (!block) continue;
     let program: unknown;
     try {
-      program = parseScript(block.content, { sourceType: "module", plugins: ["typescript"] }).program;
+      program = parseScript(block.content, { sourceType: "module", plugins: scriptPlugins(block.lang) }).program;
     } catch {
       continue;
     }

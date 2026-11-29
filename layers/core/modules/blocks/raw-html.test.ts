@@ -31,6 +31,39 @@ describe("rawHtmlSinks", () => {
     ]);
   });
 
+  it("finds an assignment to outerHTML and a call of insertAdjacentHTML", () => {
+    const script = ["onMounted(() => {", "  box.value.outerHTML = props.code", "  box.value?.insertAdjacentHTML('beforeend', props.code)", "})"].join("\n");
+    expect(rawHtmlSinks(sfc('  <div ref="box" />', script))).toEqual([
+      { form: "outerHTML assignment", line: 3 },
+      { form: "insertAdjacentHTML call", line: 4 },
+    ]);
+  });
+
+  it("finds an innerHTML key in the props of h() and createVNode()", () => {
+    const script = ["const A = () => h('div', { class: 'a', innerHTML: props.code })", "const B = () => createVNode('div', { 'innerHTML': props.code })", "const C = () => h('div', { class: 'c' }, props.code)"].join("\n");
+    expect(rawHtmlSinks(sfc("  <A /><B /><C />", script))).toEqual([
+      { form: "innerHTML in h()", line: 2 },
+      { form: "innerHTML in createVNode()", line: 3 },
+    ]);
+  });
+
+  it("finds an innerHTML key in an object passed to v-bind, and leaves other v-bind objects alone", () => {
+    expect(rawHtmlSinks(sfc('  <div v-bind="{ id: \'x\', innerHTML: code }" />\n  <div v-bind="{ id: \'y\', title: code }" />\n  <div v-bind="attrs" />'))).toEqual([{ form: "innerHTML in a v-bind object", line: 2 }]);
+  });
+
+  it("parses a tsx script and finds an innerHTML JSX attribute and an assignment in it", () => {
+    const source = ['<script setup lang="tsx">', "const Embed = () => <div innerHTML={props.code} />", "const set = (el: HTMLElement) => { el.innerHTML = props.code }", "</script>", "<template><Embed /></template>", ""].join("\n");
+    expect(rawHtmlSinks(source)).toEqual([
+      { form: "innerHTML JSX attribute", line: 2 },
+      { form: "innerHTML assignment", line: 3 },
+    ]);
+  });
+
+  it("parses a jsx script", () => {
+    const source = ['<script setup lang="jsx">', "const Embed = () => <div innerHTML={code} />", "</script>", "<template><Embed /></template>", ""].join("\n");
+    expect(rawHtmlSinks(source)).toEqual([{ form: "innerHTML JSX attribute", line: 2 }]);
+  });
+
   it("leaves an innerHTML key alone, as useHead takes it", () => {
     const script = "useHead(() => ({ style: [{ key: 'art', innerHTML: css.value }], script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(data) }] }))";
     expect(rawHtmlSinks(sfc("  <div />", script))).toEqual([]);

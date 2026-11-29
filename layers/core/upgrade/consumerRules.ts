@@ -585,8 +585,8 @@ export const trustedProxiesRule: SourceRule = {
 };
 
 /**
- * A block, layout or collection view that renders HTML itself (`v-html`, a template binding of `innerHTML`, an
- * assignment to an element's `innerHTML`) instead of through `<KestrelRichtext>`, including the `Prose.vue`
+ * A block, layout or collection view that renders HTML itself (the places `rawHtmlSinks` finds: `v-html`, a
+ * template binding of `innerHTML`, an assignment to `innerHTML`, …) instead of through `<KestrelRichtext>`, including the `Prose.vue`
  * block earlier projects were created with. A warning: the file may sanitize the HTML first, which the tool
  * cannot tell.
  */

@@ -1776,9 +1776,11 @@ path.
 - Rich text and any other HTML goes through `<KestrelRichtext :html="…" />` (sanitized by `useSanitizedHtml()`,
   SSR-safe, same allowlist as the backend), never through a `v-html` of your own: markup an editor enters would
   run as script on the site and in the admin preview, with the viewer's session. The build warns about every file
-  under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself, with `v-html`, a
-  template binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`) or an assignment to an element's
-  `innerHTML`; an `innerHTML` key passed to `useHead()` is no such place. A rich text field's value arrives with its
+  under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself: in the template
+  `v-html`, a binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`) or an `innerHTML` key in an
+  object passed to `v-bind`; in a `<script>` block, TSX and JSX included, an assignment to an element's `innerHTML`
+  or `outerHTML`, a call of `insertAdjacentHTML`, an `innerHTML` key in the props of `h()` or `createVNode()` or an
+  `innerHTML` JSX attribute. An `innerHTML` key passed to `useHead()` is no such place. A rich text field's value arrives with its
   internal links still in the editor's scheme: pass `stripBrokenPageLinks(resolveRichtextLinks(...))` to the
   component, as `playground/app/blocks/Prose.vue` does. The internal link of a link field arrives resolved
   (`href`, `path`, `broken`) — use `useLinkHref()` for it. In rich text, an element keeps its `id`
