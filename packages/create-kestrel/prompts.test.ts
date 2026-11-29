@@ -46,6 +46,7 @@ describe("collectAnswers", () => {
       packageManager: "npm",
       defaultLocale: "en",
       locales: ["en"],
+      timeZone: "UTC",
       features: DEFAULT_FEATURES,
       blobstore: "filesystem",
       adminUser: "admin",
@@ -64,7 +65,7 @@ describe("collectAnswers", () => {
 
   it("reads directory, name, manager, locales, features, blobstore and user from the answers", async () => {
     const { io } = scriptedIo({
-      answers: ["Shop Site", "shop", "pnpm", "de", "en, fr", "references,audit", "s3", "root"],
+      answers: ["Shop Site", "shop", "pnpm", "de", "en, fr", "Europe/Berlin", "references,audit", "s3", "root"],
       secrets: ["hunter2hunter2", "hunter2hunter2"],
     });
     const answers = await collectAnswers(io, options([]), "npm");
@@ -74,6 +75,7 @@ describe("collectAnswers", () => {
       packageManager: "pnpm",
       defaultLocale: "de",
       locales: ["de", "en", "fr"],
+      timeZone: "Europe/Berlin",
       features: ["references", "audit"],
       blobstore: "s3",
       adminUser: "root",
@@ -84,7 +86,7 @@ describe("collectAnswers", () => {
     const { io, asked } = scriptedIo({ answers: [], secrets: [] });
     const answers = await collectAnswers(
       io,
-      options(["site", "--name", "My Site", "--pm", "bun", "--locales", "fr,de", "--features", "images", "--blobstore", "s3", "--admin-user", "ops", "--admin-password", "long-enough-phrase"]),
+      options(["site", "--name", "My Site", "--pm", "bun", "--locales", "fr,de", "--time-zone", "Europe/Paris", "--features", "images", "--blobstore", "s3", "--admin-user", "ops", "--admin-password", "long-enough-phrase"]),
       "npm",
     );
     expect(asked).toEqual([]);
@@ -93,6 +95,7 @@ describe("collectAnswers", () => {
       packageManager: "bun",
       defaultLocale: "fr",
       locales: ["fr", "de"],
+      timeZone: "Europe/Paris",
       features: ["images"],
       blobstore: "s3",
       adminUser: "ops",
@@ -115,6 +118,14 @@ describe("collectAnswers", () => {
     expect(written).toContain('"Deutsch" is not a locale code such as "de" or "pt-BR"');
   });
 
+  it("asks again for a time zone the runtime does not know", async () => {
+    const { io, asked, written } = scriptedIo({ answers: ["", "", "", "", "", "Europe/Berln", "Europe/Berlin"], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const answers = await collectAnswers(io, options([]), "pnpm");
+    expect(answers.timeZone).toBe("Europe/Berlin");
+    expect(written).toContain('"Europe/Berln" is not a time zone name such as "Europe/Berlin" or "UTC"');
+    expect(asked.filter((question) => question === "Site time zone")).toHaveLength(2);
+  });
+
   it("gives up rather than looping forever", async () => {
     const { io } = scriptedIo({ answers: [], secrets: ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"] });
     await expect(collectAnswers(io, options([]), "pnpm")).rejects.toBeInstanceOf(PromptError);
@@ -125,6 +136,7 @@ describe("collectAnswers", () => {
     const answers = await collectAnswers(io, options(["--yes"]), "pnpm");
     expect(asked).toEqual([]);
     expect(answers.generated).toBe(true);
+    expect(answers.timeZone).toBe("UTC");
     expect(answers.password.length).toBeGreaterThanOrEqual(12);
     expect(answers.features).toEqual(DEFAULT_FEATURES);
   });

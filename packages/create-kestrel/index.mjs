@@ -20,6 +20,7 @@ const HELP = `create-kestrel ${VERSION}
   --pm <manager>           pnpm | npm | yarn | bun (default: the manager that started this)
                            only pnpm gets the pinned packageManager and the release-age settings
   --locales <list>         comma separated, the first one is the default locale
+  --time-zone <zone>       site time zone such as Europe/Berlin (default: UTC)
   --features <list>        comma separated; known: ${ALL_FEATURES.join(", ")}
                            default: ${DEFAULT_FEATURES.join(", ")}
   --blobstore <kind>       filesystem | s3 (s3 writes env placeholders, no credentials)

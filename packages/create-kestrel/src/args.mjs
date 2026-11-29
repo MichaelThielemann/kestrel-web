@@ -5,7 +5,7 @@ export const PACKAGE_MANAGERS = ["pnpm", "npm", "yarn", "bun"];
 export const BLOBSTORES = ["filesystem", "s3"];
 
 const BOOLEAN_FLAGS = new Set(["yes", "force", "help", "version"]);
-const VALUE_FLAGS = new Set(["name", "pm", "locales", "features", "blobstore", "admin-user", "admin-password"]);
+const VALUE_FLAGS = new Set(["name", "pm", "locales", "time-zone", "features", "blobstore", "admin-user", "admin-password"]);
 const SHORT_FLAGS = { y: "yes", f: "force", h: "help", v: "version" };
 
 const LOCALE_PATTERN = /^[a-z]{2}(-[A-Za-z0-9]{2,8})*$/;
@@ -86,6 +86,15 @@ export function localeProblem(locale) {
   return LOCALE_PATTERN.test(locale) ? null : `"${locale}" is not a locale code such as "de" or "pt-BR"`;
 }
 
+export function timeZoneProblem(timeZone) {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return null;
+  } catch {
+    return `"${timeZone}" is not a time zone name such as "Europe/Berlin" or "UTC"`;
+  }
+}
+
 export function usernameProblem(username) {
   if (username.length === 0) return "the admin username must not be empty";
   return USERNAME_PATTERN.test(username) ? null : `"${username}" is not a usable username (letters, digits, ".", "_" and "-")`;
@@ -102,6 +111,7 @@ export function resolveOptions(argv, env) {
     name: null,
     packageManager: null,
     locales: null,
+    timeZone: null,
     features: null,
     blobstore: null,
     adminUser: null,
@@ -128,6 +138,13 @@ export function resolveOptions(argv, env) {
     }
     if (new Set(locales).size !== locales.length) errors.push("--locales lists the same locale twice");
     options.locales = locales;
+  }
+
+  if (typeof flags["time-zone"] === "string") {
+    const timeZone = flags["time-zone"].trim();
+    const problem = timeZoneProblem(timeZone);
+    if (problem !== null) errors.push(problem);
+    else options.timeZone = timeZone;
   }
 
   if (typeof flags.features === "string") {

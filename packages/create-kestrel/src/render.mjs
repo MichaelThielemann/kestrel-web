@@ -69,6 +69,7 @@ export function templateValues(answers, versions) {
     DAGRE_VERSION: insights ? versions.dagre : null,
     LOCALES: jsonList(locales),
     DEFAULT_LOCALE: JSON.stringify(locales[0]),
+    TIME_ZONE: JSON.stringify(answers.timeZone),
     FEATURES: jsonList(answers.features),
     MIGRATIONS_IMPORT: answers.features.includes(MIGRATIONS_FEATURE) ? "migrations" : null,
     MIGRATIONS: answers.features.includes(MIGRATIONS_FEATURE) ? "{ migrations }" : null,

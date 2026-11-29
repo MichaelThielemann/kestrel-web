@@ -21,6 +21,7 @@ const BASE = {
   packageManager: "pnpm",
   defaultLocale: "en",
   locales: ["en"],
+  timeZone: "UTC",
   features: [...DEFAULT_FEATURES],
   blobstore: "filesystem",
   adminUser: "admin",
@@ -126,12 +127,18 @@ describe("projectFiles", () => {
     }
   });
 
+  it("writes the site time zone into the project's nuxt.config.ts", () => {
+    expect(text(files({}), "nuxt.config.ts")).toContain('runtimeConfig: { public: { kestrelTimeZone: "UTC" } },');
+    expect(text(files({ timeZone: "Europe/Berlin" }), "nuxt.config.ts")).toContain('runtimeConfig: { public: { kestrelTimeZone: "Europe/Berlin" } },');
+  });
+
   it("leaves no placeholder behind in any combination", () => {
     for (const overrides of [
       {},
       { features: [], locales: ["de"], defaultLocale: "de", blobstore: "s3" },
       { features: [...ALL_FEATURES], locales: ["de", "en", "fr"], defaultLocale: "de" },
       { features: ["migrations"], packageManager: "npm" },
+      { timeZone: "America/Argentina/Buenos_Aires" },
     ]) {
       for (const [path, content] of files(overrides)) {
         expect(`${path}: ${content}`).not.toMatch(/__[A-Z0-9_]+__/);

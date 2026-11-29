@@ -719,6 +719,7 @@ export const en = {
   'field.datetime.range_start': 'Start',
   'field.datetime.range_end': 'End',
   'field.datetime.unreadable': 'The stored value cannot be shown here; a new entry replaces it.',
+  'field.datetime.zone_unknown': 'This browser does not know the site time zone "{zone}", so the date cannot be shown or changed here. Use a current browser or ask the site operator to check the time zone setting.',
   'field.link.type_internal': 'Internal',
   'field.link.type_url': 'URL',
   'field.link.type_email': 'Email',

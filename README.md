@@ -108,7 +108,8 @@ overrides:
 - A block SFC's `defineProps({ heading: textField(…) })` is its schema and `defineBlock({ … })` its
   metadata; both arguments must be self-contained literals plus factory calls (read statically at
   build). `.nuxt/kestrel/pages.body.json` is generated from them — never hand-edit it.
-- Ids are strings; dates are ms since epoch; one locale is edited at a time (`?locale=`).
+- Ids are strings; dates are ms since epoch, entered and rendered (`formatFieldDate`) in the site time zone
+  `runtimeConfig.public.kestrelTimeZone`; one locale is edited at a time (`?locale=`).
 - `NUXT_PUBLIC_SITE_URL` (runtime config `public.siteUrl`) is the public site's URL: the admin's preview
   links and SEO fields, every page's canonical link and `og:url`, and with `delivery` the URLs in
   `sitemap.xml`, `robots.txt` and the llms files. Under `nuxt dev`, left empty, it is the dev server's own

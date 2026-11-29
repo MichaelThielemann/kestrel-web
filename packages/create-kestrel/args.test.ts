@@ -64,6 +64,15 @@ describe("resolveOptions", () => {
     expect(resolveOptions(["--locales", "de,de"], NO_ENV).errors).toEqual(["--locales lists the same locale twice"]);
   });
 
+  it("takes a time zone the runtime knows and refuses one it does not", () => {
+    expect(resolveOptions(["--time-zone", "Europe/Berlin"], NO_ENV)).toMatchObject({ options: { timeZone: "Europe/Berlin" }, errors: [] });
+    expect(resolveOptions(["--time-zone= UTC "], NO_ENV)).toMatchObject({ options: { timeZone: "UTC" }, errors: [] });
+    expect(resolveOptions([], NO_ENV).options.timeZone).toBeNull();
+    for (const zone of ["Europe/Berln", "Berlin", ""]) {
+      expect(resolveOptions([`--time-zone=${zone}`], NO_ENV).errors, zone).toEqual([`"${zone}" is not a time zone name such as "Europe/Berlin" or "UTC"`]);
+    }
+  });
+
   it("takes the password from the environment when no flag gives one", () => {
     expect(resolveOptions([], { KESTREL_ADMIN_PASSWORD: "from-the-env" }).options.adminPassword).toBe("from-the-env");
     expect(resolveOptions(["--admin-password", "from-the-flag"], { KESTREL_ADMIN_PASSWORD: "from-the-env" }).options.adminPassword).toBe("from-the-flag");

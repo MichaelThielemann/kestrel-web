@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { resetLocalTimeZone } from '@internationalized/date'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import UiDatePicker from '../ui/DatePicker.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
+import UiTimeInput from '../ui/TimeInput.vue'
 import FieldDatetime from './Datetime.vue'
 
 function mountField(options: Record<string, unknown>, modelValue: unknown = null) {
@@ -49,6 +51,82 @@ describe('field/Datetime', () => {
   it.each([[null], [''], [1_767_225_600_000]])('shows no hint for %s', async (stored) => {
     const wrapper = await mountField({}, stored)
     expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+const FIRST_OF_DECEMBER_IN_BERLIN = 1_796_079_600_000
+const processZone = process.env.TZ
+
+function useZones(site: string, process_: string) {
+  useRuntimeConfig().public.kestrelTimeZone = site
+  process.env.TZ = process_
+  resetLocalTimeZone()
+}
+
+function emittedValue(wrapper: Awaited<ReturnType<typeof mountField>>): unknown {
+  return wrapper.emitted('update:modelValue')?.[0]?.[0]
+}
+
+describe('field/Datetime in the site time zone', () => {
+  afterEach(() => {
+    useRuntimeConfig().public.kestrelTimeZone = ''
+    if (processZone === undefined) delete process.env.TZ
+    else process.env.TZ = processZone
+    resetLocalTimeZone()
+    vi.restoreAllMocks()
+  })
+
+  it.each(['UTC', 'America/Los_Angeles', 'Pacific/Auckland'])('stores and shows a date in the site time zone while the process runs in %s', async (processTimeZone) => {
+    useZones('Europe/Berlin', processTimeZone)
+    const wrapper = await mountField({ precision: 'date' })
+    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01')
+    expect(emittedValue(wrapper)).toBe(FIRST_OF_DECEMBER_IN_BERLIN)
+    await wrapper.setProps({ modelValue: FIRST_OF_DECEMBER_IN_BERLIN })
+    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01')
+    wrapper.unmount()
+  })
+
+  it.each(['UTC', 'America/Los_Angeles'])('stores and shows a date and time in the site time zone while the process runs in %s', async (processTimeZone) => {
+    useZones('Europe/Berlin', processTimeZone)
+    const wrapper = await mountField({ precision: 'datetime' })
+    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01T18:30')
+    expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 17, 30))
+    await wrapper.setProps({ modelValue: Date.UTC(2026, 11, 1, 17, 30) })
+    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01T18:30')
+    wrapper.unmount()
+  })
+
+  it.each(['UTC', 'America/Los_Angeles'])('stores and shows a time on 1970-01-01 in the site time zone while the process runs in %s', async (processTimeZone) => {
+    useZones('Europe/Berlin', processTimeZone)
+    const wrapper = await mountField({ precision: 'time' })
+    await wrapper.getComponent(UiTimeInput).setValue('18:30')
+    expect(emittedValue(wrapper)).toBe(Date.UTC(1970, 0, 1, 17, 30))
+    await wrapper.setProps({ modelValue: Date.UTC(1970, 0, 1, 17, 30) })
+    expect(wrapper.getComponent(UiTimeInput).props('modelValue')).toBe('18:30')
+    wrapper.unmount()
+  })
+
+  it('reads and writes in the zone of the process without a site time zone', async () => {
+    useZones('', 'America/New_York')
+    const wrapper = await mountField({ precision: 'date' })
+    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01')
+    expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 5))
+    await wrapper.setProps({ modelValue: FIRST_OF_DECEMBER_IN_BERLIN })
+    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-11-30')
+    wrapper.unmount()
+  })
+
+  it('takes no input and says why when the browser does not know the site time zone', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    useZones('Mars/Olympus_Mons', 'UTC')
+    const wrapper = await mountField({ precision: 'date' }, FIRST_OF_DECEMBER_IN_BERLIN)
+    const picker = wrapper.getComponent(UiDatePicker)
+    expect(picker.props('disabled')).toBe(true)
+    expect(picker.props('modelValue')).toBeNull()
+    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.datetime.zone_unknown'].replace('{zone}', 'Mars/Olympus_Mons'))
+    await picker.setValue('2026-12-01')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     wrapper.unmount()
   })
 })

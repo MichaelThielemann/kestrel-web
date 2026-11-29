@@ -721,6 +721,7 @@ export const de: Record<CatalogKey, string> = {
   'field.datetime.range_start': 'Start',
   'field.datetime.range_end': 'Ende',
   'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn.',
+  'field.datetime.zone_unknown': 'Dieser Browser kennt die Zeitzone der Website „{zone}“ nicht, daher lässt sich das Datum hier weder anzeigen noch ändern. Nutzen Sie einen aktuellen Browser oder bitten Sie den Betreiber der Website, die Zeitzone zu prüfen.',
   'field.link.type_internal': 'Intern',
   'field.link.type_url': 'URL',
   'field.link.type_email': 'E-Mail',

@@ -5,6 +5,8 @@ import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
+import { isoToStored, storedToIso } from '../../utils/datetime-value'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
@@ -20,43 +22,28 @@ const required = computed(() => !!props.field.required)
 const isTime = computed(() => cfg.value.precision === 'time')
 const pickerPrecision = computed<'date' | 'datetime'>(() => (cfg.value.precision === 'date' ? 'date' : 'datetime'))
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-function toIso(ms: unknown): string | null {
-  if (typeof ms !== 'number' || !Number.isFinite(ms)) return null
-  const d = new Date(ms)
-  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`
-  if (cfg.value.precision === 'date') return date
-  if (cfg.value.precision === 'time') return time
-  return `${date}T${time}`
-}
-
-function toMs(iso: string | null | undefined): number | null {
-  if (!iso) return null
-  const p = cfg.value.precision
-
-  const parsed = Date.parse(p === 'time' ? `1970-01-01T${iso}` : p === 'date' ? `${iso}T00:00` : iso)
-  return Number.isNaN(parsed) ? null : parsed
-}
+const zone = siteTimeZone()
+const zoneName = zone.state === 'set' ? zone.name : null
+const zoneUnknown = zone.state === 'unknown'
+const zoneError = computed(() => (zone.state === 'unknown' ? t('field.datetime.zone_unknown', { zone: zone.name }) : null))
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
 
 const single = computed<string | null>({
-  get: () => toIso(model.value),
-  set: (v) => { model.value = toMs(v) },
+  get: () => (zoneUnknown ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
+  set: (v) => { if (!zoneUnknown) model.value = isoToStored(v, cfg.value.precision, zoneName) },
 })
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="unreadable ? t('field.datetime.unreadable') : undefined" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="unreadable ? t('field.datetime.unreadable') : undefined" :error="zoneError ?? error" :required="required">
     <template #default="f">
-      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled" v-bind="f" />
+      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneUnknown" v-bind="f" />
       <UiDatePicker
         v-else
         v-model="single"
         :precision="pickerPrecision"
-        :disabled="disabled"
+        :disabled="disabled || zoneUnknown"
         :aria-label="name"
         :locale="lang"
         :describedby="f['aria-describedby']"

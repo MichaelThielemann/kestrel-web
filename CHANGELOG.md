@@ -73,6 +73,17 @@
   `enforce: "none"`, or a `login` pipeline without `mfa.check`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
 - `create-kestrel` writes the commented line `# NUXT_KESTREL_ACCESS_ADMIN=` to `.env` and `.env.example`, and its
   feature list recommends `mfa` when the admin is reachable from the internet. `mfa` stays off unless chosen.
+- `runtimeConfig.public.kestrelTimeZone` (`NUXT_PUBLIC_KESTREL_TIME_ZONE`) sets the site time zone, an IANA name
+  such as `"Europe/Berlin"`. With it, the admin's date fields of every precision read and write their value in that
+  zone instead of the editor's browser zone, and the new auto-imported `formatFieldDate(ms, locale, precision?,
+  options?)` renders a date field in it, so the server render, a static export and the browser show the same day.
+  The default, an empty string, keeps the browser zone in the admin, and `formatFieldDate` then formats in UTC; a
+  name the server does not know stops the start. A browser that does not know the name shows the admin's date
+  fields without a value and takes no input there. `siteTimeZone()` reads the setting.
+- `create-kestrel` asks for the site time zone (`--time-zone`, default `UTC`, also under `--yes`), refuses a name it
+  does not know and writes it to the project's `nuxt.config.ts`. Its template sets the key that this kestrel-web minor
+  adds, so `create-kestrel` is released from the same commit, after `scripts/create-kestrel-versions.mjs` has raised
+  its `kestrelWeb` floor to it.
 - A block that throws while the server renders a page, and a stored block type without a component in
   `app/blocks/`, now write one error line each to the server log with the block type and the page path, and the
   page answers with the header `x-kestrel-render-problems` holding the number of blocks it left out. Before, both
@@ -473,6 +484,10 @@
 
 ### Upgrading
 
+- Set `runtimeConfig.public.kestrelTimeZone` in `nuxt.config.ts` to the zone your editors enter dates in, such as
+  `"Europe/Berlin"`, and render date fields with `formatFieldDate`. Without it, the admin keeps reading and writing
+  dates in each editor's browser zone, while a page rendered by the server or exported formats in the process zone or
+  in UTC, so a date entered in Berlin can show the previous day on the site. Stored values need no migration.
 - An image block copied from the playground or the docs passes its alt field to `<KestrelImage>` as `:alt="alt"`.
   Change it to `:alt="alt?.trim() || null"`, so that an empty field renders the image's alt text from the media
   library; stored blocks need no migration. To keep one use of an image decorative, see the `decorative` field in

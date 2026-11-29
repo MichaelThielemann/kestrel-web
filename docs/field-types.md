@@ -20,6 +20,11 @@ artifact** of kestrel-web and never reaches the content module. `serializeCollec
 backend's names onto the admin's (`enum → choice`, `ref(media) → media`, `ref(x) → relation`,
 `date → datetime`, everything else 1:1), which is why the admin only ever sees one vocabulary.
 
+A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
+the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. Without a
+zone the admin uses the editor's browser zone and `formatFieldDate` UTC
+([`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5, "Dates and the site time zone").
+
 ## Declaring a type
 
 An optional `shared/field-types.ts` exports the map as its default export. It is reachable as

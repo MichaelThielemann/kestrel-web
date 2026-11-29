@@ -1,5 +1,5 @@
 import { basename, resolve } from "node:path";
-import { BLOBSTORES, PACKAGE_MANAGERS, localeProblem, toPackageName, usernameProblem } from "./args.mjs";
+import { BLOBSTORES, PACKAGE_MANAGERS, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, FEATURE_SUMMARY, normalizeFeatures } from "./features.mjs";
 import { MIN_PASSWORD_LENGTH, generatePassword, passwordProblem } from "./password.mjs";
 
@@ -7,6 +7,7 @@ export const DEFAULT_DIRECTORY = "my-site";
 export const DEFAULT_ADMIN_USER = "admin";
 export const DEFAULT_LOCALE = "en";
 export const DEFAULT_BLOBSTORE = "filesystem";
+export const DEFAULT_TIME_ZONE = "UTC";
 
 const MAX_ATTEMPTS = 5;
 
@@ -102,6 +103,10 @@ export async function collectAnswers(io, options, detectedPackageManager) {
 
   const locales = [defaultLocale, ...furtherLocales.filter((locale) => locale !== defaultLocale)];
 
+  const timeZone = options.timeZone ?? (interactive
+    ? await askValid(io, "Site time zone", DEFAULT_TIME_ZONE, timeZoneProblem)
+    : DEFAULT_TIME_ZONE);
+
   const features = options.features ?? (interactive ? await askFeatures(io) : [...DEFAULT_FEATURES]);
 
   const blobstore = options.blobstore ?? (interactive
@@ -125,5 +130,5 @@ export async function collectAnswers(io, options, detectedPackageManager) {
     if (problem !== null) throw new PromptError(problem);
   }
 
-  return { directory: directoryInput, name, packageManager, defaultLocale, locales, features, blobstore, adminUser, password, generated };
+  return { directory: directoryInput, name, packageManager, defaultLocale, locales, timeZone, features, blobstore, adminUser, password, generated };
 }
