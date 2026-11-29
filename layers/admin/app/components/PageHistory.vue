@@ -42,6 +42,13 @@ const offlineChange = computed(() => consequences.value.some((consequence) => co
 
 watch(confirmOpen, history.clearRestoreFailure)
 
+const cancelId = useId()
+watch(() => history.restoreRefused.value && !history.busy.value, async (settled) => {
+  if (!settled) return
+  await nextTick()
+  document.getElementById(cancelId)?.focus()
+})
+
 const selectedRow = computed(() => history.layout.value.rows.find((row) => row.revision.id === history.selectedId.value) ?? null)
 
 watch(
@@ -129,7 +136,7 @@ async function onLabel(label: string | null): Promise<void> {
       <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'">{{ history.restoreError.value }}</KestrelUiAlert>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="history.busy.value" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiButton :id="cancelId" variant="ghost" :disabled="history.busy.value" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton :variant="offlineChange ? 'danger' : 'primary'" :loading="history.busy.value" :disabled="history.restoreRefused.value" @click="onRestore">{{ t('revisions.restoreAction') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

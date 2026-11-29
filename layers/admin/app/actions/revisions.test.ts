@@ -154,6 +154,10 @@ describe('restoreRevision', () => {
     await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: conflict.ops, refresh: vi.fn() })
     expect(conflict.refused).toEqual([true])
 
+    const claimed = fakeOps()
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: claimed.ops, refresh: vi.fn() })
+    expect(claimed.refused).toEqual([false])
+
     const invalid = fakeOps()
     await runAction(restoreRevision, { deps: fakeDeps([apiError(400, 'invalid')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: invalid.ops, refresh: vi.fn() })
     expect(invalid.refused).toEqual([false])

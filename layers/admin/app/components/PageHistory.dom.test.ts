@@ -155,5 +155,31 @@ describe('PageHistory restore confirmation', () => {
     expect(text).not.toContain(en['revisions.consequencesTitle'])
     expect(document.querySelector('.ui-alert--warning')?.textContent).toContain(taken)
     expect(confirmButton()?.disabled).toBe(true)
+    expect(document.activeElement?.textContent).toBe(en['common.cancel'])
+  })
+
+  it('keeps the restore enabled and the consequences shown when only a concurrent claim of the address failed it', async () => {
+    serveHistory({ ...SAVED, status: 'draft' })
+    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 409)
+        return { error: 'site: a path was claimed concurrently; save again', code: 'CONFLICT', retryable: false }
+      },
+    }))
+    await openConfirm()
+    confirmButton()?.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.pathClaimed']))
+
+    expect(confirmButton()?.disabled).toBe(false)
+    expect(document.body.textContent).toContain(en['revisions.consequencesTitle'])
+    expect(document.body.textContent).not.toContain('claimed concurrently')
+  })
+
+  it('keeps each path of the address line in one piece', async () => {
+    serveHistory({ ...SAVED, slug: 'old-team' })
+    await openConfirm()
+
+    expect([...document.querySelectorAll('.page-history-consequences__path')].map((path) => path.textContent)).toEqual(['/team', '/old-team'])
   })
 })
