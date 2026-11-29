@@ -194,6 +194,12 @@
   placeholder value for it, in the confirmation and in the version's changed fields alike. `EditorExpose.savedValues`
   gives that record, `ApiErrorDetails.bytes` is the size a restore reports for a version without stored
   content.
+- The editor keeps unsaved changes in the browser (IndexedDB), one draft per account, collection, record and language.
+  When the record is opened again and a draft differs from it, a notice above the form offers to restore or discard
+  it; if the saved version changed since the draft was started, the notice warns that saving the restored draft
+  overwrites that change. Restoring is one undo step. A successful save removes the draft; leaving the editor, a
+  session that ended and signing out keep it. The draft holds the form values only and is never offered to another
+  account. Without IndexedDB, or in a window that does not allow it, nothing is kept.
 
 ### Changed
 

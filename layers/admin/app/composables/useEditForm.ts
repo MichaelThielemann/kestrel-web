@@ -10,6 +10,7 @@ import { useEditFormLocale } from './useEditFormLocale'
 import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
+import { useEditDraft } from './useEditDraft'
 
 export interface UseEditFormOptions {
   collection: string
@@ -73,7 +74,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot } = useEditFormLoad({
+  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt } = useEditFormLoad({
     deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
@@ -136,9 +137,22 @@ export function useEditForm(opts: UseEditFormOptions) {
     return body
   }
 
+  const draft = useEditDraft({
+    account: auth.identity.value?.id ?? null,
+    collection,
+    id,
+    locale: () => locale.value,
+    values,
+    dirty: () => dirty.value,
+    loadedUpdatedAt: () => loadedUpdatedAt.value,
+    fieldKeys,
+    apply: (name, value) => setField(name, value, 'draft:restore'),
+  })
+
   function applySaved(record: Document) {
     setTranslations(record)
     rebaseline(record)
+    draft.afterSave()
   }
 
   let mounted = true
@@ -188,7 +202,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     toasts: useToast(),
   })
 
-  const ready = init()
+  const ready = init().then(() => draft.begin())
 
   return {
     collection,
@@ -226,6 +240,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     canWrite,
     savedStatus,
     savedValues: baseline,
+    draftOffer: draft.offer,
+    restoreDraft: draft.restore,
+    discardDraft: draft.discard,
     saving,
     ready,
     setField,

@@ -1,0 +1,219 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, reactive } from 'vue'
+import { draftKey, type DraftEntry, type DraftStore } from '../utils/draft-store'
+import { useEditDraft, type UseEditDraftOptions } from './useEditDraft'
+
+function memoryStore(initial: Record<string, DraftEntry> = {}) {
+  const entries = new Map(Object.entries(initial))
+  const puts: string[] = []
+  const store: DraftStore = {
+    get: (key) => Promise.resolve(entries.get(key)),
+    put: (key, entry) => { entries.set(key, entry); puts.push(key); return Promise.resolve() },
+    remove: (key) => { entries.delete(key); return Promise.resolve() },
+  }
+  return { store, entries, puts }
+}
+
+const KEY = draftKey('u1', 'pages', 'p1', 'de')
+const entry = (values: Record<string, unknown>, updatedAt: number | null = 100): DraftEntry => ({ values, updatedAt, savedAt: 1 })
+
+async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftStore }, loaded: Record<string, unknown> = { title: 'Saved', teaser: '' }) {
+  const values = reactive<Record<string, unknown>>({ ...loaded })
+  const baseline = { ...loaded }
+  const applied: [string, unknown][] = []
+  let draft!: ReturnType<typeof useEditDraft>
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      draft = useEditDraft({
+        account: 'u1',
+        collection: 'pages',
+        id: 'p1',
+        locale: () => 'de',
+        values,
+        dirty: () => JSON.stringify(values) !== JSON.stringify(baseline),
+        loadedUpdatedAt: () => 100,
+        fieldKeys: () => ['title', 'teaser'],
+        apply: (name, value) => { applied.push([name, value]); values[name] = value },
+        delayMs: 500,
+        ...over,
+      })
+      return () => h('div')
+    },
+  }))
+  return { wrapper, values, baseline, applied, draft }
+}
+
+describe('useEditDraft', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('keeps every change after the first one, not only the first', async () => {
+    const { store, entries } = memoryStore()
+    const { values, draft } = await mountDraft({ store })
+    await draft.begin()
+
+    values.title = 'One'
+    await vi.advanceTimersByTimeAsync(500)
+    expect(entries.get(KEY)?.values.title).toBe('One')
+
+    values.title = 'Two'
+    await vi.advanceTimersByTimeAsync(500)
+    expect(entries.get(KEY)).toMatchObject({ values: { title: 'Two' }, updatedAt: 100 })
+  })
+
+  it('writes the last input at once when the editor is left before the delay is over', async () => {
+    const { store, entries } = memoryStore()
+    const { wrapper, values, draft } = await mountDraft({ store })
+    await draft.begin()
+
+    values.title = 'Typed just now'
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(entries.get(KEY)?.values.title).toBe('Typed just now')
+  })
+
+  it('removes the draft once the form is back at the saved content', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Old draft', teaser: '' }) })
+    const { values, draft } = await mountDraft({ store })
+    await draft.begin()
+    draft.discard()
+
+    values.title = 'Changed'
+    await vi.advanceTimersByTimeAsync(500)
+    expect(entries.has(KEY)).toBe(true)
+    values.title = 'Saved'
+    await vi.advanceTimersByTimeAsync(500)
+    expect(entries.has(KEY)).toBe(false)
+  })
+
+  it('offers a stored draft that differs from the loaded record and writes nothing while the offer is open', async () => {
+    const { store, entries, puts } = memoryStore({ [KEY]: entry({ title: 'Draft title', teaser: '' }) })
+    const { values, draft } = await mountDraft({ store })
+    await draft.begin()
+
+    expect(draft.offer.value).toEqual({ changes: { title: 'Draft title' }, stale: false })
+    values.title = 'Typed meanwhile'
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(puts).toEqual([])
+    expect(entries.get(KEY)?.values.title).toBe('Draft title')
+  })
+
+  it('offers nothing and drops a stored draft that equals the loaded record', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Saved', teaser: '' }) })
+    const { draft } = await mountDraft({ store })
+    await draft.begin()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(draft.offer.value).toBeNull()
+    expect(entries.has(KEY)).toBe(false)
+  })
+
+  it('says when the saved record changed after the draft was started', async () => {
+    const { store } = memoryStore({ [KEY]: entry({ title: 'Draft title' }, 50) })
+    const { draft } = await mountDraft({ store })
+    await draft.begin()
+
+    expect(draft.offer.value?.stale).toBe(true)
+  })
+
+  it('restores only the fields the form still has and that differ, all with the same undo key', async () => {
+    const { store } = memoryStore({ [KEY]: entry({ title: 'Draft title', teaser: '', removedField: 'x' }) })
+    const { values, applied, draft } = await mountDraft({ store })
+    await draft.begin()
+
+    draft.restore()
+
+    expect(applied).toEqual([['title', 'Draft title']])
+    expect(values.title).toBe('Draft title')
+    expect(draft.offer.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(500)
+  })
+
+  it('keeps the restored content as a draft', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Draft title' }) })
+    const { draft } = await mountDraft({ store })
+    await draft.begin()
+
+    draft.restore()
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(entries.get(KEY)?.values.title).toBe('Draft title')
+  })
+
+  it('removes the draft when it is discarded', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Draft title' }) })
+    const { draft } = await mountDraft({ store })
+    await draft.begin()
+
+    draft.discard()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(draft.offer.value).toBeNull()
+    expect(entries.has(KEY)).toBe(false)
+  })
+
+  it('removes the draft after a save and keeps an input made while it was saving', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Draft title' }) })
+    const { values, baseline, draft } = await mountDraft({ store })
+    await draft.begin()
+    draft.discard()
+    values.title = 'Sent to the server'
+    await vi.advanceTimersByTimeAsync(500)
+    expect(entries.has(KEY)).toBe(true)
+
+    baseline.title = 'Sent to the server'
+    draft.afterSave()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(entries.has(KEY)).toBe(false)
+
+    values.title = 'Typed while saving'
+    draft.afterSave()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(entries.get(KEY)?.values.title).toBe('Typed while saving')
+  })
+
+  it('keeps one draft per account, collection, record and language', async () => {
+    const other = { [draftKey('u2', 'pages', 'p1', 'de')]: entry({ title: 'Other account' }), [draftKey('u1', 'pages', 'p1', 'en')]: entry({ title: 'English' }), [draftKey('u1', 'news', 'p1', 'de')]: entry({ title: 'Other type' }) }
+    const { store } = memoryStore(other)
+    const { draft } = await mountDraft({ store })
+    await draft.begin()
+
+    expect(draft.offer.value).toBeNull()
+  })
+
+  it('keys a new record by its language without an id of its own and without the saved time', async () => {
+    const { store, entries } = memoryStore()
+    const { values, draft } = await mountDraft({ store, id: 'new', loadedUpdatedAt: () => null })
+    await draft.begin()
+
+    values.title = 'Brand new'
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(entries.get(draftKey('u1', 'pages', 'new', 'de'))).toMatchObject({ values: { title: 'Brand new' }, updatedAt: null })
+  })
+
+  it('keeps nothing without a signed-in account', async () => {
+    const { store, puts } = memoryStore({ [KEY]: entry({ title: 'Draft title' }) })
+    const { values, draft } = await mountDraft({ store, account: null })
+    await draft.begin()
+
+    values.title = 'Changed'
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(draft.offer.value).toBeNull()
+    expect(puts).toEqual([])
+  })
+
+  it('goes on without a draft when the storage fails', async () => {
+    const failing: DraftStore = { get: () => Promise.reject(new Error('blocked')), put: () => Promise.reject(new Error('blocked')), remove: () => Promise.reject(new Error('blocked')) }
+    const { values, draft } = await mountDraft({ store: failing })
+    await draft.begin()
+
+    values.title = 'Changed'
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(draft.offer.value).toBeNull()
+  })
+})

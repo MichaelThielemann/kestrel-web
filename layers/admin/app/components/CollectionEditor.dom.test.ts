@@ -10,7 +10,22 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { hasUnsavedChanges } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { EditorExpose } from '../utils/editor-expose'
+import { draftKey, type DraftEntry } from '../utils/draft-store'
 import CollectionEditor from './CollectionEditor.vue'
+
+const drafts = vi.hoisted(() => ({ entries: new Map<string, DraftEntry>() }))
+
+vi.mock('../utils/draft-store', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../utils/draft-store')>()
+  return {
+    ...original,
+    browserDraftStore: (): import('../utils/draft-store').DraftStore => ({
+      get: (key) => Promise.resolve(drafts.entries.get(key)),
+      put: (key, entry) => { drafts.entries.set(key, entry); return Promise.resolve() },
+      remove: (key) => { drafts.entries.delete(key); return Promise.resolve() },
+    }),
+  }
+})
 
 const { schema, schemaCalls } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
@@ -411,5 +426,87 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(useRouter().currentRoute.value.path).toBe('/admin/login')
     expect(useToast().items.filter((item) => item.type === 'error').map((item) => item.message)).toEqual([en['error.sessionExpiredShort']])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
+  })
+})
+
+describe('CollectionEditor with unsaved content kept in the browser', () => {
+  const unregisterAll: (() => void)[] = []
+  const KEY = draftKey('u1', 'widgets', 'w1', 'en')
+  const draftOf = (values: Record<string, unknown>, updatedAt = 0): DraftEntry => ({ values, updatedAt, savedAt: 1 })
+
+  async function openEditor() {
+    unregisterAll.push(registerEndpoint('/api/login', {
+      method: 'POST',
+      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    await useAuth().login('ada', 'secret')
+    return mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+  }
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    drafts.entries.clear()
+    useAuth().reset()
+  })
+
+  it('offers the draft, restores it as one step an undo takes back, and ignores a field the collection no longer has', async () => {
+    drafts.entries.set(KEY, draftOf({ title: 'Draft title', removedField: 'x' }))
+    const wrapper = await openEditor()
+
+    const offer = wrapper.get('.editor-draft')
+    expect(offer.attributes('role')).toBe('status')
+    expect(offer.text()).not.toContain(en['editor.draftStale'])
+    expect(wrapper.get('input').element.value).toBe('Old title')
+
+    await offer.findAll('button').find((button) => button.text() === en['editor.draftRestore'])?.trigger('click')
+    expect(wrapper.get('input').element.value).toBe('Draft title')
+    expect(wrapper.find('.editor-draft').exists()).toBe(false)
+    expect(boundaryCast<EditorExpose>(wrapper.vm, 'json').dirty).toBe(true)
+
+    boundaryCast<EditorExpose>(wrapper.vm, 'json').undo()
+    await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe('Old title'))
+  })
+
+  it('warns that the saved version changed when the draft was started from an older one', async () => {
+    drafts.entries.set(KEY, draftOf({ title: 'Draft title' }, -5))
+    const wrapper = await openEditor()
+
+    const offer = wrapper.get('.editor-draft')
+    expect(offer.attributes('role')).toBe('alert')
+    expect(offer.text()).toContain(en['editor.draftStale'])
+  })
+
+  it('removes the draft when it is discarded and leaves the loaded content alone', async () => {
+    drafts.entries.set(KEY, draftOf({ title: 'Draft title' }))
+    const wrapper = await openEditor()
+
+    await wrapper.get('.editor-draft').findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
+
+    expect(wrapper.find('.editor-draft').exists()).toBe(false)
+    expect(wrapper.get('input').element.value).toBe('Old title')
+    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false))
+  })
+
+  it('shows no offer for another language or another account', async () => {
+    drafts.entries.set(draftKey('u1', 'widgets', 'w1', 'de'), draftOf({ title: 'Deutsch' }))
+    drafts.entries.set(draftKey('u2', 'widgets', 'w1', 'en'), draftOf({ title: 'Anderes Konto' }))
+    const wrapper = await openEditor()
+
+    expect(wrapper.find('.editor-draft').exists()).toBe(false)
+  })
+
+  it('keeps typed content as a draft and drops it after a successful save', async () => {
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json'), updatedAt: 7 }),
+    }))
+    const wrapper = await openEditor()
+
+    await wrapper.get('input').setValue('Typed title')
+    await vi.waitFor(() => expect(drafts.entries.get(KEY)).toMatchObject({ values: { title: 'Typed title' }, updatedAt: 0 }))
+
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false))
   })
 })

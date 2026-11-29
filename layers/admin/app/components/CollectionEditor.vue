@@ -25,7 +25,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 
 const {
   formError, sessionNotice, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
-  locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError,
+  locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, draftOffer, restoreDraft, discardDraft,
 } = f
 
 const noChangesId = useId()
@@ -121,6 +121,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
     <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
+    <KestrelEditorDraftOffer v-if="draftOffer" :stale="draftOffer.stale" @restore="restoreDraft" @discard="discardDraft" />
     <KestrelTranslationCopyBanner
       v-if="showCopyTranslation"
       :locale="locale"

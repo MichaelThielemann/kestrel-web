@@ -48,6 +48,8 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     return Object.keys(fields.value)
   }
 
+  const loadedUpdatedAt = ref<number | null>(null)
+
   let inFlightSnapshot: Record<string, unknown> | null = null
 
   function setInFlightSnapshot(snap: Record<string, unknown> | null) {
@@ -56,6 +58,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
 
   function rebaseline(source: Record<string, unknown> | null) {
     stored.value = source !== null
+    loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
     const next = initialValues(fields.value)
     if (source) {
       for (const k of fieldKeys()) {
@@ -116,5 +119,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadPrimaryTitle(), loadDelivery()])
   }
 
-  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot }
+  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt }
 }

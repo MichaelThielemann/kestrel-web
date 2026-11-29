@@ -932,6 +932,20 @@ projects that start today, so it waits for the next major.
   gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`), not a role
   table.
 - `app/utils/admin-client.ts` (`installAdminClient()`, called once from the admin layout, never a Nuxt plugin: plugins land in the client entry of every page, so the public site would carry admin code and CSS) — in dev, installs the style guard that hides foreign stylesheets under `/admin`. The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
+- `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
+  browser's IndexedDB, one draft per account (`Identity.id`, taken when the editor opens), collection, id and
+  language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write
+  500 ms later, leaving the editor writes at once, and a form that is back at the saved content removes the draft.
+  `useEditForm` calls `begin()` after loading: a stored draft that differs from the loaded record becomes
+  `draftOffer`, which `CollectionEditor.vue` shows as `EditorDraftOffer.vue` above the form (a notice; a warning
+  with the reminder that saving overwrites a newer saved version when the draft's `updatedAt` differs from the loaded
+  record's). While the offer is open nothing is written. Restoring sets every differing field the collection still
+  has through `setField` under the one history key `draft:restore`, so a single undo takes the restore back, and
+  discarding removes the draft. A successful save (`applySaved`, also for a status change) removes the draft, or
+  writes it again when the form is dirty again. The draft holds form values only, no undo history and no
+  credentials; it stays when the editor is left, when a 401 sends the editor to the sign-in page and when the account
+  signs out, and only another account is never offered it. Without an account, without `indexedDB` or when it cannot
+  be opened (a private window) the store keeps nothing.
 - `app/composables/useEditForm.ts` — load one document in one locale (`?locale=`), dirty tracking, undo/redo;
   saving and status changes are delegated to the actions below. `canSave` is what the Save button and
   every submit path read: a stored, unchanged record cannot be saved (the button is `disabled`, carries
