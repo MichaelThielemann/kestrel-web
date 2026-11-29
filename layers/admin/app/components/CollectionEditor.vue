@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import type { MaybeRef } from 'vue'
+import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
 import { editorFormContextKey } from '../utils/editor-form-context'
 import { pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
+
+type EditorExposeSource = { [K in keyof EditorExpose]-?: MaybeRef<EditorExpose[K]> }
 
 const props = withDefaults(
 
@@ -73,7 +77,7 @@ defineExpose({
   fieldKeys,
   blocksField: f.blocksField,
   reload: f.reload,
-})
+} satisfies EditorExposeSource)
 
 await f.ready
 

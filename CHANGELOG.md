@@ -192,7 +192,7 @@
   consequences are withdrawn and the restore button is disabled. The comparison runs against the saved record, not the
   editor's unsaved content, and a field the record never had is not listed as changed because the editor shows a
   placeholder value for it, in the confirmation and in the version's changed fields alike. `EditorExpose.savedValues`
-  (optional) gives that record, `ApiErrorDetails.bytes` is the size a restore reports for a version without stored
+  gives that record, `ApiErrorDetails.bytes` is the size a restore reports for a version without stored
   content.
 
 ### Changed
