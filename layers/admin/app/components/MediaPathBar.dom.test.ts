@@ -26,6 +26,7 @@ async function startEditing() {
 
 describe('MediaPathBar focus', () => {
   beforeEach(() => { document.body.innerHTML = '' })
+  afterEach(() => vi.restoreAllMocks())
 
   it('moves focus into the path input when editing starts', async () => {
     const wrapper = await mountBar()
@@ -83,6 +84,66 @@ describe('MediaPathBar focus', () => {
     wrapper.unmount()
   })
 
+  describe('leaving the editor', () => {
+    it('closes it without taking focus back when focus moves outside', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      const wrapper = await mountBar()
+      await startEditing()
+
+      outside.focus()
+      await nextTick()
+      await nextTick()
+
+      expect(input()).toBeNull()
+      expect(wrapper.emitted('navigate')).toBeUndefined()
+      expect(document.activeElement).toBe(outside)
+      wrapper.unmount()
+    })
+
+    it('stays open when the whole window loses focus', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+      const wrapper = await mountBar()
+      await startEditing()
+
+      input()?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+      await nextTick()
+
+      expect(input()).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('stays open while focus moves between the input and a suggestion', async () => {
+      const wrapper = await mountBar()
+      await startEditing()
+
+      q<HTMLButtonElement>('.media-pathbar__suggestion')?.focus()
+      await nextTick()
+      expect(input()).not.toBeNull()
+
+      input()?.focus()
+      await nextTick()
+      expect(input()).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('returns focus to the edit button when Escape is pressed on a focused suggestion', async () => {
+      const wrapper = await mountBar()
+      await startEditing()
+      const suggestion = q<HTMLButtonElement>('.media-pathbar__suggestion')
+      suggestion?.focus()
+
+      key(suggestion, 'Escape')
+      await nextTick()
+      await nextTick()
+
+      expect(input()).toBeNull()
+      expect(document.activeElement).toBe(editButton())
+      wrapper.unmount()
+    })
+  })
+
   describe('Escape', () => {
     const onWindowKey = vi.fn()
     beforeEach(() => window.addEventListener('keydown', onWindowKey))
@@ -93,6 +154,17 @@ describe('MediaPathBar focus', () => {
       await startEditing()
 
       key(input(), 'Escape')
+      await nextTick()
+
+      expect(onWindowKey).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('does not reach them from a focused suggestion either', async () => {
+      const wrapper = await mountBar()
+      await startEditing()
+
+      key(q('.media-pathbar__suggestion'), 'Escape')
       await nextTick()
 
       expect(onWindowKey).not.toHaveBeenCalled()

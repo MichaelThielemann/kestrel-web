@@ -181,6 +181,37 @@ describe('MediaPicker', () => {
     wrapper.unmount()
   })
 
+  it('keeps the selection and the dialog when Escape is pressed on a focused path suggestion', async () => {
+    const file: MediaItem = {
+      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    }
+    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'photos', count: 1 }] satisfies MediaFolder[] }))
+    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
+
+    const wrapper = await mountSuspended(MediaPicker, { props: { open: true, multiple: true }, attachTo: document.body })
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="file-f1"]')).toBeTruthy())
+    document.body.querySelector<HTMLButtonElement>('[data-test="file-f1"]')?.click()
+    await nextTick()
+    document.body.querySelector<HTMLButtonElement>('[data-test="path-edit"]')?.click()
+    await nextTick()
+    await nextTick()
+    const suggestion = document.body.querySelector<HTMLButtonElement>('.media-pathbar__suggestion')
+    expect(suggestion).not.toBeNull()
+    suggestion?.focus()
+
+    suggestion?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+
+    expect(document.body.querySelector('.media-pathbar__editor')).toBeNull()
+    expect(document.body.querySelector('[data-test="file-f1"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(document.activeElement).toBe(document.body.querySelector('[data-test="path-edit"]'))
+    wrapper.unmount()
+  })
+
   it('offers the undo of a move to the trash inside the dialog, where focus and the screen reader reach it, and undoes without closing', async () => {
     const files: MediaItem[] = ['f1', 'f2'].map((id) => ({
       id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,

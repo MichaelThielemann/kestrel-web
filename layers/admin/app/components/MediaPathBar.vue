@@ -42,6 +42,11 @@ function stopEdit() {
 }
 function commit(path: string) { stopEdit(); emit('navigate', path) }
 function cancel() { stopEdit() }
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (!editing.value || (next instanceof Node && editor.value?.contains(next)) || !document.hasFocus()) return
+  editing.value = false
+}
 </script>
 
 <template>
@@ -56,16 +61,15 @@ function cancel() { stopEdit() }
       </nav>
       <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
     </template>
-    <div v-else ref="editor" class="media-pathbar__editor">
+    <div v-else ref="editor" class="media-pathbar__editor" @keydown.esc.stop="cancel" @focusout="onFocusOut">
       <KestrelUiTextInput
         v-model="draft"
         class="media-pathbar__input"
         slim
         :aria-label="t('mediaPath.inputAriaLabel')"
         @keydown.enter.prevent="commit(joinFolder(draft))"
-        @keydown.esc.stop="cancel"
       />
-      <ul v-if="suggestions.length" class="media-pathbar__suggestions">
+      <ul v-if="suggestions.length" class="media-pathbar__suggestions" @mousedown.prevent>
         <li v-for="s in suggestions" :key="s">
           <KestrelUiButton variant="bare" class="media-pathbar__suggestion" @click="commit(s)">{{ displayFolderPath(s) }}</KestrelUiButton>
         </li>
@@ -81,6 +85,11 @@ function cancel() { stopEdit() }
   align-items: center;
   gap: var(--space-2);
   position: relative;
+  min-block-size: calc(var(--text-base) * 1.5 + var(--space-1) * 2 + 2px);
+
+  &__editor :deep(.ui-input) {
+    line-height: 1.5;
+  }
 
   &__segments {
     display: flex;
