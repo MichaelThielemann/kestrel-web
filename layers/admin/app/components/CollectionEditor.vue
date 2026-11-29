@@ -161,6 +161,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
   &__error {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
@@ -170,8 +171,14 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     color: var(--color-danger);
     font-size: var(--text-sm);
   }
+  &__error > span {
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   &__error-action {
     flex-shrink: 0;
+    max-width: 100%;
     border: 1px solid currentColor;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -180,7 +187,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     font: inherit;
     font-size: var(--text-sm);
     cursor: pointer;
-    white-space: nowrap;
+    white-space: normal;
+    text-align: start;
 
     &:hover {
       background: var(--color-danger);

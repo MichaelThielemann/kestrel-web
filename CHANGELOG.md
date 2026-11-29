@@ -451,6 +451,9 @@
   the plural form, and the count of blocks with problems no longer reads "block(s)". A schema message about a length
   or a range now reads like the field's own ("Must be at least 3 characters."). A save the server answers with
   `details.reason` `scope-timeout` says that the server is busy instead of quoting the server's text.
+  A save that the server refuses only for problems the form marks on fields or rows says so in one sentence, without the
+  server's text and the error ID; a refusal for blocks no longer shows the HTTP status and the error ID. The note above
+  the form wraps at narrow widths instead of cutting off the button that jumps to the first block with problems.
 
 ### Upgrading
 

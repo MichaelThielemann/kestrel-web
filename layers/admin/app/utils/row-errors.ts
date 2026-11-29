@@ -63,6 +63,16 @@ export function parseSchemaRowErrors(t: Translate, lang: string | undefined, mes
   return found ? tree : null
 }
 
+/** How many parts of a JSON-schema row message `parseSchemaRowErrors` cannot place on a row. */
+export function unparsedSchemaParts(message: string, target: string): number {
+  const prefix = `${target}: `
+  if (!message.startsWith(prefix)) return 0
+  return message.slice(prefix.length).split('; ').filter((part) => {
+    const m = /^(\/\S*) (.+)$/.exec(part.trim())
+    return !m || m[1]!.split('/').filter(Boolean).length === 0
+  }).length
+}
+
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {
   if (entry === undefined) return null
   return typeof entry === 'string' ? entry : (entry.message ?? null)

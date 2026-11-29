@@ -169,7 +169,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect([...boundaryCast<Map<string, unknown[]>>(state.blockErrors, 'json').keys()]).toEqual(['b1'])
-    expect(state.formError).toBe(referencedFailure('editor.blocksHaveProblems_one:{"n":1}', 400))
+    expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
   })
 
   it('maps a 400 row error onto the repeater field', async () => {
@@ -179,7 +179,17 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({ rules: { 1: 'from is required' } })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Row 2: from is required'), 400))
+    expect(state.formError).toBe('editor.fixPageFields')
+  })
+
+  it('keeps the server text when a part of a row message names no row', async () => {
+    const { deps } = fakeDeps([apiError(400, 'pages: Row 2: from is required; the list is too long')])
+    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'rules' })
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(state.rowErrors).toEqual({ rules: { 1: 'from is required' } })
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Row 2: from is required; the list is too long'), 400))
   })
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {
@@ -191,7 +201,7 @@ describe('saveRecord', () => {
     expect(state.rowErrors).toEqual({
       blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.minLength:{"min":"1"}' } } } } } } },
     })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'pages.blocks: /0/items/1/label must NOT have fewer than 1 characters'), 400))
+    expect(state.formError).toBe('editor.fixPageFields')
   })
 
   it('maps a plain 400 onto a field and the form error', async () => {

@@ -2,9 +2,9 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText, retryableMessage, withDetail } from '../../composables/useApi'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
-import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseBodyErrors, parseRowErrors } from '../../utils/edit-form'
+import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseBodyErrors, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
-import { parseSchemaRowErrors } from '../../utils/row-errors'
+import { parseSchemaRowErrors, unparsedSchemaParts } from '../../utils/row-errors'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
@@ -20,7 +20,7 @@ function blocksProblemText(t: Translate, lang: string | undefined, n: number): s
   return t(pluralRule(lang, n) === 'one' ? 'editor.blocksHaveProblems_one' : 'editor.blocksHaveProblems', { n })
 }
 
-function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, message: string, setFormError: (text: string) => void): boolean {
+function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
   const blocksField = form.blocksField()
   if (!blocksField) return false
   const bodyErrors = parseBodyErrors(message, `${form.collection}.${blocksField}`)
@@ -38,7 +38,7 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
   if (!map.size) return false
 
   form.setBlockErrors(map)
-  setFormError(blocksProblemText(t, lang, map.size))
+  form.setFormError(blocksProblemText(t, lang, map.size))
   return true
 }
 
@@ -52,11 +52,26 @@ function mapRowError(form: EditFormPort, message: string): boolean {
   return true
 }
 
-function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): boolean {
+function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): string[] {
   const fields = fieldErrorsFromDetails(details, form.fieldKeys())
-  if (!fields.length) return false
   for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, field.message))
-  return true
+  return fields.map((field) => field.field)
+}
+
+function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, message: string): 'none' | 'all' | 'some' {
+  if (mapRowError(form, message)) return unparsedRowParts(message, form.collection) === 0 ? 'all' : 'some'
+  if (mapSchemaRowError(t, lang, form, message)) return unparsedSchemaParts(message, `${form.collection}.${form.repeaterField()}`) === 0 ? 'all' : 'some'
+  return 'none'
+}
+
+function problemField(path: string): string {
+  return path.replace(/^\$\.?|^\//, '').split(/[./]/)[0] ?? ''
+}
+
+function everyProblemMapped(details: ApiErrorDetails | undefined, mapped: string[]): boolean {
+  const total = details?.fields?.length ?? 0
+  if (total === 0 || mapped.length < total) return false
+  return (details?.problems ?? []).every((problem) => mapped.includes(problemField(problem.path)))
 }
 
 function mapSchemaRowError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
@@ -149,14 +164,21 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const problems = localizedPathProblems(deps, details)
       const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
-      if (mapBodyError(t, deps.lang?.(), form, message, setFormError)) return
-      if (mapRowError(form, message) || mapSchemaRowError(t, deps.lang?.(), form, message)) {
-        setFormError(shown)
+      if (mapBodyError(t, deps.lang?.(), form, message)) return
+      const rows = mapRows(t, deps.lang?.(), form, message)
+      if (rows !== 'none') {
+        if (rows === 'all' && code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') form.setFormError(t('editor.fixPageFields'))
+        else setFormError(shown)
         return
       }
-      if (!mapFieldDetails(t, deps.lang?.(), form, problems.details)) {
+      const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
+      if (!mappedFields.length) {
         const key = fieldFromErrorMessage(message, form.fieldKeys())
         if (key) form.setFieldError(key, message)
+      }
+      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && everyProblemMapped(problems.details, mappedFields)) {
+        form.setFormError(t('editor.fixPageFields'))
+        return
       }
       setFormError(hasAdditionalPropertiesProblem(details) ? `${t('editor.unknownFieldSent')} ${message}` : shown)
       return

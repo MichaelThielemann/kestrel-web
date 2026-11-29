@@ -84,7 +84,7 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'title', message: 'is required' }, { field: 'slug', message: 'is not unique' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'is required', slug: 'is not unique' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title is required; slug is not unique'), 400))
+    expect(state.formError).toBe('editor.fixPageFields')
   })
 
   it('words a JSON-schema message of a field error from the catalog and leaves any other text', () => {
@@ -96,6 +96,31 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'title', message: 'must NOT have fewer than 3 characters' }, { field: 'slug', message: 'is not unique' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}', slug: 'is not unique' })
+  })
+
+  it('keeps the server text when a field of the answer is not on the form', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'pages: title is required; nope is bad',
+      details: { fields: [{ field: 'title', message: 'is required' }, { field: 'nope', message: 'is bad' }] },
+    })
+    expect(state.fieldErrors).toEqual({ title: 'is required' })
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title is required; nope is bad'), 400))
+  })
+
+  it('keeps the server text when a problem of the answer belongs to no mapped field', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'pages: title is required; $.other is bad',
+      details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }, { path: '$.other', message: 'is bad' }] },
+    })
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title is required; $.other is bad'), 400))
+  })
+
+  it('names only the marked fields once every problem of the answer is on a field', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'pages: payload does not match schema ($.title is required)',
+      details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }] },
+    })
+    expect(state.formError).toBe('editor.fixPageFields')
   })
 
   it('ignores details that name no known field and falls back to text matching', () => {
@@ -333,6 +358,6 @@ describe('api.write to form.mapErrors', () => {
       details: { fields: [{ field: 'title', message: 'is required' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'is required' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title is required'), 400, 'run-9'))
+    expect(state.formError).toBe('editor.fixPageFields')
   })
 })

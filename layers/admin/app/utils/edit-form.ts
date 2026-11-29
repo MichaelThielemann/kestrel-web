@@ -158,6 +158,13 @@ export function parseRowErrors(message: string, collection: string): RowError[] 
   return out
 }
 
+/** How many parts of a `Row N: …` message `parseRowErrors` cannot read. */
+export function unparsedRowParts(message: string, collection: string): number {
+  const prefix = `${collection}: `
+  if (!message.startsWith(prefix)) return 0
+  return message.slice(prefix.length).split('; ').filter((part) => !/^Row (\d+): (.+)$/.test(part.trim())).length
+}
+
 export interface BlockError { blockId: string; field?: string; message: string; path?: string[] }
 
 export function blockErrorFromPointer(t: Translate, lang: string | undefined, blocks: BlockRow[], error: BodyError): BlockError | null {
