@@ -250,6 +250,10 @@
 
 ### Fixed
 
+- The playground's image block and the image block examples in `docs/consuming-kestrel-web.md` §6 and
+  `docs/architecture.md` (`KestrelImage`) bind `:alt="alt?.trim() || null"`. They bound the alt field directly, and
+  since a text field stores `""` once the editor leaves it empty, every such block rendered `alt=""` and hid the
+  image from screen readers instead of using its alt text from the media library.
 - `checkPreset()`, `definePreset()` and `GET /admin/schema` read the defaults of `kestrel-site-default` (`maxCascade`), `kestrel-replication-sqlite` (`prefix`) and `kestrel-delivery-static` (`dependencies.render`) from the `configSchema` of those packages instead of a copy, so a backend release that changes one is followed. A config that does not parse is read as written and reported by the boot, as before; `checkPreset()` still never throws. A key an entry does not write counts as not written, as before. `docs/architecture.md` says which places find modules by step and which by package name.
 - The upgrade rule `preset/site-model-options` no longer warns on every `kestrel upgrade check` about a hand-written
   module list whose `site-default` entry matches `shared/model`. A disagreement there stays an error, and its
@@ -365,6 +369,10 @@
 
 ### Upgrading
 
+- An image block copied from the playground or the docs passes its alt field to `<KestrelImage>` as `:alt="alt"`.
+  Change it to `:alt="alt?.trim() || null"`, so that an empty field renders the image's alt text from the media
+  library; stored blocks need no migration. To keep one use of an image decorative, see the `decorative` field in
+  `docs/architecture.md` (`KestrelImage`).
 - A project created with an earlier `create-kestrel` has a `Prose.vue` block that renders its sanitized HTML with
   `v-html`, so the build now warns about it. Replace its `<div class="block-prose" v-html="html" />` with
   `<KestrelRichtext class="block-prose" :html="raw" />` and drop the `useSanitizedHtml()` call; the page renders the

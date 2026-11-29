@@ -14,7 +14,7 @@ defineBlock({
 
 <template>
   <figure class="block-image">
-    <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt" />
+    <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt?.trim() || null" />
     <figcaption v-if="caption" class="block-image__caption">{{ caption }}</figcaption>
   </figure>
 </template>

@@ -1915,9 +1915,14 @@ defineBlock({ label: "Image", imageSizes: [{ name: "content", width: 1200 }] })
 </script>
 
 <template>
-  <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt" />
+  <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt?.trim() || null" />
 </template>
 ```
+
+`alt` left out or `null` renders the alt text the image has in the media library; `""` renders `alt=""`, which marks
+the image as decorative. A text field stores `""` once the editor leaves it empty, so the block passes
+`alt?.trim() || null`: an empty field means "the library's alt text". An image is decorative wherever it is used once
+its alt text in the media library stays empty; for a per-use switch, see `KestrelImage` in `docs/architecture.md`.
 
 Every size a block needs is declared right there, in `defineBlock({ imageSizes: [...] })` — the same
 static-literal rule as `defineProps`/`defineBlock` itself (no imported constants, no computed values).

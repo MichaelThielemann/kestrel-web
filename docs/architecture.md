@@ -2075,7 +2075,7 @@ defineProps({ image: mediaField({ accept: "image", required: true }), alt: textF
 defineBlock({ label: "Image", imageSizes: [{ name: "content", width: 1200 }] })
 </script>
 <template>
-  <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt" />
+  <KestrelImage v-if="image" :media="image" size="content" sizes="(min-width: 60rem) 60rem, 100vw" :alt="alt?.trim() || null" />
 </template>
 ```
 
@@ -2175,7 +2175,24 @@ Without a list, or with an empty one, the template renders the single `<img>` th
 - **`alt=""` stays possible**: the prop is `alt?: string | null`, and the template's `altText` is
   `props.alt ?? item.value?.alt ?? ''` — an explicit empty string from the block (a purely decorative
   image) is not coalesced away, only `undefined`/`null` fall through to the media's own alt text and
-  then to `''`.
+  then to `''`. A block's text field stores `""` once the editor leaves it empty, so a block passes
+  `alt?.trim() || null` to let an empty field mean the media's own alt text; an image is then decorative wherever
+  it is used once its alt text in the media library stays empty. A block that lets the editor mark one use of an
+  image as decorative adds a field of its own:
+
+  ```vue
+  <script setup lang="ts">
+  defineProps({
+    image: mediaField({ accept: "image", required: true }),
+    alt: textField({}),
+    decorative: booleanField({ label: { en: "Decorative image", de: "Dekoratives Bild" } }),
+  })
+  defineBlock({ label: "Image", imageSizes: [{ name: "content", width: 1200 }] })
+  </script>
+  <template>
+    <KestrelImage v-if="image" :media="image" size="content" :alt="decorative ? '' : (alt?.trim() || null)" />
+  </template>
+  ```
 
 ### Crop editor
 The crop editor (`MediaCropEditor.vue` on `useMediaCropEditor()`) is one view of three columns: a tile list, the
