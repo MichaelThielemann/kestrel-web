@@ -438,6 +438,33 @@ describe("occupants", () => {
     expect(occupiedProblem(target, target)).toBe("the current directory is not empty (a.txt, b.txt, c.txt) — pass --force to scaffold into it anyway");
   });
 
+  it("names a file in place of the directory, and that even --force does not scaffold into it", () => {
+    const root = temporaryDirectory();
+    writeFileSync(join(root, "site"), "");
+    expect(occupiedProblem(join(root, "site"), root)).toBe("site is a file, not a directory");
+    expect(occupiedProblem(join(root, "site"), root, { force: true })).toBe("site is a file, not a directory");
+    expect(occupiedProblem(join(root, "site", "inner"), root)).toBe("site/inner cannot be created: a part of its path is a file");
+  });
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("names a directory it cannot read", () => {
+    const root = temporaryDirectory();
+    const locked = join(root, "locked");
+    mkdirSync(locked);
+    chmodSync(locked, 0o000);
+    try {
+      expect(occupiedProblem(locked, root, { force: true })).toBe("locked cannot be read (EACCES)");
+    } finally {
+      chmodSync(locked, 0o755);
+    }
+  });
+
+  it("lets --force scaffold into a directory that is not empty", () => {
+    const root = temporaryDirectory();
+    writeFileSync(join(root, "package.json"), "{}");
+    expect(occupiedProblem(root, root, { force: true })).toBeNull();
+    expect(occupiedProblem(root, root, { remedy: "choose another directory" })).toBe("the current directory is not empty (package.json) — choose another directory");
+  });
+
   it("stops before the first question when the target directory from the command line is occupied", () => {
     const root = temporaryDirectory();
     writeFileSync(join(root, "package.json"), "{}");

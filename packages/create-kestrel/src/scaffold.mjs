@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { hashPassword } from "./password.mjs";
 import { envFile, renderTemplate, templateValues } from "./render.mjs";
@@ -50,10 +50,25 @@ export function occupants(directory) {
   }
 }
 
-export function occupiedProblem(directory, cwd) {
-  const taken = occupants(directory);
-  if (taken.length === 0) return null;
-  return `${relative(cwd, directory) || "the current directory"} is not empty (${taken.slice(0, 3).join(", ")}) — pass --force to scaffold into it anyway`;
+function errorCode(error) {
+  return error instanceof Error && "code" in error ? String(error.code) : String(error);
+}
+
+export function occupiedProblem(directory, cwd, { force = false, remedy = "pass --force to scaffold into it anyway" } = {}) {
+  const name = relative(cwd, directory) || "the current directory";
+  let entries;
+  try {
+    if (!statSync(directory).isDirectory()) return `${name} is a file, not a directory`;
+    entries = readdirSync(directory);
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "ENOENT") return null;
+    if (code === "ENOTDIR") return `${name} cannot be created: a part of its path is a file`;
+    return `${name} cannot be read (${code})`;
+  }
+  const taken = entries.filter((entry) => entry !== ".git" && entry !== ".DS_Store");
+  if (taken.length === 0 || force) return null;
+  return `${name} is not empty (${taken.slice(0, 3).join(", ")}) — ${remedy}`;
 }
 
 export function writeProject(directory, files) {

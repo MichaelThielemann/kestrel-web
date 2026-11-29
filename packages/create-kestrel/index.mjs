@@ -53,7 +53,7 @@ async function main() {
     return;
   }
 
-  const early = options.directory !== null && !options.force ? occupiedProblem(options.directory, process.cwd()) : null;
+  const early = options.directory === null ? null : occupiedProblem(options.directory, process.cwd(), { force: options.force });
   if (early !== null) {
     fail(early);
     return;
@@ -68,7 +68,7 @@ async function main() {
   }
 
   const directory = answers.directory;
-  const occupied = options.force ? null : occupiedProblem(directory, process.cwd());
+  const occupied = occupiedProblem(directory, process.cwd(), { force: options.force });
   if (occupied !== null) {
     fail(occupied);
     return;

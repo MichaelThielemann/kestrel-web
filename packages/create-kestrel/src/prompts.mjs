@@ -81,7 +81,7 @@ export async function collectAnswers(io, options, detectedPackageManager) {
     : resolve(interactive
       ? await askValid(io, "Project directory", DEFAULT_DIRECTORY, (value) => {
         if (value.length === 0) return "the directory must not be empty";
-        return options.force ? null : occupiedProblem(resolve(value), process.cwd());
+        return occupiedProblem(resolve(value), process.cwd(), { force: options.force, remedy: "choose another directory" });
       })
       : DEFAULT_DIRECTORY);
 

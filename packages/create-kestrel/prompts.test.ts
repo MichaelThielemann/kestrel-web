@@ -140,7 +140,7 @@ describe("collectAnswers", () => {
       const answers = await collectAnswers(io, options([]), "pnpm");
       expect(answers.directory).toBe(free);
       expect(asked.filter((question) => question === "Project directory")).toHaveLength(2);
-      expect(written.some((line) => line.endsWith("is not empty (package.json) — pass --force to scaffold into it anyway"))).toBe(true);
+      expect(written.some((line) => line.endsWith("is not empty (package.json) — choose another directory"))).toBe(true);
 
       const forced = scriptedIo({ answers: [occupied], secrets: ["long-enough-phrase", "long-enough-phrase"] });
       expect((await collectAnswers(forced.io, options(["--force"]), "pnpm")).directory).toBe(occupied);
