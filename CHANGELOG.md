@@ -291,6 +291,8 @@
 
 ### Fixed
 
+- `create-kestrel` asks again when the answer to "Further locales" names one locale twice, as `--locales` already
+  refuses it, instead of writing the locale twice to `shared/model.ts`.
 - `create-kestrel` stops before its first question when the target directory given on the command line is not
   empty, and asks again when one entered at the "Project directory" prompt is not (there the message says to choose
   another directory), instead of finding out after every question and the password. `--force` still scaffolds into a

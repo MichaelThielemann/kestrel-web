@@ -105,11 +105,12 @@ export async function collectAnswers(io, options, detectedPackageManager) {
     ? flagLocales.slice(1)
     : interactive
       ? splitList(await askValid(io, "Further locales (comma separated, blank for none)", "", (value) => {
-        for (const locale of splitList(value)) {
+        const list = splitList(value);
+        for (const locale of list) {
           const problem = localeProblem(locale);
           if (problem !== null) return problem;
         }
-        return null;
+        return new Set(list).size === list.length ? null : "the list names the same locale twice";
       }))
       : [];
 

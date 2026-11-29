@@ -150,6 +150,14 @@ describe("collectAnswers", () => {
     }
   });
 
+  it.each([["de, de"], ["en, en"]])("asks again when the further locales name one locale twice (%s)", async (twice) => {
+    const { io, asked, written } = scriptedIo({ answers: ["", "", "", "", twice, "de, fr, en"], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const answers = await collectAnswers(io, options([]), "pnpm");
+    expect(written).toContain("the list names the same locale twice");
+    expect(asked.filter((question) => question.startsWith("Further locales"))).toHaveLength(2);
+    expect(answers.locales).toEqual(["en", "de", "fr"]);
+  });
+
   it("gives up rather than looping forever", async () => {
     const { io } = scriptedIo({ answers: [], secrets: ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"] });
     await expect(collectAnswers(io, options([]), "pnpm")).rejects.toBeInstanceOf(PromptError);
