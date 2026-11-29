@@ -70,13 +70,19 @@ export interface LayoutRow { kind: 'row'; fields: string[]; tracks: LayoutTrack[
 export interface LayoutGroup { kind: 'group'; label: Localized; hint?: Localized; rows: LayoutRow[] }
 export type LayoutNode = LayoutRow | LayoutGroup
 
+export type DatetimeFieldDefOptions = {
+  precision?: 'date' | 'datetime' | 'time'
+  /** @deprecated Has no effect: a datetime field always stores one point in time. */
+  range?: boolean
+}
+
 export type FieldDef =
   | (BaseFieldDef & { type: 'text'; options?: { minLength?: number; maxLength?: number; multiline?: boolean } })
   | (BaseFieldDef & { type: 'slug'; options?: { from?: string; prefix?: string } })
   | (BaseFieldDef & { type: 'richtext' })
   | (BaseFieldDef & { type: 'number'; options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] } })
   | (BaseFieldDef & { type: 'boolean' })
-  | (BaseFieldDef & { type: 'datetime'; options?: { precision?: 'date' | 'datetime' | 'time'; range?: boolean } })
+  | (BaseFieldDef & { type: 'datetime'; options?: DatetimeFieldDefOptions })
   | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
   | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: 'image' | 'any' } })

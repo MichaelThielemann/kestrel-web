@@ -46,18 +46,7 @@ export function validateField(field: FieldDef, value: unknown): string | null {
       : p === 'time'
         ? /^\d{2}:\d{2}(:\d{2})?$/
         : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
-    if (dt?.range) {
-      const v = value && typeof value === 'object' ? (value as { start?: unknown; end?: unknown }) : {}
-      const start = typeof v.start === 'string' ? v.start : ''
-      const end = typeof v.end === 'string' ? v.end : ''
-
-      if (!start && !end) return field.required ? 'This field is required.' : null
-      if (!start || !end) return 'Both start and end are required.'
-      if (!re.test(start)) return 'Invalid start.'
-      if (!re.test(end)) return 'Invalid end.'
-      if (start > end) return 'Start must be before or equal to end.'
-      return null
-    }
+    if (typeof value === 'number') return Number.isFinite(value) ? null : 'Invalid date or time.'
     return typeof value === 'string' && value && !re.test(value) ? 'Invalid date or time.' : null
   }
 

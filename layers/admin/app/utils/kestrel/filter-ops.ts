@@ -44,7 +44,7 @@ export function fieldFilterKind(f: SerializedField): FilterKind | null {
     case 'boolean':
       return 'boolean'
     case 'datetime':
-      return f.options?.range ? null : 'datetime'
+      return 'datetime'
     case 'choice':
       return f.options?.multiple ? 'stringSet' : 'enum'
     case 'relation':

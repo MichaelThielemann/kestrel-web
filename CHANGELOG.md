@@ -273,6 +273,9 @@
 - `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`) are
   deprecated and are removed in kestrel-web 4. The server never sent `blocks.allowed`, so `blocksAllowed` was always
   `undefined` and the block picker has always offered every block; the editor no longer reads either of them.
+- `range` in the options of a datetime field (`FieldDef`, typed or set through `collectionsUi.fieldOverrides`) is
+  deprecated and has no effect; `KestrelUiDateRangePicker`, its `dateRange.*` strings and `field.datetime.range_start`
+  and `field.datetime.range_end` are removed in kestrel-web 4 together with it.
 
 ### Fixed
 
@@ -435,6 +438,11 @@
   of being appended to it, and a hint below the field says that it follows its source field. The field looked up its
   state under the label instead of the field's key and never found it. The slug field shows the focus ring around its
   whole box.
+- A datetime field with the option `range` renders and stores one point in time like every other datetime field. The
+  range branch never completed a range with the mouse, stored `0` as a missing end and reported a required range as
+  empty. A record that already holds a range object shows an empty field and keeps the object unchanged until the
+  field is edited. The field's list filter is offered again, and a stored number that is not finite is reported as
+  an invalid date or time.
 
 ### Upgrading
 
