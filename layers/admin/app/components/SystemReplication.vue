@@ -231,7 +231,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       @update:open="(v) => { if (!v) closeConfirm() }"
     >
       <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absolute(confirmAt) }) }}</p>
-      <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint') }}</p>
+      <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint', { at: absolute(confirmAt) }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger" :loading="confirmBusy" @click="confirmRestore">

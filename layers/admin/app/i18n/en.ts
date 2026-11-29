@@ -1112,7 +1112,7 @@ export const en = {
   'replication.restoreDoneTitle': 'Restore staged',
   'replication.restoreDone': 'Restored to generation {generation} ({at}) — staged as {file}. Restart the server to apply it.',
   'replication.confirmRestore': 'Restore the database to {at}?',
-  'replication.confirmRestoreHint': 'This stages the restore next to the live database; it is applied on the next server restart.',
+  'replication.confirmRestoreHint': 'This stages the restore next to the live database; it is applied on the next server restart. Changes after {at} are lost.',
   'replication.colWhen': 'When',
   'replication.colKind': 'Kind',
   'replication.colGeneration': 'Generation',

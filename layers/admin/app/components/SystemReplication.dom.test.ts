@@ -234,7 +234,7 @@ describe('SystemReplication', () => {
       return el
     })
     expect(dialog.textContent).toContain(en['replication.restoreToTime'])
-    expect(dialog.textContent).toContain(en['replication.confirmRestoreHint'])
+    expect(dialog.textContent).toMatch(/Changes after .+ are lost\./)
     expect(bodies).toEqual([])
 
     const cancel = await findDialogButton(en['common.cancel'])
