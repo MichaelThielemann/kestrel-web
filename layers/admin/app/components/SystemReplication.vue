@@ -23,6 +23,7 @@ const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
 const restoreAt = ref('')
 const confirmPoint = ref<ReplicationPoint | null>(null)
+const confirmTime = ref<number | null>(null)
 const resultAlert = ref<{ $el: Element } | null>(null)
 
 async function loadPoints(): Promise<ReplicationPoint[]> {
@@ -71,6 +72,7 @@ async function restore(point: RestoreTarget | null, busyKey: string) {
   const r = await runAction(replicationRestore, {
     deps,
     point,
+    confirmed: true,
     ops: { setBusy: (on) => { restoreBusy.value = on ? busyKey : null }, busy: () => restoreBusy.value === busyKey },
     refresh: load,
   })
@@ -78,6 +80,7 @@ async function restore(point: RestoreTarget | null, busyKey: string) {
   if (r.ok && r.result) {
     restoreResult.value = r.result
     confirmPoint.value = null
+    confirmTime.value = null
     await nextTick()
     if (revealTimer) clearTimeout(revealTimer)
     revealTimer = setTimeout(revealResult, 0)
@@ -92,9 +95,27 @@ function restoreToPoint(p: ReplicationPoint) {
   return restore({ generation: p.generation, at: p.at }, pointBusyKey(p))
 }
 
-function restoreToTime() {
+function askRestoreToTime() {
   const ms = restoreAt.value ? new Date(restoreAt.value).getTime() : Number.NaN
-  return restore(Number.isNaN(ms) ? null : { at: ms }, 'time')
+  if (!Number.isNaN(ms)) confirmTime.value = ms
+}
+
+function restoreToTime(ms: number) {
+  return restore({ at: ms }, 'time')
+}
+
+const confirmAt = computed(() => confirmPoint.value?.at ?? confirmTime.value)
+const confirmOpen = computed(() => confirmPoint.value !== null || confirmTime.value !== null)
+const confirmBusy = computed(() => (confirmPoint.value ? restoreBusy.value === pointBusyKey(confirmPoint.value) : restoreBusy.value === 'time'))
+
+function closeConfirm() {
+  confirmPoint.value = null
+  confirmTime.value = null
+}
+
+function confirmRestore() {
+  if (confirmPoint.value) return restoreToPoint(confirmPoint.value)
+  if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -156,7 +177,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             icon="rotate-cw"
             :disabled="!restoreAt"
             :loading="restoreBusy === 'time'"
-            @click="restoreToTime"
+            @click="askRestoreToTime"
           >
             {{ t('replication.restore') }}
           </KestrelUiButton>
@@ -204,16 +225,16 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </div>
     </template>
 
-    <KestrelUiDialog :open="confirmPoint !== null" :title="t('replication.restoreToPoint')" @update:open="(v) => { if (!v) confirmPoint = null }">
-      <p v-if="confirmPoint">{{ t('replication.confirmRestore', { at: absolute(confirmPoint.at) }) }}</p>
+    <KestrelUiDialog
+      :open="confirmOpen"
+      :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"
+      @update:open="(v) => { if (!v) closeConfirm() }"
+    >
+      <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absolute(confirmAt) }) }}</p>
       <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint') }}</p>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="confirmPoint = null">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton
-          variant="danger"
-          :loading="confirmPoint !== null && restoreBusy === pointBusyKey(confirmPoint)"
-          @click="confirmPoint && restoreToPoint(confirmPoint)"
-        >
+        <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger" :loading="confirmBusy" @click="confirmRestore">
           {{ t('replication.restore') }}
         </KestrelUiButton>
       </template>

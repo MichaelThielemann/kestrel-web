@@ -250,6 +250,9 @@
 
 ### Fixed
 
+- System → Replication asks for confirmation before it prepares a restore to a time typed into the date field, as it
+  already did for a listed point. Cancelling sends nothing.
+
 - The media field reports a failed lookup when a pick is confirmed: it keeps its value and shows a message with the
   HTTP status and error id above the list instead of closing the picker without a word. When the first lookup of the
   chosen items fails, the field shows a warning with a "Reload" button instead of placeholder tiles that look like

@@ -278,7 +278,19 @@ describe('replicationRestore', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(replicationRestore, { deps, point: null, ops, refresh })
+    const result = await runAction(replicationRestore, { deps, confirmed: true, point: null, ops, refresh })
+
+    expect(result.ok).toBe(false)
+    expect(calls.length).toBe(0)
+    expect(refreshCalls.length).toBe(0)
+  })
+
+  it('makes no request without a confirmation', async () => {
+    const { deps, calls } = fakeDeps([{ generation: 7, at: 1000, file: 'db.snap', restartRequired: true }])
+    const { ops } = fakeOps()
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+
+    const result = await runAction(replicationRestore, { deps, confirmed: false, point: { at: 1000 }, ops, refresh })
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(0)
@@ -290,7 +302,7 @@ describe('replicationRestore', () => {
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(replicationRestore, { deps, point: { generation: 'g7', at: 1000 }, ops, refresh })
+    await runAction(replicationRestore, { deps, confirmed: true, point: { generation: 'g7', at: 1000 }, ops, refresh })
 
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/replication/restore' }, body: { generation: 'g7', at: 1000 }, query: undefined }])
   })
@@ -300,7 +312,7 @@ describe('replicationRestore', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(replicationRestore, { deps, point: { at: 1000 }, ops, refresh })
+    const result = await runAction(replicationRestore, { deps, confirmed: true, point: { at: 1000 }, ops, refresh })
 
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/replication/restore' }, body: { at: 1000 }, query: undefined }])
     expect(result.ok && result.result?.restartRequired).toBe(true)
@@ -312,7 +324,7 @@ describe('replicationRestore', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    await runAction(replicationRestore, { deps, point: { generation: 'g1' }, ops, refresh })
+    await runAction(replicationRestore, { deps, confirmed: true, point: { generation: 'g1' }, ops, refresh })
 
     expect(toast.error).toHaveBeenCalledWith(referencedFailure('replication.restoreNotFound', 404))
     expect(refreshCalls.length).toBe(0)
@@ -323,7 +335,7 @@ describe('replicationRestore', () => {
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(replicationRestore, { deps, point: { generation: 'g1' }, ops, refresh })
+    await runAction(replicationRestore, { deps, confirmed: true, point: { generation: 'g1' }, ops, refresh })
 
     expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('replication.restoreFailed', 'boom'), 500))
   })

@@ -30,6 +30,18 @@ const status: ReplicationStatus = {
   pendingRestore: null,
 }
 
+function findDialogButton(label: string): Promise<HTMLButtonElement> {
+  return vi.waitFor(() => {
+    const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === label)
+    if (!(button instanceof HTMLButtonElement)) throw new Error(`the dialog button "${label}" is not open yet`)
+    return button
+  })
+}
+
+function findDialogRestoreButton(): Promise<HTMLButtonElement> {
+  return findDialogButton(en['replication.restore'])
+}
+
 describe('SystemReplication', () => {
   const unregisterAll: (() => void)[] = []
 
@@ -188,11 +200,49 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
     await wrapper.find('#replication-restore-at').setValue('2026-09-19T09:00')
     await wrapper.find('.replication__restore-time button').trigger('click')
+    const confirm = await findDialogRestoreButton()
+    confirm.click()
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
 
     const success = wrapper.find('.ui-alert--success')
     expect(success.attributes('tabindex')).toBe('-1')
     await vi.waitFor(() => expect(document.activeElement).toBe(success.element))
+    wrapper.unmount()
+  })
+
+  it('asks before restoring to an entered time and sends nothing on cancel', async () => {
+    const bodies: unknown[] = []
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        bodies.push(boundaryCast<unknown>(await readBody(event), 'json'))
+        return { generation: '3', at: 0, file: 'db.snap', restartRequired: true }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+    await wrapper.find('#replication-restore-at').setValue('2026-09-19T09:00')
+    await wrapper.find('.replication__restore-time button').trigger('click')
+
+    const dialog = await vi.waitFor(() => {
+      const el = document.querySelector('.ui-dialog__content')
+      if (!el) throw new Error('the confirmation is not open yet')
+      return el
+    })
+    expect(dialog.textContent).toContain(en['replication.restoreToTime'])
+    expect(dialog.textContent).toContain(en['replication.confirmRestoreHint'])
+    expect(bodies).toEqual([])
+
+    const cancel = await findDialogButton(en['common.cancel'])
+    cancel.click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
+
+    expect(bodies).toEqual([])
+    expect(wrapper.find('.ui-alert--success').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -222,11 +272,7 @@ describe('SystemReplication', () => {
     const rowButtons = wrapper.findAll(`button[aria-label="${en['replication.restoreToPoint']}"]`)
     expect(rowButtons.length).toBe(2)
     await rowButtons[0]!.trigger('click')
-    const confirm = await vi.waitFor(() => {
-      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['replication.restore'])
-      if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
-      return button
-    })
+    const confirm = await findDialogRestoreButton()
     confirm.click()
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
 

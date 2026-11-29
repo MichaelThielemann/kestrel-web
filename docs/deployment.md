@@ -1277,8 +1277,8 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
 - **Replication.** The `replication` feature adds `@michaelthielemann/kestrel-replication-sqlite`, a
   `replicate` pipeline on a one-minute cron that streams the database into the blobstore, and
   **System → Replication** with the restore points, a manual snapshot and a restore, either to the time of a
-  listed point or to a time you enter; the restored database takes effect on the next start. A sync that keeps
-  failing, a second writer on the replica or a prepared restore appears as a warning on the dashboard and on that
+  listed point or to a time you enter, each after a confirmation; the restored database takes effect on the next
+  start. A sync that keeps failing, a second writer on the replica or a prepared restore appears as a warning on the dashboard and on that
   tab (§8), and as a log line for the failing sync, so a replica that has stopped following is noticed before an
   unplanned restart on a fresh disk restores it. Its prefix,
   `restoreOnStart` and `retentionSeconds` are set through

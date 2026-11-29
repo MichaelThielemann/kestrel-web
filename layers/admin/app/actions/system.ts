@@ -30,6 +30,7 @@ export interface SnapshotInput extends WithDeps {
 export type RestoreTarget = { generation: string; at?: number } | { at: number }
 
 export interface RestoreInput extends WithDeps {
+  confirmed: boolean
   point: RestoreTarget | null
   ops: BusyPort
   refresh: RefreshPort
@@ -248,7 +249,7 @@ export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapsh
 export const replicationRestore = defineAction<RestoreInput, ReplicationRestoreResult>({
   name: 'replicationRestore',
   steps: [
-    dialogConfirm<RestoreInput, ReplicationRestoreResult>((ctx) => ctx.input.point !== null),
+    dialogConfirm<RestoreInput, ReplicationRestoreResult>((ctx) => ctx.input.confirmed && ctx.input.point !== null),
     opsBusy<RestoreInput, ReplicationRestoreResult>(true),
     apiRequest<RestoreInput, ReplicationRestoreResult, ReplicationRestoreResult>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('replicationRestore'), body: ctx.input.point ?? undefined }),
