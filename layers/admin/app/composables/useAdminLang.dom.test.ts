@@ -1,0 +1,31 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
+import { useAdminLang } from './useAdminLang'
+
+const Probe = defineComponent({
+  setup() {
+    const lang = useAdminLang()
+    return () => h('span', { class: 'lang' }, lang.value)
+  },
+})
+
+describe('useAdminLang', () => {
+  afterEach(() => {
+    document.cookie = 'kestrel-admin-lang=; Max-Age=0; path=/'
+  })
+
+  it('reads a stored language whose case differs from the catalog tag as that language', async () => {
+    document.cookie = 'kestrel-admin-lang=DE; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(wrapper.get('.lang').text()).toBe('de')
+    wrapper.unmount()
+  })
+
+  it('keeps a stored language without a catalog as it is', async () => {
+    document.cookie = 'kestrel-admin-lang=ja; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(wrapper.get('.lang').text()).toBe('ja')
+    wrapper.unmount()
+  })
+})

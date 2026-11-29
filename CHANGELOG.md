@@ -254,7 +254,7 @@
   creating a second, nearly empty language. A regional tag of a shipped language (`de-DE`) starts from that
   language and the project's overrides of it, so the admin is no longer almost entirely English. Labels given per
   language and the uptime units fall back from `de-DE` to `de` before English. A stored admin language cookie
-  `DE` no longer matches a catalog and shows English until the language is picked again.
+  `DE` is matched to `de` regardless of case.
 - System → Replication asks for confirmation before it prepares a restore to a time typed into the date field, as it
   already did for a listed point. Cancelling sends nothing.
 

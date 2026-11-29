@@ -18,6 +18,10 @@ describe('resolveLocalized', () => {
     expect(resolveLocalized({ en: 'Page', de: 'Seite' }, 'de-DE')).toBe('Seite')
   })
 
+  it('reads the base language of a tag in any case', () => {
+    expect(resolveLocalized({ en: 'Page', de: 'Seite' }, 'DE-ch')).toBe('Seite')
+  })
+
   it('falls back to English, then to the first entry', () => {
     expect(resolveLocalized({ en: 'Page', de: 'Seite' }, 'fr')).toBe('Page')
     expect(resolveLocalized({ de: 'Seite' }, 'fr-CA')).toBe('Seite')

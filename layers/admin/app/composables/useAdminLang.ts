@@ -1,5 +1,5 @@
 import { adminLangs } from '../i18n/catalogs'
-import { pickLang } from '../i18n/lang'
+import { matchKnownLang, pickLang } from '../i18n/lang'
 
 function initialLang(): string {
   if (!import.meta.client) return 'en'
@@ -7,5 +7,8 @@ function initialLang(): string {
 }
 
 export function useAdminLang() {
-  return useCookie<string>('kestrel-admin-lang', { default: initialLang })
+  const lang = useCookie<string>('kestrel-admin-lang', { default: initialLang })
+  const known = matchKnownLang(adminLangs, lang.value)
+  if (known !== undefined && known !== lang.value) lang.value = known
+  return lang
 }

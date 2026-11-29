@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pickLang, langLabel } from './lang'
+import { pickLang, langLabel, matchKnownLang } from './lang'
 
 describe('pickLang', () => {
   it('takes the first exact match', () => {
@@ -25,6 +25,17 @@ describe('pickLang', () => {
   it('falls back to the first available language', () => {
     expect(pickLang(['en', 'de'], ['es'])).toBe('en')
     expect(pickLang([], [])).toBe('en')
+  })
+})
+
+describe('matchKnownLang', () => {
+  it('finds a known tag whatever its case', () => {
+    expect(matchKnownLang(['en', 'de', 'de-DE'], 'DE')).toBe('de')
+    expect(matchKnownLang(['en', 'de', 'de-DE'], 'de-de')).toBe('de-DE')
+  })
+
+  it('finds nothing for a tag without a catalog', () => {
+    expect(matchKnownLang(['en', 'de'], 'ja')).toBeUndefined()
   })
 })
 
