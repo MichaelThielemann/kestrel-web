@@ -52,8 +52,7 @@ function onSelect(u: User, action: string) {
   if (action === 'toggle') void toggleActive(u)
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: '2-digit' })
-function formatDate(ms: number) { return dateFmt.format(new Date(ms)) }
+const { formatDate } = useAdminFormat()
 </script>
 
 <template>

@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
-import { humanizeSize } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 
 const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; pick?: boolean }>()
 const { t } = useT()
+const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
 const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperCase())
@@ -27,7 +27,7 @@ const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperC
     <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
     <span v-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
-    <span v-else class="media-grid__meta" aria-hidden="true">{{ humanizeSize(file.size) }}</span>
+    <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
   <span class="media-grid__name">{{ file.filename }}</span>
 </template>

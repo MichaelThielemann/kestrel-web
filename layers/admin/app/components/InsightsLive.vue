@@ -30,8 +30,8 @@ onUnmounted(() => {
   timer = null
 })
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function absolute(ms: number | null): string { return ms === null ? '—' : dateFmt.format(new Date(ms)) }
+const { formatDateTime } = useAdminFormat()
+function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
@@ -96,8 +96,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
                 <td class="insights-num">{{ p.count }}</td>
                 <td class="insights-num">{{ p.failed }}</td>
                 <td class="insights-num">{{ p.errors }}</td>
-                <td class="insights-num">{{ formatMs(p.p50Ms) }}</td>
-                <td class="insights-num">{{ formatMs(p.p95Ms) }}</td>
+                <td class="insights-num">{{ formatMs(p.p50Ms, lang) }}</td>
+                <td class="insights-num">{{ formatMs(p.p95Ms, lang) }}</td>
                 <td :title="absolute(p.lastAt)">{{ relative(p.lastAt) }}</td>
               </tr>
             </template>
@@ -125,8 +125,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
                 <td class="insights-num">{{ s.count }}</td>
                 <td class="insights-num">{{ s.failed }}</td>
                 <td class="insights-num">{{ s.errors }}</td>
-                <td class="insights-num">{{ formatMs(s.p50Ms) }}</td>
-                <td class="insights-num">{{ formatMs(s.p95Ms) }}</td>
+                <td class="insights-num">{{ formatMs(s.p50Ms, lang) }}</td>
+                <td class="insights-num">{{ formatMs(s.p95Ms, lang) }}</td>
               </tr>
             </template>
           </KestrelUiTable>

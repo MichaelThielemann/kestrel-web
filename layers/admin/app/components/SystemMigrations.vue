@@ -46,8 +46,8 @@ async function apply() {
   if (r.ok) dryRunResult.value = null
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function absolute(ms: number): string { return dateFmt.format(new Date(ms)) }
+const { formatDateTime } = useAdminFormat()
+function absolute(ms: number): string { return formatDateTime(ms) }
 </script>
 
 <template>

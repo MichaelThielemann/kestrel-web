@@ -233,7 +233,7 @@ export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapsh
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('replicationSnapshot') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('replication.snapshotDone', { bytes: humanizeSize(value.bytes) }))
+        ctx.input.deps.toast.success(ctx.input.deps.t('replication.snapshotDone', { bytes: humanizeSize(value.bytes, ctx.input.deps.lang?.()) }))
       },
       onError: (ctx, err) => {
         if (err.code === 'NOT_FOUND') ctx.input.onNotFound()

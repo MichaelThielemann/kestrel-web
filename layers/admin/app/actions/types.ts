@@ -42,6 +42,8 @@ export interface ActionDeps {
   t: Translate
   toast: ToastPort
   capabilities: CapabilityResolver
+  /** The admin language, read when a message is built so that an action started before a language switch writes in the new one. */
+  lang?: () => string
 }
 
 export interface WithDeps { deps: ActionDeps }

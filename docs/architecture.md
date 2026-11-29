@@ -1503,7 +1503,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 
 | port | stands for |
 |---|---|
-| `ActionDeps` (`api`, `t`, `toast`, `capabilities`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
+| `ActionDeps` (`api`, `t`, `toast`, `capabilities`, optional `lang`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, `() => useT().lang.value` (read when a message is built, so it follows a language switch), built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
 | `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |

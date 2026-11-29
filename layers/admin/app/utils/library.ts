@@ -35,11 +35,28 @@ export function computeRange(orderedKeys: string[], anchorKey: string, targetKey
   return out
 }
 
-export function humanizeSize(bytes: number): string {
+const decimalFormats = new Map<string, Intl.NumberFormat>()
+
+function oneDecimal(value: number, lang: string | undefined): string {
+  if (lang === undefined) return value.toFixed(1)
+  let format = decimalFormats.get(lang)
+  if (format === undefined) {
+    try {
+      format = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    } catch {
+      return value.toFixed(1)
+    }
+    decimalFormats.set(lang, format)
+  }
+  return format.format(value)
+}
+
+/** Sizes in B, KB and MB (1024 steps) with one decimal in the decimal separator of `lang`; without `lang` the decimal is a point. */
+export function humanizeSize(bytes: number, lang?: string): string {
   if (bytes < 1024) return `${bytes} B`
   const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  return `${(kb / 1024).toFixed(1)} MB`
+  if (kb < 1024) return `${oneDecimal(kb, lang)} KB`
+  return `${oneDecimal(kb / 1024, lang)} MB`
 }
 
 export function parentFolder(folder: string): string | null {

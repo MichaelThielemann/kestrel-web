@@ -8,7 +8,7 @@ import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 
-const { t } = useT()
+const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
 
 const model = defineModel<number | { start: number; end: number } | null>()
@@ -75,6 +75,7 @@ const rangeEnd = computed<string | null>({
         :precision="pickerPrecision"
         :disabled="disabled"
         :aria-label="name"
+        :locale="lang"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"
         :required="!!f.required"
@@ -100,6 +101,7 @@ const rangeEnd = computed<string | null>({
         :precision="pickerPrecision"
         :disabled="disabled"
         :aria-label="name"
+        :locale="lang"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"
         :required="!!f.required"

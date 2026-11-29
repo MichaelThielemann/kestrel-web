@@ -86,7 +86,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
     if (max !== null && exceedsUploadLimit(pending.file.size, max)) {
       item.status = 'skipped'
       item.code = 'TOO_LARGE'
-      item.message = deps.t('media.upload.tooLargeShort', { size: humanizeSize(pending.file.size), limit: humanizeSize(max) })
+      item.message = deps.t('media.upload.tooLargeShort', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
     }
     queue.value.push(item)
     return queue.value[queue.value.length - 1]!

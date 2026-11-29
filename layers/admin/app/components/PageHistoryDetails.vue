@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { humanizeFieldName } from '../utils/humanize'
-import { humanizeSize } from '../utils/library'
 import { resolveLocalized } from '../utils/localized'
 import type { BlockChangeKind } from '../utils/revision-block-diff'
 import { diffRevision } from '../utils/revision-diff'
@@ -35,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ restore: []; label: [string | null] }>()
 
 const { t, lang } = useT()
+const { formatSize } = useAdminFormat()
 
 const dateFmt = computed(() => new Intl.DateTimeFormat(lang.value, { dateStyle: 'full', timeStyle: 'medium' }))
 
@@ -88,7 +88,7 @@ function onLabel(): void {
           <span v-if="summary.live" class="history-details__live">{{ t('revisions.liveMarker') }}</span>
         </dd>
         <dt>{{ t('revisions.size') }}</dt>
-        <dd>{{ humanizeSize(summary.bytes) }}</dd>
+        <dd>{{ formatSize(summary.bytes) }}</dd>
         <dt>{{ t('revisions.locale') }}</dt>
         <dd>{{ summary.locale.toUpperCase() }}</dd>
       </dl>

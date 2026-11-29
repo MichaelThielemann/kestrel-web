@@ -5,8 +5,8 @@ defineProps<{ failures: readonly InsightsRecentFailure[] }>()
 
 const { t, lang } = useT()
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function absolute(ms: number): string { return dateFmt.format(new Date(ms)) }
+const { formatDateTime } = useAdminFormat()
+function absolute(ms: number): string { return formatDateTime(ms) }
 function relative(ms: number): string { return humanizeRelativeTime(ms, lang.value) }
 </script>
 

@@ -263,7 +263,7 @@ function provenanceField(p: Provenance | undefined): string {
   return JSON.stringify({ origin: p?.origin ?? 'human', ...(p?.tool ? { tool: p.tool } : {}), ...(p?.model ? { model: p.model } : {}) })
 }
 
-const humanizeByteCounts = (message: string) => message.replace(/(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n)))
+const humanizeByteCounts = (message: string, lang?: string) => message.replace(/(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n), lang))
 
 const UPSTREAM_MESSAGE_KEYS: Record<string, string> = {
   PAYLOAD_TOO_LARGE: 'media.upload.rejectedTooLarge',
@@ -278,10 +278,10 @@ function upstreamMessage(t: Translate, e: UploadTransportError): string {
   return t('media.upload.unreached', { cause, detail })
 }
 
-function tooLargeMessage(t: Translate, message: string, file: File): string {
+function tooLargeMessage(t: Translate, message: string, file: File, lang?: string): string {
   const limit = /\bfile exceeds (\d+) bytes/.exec(message)?.[1]
-  if (limit) return t('media.upload.tooLargeShort', { size: humanizeSize(file.size), limit: humanizeSize(Number(limit)) })
-  return t('media.uploadTooLarge', { detail: humanizeSize(file.size) })
+  if (limit) return t('media.upload.tooLargeShort', { size: humanizeSize(file.size, lang), limit: humanizeSize(Number(limit), lang) })
+  return t('media.uploadTooLarge', { detail: humanizeSize(file.size, lang) })
 }
 
 function unsupportedMessage(t: Translate, message: string, file: File): string {
@@ -289,18 +289,18 @@ function unsupportedMessage(t: Translate, message: string, file: File): string {
   return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
 }
 
-function kestrelMessage(t: Translate, e: ApiError, file: File): string {
-  if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file)
+function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string {
+  if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
-  const detail = humanizeByteCounts(serverDetail(e.message))
+  const detail = humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }
 
-function uploadMessage(t: Translate, e: unknown, file: File): string {
+function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): string {
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
-  return failureText(t, kestrelMessage(t, err, file), err)
+  return failureText(t, kestrelMessage(t, err, file, lang), err)
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {
@@ -351,7 +351,7 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
     }
     item.status = 'failed'
     if (item.code !== 'UNAUTHENTICATED') item.requestId = toApiError(e).requestId
-    item.message = uploadMessage(deps.t, e, item.file)
+    item.message = uploadMessage(deps.t, e, item.file, deps.lang?.())
   }
 })
 

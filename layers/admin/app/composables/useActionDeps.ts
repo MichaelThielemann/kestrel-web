@@ -5,6 +5,6 @@ import { useT } from './useT'
 import { useToast } from './useToast'
 
 export function useActionDeps(): ActionDeps {
-  const { t } = useT()
-  return { api: useAdminApi(), t, toast: useToast(), capabilities: useCapabilities() }
+  const { t, lang } = useT()
+  return { api: useAdminApi(), t, toast: useToast(), capabilities: useCapabilities(), lang: () => lang.value }
 }

@@ -48,6 +48,7 @@ describe('SystemReplication', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
+    document.cookie = 'kestrel-admin-lang=; Max-Age=0; path=/'
   })
 
   it('lists the restore points when the caller has replicationPoints', async () => {
@@ -207,6 +208,20 @@ describe('SystemReplication', () => {
     const success = wrapper.find('.ui-alert--success')
     expect(success.attributes('tabindex')).toBe('-1')
     await vi.waitFor(() => expect(document.activeElement).toBe(success.element))
+    wrapper.unmount()
+  })
+
+  it('writes dates and sizes in the admin language, not in the browser language', async () => {
+    document.cookie = 'kestrel-admin-lang=de; path=/'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+
+    expect(wrapper.text()).toContain('1,0 KB')
+    expect(wrapper.find('[title*="19.09.2026"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

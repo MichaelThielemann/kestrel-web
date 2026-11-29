@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName } from './library'
+import { humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName } from './library'
 
 describe('parseMediaTypeFilter', () => {
   it('accepts each of the declared type filter values', () => {
@@ -61,5 +61,27 @@ describe('safeFolderSegment', () => {
 
   it('keeps valid names unchanged', () => {
     expect(safeFolderSegment('2026_q1.v2-final')).toBe('2026_q1.v2-final')
+  })
+})
+
+describe('humanizeSize', () => {
+  it('writes small sizes in bytes in every language', () => {
+    expect(humanizeSize(512)).toBe('512 B')
+    expect(humanizeSize(512, 'de')).toBe('512 B')
+  })
+
+  it('keeps the point as decimal separator without a language', () => {
+    expect(humanizeSize(1572864)).toBe('1.5 MB')
+    expect(humanizeSize(1536)).toBe('1.5 KB')
+  })
+
+  it('writes the decimal separator of the language', () => {
+    expect(humanizeSize(1572864, 'de')).toBe('1,5 MB')
+    expect(humanizeSize(1572864, 'en')).toBe('1.5 MB')
+    expect(humanizeSize(1536, 'de')).toBe('1,5 KB')
+  })
+
+  it('falls back to the point for a tag that is not a language', () => {
+    expect(humanizeSize(1572864, 'not a tag')).toBe('1.5 MB')
   })
 })

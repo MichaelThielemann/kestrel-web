@@ -94,9 +94,10 @@ The switch is in the account menu at the foot of the rail (`AdminAccount.vue`), 
 Each entry carries `lang="…"` and its own endonym from `Intl.DisplayNames` (`English`, `Deutsch`,
 `français`), so a screen reader pronounces it in the right language.
 
-Dates follow the admin language only in the version-history screens; the system and insights screens
-format them with `Intl` and no explicit locale, i.e. in the browser's own locale. The admin does not
-set `<html lang>` and has no RTL support.
+Dates, times, durations, file sizes and the decimal separator follow the admin language, also where it
+differs from the browser's: a switch applies without a reload. The date picker of a `datetime` field
+opens in the admin language too. The content language only picks the path shown in a list. The admin does
+not set `<html lang>` and has no RTL support.
 
 ## `Localized` labels
 

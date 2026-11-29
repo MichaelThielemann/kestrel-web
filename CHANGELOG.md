@@ -250,6 +250,13 @@
 
 ### Fixed
 
+- Dates and times in System, Insights, the collection list and the date picker, file sizes (`1,5 MB` in German) and
+  Insights durations follow the admin language instead of the browser's language, and a language switch applies
+  without a reload. Insights durations and uptimes use the short unit forms of the language (`1.2 sec`,
+  `2 days 3 hr` in English, `1 Min. 5 Sek.` in German) and show minutes with seconds from one minute on; other
+  languages are no longer shown in English units. The optional `lang` of `humanizeSize` and `formatMs`, a fourth
+  optional argument of `cellDisplay` and an optional `lang()` in `ActionDeps` carry the language; calls without
+  them keep their output, except that `formatMs` writes the short English unit forms.
 - A project override of the admin texts under a tag such as `DE` is applied to the shipped `de` catalog instead of
   creating a second, nearly empty language. A regional tag of a shipped language (`de-DE`) starts from that
   language and the project's overrides of it, so the admin is no longer almost entirely English. Labels given per

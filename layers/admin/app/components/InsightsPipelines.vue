@@ -5,7 +5,7 @@ import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { StepSegment } from '#kestrel-admin/utils/insights-graph'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
-const { t } = useT()
+const { t, lang } = useT()
 const { stats, loadStats } = useInsights()
 
 onMounted(() => { void loadStats() })
@@ -59,7 +59,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
             </td>
             <td class="insights-num">{{ statsByName.get(p.name)?.count ?? '—' }}</td>
             <td class="insights-num">{{ statsByName.get(p.name)?.failed ?? '—' }}</td>
-            <td class="insights-num">{{ statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms) : '—' }}</td>
+            <td class="insights-num">{{ statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : '—' }}</td>
           </tr>
         </template>
       </KestrelUiTable>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { humanizeSize, itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
+import { itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
 import { dimensionsLabel } from '../utils/media-crop'
@@ -8,6 +8,7 @@ import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { MenuItem } from '../utils/ops'
 
 const { t, lang } = useT()
+const { formatSize } = useAdminFormat()
 const props = defineProps<{
   items: LibraryItem[]
   isSelected: (item: LibraryItem) => boolean
@@ -112,7 +113,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span v-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
           <td>{{ item.file.contentType }}</td>
-          <td>{{ humanizeSize(item.file.size) }}</td>
+          <td>{{ formatSize(item.file.size) }}</td>
           <td>{{ dimensionsLabel(item.file) }}</td>
           <td>{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">

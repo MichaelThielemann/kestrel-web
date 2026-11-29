@@ -47,8 +47,8 @@ onUnmounted(() => {
 
 const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function absolute(ms: number | null): string { return ms === null ? '—' : dateFmt.format(new Date(ms)) }
+const { formatDateTime } = useAdminFormat()
+function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 

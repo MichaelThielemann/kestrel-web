@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
-import { displayFolderPath, humanizeSize } from '../utils/library'
+import { displayFolderPath } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 
@@ -10,6 +10,7 @@ const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFold
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
+const { formatSize } = useAdminFormat()
 
 const origin = ref<ProvenanceOrigin>('human')
 const tool = ref('')
@@ -21,8 +22,8 @@ const rows = computed(() => props.uploads.map((u) => {
   return {
     upload: u,
     tooLarge,
-    meta: u.folder === props.folder ? humanizeSize(u.file.size) : `${humanizeSize(u.file.size)} · ${displayFolderPath(u.folder)}`,
-    message: tooLarge ? t('media.upload.tooLargeShort', { size: humanizeSize(u.file.size), limit: humanizeSize(props.maxBytes ?? 0) }) : undefined,
+    meta: u.folder === props.folder ? formatSize(u.file.size) : `${formatSize(u.file.size)} · ${displayFolderPath(u.folder)}`,
+    message: tooLarge ? t('media.upload.tooLargeShort', { size: formatSize(u.file.size), limit: formatSize(props.maxBytes ?? 0) }) : undefined,
   }
 }))
 const sendable = computed(() => rows.value.filter((r) => !r.tooLarge).length)

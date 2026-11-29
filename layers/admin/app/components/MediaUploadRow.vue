@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
-import { humanizeSize } from '../utils/library'
 import { uploadStateView, type UploadVariantPhase } from '../utils/upload-state'
 
 const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; variants?: UploadVariantPhase }>()
 const emit = defineEmits<{ retry: [id: string] }>()
 const { t } = useT()
+const { formatSize } = useAdminFormat()
 const capabilities = useCapabilities()
 
 const canRetryVariants = computed(() => capabilities.has('imagesStatus') && capabilities.has('retryFailedImages'))
@@ -19,7 +19,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? props.item.requ
   <KestrelUiProgressRow
     class="media-upload-row"
     :title="item.filename"
-    :meta="humanizeSize(item.file.size)"
+    :meta="formatSize(item.file.size)"
     :status="view.status"
     :progress="view.progress"
     :message="view.message"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
-import { humanizeSize } from '#kestrel-admin/utils/library'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
 import type { RestoreTarget } from '#kestrel-admin/actions/system'
@@ -118,8 +117,8 @@ function confirmRestore() {
   if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-function absolute(ms: number | null): string { return ms === null ? '—' : dateFmt.format(new Date(ms)) }
+const { formatDateTime, formatSize } = useAdminFormat()
+function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
@@ -159,7 +158,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         </div>
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.walBytes') }}</span>
-          <span class="replication__stat-value">{{ humanizeSize(status.walBytes) }}</span>
+          <span class="replication__stat-value">{{ formatSize(status.walBytes) }}</span>
         </div>
       </div>
 

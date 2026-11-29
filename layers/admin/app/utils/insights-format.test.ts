@@ -30,18 +30,23 @@ const typedStats = boundaryCast<InsightsStats>(stats, 'json')
 describe('formatMs', () => {
   it('formats zero', () => expect(formatMs(0)).toBe('0 ms'))
   it('formats sub-second', () => expect(formatMs(42)).toBe('42 ms'))
-  it('formats seconds above 1000', () => expect(formatMs(1200)).toBe('1.2 s'))
-  it('formats minutes above 60000', () => expect(formatMs(65000)).toBe('1:05 min'))
+  it('formats seconds above 1000', () => expect(formatMs(1200)).toBe('1.2 sec'))
+  it('formats minutes and seconds above 60000', () => expect(formatMs(65000)).toBe('1 min 5 sec'))
+  it('writes the unit forms and the decimal separator of the language', () => {
+    expect(formatMs(1200, 'de')).toBe('1,2 Sek.')
+    expect(formatMs(65000, 'de')).toBe('1 Min. 5 Sek.')
+    expect(formatMs(1200, 'fr')).toBe('1,2\u202fs')
+  })
+  it('falls back to English for a tag that is not a language', () => expect(formatMs(1200, 'not a tag')).toBe('1.2 sec'))
 })
 
 describe('formatUptime', () => {
-  it('formats days and hours', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'en')).toBe('2 d 3 h'))
-  it('formats hours and minutes', () => expect(formatUptime((3 * 60 + 5) * 60000, 'en')).toBe('3 h 5 min'))
-  it('uses the units of the base language for a regional admin language', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'de-DE')).toBe('2 T 3 Std'))
-  it('reads the base language of a tag in any case', () => expect(formatUptime(3 * 60 * 60000, 'DE-ch')).toBe('3 Std 0 min'))
+  it('formats days and hours', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'en')).toBe('2 days 3 hr'))
+  it('formats hours and minutes', () => expect(formatUptime((3 * 60 + 5) * 60000, 'en')).toBe('3 hr 5 min'))
   it('formats minutes only', () => expect(formatUptime(5 * 60000, 'en')).toBe('5 min'))
-  it('formats with German unit labels', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'de')).toBe('2 T 3 Std'))
-  it('falls back to English units for an unknown language', () => expect(formatUptime(5 * 60000, 'fr')).toBe('5 min'))
+  it('writes German units', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'de')).toBe('2 Tg. 3 Std.'))
+  it('writes the units of a language without a table of its own', () => expect(formatUptime((2 * 24 * 60 + 3 * 60) * 60000, 'fr')).toBe('2\u202fj 3\u202fh'))
+  it('reads a regional tag in any case', () => expect(formatUptime(3 * 60 * 60000, 'DE-ch')).toBe('3 Std. 0 Min.'))
 })
 
 describe('effectiveConfigStatus', () => {

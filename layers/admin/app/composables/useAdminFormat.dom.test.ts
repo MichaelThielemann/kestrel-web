@@ -1,0 +1,37 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
+import { useAdminFormat } from './useAdminFormat'
+
+const at = Date.UTC(2026, 10, 20, 10, 15, 3)
+let api: ReturnType<typeof useAdminFormat>
+
+const Probe = defineComponent({
+  setup() {
+    api = useAdminFormat()
+    return () => h('span', { class: 'out' }, `${api.formatDateTime(at)}|${api.formatSize(1572864)}`)
+  },
+})
+
+describe('useAdminFormat', () => {
+  afterEach(() => {
+    document.cookie = 'kestrel-admin-lang=; Max-Age=0; path=/'
+  })
+
+  it('writes dates and sizes in the admin language, whatever the browser language is', async () => {
+    document.cookie = 'kestrel-admin-lang=de; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(wrapper.get('.out').text()).toMatch(/^20\.11\.2026.*\|1,5 MB$/)
+    wrapper.unmount()
+  })
+
+  it('follows a language switch without a reload', async () => {
+    document.cookie = 'kestrel-admin-lang=de; path=/'
+    const wrapper = await mountSuspended(Probe)
+    api.lang.value = 'en'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.out').text()).toMatch(/^Nov 20, 2026.*\|1\.5 MB$/)
+    expect(api.formatDate(at)).toMatch(/^Nov 20, 2026$/)
+    wrapper.unmount()
+  })
+})

@@ -244,6 +244,16 @@ describe('replicationSnapshot', () => {
     expect(refreshCalls.length).toBe(1)
   })
 
+  it('writes the snapshot size in the admin language when the deps carry one', async () => {
+    const { deps, toast } = fakeDeps([{ generation: 7, at: 1000, bytes: 1572864 }])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(replicationSnapshot, { deps: { ...deps, lang: () => 'de' }, ops, onNotFound: vi.fn(), refresh })
+
+    expect(toast.success).toHaveBeenCalledWith('replication.snapshotDone:{"bytes":"1,5 MB"}')
+  })
+
   it('calls onNotFound with no toast and no reload on a 404', async () => {
     const { deps, toast } = fakeDeps([apiError(404, 'no replication')])
     const { ops } = fakeOps()

@@ -5,6 +5,22 @@ import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 
 const path = { key: 'path', labelKey: 'list.col.path', sortable: false } as const
 
+describe('the updatedAt column', () => {
+  const updatedAt = { key: 'updatedAt', labelKey: 'list.col.updatedAt', sortable: true } as const
+  const row = { updatedAt: Date.UTC(2026, 10, 20, 10, 15) }
+
+  it('writes the date in the admin language and leaves the content language to the path', () => {
+    const de = cellDisplay(updatedAt, row, 'en', 'de')
+    const en = cellDisplay(updatedAt, row, 'en', 'en')
+    expect(de).toMatch(/^20\. Nov\.? 2026/)
+    expect(en).toMatch(/^Nov 20, 2026/)
+  })
+
+  it('keeps a bad admin language tag from breaking the list', () => {
+    expect(cellDisplay(updatedAt, row, 'en', 'not a tag')).toMatch(/2026/)
+  })
+})
+
 describe('the path column', () => {
   it('shows the row\'s path in the list\'s locale', () => {
     expect(cellDisplay(path, { _paths: { de: '/ueber-uns/team', en: '/en/about-us/team' } }, 'en')).toBe('/en/about-us/team')

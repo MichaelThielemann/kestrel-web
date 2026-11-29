@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MediaTrashItem } from '#kestrel-admin/types/api'
-import { displayFolderPath, humanizeSize } from '../utils/library'
+import { displayFolderPath } from '../utils/library'
 
 const props = defineProps<{
   items: MediaTrashItem[]
@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ toggleRow: [id: string, on: boolean]; toggleAll: [on: boolean]; restore: [ids: string[]]; purge: [ids: string[]] }>()
 
 const { t, lang } = useT()
+const { formatSize } = useAdminFormat()
 const DAY_MS = 86_400_000
 
 const trashedOn = (item: MediaTrashItem) => new Date(item.trashedAt).toLocaleString(lang.value, { dateStyle: 'medium', timeStyle: 'short' })
@@ -51,7 +52,7 @@ const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.f
             <KestrelMediaThumb class="media-trash-table__icon" :path="null" :content-type="item.contentType" />
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
-          <span class="media-trash-table__size">{{ humanizeSize(item.size) }}</span>
+          <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
         </td>
         <td>{{ origin(item) }}</td>
         <td>{{ trashedOn(item) }}</td>

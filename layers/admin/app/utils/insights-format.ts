@@ -41,24 +41,32 @@ export function configVariableMatches(v: InsightsConfigVariable, moduleName: str
   return value !== null && value.toLowerCase().includes(q)
 }
 
-export function formatMs(ms: number): string {
-  if (ms <= 0) return '0 ms'
-  if (ms < 1000) return `${ms} ms`
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)} s`
+type DurationUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond'
+
+const unitFormats = new Map<string, Intl.NumberFormat>()
+
+function formatUnit(lang: string, value: number, unit: DurationUnit): string {
+  const key = `${lang}/${unit}`
+  let format = unitFormats.get(key)
+  if (format === undefined) {
+    const options = { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1 } as const
+    try {
+      format = new Intl.NumberFormat(lang, options)
+    } catch {
+      format = new Intl.NumberFormat('en', options)
+    }
+    unitFormats.set(key, format)
+  }
+  return format.format(value)
+}
+
+/** A duration in the short unit forms of `lang`; without `lang` in English, so the output does not depend on the browser. */
+export function formatMs(ms: number, lang = 'en'): string {
+  if (ms < 1000) return formatUnit(lang, Math.max(Math.round(ms), 0), 'millisecond')
+  if (ms < 60000) return formatUnit(lang, Math.round(ms / 100) / 10, 'second')
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.floor((ms % 60000) / 1000)
-  return `${minutes}:${String(seconds).padStart(2, '0')} min`
-}
-
-const UPTIME_UNIT_LABEL: Record<'day' | 'hour' | 'minute', Record<string, string>> = {
-  day: { en: 'd', de: 'T' },
-  hour: { en: 'h', de: 'Std' },
-  minute: { en: 'min', de: 'min' },
-}
-
-function formatUnit(lang: string, value: number, unit: 'day' | 'hour' | 'minute'): string {
-  const short = UPTIME_UNIT_LABEL[unit][lang] ?? UPTIME_UNIT_LABEL[unit][lang.split('-')[0]?.toLowerCase() ?? lang] ?? UPTIME_UNIT_LABEL[unit].en
-  return `${value} ${short}`
+  return `${formatUnit(lang, minutes, 'minute')} ${formatUnit(lang, seconds, 'second')}`
 }
 
 export function formatUptime(ms: number, lang: string): string {
