@@ -1096,7 +1096,7 @@ export const de: Record<CatalogKey, string> = {
   'replication.lastSnapshot': 'Letzter Snapshot',
   'replication.lastCheckpoint': 'Letzter Checkpoint',
   'replication.walBytes': 'WAL-Größe',
-  'replication.pendingRestore': 'Ein Restore ist vorbereitet und wird beim nächsten Neustart des Servers angewendet. Änderungen nach {at} gehen verloren.',
+  'replication.pendingRestore': 'Ein Restore ist vorbereitet und wird beim nächsten Neustart des Servers angewendet.',
   'replication.noteTitle': 'Die Replikation meldet einen Hinweis',
   'replication.dashLoadError': 'Der Status der Replikation konnte nicht geladen werden:',
   'replication.snapshotNow': 'Snapshot jetzt',

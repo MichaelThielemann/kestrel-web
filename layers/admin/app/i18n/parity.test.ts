@@ -13,4 +13,10 @@ describe('admin catalogs', () => {
     const empty = [...Object.entries(en), ...Object.entries(de)].filter(([, value]) => value.trim() === '').map(([key]) => key)
     expect(empty).toEqual([])
   })
+
+  it('uses the same placeholders in every shipped language', () => {
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort()
+    const differing = Object.keys(en).filter((key) => key in de && placeholders(en[key] ?? '').join() !== placeholders(de[key] ?? '').join())
+    expect(differing).toEqual([])
+  })
 })
