@@ -22,6 +22,13 @@ describe('useAdminLang', () => {
     wrapper.unmount()
   })
 
+  it('does not throw on a stored value that is not a language tag', async () => {
+    document.cookie = 'kestrel-admin-lang=123; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(wrapper.get('.lang').text()).toBe('123')
+    wrapper.unmount()
+  })
+
   it('keeps a stored language without a catalog as it is', async () => {
     document.cookie = 'kestrel-admin-lang=ja; path=/'
     const wrapper = await mountSuspended(Probe)

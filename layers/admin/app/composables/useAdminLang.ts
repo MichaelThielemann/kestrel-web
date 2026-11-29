@@ -8,7 +8,7 @@ function initialLang(): string {
 
 export function useAdminLang() {
   const lang = useCookie<string>('kestrel-admin-lang', { default: initialLang })
-  const known = matchKnownLang(adminLangs, lang.value)
+  const known = matchKnownLang(adminLangs, String(lang.value ?? ''))
   if (known !== undefined && known !== lang.value) lang.value = known
   return lang
 }
