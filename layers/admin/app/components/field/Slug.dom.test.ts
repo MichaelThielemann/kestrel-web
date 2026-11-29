@@ -245,3 +245,30 @@ describe('field/Slug following its source field', () => {
     wrapper.unmount()
   })
 })
+
+describe('field/Slug language of the edited content', () => {
+  const sourced = (localized: boolean | undefined) => boundaryCast<FieldDef>({ type: 'slug', label: 'Address', ...(localized === undefined ? {} : { localized }) }, 'json')
+  const editing = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), fields: ref({}) }, 'host')
+
+  function mountRendered(localized: boolean | undefined) {
+    return mountSuspended(FieldRenderer, {
+      props: { field: sourced(localized), name: 'slug', locale: 'en', modelValue: 'about-us' },
+      global: { provide: { [editorFormContextKey]: editing } },
+    })
+  }
+
+  it('puts the edited locale on the input of a localized slug, not on its label or path prefix', async () => {
+    const wrapper = await mountRendered(true)
+    expect(wrapper.get('input').attributes('lang')).toBe('en')
+    expect(wrapper.get('label').attributes('lang')).toBeUndefined()
+    expect(wrapper.get('.field-slug__prefix').attributes('lang')).toBeUndefined()
+    expect(wrapper.findAll('[lang]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it.each([false, undefined])('leaves the input of a slug without localized content alone: %s', async (localized) => {
+    const wrapper = await mountRendered(localized)
+    expect(wrapper.get('input').attributes('lang')).toBeUndefined()
+    wrapper.unmount()
+  })
+})

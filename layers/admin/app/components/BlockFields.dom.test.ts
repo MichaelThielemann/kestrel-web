@@ -101,3 +101,40 @@ describe('BlockFields and input a field cannot turn into a value', () => {
     wrapper.unmount()
   })
 })
+
+describe('BlockFields and the language of the edited content', () => {
+  const def: SerializedBlock = {
+    name: 'hero',
+    label: 'Hero',
+    fields: {
+      title: { type: 'text', required: false, unique: false },
+      teaser: { type: 'text', required: false, unique: false, options: { multiline: true } },
+      body: { type: 'richtext', required: false, unique: false },
+    },
+  }
+  const mountBlock = (localized?: boolean) =>
+    mountSuspended(BlockFields, { props: { block: { ...block, props: { title: 'Hello', teaser: 'Hi', body: '<p>Hello</p>' } }, def, locale: 'en', ...(localized === undefined ? {} : { localized }) }, attachTo: document.body })
+
+  it('puts the edited locale on the text and rich-text props of a block in a localized body', async () => {
+    const wrapper = await mountBlock(true)
+    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+    expect(wrapper.get('input').attributes('lang')).toBe('en')
+    expect(wrapper.get('textarea').attributes('lang')).toBe('en')
+    expect(wrapper.get('.ProseMirror').attributes('lang')).toBe('en')
+    expect(wrapper.findAll('[lang]')).toHaveLength(3)
+    wrapper.unmount()
+  })
+
+  it.each([false, undefined])('leaves the props of a block alone when its body is not localized: %s', async (localized) => {
+    const wrapper = await mountBlock(localized)
+    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+    expect(wrapper.find('[lang]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('leaves the alias input alone', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', localized: true, aliasable: true } })
+    const label = wrapper.findAll('label').find((node) => node.text() === en['blocks.aliasLabel'])
+    expect(wrapper.get(`#${label!.attributes('for')}`).attributes('lang')).toBeUndefined()
+  })
+})

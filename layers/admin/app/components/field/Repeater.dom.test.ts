@@ -134,3 +134,46 @@ describe('Repeater and input a field cannot turn into a value', () => {
     wrapper.unmount()
   })
 })
+
+describe('Repeater and the language of the edited content', () => {
+  const rowsOf = (options: { localized?: boolean }): FieldDef => ({ type: 'repeater', ...options, options: { fields: { label: { type: 'text' }, note: { type: 'text', options: { multiline: true } } } } })
+
+  function mountRows(field: FieldDef) {
+    return mountSuspended(Repeater, {
+      props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'First', note: 'a' }, { label: 'Second', note: 'b' }] },
+    })
+  }
+
+  it('puts the edited locale on the text inputs of every row of a localized repeater', async () => {
+    const wrapper = await mountRows(rowsOf({ localized: true }))
+    const inputs = [...wrapper.findAll('input'), ...wrapper.findAll('textarea')]
+    expect(inputs).toHaveLength(4)
+    inputs.forEach((input) => expect(input.attributes('lang')).toBe('en'))
+    expect(wrapper.findAll('[lang]')).toHaveLength(4)
+    wrapper.unmount()
+  })
+
+  it('leaves the inputs of a repeater without localized content alone', async () => {
+    const wrapper = await mountRows(rowsOf({ localized: false }))
+    expect(wrapper.find('[lang]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('carries the locale into a repeater nested in a localized one', async () => {
+    const nested: FieldDef = { type: 'repeater', localized: true, options: { fields: { inner: { type: 'repeater', options: { fields: { text: { type: 'text' } } } } } } }
+    const wrapper = await mountSuspended(Repeater, {
+      props: { field: nested, name: 'Outer', locale: 'en', modelValue: [{ inner: [{ text: 'Deep' }] }] },
+    })
+    expect(wrapper.get('input').attributes('lang')).toBe('en')
+    wrapper.unmount()
+  })
+
+  it('does not change the sub-field definitions the editor hands in', async () => {
+    const label: FieldDef = { type: 'text' }
+    const field: FieldDef = { type: 'repeater', localized: true, options: { fields: { label } } }
+    const wrapper = await mountSuspended(Repeater, { props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'First' }] } })
+    expect(wrapper.get('input').attributes('lang')).toBe('en')
+    expect(label).toEqual({ type: 'text' })
+    wrapper.unmount()
+  })
+})

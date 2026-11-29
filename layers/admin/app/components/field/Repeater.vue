@@ -7,6 +7,7 @@ import { useRepeater } from '../../composables/useRepeater'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { fieldScopeKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { localizedSubFields } from '../../utils/field-lang'
 import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, type RowErrorMap } from '../../utils/row-errors'
 import { fieldIs, type FieldDef, type LayoutNode } from '#kestrel-admin/types/kestrel'
 const props = defineProps<FieldComponentProps>()
@@ -22,6 +23,7 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
   return fieldIs(field, 'repeater') ? field.options.fieldLayout : undefined
 })
 const required = computed(() => !!props.field.required)
+const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
 const { errId, describedby, ariaInvalid } = useFieldA11y(props)
 const { t } = useT()
@@ -204,7 +206,7 @@ function insertRowAt(at: number) {
 
               <FieldLayout
                 :layout="subLayout"
-                :fields="subFields"
+                :fields="renderedSubFields"
                 :values="row"
                 :errors="rowScalarErrors(i)"
                 :row-errors="rowNestedErrors(i)"

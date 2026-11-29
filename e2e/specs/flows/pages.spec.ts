@@ -67,3 +67,21 @@ test("a block's alias is findable in the block picker's search and jumps to that
   expect(response.status()).toBe(200);
   expect(await response.text()).not.toContain("Einleitungstext");
 });
+
+test("the title and the text props of a block carry the language of the edited translation, in the German admin as well", async ({ page, seed }) => {
+  await page.goto(`/admin/pages/${seed.about}?locale=en`);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await expect(title).toHaveValue("About us");
+  await expect(title).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+
+  await page.getByRole("button", { name: "Fließtext" }).click();
+  await expect(page.locator(".ProseMirror")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".ui-richtext, .ui-rt-toolbar").first()).not.toHaveAttribute("lang", /.+/);
+
+  await page.getByRole("button", { name: "Bild" }).click();
+  await expect(page.getByRole("textbox", { name: "Alternativtext" })).toHaveAttribute("lang", "en");
+
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveAttribute("lang", "de");
+});

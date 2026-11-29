@@ -3,10 +3,12 @@ import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { contentLang } from '../../utils/field-lang'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const required = computed(() => !!props.field.required)
+const lang = computed(() => contentLang(props.field, props.locale))
 </script>
 
 <template>
@@ -16,6 +18,7 @@ const required = computed(() => !!props.field.required)
         v-model="model"
         :disabled="disabled"
         :locale="locale"
+        :lang="lang"
         :aria-label="name"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"

@@ -18,6 +18,7 @@ const content = computed<unknown[]>({
   get: () => boundaryCast<unknown[] | undefined>(values[key], 'json') ?? [],
   set: (v) => setField(key, v),
 })
+const bodyLocalized = computed(() => ctx.fields.value[key]?.localized === true)
 const aliasBinding = useBlockAliases({ fields: ctx.fields.value, values, locale, setField })
 const tree = useBlockTree(
   content,
@@ -157,6 +158,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :def="byName[selectedBlock.type]"
         :locale="locale"
         :aliasable="aliasBinding !== null"
+        :localized="bodyLocalized"
         :disabled="saving"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
         @update="(k, v) => selectedId && tree.setProp(selectedId, k, v)"

@@ -465,6 +465,10 @@
 - A field the form marked as invalid shows the focus ring when it takes the focus, also after a click on Save, in
   addition to the error colour of its border. Leaving a block while one of its fields holds invalid JSON, by choosing
   another block or removing it, says in a toast that the input of that field was discarded.
+- The inputs of localized fields carry `lang` of the translation being edited, so a screen reader pronounces and a
+  spell checker checks the German admin's English text in English. This holds for text, slug and rich-text fields, for
+  the text inputs of a repeater row of a localized field and for the props of a block in a localized body; the
+  rich-text toolbar, labels and a field whose value all locales share keep the admin language.
 
 ### Upgrading
 

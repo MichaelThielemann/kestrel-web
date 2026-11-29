@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -54,6 +54,53 @@ describe('field Renderer and the component registry', () => {
     })
     expect(wrapper.find('.color-field__swatch').exists()).toBe(true)
     expect(wrapper.find('.field-fallback-note').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('field Renderer and the language of the edited content', () => {
+  function mountText(options: { localized?: boolean; multiline?: boolean }) {
+    const field: FieldDef = { type: 'text', label: 'Title', ...(options.localized === undefined ? {} : { localized: options.localized }), ...(options.multiline ? { options: { multiline: true } } : {}) }
+    return mountSuspended(FieldRenderer, { props: { field, name: 'title', locale: 'en', modelValue: 'Hello' } })
+  }
+
+  it('puts the edited locale on the input of a localized text field and on nothing else', async () => {
+    const wrapper = await mountText({ localized: true })
+    expect(wrapper.get('input').attributes('lang')).toBe('en')
+    expect(wrapper.get('label').attributes('lang')).toBeUndefined()
+    expect(wrapper.findAll('[lang]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('puts the edited locale on the textarea of a localized multiline text field', async () => {
+    const wrapper = await mountText({ localized: true, multiline: true })
+    expect(wrapper.get('textarea').attributes('lang')).toBe('en')
+    wrapper.unmount()
+  })
+
+  it.each([{ localized: false }, {}])('leaves the input of a text field without localized content alone: %j', async (options) => {
+    const wrapper = await mountText(options)
+    expect(wrapper.get('input').attributes('lang')).toBeUndefined()
+    expect(wrapper.find('[lang]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('puts the edited locale on the editor of a localized rich-text field, not on its toolbar or frame', async () => {
+    const field: FieldDef = { type: 'richtext', label: 'Intro', localized: true }
+    const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'intro', locale: 'en', modelValue: '<p>Hello</p>' }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+    expect(wrapper.get('.ProseMirror').attributes('lang')).toBe('en')
+    expect(wrapper.get('.ui-richtext').attributes('lang')).toBeUndefined()
+    expect(wrapper.get('.ui-rt-toolbar').attributes('lang')).toBeUndefined()
+    expect(wrapper.findAll('[lang]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('leaves the editor of a rich-text field without localized content alone', async () => {
+    const field: FieldDef = { type: 'richtext', label: 'Intro' }
+    const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'intro', locale: 'en', modelValue: '<p>Hello</p>' }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+    expect(wrapper.find('[lang]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

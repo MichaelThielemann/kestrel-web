@@ -9,6 +9,7 @@ import { pathPreviewKey } from '../../composables/usePathPreview'
 import { pathReasonText } from '../../utils/path-reasons'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
+import { contentLang } from '../../utils/field-lang'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
@@ -17,6 +18,7 @@ const { t, lang } = useT()
 const { locales, primary, prefixPrimary } = useContentLocales()
 const form = inject(editorFormContextKey, null)
 const capabilities = useCapabilities()
+const inputLang = computed(() => contentLang(props.field, props.locale))
 
 const auto = computed(() => {
   const from = fromField.value
@@ -110,6 +112,7 @@ function onFocus(event: FocusEvent) {
           :placeholder="rootPlaceholder"
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="describedBy(f['aria-describedby'])"
+          :lang="inputLang"
           :disabled="disabled"
           @focus="onFocus"
           @blur="onBlur"

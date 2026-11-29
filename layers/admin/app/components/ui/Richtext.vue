@@ -14,7 +14,7 @@ const props = withDefaults(
   defineProps<{
     disabled?: boolean
     locale?: string
-
+    lang?: string
     ariaLabel?: string
     describedby?: string
     invalid?: boolean
@@ -79,6 +79,7 @@ watchEffect(() => {
   setAttr(dom, 'aria-describedby', props.describedby)
   setAttr(dom, 'aria-invalid', props.invalid ? 'true' : undefined)
   setAttr(dom, 'aria-required', props.required ? 'true' : undefined)
+  setAttr(dom, 'lang', props.lang)
 })
 </script>
 

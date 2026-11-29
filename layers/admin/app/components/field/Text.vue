@@ -5,10 +5,12 @@ import UiTextInput from '../ui/TextInput.vue'
 import UiTextarea from '../ui/Textarea.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { contentLang } from '../../utils/field-lang'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const c = computed(() => fieldConstraints(props.field))
+const lang = computed(() => contentLang(props.field, props.locale))
 </script>
 
 <template>
@@ -17,6 +19,7 @@ const c = computed(() => fieldConstraints(props.field))
       <UiTextarea
         v-if="c.multiline"
         v-model="model"
+        :lang="lang"
         :disabled="disabled"
         :maxlength="c.maxlength"
         :minlength="c.minlength"
@@ -25,6 +28,7 @@ const c = computed(() => fieldConstraints(props.field))
       <UiTextInput
         v-else
         v-model="model"
+        :lang="lang"
         :disabled="disabled"
         :maxlength="c.maxlength"
         :minlength="c.minlength"

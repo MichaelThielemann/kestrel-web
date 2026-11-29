@@ -11,6 +11,10 @@ The content locales of `shared/model.ts` are a third, unrelated thing: they deci
 of a *document* exist, not what language the UI is in. An editor can edit the German translation of a
 page in an English admin.
 
+Every input of a localized field (text, slug, rich text, and the text inputs inside a localized repeater or a
+localized body's blocks) carries `lang` of the translation being edited, so assistive technology and the browser's
+spell checker use the content language there while the labels around it stay in the admin language.
+
 ## The catalogs
 
 `layers/admin/app/i18n/en.ts` and `de.ts` each export one flat map of dotted keys to strings:

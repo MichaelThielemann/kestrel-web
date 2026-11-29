@@ -6,6 +6,7 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors } from '../utils/edit-form'
 import { blockImageSizesKey } from '../utils/media-crop'
 import { fieldScopeKey } from '../utils/editor-form-context'
+import { localizedSubFields } from '../utils/field-lang'
 import { blockScopeKey } from '../composables/useEditFormValidation'
 
 const props = defineProps<{
@@ -13,6 +14,7 @@ const props = defineProps<{
   def?: SerializedBlock
   locale: string
   aliasable?: boolean
+  localized?: boolean
   disabled?: boolean
 
   errors?: { field?: string; message: string; path?: string[] }[]
@@ -21,7 +23,7 @@ const emit = defineEmits<{ update: [key: string, value: unknown]; 'update-alias'
 
 const { t, lang } = useT()
 const subFields = computed(() =>
-  Object.fromEntries(Object.entries(props.def?.fields ?? {}).map(([k, v]) => [k, asFieldDef(v)])),
+  localizedSubFields(Object.fromEntries(Object.entries(props.def?.fields ?? {}).map(([k, v]) => [k, asFieldDef(v)])), props.localized),
 )
 
 const fieldErrors = computed<Record<string, string>>(() => {
