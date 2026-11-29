@@ -1,8 +1,11 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import { en } from '#kestrel-admin/i18n/en'
+import { boundaryCast } from '#kestrel/cast'
+import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import type { EditorFormContext } from '../../utils/editor-form-context'
 import Repeater from './Repeater.vue'
 
 const subFields: Record<string, FieldDef> = { label: { type: 'text', required: true } }
@@ -75,5 +78,59 @@ describe('Repeater', () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
     expect(wrapper.get(`button[aria-label="${moveUpLabel(1)}"]`).attributes('disabled')).toBeDefined()
     expect(wrapper.get(`button[aria-label="${moveDownLabel(2)}"]`).attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('Repeater and input a field cannot turn into a value', () => {
+  const jsonRows: FieldDef = { type: 'repeater', options: { fields: { meta: { type: 'json' } } } }
+
+  async function mountJsonRepeater(scope?: string) {
+    const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
+    const provide: Record<symbol, unknown> = { [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host') }
+    if (scope) provide[fieldScopeKey] = scope
+    const wrapper = await mountSuspended(Repeater, {
+      props: { field: jsonRows, name: 'Items', fieldKey: 'items', locale: 'en', modelValue: [{ meta: { a: 1 } }, { meta: { b: 2 } }] },
+      global: { provide },
+    })
+    return { wrapper, markInvalid }
+  }
+
+  it('marks the repeater and not a field of the same name on the top level', async () => {
+    const { wrapper, markInvalid } = await mountJsonRepeater()
+    await wrapper.findAll('textarea')[0]!.setValue('{')
+    expect(markInvalid).toHaveBeenLastCalledWith('items', expect.any(Symbol), true)
+    expect(markInvalid.mock.calls.some(([key]) => key === 'meta')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the repeater marked while one of two rows is still invalid', async () => {
+    const { wrapper, markInvalid } = await mountJsonRepeater()
+    const [first, second] = wrapper.findAll('textarea')
+    await first!.setValue('{')
+    await second!.setValue('{')
+    const firstToken = markInvalid.mock.calls[0]?.[1]
+    const secondToken = markInvalid.mock.calls[1]?.[1]
+    expect(firstToken).not.toBe(secondToken)
+
+    await first!.setValue('{ "a": 2 }')
+    expect(markInvalid).toHaveBeenLastCalledWith('items', firstToken, false)
+    expect(markInvalid.mock.calls.filter(([, token, invalid]) => token === secondToken && invalid === false)).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('takes the mark of a removed row back', async () => {
+    const { wrapper, markInvalid } = await mountJsonRepeater()
+    await wrapper.findAll('textarea')[0]!.setValue('{')
+    const token = markInvalid.mock.calls[0]?.[1]
+    await wrapper.get(`button[aria-label="${removeLabel(1)}"]`).trigger('click')
+    expect(markInvalid).toHaveBeenLastCalledWith('items', token, false)
+    wrapper.unmount()
+  })
+
+  it('reports under the scope it sits in when it is itself inside a block', async () => {
+    const { wrapper, markInvalid } = await mountJsonRepeater('blocks:b1')
+    await wrapper.findAll('textarea')[0]!.setValue('{')
+    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true)
+    wrapper.unmount()
   })
 })

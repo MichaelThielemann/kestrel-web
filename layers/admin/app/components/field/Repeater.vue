@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from 'vue'
+import { computed, inject, provide, ref, nextTick } from 'vue'
 import UiIcon from '../ui/Icon.vue'
 import FieldLayout from './Layout.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import { useRepeater } from '../../composables/useRepeater'
 import { useFieldA11y } from '../../utils/useFieldA11y'
+import { fieldScopeKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, type RowErrorMap } from '../../utils/row-errors'
 import { fieldIs, type FieldDef, type LayoutNode } from '#kestrel-admin/types/kestrel'
@@ -24,6 +25,9 @@ const required = computed(() => !!props.field.required)
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
 const { errId, describedby, ariaInvalid } = useFieldA11y(props)
 const { t } = useT()
+
+const scope = inject(fieldScopeKey, null) ?? props.fieldKey
+if (scope) provide(fieldScopeKey, scope)
 
 function rowAlert(i: number): string | null {
   return rowMessage(props.rowErrors?.[i])

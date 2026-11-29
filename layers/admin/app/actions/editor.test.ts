@@ -45,7 +45,7 @@ interface FormState {
   sessionExpired: boolean
 }
 
-function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, blocks?: BlockRow[] } = {}) {
+function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, invalidBlockInputs?: number, blocks?: BlockRow[] } = {}) {
   const state: FormState = {
     formError: '',
     saving: false,
@@ -89,6 +89,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
     validateAll: () => opts.valid !== false,
     validateBlocks: () => opts.blockProblems ?? 0,
+    invalidBlockInputs: () => opts.invalidBlockInputs ?? 0,
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
     deliveryEntry: () => null,
@@ -158,6 +159,17 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(1)
     expect(state.formError).toBe('editor.blocksHaveProblems:{"n":2}')
+  })
+
+  it('refuses to save while a block holds input it cannot turn into a value', async () => {
+    const { deps, calls } = fakeDeps([doc()])
+    const { form, state } = fakeForm({}, { blockProblems: 1, invalidBlockInputs: 1 })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+    expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
   })
 
   it('maps a 400 body error onto the blocks', async () => {

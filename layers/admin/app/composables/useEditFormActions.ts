@@ -34,6 +34,7 @@ export interface UseEditFormActionsOptions {
   setField: (name: string, value: unknown) => void
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
+  invalidBlockInputs: () => number
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   deliveryEntry: EditFormPort['deliveryEntry']
@@ -50,7 +51,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, sessionExpired, errors, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
-    validateAll, validateBlocksClientSide, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, invalidBlockInputs, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts,
   } = opts
 
@@ -113,6 +114,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         validateBlocksClientSide()
         return blockErrors.value.size
       },
+      invalidBlockInputs,
       applySaved,
       loadDelivery,
       deliveryEntry,

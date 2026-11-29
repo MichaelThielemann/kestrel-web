@@ -1,0 +1,67 @@
+import { computed, reactive, ref } from 'vue'
+import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { blockScopeKey, useEditFormValidation } from './useEditFormValidation'
+
+const meta = boundaryCast<SerializedField>({ type: 'json', required: false, unique: false }, 'json')
+
+function setup(values: Record<string, unknown> = {}, blocksField = '') {
+  const fields = ref<Record<string, SerializedField>>({ meta })
+  return useEditFormValidation({ fields, values: reactive(values), blocksField: computed(() => blocksField), t: catalogTranslate('en') })
+}
+
+describe('useEditFormValidation and input a field cannot turn into a value', () => {
+  it('refuses the save and names the field while it is marked, and accepts again once it is not', () => {
+    const validation = setup()
+    const token = Symbol('a')
+    validation.markInvalid('meta', token, true)
+
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.meta).toBe('Not valid JSON: check the brackets, quotes and commas.')
+
+    validation.markInvalid('meta', token, false)
+    expect(validation.validateAll()).toBe(true)
+    expect(validation.errors.meta).toBe('')
+  })
+
+  it('keeps the key marked until every instance that marked it has taken it back', () => {
+    const validation = setup()
+    const first = Symbol('first')
+    const second = Symbol('second')
+    validation.markInvalid('meta', first, true)
+    validation.markInvalid('meta', second, true)
+
+    validation.markInvalid('meta', first, false)
+    expect(validation.validateAll()).toBe(false)
+
+    validation.markInvalid('meta', second, false)
+    expect(validation.validateAll()).toBe(true)
+  })
+
+  it('does not let a block key block the page fields', () => {
+    const validation = setup()
+    validation.markInvalid(blockScopeKey('b1'), Symbol('x'), true)
+
+    expect(validation.validateAll()).toBe(true)
+    expect(validation.invalidBlockInputs()).toBe(1)
+  })
+
+  it('names the block that holds such input among its problems and counts it', () => {
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }, { id: 'b2', type: 'hero', props: { heading: 'x' } }] }, 'body')
+    validation.markInvalid(blockScopeKey('b2'), Symbol('x'), true)
+
+    expect(validation.validateBlocksClientSide()).toBe(false)
+    expect([...validation.blockErrors.value.keys()]).toEqual(['b2'])
+    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Not valid JSON: check the brackets, quotes and commas.' }])
+    expect(validation.invalidBlockInputs()).toBe(1)
+  })
+
+  it('counts no block when only a page field is marked', () => {
+    const validation = setup()
+    validation.markInvalid('meta', Symbol('x'), true)
+
+    expect(validation.invalidBlockInputs()).toBe(0)
+  })
+})

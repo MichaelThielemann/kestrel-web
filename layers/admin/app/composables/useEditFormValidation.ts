@@ -9,6 +9,11 @@ import { asFieldDef, blocksOf } from '../utils/edit-form'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
 
+const BLOCK_SCOPE_PREFIX = 'blocks:'
+
+/** The key under which the fields of one block report `markInvalid`; no field name starts with it. */
+export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockId}`
+
 export type BlockErrors = Map<string, { field?: string; message: string; path?: string[] }[]>
 export type RowErrors = Record<string, RowErrorMap>
 
@@ -27,6 +32,22 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
+  const invalidInputs = new Map<string, Set<symbol>>()
+
+  function markInvalid(key: string, token: symbol, invalid: boolean) {
+    const tokens = invalidInputs.get(key) ?? new Set<symbol>()
+    if (invalid) tokens.add(token)
+    else tokens.delete(token)
+    if (tokens.size > 0) invalidInputs.set(key, tokens)
+    else invalidInputs.delete(key)
+  }
+
+  const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
+
+  function invalidBlockInputs(): number {
+    return [...invalidInputs.keys()].filter((key) => key.startsWith(BLOCK_SCOPE_PREFIX)).length
+  }
+
   function problemText(field: SerializedField, value: unknown): string {
     const problem = validateField(asFieldDef(field), value)
     return problem ? validationText(t, lang?.(), problem) : ''
@@ -41,7 +62,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     let ok = true
     for (const [name, field] of Object.entries(fields.value)) {
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const msg = problemText(field, values[name])
+      const msg = problemText(field, values[name]) || (holdsInvalidInput(name) ? t('validation.invalidJson') : '')
       errors[name] = msg
       if (msg) ok = false
     }
@@ -61,6 +82,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
           const msg = problemText(field, b.props?.[name])
           if (msg) list.push({ field: name, message: msg })
         }
+        if (holdsInvalidInput(blockScopeKey(b.id))) list.push({ message: t('validation.invalidJson') })
         if (list.length) map.set(b.id, list)
         if (b.slots) for (const sub of Object.values(b.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }
@@ -70,5 +92,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
-  return { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide }
+  return { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidBlockInputs }
 }

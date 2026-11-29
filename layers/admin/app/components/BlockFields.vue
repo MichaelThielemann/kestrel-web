@@ -5,6 +5,8 @@ import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors } from '../utils/edit-form'
 import { blockImageSizesKey } from '../utils/media-crop'
+import { fieldScopeKey } from '../utils/editor-form-context'
+import { blockScopeKey } from '../composables/useEditFormValidation'
 
 const props = defineProps<{
   block: BlockRow
@@ -33,6 +35,7 @@ const blockAlerts = computed(() =>
 const fieldRowErrors = computed(() => blockRowErrors(props.errors ?? []))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
+provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
 </script>
 

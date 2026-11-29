@@ -50,6 +50,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,
+    invalidBlockInputs: () => 0,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
     deliveryEntry: () => null,

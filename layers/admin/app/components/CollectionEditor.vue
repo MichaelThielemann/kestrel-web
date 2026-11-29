@@ -69,6 +69,7 @@ provide(editorFormContextKey, {
   blocksAllowed: ref<string[] | undefined>(undefined), renderable, undo: f.undo, redo: f.redo,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
+  markInvalid: f.markInvalid,
 })
 
 defineExpose({

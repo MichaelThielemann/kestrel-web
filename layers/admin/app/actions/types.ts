@@ -85,6 +85,8 @@ export interface EditFormPort {
   setSaving: (on: boolean) => void
   validateAll: () => boolean
   validateBlocks: () => number
+  /** How many blocks hold input in a field that cannot be turned into a value; a save is refused while there are any. */
+  invalidBlockInputs: () => number
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   /** The delivery entry of the locale being edited, as last loaded; `null` before the first load or for a page that was never rendered. */

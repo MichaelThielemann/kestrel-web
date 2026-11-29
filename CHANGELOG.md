@@ -455,6 +455,10 @@
   server's text and the error ID, and a refusal that only partly marks fields or rows names just the problems it could
   not place; a refusal for blocks no longer shows the HTTP status and the error ID. The note above
   the form wraps at narrow widths instead of cutting off the button that jumps to the first block with problems.
+- Input in a JSON field that is not valid JSON now stops the save. The field shows its message and the save is refused
+  with the note to fix the page fields; before, the save went through and wrote the last valid value, and the text
+  typed since was lost. This holds for a JSON field on the top level, in a repeater row (the repeater is marked) and
+  in a block, where the save is refused with the note that blocks have problems and the block names the problem.
 
 ### Upgrading
 

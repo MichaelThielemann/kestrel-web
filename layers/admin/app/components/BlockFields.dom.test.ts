@@ -1,10 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BlockRow } from '../utils/block-tree'
 import { blockImageSizesKey } from '../utils/media-crop'
+import { boundaryCast } from '#kestrel/cast'
+import { editorFormContextKey } from '../utils/editor-form-context'
+import type { EditorFormContext } from '../utils/editor-form-context'
 import BlockFields from './BlockFields.vue'
 
 const block: BlockRow = { id: 'b1', type: 'hero', props: {} }
@@ -82,5 +85,19 @@ describe('BlockFields', () => {
     expect(wrapper.get('[data-test="block-sizes"]').text()).toBe('hero-wide,hero-tall')
     await wrapper.setProps({ def: { name: 'hero', label: 'Hero', fields } })
     expect(wrapper.get('[data-test="block-sizes"]').text()).toBe('')
+  })
+})
+
+describe('BlockFields and input a field cannot turn into a value', () => {
+  it('lets a JSON prop report under the scope of its block', async () => {
+    const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
+    const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { data: { type: 'json', required: false, unique: false } } }
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { id: 'b7', type: 'hero', props: { data: { a: 1 } } }, def, locale: 'en' },
+      global: { provide: { [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host') } },
+    })
+    await wrapper.get('textarea').setValue('{')
+    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b7', expect.any(Symbol), true)
+    wrapper.unmount()
   })
 })

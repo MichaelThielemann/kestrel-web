@@ -151,6 +151,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
       <KestrelBlockFields
         v-if="selectedBlock"
+        :key="selectedBlock.id"
         :block="selectedBlock"
         :def="byName[selectedBlock.type]"
         :locale="locale"

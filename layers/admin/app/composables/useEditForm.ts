@@ -50,7 +50,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide } = useEditFormValidation({
+  const { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidBlockInputs } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -193,6 +193,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setField,
     validateAll,
     validateBlocksClientSide,
+    invalidBlockInputs,
     applySaved,
     loadDelivery,
     deliveryEntry,
@@ -250,6 +251,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     ready,
     setField,
     validateAll,
+    markInvalid,
     submit,
     setStatus,
     reload,
