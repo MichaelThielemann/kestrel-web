@@ -10,6 +10,7 @@ const deps = useActionDeps()
 const busy = ref(false)
 const error = ref<string | null>(null)
 const enrollmentCode = ref<string | null>(null)
+const { copy } = useClipboardCopy('users.enrollmentCodeCopied', 'users.enrollmentCodeCopyFailed')
 const open = computed(() => props.user !== null)
 const resetsFactor = ref(props.enrolled)
 watch(() => props.user, (user) => { if (user !== null) resetsFactor.value = props.enrolled })
@@ -42,14 +43,20 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(text.title)" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" @update:open="(v) => { if (!v) close() }">
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <template v-if="enrollmentCode === null">
       <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
     </template>
     <template v-else>
       <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
-      <p><code class="user-reset-factor__code">{{ enrollmentCode }}</code></p>
+      <p class="user-reset-factor__code-row">
+        <code class="user-reset-factor__code">{{ enrollmentCode }}</code>
+        <KestrelUiTooltip>
+          <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copy(enrollmentCode)" />
+          <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
+        </KestrelUiTooltip>
+      </p>
     </template>
     <template #footer>
       <template v-if="enrollmentCode === null">
@@ -62,7 +69,13 @@ async function confirm() {
 </template>
 
 <style lang="scss">
+.user-reset-factor__code-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .user-reset-factor__code {
+  min-width: 0;
   font-family: ui-monospace, monospace;
   font-size: var(--text-base);
   word-break: break-all;

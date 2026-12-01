@@ -56,6 +56,30 @@ describe('Dialog hooks', () => {
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('dialog-cancel'))
   })
 
+  it('stays open on a press outside, but still closes on Escape, while it is persistent', async () => {
+    const open = ref(true)
+    const persistent = ref(true)
+    const Host = defineComponent({
+      setup() {
+        return () => h(Dialog, { 'open': open.value, 'persistent': persistent.value, 'title': 'Code', 'onUpdate:open': (v: boolean) => { open.value = v } }, () => h('p', 'body'))
+      },
+    })
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    onTestFinished(() => elsewhere.remove())
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    elsewhere.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
+    await nextTick()
+    expect(open.value).toBe(true)
+
+    escape()
+    await vi.waitFor(() => expect(open.value).toBe(false))
+  })
+
   it('stays open when a toast is pressed, and closes on a press anywhere else outside', async () => {
     const open = ref(true)
     const Host = defineComponent({

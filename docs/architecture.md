@@ -1174,6 +1174,8 @@ Kit inventory:
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long
   title wraps. A press on a toast does not close it, but a modal dialog keeps focus and the screen reader
   inside itself, so a toast is out of their reach while it is open: show anything to act on inside the dialog.
+  `persistent` keeps the dialog open on a press outside it, for content that cannot be fetched again; Escape, the
+  close button and the caller's own buttons still close it.
   Enter in a text field submits the field's `<form>` through `requestSubmit()`, with or without a submit button, and
   cancels the submit event's native default, so a form without `@submit.prevent` never navigates. A
   field outside a form, or one whose own `keydown` already prevented Enter, keeps Enter blocked. A footer button

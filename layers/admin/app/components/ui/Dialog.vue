@@ -2,7 +2,7 @@
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
 
-const props = defineProps<{ open: boolean; title: string; description?: string; size?: 'md' | 'lg' | 'xl' | 'screen'; nested?: boolean }>()
+const props = defineProps<{ open: boolean; title: string; description?: string; size?: 'md' | 'lg' | 'xl' | 'screen'; nested?: boolean; persistent?: boolean }>()
 const emit = defineEmits<{
   'update:open': [boolean]
   'openAutoFocus': [Event]
@@ -15,7 +15,7 @@ const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'rad
 
 function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
   const target = e.detail.originalEvent.target
-  if (target instanceof Element && target.closest('.ui-toasts')) e.preventDefault()
+  if (props.persistent || (target instanceof Element && target.closest('.ui-toasts'))) e.preventDefault()
 }
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return
