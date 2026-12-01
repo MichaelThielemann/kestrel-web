@@ -7,10 +7,13 @@ import UiSelect from './Select.vue'
 import UiTextInput from './TextInput.vue'
 import LinkInternalPicker from '../field/LinkInternalPicker.vue'
 import type { IconName } from '../../utils/icons'
+import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
 import { richtextLinkHref, parseRichtextLinkHref } from '#kestrel-core/app/utils/richtext-links'
+import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 
-const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean }>()
+const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean; config?: RichtextConfig }>()
+const cfg = computed(() => props.config ?? resolveRichtextConfig(undefined))
 
 interface Item {
   name: string
@@ -21,9 +24,13 @@ interface Item {
   disabled?: (e: Editor) => boolean
 }
 
+interface FormatItem extends Item {
+  name: RichtextFormat
+}
+
 const { t } = useT()
 
-const MARKS = computed((): Item[] => [
+const MARKS = computed((): FormatItem[] => [
   { name: 'bold', label: t('richtext.bold'), icon: 'bold', run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive('bold') },
   { name: 'italic', label: t('richtext.italic'), icon: 'italic', run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive('italic') },
   { name: 'underline', label: t('richtext.underline'), icon: 'underline', run: (e) => e.chain().focus().toggleUnderline().run(), active: (e) => e.isActive('underline') },
@@ -33,30 +40,25 @@ const MARKS = computed((): Item[] => [
   { name: 'subscript', label: t('richtext.subscript'), icon: 'subscript', run: (e) => e.chain().focus().toggleSubscript().run(), active: (e) => e.isActive('subscript') },
   { name: 'superscript', label: t('richtext.superscript'), icon: 'superscript', run: (e) => e.chain().focus().toggleSuperscript().run(), active: (e) => e.isActive('superscript') },
 ])
-const BLOCKS = computed((): Item[] => [
+const BLOCKS = computed((): FormatItem[] => [
   { name: 'bulletList', label: t('richtext.bulletList'), icon: 'list', run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive('bulletList') },
   { name: 'orderedList', label: t('richtext.orderedList'), icon: 'list-ordered', run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive('orderedList') },
   { name: 'blockquote', label: t('richtext.blockquote'), icon: 'quote', run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive('blockquote') },
   { name: 'codeBlock', label: t('richtext.codeBlock'), icon: 'square-code', run: (e) => e.chain().focus().toggleCodeBlock().run(), active: (e) => e.isActive('codeBlock') },
   { name: 'horizontalRule', label: t('richtext.horizontalRule'), icon: 'minus', run: (e) => e.chain().focus().setHorizontalRule().run() },
 ])
-const ALIGN = computed((): Item[] => [
-  { name: 'left', label: t('richtext.alignLeft'), icon: 'align-left', run: (e) => e.chain().focus().setTextAlign('left').run(), active: (e) => e.isActive({ textAlign: 'left' }) },
-  { name: 'center', label: t('richtext.alignCenter'), icon: 'align-center', run: (e) => e.chain().focus().setTextAlign('center').run(), active: (e) => e.isActive({ textAlign: 'center' }) },
-  { name: 'right', label: t('richtext.alignRight'), icon: 'align-right', run: (e) => e.chain().focus().setTextAlign('right').run(), active: (e) => e.isActive({ textAlign: 'right' }) },
-  { name: 'justify', label: t('richtext.justify'), icon: 'align-justify', run: (e) => e.chain().focus().setTextAlign('justify').run(), active: (e) => e.isActive({ textAlign: 'justify' }) },
-])
 const EXTRA = computed((): Item[] => [
-  { name: 'clear', label: t('richtext.clearFormatting'), icon: 'eraser', run: (e) => e.chain().focus().unsetAllMarks().clearNodes().run() },
+  { name: 'clear', label: t('richtext.clearFormatting'), icon: 'eraser', run: (e) => e.chain().focus().unsetAllMarks().clearNodes().unsetTextAlign().run() },
   { name: 'undo', label: t('richtext.undo'), icon: 'undo', run: (e) => e.chain().focus().undo().run(), disabled: (e) => !e.can().undo() },
   { name: 'redo', label: t('richtext.redo'), icon: 'redo', run: (e) => e.chain().focus().redo().run(), disabled: (e) => !e.can().redo() },
 ])
 
 const BLOCK_OPTIONS = computed(() => [
   { label: t('richtext.paragraph'), value: 'p' },
-  { label: t('richtext.heading1'), value: 'h1' }, { label: t('richtext.heading2'), value: 'h2' }, { label: t('richtext.heading3'), value: 'h3' },
-  { label: t('richtext.heading4'), value: 'h4' }, { label: t('richtext.heading5'), value: 'h5' }, { label: t('richtext.heading6'), value: 'h6' },
+  ...cfg.value.headings.map((level) => ({ label: t(`richtext.heading${level}`), value: `h${level}` })),
 ])
+const marks = computed(() => MARKS.value.filter((item) => cfg.value.formats.has(item.name)))
+const blocks = computed(() => BLOCKS.value.filter((item) => cfg.value.formats.has(item.name)))
 
 const tick = ref(0)
 watch(() => props.editor, (editor, _old, onCleanup) => {
@@ -173,6 +175,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
 <template>
   <div v-if="editor" class="ui-rt-toolbar" :data-rev="tick">
     <UiSelect
+      v-if="BLOCK_OPTIONS.length > 1"
       class="ui-rt-toolbar__block"
       :model-value="blockValue"
       :options="BLOCK_OPTIONS"
@@ -181,9 +184,9 @@ function closePanelOnEscape(event: KeyboardEvent) {
       @update:model-value="onBlock"
     />
 
-    <div class="ui-rt-toolbar__group">
+    <div v-if="marks.length" class="ui-rt-toolbar__group">
       <UiButton
-        v-for="item in MARKS" :key="item.name"
+        v-for="item in marks" :key="item.name"
         type="button" size="sm" variant="ghost"
         :class="{ 'rt-on': item.active!(editor) }"
         :aria-label="item.label"
@@ -193,7 +196,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
       ><UiIcon :name="item.icon" :size="16" /></UiButton>
     </div>
 
-    <div class="ui-rt-toolbar__group">
+    <div v-if="cfg.formats.has('link')" class="ui-rt-toolbar__group">
       <UiButton
         type="button" size="sm" variant="ghost"
         :class="{ 'rt-on': inLink }"
@@ -216,25 +219,13 @@ function closePanelOnEscape(event: KeyboardEvent) {
       ><UiIcon name="link-2" :size="16" /></UiButton>
     </div>
 
-    <div class="ui-rt-toolbar__group">
+    <div v-if="blocks.length" class="ui-rt-toolbar__group">
       <UiButton
-        v-for="item in BLOCKS" :key="item.name"
+        v-for="item in blocks" :key="item.name"
         type="button" size="sm" variant="ghost"
         :class="{ 'rt-on': item.active && item.active(editor) }"
         :aria-label="item.label"
         :aria-pressed="item.active ? (item.active(editor) ? 'true' : 'false') : undefined"
-        :disabled="disabled"
-        @click="item.run(editor)"
-      ><UiIcon :name="item.icon" :size="16" /></UiButton>
-    </div>
-
-    <div class="ui-rt-toolbar__group">
-      <UiButton
-        v-for="item in ALIGN" :key="item.name"
-        type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': item.active!(editor) }"
-        :aria-label="item.label"
-        :aria-pressed="item.active!(editor) ? 'true' : 'false'"
         :disabled="disabled"
         @click="item.run(editor)"
       ><UiIcon :name="item.icon" :size="16" /></UiButton>

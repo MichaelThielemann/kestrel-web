@@ -134,6 +134,22 @@ describe("serializeCollections validation", () => {
     expect(() => serializeCollections(types, ui, {})).toThrow(/nope/);
   });
 
+  it("carries richtext options from fieldOverrides into the serialized field", () => {
+    const richTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } } };
+    const ui: Record<string, CollectionUi> = {
+      talks: { label: { singular: "t", plural: "t" }, fieldOverrides: { description: { options: { headings: [2, 3], formats: ["bold", "link"] } } } },
+    };
+    const talks = serializeCollections(richTypes, ui, { talks: { routed: false, published: false } }).find((collection) => collection.name === "talks");
+    expect(talks?.fields.description).toMatchObject({ type: "richtext", options: { headings: [2, 3], formats: ["bold", "link"] } });
+  });
+
+  it("leaves a richtext field without overrides without options", () => {
+    const richTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } } };
+    const ui: Record<string, CollectionUi> = { talks: { label: { singular: "t", plural: "t" } } };
+    const talks = serializeCollections(richTypes, ui, { talks: { routed: false, published: false } }).find((collection) => collection.name === "talks");
+    expect(talks?.fields.description).not.toHaveProperty("options");
+  });
+
   it("throws when editorOwned names a field the model lacks", () => {
     const ui: Record<string, CollectionUi> = {
       pages: { label: { singular: "p", plural: "p" }, editorOwned: ["nope"] },

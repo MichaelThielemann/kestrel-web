@@ -43,6 +43,11 @@ defineBlock({ label: 'Hero', slots: ['default'], icon: 'image' })`),
     expect(block).toEqual({ name: "prose", fields: { body: { type: "richtext", required: false, unique: false } } });
   });
 
+  it("keeps the heading levels and formats of a richtext field as options", () => {
+    const block = extractBlockDef(sfc("defineProps({ body: richtextField({ headings: [2, 3], formats: ['bold', 'link'] }) })"), "Prose.vue");
+    expect(block.fields.body).toEqual({ type: "richtext", required: false, unique: false, options: { headings: [2, 3], formats: ["bold", "link"] } });
+  });
+
   it("keeps a JSON default on the field definition", () => {
     const block = extractBlockDef(sfc("defineProps({ ratio: choiceField({ default: '1-1', choices: [{ value: '1-1' }], display: 'buttons' }) })"), "Columns.vue");
     expect(block.fields.ratio).toEqual({

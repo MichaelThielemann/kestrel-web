@@ -1689,7 +1689,7 @@ needs a new major and is listed under Breaking.
 | factory | value | notable options |
 |---|---|---|
 | `textField` | `string` | `minLength`, `maxLength`, `multiline` |
-| `richtextField` | `string` (HTML) | — |
+| `richtextField` | `string` (HTML) | `headings`, `formats` (see below) |
 | `slugField` | `string` | `from`, `prefix` |
 | `numberField` | `number` | `min`, `max`, `integer`, `decimals`, `unit`, `units` |
 | `booleanField` | `boolean` | — |
@@ -1700,6 +1700,21 @@ needs a new major and is listed under Breaking.
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
 | `jsonField` | anything | — |
 | `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` |
+
+**Limiting the rich text editor.** Without options a `richtextField` offers the paragraph, H1 to H6 and every
+format. `headings` lists the heading levels the editor offers (`[2, 3, 4]`; `[]` leaves only the paragraph and drops
+the block type menu). `formats` lists what else it offers: `bold`, `italic`, `underline`, `strike`, `code`,
+`highlight`, `subscript`, `superscript`, `link` (the external and the internal link button together),
+`bulletList`, `orderedList`, `blockquote`, `codeBlock` and `horizontalRule`; `formats: []` offers none of them. A
+collection field of the storage type `richtext` takes the same two options through
+`fieldOverrides.<field>.options` in `collectionsUi`. The editor also refuses what the set leaves out: a pasted heading or
+a list is dropped. That applies to stored content as well. The editor drops every element the set does not allow when
+it loads a value, so a field that already holds an H1 loses it (it becomes a paragraph) the next time the field
+is saved after you limit it. The limit is the editor's only; the backend still accepts any HTML its allowlist
+allows. The editor has no alignment buttons or shortcuts: the sanitizer removes the inline style an alignment is
+stored in, so it never survived saving. An alignment already stored in a collection field is kept when the field is
+saved, and "Clear formatting" removes it. The starter project of `create-kestrel` limits its Prose block to
+`headings: [2, 3, 4]` and bold, italic, lists, links and quotes, so editors do not add a second H1 below the page's own.
 
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the

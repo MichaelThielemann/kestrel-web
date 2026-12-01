@@ -355,6 +355,8 @@ Possible:
   attributes, `javascript:` URLs, `eval()` or `new Function()`; Vue's `@click` and scripts it imports are fine.
 - **Editing a field whose type has no component yet** — the storage type's component takes over and
   says so.
+- **Limiting the rich text editor of a field**: a `richtextField` option or a `fieldOverrides.<field>.options`
+  entry (`headings`, `formats`; `docs/consuming-kestrel-web.md`, field factories).
 
 Not possible:
 

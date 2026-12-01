@@ -7,8 +7,10 @@ import { Subscript } from '@tiptap/extension-subscript'
 import { Superscript } from '@tiptap/extension-superscript'
 import { TextAlign } from '@tiptap/extension-text-align'
 import RichtextToolbar from './RichtextToolbar.vue'
+import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
 import { RichtextSpanClass, RichtextBlockClass } from '../../utils/richtext-preserve-class'
 import { RICHTEXT_LINK_SCHEME } from '#kestrel-core/app/utils/richtext-links'
+import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 
 const props = withDefaults(
   defineProps<{
@@ -19,10 +21,16 @@ const props = withDefaults(
     describedby?: string
     invalid?: boolean
     required?: boolean
+    config?: RichtextConfig
   }>(),
   { disabled: false },
 )
 const model = defineModel<string | null>()
+
+const resolved = props.config ?? resolveRichtextConfig(undefined)
+const on = (format: RichtextFormat) => resolved.formats.has(format)
+
+const StoredOnlyTextAlign = TextAlign.extend({ addKeyboardShortcuts: () => ({}) })
 
 let lastDoc: unknown = null
 
@@ -32,14 +40,25 @@ const editor = useEditor({
 
   extensions: [
     StarterKit.configure({
-      heading: { levels: [1, 2, 3, 4, 5, 6] },
-
-      link: { openOnClick: false, protocols: [RICHTEXT_LINK_SCHEME], HTMLAttributes: { target: null, rel: null } },
+      heading: resolved.headings.length ? { levels: [...resolved.headings] } : false,
+      bold: on('bold') ? {} : false,
+      italic: on('italic') ? {} : false,
+      underline: on('underline') ? {} : false,
+      strike: on('strike') ? {} : false,
+      code: on('code') ? {} : false,
+      bulletList: on('bulletList') ? {} : false,
+      orderedList: on('orderedList') ? {} : false,
+      listItem: on('bulletList') || on('orderedList') ? {} : false,
+      listKeymap: on('bulletList') || on('orderedList') ? {} : false,
+      blockquote: on('blockquote') ? {} : false,
+      codeBlock: on('codeBlock') ? {} : false,
+      horizontalRule: on('horizontalRule') ? {} : false,
+      link: on('link') ? { openOnClick: false, protocols: [RICHTEXT_LINK_SCHEME], HTMLAttributes: { target: null, rel: null } } : false,
     }),
-    Highlight,
-    Subscript,
-    Superscript,
-    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    ...(on('highlight') ? [Highlight] : []),
+    ...(on('subscript') ? [Subscript] : []),
+    ...(on('superscript') ? [Superscript] : []),
+    StoredOnlyTextAlign.configure({ types: ['heading', 'paragraph'] }),
     RichtextSpanClass, RichtextBlockClass,
   ],
   onCreate: ({ editor }) => {
@@ -85,7 +104,7 @@ watchEffect(() => {
 
 <template>
   <div class="ui-richtext">
-    <RichtextToolbar :editor="editor" :locale="locale" :disabled="disabled" />
+    <RichtextToolbar :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
   </div>
 </template>

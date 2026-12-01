@@ -4,6 +4,16 @@
 
 ### Added
 
+- `richtextField` takes `headings` (the heading levels the editor offers, `[]` for the paragraph only) and `formats`
+  (`bold`, `italic`, `underline`, `strike`, `code`, `highlight`, `subscript`, `superscript`, `link`, `bulletList`,
+  `orderedList`, `blockquote`, `codeBlock`, `horizontalRule`). A collection field of the storage type `richtext` takes
+  them through `fieldOverrides.<field>.options`. Without options the editor offers what it did before; the toolbar,
+  the keyboard and pasted content keep to the set. When you limit a field that already holds content, the editor drops
+  what the set does not allow the next time the field is saved, so an existing H1 becomes a paragraph. The new
+  `RICHTEXT_FORMATS` list, the `RichtextFormat` type and `RichtextFieldOptions` describe the options.
+- The Prose block of a project created with `create-kestrel` offers H2 to H4, bold, italic, lists, links and quotes.
+  Existing projects keep their block.
+
 - `<KestrelRichtext :html="…" />` sanitizes an HTML string through `useSanitizedHtml()` and renders it inside one
   `<div>`, which takes the `class` you give it. The `Prose.vue` block of `create-kestrel` and of the playground
   render through it instead of a `v-html` of their own; new projects get that block from the next `create-kestrel`,
@@ -290,6 +300,10 @@
   and `field.datetime.range_end` are removed in kestrel-web 4 together with it.
 
 ### Fixed
+
+- The rich text editor no longer offers alignment buttons or the alignment keyboard shortcuts. The sanitizer removes
+  the inline style an alignment is stored in, so a centred paragraph lost its alignment when the page was saved.
+  An alignment already stored in a collection field is kept on loading and saving, and "Clear formatting" removes it.
 
 - The link button of the rich text toolbar no longer removes an existing link. With the cursor in a link it opens the
   panel with the link's URL (an internal link opens the internal panel with its target), the same click closes the

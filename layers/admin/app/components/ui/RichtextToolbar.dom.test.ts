@@ -1,0 +1,109 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { Editor } from '@tiptap/vue-3'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import { resolveRichtextConfig } from '../../utils/richtext-options'
+import UiRichtext from './Richtext.vue'
+import RichtextToolbar from './RichtextToolbar.vue'
+
+type Options = { headings?: number[]; formats?: string[] }
+
+async function mountEditor(content: string, options?: Options) {
+  const wrapper = await mountSuspended(UiRichtext, {
+    props: { modelValue: content, locale: 'en', ...(options ? { config: resolveRichtextConfig(options) } : {}) },
+    attachTo: document.body,
+  })
+  onTestFinished(() => wrapper.unmount())
+  await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+  const editor = boundaryCast<Editor>(wrapper.findComponent(RichtextToolbar).props('editor'), 'host')
+  return { wrapper, editor }
+}
+
+const buttonLabels = (wrapper: Awaited<ReturnType<typeof mountEditor>>['wrapper']) =>
+  wrapper.findAll('.ui-rt-toolbar button').map((button) => button.attributes('aria-label'))
+const blockOptions = (wrapper: Awaited<ReturnType<typeof mountEditor>>['wrapper']) =>
+  wrapper.findAll('.ui-rt-toolbar select option').map((option) => option.text())
+
+describe('ui/Richtext toolbar without options', () => {
+  it('offers the paragraph and H1 to H6', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>')
+    expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'])
+  })
+
+  it('offers every mark, both link buttons, every block and no alignment', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>')
+    const labels = buttonLabels(wrapper)
+    for (const label of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Link', 'Internal link', 'Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting', 'Undo', 'Redo']) {
+      expect(labels).toContain(label)
+    }
+    expect(labels.filter((label) => /align|justify/i.test(label ?? ''))).toEqual([])
+  })
+})
+
+describe('ui/Richtext toolbar with a restricted set', () => {
+  it('offers only the paragraph and the listed heading levels', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>', { headings: [3, 2] })
+    expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
+  })
+
+  it('drops the block type menu when no heading is allowed', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>', { headings: [] })
+    expect(wrapper.find('.ui-rt-toolbar select').exists()).toBe(false)
+  })
+
+  it('offers only the listed formats', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>', { formats: ['bold', 'bulletList'] })
+    const labels = buttonLabels(wrapper)
+    expect(labels).toEqual(['Bold', 'Bullet list', 'Clear formatting', 'Undo', 'Redo'])
+  })
+
+  it('hides both link buttons unless link is listed', async () => {
+    const without = await mountEditor('<p>x</p>', { formats: ['bold'] })
+    expect(buttonLabels(without.wrapper)).not.toContain('Link')
+    expect(buttonLabels(without.wrapper)).not.toContain('Internal link')
+    const withLink = await mountEditor('<p>x</p>', { formats: ['link'] })
+    expect(buttonLabels(withLink.wrapper)).toEqual(expect.arrayContaining(['Link', 'Internal link']))
+  })
+
+  it('drops content the set does not allow when it loads', async () => {
+    const { editor } = await mountEditor('<h1>Title</h1><h2>Sub</h2><p><strong>b</strong> <em>i</em> <a href="https://x.example">l</a></p><ul><li>item</li></ul>', { headings: [2], formats: ['italic'] })
+    const html = editor.getHTML()
+    expect(html).toContain('<h2>Sub</h2>')
+    expect(html).not.toContain('<h1')
+    expect(html).not.toContain('<strong')
+    expect(html).not.toContain('<a ')
+    expect(html).not.toContain('<ul')
+    expect(html).toContain('<em>i</em>')
+  })
+
+  it('writes no heading for an empty heading list', async () => {
+    const { editor } = await mountEditor('<h2>Sub</h2><p>x</p>', { headings: [] })
+    expect(editor.getHTML()).not.toContain('<h2')
+  })
+})
+
+describe('ui/Richtext alignment', () => {
+  it('returns a stored alignment unchanged', async () => {
+    const { editor } = await mountEditor('<p style="text-align: center">x</p><h2 style="text-align: right">y</h2>')
+    expect(editor.getHTML()).toBe('<p style="text-align: center;">x</p><h2 style="text-align: right;">y</h2>')
+  })
+
+  it('sets no alignment from the keyboard shortcuts', async () => {
+    const { wrapper, editor } = await mountEditor('<p>x</p>')
+    editor.commands.focus()
+    const dom = wrapper.get('.ProseMirror').element
+    for (const key of ['l', 'e', 'r', 'j']) {
+      for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+        dom.dispatchEvent(new KeyboardEvent('keydown', { key: key.toUpperCase(), code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), shiftKey: true, bubbles: true, cancelable: true, ...modifier }))
+      }
+    }
+    expect(editor.getHTML()).toBe('<p>x</p>')
+  })
+
+  it('resets a stored alignment together with the other formatting', async () => {
+    const { wrapper, editor } = await mountEditor('<p style="text-align: center"><strong>x</strong></p>')
+    editor.commands.selectAll()
+    await wrapper.get('button[aria-label="Clear formatting"]').trigger('click')
+    expect(editor.getHTML()).toBe('<p>x</p>')
+  })
+})

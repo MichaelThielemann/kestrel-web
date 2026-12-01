@@ -1,6 +1,6 @@
 import type { PropType } from "vue";
 import { boundaryCast } from "./cast";
-import type { Condition, LayoutNode, LinkType, LinkValue, Localized, SerializedField } from "../types/kestrel";
+import type { Condition, LayoutNode, LinkType, LinkValue, Localized, RichtextFormat, RichtextHeadingLevel, SerializedField } from "../types/kestrel";
 
 export const KESTREL_FIELD = Symbol.for("kestrel.field");
 
@@ -58,7 +58,13 @@ export interface TextFieldOptions extends BaseFieldOptions {
 }
 export const textField = (opts: TextFieldOptions = {}): FieldProp<string | null> => prop(serialize("text", opts), String);
 
-export const richtextField = (opts: BaseFieldOptions = {}): FieldProp<string | null> => prop(serialize("richtext", opts), String);
+export interface RichtextFieldOptions extends BaseFieldOptions {
+  /** Heading levels the editor offers; `[]` offers the paragraph only. Absent: H1 to H6. */
+  headings?: RichtextHeadingLevel[];
+  /** Formats the editor offers and keeps; absent: all of them. */
+  formats?: RichtextFormat[];
+}
+export const richtextField = (opts: RichtextFieldOptions = {}): FieldProp<string | null> => prop(serialize("richtext", opts), String);
 
 export interface SlugFieldOptions extends BaseFieldOptions {
   from?: string;

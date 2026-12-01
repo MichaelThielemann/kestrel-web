@@ -4,11 +4,13 @@ import UiField from '../ui/Field.vue'
 import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
+import { resolveRichtextConfig } from '../../utils/richtext-options'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
+const config = computed(() => resolveRichtextConfig('options' in props.field ? props.field.options : undefined))
 </script>
 
 <template>
@@ -19,6 +21,7 @@ const lang = computed(() => contentLang(props.field, props.locale))
         :disabled="disabled"
         :locale="locale"
         :lang="lang"
+        :config="config"
         :aria-label="name"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"

@@ -76,10 +76,25 @@ export type DatetimeFieldDefOptions = {
   range?: boolean
 }
 
+/** The formats a `richtext` field can offer besides headings; `link` covers the external and the internal link button. */
+export const RICHTEXT_FORMATS = [
+  'bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'subscript', 'superscript', 'link',
+  'bulletList', 'orderedList', 'blockquote', 'codeBlock', 'horizontalRule',
+] as const
+export type RichtextFormat = (typeof RICHTEXT_FORMATS)[number]
+export type RichtextHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+
+export type RichtextFieldDefOptions = {
+  /** Heading levels the editor offers; `[]` offers the paragraph only. Absent: H1 to H6. */
+  headings?: RichtextHeadingLevel[]
+  /** Formats the editor offers and keeps; absent: all of them. */
+  formats?: RichtextFormat[]
+}
+
 export type FieldDef =
   | (BaseFieldDef & { type: 'text'; options?: { minLength?: number; maxLength?: number; multiline?: boolean } })
   | (BaseFieldDef & { type: 'slug'; options?: { from?: string; prefix?: string } })
-  | (BaseFieldDef & { type: 'richtext' })
+  | (BaseFieldDef & { type: 'richtext'; options?: RichtextFieldDefOptions })
   | (BaseFieldDef & { type: 'number'; options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] } })
   | (BaseFieldDef & { type: 'boolean' })
   | (BaseFieldDef & { type: 'datetime'; options?: DatetimeFieldDefOptions })
