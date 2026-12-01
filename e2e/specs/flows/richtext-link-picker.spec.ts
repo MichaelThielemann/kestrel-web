@@ -81,7 +81,12 @@ test("the link button opens the panel on an existing link with its URL, keeps th
   await openLinkedBlock(page, adminApi, seed.about);
   const editor = page.locator(".ProseMirror");
   await editor.getByText("altem Link").click();
-  await page.getByRole("button", { name: "Link", exact: true }).click();
+  const linkButton = page.getByRole("button", { name: "Link", exact: true });
+  await expect(linkButton).toHaveAttribute("aria-expanded", "false");
+  await linkButton.click();
+  await expect(linkButton).toHaveAttribute("aria-expanded", "true");
+  await expect(linkButton).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Interner Link" })).toHaveAttribute("aria-pressed", "false");
 
   const field = page.getByRole("textbox", { name: "Link-URL" });
   await expect(field).toHaveValue("https://alt.example/pfad");
@@ -120,6 +125,8 @@ test("Escape closes the URL panel and returns to the editor, and a second click 
   await page.keyboard.press("Escape");
   await expect(field).toHaveCount(0);
   await expect(editor).toBeFocused();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
 
   await button.click();
   await expect(field).toBeVisible();
@@ -136,6 +143,10 @@ test("the link button on an internal link opens the internal panel with its targ
   await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
   const panel = page.locator(".ui-rt-toolbar__link--internal");
   await expect(panel).toBeVisible();
+  const internalButton = page.getByRole("button", { name: "Interner Link" });
+  await expect(internalButton).toHaveAttribute("aria-expanded", "true");
+  await expect(internalButton).toHaveAttribute("aria-pressed", "true");
+  await expect(internalButton).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
   await expect(panel.getByRole("combobox", { name: "Collection" })).toBeFocused();
   await expect(panel.locator("input.ui-combobox__input")).toHaveValue("Über uns");
 

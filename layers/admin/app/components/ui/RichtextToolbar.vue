@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, useId } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
@@ -90,12 +90,23 @@ const linkUrl = ref('')
 const linkInternalOpen = ref(false)
 const pickCollection = ref<string | null>(null)
 const pickRecordId = ref<string | null>(null)
+const linkPanelId = useId()
+const internalPanelId = useId()
 const linkPanel = ref<HTMLElement | null>(null)
 const internalPanel = ref<HTMLElement | null>(null)
 
 function activeHref(): string | undefined {
   return boundaryCast<string | undefined>(props.editor!.getAttributes('link').href, 'host')
 }
+
+const inLink = computed(() => {
+  void tick.value
+  return props.editor?.isActive('link') === true
+})
+const inInternalLink = computed(() => {
+  void tick.value
+  return inLink.value && parseRichtextLinkHref(activeHref()) !== null
+})
 
 function focusPanel(panel: () => HTMLElement | null, selector: string) {
   void nextTick(() => panel()?.querySelector<HTMLElement>(selector)?.focus())
@@ -185,17 +196,21 @@ function closePanelOnEscape(event: KeyboardEvent) {
     <div class="ui-rt-toolbar__group">
       <UiButton
         type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': editor.isActive('link') }"
+        :class="{ 'rt-on': inLink }"
         :aria-label="t('richtext.link')"
-        :aria-pressed="editor.isActive('link') ? 'true' : 'false'"
+        :aria-pressed="inLink ? 'true' : 'false'"
+        :aria-expanded="linkOpen ? 'true' : 'false'"
+        :aria-controls="linkPanelId"
         :disabled="disabled"
         @click="toggleLink"
       ><UiIcon name="link" :size="16" /></UiButton>
       <UiButton
         type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': linkInternalOpen }"
+        :class="{ 'rt-on': inInternalLink }"
         :aria-label="t('richtext.linkInternal')"
-        :aria-pressed="linkInternalOpen ? 'true' : 'false'"
+        :aria-pressed="inInternalLink ? 'true' : 'false'"
+        :aria-expanded="linkInternalOpen ? 'true' : 'false'"
+        :aria-controls="internalPanelId"
         :disabled="disabled"
         @click="toggleInternalLink"
       ><UiIcon name="link-2" :size="16" /></UiButton>
@@ -235,16 +250,16 @@ function closePanelOnEscape(event: KeyboardEvent) {
       ><UiIcon :name="item.icon" :size="16" /></UiButton>
     </div>
 
-    <div v-if="linkOpen" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
+    <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
       <UiTextInput v-model="linkUrl" type="url" :placeholder="t('richtext.urlPlaceholder')" :aria-label="t('richtext.linkUrl')" @keydown.enter.prevent="applyLink" />
       <UiButton type="button" size="sm" variant="primary" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
-      <UiButton v-if="editor.isActive('link')" type="button" size="sm" variant="danger-ghost" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+      <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
     </div>
 
-    <div v-if="linkInternalOpen" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" @keydown.esc="closePanelOnEscape">
+    <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" @keydown.esc="closePanelOnEscape">
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
       <UiButton type="button" size="sm" variant="primary" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
-      <UiButton v-if="editor.isActive('link')" type="button" size="sm" variant="danger-ghost" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+      <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
     </div>
   </div>
 </template>
@@ -279,7 +294,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
     }
 
     > .ui-link-internal {
-      flex: 1 1 14rem;
+      flex: 1 1 100%;
       min-inline-size: 0;
     }
   }
