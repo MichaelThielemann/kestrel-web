@@ -138,7 +138,14 @@ watchEffect(() => {
       }
       strong, b { font-weight: var(--weight-bold); }
       em, i { font-style: italic; }
-      code { font-family: monospace; }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+        background: var(--color-bg);
+        padding: 0 var(--space-1);
+        border-radius: var(--radius-sm);
+      }
+      pre code { background: none; padding: 0; }
       a { color: var(--color-primary-text); }
       mark { background: var(--color-highlight); color: var(--color-on-highlight); }
       hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-4) 0; }
