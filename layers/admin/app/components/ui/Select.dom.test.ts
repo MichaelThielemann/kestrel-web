@@ -29,6 +29,18 @@ describe('UiSelect placeholder', () => {
     wrapper.unmount()
   })
 
+  it('mutes the field while the placeholder shows and not for a value', async () => {
+    const empty = await mountSelect(null)
+    expect(empty.wrapper.get('select').classes()).toContain('ui-select__field--placeholder')
+    empty.wrapper.unmount()
+    const emptyString = await mountSelect('')
+    expect(emptyString.wrapper.get('select').classes()).toContain('ui-select__field--placeholder')
+    emptyString.wrapper.unmount()
+    const chosen = await mountSelect('pages')
+    expect(chosen.wrapper.get('select').classes()).not.toContain('ui-select__field--placeholder')
+    chosen.wrapper.unmount()
+  })
+
   it('keeps the placeholder option unselectable', async () => {
     const { wrapper } = await mountSelect(null)
     expect(wrapper.get('option').attributes('disabled')).toBeDefined()

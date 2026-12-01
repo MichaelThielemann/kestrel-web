@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import UiIcon from './Icon.vue'
 
 defineOptions({ inheritAttrs: false })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     options: { label: string; value: string }[]
     placeholder?: string
@@ -14,11 +15,12 @@ withDefaults(
 )
 
 const model = defineModel<string | null>()
+const showsPlaceholder = computed(() => !!props.placeholder && (model.value === null || model.value === undefined || model.value === ''))
 </script>
 
 <template>
   <span class="ui-select" :class="{ 'ui-select--slim': slim }">
-    <select v-model="model" :disabled="disabled" class="ui-select__field" v-bind="$attrs">
+    <select v-model="model" :disabled="disabled" class="ui-select__field" :class="{ 'ui-select__field--placeholder': showsPlaceholder }" v-bind="$attrs">
       <option v-if="placeholder" :value="model === '' ? '' : null" disabled>{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
     </select>
@@ -48,6 +50,12 @@ const model = defineModel<string | null>()
   white-space: nowrap;
 
   padding-right: calc(var(--space-2) + 1.125rem);
+}
+.ui-select__field--placeholder {
+  color: var(--color-text-muted);
+}
+.ui-select__field--placeholder option {
+  color: var(--color-text);
 }
 .ui-select--slim .ui-select__field {
   @include mixins.input-slim;

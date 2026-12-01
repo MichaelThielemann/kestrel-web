@@ -10,8 +10,8 @@ test("the internal link picker keeps the chosen record readable next to its stat
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await page.getByRole("button", { name: "Fließtext" }).click();
   await page.getByRole("button", { name: "Interner Link" }).click();
-  const collection = page.getByRole("combobox", { name: "Collection" });
-  await expect(collection.locator("option:checked")).toHaveText("Collection wählen…");
+  const collection = page.getByRole("combobox", { name: "Sammlung" });
+  await expect(collection.locator("option:checked")).toHaveText("Sammlung wählen…");
   await collection.selectOption({ label: "Seiten" });
   await page.getByRole("combobox", { name: "Einträge suchen…" }).click();
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
@@ -149,7 +149,7 @@ test("the link button on an internal link opens the internal panel with its targ
   await expect(internalButton).toHaveAttribute("aria-expanded", "true");
   await expect(internalButton).toHaveAttribute("aria-pressed", "true");
   await expect(internalButton).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
-  await expect(panel.getByRole("combobox", { name: "Collection" })).toBeFocused();
+  await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
   await expect(panel.locator("input.ui-combobox__input")).toHaveValue("Über uns");
 
   await page.getByRole("button", { name: "Link entfernen" }).click();

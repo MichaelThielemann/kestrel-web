@@ -306,7 +306,7 @@
 
 - A select with a placeholder shows it while its value is `null`, not only for `""`: the collection select of the
   internal link picker (link field and rich text link panel) no longer starts as an empty box. The placeholder stays
-  unselectable. A select with too little room shows an ellipsis instead of cutting the selected text, and the options
+  unselectable and drawn in the muted text colour. The German texts of the picker say "Sammlung" like the rest of the admin. A select with too little room shows an ellipsis instead of cutting the selected text, and the options
   of a combobox list use the same text size as its input.
 
 - Bold and italic text is visible in the rich text editor again: the admin reset had made `strong` and `em` inherit
