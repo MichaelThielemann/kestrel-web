@@ -317,6 +317,13 @@
 
 ### Fixed
 
+- Enter in a text field of a form inside a `KestrelUiDialog` now submits that form. Before, the dialog blocked Enter in
+  every text field, so Enter, and a password manager that presses it, did nothing in the Reauth, Change password, New
+  user and Edit user dialogs. A field outside a form, and a field whose own `keydown` handler already prevented Enter,
+  stay blocked as before. A dialog of your own with a `<form>` that has no `@submit.prevent` now sends the form natively
+  on Enter, which reloads the page; add `@submit.prevent` as those four dialogs do. The four dialogs ignore a second
+  Enter while their request runs, and their footer button is a submit button bound to the form, so a password manager
+  sees the form being sent.
 - The New user and Edit user dialogs no longer offer `admin` and `editor` as fixed roles, and Edit user has no free-text
   role field: a project with roles such as `reviewer` can assign them, and no dialog offers a role the server refuses.
   Without the role listing, Edit user shows the account's own roles and a notice, and New user shows a notice; both keep

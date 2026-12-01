@@ -25,7 +25,10 @@ watch(open, (v) => {
   void ensureMinPasswordLength()
 }, { immediate: true })
 
-async function submit() {
+const guard = useSubmitGuard(busy)
+const formId = useId()
+
+const submit = guard(async () => {
   error.value = null
   confirmError.value = null
   await ensureMinPasswordLength()
@@ -41,12 +44,12 @@ async function submit() {
   } finally {
     busy.value = false
   }
-}
+})
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="t('account.password.title')" @update:open="(v) => (open = v)">
-    <form class="change-password" @submit.prevent="submit">
+    <form :id="formId" class="change-password" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
       <KestrelUiField :label="t('account.password.current')">
         <template #default="f">
@@ -66,7 +69,7 @@ async function submit() {
     </form>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :loading="busy" @click="submit">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

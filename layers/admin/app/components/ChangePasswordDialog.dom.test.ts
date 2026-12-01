@@ -29,15 +29,22 @@ async function fill(next: string) {
   document.body.querySelector('form.change-password')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 }
 
+
+function pressEnter(el: Element) {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}
+
 describe('ChangePasswordDialog', () => {
   const unregisterAll: (() => void)[] = []
   let posts = 0
+  let gate: Promise<void> = Promise.resolve()
 
   beforeEach(async () => {
     posts = 0
+    gate = Promise.resolve()
     clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: () => { posts += 1; return { ok: true } } }))
+    unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: async () => { posts += 1; await gate; return { ok: true } } }))
     await useSchema().load()
   })
 
@@ -106,5 +113,50 @@ describe('ChangePasswordDialog', () => {
     expect(document.body.textContent).not.toMatch(/At least \d+ characters/)
     release()
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '16')))
+  })
+
+  async function fillOnly(next: string) {
+    await vi.waitFor(() => expect(document.body.querySelectorAll('input[type="password"]')).toHaveLength(3))
+    const inputs = document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')
+    setInputValue(inputs[0]!, 'current-password')
+    setInputValue(inputs[1]!, next)
+    setInputValue(inputs[2]!, next)
+    await nextTick()
+    return inputs
+  }
+
+  it('sends one request for Enter pressed twice while the first is still running', async () => {
+    let release: () => void = () => {}
+    gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const inputs = await fillOnly('long-enough-phrase')
+    pressEnter(inputs[1]!)
+    await vi.waitFor(() => expect(posts).toBe(1))
+    pressEnter(inputs[1]!)
+    pressEnter(inputs[2]!)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    release()
+
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toBeTruthy())
+    expect(posts).toBe(1)
+  })
+
+  it('sends one request for a click on the footer button', async () => {
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await fillOnly('long-enough-phrase')
+    const save = document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button[type="submit"]')
+    expect(save?.getAttribute('form')).toBe(document.body.querySelector('form.change-password')?.id)
+    save!.click()
+
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toBeTruthy())
+    expect(posts).toBe(1)
   })
 })

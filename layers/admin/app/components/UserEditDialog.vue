@@ -28,7 +28,10 @@ watch(open, (v) => {
 
 function close() { emit('update:user', null) }
 
-async function submit() {
+const guard = useSubmitGuard(busy)
+const formId = useId()
+
+const submit = guard(async () => {
   confirmError.value = null
   await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
@@ -49,12 +52,12 @@ async function submit() {
   if (!result.ok) return
   if (props.self) await auth.refreshAccess()
   close()
-}
+})
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="t('users.edit')" @update:open="(v) => { if (!v) close() }">
-    <form class="user-edit" @submit.prevent="submit">
+    <form :id="formId" class="user-edit" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
 
       <KestrelUiField :label="t('users.colUsername')">
@@ -86,7 +89,7 @@ async function submit() {
     </form>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :loading="busy" @click="submit">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

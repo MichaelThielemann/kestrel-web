@@ -1174,6 +1174,9 @@ Kit inventory:
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long
   title wraps. A press on a toast does not close it, but a modal dialog keeps focus and the screen reader
   inside itself, so a toast is out of their reach while it is open: show anything to act on inside the dialog.
+  Enter in a text field submits the field's `<form>` through `requestSubmit()`, with or without a submit button; a
+  field outside a form, or one whose own `keydown` already prevented Enter, keeps Enter blocked. A footer button
+  reaches a form in the body with `type="submit"` and `form="<id>"`.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot.
 - `Field.vue` / `Fieldset.vue` — label, hint and error wrappers that hand `id` and `aria-*` to the control slot.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.

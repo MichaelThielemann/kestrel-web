@@ -34,7 +34,10 @@ watch(open, (v) => {
   void ensureMinPasswordLength()
 }, { immediate: true })
 
-async function submit() {
+const guard = useSubmitGuard(busy)
+const formId = useId()
+
+const submit = guard(async () => {
   confirmError.value = null
   await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
@@ -50,12 +53,12 @@ async function submit() {
   })
   toastUnexpected(deps, r)
   if (r.ok) open.value = false
-}
+})
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="t('users.new')" @update:open="(v) => (open = v)">
-    <form class="user-new" @submit.prevent="submit">
+    <form :id="formId" class="user-new" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
       <KestrelUiField :label="t('users.colUsername')">
         <template #default="f">
@@ -76,7 +79,7 @@ async function submit() {
     </form>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :loading="busy" @click="submit">{{ t('common.create') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.create') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

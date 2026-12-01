@@ -21,6 +21,11 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+
+function pressEnter(el: Element) {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}
+
 function submit() {
   document.body.querySelector('form.user-new')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 }
@@ -215,5 +220,41 @@ describe('UserNewDialog', () => {
     await vi.waitFor(() => expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(1))
     expect(document.body.textContent).not.toContain(en['users.rolesLoading'])
     expect(document.body.textContent).not.toContain(en['users.passwordHintPending'])
+  })
+
+  it('creates once for Enter pressed twice while the request runs, and once for a click on the footer button', async () => {
+    let posts = 0
+    let release: () => void = () => {}
+    let gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: async () => { posts += 1; await gate; return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 } },
+    }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await fillNewUser('long-enough-phrase')
+    const inputs = document.body.querySelectorAll<HTMLInputElement>('form.user-new input[type="text"], form.user-new input[type="password"]')
+    pressEnter(inputs[0]!)
+    await vi.waitFor(() => expect(posts).toBe(1))
+    pressEnter(inputs[0]!)
+    pressEnter(inputs[2]!)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    release()
+    await vi.waitFor(() => expect(wrapper.emitted('created')).toHaveLength(1))
+    expect(posts).toBe(1)
+
+    posts = 0
+    gate = Promise.resolve()
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await fillNewUser('long-enough-phrase')
+    const save = document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button[type="submit"]')
+    expect(save?.getAttribute('form')).toBe(document.body.querySelector('form.user-new')?.id)
+    save!.click()
+    await vi.waitFor(() => expect(posts).toBe(1))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(posts).toBe(1)
   })
 })

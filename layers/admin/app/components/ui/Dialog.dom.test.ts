@@ -82,4 +82,69 @@ describe('Dialog hooks', () => {
     elsewhere.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
     await vi.waitFor(() => expect(open.value).toBe(false))
   })
+
+  describe('Enter in a text field', () => {
+    function pressEnter(el: Element) {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      el.dispatchEvent(event)
+      return event
+    }
+
+    async function mountWith(content: () => ReturnType<typeof h>) {
+      const Host = defineComponent({
+        setup() {
+          return () => h(Dialog, { open: true, title: 'Form' }, () => content())
+        },
+      })
+      const wrapper = await mountSuspended(Host, { attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+    }
+
+    it('submits the form around the field, with or without a submit button and with several fields', async () => {
+      let submits = 0
+      await mountWith(() => h('form', { onSubmit: (e: Event) => { e.preventDefault(); submits += 1 } }, [
+        h('input', { id: 'first', type: 'text' }),
+        h('input', { id: 'second', type: 'password' }),
+      ]))
+
+      const event = pressEnter(document.getElementById('second')!)
+
+      expect(submits).toBe(1)
+      expect(event.defaultPrevented).toBe(true)
+    })
+
+    it('leaves a field outside any form blocked, as before', async () => {
+      await mountWith(() => h('input', { id: 'lonely', type: 'text' }))
+
+      const event = pressEnter(document.getElementById('lonely')!)
+
+      expect(event.defaultPrevented).toBe(true)
+    })
+
+    it('does nothing when the field already handled Enter itself', async () => {
+      let submits = 0
+      let own = 0
+      await mountWith(() => h('form', { onSubmit: (e: Event) => { e.preventDefault(); submits += 1 } }, [
+        h('input', { id: 'own', type: 'text', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); own += 1 } } }),
+      ]))
+
+      pressEnter(document.getElementById('own')!)
+
+      expect(own).toBe(1)
+      expect(submits).toBe(0)
+    })
+
+    it('does not touch buttons or checkboxes, whose Enter or Space click is native', async () => {
+      let submits = 0
+      await mountWith(() => h('form', { onSubmit: (e: Event) => { e.preventDefault(); submits += 1 } }, [
+        h('input', { id: 'box', type: 'checkbox' }),
+        h('button', { id: 'go', type: 'submit' }, 'Go'),
+      ]))
+
+      expect(pressEnter(document.getElementById('box')!).defaultPrevented).toBe(false)
+      expect(pressEnter(document.getElementById('go')!).defaultPrevented).toBe(false)
+      expect(submits).toBe(0)
+    })
+  })
 })

@@ -29,6 +29,11 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+
+function pressEnter(el: Element) {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}
+
 function submitForm() {
   const form = document.body.querySelector('form')
   if (!form) throw new Error('expected the dialog to render a form')
@@ -266,6 +271,42 @@ describe('UserEditDialog', () => {
     await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor']))
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordOptionalHint'].replace('{n}', '16')))
     expect(document.body.textContent).not.toContain(en['users.rolesLoading'])
+  })
+
+  it('patches once for Enter pressed twice while the request runs, and once for a click on the footer button', async () => {
+    let patches = 0
+    let release: () => void = () => {}
+    let gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/users/u1', { method: 'PATCH', handler: async () => { patches += 1; await gate; return user } }))
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.querySelector('form')).not.toBeNull())
+    const name = document.body.querySelector<HTMLInputElement>('input[type="text"]')!
+    setInputValue(name, 'ada')
+    await nextTick()
+    pressEnter(name)
+    await vi.waitFor(() => expect(patches).toBe(1))
+    pressEnter(name)
+    pressEnter(name)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    release()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    expect(patches).toBe(1)
+
+    patches = 0
+    gate = Promise.resolve()
+    await wrapper.setProps({ user: { ...user, username: 'carl' } })
+    await nextTick()
+    setInputValue(document.body.querySelector<HTMLInputElement>('input[type="text"]')!, 'ada')
+    await nextTick()
+    const save = document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button[type="submit"]')
+    expect(save?.getAttribute('form')).toBe(document.body.querySelector('form.user-edit')?.id)
+    save!.click()
+    await vi.waitFor(() => expect(patches).toBe(1))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(patches).toBe(1)
   })
 })
 

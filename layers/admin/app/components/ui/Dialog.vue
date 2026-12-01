@@ -18,9 +18,11 @@ function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
   if (target instanceof Element && target.closest('.ui-toasts')) e.preventDefault()
 }
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Enter' || e.isComposing) return
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return
   const el = e.target
-  if (el instanceof HTMLInputElement && !CLICK_INPUT_TYPES.has(el.type)) e.preventDefault()
+  if (!(el instanceof HTMLInputElement) || CLICK_INPUT_TYPES.has(el.type)) return
+  e.preventDefault()
+  el.form?.requestSubmit()
 }
 </script>
 
