@@ -947,6 +947,7 @@ export const de: Record<CatalogKey, string> = {
   'account.password.title': 'Passwort ändern',
   'account.password.current': 'Aktuelles Passwort',
   'account.password.new': 'Neues Passwort',
+  'account.password.currentWrong': 'Das aktuelle Passwort ist falsch.',
   'account.password.tooShort': 'Das Passwort muss mindestens {n} Zeichen lang sein.',
   'account.password.success': 'Passwort geändert',
   'account.password.failed': 'Das Passwort konnte nicht geändert werden.',

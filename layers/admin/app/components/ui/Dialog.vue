@@ -22,7 +22,16 @@ function onKeydown(e: KeyboardEvent) {
   const el = e.target
   if (!(el instanceof HTMLInputElement) || CLICK_INPUT_TYPES.has(el.type)) return
   e.preventDefault()
-  el.form?.requestSubmit()
+  const form = el.form
+  if (!form) return
+  const keepPage = (submit: Event) => submit.preventDefault()
+  form.addEventListener('submit', keepPage)
+  try {
+    form.requestSubmit()
+  }
+  finally {
+    form.removeEventListener('submit', keepPage)
+  }
 }
 </script>
 

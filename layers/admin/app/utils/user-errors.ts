@@ -32,6 +32,11 @@ const SELF_KEY: Partial<Record<UserOperation, string>> = {
   issueEnrollmentCode: 'users.cannotResetOwnFactor',
 }
 
+/** Whether the answer says the username is taken, a refusal the dialogs show on the username field without the status and error id. */
+export function isNameTaken(failure: UserErrorShape): boolean {
+  return failure.reached !== false && failure.code === 'CONFLICT'
+}
+
 /** The message for role names the backend rejected as not configured; `undefined` for any other failure. */
 export function unknownRolesMessage(t: Translate, failure: UserErrorShape): string | undefined {
   const unknown = failure.details?.unknown

@@ -19,6 +19,8 @@ const {
 } = useUserEditForm(toRef(props, 'user'), assignableRoles, () => t('users.rolesNotConfigured'))
 
 const busy = ref(false)
+const usernameError = ref<string | null>(null)
+const { field: usernameField, focus: focusUsername } = useFieldFocus()
 const open = computed(() => props.user !== null)
 watch(open, (v) => {
   if (!v) return
@@ -31,8 +33,11 @@ function close() { emit('update:user', null) }
 const guard = useSubmitGuard(busy)
 const formId = useId()
 
+watch(username, () => { usernameError.value = null })
+
 const submit = guard(async () => {
   confirmError.value = null
+  usernameError.value = null
   await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
   const result = await runAction(userUpdate, {
@@ -44,6 +49,7 @@ const submit = guard(async () => {
     password: password.value,
     passwordConfirm: passwordConfirm.value,
     minPasswordLength: minPasswordLength.value,
+    fieldError: (_field, message) => { usernameError.value = message; focusUsername() },
     initial: snapshot.value,
     ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
     refresh: () => emit('saved'),
@@ -60,7 +66,7 @@ const submit = guard(async () => {
     <form :id="formId" class="user-edit" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
 
-      <KestrelUiField :label="t('users.colUsername')">
+      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" v-bind="f" />
         </template>

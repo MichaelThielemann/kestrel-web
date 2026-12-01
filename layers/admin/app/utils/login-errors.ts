@@ -22,3 +22,15 @@ export function reauthErrorMessage(t: Translate, e: unknown): string {
   if (err.reached && err.status === 400) return t('reauth.wrong')
   return apiErrorText(t, err, t('reauth.failed'))
 }
+
+/** Whether kestrel refused the password confirmation as a wrong password, a 400. */
+export function isWrongPassword(e: unknown): boolean {
+  const err = toApiError(e)
+  return err.reached && err.status === 400
+}
+
+/** Whether `changePassword` was refused because the current password it was sent is wrong. */
+export function isWrongCurrentPassword(e: unknown): boolean {
+  const err = toApiError(e)
+  return err.reached && err.status === 400 && err.code === 'VALIDATION' && /current password is wrong/i.test(err.message)
+}

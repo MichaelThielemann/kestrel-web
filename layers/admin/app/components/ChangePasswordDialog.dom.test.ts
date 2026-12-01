@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { clearNuxtState } from '#imports'
+import { setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -158,5 +159,48 @@ describe('ChangePasswordDialog', () => {
 
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toBeTruthy())
     expect(posts).toBe(1)
+  })
+
+  it('puts a wrong current password on the current password field, localized and without status or error id, and moves focus there', async () => {
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+    unregisterAll.push(registerEndpoint('/api/me/password', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 400)
+        return { error: 'authn/multi: current password is wrong', code: 'VALIDATION', retryable: false }
+      },
+    }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const inputs = await fillOnly('long-enough-phrase')
+    pressEnter(inputs[2]!)
+
+    const field = await vi.waitFor(() => {
+      const found = document.body.querySelector('.ui-field[data-invalid="true"]')
+      if (!found) throw new Error('the current password field shows no error yet')
+      return found
+    })
+    expect(field.querySelector('.ui-field__error')?.textContent).toBe(en['account.password.currentWrong'])
+    expect(inputs[0]!.getAttribute('aria-invalid')).toBe('true')
+    expect(inputs[0]!.getAttribute('aria-describedby')).toBe(field.querySelector('.ui-field__error')?.id)
+    await vi.waitFor(() => expect(document.activeElement).toBe(inputs[0]))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/HTTP 400|error ID|authn\/multi/)
+  })
+
+  it('keeps any other refusal in the banner', async () => {
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+    unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom', code: 'INTERNAL' } } }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const inputs = await fillOnly('long-enough-phrase')
+    pressEnter(inputs[2]!)
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')).not.toBeNull())
+    expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
   })
 })

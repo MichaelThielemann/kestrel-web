@@ -945,6 +945,7 @@ export const en = {
   'account.password.title': 'Change password',
   'account.password.current': 'Current password',
   'account.password.new': 'New password',
+  'account.password.currentWrong': 'The current password is wrong.',
   'account.password.tooShort': 'Password must be at least {n} characters.',
   'account.password.success': 'Password changed',
   'account.password.failed': 'Changing the password failed.',

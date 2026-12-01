@@ -486,17 +486,44 @@ describe('userCreate', () => {
   })
 
   it('sets the inline error without a toast on failure and skips the reload', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'username taken')])
+    const { deps, toast } = fakeDeps([apiError(500, 'boom')])
     const { ops, errors } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
     const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure(ledFailure('users.createFailed', 'username taken'), 409))
+    expect(errors).toContain(referencedFailure(ledFailure('users.createFailed', 'boom'), 500))
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
+  })
+
+  it('hands a taken username to the username field in the catalogue wording, without status or error id, and sets no banner', async () => {
+    const { deps } = fakeDeps([apiError(409, 'username taken')])
+    const { ops, errors } = fakeOps()
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+    const fieldErrors: [string, string][] = []
+
+    const result = await runAction(userCreate, {
+      deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh,
+      fieldError: (field, message) => { fieldErrors.push([field, message]) },
+    })
+
+    expect(result.ok).toBe(false)
+    expect(fieldErrors).toEqual([['username', 'users.nameTaken']])
+    expect(errors.filter((message) => message !== null)).toEqual([])
+    expect(refreshCalls.length).toBe(0)
+  })
+
+  it('falls back to the banner for a taken username when the dialog has no username field port', async () => {
+    const { deps } = fakeDeps([apiError(409, 'username taken')])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+
+    expect(errors).toContain('users.nameTaken')
   })
 
   it('names an unknown role a create carried instead of the backend step text', async () => {
@@ -720,9 +747,21 @@ describe('userUpdate', () => {
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(1)
-    expect(errors).toContain(referencedFailure('users.nameTaken', 409))
+    expect(errors).toContain('users.nameTaken')
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
+  })
+
+  it('hands a taken username on a rename to the username field without status or error id', async () => {
+    const { deps } = fakeDeps([apiError(409, 'username already exists')])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+    const fieldErrors: [string, string][] = []
+
+    await runAction(userUpdate, { deps, userId: 'u1', username: 'ada', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh, fieldError: (field, message) => { fieldErrors.push([field, message]) } })
+
+    expect(fieldErrors).toEqual([['username', 'users.nameTaken']])
+    expect(errors.filter((message) => message !== null)).toEqual([])
   })
 
   it('says that a change without an answer did not reach the server, with its error id', async () => {

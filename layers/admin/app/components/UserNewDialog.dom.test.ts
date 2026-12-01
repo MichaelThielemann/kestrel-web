@@ -257,4 +257,34 @@ describe('UserNewDialog', () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(posts).toBe(1)
   })
+
+  it('puts a taken username on the username field in the catalogue wording, without status or error id, and moves focus there', async () => {
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: (event) => { setResponseStatus(event, 409); return { error: 'username already exists', code: 'CONFLICT', retryable: false } },
+    }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await fillNewUser('long-enough-phrase')
+    const name = document.body.querySelector<HTMLInputElement>('form.user-new input[type="text"]')!
+    pressEnter(name)
+
+    const field = await vi.waitFor(() => {
+      const found = document.body.querySelector('.ui-field[data-invalid="true"]')
+      if (!found) throw new Error('the username field shows no error yet')
+      return found
+    })
+    expect(field.querySelector('.ui-field__error')?.textContent).toBe(en['users.nameTaken'])
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(name.getAttribute('aria-describedby')).toBe(field.querySelector('.ui-field__error')?.id)
+    await vi.waitFor(() => expect(document.activeElement).toBe(name))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/HTTP 409|error ID/)
+
+    setInputValue(name, 'carla2')
+    await nextTick()
+    expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
+  })
 })

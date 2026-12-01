@@ -13,6 +13,8 @@ const password = ref('')
 const passwordConfirm = ref('')
 const roles = ref<string[]>([])
 const error = ref<string | null>(null)
+const usernameError = ref<string | null>(null)
+const { field: usernameField, focus: focusUsername } = useFieldFocus()
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
 
@@ -26,6 +28,7 @@ function reset() {
   passwordConfirm.value = ''
   roles.value = []
   error.value = null
+  usernameError.value = null
   confirmError.value = null
 }
 watch(open, (v) => {
@@ -37,8 +40,11 @@ watch(open, (v) => {
 const guard = useSubmitGuard(busy)
 const formId = useId()
 
+watch(username, () => { usernameError.value = null })
+
 const submit = guard(async () => {
   confirmError.value = null
+  usernameError.value = null
   await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
   const r = await runAction(userCreate, {
@@ -48,6 +54,7 @@ const submit = guard(async () => {
     passwordConfirm: passwordConfirm.value,
     roles: roles.value,
     minPasswordLength: minPasswordLength.value,
+    fieldError: (_field, message) => { usernameError.value = message; focusUsername() },
     ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
     refresh: () => emit('created'),
   })
@@ -60,7 +67,7 @@ const submit = guard(async () => {
   <KestrelUiDialog :open="open" :title="t('users.new')" @update:open="(v) => (open = v)">
     <form :id="formId" class="user-new" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
-      <KestrelUiField :label="t('users.colUsername')">
+      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" v-bind="f" />
         </template>

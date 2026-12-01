@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isWrongCurrentPassword } from '../utils/login-errors'
+
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useT()
@@ -10,6 +12,8 @@ const next = ref('')
 const confirm = ref('')
 const error = ref<string | null>(null)
 const confirmError = ref<string | null>(null)
+const currentError = ref<string | null>(null)
+const { field: currentField, focus: focusCurrent } = useFieldFocus()
 const busy = ref(false)
 const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 
@@ -19,6 +23,7 @@ function reset() {
   confirm.value = ''
   error.value = null
   confirmError.value = null
+  currentError.value = null
 }
 watch(open, (v) => {
   if (!v) { reset(); return }
@@ -28,8 +33,11 @@ watch(open, (v) => {
 const guard = useSubmitGuard(busy)
 const formId = useId()
 
+watch(current, () => { currentError.value = null })
+
 const submit = guard(async () => {
   error.value = null
+  currentError.value = null
   confirmError.value = null
   await ensureMinPasswordLength()
   if (next.value.length < minPasswordLength.value) { error.value = t('account.password.tooShort', { n: minPasswordLength.value }); return }
@@ -40,7 +48,12 @@ const submit = guard(async () => {
     toast.success(t('account.password.success'))
     open.value = false
   } catch (e) {
-    error.value = apiErrorText(t, e, t('account.password.failed'))
+    if (isWrongCurrentPassword(e)) {
+      currentError.value = t('account.password.currentWrong')
+      focusCurrent()
+    } else {
+      error.value = apiErrorText(t, e, t('account.password.failed'))
+    }
   } finally {
     busy.value = false
   }
@@ -51,7 +64,7 @@ const submit = guard(async () => {
   <KestrelUiDialog :open="open" :title="t('account.password.title')" @update:open="(v) => (open = v)">
     <form :id="formId" class="change-password" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
-      <KestrelUiField :label="t('account.password.current')">
+      <KestrelUiField ref="currentField" :label="t('account.password.current')" :error="currentError">
         <template #default="f">
           <KestrelUiTextInput v-model="current" type="password" autocomplete="current-password" v-bind="f" />
         </template>

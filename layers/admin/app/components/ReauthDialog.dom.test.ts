@@ -3,6 +3,7 @@ import { setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
 import { useReauth } from '../composables/useReauth'
 import { useSchema } from '../composables/useSchema'
 import ReauthDialog from './ReauthDialog.vue'
@@ -80,13 +81,44 @@ describe('ReauthDialog', () => {
     expect(confirms).toBe(1)
   })
 
-  it('keeps the dialog open and shows the refusal when Enter sends a wrong password', async () => {
-    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: (event) => { setResponseStatus(event, 401); return { error: 'wrong password', code: 'UNAUTHENTICATED' } } }))
+  it('keeps the dialog open and puts a wrong password on the password field, localized, and keeps focus there', async () => {
+    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: (event) => { setResponseStatus(event, 400); return { error: 'authn/multi: password is wrong', code: 'VALIDATION' } } }))
+    const { field } = await openDialog()
+
+    pressEnter(field)
+
+    const wrapperField = await vi.waitFor(() => {
+      const found = document.body.querySelector('.ui-field[data-invalid="true"]')
+      if (!found) throw new Error('the password field shows no error yet')
+      return found
+    })
+    expect(wrapperField.querySelector('.ui-field__error')?.textContent).toBe(en['reauth.wrong'])
+    expect(field.getAttribute('aria-describedby')).toBe(wrapperField.querySelector('.ui-field__error')?.id)
+    await vi.waitFor(() => expect(document.activeElement).toBe(field))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+    expect(useReauth().isOpen()).toBe(true)
+  })
+
+  it('shows any other refusal in the banner', async () => {
+    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom', code: 'INTERNAL' } } }))
     const { field } = await openDialog()
 
     pressEnter(field)
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')).not.toBeNull())
-    expect(useReauth().isOpen()).toBe(true)
+    expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
+  })
+
+  it('starts with focus in the password field, not on the close button', async () => {
+    const wrapper = await mountSuspended(ReauthDialog, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    void useReauth().request()
+
+    const field = await vi.waitFor(() => {
+      const found = document.body.querySelector<HTMLInputElement>('form.reauth input[type="password"]')
+      if (!found) throw new Error('the dialog is not open yet')
+      return found
+    })
+    await vi.waitFor(() => expect(document.activeElement).toBe(field))
   })
 })

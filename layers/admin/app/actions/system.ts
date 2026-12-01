@@ -4,7 +4,7 @@ import { answeredMessage, apiErrorCode, failureText, toApiError } from '../compo
 import { humanizeSize } from '../utils/library'
 import { staleCountText } from '../utils/stale-messages'
 import { DEFAULT_MIN_PASSWORD_LENGTH } from '../utils/password-length'
-import { unknownRolesMessage, userErrorMessage } from '../utils/user-errors'
+import { isNameTaken, unknownRolesMessage, userErrorMessage } from '../utils/user-errors'
 import type { UserOperation } from '../utils/user-errors'
 import { defineUiStep } from './define'
 import { apiRequest } from './steps/api'
@@ -45,7 +45,12 @@ export interface MigrationsApplyInput extends WithDeps {
   refresh: RefreshPort
 }
 
-export interface UserCreateInput extends WithDeps {
+/** Where a refusal that belongs to the username field goes; without it the dialog's banner takes it. */
+export interface UsernameFieldPort {
+  fieldError?: (field: 'username', message: string) => void
+}
+
+export interface UserCreateInput extends WithDeps, UsernameFieldPort {
   username: string
   password: string
   passwordConfirm: string
@@ -69,7 +74,7 @@ export interface UserSnapshot {
   active: boolean
 }
 
-export interface UserUpdateInput extends WithDeps {
+export interface UserUpdateInput extends WithDeps, UsernameFieldPort {
   userId: string
   username: string
   roles: readonly string[]
@@ -327,6 +332,10 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
       onSuccess: (ctx) => { ctx.input.deps.toast.success(ctx.input.deps.t('users.created')) },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
+        if (isNameTaken(err)) {
+          showNameTaken(ctx.input, t('users.nameTaken'))
+          ctx.fail('users.nameTaken')
+        }
         ctx.input.ops.setError?.(failureText(t, unknownRolesMessage(t, err) ?? answeredMessage(t, err, t('users.createFailed')), err))
         ctx.fail(err.message || 'users.createFailed')
       },
@@ -354,13 +363,19 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
   always: [opsBusy<UserToggleInput, undefined>(false)],
 })
 
-async function callUser<I extends WithDeps & { ops: BusyPort }>(ctx: ActionContext<I, undefined>, operation: UserOperation, call: ApiCall): Promise<void> {
+function showNameTaken(input: UsernameFieldPort & { ops: BusyPort }, message: string): void {
+  if (input.fieldError) input.fieldError('username', message)
+  else input.ops.setError?.(message)
+}
+
+async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort }>(ctx: ActionContext<I, undefined>, operation: UserOperation, call: ApiCall): Promise<void> {
   try {
     await ctx.input.deps.api(call.route, { ...(call.body === undefined ? {} : { body: call.body }) })
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err)
-    ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+    if (operation === 'update' && isNameTaken(err)) showNameTaken(ctx.input, message)
+    else ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
     ctx.fail(message)
   }
 }

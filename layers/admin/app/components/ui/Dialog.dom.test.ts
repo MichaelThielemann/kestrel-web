@@ -114,6 +114,38 @@ describe('Dialog hooks', () => {
       expect(event.defaultPrevented).toBe(true)
     })
 
+    it('cancels the native default of the submit it fires, so a form without a handler never navigates', async () => {
+      const seen: boolean[] = []
+      const record = (e: Event) => { seen.push(e.defaultPrevented) }
+      document.addEventListener('submit', record)
+      onTestFinished(() => document.removeEventListener('submit', record))
+      await mountWith(() => h('form', { id: 'plain' }, [h('input', { id: 'name', type: 'text' })]))
+
+      pressEnter(document.getElementById('name')!)
+
+      expect(seen).toEqual([true])
+    })
+
+    it('leaves the native default of a submit it did not fire alone, before and after Enter', async () => {
+      const seen: boolean[] = []
+      const record = (e: Event) => { seen.push(e.defaultPrevented) }
+      const cancelLast = (e: Event) => e.preventDefault()
+      document.addEventListener('submit', record)
+      window.addEventListener('submit', cancelLast)
+      onTestFinished(() => { document.removeEventListener('submit', record); window.removeEventListener('submit', cancelLast) })
+      await mountWith(() => h('form', { id: 'plain' }, [
+        h('input', { id: 'name', type: 'text' }),
+        h('button', { id: 'send', type: 'submit' }, 'Send'),
+      ]))
+
+      pressEnter(document.getElementById('name')!)
+      seen.length = 0
+      document.getElementById('send')!.click()
+      document.forms.namedItem('plain')?.requestSubmit()
+
+      expect(seen).toEqual([false, false])
+    })
+
     it('leaves a field outside any form blocked, as before', async () => {
       await mountWith(() => h('input', { id: 'lonely', type: 'text' }))
 

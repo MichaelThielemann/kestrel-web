@@ -209,8 +209,18 @@ describe('UserEditDialog', () => {
 
     submitForm()
 
-    const taken = en['users.nameTaken'].replace(/\.$/, '')
-    await vi.waitFor(() => expect(document.body.textContent).toMatch(new RegExp(`${taken} \\(HTTP 409 · error ID [0-9a-f]{12}\\)`)))
+    const field = await vi.waitFor(() => {
+      const found = document.body.querySelector('.ui-field[data-invalid="true"]')
+      if (!found) throw new Error('the username field shows no error yet')
+      return found
+    })
+    expect(field.querySelector('.ui-field__error')?.textContent).toBe(en['users.nameTaken'])
+    const input = field.querySelector('input')
+    expect(input?.getAttribute('aria-invalid')).toBe('true')
+    expect(input?.getAttribute('aria-describedby')).toBe(field.querySelector('.ui-field__error')?.id)
+    await vi.waitFor(() => expect(document.activeElement).toBe(input))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/HTTP 409|error ID/)
     expect(passwordCalls).toBe(0)
   })
 

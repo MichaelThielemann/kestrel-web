@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../composables/useApi'
-import { reauthErrorMessage, signInErrorMessage } from './login-errors'
+import { isWrongCurrentPassword, isWrongPassword, reauthErrorMessage, signInErrorMessage } from './login-errors'
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 const id = (value: string) => t('error.id', { id: value })
@@ -47,5 +47,22 @@ describe('reauthErrorMessage', () => {
   it('names what failed, the status and the error id of any other answer', () => {
     const failed = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     expect(reauthErrorMessage(t, failed)).toBe(t('error.withReference', { message: 'reauth.failed', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))
+  })
+})
+
+describe('isWrongPassword', () => {
+  it('is true for a 400 kestrel answered and false for a proxy page or another status', () => {
+    expect(isWrongPassword(new ApiError(400, 'authn/multi: password is wrong', 'VALIDATION', false))).toBe(true)
+    expect(isWrongPassword(new ApiError(400, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { reached: false }))).toBe(false)
+    expect(isWrongPassword(new ApiError(500, 'boom', 'INTERNAL', false))).toBe(false)
+  })
+})
+
+describe('isWrongCurrentPassword', () => {
+  it('is true only for the validation refusal that names the current password', () => {
+    expect(isWrongCurrentPassword(new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false))).toBe(true)
+    expect(isWrongCurrentPassword(new ApiError(400, 'authn/multi: password must be at least 12 characters', 'VALIDATION', false))).toBe(false)
+    expect(isWrongCurrentPassword(new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false, undefined, undefined, undefined, { reached: false }))).toBe(false)
+    expect(isWrongCurrentPassword(new ApiError(500, 'current password is wrong', 'INTERNAL', false))).toBe(false)
   })
 })
