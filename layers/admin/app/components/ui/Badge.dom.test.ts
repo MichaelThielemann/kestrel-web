@@ -21,6 +21,13 @@ describe('KestrelUiBadge', () => {
     expect(wrapper.attributes('data-variant')).toBe('counter')
   })
 
+  it('renders the warning variant with its text', async () => {
+    const wrapper = await mountSuspended(Badge, { props: { variant: 'warning' }, slots: { default: 'No longer configured' } })
+
+    expect(wrapper.text()).toBe('No longer configured')
+    expect(wrapper.attributes('data-variant')).toBe('warning')
+  })
+
   it('conveys its meaning through text, not through colour or an announcement role', async () => {
     const wrapper = await mountSuspended(Badge, { slots: { default: 'Finished' } })
 

@@ -40,7 +40,7 @@ function roleLabels(): (string | undefined)[] {
 }
 
 function roleBox(name: string): HTMLInputElement {
-  const label = [...document.body.querySelectorAll('.ui-checkbox-group__item')].find((item) => item.textContent?.trim() === name)
+  const label = [...document.body.querySelectorAll('.ui-checkbox-group__item')].find((item) => item.querySelector('span')?.textContent?.trim() === name)
   const box = label?.querySelector('input')
   if (!box) throw new Error(`expected a checkbox for the role ${name}`)
   return box
@@ -51,7 +51,7 @@ describe('UserEditDialog', () => {
   let served: AdminSchema = schema
 
   beforeEach(async () => {
-    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched'])
+    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
     served = schema
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => served }))
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'editor'] }) }))
@@ -94,9 +94,13 @@ describe('UserEditDialog', () => {
     const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, roles: ['redaktion', 'legacy'] } }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'redaktion', 'reviewer', 'legacy']))
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'redaktion', 'reviewer', `legacy${en['users.rolesNotConfigured']}`]))
     expect(roleBox('legacy').checked).toBe(true)
     expect(roleBox('reviewer').checked).toBe(false)
+    const badges = [...document.body.querySelectorAll('.ui-checkbox-group__item .ui-badge')]
+    expect(badges.map((badge) => badge.textContent)).toEqual([en['users.rolesNotConfigured']])
+    expect(badges[0]?.closest('.ui-checkbox-group__item')?.textContent).toContain('legacy')
+    expect(document.body.textContent).toContain(en['users.rolesNotConfiguredHint'])
     expect(roleLabels()).not.toContain('editor')
     expect(document.body.querySelectorAll('input[type="text"]')).toHaveLength(1)
     expect(document.body.textContent).not.toContain(en['users.roleName'])
@@ -107,6 +111,8 @@ describe('UserEditDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor']))
+    expect(document.body.querySelector('.ui-badge')).toBeNull()
+    expect(document.body.textContent).not.toContain(en['users.rolesNotConfiguredHint'])
     const fieldset = document.body.querySelector('fieldset.ui-fieldset')
     expect(fieldset?.querySelector('legend')?.textContent?.trim()).toBe(en['users.colRoles'])
     const describedby = fieldset?.querySelector('[role="group"]')?.getAttribute('aria-describedby')
@@ -132,6 +138,7 @@ describe('UserEditDialog', () => {
 
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
     expect(roleLabels()).toEqual(['editor', 'legacy'])
+    expect(document.body.querySelector('.ui-badge')).toBeNull()
 
     roleBox('legacy').click()
     await nextTick()
@@ -214,7 +221,7 @@ describe('UserEditDialog', () => {
     const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, roles: ['editor', 'typo'] } }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor', 'typo']))
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor', `typo${en['users.rolesNotConfigured']}`]))
     roleBox('editor').click()
     await nextTick()
     submitForm()
@@ -239,6 +246,26 @@ describe('UserEditDialog', () => {
     const describedby = activeBox.getAttribute('aria-describedby')
     const hint = describedby ? document.getElementById(describedby) : null
     expect(hint?.textContent).toBe(en['users.selfActiveHint'])
+  })
+
+  it('shows the account\'s own roles with a loading line while the role listing is pending, and the hint without a number', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: async () => { await gate; return { roles: ['admin', 'editor'] } } }))
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: async () => { await gate; return { maxUploadBytes: null, minPasswordLength: 16 } } }))
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesLoading']))
+    expect(roleLabels()).toEqual(['editor'])
+    expect(document.body.textContent).toContain(en['users.passwordOptionalHintPending'])
+    expect(document.body.textContent).not.toMatch(/at least \d+ characters/)
+
+    release()
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor']))
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordOptionalHint'].replace('{n}', '16')))
+    expect(document.body.textContent).not.toContain(en['users.rolesLoading'])
   })
 })
 

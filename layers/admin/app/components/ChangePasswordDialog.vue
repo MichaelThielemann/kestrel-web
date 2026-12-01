@@ -11,7 +11,7 @@ const confirm = ref('')
 const error = ref<string | null>(null)
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
-const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
+const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 
 function reset() {
   current.value = ''
@@ -53,7 +53,7 @@ async function submit() {
           <KestrelUiTextInput v-model="current" type="password" autocomplete="current-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('account.password.new')">
+      <KestrelUiField :label="t('account.password.new')" :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
         <template #default="f">
           <KestrelUiTextInput v-model="next" type="password" autocomplete="new-password" v-bind="f" />
         </template>

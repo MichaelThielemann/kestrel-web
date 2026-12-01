@@ -3,9 +3,9 @@ import type { Ref } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import type { UserSnapshot } from '../actions/system'
 
-export interface RoleOption { label: string, value: string }
+export interface RoleOption { label: string, value: string, badge?: string }
 
-export function useUserEditForm(user: Ref<User | null>, assignableRoles: Ref<readonly string[] | null>) {
+export function useUserEditForm(user: Ref<User | null>, assignableRoles: Ref<readonly string[] | null>, notConfiguredLabel: () => string) {
   const username = ref('')
   const roles = ref<string[]>([])
   const active = ref(true)
@@ -25,8 +25,11 @@ export function useUserEditForm(user: Ref<User | null>, assignableRoles: Ref<rea
   }, { immediate: true })
 
   const roleOptions = computed<RoleOption[]>(() => {
-    const names = new Set<string>([...(assignableRoles.value ?? []), ...(user.value?.roles ?? [])])
-    return [...names].map((value) => ({ value, label: value }))
+    const configured = assignableRoles.value
+    const names = new Set<string>([...(configured ?? []), ...(user.value?.roles ?? [])])
+    return [...names].map((value) => (configured !== null && !configured.includes(value)
+      ? { value, label: value, badge: notConfiguredLabel() }
+      : { value, label: value }))
   })
 
   const snapshot = computed<UserSnapshot>(() => ({

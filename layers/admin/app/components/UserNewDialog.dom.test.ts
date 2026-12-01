@@ -44,7 +44,7 @@ describe('UserNewDialog', () => {
   let served: AdminSchema = schema
 
   beforeEach(async () => {
-    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched'])
+    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
     served = schema
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => served }))
     await useSchema().load()
@@ -102,7 +102,7 @@ describe('UserNewDialog', () => {
     await vi.waitFor(() => expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(3))
     const labels = [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) => item.textContent?.trim())
     expect(labels).toEqual(['admin', 'redaktion', 'reviewer'])
-    expect(document.body.textContent).not.toContain(en['users.rolesUnavailable'])
+    expect(document.body.textContent).not.toContain(en['users.rolesUnavailableNew'])
 
     await fillNewUser('long-enough-phrase')
     roleBox('reviewer')!.click()
@@ -135,7 +135,7 @@ describe('UserNewDialog', () => {
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailableNew']))
     expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(0)
   })
 
@@ -153,7 +153,7 @@ describe('UserNewDialog', () => {
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailableNew']))
     expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(0)
 
     await fillNewUser('long-enough-phrase')
@@ -192,5 +192,28 @@ describe('UserNewDialog', () => {
     submit()
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '12')))
+  })
+
+  it('shows a loading line in the role group until the roles arrive, and the hint without a number until the limits arrive', async () => {
+    let releaseRoles: () => void = () => {}
+    let releaseLimits: () => void = () => {}
+    const rolesGate = new Promise<void>((resolve) => { releaseRoles = resolve })
+    const limitsGate = new Promise<void>((resolve) => { releaseLimits = resolve })
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: async () => { await rolesGate; return { roles: ['admin'] } } }))
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: async () => { await limitsGate; return { maxUploadBytes: null, minPasswordLength: 16 } } }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesLoading']))
+    expect(document.body.textContent).toContain(en['users.passwordHintPending'])
+    expect(document.body.textContent).not.toMatch(/At least \d+ characters/)
+
+    releaseRoles()
+    releaseLimits()
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '16')))
+    await vi.waitFor(() => expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(1))
+    expect(document.body.textContent).not.toContain(en['users.rolesLoading'])
+    expect(document.body.textContent).not.toContain(en['users.passwordHintPending'])
   })
 })

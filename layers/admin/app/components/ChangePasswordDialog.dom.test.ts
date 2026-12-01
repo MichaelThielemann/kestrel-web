@@ -35,7 +35,7 @@ describe('ChangePasswordDialog', () => {
 
   beforeEach(async () => {
     posts = 0
-    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched'])
+    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: () => { posts += 1; return { ok: true } } }))
     await useSchema().load()
@@ -79,5 +79,32 @@ describe('ChangePasswordDialog', () => {
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['account.password.tooShort'].replace('{n}', '12')))
     expect(posts).toBe(0)
+  })
+
+  it('shows the minimum length as a hint linked to the new password field before anything is sent', async () => {
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '16')))
+    const field = document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')[1]!
+    const describedby = field.getAttribute('aria-describedby')
+    expect(describedby).toBeTruthy()
+    expect(document.getElementById(describedby!)?.textContent).toBe(en['users.passwordHint'].replace('{n}', '16'))
+  })
+
+  it('shows the hint without a number until the limits arrive', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: async () => { await gate; return { maxUploadBytes: null, minPasswordLength: 16 } } }))
+
+    const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHintPending']))
+    expect(document.body.textContent).not.toMatch(/At least \d+ characters/)
+    release()
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '16')))
   })
 })

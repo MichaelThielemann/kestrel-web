@@ -1,5 +1,5 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ variant?: 'muted' | 'counter' }>(), { variant: 'muted' })
+withDefaults(defineProps<{ variant?: 'muted' | 'counter' | 'warning' }>(), { variant: 'muted' })
 </script>
 
 <template>
@@ -24,6 +24,12 @@ withDefaults(defineProps<{ variant?: 'muted' | 'counter' }>(), { variant: 'muted
     background: var(--color-surface-2);
     border-color: var(--color-border);
     color: var(--color-text-muted);
+  }
+
+  &[data-variant='warning'] {
+    background: var(--color-surface-2);
+    border-color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   &[data-variant='counter'] {

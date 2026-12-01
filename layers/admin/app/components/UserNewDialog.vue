@@ -17,7 +17,7 @@ const confirmError = ref<string | null>(null)
 const busy = ref(false)
 
 const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
-const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
+const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 const roleOptions = computed(() => (assignableRoles.value ?? []).map((value) => ({ value, label: value })))
 
 function reset() {
@@ -62,7 +62,7 @@ async function submit() {
           <KestrelUiTextInput v-model="username" autocomplete="username" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('login.password')" :hint="t('users.passwordHint', { n: minPasswordLength })">
+      <KestrelUiField :label="t('login.password')" :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
         <template #default="f">
           <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
         </template>
@@ -72,11 +72,7 @@ async function submit() {
           <KestrelUiTextInput v-model="passwordConfirm" type="password" autocomplete="new-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiFieldset :label="t('users.colRoles')" :hint="rolesStatus === 'unavailable' ? t('users.rolesUnavailable') : t('users.rolesHint')">
-        <template #default="f">
-          <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" v-bind="f" />
-        </template>
-      </KestrelUiFieldset>
+      <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
     </form>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>

@@ -1126,7 +1126,8 @@ Kit inventory:
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number; neither announces itself, so a caller that wants a screen reader
-  to hear it ties it to the control with `aria-describedby` or into the accessible name.
+  to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="warning"` marks
+  a state that needs attention, in the warning colours, still as text.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
@@ -1135,7 +1136,8 @@ Kit inventory:
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
 - `ButtonGroup.vue` — segmented single- or multi-select toggle group.
-- `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`.
+- `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may
+  carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a
   24 × 24 px click target; the caller's attributes stay on the input either way.
 - `Combobox.vue` — searchable single/multi select with reorderable selection. A `FieldOption` may carry a `hint`:

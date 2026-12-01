@@ -12,11 +12,11 @@ const deps = useActionDeps()
 const auth = useAuth()
 
 const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
-const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
+const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 const {
   username, roles, active, password, passwordConfirm,
   error, confirmError, roleOptions, snapshot,
-} = useUserEditForm(toRef(props, 'user'), assignableRoles)
+} = useUserEditForm(toRef(props, 'user'), assignableRoles, () => t('users.rolesNotConfigured'))
 
 const busy = ref(false)
 const open = computed(() => props.user !== null)
@@ -63,11 +63,7 @@ async function submit() {
         </template>
       </KestrelUiField>
 
-      <KestrelUiFieldset :label="t('users.colRoles')" :hint="rolesStatus === 'unavailable' ? t('users.rolesUnavailable') : t('users.rolesHint')">
-        <template #default="f">
-          <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" :disabled="busy" v-bind="f" />
-        </template>
-      </KestrelUiFieldset>
+      <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailable')" :disabled="busy" />
 
       <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :label="t('users.accountActive')" :hint="self ? t('users.selfActiveHint') : undefined">
         <template #default="f">
@@ -76,7 +72,7 @@ async function submit() {
       </KestrelUiField>
 
       <template v-if="deps.capabilities.has('setPassword')">
-        <KestrelUiField :label="t('users.newPassword')" :hint="t('users.passwordOptionalHint', { n: minPasswordLength })">
+        <KestrelUiField :label="t('users.newPassword')" :hint="limitsSettled ? t('users.passwordOptionalHint', { n: minPasswordLength }) : t('users.passwordOptionalHintPending')">
           <template #default="f">
             <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
           </template>

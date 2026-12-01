@@ -236,7 +236,12 @@
   module (12 when its config names none). The admin's New user and Edit user dialogs offer exactly the configured roles
   and the three password dialogs check against the server's minimum. The catalogue texts `account.password.tooShort`,
   `users.passwordTooShort`, `users.passwordHint` and `users.passwordOptionalHint` take `{n}`, the new key
-  `users.rolesUnavailable` is shown when the roles cannot be loaded. The keys `users.roleAdmin`, `users.roleEditor`,
+  `users.rolesUnavailable` (Edit user) and `users.rolesUnavailableNew` (New user) are shown when the roles cannot be
+  loaded. A catalogue override that names a fixed password length such as "12" should use the placeholder `{n}` instead.
+  The keys `users.rolesLoading`, `users.rolesNotConfigured`, `users.rolesNotConfiguredHint`, `users.passwordHintPending`
+  and `users.passwordOptionalHintPending` are new. `KestrelUiBadge` takes `variant="warning"`, and an option of
+  `KestrelUiCheckboxGroup` may carry a `badge` text; Edit user marks a role the account holds that the project no
+  longer configures with it. The keys `users.roleAdmin`, `users.roleEditor`,
   `users.roleName` and `users.roleAdd` stay in the catalogue but no dialog uses them.
 
 ### Changed
