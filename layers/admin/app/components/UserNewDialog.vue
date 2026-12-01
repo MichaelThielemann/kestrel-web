@@ -16,10 +16,9 @@ const error = ref<string | null>(null)
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
 
-const roleOptions = computed(() => [
-  { value: 'admin', label: t('users.roleAdmin') },
-  { value: 'editor', label: t('users.roleEditor') },
-])
+const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
+const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
+const roleOptions = computed(() => (assignableRoles.value ?? []).map((value) => ({ value, label: value })))
 
 function reset() {
   username.value = ''
@@ -29,10 +28,15 @@ function reset() {
   error.value = null
   confirmError.value = null
 }
-watch(open, (v) => { if (!v) reset() })
+watch(open, (v) => {
+  if (!v) { reset(); return }
+  void loadRoles()
+  void ensureMinPasswordLength()
+}, { immediate: true })
 
 async function submit() {
   confirmError.value = null
+  await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
   const r = await runAction(userCreate, {
     deps,
@@ -40,6 +44,7 @@ async function submit() {
     password: password.value,
     passwordConfirm: passwordConfirm.value,
     roles: roles.value,
+    minPasswordLength: minPasswordLength.value,
     ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
     refresh: () => emit('created'),
   })
@@ -57,7 +62,7 @@ async function submit() {
           <KestrelUiTextInput v-model="username" autocomplete="username" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('login.password')" :hint="t('users.passwordHint')">
+      <KestrelUiField :label="t('login.password')" :hint="t('users.passwordHint', { n: minPasswordLength })">
         <template #default="f">
           <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
         </template>
@@ -67,9 +72,11 @@ async function submit() {
           <KestrelUiTextInput v-model="passwordConfirm" type="password" autocomplete="new-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('users.colRoles')">
-        <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" />
-      </KestrelUiField>
+      <KestrelUiFieldset :label="t('users.colRoles')" :hint="rolesStatus === 'unavailable' ? t('users.rolesUnavailable') : t('users.rolesHint')">
+        <template #default="f">
+          <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" v-bind="f" />
+        </template>
+      </KestrelUiFieldset>
     </form>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>

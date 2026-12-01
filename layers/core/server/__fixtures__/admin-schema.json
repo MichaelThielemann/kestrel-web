@@ -991,6 +991,10 @@
       "method": "GET",
       "path": "/users"
     },
+    "listAssignableRoles": {
+      "method": "GET",
+      "path": "/users/roles"
+    },
     "createUser": {
       "method": "POST",
       "path": "/users"

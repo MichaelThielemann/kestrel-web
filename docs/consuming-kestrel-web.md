@@ -1026,6 +1026,7 @@ The preset wires the whole user lifecycle to `authn-multi` and guards every rout
 | route | pipeline | answer |
 |---|---|---|
 | `GET /users`, `POST /users`, `GET /users/:id` | `listUsers`, `createUser`, `getUser` | the user(s) |
+| `GET /users/roles` | `listAssignableRoles` | `{ roles: string[] }`, the role names `presetModuleConfig`'s `roles` defines, in configuration order; the admin's user dialogs offer exactly these |
 | `PATCH /users/:id` | `updateUser` | the user; `{ username?, roles? }`, emits `user.updated` |
 | `PUT /users/:id/password` | `setPassword` | `{ ok: true }`, emits `user.passwordSet` |
 | `POST /users/:id/deactivate` / `/activate` | `deactivateUser`, `activateUser` | `{ ok: true }`, emits `user.deactivated` / `user.activated` |

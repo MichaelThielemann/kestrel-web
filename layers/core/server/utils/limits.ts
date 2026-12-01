@@ -1,6 +1,9 @@
 import { moduleConfigForStep, moduleNameForStep, type ConfigEntry, type ModuleLike, type StepOwnerLookup } from "./modules";
 
 export const MEDIA_UPLOAD_STEP = "media.upload";
+export const CREATE_USER_STEP = "authn.createUser";
+/** The shortest password an account module accepts when its config names no `minPasswordLength`. */
+export const DEFAULT_MIN_PASSWORD_LENGTH = 12;
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
 export interface UploadLimits {
@@ -17,4 +20,12 @@ export function uploadLimits(kestrel: StepOwnerLookup, modules: readonly ModuleL
     throw new Error(`kestrel-web: module "${moduleNameForStep(modules, owner) ?? MEDIA_UPLOAD_STEP}" registers "${MEDIA_UPLOAD_STEP}" but its config has no numeric "maxBytes" — the upload limit cannot be derived`);
   }
   return { maxUploadBytes: maxBytes, maxBodyBytes: maxBytes + MULTIPART_OVERHEAD_BYTES };
+}
+
+/** The `minPasswordLength` of the module registering `authn.createUser`; {@link DEFAULT_MIN_PASSWORD_LENGTH} when no module does or its config names none. */
+export function minPasswordLength(kestrel: StepOwnerLookup, modules: readonly ModuleLike[], entries: readonly ConfigEntry[]): number {
+  const owner = kestrel.steps.owner(CREATE_USER_STEP);
+  const config = moduleConfigForStep(modules, entries, owner);
+  const value = typeof config === "object" && config !== null ? (config as { minPasswordLength?: unknown }).minPasswordLength : undefined;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : DEFAULT_MIN_PASSWORD_LENGTH;
 }

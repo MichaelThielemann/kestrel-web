@@ -89,7 +89,7 @@ test("an administrator resets another account's factor, which signs it out, and 
   await create.getByLabel("Benutzername").fill("second-factor-probe");
   await create.getByLabel("Passwort", { exact: true }).fill("second factor probe passphrase");
   await create.getByLabel("Passwort bestätigen").fill("second factor probe passphrase");
-  await create.getByLabel("Redakteur").check();
+  await create.getByRole("group", { name: "Rollen" }).getByLabel("editor", { exact: true }).check();
   await create.getByRole("button", { name: "Erstellen" }).click();
   await expect(page.getByRole("cell", { name: "second-factor-probe", exact: true })).toBeVisible();
 

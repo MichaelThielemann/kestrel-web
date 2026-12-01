@@ -1,7 +1,9 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getRequestHeader, setResponseHeader, setResponseStatus } from 'h3'
+import { getRequestHeader, readBody, setResponseHeader, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { clearNuxtState } from '#imports'
 import { nextTick } from 'vue'
+import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
@@ -11,7 +13,7 @@ const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [],
   features: [],
-  capabilities: { createUser: { method: 'POST', path: '/users' } },
+  capabilities: { createUser: { method: 'POST', path: '/users' }, listAssignableRoles: { method: 'GET', path: '/users/roles' } },
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -19,11 +21,32 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+function submit() {
+  document.body.querySelector('form.user-new')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+}
+
+function roleBox(name: string): HTMLInputElement | undefined {
+  const label = [...document.body.querySelectorAll('label')].find((candidate) => candidate.textContent?.trim() === name)
+  return label?.querySelector('input') ?? undefined
+}
+
+async function fillNewUser(password: string) {
+  await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+  const inputs = document.body.querySelectorAll<HTMLInputElement>('form.user-new input[type="text"], form.user-new input[type="password"]')
+  setInputValue(inputs[0]!, 'carla')
+  setInputValue(inputs[1]!, password)
+  setInputValue(inputs[2]!, password)
+  await nextTick()
+}
+
 describe('UserNewDialog', () => {
   const unregisterAll: (() => void)[] = []
+  let served: AdminSchema = schema
 
   beforeEach(async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched'])
+    served = schema
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => served }))
     await useSchema().load()
   })
 
@@ -53,12 +76,121 @@ describe('UserNewDialog', () => {
     setInputValue(inputs[1]!, 'long-enough-phrase')
     setInputValue(inputs[2]!, 'long-enough-phrase')
     await nextTick()
-    document.body.querySelector('form.user-new')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    submit()
 
     await vi.waitFor(() => expect(sentId).toMatch(/^[0-9a-f]{12}$/))
     const expected = en['error.unreached'].replace('{reference}', `HTTP 502 · ${en['error.id'].replace('{id}', sentId!)}`)
     await vi.waitFor(() => expect(document.body.textContent).toContain(expected))
     expect(document.body.textContent).not.toContain('Bad Gateway')
     expect(document.body.textContent).not.toContain('Request failed')
+  })
+
+  it('offers exactly the roles the server lists, with no role name of its own, and creates the user with the ticked ones', async () => {
+    let received: Record<string, unknown> | null = null
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }) }))
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: async (event) => {
+        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        return { id: 'u9', username: 'carla', roles: ['reviewer'], active: true, createdAt: 0 }
+      },
+    }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(3))
+    const labels = [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) => item.textContent?.trim())
+    expect(labels).toEqual(['admin', 'redaktion', 'reviewer'])
+    expect(document.body.textContent).not.toContain(en['users.rolesUnavailable'])
+
+    await fillNewUser('long-enough-phrase')
+    roleBox('reviewer')!.click()
+    await nextTick()
+    submit()
+
+    await vi.waitFor(() => expect(received).not.toBeNull())
+    expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase', roles: ['reviewer'] })
+  })
+
+  it('names the role group and links its hint to the group', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin'] }) }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-checkbox-group__item')).not.toBeNull())
+    const fieldset = document.body.querySelector('fieldset.ui-fieldset')
+    expect(fieldset?.querySelector('legend')?.textContent?.trim()).toBe(en['users.colRoles'])
+    const describedby = fieldset?.querySelector('[role="group"]')?.getAttribute('aria-describedby')
+    expect(describedby).toBeTruthy()
+    expect(document.getElementById(describedby!)?.textContent).toBe(en['users.rolesHint'])
+  })
+
+  it('opens without role checkboxes and says so when the schema has no role listing', async () => {
+    served = { ...schema, capabilities: { createUser: { method: 'POST', path: '/users' } } }
+    useSchema().clear()
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(0)
+  })
+
+  it('opens without role checkboxes and says so when the role listing fails, and still creates the user', async () => {
+    let received: Record<string, unknown> | null = null
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: async (event) => {
+        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 }
+      },
+    }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(0)
+
+    await fillNewUser('long-enough-phrase')
+    submit()
+
+    await vi.waitFor(() => expect(received).not.toBeNull())
+    expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase', roles: [] })
+  })
+
+  it('rejects a password one character short of the server minimum and names that minimum', async () => {
+    let posts = 0
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: [] }) }))
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => { posts += 1; return {} } }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '16')))
+    await fillNewUser('fifteen-chars-x')
+    submit()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '16')))
+    expect(posts).toBe(0)
+  })
+
+  it('counts 12 characters when the limits request fails, without showing an error', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: [] }) }))
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordHint'].replace('{n}', '12')))
+    await fillNewUser('elevenchars')
+    submit()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '12')))
   })
 })

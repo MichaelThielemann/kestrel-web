@@ -364,6 +364,12 @@
       "content.list:pages",
       "site.attachPaths:pages"
     ],
+    "listAssignableRoles": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authz.listRoles"
+    ],
     "listAutoRedirects": [
       "authn.requireUser",
       "authz.requireRole",
@@ -998,6 +1004,10 @@
     {
       "http": "GET /users",
       "pipeline": "listUsers"
+    },
+    {
+      "http": "GET /users/roles",
+      "pipeline": "listAssignableRoles"
     },
     {
       "http": "POST /users",

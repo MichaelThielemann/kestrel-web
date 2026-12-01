@@ -3,6 +3,7 @@ import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core
 import { answeredMessage, apiErrorCode, failureText, toApiError } from '../composables/useApi'
 import { humanizeSize } from '../utils/library'
 import { staleCountText } from '../utils/stale-messages'
+import { DEFAULT_MIN_PASSWORD_LENGTH } from '../utils/password-length'
 import { unknownRolesMessage, userErrorMessage } from '../utils/user-errors'
 import type { UserOperation } from '../utils/user-errors'
 import { defineUiStep } from './define'
@@ -49,6 +50,8 @@ export interface UserCreateInput extends WithDeps {
   password: string
   passwordConfirm: string
   roles: string[]
+  /** The shortest accepted password; 12 when absent. */
+  minPasswordLength?: number
   ops: BusyPort
   refresh: RefreshPort
 }
@@ -73,6 +76,8 @@ export interface UserUpdateInput extends WithDeps {
   active: boolean
   password: string
   passwordConfirm: string
+  /** The shortest accepted new password; 12 when absent. */
+  minPasswordLength?: number
   initial: UserSnapshot
   ops: BusyPort
   refresh: RefreshPort
@@ -303,9 +308,9 @@ export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsAppl
 })
 
 const userCreateValidate: ActionStep<UserCreateInput, undefined> = defineUiStep('user.validate', (ctx) => {
-  const { username, password, passwordConfirm, ops, deps } = ctx.input
+  const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
   if (!username.trim()) { ops.setError?.(deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
-  if (password.length < 12) { ops.setError?.(deps.t('users.passwordTooShort')); ctx.fail('users.passwordTooShort') }
+  if (password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })
 
@@ -365,9 +370,9 @@ function rolesChanged(a: readonly string[], b: readonly string[]): boolean {
 }
 
 const userUpdateValidate: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.validate', (ctx) => {
-  const { username, password, passwordConfirm, ops, deps } = ctx.input
+  const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
   if (!username.trim()) { ops.setError?.(deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
-  if (password.length > 0 && password.length < 12) { ops.setError?.(deps.t('users.passwordTooShort')); ctx.fail('users.passwordTooShort') }
+  if (password.length > 0 && password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })
 

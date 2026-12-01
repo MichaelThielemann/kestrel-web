@@ -1,30 +1,36 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import { userUpdate } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 
-const props = withDefaults(defineProps<{ user: User | null, knownRoles?: string[], self?: boolean }>(), { knownRoles: () => [], self: false })
+const props = withDefaults(defineProps<{ user: User | null, self?: boolean }>(), { self: false })
 const emit = defineEmits<{ 'update:user': [User | null], saved: [] }>()
 
 const { t } = useT()
 const deps = useActionDeps()
 const auth = useAuth()
 
-const knownRoles = computed<readonly string[]>(() => props.knownRoles)
+const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
+const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 const {
-  username, roles, active, password, passwordConfirm, newRole,
-  error, confirmError, roleOptions, addRole, snapshot,
-} = useUserEditForm(toRef(props, 'user'), knownRoles)
+  username, roles, active, password, passwordConfirm,
+  error, confirmError, roleOptions, snapshot,
+} = useUserEditForm(toRef(props, 'user'), assignableRoles)
 
 const busy = ref(false)
 const open = computed(() => props.user !== null)
-const canAddRole = computed(() => newRole.value.trim().length > 0)
+watch(open, (v) => {
+  if (!v) return
+  void loadRoles()
+  void ensureMinPasswordLength()
+}, { immediate: true })
 
 function close() { emit('update:user', null) }
 
 async function submit() {
   confirmError.value = null
+  await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
   const result = await runAction(userUpdate, {
     deps,
@@ -34,6 +40,7 @@ async function submit() {
     active: active.value,
     password: password.value,
     passwordConfirm: passwordConfirm.value,
+    minPasswordLength: minPasswordLength.value,
     initial: snapshot.value,
     ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
     refresh: () => emit('saved'),
@@ -56,20 +63,11 @@ async function submit() {
         </template>
       </KestrelUiField>
 
-      <KestrelUiField :label="t('users.colRoles')" :hint="t('users.rolesHint')">
-        <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" :disabled="busy" />
-      </KestrelUiField>
-
-      <KestrelUiField :label="t('users.roleName')">
+      <KestrelUiFieldset :label="t('users.colRoles')" :hint="rolesStatus === 'unavailable' ? t('users.rolesUnavailable') : t('users.rolesHint')">
         <template #default="f">
-          <div class="user-edit__add-role">
-            <KestrelUiTextInput v-model="newRole" :disabled="busy" v-bind="f" @keydown.enter.prevent="addRole" />
-            <KestrelUiButton type="button" variant="secondary" size="sm" icon="plus" :disabled="busy || !canAddRole" @click="addRole">
-              {{ t('users.roleAdd') }}
-            </KestrelUiButton>
-          </div>
+          <KestrelUiCheckboxGroup v-model="roles" :options="roleOptions" :disabled="busy" v-bind="f" />
         </template>
-      </KestrelUiField>
+      </KestrelUiFieldset>
 
       <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :label="t('users.accountActive')" :hint="self ? t('users.selfActiveHint') : undefined">
         <template #default="f">
@@ -78,7 +76,7 @@ async function submit() {
       </KestrelUiField>
 
       <template v-if="deps.capabilities.has('setPassword')">
-        <KestrelUiField :label="t('users.newPassword')" :hint="t('users.passwordOptionalHint')">
+        <KestrelUiField :label="t('users.newPassword')" :hint="t('users.passwordOptionalHint', { n: minPasswordLength })">
           <template #default="f">
             <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
           </template>
@@ -102,20 +100,5 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-
-  &__add-role {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-
-    .ui-input-wrap {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .ui-button {
-      flex: 0 0 auto;
-    }
-  }
 }
 </style>

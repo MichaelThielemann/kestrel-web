@@ -12,7 +12,8 @@ extends: ["./layers/core", "./layers/admin", "./layers/public"]
 
 - **`layers/core`** — boots the embedded Kestrel backend once per process and serves it under `/api`.
   Owns no UI. Derives `maxBodyBytes` for the embedded HTTP handler from the media module's `maxBytes`
-  (`server/utils/limits.ts`) and exposes it to the admin via `GET /api/limits`.
+  (`server/utils/limits.ts`) and exposes it to the admin via `GET /api/limits`, together with the account module's
+  `minPasswordLength`.
 - **`layers/admin`** — the editorial UI at `/admin` (SPA, `ssr: false` for that route). Its own files
   are addressed via the alias `#kestrel-admin/*`. It imports no consumer TypeScript: the content model,
   the collection UI, the workflow, the active features and the pipeline names all arrive at runtime from

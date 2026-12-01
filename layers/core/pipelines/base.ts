@@ -59,6 +59,7 @@ export function basePipelines(
     changePassword: ["authn.requireUser", "authn.changePassword", "events.emit:user.passwordChanged"],
     confirmPassword: ["authn.requireUser", "authn.confirmPassword"],
     listUsers: ["authn.requireUser", "authz.require:users.manage", "authn.listUsers"],
+    listAssignableRoles: ["authn.requireUser", "authz.require:users.manage", "authz.listRoles"],
     createUser: [
       "authn.requireUser",
       "authz.require:users.manage",

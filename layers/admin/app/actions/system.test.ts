@@ -433,7 +433,30 @@ describe('userCreate', () => {
     await runAction(userCreate, { deps, username: 'bob', password: 'elevenchars', passwordConfirm: 'elevenchars', roles: [], ops, refresh })
 
     expect(calls.length).toBe(0)
-    expect(errors).toEqual(['users.passwordTooShort'])
+    expect(errors).toEqual(['users.passwordTooShort:{"n":12}'])
+  })
+
+  it('names and enforces the minimum length the server reports', async () => {
+    const { deps, calls } = fakeDeps([])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userCreate, { deps, username: 'bob', password: 'fifteen-chars-x', passwordConfirm: 'fifteen-chars-x', roles: [], minPasswordLength: 16, ops, refresh })
+
+    expect(calls.length).toBe(0)
+    expect(errors).toEqual(['users.passwordTooShort:{"n":16}'])
+  })
+
+  it('accepts a password of exactly the reported minimum length', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'u2' }])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    const result = await runAction(userCreate, { deps, username: 'bob', password: 'sixteen-chars-xx', passwordConfirm: 'sixteen-chars-xx', roles: [], minPasswordLength: 16, ops, refresh })
+
+    expect(result.ok).toBe(true)
+    expect(calls.length).toBe(1)
+    expect(errors.filter((message) => message !== null)).toEqual([])
   })
 
   it('fails validation when the confirmation does not match, without a request', async () => {
@@ -623,7 +646,30 @@ describe('userUpdate', () => {
     await runAction(userUpdate, { deps, userId: 'u1', username: 'bob', roles: ['editor'], active: true, password: 'elevenchars', passwordConfirm: 'elevenchars', initial, ops, refresh })
 
     expect(calls.length).toBe(0)
-    expect(errors).toEqual(['users.passwordTooShort'])
+    expect(errors).toEqual(['users.passwordTooShort:{"n":12}'])
+  })
+
+  it('names and enforces the minimum length the server reports', async () => {
+    const { deps, calls } = fakeDeps([])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userUpdate, { deps, username: 'bob', password: 'fifteen-chars-x', passwordConfirm: 'fifteen-chars-x', userId: 'u1', roles: ['editor'], active: true, initial, minPasswordLength: 16, ops, refresh })
+
+    expect(calls.length).toBe(0)
+    expect(errors).toEqual(['users.passwordTooShort:{"n":16}'])
+  })
+
+  it('accepts a password of exactly the reported minimum length', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'u2' }])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    const result = await runAction(userUpdate, { deps, username: 'bob', password: 'sixteen-chars-xx', passwordConfirm: 'sixteen-chars-xx', userId: 'u1', roles: ['editor'], active: true, initial, minPasswordLength: 16, ops, refresh })
+
+    expect(result.ok).toBe(true)
+    expect(calls.length).toBe(1)
+    expect(errors.filter((message) => message !== null)).toEqual([])
   })
 
   it('patches only the changed fields with the trimmed username', async () => {

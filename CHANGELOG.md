@@ -231,6 +231,14 @@
   custom field component declared with `defineProps<FieldComponentProps>()` receives it as a prop, one with its own
   prop list as the attribute `field-key` on its root element.
 
+- `GET /users/roles` (pipeline `listAssignableRoles`, `users.manage`) answers `{ roles }`, the role names the project
+  configures, in configuration order. `GET /api/limits` also answers `minPasswordLength`, the minimum of the account
+  module (12 when its config names none). The admin's New user and Edit user dialogs offer exactly the configured roles
+  and the three password dialogs check against the server's minimum. The catalogue texts `account.password.tooShort`,
+  `users.passwordTooShort`, `users.passwordHint` and `users.passwordOptionalHint` take `{n}`, the new key
+  `users.rolesUnavailable` is shown when the roles cannot be loaded. The keys `users.roleAdmin`, `users.roleEditor`,
+  `users.roleName` and `users.roleAdd` stay in the catalogue but no dialog uses them.
+
 ### Changed
 
 - The upgrade rule `preset/site-model-options` no longer asks for `homeSlug` in `definePreset()` and no longer adds
@@ -303,6 +311,14 @@
   and `field.datetime.range_end` are removed in kestrel-web 4 together with it.
 
 ### Fixed
+
+- The New user and Edit user dialogs no longer offer `admin` and `editor` as fixed roles, and Edit user has no free-text
+  role field: a project with roles such as `reviewer` can assign them, and no dialog offers a role the server refuses.
+  Without the role listing, Edit user shows the account's own roles and a notice, and New user shows a notice; both keep
+  saving. The role group is a fieldset named "Roles", and its hint is linked to the group. `KestrelUserEditDialog` no
+  longer takes the `knownRoles` prop.
+- The password dialogs (New user, Edit user, Change password) count the minimum the server reports instead of a fixed 12
+  and name it in the message.
 
 - A select with a placeholder shows it while its value is `null`, not only for `""`: the collection select of the
   internal link picker (link field and rich text link panel) no longer starts as an empty box. The placeholder stays

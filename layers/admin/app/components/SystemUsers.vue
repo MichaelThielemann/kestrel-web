@@ -27,7 +27,6 @@ const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
 const resetFactorUser = ref<User | null>(null)
 
-const knownRoles = computed(() => [...new Set(users.value.flatMap((u) => u.roles))])
 function isSelf(u: User) { return identity.value?.id === u.id }
 
 function rowMenu(u: User) {
@@ -99,7 +98,6 @@ const { formatDate } = useAdminFormat()
     <KestrelUserNewDialog v-model:open="newOpen" @created="load" />
     <KestrelUserEditDialog
       :user="editUser"
-      :known-roles="knownRoles"
       :self="editUser !== null && isSelf(editUser)"
       @update:user="editUser = $event"
       @saved="load"

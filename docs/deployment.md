@@ -164,8 +164,12 @@ $ curl -s localhost:8080/api/health
 $ curl -s localhost:8080/api/ready
 {"ready":true,"uptimeSeconds":3}
 $ curl -s localhost:8080/api/limits
-{"maxUploadBytes":5242880}
+{"maxUploadBytes":5242880,"minPasswordLength":12}
 ```
+
+`minPasswordLength` is the `minPasswordLength` of the account module (`session.minPasswordLength` in
+`presetModuleConfig()`, default 12); the admin reads it to check a new password before it sends it. The route needs no
+sign-in, and the value is a setting, not a secret.
 
 The Nitro plugin boots the backend as the process starts — before the first request — creating
 `<dataDir>/kestrel.db` and the bootstrap user. From then on it logs one JSON line per pipeline step to

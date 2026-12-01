@@ -11,6 +11,7 @@ const confirm = ref('')
 const error = ref<string | null>(null)
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
+const { minPasswordLength, ensure: ensureMinPasswordLength } = useMinPasswordLength()
 
 function reset() {
   current.value = ''
@@ -19,12 +20,16 @@ function reset() {
   error.value = null
   confirmError.value = null
 }
-watch(open, (v) => { if (!v) reset() })
+watch(open, (v) => {
+  if (!v) { reset(); return }
+  void ensureMinPasswordLength()
+}, { immediate: true })
 
 async function submit() {
   error.value = null
   confirmError.value = null
-  if (next.value.length < 12) { error.value = t('account.password.tooShort'); return }
+  await ensureMinPasswordLength()
+  if (next.value.length < minPasswordLength.value) { error.value = t('account.password.tooShort', { n: minPasswordLength.value }); return }
   if (next.value !== confirm.value) { confirmError.value = t('password.mismatch'); return }
   busy.value = true
   try {

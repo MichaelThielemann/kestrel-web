@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModuleLike, StepOwnerLookup } from "./modules";
-import { uploadLimits } from "./limits";
+import { minPasswordLength, uploadLimits } from "./limits";
 
 const mediaSchema: ModuleLike["configSchema"] = {
   safeParse: (value) => {
@@ -50,5 +50,34 @@ describe("uploadLimits", () => {
   it("throws when a media module is configured but maxBytes cannot be determined", () => {
     expect(() => uploadLimits(kestrelFor("media/default"), [media()], [{ use: "@michaelthielemann/kestrel-media-default", config: {} }])).toThrow(/maxBytes/);
     expect(() => uploadLimits(kestrelFor("media/default"), [media()], [{ use: "@michaelthielemann/kestrel-media-default", config: { maxBytes: "5" } }])).toThrow(/maxBytes/);
+  });
+});
+
+describe("minPasswordLength", () => {
+  const accounts = (configSchema?: ModuleLike["configSchema"]): ModuleLike => ({ name: "authn/multi", ...(configSchema ? { configSchema } : {}) });
+  const accountsSchema: ModuleLike["configSchema"] = {
+    safeParse: (value) => {
+      const raw = (typeof value === "object" && value !== null ? value : {}) as { minPasswordLength?: unknown };
+      return { success: true, data: { minPasswordLength: 12, ...raw } };
+    },
+  };
+  const entry = (config: Record<string, unknown>) => [{ use: "@michaelthielemann/kestrel-authn-multi", config }];
+
+  it("reads the minimum from the module registering authn.createUser", () => {
+    expect(minPasswordLength(kestrelFor("authn/multi"), [accounts(accountsSchema)], entry({ minPasswordLength: 16 }))).toBe(16);
+  });
+
+  it("takes the module schema default when the entry omits it", () => {
+    expect(minPasswordLength(kestrelFor("authn/multi"), [accounts(accountsSchema)], entry({}))).toBe(12);
+  });
+
+  it("falls back to 12 when no module registers authn.createUser", () => {
+    expect(minPasswordLength(kestrelFor(undefined), [sanitize], [{ use: "@michaelthielemann/kestrel-sanitize-svg", config: {} }])).toBe(12);
+  });
+
+  it("falls back to 12 when the config carries no usable number", () => {
+    expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({}))).toBe(12);
+    expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({ minPasswordLength: "16" }))).toBe(12);
+    expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({ minPasswordLength: 0 }))).toBe(12);
   });
 });

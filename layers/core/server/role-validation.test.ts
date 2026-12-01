@@ -116,4 +116,26 @@ describe("createUser and updateUser reject an unknown role name before writing a
       await kestrel.stop();
     }
   });
+  it("listAssignableRoles: answers the configured role names in configuration order to a caller with users.manage and 403 to one without", async () => {
+    const { kestrel, token } = await bootPreset();
+    try {
+      const listed = await kestrel.run("listAssignableRoles", { trigger: { kind: "http", name: "GET /users/roles" }, headers: { authorization: `Bearer ${token}` } });
+      expect(listed.status).toBe(200);
+      expect(boundaryCast<{ roles: string[] }>(listed.result, "host")).toEqual({ roles: ["admin", "editor"] });
+
+      const create = await kestrel.run("createUser", {
+        trigger: { kind: "http", name: "POST /users" },
+        headers: { authorization: `Bearer ${token}` },
+        body: { username: "editor-two", password: "correct horse battery staple", roles: ["editor"] },
+      });
+      expect(create.status).toBe(200);
+      const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "editor-two", password: "correct horse battery staple" } });
+      const editorToken = String(boundaryCast<{ token: string }>(login.result, "host").token);
+
+      const denied = await kestrel.run("listAssignableRoles", { trigger: { kind: "http", name: "GET /users/roles" }, headers: { authorization: `Bearer ${editorToken}` } });
+      expect(denied.status).toBe(403);
+    } finally {
+      await kestrel.stop();
+    }
+  });
 });

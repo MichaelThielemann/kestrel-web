@@ -20,6 +20,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "POST /me/password", pipeline: "changePassword" } },
   { trigger: { http: "POST /me/confirm-password", pipeline: "confirmPassword" } },
   { trigger: { http: "GET /users", pipeline: "listUsers" } },
+  { trigger: { http: "GET /users/roles", pipeline: "listAssignableRoles" } },
   { trigger: { http: "POST /users", pipeline: "createUser" } },
   { trigger: { http: "GET /users/:id", pipeline: "getUser" } },
   { trigger: { http: "PATCH /users/:id", pipeline: "updateUser" } },

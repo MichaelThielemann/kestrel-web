@@ -1,6 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { clearNuxtState } from '#imports'
 import { nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, User } from '#kestrel-admin/types/api'
@@ -15,6 +16,7 @@ const schema: AdminSchema = {
   collections: [],
   features: [],
   capabilities: {
+    listAssignableRoles: { method: 'GET', path: '/users/roles' },
     updateUser: { method: 'PATCH', path: '/users/:id' },
     setPassword: { method: 'PUT', path: '/users/:id/password' },
     activateUser: { method: 'POST', path: '/users/:id/activate' },
@@ -33,11 +35,26 @@ function submitForm() {
   form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 }
 
+function roleLabels(): (string | undefined)[] {
+  return [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) => item.textContent?.trim())
+}
+
+function roleBox(name: string): HTMLInputElement {
+  const label = [...document.body.querySelectorAll('.ui-checkbox-group__item')].find((item) => item.textContent?.trim() === name)
+  const box = label?.querySelector('input')
+  if (!box) throw new Error(`expected a checkbox for the role ${name}`)
+  return box
+}
+
 describe('UserEditDialog', () => {
   const unregisterAll: (() => void)[] = []
+  let served: AdminSchema = schema
 
   beforeEach(async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched'])
+    served = schema
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => served }))
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'editor'] }) }))
     await useSchema().load()
   })
 
@@ -46,7 +63,7 @@ describe('UserEditDialog', () => {
     useSchema().clear()
   })
 
-  it('offers every known role as a checkbox and patches the ones that are ticked', async () => {
+  it('offers every role the server lists as a checkbox and patches the ones that are ticked', async () => {
     let receivedBody: Record<string, unknown> | null = null
     unregisterAll.push(registerEndpoint('/api/users/u1', {
       method: 'PATCH',
@@ -56,20 +73,101 @@ describe('UserEditDialog', () => {
       },
     }))
 
-    const wrapper = await mountSuspended(UserEditDialog, { props: { user, knownRoles: ['admin', 'editor'] }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(document.body.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(2))
-    const boxes = document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
-    expect(boxes[0]?.checked).toBe(false)
-    expect(boxes[1]?.checked).toBe(true)
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor']))
+    expect(roleBox('admin').checked).toBe(false)
+    expect(roleBox('editor').checked).toBe(true)
 
-    boxes[0]!.click()
+    roleBox('admin').click()
     await nextTick()
     submitForm()
 
     await vi.waitFor(() => expect(receivedBody).not.toBeNull())
     expect(receivedBody).toEqual({ roles: ['editor', 'admin'] })
+  })
+
+  it('offers the configured roles of a project without editor, plus the roles the user holds that are no longer configured', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }) }))
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, roles: ['redaktion', 'legacy'] } }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'redaktion', 'reviewer', 'legacy']))
+    expect(roleBox('legacy').checked).toBe(true)
+    expect(roleBox('reviewer').checked).toBe(false)
+    expect(roleLabels()).not.toContain('editor')
+    expect(document.body.querySelectorAll('input[type="text"]')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain(en['users.roleName'])
+  })
+
+  it('names the role group and links its hint to the group', async () => {
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor']))
+    const fieldset = document.body.querySelector('fieldset.ui-fieldset')
+    expect(fieldset?.querySelector('legend')?.textContent?.trim()).toBe(en['users.colRoles'])
+    const describedby = fieldset?.querySelector('[role="group"]')?.getAttribute('aria-describedby')
+    expect(describedby).toBeTruthy()
+    expect(document.getElementById(describedby!)?.textContent).toBe(en['users.rolesHint'])
+  })
+
+  it('shows only the roles the user holds and says why when the schema has no role listing, and still saves', async () => {
+    let receivedBody: Record<string, unknown> | null = null
+    unregisterAll.push(registerEndpoint('/api/users/u1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        return user
+      },
+    }))
+    served = { ...schema, capabilities: Object.fromEntries(Object.entries(schema.capabilities).filter(([name]) => name !== 'listAssignableRoles')) }
+    useSchema().clear()
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, roles: ['editor', 'legacy'] } }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    expect(roleLabels()).toEqual(['editor', 'legacy'])
+
+    roleBox('legacy').click()
+    await nextTick()
+    submitForm()
+
+    await vi.waitFor(() => expect(receivedBody).not.toBeNull())
+    expect(receivedBody).toEqual({ roles: ['editor'] })
+  })
+
+  it('shows only the roles the user holds and says why when the role listing fails', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesUnavailable']))
+    expect(roleLabels()).toEqual(['editor'])
+  })
+
+  it('rejects a new password one character short of the server minimum and names that minimum', async () => {
+    let passwordCalls = 0
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+    unregisterAll.push(registerEndpoint('/api/users/u1/password', { method: 'PUT', handler: () => { passwordCalls += 1; return {} } }))
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.passwordOptionalHint'].replace('{n}', '16')))
+    const passwords = document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')
+    setInputValue(passwords[0]!, 'fifteen-chars-x')
+    setInputValue(passwords[1]!, 'fifteen-chars-x')
+    await nextTick()
+    submitForm()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '16')))
+    expect(passwordCalls).toBe(0)
   })
 
   it('shows the taken-username message from the i18n table and makes no further request', async () => {
@@ -113,17 +211,11 @@ describe('UserEditDialog', () => {
       },
     }))
 
-    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, roles: ['editor', 'typo'] } }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(document.body.querySelector('form')).not.toBeNull())
-    const roleName = [...document.body.querySelectorAll<HTMLInputElement>('input[type="text"]')].at(-1)
-    if (!roleName) throw new Error('expected a role name field')
-    setInputValue(roleName, 'typo')
-    await nextTick()
-    const add = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['users.roleAdd'])
-    if (!(add instanceof HTMLButtonElement)) throw new Error('expected the add role button')
-    add.click()
+    await vi.waitFor(() => expect(roleLabels()).toEqual(['admin', 'editor', 'typo']))
+    roleBox('editor').click()
     await nextTick()
     submitForm()
 

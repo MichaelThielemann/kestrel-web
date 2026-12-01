@@ -1075,6 +1075,13 @@ describe("definePreset collection name validation", () => {
     },
   );
 
+  it("keeps a collection named roles valid beside the user roles route", () => {
+    expect(reservedCollectionNames().has("roles")).toBe(false);
+    for (const kind of ["single", "multi"] as const) {
+      expect(() => definePreset({ modules: baseModules, features: [], collections: { roles: { kind, fields: {} } } })).not.toThrow();
+    }
+  });
+
   it.each(["system", "images", "insights", "migrations", "references", "replication", "events", "links", "paths"])(
     "throws for the collection name %s, which the preset's own pipelines or admin pages use, and says why",
     (name) => {
