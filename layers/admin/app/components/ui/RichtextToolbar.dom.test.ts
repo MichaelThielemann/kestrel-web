@@ -2,11 +2,12 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { Editor } from '@tiptap/vue-3'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
+import type { RichtextFieldDefOptions } from '#kestrel-core/app/types/kestrel'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
 
-type Options = { headings?: number[]; formats?: string[] }
+type Options = RichtextFieldDefOptions
 
 async function mountEditor(content: string, options?: Options) {
   const wrapper = await mountSuspended(UiRichtext, {

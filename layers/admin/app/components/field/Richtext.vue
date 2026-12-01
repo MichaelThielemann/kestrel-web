@@ -5,12 +5,13 @@ import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
+import { fieldIs } from '#kestrel-admin/types/kestrel'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
-const config = computed(() => resolveRichtextConfig('options' in props.field ? props.field.options : undefined))
+const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richtext') ? props.field.options : undefined))
 </script>
 
 <template>

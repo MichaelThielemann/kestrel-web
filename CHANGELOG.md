@@ -10,7 +10,10 @@
   them through `fieldOverrides.<field>.options`. Without options the editor offers what it did before; the toolbar,
   the keyboard and pasted content keep to the set. When you limit a field that already holds content, the editor drops
   what the set does not allow the next time the field is saved, so an existing H1 becomes a paragraph. The new
-  `RICHTEXT_FORMATS` list, the `RichtextFormat` type and `RichtextFieldOptions` describe the options.
+  `RICHTEXT_FORMATS` list, the `RichtextFormat` type and the `RichtextFieldOptions` type describe the options; like the other field
+  types they are auto-imported (`RICHTEXT_FORMATS` and `RichtextFormat` from the layer's `types/kestrel`, `RichtextFieldOptions`
+  from the field factories). An unknown format or heading level stops the start (a collection
+  field) or the build of the block (a block field), naming the field and the entry.
 - The Prose block of a project created with `create-kestrel` offers H2 to H4, bold, italic, lists, links and quotes.
   Existing projects keep their block.
 
@@ -300,6 +303,9 @@
   and `field.datetime.range_end` are removed in kestrel-web 4 together with it.
 
 ### Fixed
+
+- Bold and italic text is visible in the rich text editor again: the admin reset had made `strong` and `em` inherit
+  the surrounding weight and style.
 
 - The rich text editor no longer offers alignment buttons or the alignment keyboard shortcuts. The sanitizer removes
   the inline style an alignment is stored in, so a centred paragraph lost its alignment when the page was saved.

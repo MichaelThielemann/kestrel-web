@@ -143,6 +143,15 @@ describe("serializeCollections validation", () => {
     expect(talks?.fields.description).toMatchObject({ type: "richtext", options: { headings: [2, 3], formats: ["bold", "link"] } });
   });
 
+  it("throws when a richtext override names an unknown format or heading level", () => {
+    const richTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } } };
+    const routing = { talks: { routed: false, published: false } };
+    const serialize = (options: Record<string, unknown>) =>
+      serializeCollections(richTypes, { talks: { label: { singular: "t", plural: "t" }, fieldOverrides: { description: { options } } } }, routing);
+    expect(() => serialize({ formats: ["Bold"] })).toThrow(/collections: "talks" field "description" richtext .*"Bold"/);
+    expect(() => serialize({ headings: [0] })).toThrow(/"headings" names 0/);
+  });
+
   it("leaves a richtext field without overrides without options", () => {
     const richTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } } };
     const ui: Record<string, CollectionUi> = { talks: { label: { singular: "t", plural: "t" } } };

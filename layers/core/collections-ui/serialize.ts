@@ -2,6 +2,7 @@ import type { LayoutNode, SerializedField, SerializedCollection } from "../app/t
 import type { CustomFieldTypes } from "../field-types";
 import { duplicateLayoutFields, layoutFieldNames, layoutGaps, quoteNames } from "../field-layout";
 import { MOUNTS_FIELD } from "../mount-path";
+import { richtextOptionsProblem } from "../richtext-options";
 import type { CollectionUi } from "./index";
 import { resolveWorkflow, validateWorkflow } from "./workflow";
 
@@ -262,7 +263,10 @@ export function serializeCollection(
   const seoFields = new Set(u.seoFields ?? []);
   const fields: Record<string, SerializedField> = {};
   for (const [key, f] of Object.entries(def.fields)) {
-    fields[key] = mergeField(serializeField(name, key, f, def, contentTypes, u, customTypes[name]?.[key]), u.fieldOverrides?.[key]);
+    const merged = mergeField(serializeField(name, key, f, def, contentTypes, u, customTypes[name]?.[key]), u.fieldOverrides?.[key]);
+    const problem = merged.type === "richtext" ? richtextOptionsProblem(merged.options) : undefined;
+    if (problem) throw new Error(`collections: "${name}" field "${key}" richtext ${problem}`);
+    fields[key] = merged;
   }
   const workflow = resolveWorkflow(name, def, u);
   const exempt = new Set([...owned, ...seoFields, LAYOUT_FIELD, ...(workflow ? [workflow.field] : []), ...(name === "settings" ? [MOUNTS_FIELD] : [])]);

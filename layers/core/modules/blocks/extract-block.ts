@@ -6,6 +6,7 @@ import * as factories from "../../app/utils/field-factories";
 import { KESTREL_FIELD } from "../../app/utils/field-factories";
 import { layoutGaps, quoteNames } from "../../field-layout";
 import { normalizeImageSize } from "./image-sizes";
+import { richtextOptionsProblem } from "../../richtext-options";
 import type { LayoutNode, SerializedBlock, SerializedField } from "../../app/types/kestrel";
 
 const FACTORIES: Record<string, unknown> = Object.fromEntries(Object.entries(factories).filter(([, value]) => typeof value === "function"));
@@ -47,6 +48,15 @@ function normalizeFieldLayout(raw: unknown, known: Set<string>, where: string): 
   const nodes = boundaryCast<LayoutNode[]>(raw, "json");
   validateFieldLayout(nodes, known, new Set(), where);
   return nodes;
+}
+
+function checkRichtextOptions(fields: Record<string, SerializedField>, where: string): void {
+  for (const [key, field] of Object.entries(fields)) {
+    const problem = field.type === "richtext" ? richtextOptionsProblem(field.options) : undefined;
+    if (problem) throw new Error(`${where}: richtext field "${key}": ${problem}`);
+    const nested = field.type === "repeater" ? boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(field.options, "json")?.fields : undefined;
+    if (nested) checkRichtextOptions(nested, where);
+  }
 }
 
 function layoutGapWarning(fileBase: string, repeater: string, names: string[]): string {
@@ -189,6 +199,8 @@ export function extractBlockDef(
     }
     fields[key] = definition;
   }
+
+  checkRichtextOptions(fields, fileBase);
 
   const block: SerializedBlock = { name, fields };
   if (sourcePath !== undefined) block.source = sourcePath;

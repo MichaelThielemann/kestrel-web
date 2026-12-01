@@ -1,6 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import FieldRichtext from './Richtext.vue'
 
@@ -28,10 +27,5 @@ describe('field/Richtext options', () => {
     const wrapper = await mountField({ type: 'richtext' })
     expect(blockOptions(wrapper)).toHaveLength(7)
     expect(labels(wrapper)).toContain('Highlight')
-  })
-
-  it('ignores options of another shape', async () => {
-    const wrapper = await mountField(boundaryCast<FieldDef>({ type: 'richtext', options: { headings: 'h2', formats: 7 } }, 'host'))
-    expect(blockOptions(wrapper)).toHaveLength(7)
   })
 })

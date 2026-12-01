@@ -1707,7 +1707,8 @@ the block type menu). `formats` lists what else it offers: `bold`, `italic`, `un
 `highlight`, `subscript`, `superscript`, `link` (the external and the internal link button together),
 `bulletList`, `orderedList`, `blockquote`, `codeBlock` and `horizontalRule`; `formats: []` offers none of them. A
 collection field of the storage type `richtext` takes the same two options through
-`fieldOverrides.<field>.options` in `collectionsUi`. The editor also refuses what the set leaves out: a pasted heading or
+`fieldOverrides.<field>.options` in `collectionsUi`. An unknown format or heading level (a typo such as `'Bold'`) stops the start
+(collection field) or the build of the block, with the field and the entry named; `RICHTEXT_FORMATS` lists the valid formats. The editor also refuses what the set leaves out: a pasted heading or
 a list is dropped. That applies to stored content as well. The editor drops every element the set does not allow when
 it loads a value, so a field that already holds an H1 loses it (it becomes a paragraph) the next time the field
 is saved after you limit it. The limit is the editor's only; the backend still accepts any HTML its allowlist

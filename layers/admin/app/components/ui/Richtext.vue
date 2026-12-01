@@ -136,6 +136,8 @@ watchEffect(() => {
         border-radius: var(--radius-sm);
         overflow-x: auto;
       }
+      strong, b { font-weight: var(--weight-bold); }
+      em, i { font-style: italic; }
       code { font-family: monospace; }
       a { color: var(--color-primary-text); }
       mark { background: var(--color-highlight); color: var(--color-on-highlight); }
