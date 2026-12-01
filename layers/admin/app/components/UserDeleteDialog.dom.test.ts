@@ -89,8 +89,8 @@ describe('UserDeleteDialog', () => {
     await nextTick()
 
     await vi.waitFor(() => expect(selects().length).toBe(2))
-    const targetOptions = [...selects()[1]!.querySelectorAll('option')].map((option) => option.value)
-    expect(targetOptions).toEqual(['', 'u2'])
+    const targetOptions = [...selects()[1]!.querySelectorAll<HTMLOptionElement>('option:not([disabled])')].map((option) => option.value)
+    expect(targetOptions).toEqual(['u2'])
 
     clickDelete()
     await vi.waitFor(() => expect(receivedBody).not.toBeNull())

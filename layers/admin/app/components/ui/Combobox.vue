@@ -379,6 +379,7 @@ function moveChip(from: number, to: number) {
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
     cursor: pointer;
+    font-size: var(--text-base);
 
     &[data-highlighted] { background: var(--color-hover); outline: none; }
     &[data-state='checked'] { font-weight: var(--weight-medium); }

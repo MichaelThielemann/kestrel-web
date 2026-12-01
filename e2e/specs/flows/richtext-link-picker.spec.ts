@@ -10,7 +10,9 @@ test("the internal link picker keeps the chosen record readable next to its stat
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await page.getByRole("button", { name: "Fließtext" }).click();
   await page.getByRole("button", { name: "Interner Link" }).click();
-  await page.getByRole("combobox", { name: "Collection" }).selectOption({ label: "Seiten" });
+  const collection = page.getByRole("combobox", { name: "Collection" });
+  await expect(collection.locator("option:checked")).toHaveText("Collection wählen…");
+  await collection.selectOption({ label: "Seiten" });
   await page.getByRole("combobox", { name: "Einträge suchen…" }).click();
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
 

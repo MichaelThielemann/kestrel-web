@@ -19,7 +19,7 @@ const model = defineModel<string | null>()
 <template>
   <span class="ui-select" :class="{ 'ui-select--slim': slim }">
     <select v-model="model" :disabled="disabled" class="ui-select__field" v-bind="$attrs">
-      <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
+      <option v-if="placeholder" :value="model === '' ? '' : null" disabled>{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
     </select>
     <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
@@ -43,6 +43,9 @@ const model = defineModel<string | null>()
   @include mixins.input-base;
   width: 100%;
   appearance: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   padding-right: calc(var(--space-2) + 1.125rem);
 }
