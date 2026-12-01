@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
@@ -87,12 +87,37 @@ function onBlock(v: string | null | undefined) {
 
 const linkOpen = ref(false)
 const linkUrl = ref('')
+const linkInternalOpen = ref(false)
+const pickCollection = ref<string | null>(null)
+const pickRecordId = ref<string | null>(null)
+const linkPanel = ref<HTMLElement | null>(null)
+const internalPanel = ref<HTMLElement | null>(null)
+
+function activeHref(): string | undefined {
+  return boundaryCast<string | undefined>(props.editor!.getAttributes('link').href, 'host')
+}
+
+function focusPanel(panel: () => HTMLElement | null, selector: string) {
+  void nextTick(() => panel()?.querySelector<HTMLElement>(selector)?.focus())
+}
+
+function openInternalPanel() {
+  linkOpen.value = false
+  const parsed = parseRichtextLinkHref(activeHref())
+  pickCollection.value = parsed?.collection ?? null
+  pickRecordId.value = parsed?.id ?? null
+  linkInternalOpen.value = true
+  focusPanel(() => internalPanel.value, 'select, input')
+}
+
 function toggleLink() {
-  const e = props.editor!
-  if (e.isActive('link')) { e.chain().focus().unsetLink().run(); return }
+  if (linkOpen.value) { linkOpen.value = false; return }
+  const href = activeHref()
+  if (props.editor!.isActive('link') && parseRichtextLinkHref(href)) { openInternalPanel(); return }
   linkInternalOpen.value = false
-  linkUrl.value = boundaryCast<string | undefined>(e.getAttributes('link').href, 'host') ?? ''
+  linkUrl.value = href ?? ''
   linkOpen.value = true
+  focusPanel(() => linkPanel.value, 'input')
 }
 function applyLink() {
   const e = props.editor!
@@ -102,18 +127,9 @@ function applyLink() {
   linkUrl.value = ''
 }
 
-const linkInternalOpen = ref(false)
-const pickCollection = ref<string | null>(null)
-const pickRecordId = ref<string | null>(null)
 function toggleInternalLink() {
-  linkOpen.value = false
-  const opening = !linkInternalOpen.value
-  linkInternalOpen.value = opening
-  if (!opening) return
-
-  const parsed = parseRichtextLinkHref(boundaryCast<string | undefined>(props.editor!.getAttributes('link').href, 'host'))
-  pickCollection.value = parsed?.collection ?? null
-  pickRecordId.value = parsed?.id ?? null
+  if (linkInternalOpen.value) { linkInternalOpen.value = false; return }
+  openInternalPanel()
 }
 function applyInternalLink() {
   const e = props.editor!
@@ -123,6 +139,23 @@ function applyInternalLink() {
   linkInternalOpen.value = false
   pickCollection.value = null
   pickRecordId.value = null
+}
+
+function removeLink() {
+  props.editor!.chain().focus().extendMarkRange('link').unsetLink().run()
+  linkOpen.value = false
+  linkInternalOpen.value = false
+  linkUrl.value = ''
+  pickCollection.value = null
+  pickRecordId.value = null
+}
+
+function closePanelOnEscape(event: KeyboardEvent) {
+  const target = event.target
+  if (event.defaultPrevented || (target instanceof HTMLElement && target.getAttribute('aria-expanded') === 'true')) return
+  linkOpen.value = false
+  linkInternalOpen.value = false
+  props.editor?.commands.focus()
 }
 </script>
 
@@ -202,14 +235,16 @@ function applyInternalLink() {
       ><UiIcon :name="item.icon" :size="16" /></UiButton>
     </div>
 
-    <div v-if="linkOpen" class="ui-rt-toolbar__link">
+    <div v-if="linkOpen" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
       <UiTextInput v-model="linkUrl" type="url" :placeholder="t('richtext.urlPlaceholder')" :aria-label="t('richtext.linkUrl')" @keydown.enter.prevent="applyLink" />
       <UiButton type="button" size="sm" variant="primary" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
+      <UiButton v-if="editor.isActive('link')" type="button" size="sm" variant="danger-ghost" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
     </div>
 
-    <div v-if="linkInternalOpen" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal">
+    <div v-if="linkInternalOpen" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" @keydown.esc="closePanelOnEscape">
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
       <UiButton type="button" size="sm" variant="primary" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
+      <UiButton v-if="editor.isActive('link')" type="button" size="sm" variant="danger-ghost" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
     </div>
   </div>
 </template>
@@ -232,13 +267,15 @@ function applyInternalLink() {
   }
   &__link {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     flex-basis: 100%;
     align-items: center;
     min-inline-size: 0;
 
-    &--internal {
-      flex-wrap: wrap;
+    > .ui-input-wrap {
+      flex: 1 1 12rem;
+      min-inline-size: 0;
     }
 
     > .ui-link-internal {

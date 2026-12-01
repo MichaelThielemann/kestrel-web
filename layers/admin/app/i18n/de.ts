@@ -696,6 +696,7 @@ export const de: Record<CatalogKey, string> = {
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link-URL',
   'richtext.apply': 'Übernehmen',
+  'richtext.removeLink': 'Link entfernen',
 
   'mediaToolbar.searchPlaceholder': 'Suchen…',
   'mediaToolbar.searchAriaLabel': 'Medien durchsuchen',

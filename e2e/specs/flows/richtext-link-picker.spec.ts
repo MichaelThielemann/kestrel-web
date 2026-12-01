@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -62,4 +64,118 @@ test("the external link popover keeps the apply button beside the URL field on a
   await expect(field).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+let counter = 0;
+
+async function openLinkedBlock(page: Page, adminApi: { call: (method: string, path: string, body?: unknown) => Promise<Record<string, unknown>> }, internalTarget: string): Promise<void> {
+  counter += 1;
+  const html = `<p>Text mit <a href="https://alt.example/pfad">altem Link</a> im Absatz.</p><p>Ziel <a href="kestrel:pages:${internalTarget}">internes Ziel</a> und freier Text.</p>`;
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `link-bearbeiten-${String(counter)}`, title: `Link bearbeiten ${String(counter)}`, status: "published", body: [{ id: "l1", type: "prose", props: { body: html } }] }));
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await page.getByRole("button", { name: "Fließtext" }).click();
+  await expect(page.locator(".ProseMirror")).toBeVisible();
+}
+
+test("the link button opens the panel on an existing link with its URL, keeps the link and moves the focus into the field", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("altem Link").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+
+  const field = page.getByRole("textbox", { name: "Link-URL" });
+  await expect(field).toHaveValue("https://alt.example/pfad");
+  await expect(field).toBeFocused();
+  await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Link entfernen" })).toBeVisible();
+
+  await field.fill("https://neu.example/pfad");
+  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(editor.locator('a[href="https://neu.example/pfad"]')).toHaveText("altem Link");
+  await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(0);
+});
+
+test("Link entfernen removes the whole link and keeps its text", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("altem Link").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByRole("button", { name: "Link entfernen" }).click();
+
+  await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(0);
+  await expect(editor).toContainText("Text mit altem Link im Absatz.");
+  await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
+});
+
+test("Escape closes the URL panel and returns to the editor, and a second click on the link button closes it as well", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("freier Text").click();
+  const button = page.getByRole("button", { name: "Link", exact: true });
+  await button.click();
+
+  const field = page.getByRole("textbox", { name: "Link-URL" });
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("button", { name: "Link entfernen" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveCount(0);
+  await expect(editor).toBeFocused();
+
+  await button.click();
+  await expect(field).toBeVisible();
+  await button.click();
+  await expect(field).toHaveCount(0);
+});
+
+test("the link button on an internal link opens the internal panel with its target, without a URL field", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("internes Ziel").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+
+  await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
+  const panel = page.locator(".ui-rt-toolbar__link--internal");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Collection" })).toBeFocused();
+  await expect(panel.locator("input.ui-combobox__input")).toHaveValue("Über uns");
+
+  await page.getByRole("button", { name: "Link entfernen" }).click();
+  await expect(editor.locator('a[href^="kestrel:"]')).toHaveCount(0);
+  await expect(editor).toContainText("Ziel internes Ziel und freier Text.");
+  await expect(panel).toHaveCount(0);
+});
+
+test("Escape in the internal panel closes an open list first and the panel afterwards", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("internes Ziel").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+
+  const panel = page.locator(".ui-rt-toolbar__link--internal");
+  await panel.getByRole("button", { name: "Optionen ein-/ausblenden" }).click();
+  await expect(page.locator(".ui-combobox__content")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ui-combobox__content")).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(editor).toBeFocused();
+});
+
+test("both link panels with Link entfernen stay free of horizontal overflow at the narrowest width", async ({ page, adminApi, seed }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  const overflow = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  await editor.getByText("altem Link").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Link entfernen" })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  await page.keyboard.press("Escape");
+  await editor.getByText("internes Ziel").click();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Link entfernen" })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });

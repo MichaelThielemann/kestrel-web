@@ -291,6 +291,12 @@
 
 ### Fixed
 
+- The link button of the rich text toolbar no longer removes an existing link. With the cursor in a link it opens the
+  panel with the link's URL (an internal link opens the internal panel with its target), the same click closes the
+  panel again, and both panels offer "Remove link" while a link is active. Opening a panel moves the focus into its
+  first field, and Escape closes it and returns to the editor; with an open option list in the internal panel,
+  Escape closes only the list.
+
 - The relation field and the internal link picker offer the most recently changed records first and load every page
   of the collection, up to 2000 records per locale, instead of only the oldest 200. They send no `limit`, so a
   lowered `maxLimit` on the server no longer empties them. A chosen record outside the loaded list shows its title

@@ -694,6 +694,7 @@ export const en = {
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link URL',
   'richtext.apply': 'Apply',
+  'richtext.removeLink': 'Remove link',
 
   'mediaToolbar.searchPlaceholder': 'Search…',
   'mediaToolbar.searchAriaLabel': 'Search media',
