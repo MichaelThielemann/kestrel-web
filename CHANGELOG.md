@@ -291,6 +291,11 @@
 
 ### Fixed
 
+- The relation field and the internal link picker offer the most recently changed records first and load every page
+  of the collection, up to 2000 records per locale, instead of only the oldest 200. They send no `limit`, so a
+  lowered `maxLimit` on the server no longer empties them. A chosen record outside the loaded list shows its title
+  instead of its id. A list that fails to load shows "Could not load options" instead of "No results".
+
 - `create-kestrel` asks again when the answer to "Further locales" names one locale twice, as `--locales` already
   refuses it, instead of writing the locale twice to `shared/model.ts`.
 - `create-kestrel` stops before its first question when the target directory given on the command line is not

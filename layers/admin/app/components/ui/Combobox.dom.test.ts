@@ -123,3 +123,31 @@ describe('KestrelUiCombobox hints', () => {
     expect(chips[1]?.get('.ui-badge').text()).toBe('Entwurf')
   })
 })
+
+describe('KestrelUiCombobox load failure', () => {
+  async function mountEmpty(props: Record<string, unknown>) {
+    const wrapper = await mountSuspended(Combobox, {
+      props: { options: [], selected: [], modelValue: null, ...props },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const input = wrapper.get('input')
+    await input.trigger('focus')
+    await input.trigger('click')
+    return wrapper
+  }
+
+  const notes = () => [...document.body.querySelectorAll('.ui-combobox__note')].map((el) => el.textContent)
+
+  it('shows the failure line instead of "No results" in the open list', async () => {
+    await mountEmpty({ loadFailed: true })
+
+    await vi.waitFor(() => expect(notes()).toEqual(['Could not load options']))
+  })
+
+  it('shows "No results" for an empty list without a failure', async () => {
+    await mountEmpty({})
+
+    await vi.waitFor(() => expect(notes()).toEqual(['No results']))
+  })
+})

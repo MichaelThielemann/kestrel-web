@@ -44,7 +44,7 @@ function onPickCollection(value: string | null | undefined) {
 
 const coll = computed(() => collection.value ?? '')
 const ids = computed(() => (recordId.value != null ? [recordId.value] : []))
-const { options, selected, loading, onSearch } = useRecordOptions(coll, ids, toRef(props, 'locale'))
+const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(coll, ids, toRef(props, 'locale'))
 </script>
 
 <template>
@@ -65,6 +65,7 @@ const { options, selected, loading, onSearch } = useRecordOptions(coll, ids, toR
       :options="options"
       :selected="selected"
       :loading="loading"
+      :load-failed="loadFailed"
       :multiple="false"
       :disabled="disabled || !collection"
       :input-id="inputId"

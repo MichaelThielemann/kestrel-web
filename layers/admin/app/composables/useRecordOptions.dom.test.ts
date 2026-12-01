@@ -1,6 +1,6 @@
 import { defineComponent, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getQuery } from 'h3'
+import { createError, getQuery } from 'h3'
 import { afterEach, describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -12,6 +12,8 @@ import { useRecordOptions } from './useRecordOptions'
 interface UnwrappedRecordOptions {
   options: FieldOption[]
   selected: FieldOption[]
+  loading: boolean
+  error: boolean
   onSearch: (term: string) => void
 }
 
@@ -21,19 +23,19 @@ const choices = [
   { value: 'published', label: { en: 'Published', de: 'Veröffentlicht' } },
 ]
 
-function collection(name: string, withWorkflow: boolean): AdminCollection {
+function collection(name: string, withWorkflow: boolean, readable = false): AdminCollection {
   return boundaryCast<AdminCollection>({
     name, mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: withWorkflow, layoutField: false,
     blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
     fields: withWorkflow ? { title: { type: 'text', required: false, unique: false }, status: { type: 'choice', required: false, unique: false, options: { choices } } } : { title: { type: 'text', required: false, unique: false } },
     ...(withWorkflow ? { workflow: { field: 'status', live: 'published', draft: 'draft', done: 'finished' } } : {}),
-    capabilities: { listAll: { method: 'GET', path: `/admin/${name}` } },
+    capabilities: { listAll: { method: 'GET', path: `/admin/${name}` }, ...(readable ? { readAny: { method: 'GET', path: `/admin/${name}/:id` } } : {}) },
   }, 'json')
 }
 
 const schema: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-  collections: [collection('pages', true), collection('tags', false)],
+  collections: [collection('pages', true), collection('tags', false), collection('news', false, true)],
   features: [],
   capabilities: {},
 }
@@ -153,6 +155,161 @@ describe('useRecordOptions status hints', () => {
     expect(api.options).toEqual([])
     api.onSearch('über')
     expect(api.options.map((o) => o.value)).toEqual(['about'])
+    host.unmount()
+  })
+})
+
+type Doc = { id: string; title: string | null }
+
+describe('useRecordOptions paging and label backfill', () => {
+  const unregister: (() => void)[] = []
+  let requests: Record<string, unknown>[] = []
+  let reads: string[] = []
+
+  afterEach(() => {
+    requests = []
+    reads = []
+    unregister.splice(0).forEach((fn) => fn())
+    useSchema().clear()
+  })
+
+  const news = (count: number): Doc[] => Array.from({ length: count }, (_, i) => ({ id: `n${String(count - i).padStart(3, '0')}`, title: `News ${count - i}` }))
+
+  async function setup(options: {
+    lists: Record<string, Doc[]>
+    pageSize?: number
+    readable?: Record<string, Record<string, Doc>>
+    failList?: boolean
+    locale?: string
+    ids?: string[]
+  }) {
+    const pageSize = options.pageSize ?? 50
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/admin/news', {
+      method: 'GET',
+      handler: (event) => {
+        const query = getQuery(event)
+        requests.push(query)
+        if (options.failList) throw createError({ statusCode: 500 })
+        const all = options.lists[String(query.locale)] ?? []
+        const offset = Number(query.offset ?? 0)
+        return { items: all.slice(offset, offset + pageSize), total: all.length }
+      },
+    }))
+    for (const [id, byLocale] of Object.entries(options.readable ?? {})) {
+      unregister.push(registerEndpoint(`/api/admin/news/${id}`, {
+        method: 'GET',
+        handler: (event) => {
+          reads.push(`${id}:${String(getQuery(event).locale)}`)
+          const doc = byLocale[String(getQuery(event).locale)]
+          if (!doc) throw createError({ statusCode: 404 })
+          return doc
+        },
+      }))
+    }
+    await useSchema().load()
+    const coll = ref('news')
+    const loc = ref(options.locale ?? 'de')
+    const idList = ref(options.ids ?? [])
+    const host = await mountSuspended(defineComponent({
+      setup() {
+        useAdminLang().value = 'en'
+        return useRecordOptions(coll, idList, loc)
+      },
+      render: () => null,
+    }))
+    return { host, api: boundaryCast<UnwrappedRecordOptions>(host.vm, 'host'), idList, loc }
+  }
+
+  it('asks for the most recently changed records first', async () => {
+    const { host, api } = await setup({ lists: { de: news(3) } })
+    await expect.poll(() => api.options.length).toBe(3)
+    expect(requests.every((q) => q.sort === '-updatedAt')).toBe(true)
+    host.unmount()
+  })
+
+  it('shows the title of a chosen record that is not in the list', async () => {
+    const { host, api } = await setup({
+      lists: { de: news(3) },
+      readable: { old: { de: { id: 'old', title: 'Old story' } } },
+      ids: ['old'],
+    })
+    await expect.poll(() => api.selected[0]?.label).toBe('Old story')
+    expect(reads).toEqual(['old:de'])
+    host.unmount()
+  })
+
+  it('reads a record without a title of its own in the primary locale as well', async () => {
+    const { host, api } = await setup({
+      lists: { de: news(3), en: news(3) },
+      readable: { old: { en: { id: 'old', title: null }, de: { id: 'old', title: 'Alte Meldung' } } },
+      ids: ['old'],
+      locale: 'en',
+    })
+    await expect.poll(() => api.selected[0]?.label).toBe('Alte Meldung (DE)')
+    host.unmount()
+  })
+
+  it('keeps the id as label when the chosen record cannot be read', async () => {
+    const { host, api } = await setup({ lists: { de: news(3) }, readable: {}, ids: ['gone'] })
+    await expect.poll(() => api.loading).toBe(false)
+    expect(api.selected).toEqual([{ value: 'gone', label: 'gone' }])
+    host.unmount()
+  })
+
+  it('reads only the chosen records that the list does not contain, and again when the choice changes', async () => {
+    const { host, api, idList } = await setup({
+      lists: { de: news(3) },
+      readable: { old: { de: { id: 'old', title: 'Old story' } }, older: { de: { id: 'older', title: 'Older story' } } },
+      ids: ['n001', 'old'],
+    })
+    await expect.poll(() => api.selected[1]?.label).toBe('Old story')
+    expect(reads).toEqual(['old:de'])
+    idList.value = ['n001', 'old', 'older']
+    await expect.poll(() => api.selected[2]?.label).toBe('Older story')
+    expect(reads).toEqual(['old:de', 'older:de'])
+    host.unmount()
+  })
+
+  it('offers every record of a long collection and finds them by search', async () => {
+    const { host, api } = await setup({ lists: { de: news(250) } })
+    await expect.poll(() => api.options.length).toBe(250)
+    expect(api.options[0]?.value).toBe('n250')
+    api.onSearch('news 1')
+    expect(api.options.map((o) => o.value)).toContain('n001')
+    api.onSearch('news 250')
+    expect(api.options.map((o) => o.value)).toEqual(['n250'])
+    host.unmount()
+  })
+
+  it('sends no limit and follows the pages of the server', async () => {
+    const { host, api } = await setup({ lists: { de: news(120) }, pageSize: 50 })
+    await expect.poll(() => api.options.length).toBe(120)
+    expect(requests.map((q) => q.offset)).toEqual(['0', '50', '100'])
+    expect(requests.every((q) => !('limit' in q))).toBe(true)
+    host.unmount()
+  })
+
+  it('stops after the cap of listed records', async () => {
+    const { host, api } = await setup({ lists: { de: news(2300) }, pageSize: 500 })
+    await expect.poll(() => api.options.length).toBe(2000)
+    await expect.poll(() => api.loading).toBe(false)
+    expect(requests).toHaveLength(4)
+    host.unmount()
+  })
+
+  it('reports a failed list instead of an empty one', async () => {
+    const { host, api } = await setup({ lists: {}, failList: true })
+    await expect.poll(() => api.error).toBe(true)
+    expect(api.options).toEqual([])
+    expect(api.loading).toBe(false)
+    host.unmount()
+  })
+
+  it('has no error after a successful list', async () => {
+    const { host, api } = await setup({ lists: { de: news(2) } })
+    await expect.poll(() => api.options.length).toBe(2)
+    expect(api.error).toBe(false)
     host.unmount()
   })
 })

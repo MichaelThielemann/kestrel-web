@@ -15,6 +15,7 @@ const props = withDefaults(
     selected: FieldOption[]
     multiple?: boolean
     loading?: boolean
+    loadFailed?: boolean
     placeholder?: string
     disabled?: boolean
     inputId?: string
@@ -22,7 +23,7 @@ const props = withDefaults(
     describedby?: string
     required?: boolean
   }>(),
-  { multiple: false, loading: false, disabled: false, invalid: false, required: false },
+  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, required: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -194,6 +195,7 @@ function moveChip(from: number, to: number) {
       <ComboboxContent class="ui-combobox__content" position="popper" :side-offset="4" :collision-padding="8">
         <ComboboxViewport class="ui-combobox__viewport">
           <p v-if="loading" class="ui-combobox__note">{{ t('combobox.loading') }}</p>
+          <p v-else-if="loadFailed" class="ui-combobox__note ui-combobox__note--error">{{ t('combobox.load_failed') }}</p>
           <p v-else-if="!options.length" class="ui-combobox__note">{{ t('combobox.no_results') }}</p>
           <ComboboxItem
             v-for="o in options"
@@ -349,6 +351,7 @@ function moveChip(from: number, to: number) {
     padding: var(--space-2) var(--space-3);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    &--error { color: var(--color-danger); }
   }
   &__item {
     display: flex;

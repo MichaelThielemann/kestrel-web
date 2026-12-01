@@ -39,7 +39,7 @@ const exclude = computed<ReadonlySet<string>>(() => {
   return new Set([id, ...descendantsOf(ownTree.nodes.value, id)])
 })
 
-const { options, selected, loading, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
+const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t } = useT()
 </script>
 
@@ -52,6 +52,7 @@ const { t } = useT()
         :selected="selected"
         :multiple="cfg.many"
         :loading="loading"
+        :load-failed="loadFailed"
         :disabled="disabled"
         :placeholder="t('field.relation.placeholder')"
         :input-id="f.id"
