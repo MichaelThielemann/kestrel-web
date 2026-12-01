@@ -13,7 +13,7 @@ const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: 'image'
 const emit = defineEmits<{ confirm: [string[]]; cancel: [] }>()
 
 const lib = useMediaLibrary({ urlSync: !props.pick, accept: props.accept, initialFolder: props.pick ? props.initialFolder : undefined })
-const { folder, view, search, searchActive, sort, items, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, total, totalPages } = lib
+const { folder, view, search, searchActive, searchListed, sort, items, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, total, totalPages } = lib
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -149,7 +149,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :result-count="total + mediaUploads.unlistedDone.value" :quiet-count="mediaUploads.active.value"
+        :result-count="total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter"
         @upload="intake.onUpload" @new-folder="newFolderOpen = true"
       />
@@ -165,6 +165,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
         <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+        <p v-else-if="loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty" role="status">{{ t('media.loading') }}</p>
         <p v-else-if="!loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t(searchActive ? 'media.searchEmpty' : 'media.folderEmpty') }}</p>
         <KestrelMediaGrid v-else-if="view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds"

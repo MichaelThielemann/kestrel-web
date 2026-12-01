@@ -300,9 +300,9 @@ describe('MediaGrid folder line', () => {
   it('shows the folder under the name of every file, the root as its label, when asked to', async () => {
     const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(nested), libraryItem(top)], isSelected: () => false, showFolder: true } })
 
-    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').text()).toBe('brand/2026')
-    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').attributes('title')).toBe('brand/2026')
-    expect(wrapper.get('[data-test="file-top-file"] .media-grid__folder').text()).toBe('root')
+    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').text()).toBe('/brand/2026/')
+    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').attributes('title')).toBe('/brand/2026/')
+    expect(wrapper.get('[data-test="file-top-file"] .media-grid__folder').text()).toBe('Top level')
   })
 
   it('shows no folder line otherwise', async () => {

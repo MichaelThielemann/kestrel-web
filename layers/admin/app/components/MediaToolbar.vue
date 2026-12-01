@@ -15,6 +15,7 @@ const props = defineProps<{
   accept?: 'image' | 'any'
   resultCount?: number
   quietCount?: boolean
+  searching?: boolean
 }>()
 const emit = defineEmits<{
   'update:view': [View]
@@ -47,10 +48,15 @@ const typeFilterModel = computed<string | string[] | null>({
   set: (v) => { if (typeof v === 'string') emit('update:typeFilter', parseMediaTypeFilter(v)) },
 })
 
+const COUNT_KEYS = {
+  one: { all: 'mediaToolbar.resultCount', search: 'mediaToolbar.resultCountSearch' },
+  many: { all: 'mediaToolbar.resultCountPlural', search: 'mediaToolbar.resultCountSearchPlural' },
+} as const
+
 const resultLabel = computed(() => (
   props.resultCount === undefined
     ? ''
-    : t(props.resultCount === 1 ? 'mediaToolbar.resultCount' : 'mediaToolbar.resultCountPlural', { n: props.resultCount })
+    : t(COUNT_KEYS[props.resultCount === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n: props.resultCount })
 ))
 
 function isView(value: string): value is View {

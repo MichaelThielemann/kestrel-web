@@ -52,7 +52,8 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   const page = ref(1)
   const perPage = ref(DEFAULT_PER_PAGE)
   const loading = ref(false)
-  const searchActive = ref(false)
+  const searchActive = computed(() => search.value.trim() !== '')
+  const searchListed = ref(false)
   const error = ref<string | null>(null)
   let token = 0
   let latestFiles: Promise<void> = Promise.resolve()
@@ -86,6 +87,8 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
     folderList.value = await api<MediaFolder[]>(capabilities.route('listMediaFolders'))
   }
 
+  watch(searchActive, () => { files.value = [] })
+
   function fetchFiles(): Promise<void> {
     latestFiles = loadFiles(++token)
     return latestFiles
@@ -117,7 +120,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
       }
       files.value = page1.items
       total.value = page1.total
-      searchActive.value = q !== ''
+      searchListed.value = q !== ''
       checkFolder()
     } catch (e) {
       if (my !== token) return await latestFiles
@@ -187,7 +190,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   onMounted(() => fetchLibrary())
 
   return {
-    folder, folders, files, search, sort, view, loading, error, searchActive,
+    folder, folders, files, search, sort, view, loading, error, searchActive, searchListed,
     page, perPage, total, totalPages, typeFilter, accept,
     items, parentPath, allFolderPaths, counts,
     fetchLibrary, navigate, setSearch, setView, setSort, setPage, setPerPage, setTypeFilter,

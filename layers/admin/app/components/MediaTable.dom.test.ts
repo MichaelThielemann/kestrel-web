@@ -210,8 +210,10 @@ describe('MediaTable folder column', () => {
     const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(nested), libraryItem(top)], isSelected: () => false, showFolder: true } })
 
     expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('Folder')
-    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').text()).toBe('brand/2026')
-    expect(wrapper.get('[data-test="row-file-top-file"] .media-table__folder').text()).toBe('root')
+    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').text()).toBe('/brand/2026/')
+    expect(wrapper.get('[data-test="row-file-top-file"] .media-table__folder').text()).toBe('Top level')
+    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').attributes('title')).toBe('/brand/2026/')
+    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder-line').text()).toBe('/brand/2026/')
   })
 
   it('keeps the columns of a folder row and the parent row aligned with the header', async () => {

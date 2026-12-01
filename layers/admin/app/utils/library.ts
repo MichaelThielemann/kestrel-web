@@ -79,6 +79,11 @@ export function displayFolderPath(folder: string): string {
   return clean === '' ? '/' : `/${clean}/`
 }
 
+/** Where a file lives, for a list that mixes folders: the folder as a path, `rootLabel` for the top level. */
+export function folderOrigin(folder: string, rootLabel: string): string {
+  return folder === '' ? rootLabel : displayFolderPath(folder)
+}
+
 export function commonFolder(folders: string[]): string {
   if (!folders.length) return ''
   const split = folders.map((f) => f.split('/').filter(Boolean))
