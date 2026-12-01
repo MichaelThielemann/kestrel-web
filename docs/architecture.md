@@ -1805,6 +1805,7 @@ history reloads, so the head marker moves without a page reload.
 and components live in the consumer's `app/blocks/`. `layers/admin`'s `components/BlockRenderer.vue`
 renders the tree in-app for the live preview (no public site round-trip, no iframe/postMessage);
 `layers/public` renders the same tree for real page delivery.
+A local copy of a backup holds `pages.body` as it is stored; [Taking the data out](https://github.com/MichaelThielemann/kestrel/blob/main/docs/operations.md#taking-the-data-out) describes how to make that copy and the format of its tables and originals.
 
 A block instance may carry an editor-only alias (findable in the block picker's search, shown only in
 its fields panel), but the alias never travels inside `body`: it lives in a sibling `blockAliases`
