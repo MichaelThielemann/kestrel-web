@@ -51,6 +51,8 @@ const currentLabel = computed(() => (!props.multiple && typeof model.value === '
 const hintId = useId()
 const loadErrorId = useId()
 const searching = ref(false)
+const currentPlaceholder = computed(() => !props.multiple && !searching.value && typeof model.value === 'string'
+  && props.selected.find((s) => s.value === model.value)?.placeholder === true)
 const currentHint = computed(() => {
   if (props.multiple || searching.value || typeof model.value !== 'string') return undefined
   const id = model.value
@@ -156,7 +158,7 @@ function moveChip(from: number, to: number) {
             :disabled="disabled || i === 0"
             @click="moveChip(i, i - 1)"
           ><UiIcon name="chevron-left" :size="14" /></button>
-          <span>{{ s.label }}</span>
+          <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
           <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
           <button
             type="button"
@@ -180,6 +182,7 @@ function moveChip(from: number, to: number) {
         :id="inputId"
         ref="input"
         class="ui-combobox__input"
+        :class="{ 'ui-combobox__input--placeholder': currentPlaceholder }"
         :model-value="query"
         :placeholder="placeholder"
         :display-value="multiple ? undefined : displayValue"
@@ -352,6 +355,10 @@ function moveChip(from: number, to: number) {
     max-height: 16rem;
     overflow-y: auto;
     padding: var(--space-1);
+  }
+  &__placeholder,
+  &__input--placeholder {
+    color: var(--color-text-muted);
   }
   &__error {
     margin-top: var(--space-1);

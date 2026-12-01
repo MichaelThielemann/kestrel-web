@@ -170,3 +170,32 @@ describe('KestrelUiCombobox load failure', () => {
     await vi.waitFor(() => expect(notes()).toEqual(['No results']))
   })
 })
+
+describe('KestrelUiCombobox placeholder labels', () => {
+  it('shows a stand-in label of the chosen record in a muted tone', async () => {
+    const wrapper = await mountSuspended(Combobox, {
+      props: { options: [], selected: [{ value: 'x', label: 'Entry not found', placeholder: true }], modelValue: 'x' },
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(wrapper.get('input').classes()).toContain('ui-combobox__input--placeholder')
+  })
+
+  it('leaves a real title in the normal tone', async () => {
+    const wrapper = await mountSuspended(Combobox, { props: { options, selected: [home], modelValue: 'home' } })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(wrapper.get('input').classes()).not.toContain('ui-combobox__input--placeholder')
+  })
+
+  it('mutes the stand-in chip of a multiple selection only', async () => {
+    const wrapper = await mountSuspended(Combobox, {
+      props: { options, selected: [home, { value: 'x', label: 'Loading…', placeholder: true }], modelValue: ['home', 'x'], multiple: true },
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const chips = wrapper.findAll('.ui-combobox__chip')
+    expect(chips[0]?.find('.ui-combobox__placeholder').exists()).toBe(false)
+    expect(chips[1]?.find('.ui-combobox__placeholder').exists()).toBe(true)
+  })
+})

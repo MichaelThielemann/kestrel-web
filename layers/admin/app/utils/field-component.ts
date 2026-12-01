@@ -6,6 +6,8 @@ export interface FieldOption {
   label: string
   /** Short text shown as a badge behind the label; it is not searched and is read as part of the option name. */
   hint?: string
+  /** Marks a stand-in label (loading, not found, not loaded) that is not a record title; it is shown in a muted tone. */
+  placeholder?: boolean
 }
 
 export interface FieldComponentProps {

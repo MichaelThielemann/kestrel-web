@@ -37,11 +37,14 @@ export function useRecordOptions(
   const cache = computed(() => new Map([...loaded.value, ...fetchedDocs.value.map(toOption)].map((o) => [o.value, o])))
 
   const pending = ref<ReadonlySet<string>>(new Set())
+  const notLoaded = ref<ReadonlySet<string>>(new Set())
 
-  const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? {
-    value,
-    label: loading.value || pending.value.has(value) ? t('combobox.loading') : t('combobox.not_found'),
-  }))
+  function standIn(value: string): FieldOption {
+    if (loading.value || pending.value.has(value)) return { value, label: t('combobox.loading'), placeholder: true }
+    return { value, label: t(notLoaded.value.has(value) ? 'combobox.not_loaded' : 'combobox.not_found'), placeholder: true }
+  }
+
+  const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? standIn(value)))
 
   function rawLabel(doc: Document): string | null {
     const raw = doc[labelField?.value ?? 'title']
@@ -58,11 +61,12 @@ export function useRecordOptions(
   let run = 0
   let requested = new Set<string>()
 
-  async function listPages(name: string, listLocale: string, current: number): Promise<Document[] | null> {
+  async function listPages(name: string, listLocale: string, current: number, onFirstPage?: (firstPage: Document[]) => void): Promise<Document[] | null> {
     const docs = new Map<string, Document>()
     for (let offset = 0; docs.size < MAX_LISTED;) {
       const page = await api<ListPage<Document>>(capabilities.verbRoute(name, 'listAll'), { query: { locale: listLocale, sort: SORT, offset } })
       if (current !== run) return null
+      if (offset === 0) onFirstPage?.(page.items)
       for (const doc of page.items) docs.set(doc.id, doc)
       offset += page.items.length
       if (page.items.length === 0 || offset >= page.total) break
@@ -70,32 +74,40 @@ export function useRecordOptions(
     return [...docs.values()].slice(0, MAX_LISTED)
   }
 
-  async function readOne(name: string, id: string, readLocale: string): Promise<Document | null> {
+  type Read = { doc: Document } | { missing: true } | { failed: true }
+
+  async function readOne(name: string, id: string, readLocale: string): Promise<Read> {
     try {
-      return await api<Document>(capabilities.verbRoute(name, 'readAny', { id }), { query: { locale: readLocale } })
-    } catch {
-      return null
+      return { doc: await api<Document>(capabilities.verbRoute(name, 'readAny', { id }), { query: { locale: readLocale } }) }
+    } catch (e) {
+      return apiErrorStatus(e) === 404 || apiErrorCode(e) === 'NOT_FOUND' ? { missing: true } : { failed: true }
     }
   }
 
-  async function backfill(name: string, current: number) {
+  async function backfill(name: string, current: number, onFirstPage: ReadonlySet<string> = new Set()) {
     if (!capabilities.hasVerb(name, 'readAny')) return
-    const missing = ids.value.filter((id) => !cache.value.has(id) && !requested.has(id))
+    const missing = ids.value.filter((id) => !cache.value.has(id) && !requested.has(id) && !onFirstPage.has(id))
     if (missing.length === 0) return
     for (const id of missing) requested.add(id)
     pending.value = new Set([...pending.value, ...missing])
+    const failedIds: string[] = []
     const entries = await Promise.all(missing.map(async (id): Promise<Entry | null> => {
-      const doc = await readOne(name, id, locale.value)
-      if (doc === null) return null
+      const read = await readOne(name, id, locale.value)
+      if (!('doc' in read)) {
+        if ('failed' in read) failedIds.push(id)
+        return null
+      }
+      const { doc } = read
       let inherited = new Map<string, string>()
       if (rawLabel(doc) === null && locale.value !== primaryLocale.value) {
-        const primaryDoc = await readOne(name, id, primaryLocale.value)
-        if (primaryDoc !== null) inherited = new Map([[primaryDoc.id, rawLabel(primaryDoc) ?? '']])
+        const primaryRead = await readOne(name, id, primaryLocale.value)
+        if ('doc' in primaryRead) inherited = new Map([[primaryRead.doc.id, rawLabel(primaryRead.doc) ?? '']])
       }
       return { value: doc.id, label: labelOf(doc, inherited), doc }
     }))
     if (current !== run) return
     fetchedDocs.value = [...fetchedDocs.value, ...entries.filter((e): e is Entry => e !== null)]
+    notLoaded.value = new Set([...notLoaded.value, ...failedIds])
     pending.value = new Set([...pending.value].filter((id) => !missing.includes(id)))
   }
 
@@ -105,12 +117,16 @@ export function useRecordOptions(
     error.value = false
     requested = new Set()
     pending.value = new Set()
+    notLoaded.value = new Set()
     fetchedDocs.value = []
-    const reads = backfill(name, current)
+    let reads: Promise<void> | undefined
+    const startReads = (firstPage: Document[]) => {
+      reads ??= backfill(name, current, new Set(firstPage.map((doc) => doc.id)))
+    }
     if (capabilities.hasVerb(name, 'listAll')) {
       try {
         const [docs, primaryDocs] = await Promise.all([
-          listPages(name, locale.value, current),
+          listPages(name, locale.value, current, startReads),
           locale.value === primaryLocale.value ? [] : listPages(name, primaryLocale.value, current),
         ])
         if (current !== run || docs === null || primaryDocs === null) return
@@ -127,6 +143,7 @@ export function useRecordOptions(
       loadedDocs.value = []
     }
     if (current !== run) return
+    startReads([])
     loading.value = false
     await reads
   }
@@ -139,6 +156,7 @@ export function useRecordOptions(
       loading.value = false
       error.value = false
       pending.value = new Set()
+      notLoaded.value = new Set()
       fetchedDocs.value = []
     }
   }, { immediate: true })

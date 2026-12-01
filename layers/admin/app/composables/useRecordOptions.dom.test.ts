@@ -180,6 +180,7 @@ describe('useRecordOptions paging and label backfill', () => {
     pageSize?: number
     readable?: Record<string, Record<string, Doc>>
     failList?: boolean
+    failRead?: string[]
     listDelay?: number
     locale?: string
     ids?: string[]
@@ -206,6 +207,15 @@ describe('useRecordOptions paging and label backfill', () => {
           const doc = byLocale[String(getQuery(event).locale)]
           if (!doc) throw createError({ statusCode: 404 })
           return doc
+        },
+      }))
+    }
+    for (const id of options.failRead ?? []) {
+      unregister.push(registerEndpoint(`/api/admin/news/${id}`, {
+        method: 'GET',
+        handler: () => {
+          reads.push(`${id}:failed`)
+          throw createError({ statusCode: 503 })
         },
       }))
     }
@@ -255,11 +265,37 @@ describe('useRecordOptions paging and label backfill', () => {
   it('names a chosen record that cannot be read as not found instead of showing its id', async () => {
     const { host, api } = await setup({ lists: { de: news(3) }, readable: {}, ids: ['gone'] })
     await expect.poll(() => api.selected[0]?.label).toBe('Entry not found')
-    expect(api.selected).toEqual([{ value: 'gone', label: 'Entry not found' }])
+    expect(api.selected).toEqual([{ value: 'gone', label: 'Entry not found', placeholder: true }])
     host.unmount()
   })
 
-  it('shows a neutral loading label, not the id, while the list is still loading, and reads the chosen record meanwhile', async () => {
+  it('says a chosen record is not loaded, not that it is gone, when the read fails for another reason than not found', async () => {
+    const { host, api } = await setup({ lists: { de: news(3) }, failRead: ['old'], ids: ['old', 'gone'] })
+    await expect.poll(() => api.selected[1]?.label).toBe('Entry not found')
+    expect(api.selected[0]).toEqual({ value: 'old', label: 'Not loaded', placeholder: true })
+    expect(api.selected[1]?.placeholder).toBe(true)
+    host.unmount()
+  })
+
+  it('reads chosen records only after the first page of the list arrived, and not the ones on that page', async () => {
+    const { host, api } = await setup({
+      lists: { de: news(120) },
+      pageSize: 50,
+      readable: { old: { de: { id: 'old', title: 'Old story' } }, n120: { de: { id: 'n120', title: 'News 120' } } },
+      ids: ['n120', 'old'],
+      listDelay: 300,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(requests).toHaveLength(1)
+    expect(reads).toEqual([])
+    await expect.poll(() => reads).toEqual(['old:de'])
+    await expect.poll(() => api.loading).toBe(false)
+    expect(reads).toEqual(['old:de'])
+    expect(api.selected.map((o) => o.label)).toEqual(['News 120', 'Old story'])
+    host.unmount()
+  })
+
+  it('shows a neutral loading label, not the id, until the chosen record is read', async () => {
     const { host, api } = await setup({
       lists: { de: news(3) },
       readable: { old: { de: { id: 'old', title: 'Old story' } } },
@@ -267,9 +303,9 @@ describe('useRecordOptions paging and label backfill', () => {
       listDelay: 400,
     })
     expect(api.selected[0]?.label).toBe('Loading…')
+    expect(api.selected[0]?.placeholder).toBe(true)
     await expect.poll(() => api.selected[0]?.label).toBe('Old story')
-    expect(api.loading).toBe(true)
-    await expect.poll(() => api.loading).toBe(false)
+    expect(api.selected[0]?.placeholder).toBeUndefined()
     host.unmount()
   })
 

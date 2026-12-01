@@ -294,7 +294,7 @@
 - The relation field and the internal link picker offer the most recently changed records first and load every page
   of the collection, up to 2000 records per locale, instead of only the oldest 200. They send no `limit`, so a
   lowered `maxLimit` on the server no longer empties them. A chosen record outside the loaded list shows its title
-  ("Loading…" while it is read, "Entry not found" if it cannot be read) instead of its id. A list that fails to
+  ("Loading…" while it is read, "Entry not found" if it does not exist, "Not loaded" if the read failed, in a muted tone) instead of its id. A list that fails to
   load shows "Could not load options" instead of "No results", also below the closed field.
 
 - `create-kestrel` asks again when the answer to "Further locales" names one locale twice, as `--locales` already

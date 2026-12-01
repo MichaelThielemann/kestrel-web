@@ -823,9 +823,10 @@ projects that start today, so it waits for the next major.
   missing status counting as `workflow.draft`. `useRecordOptions` lists a collection newest first
   (`sort: '-updatedAt'`, like the list view) and pages through it without sending a `limit`, so the server's
   default page size, which never exceeds its `maxLimit`, applies; it stops at 2000 records per locale. A chosen
-  record is also read through `readAny`, in parallel with the list, and shows its title (in a locale other than
-  the primary one without a title of its own, the primary title with a locale suffix); until then it shows
-  "Loading…", and "Entry not found" if the read fails, never the id. A failed list sets `error`, which
+  record that the first page of the list does not contain is also read through `readAny` and shows its title (in a
+  locale other than the primary one without a title of its own, the primary title with a locale suffix); until then it shows
+  "Loading…", "Entry not found" if the record does not exist and "Not loaded" if the read failed otherwise, never the id.
+  These stand-in labels carry `FieldOption.placeholder` and the combobox draws them in the muted text colour. A failed list sets `error`, which
   `field/Relation.vue` and `field/LinkInternalPicker.vue` pass to the combobox as `loadFailed`. The search filters the loaded records only. A collection without a workflow
   gets no status light, no publish button and no bulk status actions rather than writing a value its model
   does not know.
