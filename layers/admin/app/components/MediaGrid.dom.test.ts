@@ -292,3 +292,22 @@ describe('MediaGrid double click', () => {
     expect(wrapper.emitted('select')).toHaveLength(2)
   })
 })
+
+describe('MediaGrid folder line', () => {
+  const nested = file({ id: 'nested-file', filename: 'logo.png', folder: 'brand/2026' })
+  const top = file({ id: 'top-file', filename: 'top.png', folder: '' })
+
+  it('shows the folder under the name of every file, the root as its label, when asked to', async () => {
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(nested), libraryItem(top)], isSelected: () => false, showFolder: true } })
+
+    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').text()).toBe('brand/2026')
+    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').attributes('title')).toBe('brand/2026')
+    expect(wrapper.get('[data-test="file-top-file"] .media-grid__folder').text()).toBe('root')
+  })
+
+  it('shows no folder line otherwise', async () => {
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(nested)], isSelected: () => false } })
+
+    expect(wrapper.find('.media-grid__folder').exists()).toBe(false)
+  })
+})

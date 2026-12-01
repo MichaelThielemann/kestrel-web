@@ -201,3 +201,31 @@ describe('MediaTable dimensions', () => {
     expect(wrapper.get('[data-test="row-file-f1"]').text()).not.toContain('1200 × 1600')
   })
 })
+
+describe('MediaTable folder column', () => {
+  const nested = file({ id: 'nested-file', filename: 'logo.png', folder: 'brand/2026' })
+  const top = file({ id: 'top-file', filename: 'top.png', folder: '' })
+
+  it('shows the folder of every file, the root as its label, when asked to', async () => {
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(nested), libraryItem(top)], isSelected: () => false, showFolder: true } })
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('Folder')
+    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').text()).toBe('brand/2026')
+    expect(wrapper.get('[data-test="row-file-top-file"] .media-table__folder').text()).toBe('root')
+  })
+
+  it('keeps the columns of a folder row and the parent row aligned with the header', async () => {
+    const folderItem: LibraryItem = { type: 'folder', folder: { path: 'brand', name: 'brand', count: 1 } }
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [folderItem, libraryItem(top)], isSelected: () => false, showFolder: true, parentPath: '' } })
+    const headers = wrapper.findAll('thead th').length
+
+    for (const row of wrapper.findAll('tbody tr')) expect(row.findAll('td')).toHaveLength(headers)
+  })
+
+  it('has no folder column otherwise', async () => {
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(nested)], isSelected: () => false } })
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).not.toContain('Folder')
+    expect(wrapper.find('.media-table__folder').exists()).toBe(false)
+  })
+})

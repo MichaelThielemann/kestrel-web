@@ -13,7 +13,7 @@ const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: 'image'
 const emit = defineEmits<{ confirm: [string[]]; cancel: [] }>()
 
 const lib = useMediaLibrary({ urlSync: !props.pick, accept: props.accept, initialFolder: props.pick ? props.initialFolder : undefined })
-const { folder, view, search, sort, items, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, total, totalPages } = lib
+const { folder, view, search, searchActive, sort, items, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, total, totalPages } = lib
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -165,12 +165,12 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
         <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
-        <p v-else-if="!loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t('media.folderEmpty') }}</p>
-        <KestrelMediaGrid v-else-if="view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :up-label="t('media.parentFolder')" :pick="pick"
+        <p v-else-if="!loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t(searchActive ? 'media.searchEmpty' : 'media.folderEmpty') }}</p>
+        <KestrelMediaGrid v-else-if="view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection" :tile-menu="tileMenu"
           @navigate="lib.navigate" @select="onSelect" @open="onOpenItem" @dragstart="onItemDragStart" @dragend="onItemDragEnd" @dismiss-upload="onDismissUpload" @retry-upload="mediaUploads.retry" @tile-menu="onTileMenu" />
-        <KestrelMediaTable v-else :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :sort="sort" :parent-path="parentPath" :up-label="t('media.parentFolder')" :pick="pick" :variant-override="variantResults" :stored-ids="storedIds"
+        <KestrelMediaTable v-else :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :sort="sort" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick" :variant-override="variantResults" :stored-ids="storedIds"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection"
           :all-selected="selection.allSelected.value" :some-selected="selection.someSelected.value" :tile-menu="tileMenu"
           @tile-menu="onTileMenu" @navigate="lib.navigate" @select="onSelect" @select-all="(on) => (on ? selection.selectAll() : selection.deselectAll())" @open="onOpenItem" @sort="lib.setSort" @dragstart="onItemDragStart" @dragend="onItemDragEnd" />

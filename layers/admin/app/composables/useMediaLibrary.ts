@@ -52,6 +52,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   const page = ref(1)
   const perPage = ref(DEFAULT_PER_PAGE)
   const loading = ref(false)
+  const searchActive = ref(false)
   const error = ref<string | null>(null)
   let token = 0
   let latestFiles: Promise<void> = Promise.resolve()
@@ -69,12 +70,12 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   const items = computed<LibraryItem[]>(() => {
     const sortedFolders = [...folders.value].sort((a, b) => a.name.localeCompare(b.name))
     return [
-      ...sortedFolders.map((f) => ({ type: 'folder' as const, folder: f })),
+      ...(searchActive.value ? [] : sortedFolders).map((f) => ({ type: 'folder' as const, folder: f })),
       ...files.value.map((f) => ({ type: 'file' as const, file: f })),
     ]
   })
 
-  const parentPath = computed(() => parentFolder(folder.value))
+  const parentPath = computed(() => (searchActive.value ? null : parentFolder(folder.value)))
 
   function checkFolder() {
     error.value = folder.value !== '' && !counts.value.has(folder.value) ? t('media.folderNotFound') : null
@@ -98,7 +99,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
 
       const page1 = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
         query: {
-          folder: folder.value,
+          ...(q ? {} : { folder: folder.value }),
           limit: perPage.value,
           offset: (page.value - 1) * perPage.value,
           sort: sort.value,
@@ -116,6 +117,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
       }
       files.value = page1.items
       total.value = page1.total
+      searchActive.value = q !== ''
       checkFolder()
     } catch (e) {
       if (my !== token) return await latestFiles
@@ -185,7 +187,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   onMounted(() => fetchLibrary())
 
   return {
-    folder, folders, files, search, sort, view, loading, error,
+    folder, folders, files, search, sort, view, loading, error, searchActive,
     page, perPage, total, totalPages, typeFilter, accept,
     items, parentPath, allFolderPaths, counts,
     fetchLibrary, navigate, setSearch, setView, setSort, setPage, setPerPage, setTypeFilter,

@@ -5,11 +5,12 @@ import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 
-const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; pick?: boolean }>()
+const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; pick?: boolean; showFolder?: boolean }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
+const folderLabel = computed(() => (props.file.folder === '' ? t('media.rootFolder') : props.file.folder))
 const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperCase())
 </script>
 
@@ -30,6 +31,7 @@ const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperC
     <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
   <span class="media-grid__name">{{ file.filename }}</span>
+  <span v-if="showFolder" class="media-grid__folder" :title="folderLabel">{{ folderLabel }}</span>
 </template>
 
 <style lang="scss" scoped>
@@ -84,4 +86,5 @@ const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperC
   bottom: var(--space-1);
 }
 .media-grid__name { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__folder { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--space-1) * -1); }
 </style>

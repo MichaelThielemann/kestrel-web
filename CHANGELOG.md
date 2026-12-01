@@ -253,6 +253,11 @@
 
 ### Changed
 
+- The media library's search looks through every folder, not only the open one. While a search is active, each hit shows
+  the folder it is in (a column in the table, a second line under the name in the grid; the top level reads as the
+  root), the subfolder tiles and the parent row are left out, and an empty result says that nothing matches instead of
+  calling the folder empty. Without a search the folder view is unchanged. The media picker of a field behaves the same.
+  New keys: `media.colFolder` and `media.searchEmpty`.
 - The upgrade rule `preset/site-model-options` no longer asks for `homeSlug` in `definePreset()` and no longer adds
   it there; it passes `homeSlug` and `prefixPrimary` to `presetModuleConfig()` only.
 - `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` on `kestrel-delivery-static`, with and without

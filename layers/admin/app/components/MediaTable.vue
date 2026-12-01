@@ -15,6 +15,7 @@ const props = defineProps<{
   dropTargetPath?: string | null
   sort?: string
   parentPath?: string | null
+  showFolder?: boolean
   upLabel?: string
   pick?: boolean
   variantOverride?: ReadonlyMap<string, VariantWatchEntry>
@@ -56,6 +57,7 @@ function onFileOpen(item: LibraryItem, pointer = false) {
   if (blockedFile(item)) return
   emit('open', item, pointer)
 }
+const folderLabel = (f: MediaItem) => (f.folder === '' ? t('media.rootFolder') : f.folder)
 const uploaded = (f: MediaItem) => new Date(f.createdAt).toLocaleString(lang.value)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
@@ -68,6 +70,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           @update:model-value="(v) => emit('selectAll', v)" />
       </th>
       <th scope="col" :aria-sort="ariaSort('filename')"><KestrelUiTableSort field="filename" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colName') }}</KestrelUiTableSort></th>
+      <th v-if="showFolder" scope="col">{{ t('media.colFolder') }}</th>
       <th scope="col">{{ t('media.colType') }}</th>
       <th scope="col" :aria-sort="ariaSort('size')"><KestrelUiTableSort field="size" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colSize') }}</KestrelUiTableSort></th>
       <th scope="col">{{ t('media.colDimensions') }}</th>
@@ -81,6 +84,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         @click="emit('navigate', parentPath)" @keydown.enter.space.prevent="emit('navigate', parentPath)">
         <td v-if="checkboxes" class="ui-table__col--select"></td>
         <td><span aria-hidden="true"><KestrelUiIcon name="folder" :size="15" /></span> ..</td>
+        <td v-if="showFolder">—</td>
         <td>{{ t('media.typeFolder') }}</td><td>—</td><td>—</td><td>—</td>
         <td v-if="tileMenu?.length"></td>
       </tr>
@@ -103,6 +107,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         </td>
         <template v-if="item.type === 'folder'">
           <td><span aria-hidden="true"><KestrelUiIcon name="folder" :size="15" /></span> {{ item.folder.name }}</td>
+          <td v-if="showFolder">—</td>
           <td>{{ t('media.typeFolder') }}</td><td>—</td><td>—</td><td>—</td>
           <td v-if="tileMenu?.length"></td>
         </template>
@@ -112,6 +117,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
+          <td v-if="showFolder" class="media-table__folder">{{ folderLabel(item.file) }}</td>
           <td>{{ item.file.contentType }}</td>
           <td>{{ formatSize(item.file.size) }}</td>
           <td>{{ dimensionsLabel(item.file) }}</td>
@@ -135,5 +141,6 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row.is-drop-target { outline: 2px dashed var(--color-primary); outline-offset: -2px; background: var(--color-surface); }
 .media-table__row.is-blocked { cursor: not-allowed; opacity: 0.6; }
 .media-table__row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.media-table__folder { overflow-wrap: break-word; }
 .media-table__processing { margin-inline-start: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
 </style>
