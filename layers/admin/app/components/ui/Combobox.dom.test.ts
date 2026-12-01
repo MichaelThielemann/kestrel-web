@@ -145,6 +145,25 @@ describe('KestrelUiCombobox load failure', () => {
     await vi.waitFor(() => expect(notes()).toEqual(['Could not load options']))
   })
 
+  it('keeps the failure visible and described on the closed field and announces it', async () => {
+    const wrapper = await mountSuspended(Combobox, {
+      props: { options: [], selected: [], modelValue: null, loadFailed: true, describedby: 'picker-help' },
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const error = wrapper.get('.ui-combobox__error')
+    expect(error.text()).toBe('Could not load options')
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(`picker-help ${error.attributes('id')}`)
+    expect(wrapper.get('.ui-combobox__live').text()).toBe('Could not load options')
+  })
+
+  it('shows no failure line without a failure', async () => {
+    const wrapper = await mountSuspended(Combobox, { props: { options, selected: [], modelValue: null } })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(wrapper.find('.ui-combobox__error').exists()).toBe(false)
+  })
+
   it('shows "No results" for an empty list without a failure', async () => {
     await mountEmpty({})
 

@@ -49,13 +49,14 @@ const displayValue = (id: unknown) => (typeof id === 'string' ? labelFor(id) : '
 const currentLabel = computed(() => (!props.multiple && typeof model.value === 'string' ? labelFor(model.value) : null))
 
 const hintId = useId()
+const loadErrorId = useId()
 const searching = ref(false)
 const currentHint = computed(() => {
   if (props.multiple || searching.value || typeof model.value !== 'string') return undefined
   const id = model.value
   return (props.selected.find((s) => s.value === id) ?? props.options.find((o) => o.value === id))?.hint
 })
-const inputDescribedby = computed(() => [props.describedby, currentHint.value ? hintId : undefined].filter(Boolean).join(' ') || undefined)
+const inputDescribedby = computed(() => [props.describedby, currentHint.value ? hintId : undefined, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined)
 
 watch(currentLabel, (lbl) => {
   searching.value = false
@@ -85,6 +86,10 @@ const { t } = useT()
 const chips = ref<HTMLElement | null>(null)
 const input = ref<{ $el?: unknown } | null>(null)
 const liveMessage = ref('')
+
+watch(() => props.loadFailed, (failed) => {
+  if (failed) liveMessage.value = t('combobox.load_failed')
+}, { immediate: true })
 
 function announceMove(label: string, to: number) {
   liveMessage.value = t('combobox.moved', { label, pos: to + 1, total: props.selected.length })
@@ -214,6 +219,7 @@ function moveChip(from: number, to: number) {
       </ComboboxContent>
     </ComboboxPortal>
 
+    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">{{ t('combobox.load_failed') }}</p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </ComboboxRoot>
 </template>
@@ -346,6 +352,11 @@ function moveChip(from: number, to: number) {
     max-height: 16rem;
     overflow-y: auto;
     padding: var(--space-1);
+  }
+  &__error {
+    margin-top: var(--space-1);
+    color: var(--color-danger);
+    font-size: var(--text-sm);
   }
   &__note {
     padding: var(--space-2) var(--space-3);

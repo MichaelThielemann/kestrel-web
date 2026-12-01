@@ -20,7 +20,7 @@ export function useRecordOptions(
   const capabilities = useCapabilities()
   const { primary: primaryLocale } = useContentLocales()
   const { collections } = useCollections()
-  const { lang } = useT()
+  const { lang, t } = useT()
   const loadedDocs = ref<Entry[]>([])
   const fetchedDocs = ref<Entry[]>([])
   const schema = computed(() => collections.value.find((c) => c.name === collection.value))
@@ -36,7 +36,12 @@ export function useRecordOptions(
   const error = ref(false)
   const cache = computed(() => new Map([...loaded.value, ...fetchedDocs.value.map(toOption)].map((o) => [o.value, o])))
 
-  const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? { value, label: value }))
+  const pending = ref<ReadonlySet<string>>(new Set())
+
+  const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? {
+    value,
+    label: loading.value || pending.value.has(value) ? t('combobox.loading') : t('combobox.not_found'),
+  }))
 
   function rawLabel(doc: Document): string | null {
     const raw = doc[labelField?.value ?? 'title']
@@ -51,7 +56,6 @@ export function useRecordOptions(
   }
 
   let run = 0
-  let listed = false
   let requested = new Set<string>()
 
   async function listPages(name: string, listLocale: string, current: number): Promise<Document[] | null> {
@@ -75,10 +79,11 @@ export function useRecordOptions(
   }
 
   async function backfill(name: string, current: number) {
-    if (!listed || !capabilities.hasVerb(name, 'readAny')) return
+    if (!capabilities.hasVerb(name, 'readAny')) return
     const missing = ids.value.filter((id) => !cache.value.has(id) && !requested.has(id))
     if (missing.length === 0) return
     for (const id of missing) requested.add(id)
+    pending.value = new Set([...pending.value, ...missing])
     const entries = await Promise.all(missing.map(async (id): Promise<Entry | null> => {
       const doc = await readOne(name, id, locale.value)
       if (doc === null) return null
@@ -91,15 +96,17 @@ export function useRecordOptions(
     }))
     if (current !== run) return
     fetchedDocs.value = [...fetchedDocs.value, ...entries.filter((e): e is Entry => e !== null)]
+    pending.value = new Set([...pending.value].filter((id) => !missing.includes(id)))
   }
 
   async function load(name: string) {
     const current = ++run
     loading.value = true
     error.value = false
-    listed = false
     requested = new Set()
+    pending.value = new Set()
     fetchedDocs.value = []
+    const reads = backfill(name, current)
     if (capabilities.hasVerb(name, 'listAll')) {
       try {
         const [docs, primaryDocs] = await Promise.all([
@@ -121,8 +128,7 @@ export function useRecordOptions(
     }
     if (current !== run) return
     loading.value = false
-    listed = true
-    await backfill(name, current)
+    await reads
   }
 
   watch([collection, locale], () => {
@@ -132,11 +138,12 @@ export function useRecordOptions(
       run++
       loading.value = false
       error.value = false
+      pending.value = new Set()
       fetchedDocs.value = []
     }
   }, { immediate: true })
 
-  watch(ids, () => {
+  watch(() => [...ids.value], () => {
     if (collection.value) void backfill(collection.value, run)
   })
 

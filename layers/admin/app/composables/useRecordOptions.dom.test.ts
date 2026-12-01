@@ -180,6 +180,7 @@ describe('useRecordOptions paging and label backfill', () => {
     pageSize?: number
     readable?: Record<string, Record<string, Doc>>
     failList?: boolean
+    listDelay?: number
     locale?: string
     ids?: string[]
   }) {
@@ -187,9 +188,10 @@ describe('useRecordOptions paging and label backfill', () => {
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregister.push(registerEndpoint('/api/admin/news', {
       method: 'GET',
-      handler: (event) => {
+      handler: async (event) => {
         const query = getQuery(event)
         requests.push(query)
+        if (options.listDelay) await new Promise((resolve) => setTimeout(resolve, options.listDelay))
         if (options.failList) throw createError({ statusCode: 500 })
         const all = options.lists[String(query.locale)] ?? []
         const offset = Number(query.offset ?? 0)
@@ -250,10 +252,24 @@ describe('useRecordOptions paging and label backfill', () => {
     host.unmount()
   })
 
-  it('keeps the id as label when the chosen record cannot be read', async () => {
+  it('names a chosen record that cannot be read as not found instead of showing its id', async () => {
     const { host, api } = await setup({ lists: { de: news(3) }, readable: {}, ids: ['gone'] })
+    await expect.poll(() => api.selected[0]?.label).toBe('Entry not found')
+    expect(api.selected).toEqual([{ value: 'gone', label: 'Entry not found' }])
+    host.unmount()
+  })
+
+  it('shows a neutral loading label, not the id, while the list is still loading, and reads the chosen record meanwhile', async () => {
+    const { host, api } = await setup({
+      lists: { de: news(3) },
+      readable: { old: { de: { id: 'old', title: 'Old story' } } },
+      ids: ['old'],
+      listDelay: 400,
+    })
+    expect(api.selected[0]?.label).toBe('Loading…')
+    await expect.poll(() => api.selected[0]?.label).toBe('Old story')
+    expect(api.loading).toBe(true)
     await expect.poll(() => api.loading).toBe(false)
-    expect(api.selected).toEqual([{ value: 'gone', label: 'gone' }])
     host.unmount()
   })
 

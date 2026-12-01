@@ -823,10 +823,10 @@ projects that start today, so it waits for the next major.
   missing status counting as `workflow.draft`. `useRecordOptions` lists a collection newest first
   (`sort: '-updatedAt'`, like the list view) and pages through it without sending a `limit`, so the server's
   default page size, which never exceeds its `maxLimit`, applies; it stops at 2000 records per locale. A chosen
-  record that the list does not contain is read through `readAny` and shows its title (in a locale other than the
-  primary one without a title of its own, the primary title with a locale suffix); if that read fails, the id
-  stays the label. A failed list sets `error`, which `field/Relation.vue` and `field/LinkInternalPicker.vue` pass
-  to the combobox as `loadFailed`. The search filters the loaded records only. A collection without a workflow
+  record is also read through `readAny`, in parallel with the list, and shows its title (in a locale other than
+  the primary one without a title of its own, the primary title with a locale suffix); until then it shows
+  "Loading…", and "Entry not found" if the read fails, never the id. A failed list sets `error`, which
+  `field/Relation.vue` and `field/LinkInternalPicker.vue` pass to the combobox as `loadFailed`. The search filters the loaded records only. A collection without a workflow
   gets no status light, no publish button and no bulk status actions rather than writing a value its model
   does not know.
 - Rail: `layouts/admin.vue` draws the rail; its System link is `AdminSystemLink.vue`, which shows a `counter`
@@ -1140,7 +1140,8 @@ Kit inventory:
   it shows as a `Badge` behind the label in the option list, on the chips of a multiple selection and next to the
   input of a single choice, where it also describes the input. An option with a hint gets the accessible name
   "label, hint". The search is the caller's and matches labels only. With `loadFailed` set, an empty open list
-  shows "Could not load options" instead of "No results".
+  shows "Could not load options" instead of "No results", and the same line stays below the closed field, is
+  announced through the live region and describes the input.
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the
