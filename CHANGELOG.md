@@ -6,8 +6,11 @@
 
 - `KestrelUiDialog` takes `persistent`: a press outside the dialog no longer closes it, while Escape, the close button and
   the dialog's own buttons still do. The dialog that shows a second factor's one-time enrollment code uses it while the
-  code is on screen, so a click next to the dialog does not lose the code, and offers a button that copies the code
-  (new keys `users.enrollmentCodeCopy`, `users.enrollmentCodeCopied` and `users.enrollmentCodeCopyFailed`).
+  code is on screen, so a click next to the dialog does not lose the code, and offers a button that copies the code.
+  Until the code has been copied, Escape, the close button and **Done** show a warning step in the same dialog (go back
+  to the code or close without it); after a copy they close directly. New keys: `users.enrollmentCodeCopy`,
+  `users.enrollmentCodeCopied`, `users.enrollmentCodeCopyFailed`, `users.enrollmentCodeLossWarning`,
+  `users.enrollmentCodeBack` and `users.enrollmentCodeCloseWithout`.
 - `richtextField` takes `headings` (the heading levels the editor offers, `[]` for the paragraph only) and `formats`
   (`bold`, `italic`, `underline`, `strike`, `code`, `highlight`, `subscript`, `superscript`, `link`, `bulletList`,
   `orderedList`, `blockquote`, `codeBlock`, `horizontalRule`). A collection field of the storage type `richtext` takes

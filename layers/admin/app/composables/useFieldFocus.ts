@@ -1,14 +1,16 @@
 import { nextTick, ref } from 'vue'
 
 /**
- * A template ref for a `KestrelUiField` and a `focus()` that moves keyboard focus to the control inside it once
- * the pending render, for example the one that shows the field's error, has happened.
+ * A template ref for a component and a `focus()` that moves keyboard focus to the `selector` element
+ * inside it, or to the component's root when that matches, once the pending render has happened. The
+ * default selector is the text control of a `KestrelUiField`.
  */
-export function useFieldFocus() {
+export function useFieldFocus(selector = 'input') {
   const field = ref<{ $el?: Element } | null>(null)
   function focus(): void {
     void nextTick(() => {
-      const control = field.value?.$el?.querySelector('input')
+      const root = field.value?.$el
+      const control = root?.matches(selector) ? root : root?.querySelector(selector)
       if (control instanceof HTMLElement) control.focus()
     })
   }

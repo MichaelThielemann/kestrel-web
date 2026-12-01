@@ -11,6 +11,9 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const enrollmentCode = ref<string | null>(null)
 const { copy } = useClipboardCopy('users.enrollmentCodeCopied', 'users.enrollmentCodeCopyFailed')
+const copied = ref(false)
+const lossWarning = ref(false)
+const { field: backButton, focus: focusBack } = useFieldFocus('button')
 const open = computed(() => props.user !== null)
 const resetsFactor = ref(props.enrolled)
 watch(() => props.user, (user) => { if (user !== null) resetsFactor.value = props.enrolled })
@@ -21,7 +24,26 @@ const text = computed(() => resetsFactor.value
 function close() {
   error.value = null
   enrollmentCode.value = null
+  copied.value = false
+  lossWarning.value = false
   emit('update:user', null)
+}
+
+function requestClose() {
+  if (enrollmentCode.value === null || copied.value) {
+    close()
+    return
+  }
+  lossWarning.value = true
+  focusBack()
+}
+
+function backToCode() {
+  lossWarning.value = false
+}
+
+async function copyCode(code: string) {
+  if (await copy(code)) copied.value = true
 }
 
 async function confirm() {
@@ -43,17 +65,18 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" @update:open="(v) => { if (!v) requestClose() }">
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <template v-if="enrollmentCode === null">
       <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
     </template>
+    <KestrelUiAlert v-else-if="lossWarning" variant="warning">{{ t('users.enrollmentCodeLossWarning') }}</KestrelUiAlert>
     <template v-else>
       <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
       <p class="user-reset-factor__code-row">
         <code class="user-reset-factor__code">{{ enrollmentCode }}</code>
         <KestrelUiTooltip>
-          <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copy(enrollmentCode)" />
+          <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copyCode(enrollmentCode)" />
           <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
         </KestrelUiTooltip>
       </p>
@@ -63,7 +86,11 @@ async function confirm() {
         <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger" :loading="busy" @click="confirm">{{ t(text.action) }}</KestrelUiButton>
       </template>
-      <KestrelUiButton v-else variant="primary" @click="close">{{ t('users.enrollmentCodeDone') }}</KestrelUiButton>
+      <template v-else-if="lossWarning">
+        <KestrelUiButton variant="danger-ghost" @click="close">{{ t('users.enrollmentCodeCloseWithout') }}</KestrelUiButton>
+        <KestrelUiButton ref="backButton" variant="primary" @click="backToCode">{{ t('users.enrollmentCodeBack') }}</KestrelUiButton>
+      </template>
+      <KestrelUiButton v-else variant="primary" @click="requestClose">{{ t('users.enrollmentCodeDone') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

@@ -112,18 +112,39 @@ describe('UserResetFactorDialog', () => {
       return wrapper
     }
 
-    it('closes on a press outside before the code is shown, and stays open on one once it is', async () => {
+    function escape() {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    }
+
+    async function showCodeOnScreen() {
       const wrapper = await showCode()
       button(en['users.resetSecondFactor']).click()
       await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull())
+      return wrapper
+    }
+
+    function copyButton() {
+      const found = document.body.querySelector<HTMLButtonElement>(`button[aria-label="${en['users.enrollmentCodeCopy']}"]`)
+      if (!found) throw new Error('expected the copy button')
+      return found
+    }
+
+    async function expectWarning(wrapper: Awaited<ReturnType<typeof showCode>>) {
+      await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.enrollmentCodeLossWarning']))
+      expect(wrapper.emitted('update:user')).toBeUndefined()
+      expect(document.body.querySelector('.user-reset-factor__code')).toBeNull()
+      expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+      await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['users.enrollmentCodeBack']))
+    }
+
+    it('stays open on a press outside while the code is shown, and closes on one before it exists', async () => {
+      const wrapper = await showCodeOnScreen()
 
       pressOutside()
       await nextTick()
+
       expect(wrapper.emitted('update:user')).toBeUndefined()
       expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')
-
-      button(en['users.enrollmentCodeDone']).click()
-      await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
     })
 
     it('closes on a press outside while the confirmation is still showing', async () => {
@@ -134,14 +155,86 @@ describe('UserResetFactorDialog', () => {
       await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
     })
 
-    it('closes on Escape although the code is shown', async () => {
+    it('closes on Escape while the confirmation is still showing', async () => {
       const wrapper = await showCode()
-      button(en['users.resetSecondFactor']).click()
-      await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull())
 
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      escape()
 
       await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
+    })
+
+    it.each([
+      ['Escape', () => escape()],
+      ['the close button', () => document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
+      ['Done', () => button(en['users.enrollmentCodeDone']).click()],
+    ])('warns instead of closing on %s while the code has not been copied, and goes back to the code', async (_name, act) => {
+      const wrapper = await showCodeOnScreen()
+
+      act()
+
+      await expectWarning(wrapper)
+      expect(document.body.querySelector('.ui-alert--warning')?.textContent).toBe(en['users.enrollmentCodeLossWarning'])
+      button(en['users.enrollmentCodeBack']).click()
+      await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'))
+      expect(wrapper.emitted('update:user')).toBeUndefined()
+    })
+
+    it('stays on the warning when Escape is pressed again, and closes on "Close without the code"', async () => {
+      const wrapper = await showCodeOnScreen()
+      escape()
+      await expectWarning(wrapper)
+
+      escape()
+      await nextTick()
+      await expectWarning(wrapper)
+
+      button(en['users.enrollmentCodeCloseWithout']).click()
+      await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
+    })
+
+    it('warns afresh for the next code after one was closed without being copied', async () => {
+      const wrapper = await showCodeOnScreen()
+      escape()
+      await expectWarning(wrapper)
+      button(en['users.enrollmentCodeCloseWithout']).click()
+      await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
+      await wrapper.setProps({ user: null })
+      await wrapper.setProps({ user: bob })
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      button(en['users.resetSecondFactor']).click()
+      await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('FFFFF-GGGGG-HHHHH-IIIII-JJJJJ'))
+
+      escape()
+
+      await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.enrollmentCodeLossWarning']))
+      expect(wrapper.emitted('update:user')).toEqual([[null]])
+    })
+
+    it.each([
+      ['Escape', () => escape()],
+      ['the close button', () => document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
+      ['Done', () => button(en['users.enrollmentCodeDone']).click()],
+    ])('closes directly on %s once the code has been copied', async (_name, act) => {
+      stubClipboard({ writeText: vi.fn(() => Promise.resolve()) })
+      const wrapper = await showCodeOnScreen()
+      copyButton().click()
+      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopied']))
+
+      act()
+
+      await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
+      expect(document.body.textContent).not.toContain(en['users.enrollmentCodeLossWarning'])
+    })
+
+    it('still warns after a copy that failed', async () => {
+      stubClipboard({ writeText: () => Promise.reject(new Error('denied')) })
+      const wrapper = await showCodeOnScreen()
+      copyButton().click()
+      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']))
+
+      escape()
+
+      await expectWarning(wrapper)
     })
 
     it('copies exactly the code and confirms it with a toast', async () => {

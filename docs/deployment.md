@@ -534,7 +534,7 @@ Points that matter:
   wrong until an administrator resets it. A user who lost the device signs in with a
   recovery code; an administrator resets the factor under **System → Users** and hands the owner the
   one-time enrollment code the reset shows, which setting up the new factor requires. The code is shown only
-  once, next to a button that copies it, and a press beside the dialog does not close it (Escape and **Done** do); when it is lost or mistyped, **Issue enrollment code** in the same row menu (offered while the account
+  once, next to a button that copies it. A press beside the dialog does not close it, and Escape, the close button and **Done** first ask whether to go back to the code or close without it, until the code has been copied; when it is lost or mistyped, **Issue enrollment code** in the same row menu (offered while the account
   has no factor set up) replaces it, and the earlier code stops working. Ten wrong codes in a
   row lock the factor for 15 minutes, each further lock twice as long. When the only administrator is
   locked out, see "Locked-out administrator" below.
