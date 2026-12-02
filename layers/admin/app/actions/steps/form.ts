@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, retryableMessage, withDetail } from '../../composables/useApi'
+import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../composables/useApi'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseBodyErrors, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
@@ -54,7 +54,7 @@ function mapRowError(form: EditFormPort, message: string): boolean {
 
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): string[] {
   const fields = fieldErrorsFromDetails(details, form.fieldKeys())
-  for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, field.message))
+  for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, serverDetail(field.message)))
   return fields.map((field) => field.field)
 }
 
@@ -183,7 +183,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
       if (!mappedFields.length) {
         const key = fieldFromErrorMessage(message, form.fieldKeys())
-        if (key) form.setFieldError(key, message)
+        if (key) form.setFieldError(key, serverDetail(message))
       }
       if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && mappedFields.length) {
         const unmapped = unmappedProblems(problems.details, mappedFields)

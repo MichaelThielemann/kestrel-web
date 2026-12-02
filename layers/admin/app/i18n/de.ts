@@ -165,7 +165,7 @@ export const de: Record<CatalogKey, string> = {
   'list.editLocale': '{loc} bearbeiten',
   'list.createLocale': '{loc} erstellen',
   'list.empty.title': 'Noch keine Einträge',
-  'list.empty.desc': 'Noch keine Einträge in „{name}“ — erstellen Sie den ersten.',
+  'list.empty.desc': 'Erstellen Sie den ersten Eintrag in „{name}“.',
   'list.noMatch.title': 'Keine passenden Einträge',
   'list.noMatch.desc': 'Keine {name} entsprechen den aktiven Filtern.',
   'list.prev': 'Zurück',

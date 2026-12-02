@@ -163,7 +163,7 @@ export const en = {
   'list.editLocale': 'Edit {loc}',
   'list.createLocale': 'Create {loc}',
   'list.empty.title': 'No records yet',
-  'list.empty.desc': 'Nothing in {name} so far — create the first one.',
+  'list.empty.desc': 'Create the first entry in “{name}”.',
   'list.noMatch.title': 'No matching records',
   'list.noMatch.desc': 'No {name} match the active filters.',
   'list.prev': 'Prev',

@@ -129,6 +129,16 @@ describe('formMapErrors', () => {
     expect(state.fieldErrors).toEqual({ title: 'title must not be empty' })
   })
 
+  it('shows a field error without the module prefix of the server message', () => {
+    const state = runMapErrors({ status: 422, code: 'VALIDATION', retryable: false, message: 'pages: title must not contain a colon' })
+    expect(state.fieldErrors).toEqual({ title: 'title must not contain a colon' })
+  })
+
+  it('shows a structured field error without the module prefix of the server message', () => {
+    const state = runMapErrors({ status: 422, code: 'VALIDATION', retryable: false, message: 'pages: invalid', details: { fields: [{ field: 'title', message: 'pages: title must not contain a colon' }] } })
+    expect(state.fieldErrors).toEqual({ title: 'title must not contain a colon' })
+  })
+
   it('falls back to text matching when the body carries no details', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'slug is already taken' })
     expect(state.fieldErrors).toEqual({ slug: 'slug is already taken' })
