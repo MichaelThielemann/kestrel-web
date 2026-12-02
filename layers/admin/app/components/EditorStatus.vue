@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { deliveryReference } from '../utils/delivery-reference'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 
@@ -58,7 +59,7 @@ const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
   return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
 }
 
-const live = computed<{ tone: LiveTone; word: string; detail: string; note?: string; when?: string; error?: string } | null>(() => {
+const live = computed<{ tone: LiveTone; word: string; detail: string; note?: string; when?: string; reference?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
   if (props.deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
@@ -72,7 +73,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed', { error: entry.staleError ?? '' }) }
   if (entry.state === 'error') {
     const note = renderProblemsNote(entry)
-    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), error: entry.error ?? '', ...(note === undefined ? {} : { note }) }
+    const reference = note === undefined ? deliveryReference(entry.error) : undefined
+    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), ...(note === undefined ? {} : { note }), ...(reference === undefined ? {} : { reference }) }
   }
   if (entry.state === 'draft')
     return { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
@@ -115,7 +117,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
           <strong class="editor-status-tip__detail">{{ live.detail }}</strong>
           <span v-if="live.when" class="editor-status-tip__when">{{ live.when }}</span>
           <span v-if="live.note" class="editor-status-tip__note">{{ live.note }}</span>
-          <span v-if="live.tone === 'red' && live.error" :class="live.note ? 'editor-status-tip__reason' : 'editor-status-tip__err'">{{ live.error }}</span>
+          <span v-if="live.reference" class="editor-status-tip__reason">{{ t('editorStatus.live.reference', { id: live.reference }) }}</span>
         </span>
       </template>
     </KestrelUiTooltip>
@@ -220,11 +222,6 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     &__when {
       color: var(--color-text-muted);
       font-size: var(--text-xs);
-    }
-    &__err {
-      color: var(--color-danger);
-      font-size: var(--text-xs);
-      word-break: break-word;
     }
     &__note {
       color: var(--color-danger);

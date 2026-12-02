@@ -674,6 +674,9 @@
   the previous files. A `404` stays quiet, including on an exported page where `useApi()` refuses reads. The reason the renderer
   gives and the editor's status now speak of "parts of the page" instead of blocks; publish errors stored with the old
   wording are still recognised.
+- The editor status of a publish that failed no longer prints the renderer's English reason under its translated text.
+  A refusal for parts the page left out shows only the translated message; any other failure shows the translated
+  general text and, when the stored error names a run or request id, that id as a support reference.
 - On the live page, a click inside a block reaches listeners on `document` and `body` again. The block wrapper stopped
   the click on its way up even without the editor, so a menu that closes on a click outside stayed open and a click
   counter on `body` missed links in blocks. Only the editor preview selects blocks by click and stops it now. The

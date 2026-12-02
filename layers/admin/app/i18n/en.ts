@@ -271,6 +271,7 @@ export const en = {
   'editorStatus.live.error': 'Publishing the static page failed.',
   'editorStatus.live.renderProblem': '1 part of the page could not be shown.',
   'editorStatus.live.renderProblems': '{count} parts of the page could not be shown.',
+  'editorStatus.live.reference': 'Support reference: {id}',
   'editorStatus.live.keepsPrevious': 'The previous version stays online.',
   'editorStatus.live.notOnlineYet': 'The page is not online yet.',
   'editorStatus.live.draft': 'Draft — not generated. It stays off the live site until published.',

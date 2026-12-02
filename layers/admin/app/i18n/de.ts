@@ -273,6 +273,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.live.error': 'Generieren der statischen Seite fehlgeschlagen.',
   'editorStatus.live.renderProblem': '1 Teil der Seite konnte nicht angezeigt werden.',
   'editorStatus.live.renderProblems': '{count} Teile der Seite konnten nicht angezeigt werden.',
+  'editorStatus.live.reference': 'Support-Referenz: {id}',
   'editorStatus.live.keepsPrevious': 'Die bisherige Fassung bleibt online.',
   'editorStatus.live.notOnlineYet': 'Die Seite ist noch nicht online.',
   'editorStatus.live.draft': 'Entwurf — nicht generiert. Erscheint erst nach Veröffentlichung auf der Live-Seite.',

@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -152,5 +152,38 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     expect(node.find('.editor-status-live__word').text()).toBe(en['editorStatus.word.waiting'])
     expect(node.attributes('aria-label')).toContain(en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']))
     wrapper.unmount()
+  })
+
+  describe('the tooltip of a refused publish', () => {
+    async function tooltipOf(delivery: DeliveryEntry): Promise<string> {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] }, attachTo: document.body })
+      await wrapper.find('.editor-status-live').trigger('focus')
+      await vi.waitFor(() => expect(document.body.querySelector('.editor-status-tip__detail')).not.toBeNull())
+      const text = [...document.body.querySelectorAll('.editor-status-tip')].map((tip) => tip.textContent ?? '').join(' ')
+      wrapper.unmount()
+      return text
+    }
+
+    it('shows only the translated text for a reason that names left-out parts, not the English reason', async () => {
+      const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
+      const text = await tooltipOf(entry({ state: 'error', error: reason }))
+      expect(text).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))
+      expect(text).not.toContain('renderer/nuxt')
+      expect(text).not.toContain('app/blocks')
+    })
+
+    it('shows no English reason for any other failure, and the id it names as a support reference', async () => {
+      const text = await tooltipOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }))
+      expect(text).toContain(en['editorStatus.live.error'])
+      expect(text).toContain(en['editorStatus.live.reference'].replace('{id}', '66d8c99e-3469-43c5-a883-c9749681133c'))
+      expect(text).not.toContain('responded 502')
+    })
+
+    it('shows no reference line for a failure without an id', async () => {
+      const text = await tooltipOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
+      expect(text).toContain(en['editorStatus.live.error'])
+      expect(text).not.toContain(en['editorStatus.live.reference'].replace('{id}', ''))
+      expect(text).not.toContain('responded 404')
+    })
   })
 })
