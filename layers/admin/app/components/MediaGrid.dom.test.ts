@@ -1,3 +1,4 @@
+import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { computed, nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -309,5 +310,18 @@ describe('MediaGrid folder line', () => {
     const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(nested)], isSelected: () => false } })
 
     expect(wrapper.find('.media-grid__folder').exists()).toBe(false)
+  })
+})
+
+describe('MediaGrid badge of a file without a preview', () => {
+  const badge = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-test="file-${id}"] .media-grid__badge`)
+
+  it('shows the extension, and the subtype when the name has none', async () => {
+    const docx = file({ id: 'office', filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+    const bare = file({ id: 'bare', filename: 'protokoll', contentType: 'application/pdf' })
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(docx), libraryItem(bare)], isSelected: () => false } })
+
+    expect(badge(wrapper, 'office').text()).toBe('DOCX')
+    expect(badge(wrapper, 'bare').text()).toBe('PDF')
   })
 })

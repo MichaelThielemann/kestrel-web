@@ -1,3 +1,4 @@
+import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { computed, nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
@@ -229,5 +230,24 @@ describe('MediaTable folder column', () => {
 
     expect(wrapper.findAll('thead th').map((th) => th.text())).not.toContain('Folder')
     expect(wrapper.find('.media-table__folder').exists()).toBe(false)
+  })
+})
+
+describe('MediaTable type', () => {
+  const cell = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-test="row-file-${id}"] .media-table__col-type`)
+
+  it('shows the extension, not the media type, and keeps the media type as the title', async () => {
+    const docx = file({ id: 'office', filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(docx)], isSelected: () => false } })
+
+    expect(cell(wrapper, 'office').text()).toBe('DOCX')
+    expect(cell(wrapper, 'office').attributes('title')).toBe(docx.contentType)
+  })
+
+  it('shows the subtype for a name without an extension', async () => {
+    const bare = file({ id: 'bare', filename: 'protokoll', contentType: 'application/pdf' })
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(bare)], isSelected: () => false } })
+
+    expect(cell(wrapper, 'bare').text()).toBe('PDF')
   })
 })

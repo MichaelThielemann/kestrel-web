@@ -4,6 +4,7 @@ import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/typ
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
 import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
+import { typeLabel } from '../utils/library'
 
 const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem] }>()
@@ -18,7 +19,7 @@ const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? f
 const canCrop = computed(() => props.canSave && capabilities.has('setMediaFraming') && canFrame(props.file))
 const cropOpen = ref(false)
 watch(() => props.open, (o) => { if (!o) cropOpen.value = false })
-const ext = computed(() => (props.file?.filename.split('.').pop() ?? '').toUpperCase())
+const ext = computed(() => (props.file ? typeLabel(props.file) : ''))
 const uploaded = computed(() => {
   const c = props.file?.createdAt
   return c ? new Date(c).toLocaleString(lang.value) : '—'
@@ -143,7 +144,7 @@ function save() {
       </div>
       <aside class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
         <dl class="media-viewer__info">
-          <div><dt>{{ t('media.colType') }}</dt><dd>{{ file.contentType }}</dd></div>
+          <div><dt>{{ t('media.colType') }}</dt><dd :title="file.contentType">{{ ext }}</dd></div>
           <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
           <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensions }}</dd></div>
           <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ file.folder || '/' }}</dd></div>

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
-import { folderOrigin } from '../utils/library'
+import { folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 
 const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; pick?: boolean; showFolder?: boolean }>()
@@ -12,7 +12,7 @@ const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
 const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))
-const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperCase())
+const ext = computed(() => typeLabel(props.file))
 </script>
 
 <template>

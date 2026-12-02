@@ -148,3 +148,30 @@ describe('MediaViewer dimensions', () => {
     wrapper.unmount()
   })
 })
+
+describe('MediaViewer type', () => {
+  beforeEach(() => { document.body.innerHTML = '' })
+
+  const typeOf = () => Array.from(document.body.querySelectorAll('.media-viewer__info > div')).find((row) => row.querySelector('dt')?.textContent === en['media.colType'])?.querySelector('dd')
+
+  it('shows the extension of an office file as its type, with the media type as title, and in the preview', async () => {
+    const docx: MediaItem = { ...file, filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', path: '/media/f1/bericht.docx' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: docx, canSave: true, canDelete: true }, attachTo: document.body })
+
+    expect(typeOf()?.textContent).toBe('DOCX')
+    expect(typeOf()?.getAttribute('title')).toBe(docx.contentType)
+    expect(document.body.querySelector('.media-viewer__ext')?.textContent).toBe('DOCX')
+
+    wrapper.unmount()
+  })
+
+  it('falls back to the subtype for a name without an extension', async () => {
+    const bare: MediaItem = { ...file, filename: 'protokoll', path: '/media/f1/protokoll' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: bare, canSave: true, canDelete: true }, attachTo: document.body })
+
+    expect(typeOf()?.textContent).toBe('PDF')
+    expect(document.body.querySelector('.media-viewer__ext')?.textContent).toBe('PDF')
+
+    wrapper.unmount()
+  })
+})

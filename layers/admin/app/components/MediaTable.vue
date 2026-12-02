@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { folderOrigin, itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
+import { folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
 import { dimensionsLabel } from '../utils/media-crop'
@@ -119,7 +119,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span v-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
-          <td class="media-table__col-type">{{ item.file.contentType }}</td>
+          <td class="media-table__col-type" :title="item.file.contentType">{{ typeLabel(item.file) }}</td>
           <td>{{ formatSize(item.file.size) }}</td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
           <td>{{ uploaded(item.file) }}</td>

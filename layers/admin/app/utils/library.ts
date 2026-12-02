@@ -59,6 +59,20 @@ export function humanizeSize(bytes: number, lang?: string): string {
   return `${oneDecimal(kb / 1024, lang)} MB`
 }
 
+/**
+ * The short type of a file for people: the extension of its name in capitals (`DOCX`). A name without a usable
+ * extension (no dot, only a leading or a trailing dot, or an extension that is not up to ten letters, digits, `-` or
+ * `_`) falls back to the subtype of its media type in capitals (`PDF`), or to the whole type when it has no `/`.
+ */
+export function typeLabel(file: { filename: string; contentType: string }): string {
+  const dot = file.filename.lastIndexOf('.')
+  const extension = dot > 0 ? file.filename.slice(dot + 1) : ''
+  if (/^[A-Za-z0-9_-]{1,10}$/.test(extension)) return extension.toUpperCase()
+  const essence = file.contentType.split(';')[0]!.trim()
+  const slash = essence.indexOf('/')
+  return (slash === -1 ? essence : essence.slice(slash + 1)).toUpperCase()
+}
+
 export function parentFolder(folder: string): string | null {
   if (folder === '') return null
   const i = folder.lastIndexOf('/')

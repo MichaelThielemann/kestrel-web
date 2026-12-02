@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName } from './library'
+import { humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName, typeLabel } from './library'
 
 describe('parseMediaTypeFilter', () => {
   it('accepts each of the declared type filter values', () => {
@@ -83,5 +83,34 @@ describe('humanizeSize', () => {
 
   it('falls back to the point for a tag that is not a language', () => {
     expect(humanizeSize(1572864, 'not a tag')).toBe('1.5 MB')
+  })
+})
+
+describe('typeLabel', () => {
+  const label = (filename: string, contentType: string) => typeLabel({ filename, contentType })
+
+  it('shows the extension of the name in capitals, the last one of several', () => {
+    expect(label('bericht.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('DOCX')
+    expect(label('photo.JPG', 'image/jpeg')).toBe('JPG')
+    expect(label('archive.tar.gz', 'application/gzip')).toBe('GZ')
+  })
+
+  it('falls back to the subtype of the media type when the name has no dot', () => {
+    expect(label('protokoll', 'application/pdf')).toBe('PDF')
+    expect(label('logo', 'image/svg+xml; charset=utf-8')).toBe('SVG+XML')
+  })
+
+  it('falls back when the extension is empty or the only dot leads the name', () => {
+    expect(label('bericht.', 'application/pdf')).toBe('PDF')
+    expect(label('.htaccess', 'text/plain')).toBe('PLAIN')
+  })
+
+  it('falls back when what follows the last dot is no extension', () => {
+    expect(label('Bericht Version 2. Entwurf', 'application/pdf')).toBe('PDF')
+    expect(label('x.extensionlong', 'image/png')).toBe('PNG')
+  })
+
+  it('uses a media type without a slash as it is', () => {
+    expect(label('noext', 'binary')).toBe('BINARY')
   })
 })
