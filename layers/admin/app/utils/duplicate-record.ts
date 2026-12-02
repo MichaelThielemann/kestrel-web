@@ -77,6 +77,15 @@ export function copyBody(input: CopyInput): Record<string, unknown> {
   return body
 }
 
+/** The unique fields other than the slug that hold a value in `source`; a copy leaves them empty. */
+export function skippedUniqueFields(fields: Record<string, SerializedField>, source: Record<string, unknown>): string[] {
+  return Object.keys(fields).filter((name) => {
+    const field = fields[name]
+    const value = source[name]
+    return field?.unique === true && field.type !== 'slug' && name !== BLOCK_ALIASES_FIELD && value !== null && value !== undefined && value !== ''
+  })
+}
+
 /** Whether `source`, read in `locale`, holds a translation; a collection without translations always does. */
 export function hasTranslation(source: Record<string, unknown>, locale: string, translatable: boolean): boolean {
   if (!translatable) return true

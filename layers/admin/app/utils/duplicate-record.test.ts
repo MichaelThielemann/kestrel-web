@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
-import { copyBody, hasTranslation, numberedSlug, slugFieldsOf } from './duplicate-record'
+import { copyBody, hasTranslation, numberedSlug, skippedUniqueFields, slugFieldsOf } from './duplicate-record'
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
 
@@ -120,5 +120,16 @@ describe('hasTranslation', () => {
 
   it('counts a collection without translations as translated', () => {
     expect(hasTranslation({ title: null }, 'de', false)).toBe(true)
+  })
+})
+
+describe('skippedUniqueFields', () => {
+  it('lists the unique fields other than the slug that hold a value', () => {
+    expect(skippedUniqueFields(fields, source)).toEqual(['sku'])
+  })
+
+  it('lists nothing when those fields are empty', () => {
+    expect(skippedUniqueFields(fields, { ...source, sku: null })).toEqual([])
+    expect(skippedUniqueFields(fields, { ...source, sku: '' })).toEqual([])
   })
 })

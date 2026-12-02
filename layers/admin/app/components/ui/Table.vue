@@ -105,6 +105,13 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
       gap: var(--space-1);
     }
 
+    &__action-gap {
+      display: inline-block;
+      flex-shrink: 0;
+      inline-size: 1.75rem;
+      block-size: 1.5rem;
+    }
+
     &__vh {
       position: absolute;
       width: 1px;

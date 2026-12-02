@@ -182,6 +182,14 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('offers no duplicate button on a page that has no version in the shown language', async () => {
+    const wrapper = await mounted('en')
+    await wrapper.setProps({ canDuplicate: true })
+    expect(wrapper.find('button[aria-label="Duplicate Über uns"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Duplicate Kontakt"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('keeps a branch open for the session', async () => {
     const first = await mounted()
     await first.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })

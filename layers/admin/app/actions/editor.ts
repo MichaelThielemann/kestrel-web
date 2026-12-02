@@ -5,7 +5,7 @@ import { answeredMessage, failureText } from '../composables/useApi'
 import { previewDeleteAction } from './shared'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
-import { duplicateCreate, duplicateFailureText, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
+import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
@@ -262,9 +262,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
       },
       onError: (ctx, err) => {
         const { deps, fields } = ctx.input
-        const text = duplicateFailureText(deps.t, err, fields, deps.lang?.())
-        deps.toast.error(text)
-        ctx.fail(text)
+        ctx.fail(toastDuplicateFailure(deps, err, fields, false))
       },
     }),
     duplicateCreate<DuplicateRecordInput>(),
@@ -273,7 +271,10 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
       const copyId = ctx.result?.copy?.id
       return copyId === undefined ? null : { kind: 'path', to: ctx.input.to(copyId) }
     }),
-    toastSuccess<DuplicateRecordInput, DuplicateOutcome>(() => ({ key: 'toast.duplicated' })),
+    toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
+      const skipped = ctx.result?.skipped ?? []
+      return skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') } } : { key: 'toast.duplicated' }
+    }),
   ],
   always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],
 })

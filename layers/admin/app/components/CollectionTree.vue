@@ -48,6 +48,11 @@ function isOpen(row: PageTreeRow): boolean {
   return row.children.length > 0 && openIds.value.has(row.node.id)
 }
 
+const translatedIn = (row: PageTreeRow): boolean => {
+  const paths: unknown = row.node.paths
+  return typeof paths !== 'object' || paths === null || typeof Reflect.get(paths, props.locale) === 'string'
+}
+const canDuplicateRow = (row: PageTreeRow): boolean => props.canDuplicate === true && translatedIn(row)
 const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}${props.localeQuery}`
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
@@ -147,7 +152,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
           </td>
           <td class="collection-tree__actions">
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
-            <KestrelUiButton v-if="canDuplicate" variant="ghost" size="sm" icon="copy" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
+            <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
+            <span v-else-if="canDuplicate" class="ui-table__action-gap" aria-hidden="true" />
             <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id])" />
           </td>
         </tr>

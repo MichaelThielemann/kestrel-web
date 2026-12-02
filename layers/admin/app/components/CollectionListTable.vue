@@ -6,6 +6,7 @@ import type { ListColumn } from '../utils/list-columns'
 import { statusLabel as labelOf } from '../utils/workflow-status'
 import type { StatusChoice } from '../utils/workflow-status'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { MenuItem } from './ui/Menu.vue'
 
 const props = defineProps<{
   rows: Record<string, unknown>[]
@@ -40,6 +41,20 @@ const capabilities = useCapabilities()
 const canEdit = computed(() => capabilities.hasVerb(props.collection, 'readAny'))
 const canDelete = computed(() => capabilities.hasVerb(props.collection, 'delete'))
 
+const isPhone = useIsPhone()
+
+function overflowItems(row: Record<string, unknown>): MenuItem[] {
+  return [
+    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.busy }] : []),
+    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', danger: true, disabled: props.busy }] : []),
+  ]
+}
+
+function onOverflow(row: Record<string, unknown>, value: string) {
+  if (value === 'duplicate') emit('duplicate', String(row.id))
+  else if (value === 'delete') emit('delete', [String(row.id)])
+}
+
 const colLabel = (col: ListColumn) => columnLabel(col, t)
 
 function untranslated(row: Record<string, unknown>): boolean {
@@ -47,6 +62,8 @@ function untranslated(row: Record<string, unknown>): boolean {
   const flags = boundaryCast<Record<string, boolean> | undefined>(row._translations, 'json')
   return flags ? flags[props.locale] === false : row.title == null
 }
+
+const canDuplicateRow = (row: Record<string, unknown>): boolean => props.canDuplicate === true && !untranslated(row)
 
 function rowTitle(row: Record<string, unknown>): string {
   return stringOrEmpty(row.title) || props.fallbackTitles?.[String(row.id)] || t('list.untitled')
@@ -104,8 +121,14 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
-            <KestrelUiButton v-if="canDuplicate" variant="ghost" size="sm" icon="copy" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
-            <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+            <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
+              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+            </template>
+            <template v-else>
+              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
+              <span v-else-if="canDuplicate" class="ui-table__action-gap" aria-hidden="true" />
+              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+            </template>
           </div>
         </td>
         <td v-for="c in columns" :key="c.key">

@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery, readBody } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -43,6 +43,22 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
+
+function stubMatchMedia(matches: boolean) {
+  const base: MediaQueryList = {
+    matches,
+    media: '',
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }
+  window.matchMedia = (media: string) => ({ ...base, media })
+}
+
+beforeEach(() => stubMatchMedia(false))
 
 const opened: unknown[] = []
 mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
@@ -297,6 +313,32 @@ describe('CollectionList duplicate', () => {
 
     await vi.waitFor(() => expect(opened).toEqual(['/admin/widgets/w2']))
     expect(created).toEqual([{ title: `One ${en['duplicate.suffix']}` }])
+    wrapper.unmount()
+  })
+
+  it('offers no duplicate button on a row that has no version in the shown language', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+      method: 'GET',
+      handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 0, _translations: { en: true } }, { id: 'w2', title: null, updatedAt: 0, _translations: { en: false } }], total: 2 }),
+    }))
+    schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' } }
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection, locale: 'en' } })
+
+    expect(wrapper.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(true)
+    expect(wrapper.findAll(`button[aria-label^="${en['list.rowDuplicate'].split('{name}')[0]}"]`)).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('folds duplicate and delete into one menu per row on a phone, so the row keeps two controls', async () => {
+    stubMatchMedia(true)
+    serve()
+    schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' }, delete: { method: 'DELETE', path: '/widgets/:id' } }
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    await vi.waitFor(() => expect(wrapper.find(`[aria-label="${en['list.rowMore'].replace('{name}', 'One')}"]`).exists()).toBe(true))
+
+    expect(wrapper.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${en['list.rowDelete'].replace('{name}', 'One')}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${en['list.rowEdit'].replace('{name}', 'One')}"]`).exists()).toBe(true)
     wrapper.unmount()
   })
 })

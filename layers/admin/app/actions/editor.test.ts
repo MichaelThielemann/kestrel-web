@@ -853,7 +853,8 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(21)
-    expect(toast.error).toHaveBeenCalledWith('duplicate.slugTaken')
+    expect(toast.info).toHaveBeenCalledWith('duplicate.slugTaken')
+    expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
@@ -871,13 +872,35 @@ describe('duplicateRecord', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('shows no status code, error id or server text for an unexpected failure', async () => {
+  it('keeps the support reference of an unexpected failure but not the server text', async () => {
     const { deps, toast } = fakeDeps([source(), apiError(500, 'ENOENT: no such file /data/x')])
     const { input } = duplicateInput(deps)
 
     await runAction(duplicateRecord, input)
 
-    expect(toast.error).toHaveBeenCalledWith('duplicate.failed')
+    const text = String(toast.error.mock.calls[0]?.[0])
+    expect(text).toContain('error.withReference')
+    expect(text).toContain('HTTP 500')
+    expect(text).not.toContain('ENOENT')
+  })
+
+  it('says that the copy may exist when the answer to the create request is lost', async () => {
+    const { deps, toast } = fakeDeps([source(), Object.assign(new Error('fetch failed'), { options: {} })])
+    const { input } = duplicateInput(deps)
+
+    await runAction(duplicateRecord, input)
+
+    expect(String(toast.error.mock.calls[0]?.[0])).toContain('duplicate.checkList')
+  })
+
+  it('names the unique fields the copy leaves empty in its success toast', async () => {
+    const withUnique = { ...pages.fields, code: { type: 'text', required: false, unique: true, localized: false, label: 'Code' } }
+    const { deps, toast } = fakeDeps([source({ code: 'A-1' }), { id: 'p2' }])
+    const { input } = duplicateInput(deps, { fields: withUnique })
+
+    await runAction(duplicateRecord, input)
+
+    expect(toast.success).toHaveBeenCalledWith('toast.duplicatedWithout:{"fields":"Code"}')
   })
 
   it('says that the record is gone when it cannot be read, and creates nothing', async () => {
@@ -888,7 +911,7 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(toast.error).toHaveBeenCalledWith('duplicate.gone')
+    expect(String(toast.error.mock.calls[0]?.[0])).toContain('duplicate.gone')
     expect(navigate).not.toHaveBeenCalled()
   })
 
@@ -900,7 +923,8 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(toast.error).toHaveBeenCalledWith('duplicate.untranslated:{"locale":"EN"}')
+    expect(toast.info).toHaveBeenCalledWith('duplicate.untranslated:{"locale":"EN"}')
+    expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 
