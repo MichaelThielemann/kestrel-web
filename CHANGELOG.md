@@ -263,6 +263,9 @@
   of the kestrel-web layers: Nuxt's auto-import prefers it, so the layers' own call sites would run it instead (a
   project `useAuth` breaks the sign-in page, for example). The warning names the auto-import and both sources, once per
   name, and never stops the build. The guide lists the names it reserves.
+- The error page of a server failure (status 500 and above) adds a hint to try again later and a button that reloads the
+  page. When the failing request had an id, the error carries it in `data.requestId` and the page shows it small as a
+  support reference.
 
 ### Changed
 
@@ -668,12 +671,10 @@
   shows. A default language other than `de` or `en` therefore gets the English texts until the site provides its own
   `app/error.vue`. The page has a `<title>` that equals its heading. Its heading is a translated text per status (not
   found, access denied, site unavailable for 5xx, a general text otherwise) instead of the English `statusMessage`, and
-  it no longer prints the status code. For a 5xx it adds a hint to try again later, a button that reloads the page and,
-  when the failing request had an id, that id as a support reference (`data.requestId` of the error). The
-  `statusMessage` and the message of the error are shown only in development, so a text a project passes to
-  `createError()` no longer reaches visitors in production, and a blocked request shows the translated access text
-  instead of "Forbidden"; a project that wants its own text provides its own `app/error.vue`. The preview page falls
-  back the same way for its banner and notices.
+  it no longer prints the status code, so the `.site-error__code` element is gone. The `statusMessage` and the message
+  of the error are shown only in development, so a text a project passes to `createError()` no longer reaches visitors
+  in production, and a blocked request shows the translated access text instead of "Forbidden"; a project that wants
+  its own text provides its own `app/error.vue`. The preview page falls back the same way for its banner and notices.
 
 ### Upgrading
 

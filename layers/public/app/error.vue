@@ -110,7 +110,7 @@ function goHome(): void {
   text-decoration: none;
 }
 .site-error__link--secondary {
-  border-color: var(--site-line);
+  border-color: var(--site-muted);
   background: transparent;
   color: var(--site-fg);
 }
