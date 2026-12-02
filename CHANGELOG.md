@@ -421,6 +421,7 @@
 
 - `upgrade`: `kestrel upgrade fix` rewrites a `package.json` script automatically when its name contains a colon, such
   as `upgrade:check`; before, such a script was left for manual editing.
+- The README names Node 22.18 as the minimum, the same as `engines.node` and the deployment guide; it said 22.13.
 - Documentation corrected where it contradicted the code: `GET /api/admin/schema` needs a signed-in session, which the
   admin sends as its session cookie, and the admin's upload transport authenticates the same way; `useSchema().refresh()` keeps the
   schema in use until the new answer arrives; the features of the admin schema fixture are the playground's. The

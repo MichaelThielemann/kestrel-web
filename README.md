@@ -48,7 +48,7 @@ pnpm install
 pnpm dev          # http://localhost:3000/admin — admin / change-me
 ```
 
-Requires Node 22.13 or newer (`node:sqlite`) and pnpm 11 (`corepack enable`). The Kestrel backend
+Requires Node 22.18 or newer (`node:sqlite`) and pnpm 11 (`corepack enable`). The Kestrel backend
 packages (`@michaelthielemann/kestrel*`) are installed from npm.
 
 `pnpm dev` runs `playground/`, the reference consumer of this layer.
