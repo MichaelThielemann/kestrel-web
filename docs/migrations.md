@@ -193,7 +193,7 @@ Two kinds of migration run in a kestrel-web app, with a switch each:
 whose `kestrel.config.ts` does not read the variable, such as one from the starter template, and does not set
 `migrations.mode` has the migrations module apply pending content migrations at every start (its default `apply`), and `kestrel update` reports
 no content switch for it. `KESTREL_STORAGE_MIGRATIONS` needs no wiring in a project that uses
-`presetModuleConfig()`; a hand-written media or images entry reads it only through `envStorageMigrations()`
+`presetModuleConfig()`; a hand-written media or images entry (consumer guide §3) reads it only through `envStorageMigrations()`
 from `#kestrel/config`. Neither variable affects the other.
 
 Which one runs when:

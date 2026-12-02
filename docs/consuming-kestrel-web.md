@@ -303,6 +303,10 @@ canonical order, only the ones your `features` imply, with kestrel-web's fixed c
 mount path, the `media/` blob prefix, the `site/` delivery prefix) and everything derivable from the
 content model already filled in. What stays in the file is what is genuinely yours.
 
+This is the one way the guide documents and kestrel-web tests: `presetModuleConfig()` plus `overrides` for the
+modules you need to adjust. A module list you write out by hand is possible, but it is your own responsibility
+(see "What the builder expands to" below).
+
 ```ts
 // kestrel.config.ts
 import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
@@ -486,8 +490,19 @@ list doesn't contain — a typo, or a module whose feature is off — throws
 
 ### What the builder expands to
 
-The same config written out by hand, for the playground's model and features. Build the list yourself
-only if you need a module `presetModuleConfig()` doesn't emit — `definePreset` takes any `modules` list:
+The same config written out by hand, for the playground's model and features. It shows what
+`presetModuleConfig()` produces, so you can read an entry's shape; it is not a template to copy. Change a module
+the builder emits with `overrides`, and add one it does not emit by appending its entry to the list
+`presetModuleConfig()` returns.
+
+A module list written out entirely by hand is not part of what kestrel-web documents or tests. `definePreset`
+accepts any `modules` list, and `defineConfig` takes the same form, so it keeps working, but you then own what
+the builder would have derived: the grants and routes that follow from your model, and the security-relevant
+parts, such as `liveWhen` on `site-default`, which decides
+which pages get a public path. Upgrade rules that rewrite a config apply to the builder's output; some of them
+can only report a hand-written entry and leave the edit to you. The notes below and in later sections that
+begin with "a hand-written entry" or "a hand-written module list" say what such a list has to carry; they are
+not a recommendation to write one.
 
 ```ts
 const modules = [
@@ -529,7 +544,7 @@ const modules = [
 ];
 ```
 
-Give a hand-written `references-default` entry its `schemas` from `referenceSchemas()`, with the options you
+If you keep a hand-written list, give its `references-default` entry its `schemas` from `referenceSchemas()`, with the options you
 give `presetSchemas()`, as above: it picks the schemas of the `json` fields from what `presetSchemas()` returns,
 under the same keys and paths, so the built server swaps in the bundled schemas for both modules. Without
 `pages.body` among them the index sees no file or page that only a block uses, and deleting one succeeds

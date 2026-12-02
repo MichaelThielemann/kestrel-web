@@ -314,6 +314,9 @@
 
 ### Changed
 
+- `docs/consuming-kestrel-web.md` documents `presetModuleConfig()` with `overrides` as the one way to configure the
+  backend's modules. A module list written out by hand still works and stays your own responsibility; §3 says what
+  that means, and the other guides point there where they mention such a list.
 - The status choice of a redirect rule in the redirect editor reads "301 – permanent", "302 – temporary",
   "307 – temporary, keeps method" and "308 – permanent, keeps method" (German: dauerhaft, vorübergehend, Methode
   bleibt) instead of the bare code, with one hint above the rules that browsers remember permanent redirects. The status column is as wide

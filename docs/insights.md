@@ -99,7 +99,7 @@ into a single dead/not-dead outcome. See the dashboard link and the System → E
   it is not there by default. `@vue-flow/core` and `@dagrejs/dagre` are needed for the graph tab only.
 - `shared/model.ts`: add `"insights"` to `features`. `presetModuleConfig()` then adds
   `{ use: "@michaelthielemann/kestrel-insights", config: {} }` to the module list itself; a
-  hand-written `modules` list has to carry that entry.
+  hand-written `modules` list (your own responsibility, consumer guide §3) has to carry that entry.
 - The role that should see the page needs `insights.read` (the example admin role has `*`).
 
 Without the module the page renders an info alert ("not available"); without the permission a

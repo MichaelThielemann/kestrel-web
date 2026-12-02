@@ -384,7 +384,7 @@ the canonical order, and derives from the model what is derivable: `media.locale
 wires check/index/guard/unindex into every generic multi collection and a re-index after every single
 collection's write group, right before its emit), `references.schemas`
 (`referenceSchemas()`: the `json` field schemas from `presetSchemas()`, or from the `schemas` of an override
-on `validate-jsonschema`, which a hand-written list passes the same way; with the `references` feature
+on `validate-jsonschema`, which a hand-written list (your own responsibility, consumer guide §3) passes the same way; with the `references` feature
 `definePreset` warns about a missing `<collection>.body` schema or inline one carrying `x-kestrel-ref`; the
 block schema marks media and relation fields with `x-kestrel-ref`), `delivery.types` (every
 routed collection), `site-default`'s `routes`, `validate-jsonschema.schemas` via `presetSchemas()`, `publicPath` on
@@ -642,7 +642,7 @@ gets a second hint (`server/utils/pipeline-entry-hint.ts`) that pipelines of you
 project without `pipelines/index.ts` (`modules/consumer-entries/orphans.ts`). The template and the playground keep them in one `PresetPipelineChanges` object passed to
 both. A consumer pipeline that cuts a resource whose preset reads are all excluded needs that resource in
 `roles.anonymousFields`; `preset/field-grants` in the upgrade tool reports both cases before boot, and a
-hand-written `authz-roles` entry whose grants leave out a resource a preset read anonymous callers reach still
+hand-written `authz-roles` entry (consumer guide §3) whose grants leave out a resource a preset read anonymous callers reach still
 cuts.
 
 ## Content migrations
@@ -1864,7 +1864,7 @@ A local copy of a backup holds `pages.body` as it is stored; [Taking the data ou
 A block instance may carry an editor-only alias (findable in the block picker's search, shown in the
 block tree and in its fields panel, never in public output), but the alias never travels inside `body`: it lives in a sibling `blockAliases`
 field (`{ type: "json" }`). `presetModuleConfig()` derives that field for every collection whose editor
-is `"blocks"` and which has a `body` field; a hand-written module list declares
+is `"blocks"` and which has a `body` field; a hand-written module list (consumer guide §3) declares
 `blockAliases: { type: "json" }` in the content type itself and leaves it out of
 `roles.anonymousFields`. The admin offers aliases only where the served schema has the field:
 `composables/useBlockAliases.ts` returns no binding when the collection's `fields` lack `blockAliases`,
@@ -2658,7 +2658,7 @@ hook, before the Nitro dev worker starts and reads its environment, it sets `NUX
 listener's URL, normalised (protocol, host, port and `app.baseURL`; `localhost` for a server bound to every
 interface, brackets around an IPv6 address, `https` with `--https`), and records the value in
 `__KESTREL_DEV_SITE_URL__`, so that a restart on another port replaces it while a value set by hand stays.
-The runtime config, `presetModuleConfig()` and a hand-written `delivery-static` entry that reads the variable
+The runtime config, `presetModuleConfig()` and a hand-written `delivery-static` entry (consumer guide §3) that reads the variable
 all see the same URL, so `siteUrlMismatch` stays quiet and the warning about a missing site URL is not
 printed. A production build never derives one.
 With `delivery`, `presetModuleConfig()` reads the same variable, normalises it with `normalizeSiteUrl` from
@@ -2841,7 +2841,7 @@ checked in.
 
 The module does not set `process.env.KESTREL_BLOCK_SCHEMA`. `presetSchemas()` takes that variable when it is set and
 otherwise `<KESTREL_APP_ROOT, or the working directory>/.nuxt/kestrel/pages.body.json`, so a project with the default
-`buildDir` needs nothing. A hand-written module list can point at the same file:
+`buildDir` needs nothing. A hand-written module list (consumer guide §3) can point at the same file:
 
 ```ts
 { use: "@michaelthielemann/kestrel-validate-jsonschema",
