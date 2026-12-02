@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { SecondFactorSetup } from '../../composables/useAuth'
-import { onBeforeRouteLeave } from 'vue-router'
 import { signInErrorMessage } from '../../utils/login-errors'
 
 definePageMeta({ layout: 'admin' })
@@ -20,7 +19,7 @@ const root = ref<HTMLElement | null>(null)
 const recoveryKept = ref(false)
 const recoveryUnsaved = computed(() => stage.value.kind === 'recovery' && !recoveryKept.value)
 
-onBeforeRouteLeave(() => !recoveryUnsaved.value || confirm(t('secondFactor.recoveryLeaveConfirm')))
+useUnsavedGuard(() => recoveryUnsaved.value, () => t('secondFactor.recoveryLeaveConfirm'))
 
 function warnBeforeUnload(e: BeforeUnloadEvent) {
   if (!recoveryUnsaved.value) return

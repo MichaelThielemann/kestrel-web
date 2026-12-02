@@ -979,7 +979,7 @@ export const en = {
   'secondFactor.recoveryHint': 'Each code signs you in once in place of the app, for when you lose your device. They are shown only now: print them or store them in a password manager.',
   'secondFactor.recoveryKept': 'I have stored these codes',
   'secondFactor.continue': 'Continue',
-  'secondFactor.recoveryLeaveConfirm': 'Leave without storing the recovery codes? They are shown only once and cannot be shown again.',
+  'secondFactor.recoveryLeaveConfirm': 'Leave without stored recovery codes? They will not be shown again.',
   'users.colSecondFactor': 'Second factor',
   'users.secondFactorOn': 'Set up',
   'users.secondFactorOff': '—',

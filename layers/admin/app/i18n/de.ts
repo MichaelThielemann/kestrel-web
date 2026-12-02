@@ -981,7 +981,7 @@ export const de: Record<CatalogKey, string> = {
   'secondFactor.recoveryHint': 'Jeder Code meldet Sie einmal anstelle der App an, falls Sie Ihr Gerät verlieren. Sie werden nur jetzt angezeigt: Drucken Sie sie aus oder speichern Sie sie in einem Passwortmanager.',
   'secondFactor.recoveryKept': 'Ich habe die Codes gespeichert',
   'secondFactor.continue': 'Weiter',
-  'secondFactor.recoveryLeaveConfirm': 'Verlassen, ohne die Wiederherstellungscodes gespeichert zu haben? Sie werden nur einmal angezeigt und nicht noch einmal.',
+  'secondFactor.recoveryLeaveConfirm': 'Ohne gespeicherte Wiederherstellungscodes verlassen? Sie werden nicht noch einmal angezeigt.',
   'users.colSecondFactor': 'Zweiter Faktor',
   'users.secondFactorOn': 'Eingerichtet',
   'users.secondFactorOff': '—',

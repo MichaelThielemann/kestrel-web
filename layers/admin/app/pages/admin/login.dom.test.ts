@@ -2,6 +2,7 @@ import { RouterView } from 'vue-router'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { hasUnsavedChanges } from '../../composables/useUnsavedGuard'
 import LoginPage from './login.vue'
 
 const auth = vi.hoisted(() => ({
@@ -130,6 +131,16 @@ describe('the sign-in page focus', () => {
       await settle()
 
       expect(confirmSpy).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('counts as unsaved work until the codes are confirmed as stored', async () => {
+      const wrapper = await showRecoveryCodes()
+      expect(hasUnsavedChanges()).toBe(true)
+
+      await wrapper.get('input[type="checkbox"], [role="checkbox"]').trigger('click')
+
+      expect(hasUnsavedChanges()).toBe(false)
       wrapper.unmount()
     })
 
