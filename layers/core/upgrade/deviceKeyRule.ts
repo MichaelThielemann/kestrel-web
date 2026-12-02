@@ -10,8 +10,10 @@ const DEVICE_KEY = /\bKESTREL_DEVICE_KEY\b/;
 
 /**
  * A project whose login remembers known devices, without the `mfa` feature whose keys would sign their cookies and
- * without `KESTREL_DEVICE_KEY` in any env or deployment file, signs them with a random key per process: every
- * restart and every other instance forgets the known devices. The finding asks the operator to set the key.
+ * without `KESTREL_DEVICE_KEY` in any deployment file, signs them with a random key per process: every restart and
+ * every other instance forgets the known devices. The finding asks the operator to set the key. The rule reads the
+ * upgrade tool's copy of the project, which never holds a `.env` file, so only a manifest, pipeline YAML, compose
+ * file, container or service file or a config source can name the key.
  */
 export const deviceKeyRule: Rule = {
   id: RULE,
@@ -29,7 +31,7 @@ export const deviceKeyRule: Rule = {
       tier: "source",
       where: { file: ctx.project.configFile },
       message: "the login remembers known devices, but neither the mfa feature nor KESTREL_DEVICE_KEY provides a key for their cookies, so the server signs them with a random key per process",
-      suggestion: "set KESTREL_DEVICE_KEY (64 hex digits, openssl rand -hex 32) in the production environment and name it in .env.example, so known devices survive a restart and are recognised by every instance",
+      suggestion: "set KESTREL_DEVICE_KEY (64 hex digits, openssl rand -hex 32) in the production environment and name it in a deployment file (manifest, pipeline YAML, compose), so known devices survive a restart and are recognised by every instance",
       fix: { kind: "manual" },
       docs: docsAnchor("ops-device-key"),
     };

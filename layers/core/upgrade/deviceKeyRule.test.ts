@@ -40,16 +40,23 @@ function contextFor(modules: { use: string; config?: unknown }[], files: Record<
 }
 
 describe("ops/device-key", () => {
-  it("asks for KESTREL_DEVICE_KEY when login remembers devices, the mfa feature is off and no env file names it", async () => {
-    const findings = await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { ".env.example": "KESTREL_ADMIN_PASSWORD_HASH=\n" }));
+  it("asks for KESTREL_DEVICE_KEY when login remembers devices, the mfa feature is off and no deployment file names it", async () => {
+    const findings = await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { "manifest.yml": "env:\n  KESTREL_ADMIN_PASSWORD_HASH: ${PASSWORD_HASH}\n" }));
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ rule: "ops/device-key", severity: "warning", fix: { kind: "manual" } });
     expect(findings[0]?.message).toMatch(/KESTREL_DEVICE_KEY/);
     expect(findings[0]?.suggestion).toMatch(/restart/);
   });
 
-  it("finds nothing when an env or deployment file names KESTREL_DEVICE_KEY", async () => {
-    expect(await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { ".env.example": "KESTREL_DEVICE_KEY=\n" }))).toEqual([]);
+  it("points to a deployment file the rule reads, not to an env file the upgrade copy leaves out", async () => {
+    const findings = await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], {}));
+    expect(findings[0]?.suggestion).toMatch(/deployment file/);
+    expect(findings[0]?.suggestion).not.toMatch(/\.env/);
+  });
+
+  it("finds nothing when a deployment file names KESTREL_DEVICE_KEY", async () => {
+    expect(await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { "manifest.yml": "env:\n  KESTREL_DEVICE_KEY: ${DEVICE_KEY}\n" }))).toEqual([]);
+    expect(await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { "pipeline.yml": "variables:\n  - name: KESTREL_DEVICE_KEY\n" }))).toEqual([]);
     expect(await deviceKeyRule.check(contextFor([{ use: RATELIMIT }], { "compose.yaml": "environment:\n  KESTREL_DEVICE_KEY: ${DEVICE_KEY}\n" }))).toEqual([]);
   });
 

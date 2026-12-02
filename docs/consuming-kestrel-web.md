@@ -3219,9 +3219,14 @@ What changes:
     buckets, with the layer's defaults, into a `kestrel-ratelimit-memory` entry written in `kestrel.config.ts` whose `buckets` lack
     them (`fix`). Until then the layer boots with those defaults.
   - `ops/device-key` reports (`manual`) a project whose login remembers known devices, without the `mfa`
-    feature and without `KESTREL_DEVICE_KEY` in any env or deployment file: its device cookies are signed
-    with a random key per process, so set the variable for known devices to survive a restart and to be
-    recognised by every instance.
+    feature and without `KESTREL_DEVICE_KEY` in any deployment file: its device cookies are signed with a
+    random key per process, so set the variable for known devices to survive a restart and to be recognised
+    by every instance. The rule reads the upgrade tool's copy of the project: in a git repository the files
+    git tracks or would add, otherwise every file outside a hidden directory such as `.github/`. Neither
+    copy holds a `.env` file, `.env.example` included. Of those files it reads shell scripts, YAML, TOML,
+    `.conf` and `.service` files, `Dockerfile`, `Containerfile`, `Procfile`, JSON other than `package.json`
+    and the lockfiles, and `.ts`, `.mjs` and `.js` sources; naming the variable in a manifest, a pipeline
+    YAML or a compose file settles the finding.
   - `preset/media-focus-grant` reports (`manual`) a `roles.anonymousFields.media` grant that keeps
     `variants` for visitors but not `focus`, the item's `width` and `height`, `framing.width` and
     `framing.height`, or, as `variants[]` fields, all of `variants[].size`, `.path`, `.width`, `.height` and
