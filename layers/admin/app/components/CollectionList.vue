@@ -188,7 +188,7 @@ await fetchRows()
         v-else-if="!rows.length && !error"
         icon="file-text"
         :title="t('list.empty.title')"
-        :description="t('list.empty.desc', { name: label })"
+        :description="t('list.empty.desc', { name: pluralLabel })"
       >
         <template #action>
           <NuxtLink v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" class="list__new">{{ newLabel }}</NuxtLink>

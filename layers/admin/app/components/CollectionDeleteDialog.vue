@@ -72,7 +72,7 @@ onUnmounted(() => {
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
       </template>
-      <p v-if="report">{{ t('list.deleteSummary', { n: report.count }) }}</p>
+      <p v-if="report && !canDeleteTranslationOnly">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
         <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: uniquePages(report.references).length }) }}</p>

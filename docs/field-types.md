@@ -137,9 +137,10 @@ refuses the name.
 
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
-becomes `options: { maxLength: 80 }`. `hint` is a localized help text (`textField({ hint: { en: "…", de: "…" } })`) that the admin shows at the field; it is
-also copied into `options.hint` until the next major release, so a field type of your own that reads `options.hint`
-keeps working, but should read the `hint` prop. `mediaField`/`relationField` additionally set `single` and
+becomes `options: { maxLength: 80 }`. `hint` is a localized help text
+(`textField({ hint: { en: "…", de: "…" } })`) that the admin shows at the field; it is also copied into
+`options.hint` until the next major release, so a field type of your own that reads `options.hint` keeps working,
+but should read the `hint` prop. `mediaField`/`relationField` additionally set `single` and
 `relation`; `repeaterField` unwraps its nested declarations back into plain `SerializedField`s under
 `options.fields`.
 
@@ -207,8 +208,10 @@ after the field first rendered:
 A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `hint?`, `error?`, `rowErrors?`,
 `disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `hint` is the already-resolved help text
 of the field, which the component shows below the input and ties to it with `aria-describedby`; `fieldKey` is the
-field's key in the record, set by the renderer. A component whose template has several root nodes does not inherit the passed
-`field-key` attribute and Vue warns about it in development; declare the prop or set `inheritAttrs: false`.
+field's key in the record, set by the renderer. A component of your own receives `hint` like `fieldKey`: it is
+passed whenever the field declares one, so show it and reference it from the input with `aria-describedby`. A component
+whose template has several root nodes does not inherit the passed `field-key` or `hint` attribute and Vue warns about it
+in development; declare the props or set `inheritAttrs: false`.
 
 ### The media field
 

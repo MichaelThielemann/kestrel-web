@@ -145,10 +145,11 @@ function hintKey(trace: FailureTrace): string {
   return trace.status === 408 ? 'error.notReceived' : 'error.unreached'
 }
 
-const ANSWERED_REFUSALS: ReadonlySet<number> = new Set([400, 409, 422])
+/** The statuses of an answer that refuses what was sent; its message tells the editor all there is to know. */
+export const ANSWERED_REFUSAL_STATUSES: ReadonlySet<number> = new Set([400, 409, 422])
 
 function isAnsweredRefusal(trace: FailureTrace): boolean {
-  return trace.reached !== false && ANSWERED_REFUSALS.has(trace.status ?? 0)
+  return trace.reached !== false && ANSWERED_REFUSAL_STATUSES.has(trace.status ?? 0)
 }
 
 function failureReference(t: Translate, trace: FailureTrace): string {
@@ -165,7 +166,7 @@ const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '
 
 /**
  * A failure message with the HTTP status and the error id of its request, except for an answered 400, 409 or 422,
- * which reads as its message alone. When no server answered the request,
+ * which reads as its message alone, and with a generic sentence in front when there is no message. When no server answered the request,
  * the message is followed by the note that the request did not reach the server or was refused in front of it,
  * after a timeout or a 504 that the server may still have processed it, and after a 408 that its body did not
  * arrive in time. A request kestrel refused because the session expired reads, without the message, the HTTP status
@@ -182,7 +183,8 @@ export function failureText(t: Translate, message: string, trace: FailureTrace):
     return context ? t('error.withHint', { message: context, hint }) : hint
   }
   if (!reference) return message
-  return message ? t('error.withReference', { message: withoutFinalPeriod(message), reference }) : reference
+  const lead = message ? withoutFinalPeriod(message) : withoutFinalPeriod(t(isAnsweredRefusal(trace) ? 'error.refused' : 'error.requestFailed'))
+  return t('error.withReference', { message: lead, reference })
 }
 
 const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {

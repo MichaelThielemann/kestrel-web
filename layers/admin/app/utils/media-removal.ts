@@ -149,11 +149,12 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     const first = group[0]
     if (!first) return []
     const message = bulkFailureText(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') }))
-    return [{ type: 'error' as const, message, ...(first.requestId ?? first.runId ? { timeout: FAILURE_TOAST_MS } : {}) }]
+    const id = first.requestId ?? first.runId
+    return [{ type: 'error' as const, message, ...(id && message.includes(id) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }
 
-/** What a restore did, in words: how many came back, which were skipped and why, which failed with the HTTP status and the error id of their request, and which came back under a new name. Says nothing about success when nothing came back. A failure that names an error id stays until it is dismissed. */
+/** What a restore did, in words: how many came back, which were skipped and why, which failed, with the HTTP status and the error id of their request unless the server answered with a 400, 409 or 422, and which came back under a new name. Says nothing about success when nothing came back. A failure whose message names an error id stays until it is dismissed. */
 export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string): RunMessage[] {
   const skipped = skippedProblems(t, report, nameOf)
   const messages: RunMessage[] = []

@@ -78,6 +78,14 @@ describe('restoreMessages', () => {
     ])
   })
 
+  it('shows a restore the server refused with a 409 as its message alone, without status, error id or a kept toast', () => {
+    const messages = restoreMessages(t, report({ failed: [failure('a', 'name taken', 409, 'aaaaaaaaaaaa')] }), nameOf)
+
+    expect(messages).toEqual([
+      { type: 'error', message: ledFailure('media.trash.restoreFailed:{"names":"a.jpg"}', 'name taken') },
+    ])
+  })
+
   it('counts what came back and names what was renamed', () => {
     const messages = restoreMessages(t, report({ done: ['a', 'c'], renamed: [{ id: 'c', from: 'c.jpg', to: 'c-2.jpg' }] }), nameOf)
 

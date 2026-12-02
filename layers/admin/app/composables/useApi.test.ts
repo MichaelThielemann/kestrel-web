@@ -218,8 +218,14 @@ describe('failureText', () => {
     expect(failureText(t, 'Username is taken.', { status, requestId: 'a1b2c3d4e5f6' })).toBe('Username is taken.')
   })
 
-  it('keeps the reference of a refusal that carries no message, and of one that no server answered', () => {
-    expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' })).toBe('HTTP 409 · error.id:{"id":"a1b2c3d4e5f6"}')
+  it('puts a generic sentence in front of the reference when there is no message', () => {
+    expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.withReference:{"message":"error.refused","reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+    expect(failureText(t, '', { status: 500, requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.withReference:{"message":"error.requestFailed","reference":"HTTP 500 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+  })
+
+  it('keeps the reference of a refusal that no server answered', () => {
     expect(failureText(t, 'Request failed', { status: 409, requestId: 'a1b2c3d4e5f6', reached: false }))
       .toBe('error.unreached:{"reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
   })
