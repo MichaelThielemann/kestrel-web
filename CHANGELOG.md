@@ -872,6 +872,10 @@
   adds `maxAgeSeconds: 86400` (every live page is re-rendered once a day in the background), or write
   `maxAgeSeconds: null` yourself to keep the safety net off. An object in the `overrides` of `presetModuleConfig()`
   is reported and has to be edited by hand.
+- `docs/consuming-kestrel-web.md`: every finding of `kestrel upgrade check` now links to a section that exists. The
+  new "Upgrade rule reference" at the end of "Upgrading" has one subsection per rule, and a test fails when a rule
+  links to an anchor the guide does not have.
+
 
 ## 3.0.1 – 2026-11-18
 
