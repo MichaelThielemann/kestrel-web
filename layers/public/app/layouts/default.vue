@@ -25,6 +25,11 @@ const localeLinks = computed(() =>
 
 const navHref = (item: NavigationItem): string | null => linkHrefOf(item.link)
 
+const currentOf = (item: NavigationItem): 'page' | 'true' | undefined => {
+  if (navHref(item) === route.path) return 'page'
+  return item.children?.some((child) => navHref(child) === route.path) ? 'true' : undefined
+}
+
 const localeName = (code: string): string => {
   try {
     return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code.toUpperCase()
@@ -53,7 +58,7 @@ const localeName = (code: string): string => {
               :to="navHref(item)!"
               :target="item.target === '_blank' ? '_blank' : undefined"
               :rel="item.target === '_blank' ? 'noopener noreferrer' : undefined"
-              :aria-current="navHref(item) === route.path ? 'page' : undefined"
+              :aria-current="currentOf(item)"
             >
               {{ item.label }}
             </NuxtLink>
@@ -66,6 +71,7 @@ const localeName = (code: string): string => {
                   :to="navHref(child)!"
                   :target="child.target === '_blank' ? '_blank' : undefined"
                   :rel="child.target === '_blank' ? 'noopener noreferrer' : undefined"
+                  :aria-current="currentOf(child)"
                 >
                   {{ child.label }}
                 </NuxtLink>

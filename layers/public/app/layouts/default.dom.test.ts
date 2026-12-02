@@ -70,3 +70,43 @@ describe('the site layout frame texts', () => {
     wrapper.unmount()
   })
 })
+
+describe('the site layout navigation', () => {
+  const unregisterAll: (() => void)[] = []
+  const internal = (label: string, path: string, children?: { label: string; link: { type: string; path: string } }[]) => ({ label, link: { type: 'internal', path }, ...(children ? { children } : {}) })
+  const navigation = [
+    internal('Start', '/'),
+    internal('Team', '/team', [internal('Kontakt', '/team/kontakt'), internal('Jobs', '/team/jobs')]),
+    internal('Projekte', '/projekte'),
+  ]
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtData()
+  })
+
+  async function nav(route: string) {
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation }) }))
+    const wrapper = await mountSuspended(DefaultLayout, { route })
+    const current: Record<string, string> = {}
+    for (const link of wrapper.findAll('nav.site__nav a')) {
+      const value = link.attributes('aria-current')
+      if (value !== undefined) current[link.text()] = value
+    }
+    wrapper.unmount()
+    return current
+  }
+
+  it('marks a child page as the current page and its parent as the current section', async () => {
+    expect(await nav('/team/kontakt')).toEqual({ Kontakt: 'page', Team: 'true' })
+  })
+
+  it('marks only the entry itself on a top-level page, and neither its children nor any other entry', async () => {
+    expect(await nav('/team')).toEqual({ Team: 'page' })
+    expect(await nav('/projekte')).toEqual({ Projekte: 'page' })
+  })
+
+  it('marks nothing on a page that the navigation does not link to', async () => {
+    expect(await nav('/impressum')).toEqual({})
+  })
+})

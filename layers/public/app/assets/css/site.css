@@ -159,7 +159,7 @@ body.site-body {
   border-radius: var(--radius-md);
 }
 
-.site__nav a[aria-current="page"],
+.site__nav a[aria-current],
 .site__locales [aria-current] {
   color: var(--color-accent);
   font-weight: var(--weight-bold);
