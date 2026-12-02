@@ -111,24 +111,27 @@ crossing it may be used at. Server and build code imports it from `@michaelthiel
 from the core package, imports the same function from `layers/core/app/utils/cast.ts` via the
 `#kestrel/cast` alias (`layers/core/nuxt.config.ts`, the same mechanism as `#kestrel/pipelines`/`#kestrel/modules`).
 
-Type-aware lint (`playground/eslint.config.mjs`'s `kestrel/type-aware` and `kestrel/type-aware-server`
-blocks) covers every layer, `packages/renderer-nuxt`, `packages/create-kestrel` and `playground`, in
-both `.ts` and `.vue` files, tests included. It catches unsafe use of `any`-typed values (the
+Type-aware lint (`playground/eslint.config.mjs`'s `kestrel/type-aware` block) covers every tracked `.ts` and
+`.vue` file — layers, `layers/core/upgrade`, `packages`, `playground`, `scripts` and `e2e`, tests included — except
+the exclusion list in that block. It catches unsafe use of `any`-typed values (the
 `no-unsafe-*` rules: `no-unsafe-argument`, `no-unsafe-assignment`, `no-unsafe-call`,
 `no-unsafe-member-access`, `no-unsafe-return`, `no-unsafe-type-assertion`), unhandled or misused
 promises (`await-thenable`, `no-floating-promises`, `no-misused-promises`, `require-await`),
 unnecessary type assertions (`no-unnecessary-type-assertion`) and template expressions that stringify
-something other than a string (`restrict-template-expressions`). Each block picks the
-`parserOptions.project` matching its files: `kestrel/type-aware` uses `playground/.nuxt/tsconfig.app.json`
-for `layers/*/app/**`, `playground/app/**`, `packages/create-kestrel/**/*.ts` (its `template/**` scaffold
-is out of scope, since it ships to a consumer project with its own TS project) and `.ts` files directly
-in `layers/core/`; `kestrel/type-aware-server` uses `playground/.nuxt/tsconfig.server.json` for server,
-pipeline, module and registry code; both fall back to `playground/tsconfig.json` for files the app/server
-project doesn't include (e.g. per-layer `nuxt.config.ts`). `.vue` files need
-`extraFileExtensions: ['.vue']` on the app block only, since only app code has `.vue` sources.
-Three `packages/create-kestrel` test files (`prompts.test.ts`, `scaffold.e2e.test.ts`, `template.test.ts`)
-are excluded from `kestrel/type-aware`: they consume the package's untyped `.mjs` sources, which
-resolve to `any` and cascade into `no-unsafe-*` findings unrelated to this layer-boundary work.
+something other than a string (`restrict-template-expressions`). A new directory is covered without a
+change to the config; `scripts/eslint-rules.test.ts` fails when a tracked file outside the exclusion list does
+not get `no-floating-promises` as an error.
+
+The block's `parserOptions.project` is `playground/.nuxt/tsconfig.app.json` with `playground/tsconfig.json` as
+the fallback for files the app project does not include, and `extraFileExtensions: ['.vue']` lets it read `.vue`
+files. Two blocks without rules only change the project: `kestrel/type-aware-project-server` uses
+`playground/.nuxt/tsconfig.server.json` for server, pipeline, module and registry code, `packages/renderer-nuxt`
+and `playground/shared`, and `kestrel/type-aware-project-e2e` uses `e2e/tsconfig.json` for `e2e/**`. The exclusion
+list holds declaration files (`*.d.ts`), the scaffold under `packages/create-kestrel/template/**`, which ships to a
+consumer project with its own TS project, the sample projects under `layers/core/upgrade/__fixtures__/**` and three
+`packages/create-kestrel` test files (`prompts.test.ts`, `scaffold.e2e.test.ts`, `template.test.ts`): they consume
+the package's untyped `.mjs` sources, which resolve to `any` and cascade into `no-unsafe-*` findings unrelated
+to what these checks guard.
 
 `layers/core/nuxt.config.ts` sets `typescript: { shim: true }`, and every consumer extending the layer
 inherits it: the layer ships a `*.vue` shim so a plain `.ts` file's `.vue` import resolves to a real, if

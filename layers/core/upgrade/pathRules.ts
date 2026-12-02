@@ -279,7 +279,8 @@ function grantRead(file: string, source: string, permission: string): Edit[] | u
 function anonymousOf(config: unknown): string[] {
   const modules: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "modules") : undefined;
   if (!Array.isArray(modules)) return [];
-  for (const entry of modules) {
+  const entries: unknown[] = modules;
+  for (const entry of entries) {
     if (typeof entry !== "object" || entry === null || Reflect.get(entry, "use") !== "@michaelthielemann/kestrel-authz-roles") continue;
     const moduleConfig: unknown = effectiveModuleConfig(entry);
     const anonymous: unknown = typeof moduleConfig === "object" && moduleConfig !== null ? Reflect.get(moduleConfig, "anonymous") : undefined;

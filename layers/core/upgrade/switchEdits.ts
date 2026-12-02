@@ -92,7 +92,8 @@ function nitroPresetScriptMarker(ctx: RuleContext): string | undefined {
   const source = ctx.readFile(packageJsonPath(ctx));
   if (source === undefined) return undefined;
   try {
-    const scripts: unknown = JSON.parse(source).scripts;
+    const manifest: unknown = JSON.parse(source);
+    const scripts: unknown = isRecord(manifest) ? manifest.scripts : undefined;
     if (isRecord(scripts) && Object.values(scripts).some((s) => typeof s === "string" && !everyNitroPresetLongLived(s))) return "NITRO_PRESET in package.json's scripts";
   } catch {
     return undefined;
@@ -194,7 +195,11 @@ function hasAtMostOneDeliveryModule(ctx: RuleContext): boolean {
  * default runs inside the write's group gets it placed there, as a part of its own
  * (`queueEmitPlacementEdits`); an override that part cannot place leaves the switch as it is.
  */
-export async function layerSwitchEdits(ctx: RuleContext, relayPipelines: readonly string[]): Promise<SwitchEditsResult> {
+export function layerSwitchEdits(ctx: RuleContext, relayPipelines: readonly string[]): Promise<SwitchEditsResult> {
+  return new Promise((resolve) => { resolve(switchEditsOf(ctx, relayPipelines)); });
+}
+
+function switchEditsOf(ctx: RuleContext, relayPipelines: readonly string[]): SwitchEditsResult {
   const file = findFeaturesArrayFile(ctx);
   const source = file === undefined ? undefined : ctx.readFile(file);
   const featuresEdit = file !== undefined && source !== undefined ? addStringToNamedExportArray(file, source, "features", "eventsQueue") : undefined;

@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from "@playwright/test";
+import { isRecord } from "../../support/api.ts";
 import { ADMIN_STATE, VISUAL_IMAGE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import type { Seed } from "../../support/seed.ts";
@@ -21,7 +22,9 @@ const FILE_FREE_TOO = "Frei-zwei.png";
 async function withoutTrash(page: Page): Promise<void> {
   await page.route("**/api/admin/schema", async (route) => {
     const response = await route.fetch();
-    const schema: Record<string, unknown> = await response.json();
+    const body: unknown = await response.json();
+    if (!isRecord(body)) throw new Error("the admin schema is not an object");
+    const schema = body;
     delete schema.mediaTrash;
     await route.fulfill({ response, json: schema });
   });

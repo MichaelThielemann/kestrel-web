@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import type { Linter } from "eslint";
@@ -6,12 +7,18 @@ import { beforeAll, describe, expect, it } from "vitest";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const configPath = fileURLToPath(new URL("../playground/eslint.config.mjs", import.meta.url));
 
-let configPromise: Promise<{ name?: string }[]> | undefined;
+let configPromise: Promise<Linter.Config[]> | undefined;
 
-function loadConfig(): Promise<{ name?: string }[]> {
+function isConfigList(value: unknown): value is Linter.Config[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === "object" && entry !== null);
+}
+
+function loadConfig(): Promise<Linter.Config[]> {
   configPromise ??= (async () => {
-    const composer = (await import(configPath)) as { default: unknown };
-    return (await composer.default) as { name?: string }[];
+    const composer: unknown = await import(configPath);
+    const composed: unknown = typeof composer === "object" && composer !== null && "default" in composer ? await composer.default : undefined;
+    if (!isConfigList(composed)) throw new Error("the lint configuration does not compose to a list");
+    return composed;
   })();
   return configPromise;
 }
@@ -37,10 +44,10 @@ function expectMessage(messages: Linter.LintMessage[], ruleId: string, messageIn
 describe("project-specific eslint rules have a violating fixture", { timeout: 20_000 }, () => {
   beforeAll(async () => {
     const fullConfig = await loadConfig();
-    const virtualConfig = fullConfig.filter((entry) => entry.name !== "kestrel/type-aware" && entry.name !== "kestrel/type-aware-server");
-    virtualEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: virtualConfig as Linter.Config[] });
+    const virtualConfig = fullConfig.filter((entry) => !entry.name?.startsWith("kestrel/type-aware"));
+    virtualEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: virtualConfig });
     const fixtureConfig = fullConfig.filter((entry) => entry.name !== "kestrel/lint-fixtures-ignore");
-    fixtureEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: fixtureConfig as Linter.Config[] });
+    fixtureEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: fixtureConfig });
   }, 20_000);
 
   it("kestrel/layer-boundaries: bans `as unknown as T`", async () => {
@@ -182,7 +189,7 @@ const raw = "<b>x</b>"
       expectMessage(messages, "@typescript-eslint/no-floating-promises", "");
     });
 
-    it("kestrel/type-aware-server fires on layers/*/pipelines/**", async () => {
+    it("kestrel/type-aware fires on layers/*/pipelines/**", async () => {
       const messages = await lintFixtureFile("layers/core/pipelines/__lint_fixtures__/type-aware-server.ts");
       expectMessage(messages, "@typescript-eslint/no-floating-promises", "");
     });
@@ -195,6 +202,22 @@ const raw = "<b>x</b>"
     it("kestrel/type-aware covers .ts files directly in layers/core/", async () => {
       const messages = await lintFixtureFile("layers/core/lint-fixture-type-aware.ts");
       expectMessage(messages, "@typescript-eslint/no-floating-promises", "");
+    });
+
+    it("kestrel/type-aware reaches every tracked .ts and .vue file outside the exclusion list", async () => {
+      const excluded = [/\.d\.ts$/, /^packages\/create-kestrel\/template\//, /^layers\/core\/upgrade\/__fixtures__\//, /^packages\/create-kestrel\/(prompts\.test|scaffold\.e2e\.test|template\.test)\.ts$/];
+      const tracked = execFileSync("git", ["ls-files", "*.ts", "*.vue"], { cwd: repoRoot, encoding: "utf8" }).split("\n").filter((file) => file !== "");
+      const checked = tracked.filter((file) => !excluded.some((pattern) => pattern.test(file)));
+      expect(checked).toContain("layers/core/upgrade/load.ts");
+      const unchecked: string[] = [];
+      for (const file of checked) {
+        const config: unknown = await fixtureEslint.calculateConfigForFile(file);
+        const rules: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "rules") : undefined;
+        const rule: unknown = typeof rules === "object" && rules !== null ? Reflect.get(rules, "@typescript-eslint/no-floating-promises") : undefined;
+        const severity: unknown = Array.isArray(rule) ? rule[0] : rule;
+        if (severity !== 2 && severity !== "error") unchecked.push(file);
+      }
+      expect(unchecked).toEqual([]);
     });
   });
 

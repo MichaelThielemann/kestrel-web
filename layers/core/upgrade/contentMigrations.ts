@@ -9,7 +9,7 @@ function plainTemplateText(node: AstNode): string | undefined {
   if (node.type !== "TemplateLiteral" || !Array.isArray(node.expressions) || node.expressions.length > 0 || !Array.isArray(node.quasis) || node.quasis.length !== 1) return undefined;
   const quasi: unknown = node.quasis[0];
   const value = isAstNode(quasi) ? quasi.value : undefined;
-  const cooked = typeof value === "object" && value !== null ? Reflect.get(value, "cooked") : undefined;
+  const cooked: unknown = typeof value === "object" && value !== null ? Reflect.get(value, "cooked") : undefined;
   return typeof cooked === "string" ? cooked : undefined;
 }
 

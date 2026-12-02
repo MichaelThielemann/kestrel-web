@@ -80,14 +80,14 @@ async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | u
  * what every layer project's `nuxt.config.ts` extends. Checking the package is on disk is cheap and does
  * not need to load or parse anything.
  */
-export async function detectLayerProject(root: string): Promise<boolean> {
-  if (!existsSync(join(root, "kestrel.config.ts"))) return false;
+export function detectLayerProject(root: string): Promise<boolean> {
+  if (!existsSync(join(root, "kestrel.config.ts"))) return Promise.resolve(false);
   try {
     const require = createRequire(pathToFileURL(resolve(root, "package.json")).href);
     const packageJsonFile = require.resolve("@michaelthielemann/kestrel-web/package.json");
-    return existsSync(join(dirname(packageJsonFile), "nuxt.config.ts"));
+    return Promise.resolve(existsSync(join(dirname(packageJsonFile), "nuxt.config.ts")));
   } catch {
-    return false;
+    return Promise.resolve(false);
   }
 }
 

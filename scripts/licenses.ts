@@ -16,8 +16,14 @@ const COPYLEFT_BINARIES = new Set(["LGPL-3.0-or-later"]);
 const DUAL_LICENSED: Record<string, string> = { dompurify: "(MPL-2.0 OR Apache-2.0)" };
 const COPYLEFT_BINARY_NAMESPACE = "@img/sharp-";
 
+function isManifest(value: unknown): value is PackageManifest {
+  return typeof value === "object" && value !== null;
+}
+
 function readManifest(dir: string): PackageManifest {
-  return JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")) as PackageManifest;
+  const parsed: unknown = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8"));
+  if (!isManifest(parsed)) throw new Error(`${dir}/package.json holds no object`);
+  return parsed;
 }
 
 function declaredLicense(manifest: PackageManifest): string | undefined {

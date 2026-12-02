@@ -56,12 +56,12 @@ const presetOptions = {
 
 function contextFor(options: { answer?: string; bootErrors?: BootCheck["errors"]; notChecked?: BootCheck["notChecked"] }): RuleContext {
   const answers = new Map<string, string>(options.answer === undefined ? [] : [[`override-group:updatePage`, options.answer]]);
-  const verifyEdits = vi.fn(async (_edits: readonly Edit[], verifyOptions?: { pipelines?: readonly string[] }) => {
+  const verifyEdits = vi.fn((_edits: readonly Edit[], verifyOptions?: { pipelines?: readonly string[] }) => {
     const pipelines = verifyOptions?.pipelines ?? [];
     const unchecked = (options.notChecked ?? [])
       .filter((n) => n.kind === "pipeline" && pipelines.includes(n.name))
       .map((n) => ({ name: n.name, because: n.because }));
-    return { verified: unchecked.length === 0, newErrors: options.bootErrors ?? [], unchecked };
+    return Promise.resolve({ verified: unchecked.length === 0, newErrors: options.bootErrors ?? [], unchecked });
   });
   const project: LoadedProject = {
     input: { config: { modules: [], triggers: [{ pipeline: "updatePage", http: "PATCH /pages/:id" }], http: null }, modules: [], pipelines: [] },
@@ -90,7 +90,7 @@ describe("overrideGroupRule: the ambiguous window (a consumer step sits inside t
     const ctx = contextFor({});
     const [finding] = await overrideGroupRule.check(ctx);
     expect(finding?.fix).toMatchObject({ kind: "ask", question: "override-group:updatePage", choices: ["include", "exclude", "manual"] });
-    expect(finding?.fix as { defaultValue?: string }).not.toHaveProperty("defaultValue");
+    expect(finding?.fix).not.toHaveProperty("defaultValue");
   });
 
   it("does not offer include when the preview shows a new boot error, and prints why", async () => {

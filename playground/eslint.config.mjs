@@ -198,13 +198,14 @@ export default withNuxt(
   },
   {
     name: 'kestrel/type-aware',
-    files: ['layers/*/app/**/*.{ts,vue}', 'playground/app/**/*.{ts,vue}', 'packages/create-kestrel/**/*.ts', 'layers/core/*.ts'],
+    files: ['**/*.{ts,vue}'],
     ignores: [
       '**/*.d.ts',
       'packages/create-kestrel/template/**',
       'packages/create-kestrel/prompts.test.ts',
       'packages/create-kestrel/scaffold.e2e.test.ts',
       'packages/create-kestrel/template.test.ts',
+      'layers/core/upgrade/__fixtures__/**',
     ],
     languageOptions: {
       parserOptions: {
@@ -229,7 +230,7 @@ export default withNuxt(
     },
   },
   {
-    name: 'kestrel/type-aware-server',
+    name: 'kestrel/type-aware-project-server',
     files: [
       'layers/*/server/**/*.ts',
       'layers/*/pipelines/**/*.ts',
@@ -243,26 +244,21 @@ export default withNuxt(
       'playground/shared/**/*.ts',
       'playground/*.ts',
     ],
-    ignores: ['**/*.d.ts'],
     languageOptions: {
       parserOptions: {
         project: ['playground/.nuxt/tsconfig.server.json', 'playground/tsconfig.json'],
         tsconfigRootDir: repoRoot,
       },
     },
-    rules: {
-      '@typescript-eslint/await-thenable': 'error',
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
-      '@typescript-eslint/no-unsafe-argument': 'error',
-      '@typescript-eslint/no-unsafe-assignment': 'error',
-      '@typescript-eslint/no-unsafe-call': 'error',
-      '@typescript-eslint/no-unsafe-member-access': 'error',
-      '@typescript-eslint/no-unsafe-return': 'error',
-      '@typescript-eslint/no-unsafe-type-assertion': 'error',
-      '@typescript-eslint/require-await': 'error',
-      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+  },
+  {
+    name: 'kestrel/type-aware-project-e2e',
+    files: ['e2e/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['e2e/tsconfig.json'],
+        tsconfigRootDir: repoRoot,
+      },
     },
   },
 )

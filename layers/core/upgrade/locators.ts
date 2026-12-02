@@ -58,8 +58,8 @@ function atomicSubArrays(top: AstNode): AstNode[] {
   const arrays = [top];
   const elements = Array.isArray(top.elements) ? top.elements : [];
   for (const el of elements) {
-    if (el === null || typeof el !== "object") continue;
-    const atomic = objectProperty(el as AstNode, "atomic");
+    if (!isAstNode(el)) continue;
+    const atomic = objectProperty(el, "atomic");
     if (isArrayExpression(atomic)) arrays.push(atomic);
   }
   return arrays;

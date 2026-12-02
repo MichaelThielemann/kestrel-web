@@ -10,9 +10,28 @@ import { expectedKestrelField, kestrelFieldProblem } from "./kestrel-engine-rang
 
 const execFileAsync = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const MANIFEST: Record<string, unknown> = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-const KESTREL_RANGE: string = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).dependencies["@michaelthielemann/kestrel"];
-const CORE_VERSION: string = JSON.parse(readFileSync(join(ROOT, "node_modules/@michaelthielemann/kestrel/package.json"), "utf8")).version;
+
+function readManifest(file: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (typeof parsed !== "object" || parsed === null) throw new Error(`${file} holds no object`);
+  return Object.fromEntries(Object.entries(parsed));
+}
+
+function stringField(record: unknown, key: string): string {
+  const value: unknown = typeof record === "object" && record !== null ? Reflect.get(record, key) : undefined;
+  if (typeof value !== "string") throw new Error(`${key} is not a string`);
+  return value;
+}
+
+type PluginFactory = (context: { pluginApiVersion: number; cliVersion: string }) => unknown;
+
+function isPluginFactory(value: unknown): value is PluginFactory {
+  return typeof value === "function";
+}
+
+const MANIFEST = readManifest(join(ROOT, "package.json"));
+const KESTREL_RANGE = stringField(MANIFEST.dependencies, "@michaelthielemann/kestrel");
+const CORE_VERSION = stringField(readManifest(join(ROOT, "node_modules/@michaelthielemann/kestrel/package.json")), "version");
 
 const dirs: string[] = [];
 
@@ -34,7 +53,7 @@ describe("the kestrel plugin entry", () => {
     const mod: unknown = await import(pathToFileURL(join(ROOT, "cli/plugin.mjs")).href);
     const factory = typeof mod === "object" && mod !== null && "default" in mod ? mod.default : undefined;
     expect(typeof factory).toBe("function");
-    const plugin: unknown = typeof factory === "function" ? await factory({ pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CORE_VERSION }) : undefined;
+    const plugin: unknown = isPluginFactory(factory) ? await factory({ pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CORE_VERSION }) : undefined;
     expect(isUpgradePlugin(plugin)).toBe(true);
     if (!isUpgradePlugin(plugin)) return;
     expect(plugin.kind).toBe("kestrel-web");
