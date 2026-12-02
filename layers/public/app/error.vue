@@ -8,10 +8,15 @@ import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure, type
 const props = defineProps<{ error: SiteErrorLike }>()
 
 const route = useRoute()
-const hydrating = useNuxtApp().isHydrating
-const failedPath = import.meta.client && !hydrating ? window.location.pathname : route.path
-const isAdmin = computed(() => failedPath === '/admin' || failedPath.startsWith('/admin/'))
-const locale = computed(() => splitSitePath(failedPath).locale)
+const nuxtApp = useNuxtApp()
+const hydrating = nuxtApp.isHydrating
+const readFailedPath = (): string => (import.meta.client && !nuxtApp.isHydrating ? window.location.pathname : route.path)
+const failedPath = ref(readFailedPath())
+watch(() => props.error, () => {
+  failedPath.value = readFailedPath()
+})
+const isAdmin = computed(() => failedPath.value === '/admin' || failedPath.value.startsWith('/admin/'))
+const locale = computed(() => splitSitePath(failedPath.value).locale)
 
 const pageLocale = computed(() => (isAdmin.value ? defaultLocale : locale.value))
 const texts = useSiteTexts(pageLocale)

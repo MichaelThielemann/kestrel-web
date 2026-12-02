@@ -81,7 +81,7 @@ body.site-body {
 .site__skip:focus {
   position: fixed;
   top: auto;
-  bottom: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   left: var(--space-4);
 }
 

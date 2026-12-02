@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ErrorPage from './error.vue'
 
@@ -118,6 +118,19 @@ describe('the error page', () => {
       expect(useRoute().path).toBe('/vorherige')
       expect(wrapper.find('h1').text()).toBe('Page not found')
       expect(wrapper.find('a.site-error__link').attributes('href')).toBe('/en')
+      wrapper.unmount()
+    })
+
+    it('follows the address of a second failed navigation while it stays mounted', async () => {
+      useNuxtApp().isHydrating = false
+      window.history.replaceState(null, '', '/en/missing')
+      const error = ref<{ statusCode: number }>({ statusCode: 404 })
+      const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(ErrorPage, { error: error.value }) }), { route: '/en/missing', attachTo: document.body })
+      expect(wrapper.find('h1').text()).toBe('Page not found')
+      window.history.replaceState(null, '', '/fehlt')
+      error.value = { statusCode: 404 }
+      await vi.waitFor(() => expect(wrapper.find('h1').text()).toBe('Seite nicht gefunden'))
+      expect(wrapper.find('a.site-error__link').attributes('href')).toBe('/')
       wrapper.unmount()
     })
   })
