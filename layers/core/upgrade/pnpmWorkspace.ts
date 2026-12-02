@@ -44,7 +44,8 @@ function linesOf(source: string): Line[] {
   while (start < source.length) {
     const newline = source.indexOf("\n", start);
     const end = newline === -1 ? source.length : newline + 1;
-    const text = source.slice(start, newline === -1 ? source.length : newline).replace(/\r$/, "");
+    const raw = source.slice(start, newline === -1 ? source.length : newline).replace(/\r$/, "");
+    const text = start === 0 ? raw.replace(/^\uFEFF/, "") : raw;
     const trimmed = text.trim();
     out.push({ start, end, text, indent: text.length - text.trimStart().length, content: trimmed !== "" && !trimmed.startsWith("#") });
     start = end;
@@ -87,6 +88,12 @@ function keyAt(source: string, lines: readonly Line[], index: number): YamlKey |
   const { last } = bodyEnd(lines, index);
   const end = lines[last]?.end ?? line.end;
   return { key, inline: withoutComment(match[4] ?? ""), line: index, end, text: source.slice(line.start, end) };
+}
+
+/** Whether the document's first content line is indented, so its top-level keys cannot be told apart from nested ones. */
+export function indentedDocument(source: string): boolean {
+  const first = linesOf(source).find((line) => line.content);
+  return first !== undefined && first.indent > 0;
 }
 
 /** The top-level key `name` of a block-style YAML document, `undefined` when the document has none. */

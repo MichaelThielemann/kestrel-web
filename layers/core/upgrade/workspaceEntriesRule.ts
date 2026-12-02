@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Edit, Finding, SourceRule } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { bodyOf, compareVersions, LOCKFILE, lockfileReaches, pnpmProjectKind, topLevelKey, WORKSPACE_FILE } from "./pnpmWorkspace";
+import { bodyOf, compareVersions, indentedDocument, LOCKFILE, lockfileReaches, pnpmProjectKind, topLevelKey, WORKSPACE_FILE } from "./pnpmWorkspace";
 import type { YamlKey } from "./pnpmWorkspace";
 import { docsAnchor, packageJsonPath } from "./ruleHelpers";
 import { WORKSPACE_ENTRIES } from "./workspaceEntries";
@@ -42,7 +42,8 @@ function isFlow(key: YamlKey): boolean {
  * Merges the template's `overrides` and `auditConfig.ignoreGhsas` entries into a project's `pnpm-workspace.yaml`
  * without a YAML parser: a missing key is appended, a block-style key gets the missing lines after its last entry,
  * and a value the project already set is left alone. A key written in flow style (`overrides: { ... }`) is not
- * merged; its entries count as present when their text appears in it.
+ * merged; its entries count as present when their text appears in it, and so does every entry of a document whose
+ * mapping is indented as a whole. Inserted lines use the file's own line ending; a leading byte order mark stays.
  */
 export function workspacePlan(file: string, source: string | undefined, needed: { overrides: readonly WorkspaceOverride[]; ghsas: readonly string[] }): WorkspacePlan {
   if (source === undefined) {
@@ -50,6 +51,10 @@ export function workspacePlan(file: string, source: string | undefined, needed: 
     if (missing.length === 0) return { missing, edits: [] };
     const blocks = [needed.ghsas.length > 0 ? auditBlock(needed.ghsas, "  ") : "", needed.overrides.length > 0 ? overridesBlock(needed.overrides, "  ") : ""].filter((block) => block !== "");
     return { missing, edits: [{ file, start: 0, end: 0, text: blocks.join("\n"), create: true }] };
+  }
+  if (indentedDocument(source)) {
+    const missing = [...needed.ghsas.filter((ghsa) => !source.includes(ghsa)).map((ghsa) => `auditConfig.ignoreGhsas ${ghsa}`), ...needed.overrides.filter((override) => !source.includes(override.selector)).map((override) => `overrides ${overrideLine(override)}`)];
+    return { missing, edits: missing.length === 0 ? [] : undefined };
   }
   const missing: string[] = [];
   const inserts: Array<{ at: number; text: string }> = [];
@@ -117,7 +122,8 @@ export function workspacePlan(file: string, source: string | undefined, needed: 
     const gap = source.trim() === "" || /\n\s*\n$/.test(`${source}${lead}`) ? "" : "\n";
     byOffset.set(source.length, `${lead}${gap}${appends.join("\n")}`);
   }
-  const edits = [...byOffset.entries()].map(([at, text]) => ({ file, start: at, end: at, text }));
+  const lineEnding = source.includes("\r\n") ? "\r\n" : "\n";
+  const edits = [...byOffset.entries()].map(([at, text]) => ({ file, start: at, end: at, text: text.replace(/\r?\n/g, lineEnding) }));
   return { missing, edits };
 }
 
@@ -161,7 +167,7 @@ export const workspaceEntriesRule: SourceRule = {
       tier: "source",
       where: { file },
       message: `${WORKSPACE_FILE} lacks ${plan.missing.join(", ")}, so pnpm audit reports the build toolchain's advisories`,
-      suggestion: plan.edits === undefined ? `merge these entries into the flow-style keys of ${WORKSPACE_FILE} by hand, then run pnpm install` : "run fix --write, then pnpm install",
+      suggestion: plan.edits === undefined ? `merge these entries into ${WORKSPACE_FILE} by hand (its flow-style or indented keys are not merged automatically), then run pnpm install` : "run fix --write, then pnpm install",
       fix: plan.edits === undefined ? { kind: "manual" } : { kind: "auto", edits: plan.edits },
       docs: WORKSPACE_DOCS,
     };

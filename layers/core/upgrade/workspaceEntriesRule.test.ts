@@ -74,6 +74,28 @@ describe("deps/workspace-entries", () => {
     expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "auditConfig: { ignoreGhsas: [GHSA-gcqx-w48m-w2h4] }\noverrides: { 'glob@13': ^14.0.2, 'minimatch@10': ^11.0.1 }\n" })).toEqual([]);
   });
 
+  it("reads past a leading byte order mark, keeps it and adds no second top-level key", async () => {
+    const source = "\uFEFFoverrides:\n  'left-pad@1': ^2.0.0\n";
+    const text = await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": source });
+    expect(text).toBe("\uFEFFoverrides:\n  'left-pad@1': ^2.0.0\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n\nauditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n");
+    expect(text.match(/^\uFEFF?overrides:/gm)).toHaveLength(1);
+  });
+
+  it("leaves a document whose mapping is indented as a whole to the operator", async () => {
+    const findings = await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "  overrides:\n    'left-pad@1': ^2.0.0\n" });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "warning", fix: { kind: "manual" } });
+    expect(findings[0]?.message).toContain("'glob@13': ^14.0.2");
+    expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": `  ${ENTRIES.replace(/\n(?!$)/g, "\n  ")}` })).toEqual([]);
+  });
+
+  it("writes the inserted lines with the file's own CRLF line ending", async () => {
+    const source = "overrides:\r\n  'left-pad@1': ^2.0.0\r\n";
+    const text = await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": source });
+    expect(text).toBe(`${source}  'glob@13': ^14.0.2\r\n  'minimatch@10': ^11.0.1\r\n\r\nauditConfig:\r\n  ignoreGhsas:\r\n    - GHSA-gcqx-w48m-w2h4\r\n`);
+    expect(text.replace(/\r\n/g, "")).not.toContain("\n");
+  });
+
   it("says nothing in a project on another package manager", async () => {
     expect(await check({ "package.json": '{ "packageManager": "npm@10.9.0" }', "package-lock.json": "{}" })).toEqual([]);
     expect(await check({ "package.json": "{}" })).toEqual([]);
