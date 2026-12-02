@@ -32,6 +32,8 @@ let out: string;
 let server: Server | undefined;
 let registryUrl = "";
 const published = new Map<string, { integrity: string; file?: string }>();
+const latest = new Map<string, string>();
+const failing = new Set<string>();
 
 function writePackage(dir: string, manifest: Record<string, unknown>, source: string): void {
   mkdirSync(dir, { recursive: true });
@@ -43,6 +45,8 @@ beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "kestrel-web-release-root-"));
   out = join(root, "artifacts");
   published.clear();
+  latest.clear();
+  failing.clear();
   writePackage(root, { name: "@example/layer", version: "2.1.0" }, "export default 1;\n");
   writePackage(join(root, "packages", "renderer-nuxt"), { name: "@example/renderer", version: "2.1.0" }, "export default 2;\n");
   writePackage(join(root, "packages", "create-kestrel"), { name: "create-kestrel", version: "5.1.0" }, "export default 3;\n");
@@ -52,6 +56,15 @@ beforeEach(async () => {
       const entry = [...published.values()].find((candidate) => candidate.file !== undefined && path === `tarballs/${candidate.file.split("/").at(-1) ?? ""}`);
       if (entry?.file === undefined) response.writeHead(404).end();
       else response.writeHead(200).end(readFileSync(entry.file));
+      return;
+    }
+    if (failing.has(path)) {
+      response.writeHead(500).end("{}");
+      return;
+    }
+    const tagged = latest.get(path);
+    if (tagged !== undefined) {
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ "dist-tags": { latest: tagged } }));
       return;
     }
     const entry = published.get(path);
@@ -87,8 +100,8 @@ function plan(tag = "v2.1.0"): Promise<Outcome> {
   return run(["plan", "--tag", tag, "--root", root, "--dir", out], { KESTREL_RELEASE_REGISTRY: registryUrl });
 }
 
-function publishDry(tag = "v2.1.0"): Promise<Outcome> {
-  return run(["publish", "--tag", tag, "--dir", out, "--dry-run"], { KESTREL_RELEASE_REGISTRY: registryUrl });
+function publishDry(tag = "v2.1.0", extra: string[] = []): Promise<Outcome> {
+  return run(["publish", "--tag", tag, "--dir", out, "--dry-run", ...extra], { KESTREL_RELEASE_REGISTRY: registryUrl });
 }
 
 describe("release plan", () => {
@@ -138,7 +151,7 @@ describe("release publish", () => {
     await plan();
     const result = await publishDry();
     expect(result.code).toBe(0);
-    expect(result.stdout).toBe("publish @example/layer@2.1.0\npublish @example/renderer@2.1.0\npublish create-kestrel@5.1.0\n");
+    expect(result.stdout).toBe("publish @example/layer@2.1.0 (dist-tag latest)\npublish @example/renderer@2.1.0 (dist-tag latest)\npublish create-kestrel@5.1.0 (dist-tag latest)\n");
   }, 60000);
 
   it("fails before publishing anything when the last planned package is already on the registry with other content", async () => {
@@ -166,5 +179,93 @@ describe("release publish", () => {
     const tampered = await publishDry();
     expect(tampered.code).toBe(1);
     expect(tampered.stderr).toContain("example-renderer-2.1.0.tgz does not match its recorded checksum");
+  }, 60000);
+});
+
+describe("release publish dist-tag", () => {
+  function setVersions(version: string): void {
+    for (const dir of [root, join(root, "packages", "renderer-nuxt")]) {
+      const file = join(dir, "package.json");
+      const manifest: unknown = JSON.parse(readFileSync(file, "utf8"));
+      writeFileSync(file, JSON.stringify({ ...(typeof manifest === "object" && manifest !== null ? manifest : {}), version }));
+    }
+  }
+
+  async function publishDryAt(version: string, extra: string[] = []): Promise<Outcome> {
+    setVersions(version);
+    expect((await plan(`v${version}`)).code).toBe(0);
+    return publishDry(`v${version}`, extra);
+  }
+
+  it("publishes a stable version under latest when the published latest is older", async () => {
+    latest.set("@example/layer", "2.0.9");
+    const result = await publishDryAt("2.1.0");
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe("publish @example/layer@2.1.0 (dist-tag latest)\npublish @example/renderer@2.1.0 (dist-tag latest)\npublish create-kestrel@5.1.0 (dist-tag latest)\n");
+  }, 60000);
+
+  it("publishes every package, create-kestrel included, under next for a version with a prerelease part", async () => {
+    latest.set("@example/layer", "9.0.0");
+    const result = await publishDryAt("2.1.1-rc.1");
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe("publish @example/layer@2.1.1-rc.1 (dist-tag next)\npublish @example/renderer@2.1.1-rc.1 (dist-tag next)\npublish create-kestrel@5.1.0 (dist-tag next)\n");
+  }, 60000);
+
+  it("publishes a version of an older major under release-<major>.x", async () => {
+    latest.set("@example/renderer", "3.0.1");
+    const result = await publishDryAt("2.1.0");
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe("publish @example/layer@2.1.0 (dist-tag release-2.x)\npublish @example/renderer@2.1.0 (dist-tag release-2.x)\npublish create-kestrel@5.1.0 (dist-tag release-2.x)\n");
+  }, 60000);
+
+  it("refuses a version below the published latest of the same major before anything is published", async () => {
+    latest.set("@example/layer", "2.2.0");
+    const result = await publishDryAt("2.1.0");
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("2.1.0 is below 2.2.0, the published latest of @example/layer, in the same major");
+    expect(result.stdout).toBe("");
+  }, 60000);
+
+  it("compares the numbers, not the strings", async () => {
+    latest.set("@example/layer", "2.10.0");
+    const result = await publishDryAt("2.9.0");
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("2.9.0 is below 2.10.0");
+  }, 60000);
+
+  it("fails on a registry answer that is neither a package nor a 404", async () => {
+    failing.add("@example/renderer");
+    const result = await publishDryAt("2.1.0");
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("the registry answered 500 for @example/renderer");
+    expect(result.stdout).toBe("");
+  }, 60000);
+
+  it("lets --dist-tag override the decision, also below the published latest", async () => {
+    latest.set("@example/layer", "2.2.0");
+    const result = await publishDryAt("2.1.0", ["--dist-tag", "release-2.x"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("publish create-kestrel@5.1.0 (dist-tag release-2.x)\n");
+  }, 60000);
+
+  it("does not ask for the dist-tag of a release that is already published", async () => {
+    await plan();
+    for (const entry of planned().packages) published.set(`${entry.name}/${entry.version}`, { integrity: entry.integrity });
+    latest.set("@example/layer", "2.2.0");
+    const result = await publishDry();
+    expect(result.code).toBe(0);
+    expect(result.stdout).not.toContain("publish ");
+  }, 60000);
+
+  it.each(["", "6.0.2", "6.x", "6", "v6.1", "^6", "x", "X", "Release-6", "release 6"])("rejects %j as a dist-tag", async (name) => {
+    const result = await run(["publish", "--tag", "v2.1.0", "--dist-tag", name]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("is not usable as a dist-tag");
+  });
+
+  it.each(["release-6.x", "next", "latest"])("accepts %j as a dist-tag", async (name) => {
+    const result = await publishDryAt("2.1.0", ["--dist-tag", name]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(`(dist-tag ${name})`);
   }, 60000);
 });

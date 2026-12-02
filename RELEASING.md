@@ -50,10 +50,12 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    - `publish` needs `build` and runs in the GitHub environment `release`, the only place with
      `id-token: write`. It installs nothing: it downloads the artifact, checks every tarball against its
      checksums and the tag, and `node scripts/release.mjs publish` runs `pnpm publish <tarball>
-     --provenance` for each one. The registry is asked about every package first: a version that
+     --provenance --tag <dist-tag>` for each one. The registry is asked about every package first: a version that
      is already on the registry with different content stops the job before anything is published;
      one whose registry integrity equals the artifact's is left alone, so re-running a failed
-     `publish` job finishes the release.
+     `publish` job finishes the release. The dist-tag is `latest`, or `next` for a version with a prerelease part. A
+     version below the published `latest` never moves `latest`: one of an older major goes under `release-<major>.x`, and
+     one of the same major as `latest` stops the job before anything is published. `create-kestrel` takes the dist-tag of the run.
 
    Trusted publishing (OIDC, no token): every package needs a trusted publisher on npmjs.com for this
    repository, the workflow file `release.yml` and the environment `release`. The environment has
