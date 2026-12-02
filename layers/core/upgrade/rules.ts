@@ -27,6 +27,8 @@ import { addModuleEntryConfigProperty, addStringToNamedExportArray, bumpPackageJ
 import type { SourceRange } from "./edits";
 import { layerProjectData } from "./load";
 import { layerLocateSteps, ownPipelineSteps } from "./locators";
+import { nuxtFloorRule, workspaceEntriesRule } from "./workspaceEntriesRule";
+import { workspaceReviewRule } from "./workspaceReviewRule";
 import { autoFinding, docsAnchor, fileForPipeline, findFeaturesArrayFile, LAYER_MAJOR, LAYER_PACKAGE, LAYER_RANGE, layerMajorOf, layerPackageRange, manualFinding, packageJsonPath, presetOptionsCast, resolvedArrayValues } from "./ruleHelpers";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
@@ -749,6 +751,9 @@ export const fieldGrantsRule: Rule = {
 
 export const layerRules: readonly Rule[] = [
   layerRangeRule,
+  workspaceEntriesRule,
+  nuxtFloorRule,
+  workspaceReviewRule,
   hostBinaryRule,
   relayScopeRule,
   missingSanitizeSvgRule,

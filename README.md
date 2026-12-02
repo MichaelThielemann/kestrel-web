@@ -14,7 +14,8 @@ separate deployment: `nuxt build` produces one `.output` that contains the site,
 > **Status:** kestrel-web is under rapid development. Breaking changes arrive as new major versions, and
 > majors follow each other quickly; every one of them is listed in [`CHANGELOG.md`](CHANGELOG.md). Only the
 > latest major receives fixes. For a project that has to run unchanged for years this is a limited fit —
-> pin exact versions and plan time for upgrades.
+> commit the lockfile, install with `--frozen-lockfile` (a `^` range never crosses a major) and plan time
+> for upgrades.
 
 A consuming app owns its content model, its Kestrel configuration and its block library. Everything
 else — pipelines, module wiring, admin UI, validation schemas — comes from the layer.

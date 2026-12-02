@@ -3036,11 +3036,8 @@ layer has to be upgraded first:
 
 #### Entries a new project has in pnpm-workspace.yaml
 
-`kestrel upgrade` edits `package.json` and source files, not `pnpm-workspace.yaml`. A project that
-`create-kestrel` writes for kestrel-web 3.0 has these entries there, and a project created for 2.x does
-not. On pnpm, add them to the project's `pnpm-workspace.yaml`, merging them into an `overrides:` or
-`auditConfig:` key the file already has (pnpm rejects a file that has the same key twice), then run
-`pnpm install`:
+A project that `create-kestrel` writes for kestrel-web 3.0 has these entries in `pnpm-workspace.yaml`, and
+a project created for 2.x does not:
 
 ```yaml
 auditConfig:
@@ -3071,6 +3068,28 @@ overrides:
   (with `-r` in a workspace) after the install. `pnpm install` keeps the pinned release.
 - Remove the `glob` override once the `@vercel/nft` that Nitro resolves depends on glob 14 (1.11.2 and later
   do), and the `minimatch` override once `archiver` resolves `readdir-glob` 4.
+
+`kestrel upgrade` carries the entries into a pnpm project and keeps an eye on them:
+
+- `deps/workspace-entries` (`warning`, `fix`) reports the entries a project's `pnpm-workspace.yaml` lacks
+  and `fix --write` adds them: it merges them into a block-style `overrides:` or `auditConfig:` key the file
+  already has (pnpm rejects a file that has the same key twice), appends a key the file lacks, and creates
+  the file when the project's root holds only `pnpm-lock.yaml`. A value the project already set for one of
+  the overrides is kept. A key in flow style (`overrides: { ... }`) is left to you (`manual`). Run
+  `pnpm install` afterwards. A project whose root holds neither `pnpm-lock.yaml` nor `pnpm-workspace.yaml`
+  but names pnpm in `packageManager` sits inside a workspace whose root lies above it; the rule only lists
+  (`info`) the entries that root's `pnpm-workspace.yaml` needs and writes nothing. Projects on npm, yarn or
+  bun get no finding. An override the lockfile has outgrown (see the last point above) is not asked for.
+  The rule writes the file with `@michaelthielemann/kestrel-upgrade` 6.1 or later; an older one reports the
+  same finding and leaves it `manual`.
+- `deps/nuxt-floor` (`warning`, `manual`) reports a pnpm project whose `nuxt` range starts below 4.6.4, for
+  `^x.y.z`, `~x.y.z` and exact ranges; raise it to `^4.6.4` by hand. The finding stays until the range is
+  raised, also after `fix` has written the entries.
+- `deps/workspace-review` reports, for a project whose root holds `pnpm-workspace.yaml`, an audit exception
+  it lists once the exception's review date has passed (`warning`), and an override it carries once every
+  version of the package the override waits on, as `pnpm-lock.yaml` resolves it, has reached the release
+  named above (`info`). It never edits; a later kestrel-web release carries a new review date when an
+  exception has to stay.
 
 The other settings in that file (`minimumReleaseAge`, `trustPolicy`, `blockExoticSubdeps`) are described in
 [create-kestrel's README](../packages/create-kestrel/README.md#supply-chain-settings); a project can adopt

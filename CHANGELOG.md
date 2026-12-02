@@ -4,6 +4,15 @@
 
 ### Added
 
+- `kestrel upgrade` carries the `overrides` and `auditConfig` entries a new project gets in `pnpm-workspace.yaml`
+  into an existing pnpm project. `deps/workspace-entries` reports the missing entries and `fix --write` merges them
+  into the file's block-style `overrides:` and `auditConfig:` keys, appends a missing key, or creates the file next to
+  a lockfile that has none; a value the project set is kept, a flow-style key stays manual, and a project inside a
+  workspace whose root lies above it is only told which entries that root needs. Writing the YAML file needs
+  `@michaelthielemann/kestrel-upgrade` 6.1 or later; with an older one the finding stays manual. `deps/nuxt-floor`
+  reports a pnpm project whose `nuxt` range starts below 4.6.4, the release the overrides cover, and
+  `deps/workspace-review` reports an audit exception past its review date and an override the lockfile has outgrown.
+  See "Entries a new project has in pnpm-workspace.yaml" in the consuming guide.
 - A client-side navigation on the public site is announced and moves the focus. The layer's `app/app.vue` renders
   `<NuxtRouteAnnouncer />`, which reads out the new `document.title`, and a client plugin focuses `main#site-main`
   (now `tabindex="-1"`, without a focus ring) after a navigation to another path. No focus moves on the first load, for
@@ -287,6 +296,8 @@
 
 ### Changed
 
+- The README's status note recommends committing the lockfile and installing with `--frozen-lockfile` instead of
+  pinning exact versions: the layer depends on the engine with `^` ranges, so only the lockfile holds both fixed.
 - The styles of every admin component, page and layout are bound to the admin root (`.admin`/`.admin-portal`), as the
   kit's already were, so a global class of your project such as `.list` or `.record` no longer outranks the admin rule
   of the same name by stylesheet order. The admin's rules weigh one class more than before. The development server no
