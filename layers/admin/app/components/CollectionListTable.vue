@@ -27,6 +27,7 @@ const props = defineProps<{
 
   workflow?: Workflow
   canDuplicate?: boolean
+  duplicatingId?: string
 }>()
 const emit = defineEmits<{
   sort: [key: string]
@@ -122,11 +123,11 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
-              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy" :busy="duplicatingId === String(row.id)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="duplicatingId === String(row.id)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
             </template>
             <template v-else>
-              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
-              <span v-else-if="canDuplicate" class="ui-table__action-gap" aria-hidden="true" />
+              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
+              <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
               <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
             </template>
           </div>

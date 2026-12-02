@@ -106,10 +106,8 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     }
 
     &__action-gap {
-      display: inline-block;
-      flex-shrink: 0;
-      inline-size: 1.75rem;
-      block-size: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
     }
 
     &__vh {

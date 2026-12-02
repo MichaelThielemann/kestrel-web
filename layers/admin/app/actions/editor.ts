@@ -70,6 +70,8 @@ export interface DuplicateRecordInput extends DuplicateTarget {
   navigate: NavigatePort
   bypassGuard: () => void
   to: (copyId: string) => string
+  /** Called when the record to copy no longer exists. */
+  onGone?: () => void
 }
 
 export interface SwitchTabInput {
@@ -262,6 +264,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
       },
       onError: (ctx, err) => {
         const { deps, fields } = ctx.input
+        if (err.code === 'NOT_FOUND' && err.reached !== false) ctx.input.onGone?.()
         ctx.fail(toastDuplicateFailure(deps, err, fields, false))
       },
     }),
@@ -273,7 +276,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
     }),
     toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
       const skipped = ctx.result?.skipped ?? []
-      return skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') } } : { key: 'toast.duplicated' }
+      return skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') }, tone: 'info' } : { key: 'toast.duplicated' }
     }),
   ],
   always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],

@@ -900,19 +900,36 @@ describe('duplicateRecord', () => {
 
     await runAction(duplicateRecord, input)
 
-    expect(toast.success).toHaveBeenCalledWith('toast.duplicatedWithout:{"fields":"Code"}')
+    expect(toast.info).toHaveBeenCalledWith('toast.duplicatedWithout:{"fields":"Code"}')
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
-  it('says that the record is gone when it cannot be read, and creates nothing', async () => {
+  it('says that the record is gone as a plain notice without status code or error id, and tells the caller', async () => {
     const { deps, calls, toast } = fakeDeps([apiError(404, 'pages/p1 not found')])
-    const { input, navigate } = duplicateInput(deps)
+    const onGone = vi.fn()
+    const { input, navigate } = duplicateInput(deps, { onGone })
 
     const result = await runAction(duplicateRecord, input)
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(String(toast.error.mock.calls[0]?.[0])).toContain('duplicate.gone')
+    expect(toast.info).toHaveBeenCalledWith('duplicate.gone')
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(onGone).toHaveBeenCalledTimes(1)
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows a refused permission as its sentence alone, without status code or error id', async () => {
+    const { deps, calls, toast } = fakeDeps([apiError(403, 'no permission')])
+    const onGone = vi.fn()
+    const { input } = duplicateInput(deps, { onGone })
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.forbidden')
+    expect(onGone).not.toHaveBeenCalled()
   })
 
   it('creates nothing for a language the record has no translation in', async () => {

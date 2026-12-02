@@ -6,7 +6,7 @@ import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { pathIn } from '../utils/list-cell'
 import { normalizeSearch, searchMatches } from '../utils/list-search'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean; search?: string; canDuplicate?: boolean }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
 const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()
 
 const { t } = useT()
@@ -152,8 +152,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
           </td>
           <td class="collection-tree__actions">
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
-            <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
-            <span v-else-if="canDuplicate" class="ui-table__action-gap" aria-hidden="true" />
+            <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
+            <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
             <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id])" />
           </td>
         </tr>

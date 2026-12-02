@@ -77,7 +77,7 @@ const liveLabel = computed(() => {
 const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow)
 
-const { duplicating, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale })
+const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
 const rowsBusy = computed(() => opsBusy.value || duplicating.value)
 
 const resultsLabel = computed(() => t(total.value === 1 ? 'list.result' : 'list.results', { total: total.value }))
@@ -87,7 +87,10 @@ const searchLabel = computed(() => {
   return t(n === 1 ? 'list.searchResult' : 'list.searchResults', { total: n })
 })
 const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value))
-const srStatus = computed(() => (selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value))
+const srStatus = computed(() => {
+  if (duplicating.value) return t('duplicate.running')
+  return selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value
+})
 
 watch([sort, page, perPage], fetchRows)
 
@@ -146,6 +149,7 @@ await fetchRows()
       :busy="rowsBusy"
       :search="search"
       :can-duplicate="canDuplicate"
+      :duplicating-id="duplicatingId"
       @delete="askDelete"
       @duplicate="duplicate"
     />
@@ -172,6 +176,7 @@ await fetchRows()
         :status-choices="statusChoices"
         :workflow="workflow"
         :can-duplicate="canDuplicate"
+        :duplicating-id="duplicatingId"
         @sort="setSort"
         @toggle-row="toggleRow"
         @toggle-all="toggleAll"

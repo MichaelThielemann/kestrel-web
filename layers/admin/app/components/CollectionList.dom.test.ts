@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery, readBody } from 'h3'
+import { createError, getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -326,6 +326,24 @@ describe('CollectionList duplicate', () => {
 
     expect(wrapper.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(true)
     expect(wrapper.findAll(`button[aria-label^="${en['list.rowDuplicate'].split('{name}')[0]}"]`)).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('reloads the list when the record to copy is gone and tells the editor without status code or error id', async () => {
+    let lists = 0
+    unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+      method: 'GET',
+      handler: (): ListPage<unknown> => { lists++; return { items: [{ id: 'w1', title: 'One', updatedAt: 0 }], total: 1 } },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: (event) => { setResponseStatus(event, 404); return { error: 'widgets/w1 not found', code: 'NOT_FOUND' } } }))
+    schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' } }
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    const before = lists
+
+    await wrapper.get(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).trigger('click')
+
+    await vi.waitFor(() => expect(lists).toBeGreaterThan(before))
+    expect(opened).toEqual([])
     wrapper.unmount()
   })
 

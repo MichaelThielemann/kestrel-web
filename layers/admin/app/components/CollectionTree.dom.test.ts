@@ -190,6 +190,18 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('shows only the row being duplicated as busy and disables the other duplicate buttons', async () => {
+    const wrapper = await mounted()
+    await wrapper.setProps({ canDuplicate: true, busy: true, duplicatingId: 'contact' })
+    const running = wrapper.get('button[aria-label="Duplicate Kontakt"]')
+    expect(running.attributes('aria-busy')).toBe('true')
+    expect(running.attributes('disabled')).toBeDefined()
+    const other = wrapper.get('button[aria-label="Duplicate Über uns"]')
+    expect(other.attributes('aria-busy')).toBeUndefined()
+    expect(other.attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('keeps a branch open for the session', async () => {
     const first = await mounted()
     await first.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })

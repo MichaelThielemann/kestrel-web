@@ -47,9 +47,21 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
   }
 }
 
-/** Toasts why a record could not be read or copied and returns the text; a lost answer to the create request adds that the copy may exist. */
+/**
+ * Toasts why a record could not be read or copied and returns the text. A record that is gone or a refused permission
+ * reads as its sentence alone, without HTTP status or error id; a lost answer to the create request adds that the
+ * copy may exist.
+ */
 export function toastDuplicateFailure(deps: ActionDeps, failure: Failure, fields: Record<string, SerializedField>, creating: boolean): string {
   const lead = failureLead(deps.t, failure, fields, deps.lang?.())
+  if (failure.reached !== false && failure.code === 'NOT_FOUND') {
+    deps.toast.info(lead)
+    return lead
+  }
+  if (failure.reached !== false && failure.code === 'FORBIDDEN') {
+    deps.toast.error(lead)
+    return lead
+  }
   const note = creating && failure.reached === false ? deps.t('duplicate.checkList') : undefined
   toastFailure(deps, lead, failure, note)
   return withNote(failureText(deps.t, lead, failure), note)

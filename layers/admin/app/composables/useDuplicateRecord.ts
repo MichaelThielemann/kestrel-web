@@ -11,6 +11,8 @@ export interface UseDuplicateRecordOptions {
   dirty?: () => boolean
   /** Lets the editor's unsaved-changes guard pass once the copy opens. */
   bypassGuard?: () => void
+  /** Runs after the record turned out to be gone, so a list can drop its row. */
+  onGone?: () => void | Promise<void>
 }
 
 /** Duplicates a record of `collection` as a draft in one language and opens the copy in the editor. */
@@ -21,6 +23,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
   const { t } = useT()
 
   const duplicating = ref(false)
+  const duplicatingId = ref<string>()
   const def = computed(() => findCollection(schema.value, collection()))
   const canDuplicate = computed(() =>
     def.value?.mode === 'multi' && deps.capabilities.hasVerb(collection(), 'create') && deps.capabilities.hasVerb(collection(), 'readAny'),
@@ -29,6 +32,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
   async function duplicate(id: string): Promise<boolean> {
     const current = def.value
     if (!current || duplicating.value) return false
+    let gone = false
     const locale = options.locale() || primary.value
     const result = await runAction(duplicateRecord, {
       deps,
@@ -42,14 +46,22 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
       titleSuffix: t('duplicate.suffix'),
       genId: randomId,
       confirm: (message) => !options.dirty?.() || confirm(message),
-      ops: { setBusy: (on) => { duplicating.value = on }, busy: () => duplicating.value },
+      ops: {
+        setBusy: (on) => {
+          duplicating.value = on
+          duplicatingId.value = on ? id : undefined
+        },
+        busy: () => duplicating.value,
+      },
+      onGone: () => { gone = true },
       navigate: async (destination) => { if (destination.kind === 'path') await navigateTo(destination.to) },
       bypassGuard: () => options.bypassGuard?.(),
       to: (copyId) => `/admin/${current.name}/${copyId}${current.translatable ? `?locale=${locale}` : ''}`,
     })
     toastUnexpected(deps, result)
+    if (gone) await options.onGone?.()
     return result.ok
   }
 
-  return { duplicating, canDuplicate, duplicate }
+  return { duplicating, duplicatingId, canDuplicate, duplicate }
 }

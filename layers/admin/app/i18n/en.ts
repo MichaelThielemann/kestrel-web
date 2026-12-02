@@ -91,6 +91,7 @@ export const en = {
   'editor.duplicate': 'Duplicate',
   'editor.duplicateDiscardConfirm': 'Your unsaved changes will be lost. The copy is made from the last saved version. Duplicate anyway?',
   'duplicate.suffix': '(copy)',
+  'duplicate.running': 'Duplicating the record',
   'duplicate.failed': 'The record could not be duplicated.',
   'duplicate.gone': 'This record no longer exists.',
   'duplicate.forbidden': 'You are not allowed to duplicate this record.',

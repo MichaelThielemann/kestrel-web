@@ -75,6 +75,7 @@ function onOverflowSelect(value: string) {
 
 <template>
   <div class="record-actions">
+    <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
     <template v-if="!isPhone">
       <KestrelUiButton v-if="showHistory" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="emit('undo')" />
@@ -85,9 +86,10 @@ function onOverflowSelect(value: string) {
       v-else-if="overflowItems.length"
       :items="overflowItems"
       :label="t('editor.moreActions')"
+      :busy="duplicating"
       trigger-class="ui-button--icon ui-button--icon-sm"
       @select="onOverflowSelect"
-    ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+    ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
 
     <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
     <KestrelUiButton v-if="canDelete" variant="danger" size="sm" icon="trash" :loading="deleting" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>

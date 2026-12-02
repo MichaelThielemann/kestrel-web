@@ -53,12 +53,13 @@ export function toastFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error
   toastFailureText(deps, withNote(failureText(deps.t, message, trace), note), trace)
 }
 
-export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown> } | null): ActionStep<I, R> {
+export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.success', (ctx) => {
     const message = pick(ctx)
     if (!message) return
     const { t, toast } = ctx.input.deps
-    toast.success(t(message.key, message.params))
+    if (message.tone === 'info') toast.info(t(message.key, message.params))
+    else toast.success(t(message.key, message.params))
   })
 }
 

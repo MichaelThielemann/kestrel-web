@@ -93,6 +93,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.duplicate': 'Duplizieren',
   'editor.duplicateDiscardConfirm': 'Ihre ungespeicherten Änderungen gehen verloren. Die Kopie entsteht aus dem zuletzt gespeicherten Stand. Trotzdem duplizieren?',
   'duplicate.suffix': '(Kopie)',
+  'duplicate.running': 'Datensatz wird dupliziert',
   'duplicate.failed': 'Der Datensatz konnte nicht dupliziert werden.',
   'duplicate.gone': 'Dieser Datensatz existiert nicht mehr.',
   'duplicate.forbidden': 'Sie dürfen diesen Datensatz nicht duplizieren.',
