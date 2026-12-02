@@ -2866,5 +2866,5 @@ otherwise `<KESTREL_APP_ROOT, or the working directory>/.nuxt/kestrel/pages.body
 ```
 
 With `watch: true` the validator re-reads the file whenever the blocks module rewrites it, so a block
-SFC edit is live in the editor, the preview and the validator without a restart. Production boots once
-with the checked-in schema.
+SFC edit is live in the editor, the preview and the validator without a restart. With `watch: false`
+(production) the validator reads the file once at boot: the one the build generated.
