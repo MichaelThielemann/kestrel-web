@@ -1,0 +1,104 @@
+import { computed, reactive } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminSchema } from '#kestrel-admin/types/api'
+import AdminAccount from './AdminAccount.vue'
+
+const { rawState } = vi.hoisted(() => {
+  const capabilities: AdminSchema['capabilities'] = {}
+  const collections: AdminSchema['collections'] = []
+  return { rawState: { capabilities, collections } }
+})
+const state = reactive(rawState)
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: state.collections, features: [], capabilities: state.capabilities })),
+  error: computed(() => null),
+  forbidden: computed(() => false),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+mockNuxtImport('useAuth', () => () => ({
+  username: computed(() => 'ada'),
+  logout: () => Promise.resolve(),
+}))
+
+const profile: AdminSchema['collections'][number] = {
+  name: 'profile',
+  mode: 'single',
+  translatable: false,
+  routed: false,
+  published: false,
+  hasSlug: false,
+  seo: false,
+  status: false,
+  layoutField: false,
+  blocks: { enabled: false },
+  editor: 'fields',
+  nav: true,
+  placement: 'account',
+  fields: {},
+  fieldLayout: [],
+  capabilities: { get: { method: 'GET', path: '/profile' } },
+}
+
+const changePassword: AdminSchema['capabilities'] = { changePassword: { method: 'POST', path: '/change-password' } }
+
+async function openMenu() {
+  const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body })
+  await wrapper.get('.rail-account__trigger').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  return wrapper
+}
+
+function menuChildren(): string[] {
+  const menu = document.body.querySelector('.rail-account__menu')
+  return [...(menu?.children ?? [])].map((child) => (child.classList.contains('rail-account__sep') ? 'sep' : 'item'))
+}
+
+describe('the account menu separators', () => {
+  beforeEach(() => {
+    window.matchMedia = (query: string): MediaQueryList => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })
+  })
+
+  afterEach(() => {
+    state.capabilities = {}
+    state.collections = []
+    document.body.innerHTML = ''
+  })
+
+  it.each([
+    ['with a password entry and an account collection', changePassword, [profile]],
+    ['with a password entry and no account collection', changePassword, []],
+    ['without a password entry and with an account collection', {}, [profile]],
+    ['without a password entry and without an account collection', {}, []],
+  ] as const)('never puts two separators next to each other %s', async (_label, capabilities, collections) => {
+    state.capabilities = { ...capabilities }
+    state.collections = [...collections]
+    const wrapper = await openMenu()
+    const children = menuChildren()
+    expect(children.length).toBeGreaterThan(0)
+    expect(children.filter((kind, index) => kind === 'sep' && children[index - 1] === 'sep')).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('shows exactly one separator between the theme entry and the account collections without a password entry', async () => {
+    state.collections = [profile]
+    const wrapper = await openMenu()
+    const children = menuChildren()
+    const theme = children.length - 1 - [...children].reverse().indexOf('sep')
+    expect(children.slice(theme - 1, theme + 2)).toEqual(['item', 'sep', 'item'])
+    wrapper.unmount()
+  })
+})

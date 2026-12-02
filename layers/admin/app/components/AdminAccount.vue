@@ -85,7 +85,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
         </DropdownMenuItem>
 
         <template v-if="accountCollections.length">
-          <DropdownMenuSeparator class="rail-account__sep" />
+          <DropdownMenuSeparator v-if="capabilities.has('changePassword')" class="rail-account__sep" />
           <DropdownMenuLabel class="rail-account__group-label">{{ t('account.collections') }}</DropdownMenuLabel>
           <DropdownMenuItem
             v-for="c in accountCollections"
