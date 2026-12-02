@@ -334,6 +334,9 @@
 
 ### Fixed
 
+- The "New folder" dialog of the media library opens without the message of an earlier failed action, such as a rename or a
+  move that did not go through, and without the message of its own earlier failed attempt. A failure of the folder
+  creation still shows its own message in the dialog.
 - Enter in a text field of a form inside a `KestrelUiDialog` now submits that form. Before, the dialog blocked Enter in
   every text field, so Enter, and a password manager that presses it, did nothing in the Reauth, Change password, New
   user and Edit user dialogs. A field outside a form, and a field whose own `keydown` handler already prevented Enter,

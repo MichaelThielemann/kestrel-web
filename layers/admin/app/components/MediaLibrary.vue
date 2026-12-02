@@ -151,7 +151,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
         :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter"
-        @upload="intake.onUpload" @new-folder="newFolderOpen = true"
+        @upload="intake.onUpload" @new-folder="intake.openNewFolder"
       />
       <KestrelMediaSelectionBar
         v-if="showBar"
