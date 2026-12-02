@@ -3223,8 +3223,8 @@ What changes:
     random key per process, so set the variable for known devices to survive a restart and to be recognised
     by every instance. The rule reads the upgrade tool's copy of the project: in a git repository the files
     git tracks or would add, otherwise every file outside a hidden directory such as `.github/`. Neither
-    copy holds a `.env` file, `.env.example` included. Of those files it reads shell scripts, YAML, TOML,
-    `.conf` and `.service` files, `Dockerfile`, `Containerfile`, `Procfile`, JSON other than `package.json`
+    copy holds a file named `.env` or `.env.*`, `.env.example` included. Of those files it reads shell
+    scripts, `*.env` files, YAML, TOML, `.conf` and `.service` files, `Dockerfile`, `Containerfile`, `Procfile`, JSON other than `package.json`
     and the lockfiles, and `.ts`, `.mjs` and `.js` sources; naming the variable in a manifest, a pipeline
     YAML or a compose file settles the finding.
   - `preset/media-focus-grant` reports (`manual`) a `roles.anonymousFields.media` grant that keeps

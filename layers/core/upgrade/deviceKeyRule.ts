@@ -12,8 +12,9 @@ const DEVICE_KEY = /\bKESTREL_DEVICE_KEY\b/;
  * A project whose login remembers known devices, without the `mfa` feature whose keys would sign their cookies and
  * without `KESTREL_DEVICE_KEY` in any deployment file, signs them with a random key per process: every restart and
  * every other instance forgets the known devices. The finding asks the operator to set the key. The rule reads the
- * upgrade tool's copy of the project, which never holds a `.env` file, so only a manifest, pipeline YAML, compose
- * file, container or service file or a config source can name the key.
+ * upgrade tool's copy of the project, which holds no file named `.env` or `.env.*` (`.env.example` included), so
+ * only a manifest, pipeline YAML, compose file, `*.env` file, container or service file or a config source can name
+ * the key.
  */
 export const deviceKeyRule: Rule = {
   id: RULE,

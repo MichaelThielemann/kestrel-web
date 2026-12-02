@@ -409,9 +409,9 @@
 ### Fixed
 
 - The `ops/device-key` finding of `kestrel upgrade check` no longer suggests naming `KESTREL_DEVICE_KEY` in
-  `.env.example`: the upgrade tool's copy of the project holds no `.env` file, so the finding stayed after that. It
-  suggests a deployment file instead (a manifest, pipeline YAML or compose file), and the consuming guide lists the
-  files the rule reads.
+  `.env.example`: the upgrade tool's copy of the project holds no file named `.env` or `.env.*`, so the finding stayed
+  after that. It suggests a deployment file instead (a manifest, pipeline YAML or compose file), and the consuming
+  guide lists the files the rule reads.
 - `kestrel upgrade check` no longer reports `deps/layer-range` for a 3.x range other than `^3.0.0`, and `fix` no longer
   rewrites it: `^3.0.1` as `create-kestrel` writes it, an exact `3.0.1`, `^3` and `3.x` all count as the 3.x range. A
   range without a readable major (`link:`, `workspace:`, `latest`) stays without a finding and untouched; a 2.x range is
