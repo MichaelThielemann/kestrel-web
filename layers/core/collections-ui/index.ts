@@ -172,6 +172,10 @@ export function presetCollectionsUi({
       fieldOverrides: {
         rules: {
           type: "repeater",
+          hint: {
+            en: "Browsers remember permanent redirects. For time-limited campaigns, choose temporary.",
+            de: "Browser merken sich dauerhafte Weiterleitungen. Für befristete Aktionen wählen Sie „vorübergehend“.",
+          },
           options: {
             fields: {
               from: { type: "text", required: true, label: { en: "From", de: "Von" } },
@@ -183,16 +187,16 @@ export function presetCollectionsUi({
                 label: { en: "Status", de: "Status" },
                 options: {
                   choices: [
-                    { value: "301", label: "301" },
-                    { value: "302", label: "302" },
-                    { value: "307", label: "307" },
-                    { value: "308", label: "308" },
+                    { value: "301", label: { en: "301 – permanent", de: "301 – dauerhaft" } },
+                    { value: "302", label: { en: "302 – temporary", de: "302 – vorübergehend" } },
+                    { value: "307", label: { en: "307 – temporary, keeps method", de: "307 – vorübergehend, Methode bleibt" } },
+                    { value: "308", label: { en: "308 – permanent, keeps method", de: "308 – dauerhaft, Methode bleibt" } },
                   ],
                   display: "select",
                 },
               },
             },
-            fieldLayout: [{ kind: "row", fields: ["from", "to", "status"], tracks: [2, 2, 1] }],
+            fieldLayout: [{ kind: "row", fields: ["from", "to", "status"], tracks: [3, 3, 3] }],
           },
         },
       },

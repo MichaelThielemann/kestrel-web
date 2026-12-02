@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { defineBlockTags, defineCollectionsUi, resolveWorkflow } from "./index";
+import { defineBlockTags, defineCollectionsUi, presetCollectionsUi, resolveWorkflow } from "./index";
 import type { CollectionModel } from "../pipelines";
 
 describe("defineCollectionsUi", () => {
@@ -154,5 +154,38 @@ describe("resolveWorkflow", () => {
 
   it("falls back to the conventional default for a status field without options", () => {
     expect(resolveWorkflow("pages", { fields: { status: {} } })).toEqual({ field: "status", live: "published", draft: "draft", done: "finished" });
+  });
+});
+
+describe("presetCollectionsUi redirects", () => {
+  interface StatusField { default?: string; options: { choices: Array<{ value: string; label: unknown }> } }
+  const statusOf = (): StatusField => {
+    return boundaryCast<{ fields: Record<string, StatusField> }>(rules()?.options, "json").fields.status!;
+  };
+  const rules = () => presetCollectionsUi({ features: ["redirects"] }).redirects?.fieldOverrides?.rules;
+
+  it("offers the four status codes with a localized permanent or temporary label, and 301 as the default", () => {
+    const status = statusOf();
+
+    expect(status.default).toBe("301");
+    expect(status.options.choices).toEqual([
+      { value: "301", label: { en: "301 – permanent", de: "301 – dauerhaft" } },
+      { value: "302", label: { en: "302 – temporary", de: "302 – vorübergehend" } },
+      { value: "307", label: { en: "307 – temporary, keeps method", de: "307 – vorübergehend, Methode bleibt" } },
+      { value: "308", label: { en: "308 – permanent, keeps method", de: "308 – dauerhaft, Methode bleibt" } },
+    ]);
+  });
+
+  it("tells editors once, at the rules, that browsers remember permanent redirects", () => {
+    expect(rules()?.hint).toEqual({
+      en: "Browsers remember permanent redirects. For time-limited campaigns, choose temporary.",
+      de: "Browser merken sich dauerhafte Weiterleitungen. Für befristete Aktionen wählen Sie „vorübergehend“.",
+    });
+  });
+
+  it("gives the status column the width of the other two so the longest label fits", () => {
+    const options = boundaryCast<{ fieldLayout: Array<{ fields: string[]; tracks: number[] }> }>(rules()?.options, "json");
+
+    expect(options.fieldLayout).toEqual([{ kind: "row", fields: ["from", "to", "status"], tracks: [3, 3, 3] }]);
   });
 });
