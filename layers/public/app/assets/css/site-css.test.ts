@@ -40,4 +40,18 @@ describe('site.css', () => {
   it('colours the skip link with the on-accent text colour', () => {
     expect(blocksOf('.site__skip').join('\n')).toMatch(/color:\s*var\(--color-on-accent\)/)
   })
+
+  it('keeps the navigation links at least 24 CSS pixels tall with padding that leaves the layout alone', () => {
+    const block = blocksOf('.site__nav a').join('\n')
+    expect(block).toMatch(/padding-block:\s*0\.2rem/)
+    expect(block).not.toMatch(/display:/)
+  })
+
+  it('colours the current section and the current page in the accent colour and sets only the current page in bold', () => {
+    const colour = css.match(/\.site__nav a\[aria-current\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(colour).toMatch(/color:\s*var\(--color-accent\)/)
+    expect(colour).not.toMatch(/font-weight/)
+    const bold = css.match(/\.site__nav a\[aria-current="page"\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(bold).toMatch(/font-weight:\s*var\(--weight-bold\)/)
+  })
 })

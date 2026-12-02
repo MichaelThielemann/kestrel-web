@@ -410,8 +410,9 @@
 
 - The public site's default layout marks the second level of the navigation: a child link carries `aria-current="page"` on
   its own page, and its parent link carries `aria-current="true"` while a child is the current page, so a visitor on a
-  subpage sees and hears where they are. The stylesheet highlights every `.site__nav a[aria-current]`, the parent
-  included. A project with its own layout keeps what it has.
+  subpage sees and hears where they are. The stylesheet colours every `.site__nav a[aria-current]` in the accent colour
+  and sets only the current page in bold. The navigation links get a vertical padding of `0.2rem` that moves nothing
+  and brings their target height to at least 24 px. A project with its own layout keeps what it has.
 - Links in the public site's running text were told apart from the text by colour alone, and in the dark scheme the
   accent colour reaches only 2.03:1 against the text. The layer's link reset, its hover underline and its focus ring are now `:where(.site) a…`, so every rule
   of a block wins over it regardless of the order of the stylesheets; before, the reset had the specificity of

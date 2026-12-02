@@ -130,6 +130,10 @@ body.site-body {
   position: relative;
 }
 
+.site__nav a {
+  padding-block: 0.2rem;
+}
+
 .site__nav-sublist {
   display: flex;
   flex-direction: column;
@@ -162,6 +166,9 @@ body.site-body {
 .site__nav a[aria-current],
 .site__locales [aria-current] {
   color: var(--color-accent);
+}
+.site__nav a[aria-current="page"],
+.site__locales [aria-current] {
   font-weight: var(--weight-bold);
 }
 
