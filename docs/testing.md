@@ -72,7 +72,10 @@ podman and network access for the first image build; Playwright's flags pass thr
 - `e2e/specs/flows/` — specs that change content: sign-in and rights, pages and subpages, path
   conflicts and renames, collection mounts, media. The `flows` project runs after `fresh`.
 - `e2e/specs/visual/` — the screenshot comparisons, a project of their own that no other project
-  depends on.
+  depends on. Besides the page list, editor and media library they show the delete dialogs and the upload
+  panel in every phase (waiting and sending, variants being generated, done, failed, variants failed, session
+  expired, cancelled, variants delayed), each in light and dark at 1440 and 390 px. The upload specs answer the
+  upload and variant requests themselves, so a phase does not depend on timing.
 
 The e2e server raises the login route's limit to 100 requests per minute and client address
 (`KESTREL_PLAYGROUND_LOGIN_LIMIT`; the layer's default is 20). The global setup signs in the admin and the

@@ -7,11 +7,32 @@ const { t } = useT()
 </script>
 
 <template>
-  <ul :aria-label="t('insights.graph.moduleAndConnections')">
+  <ul class="insights-graph-text" :aria-label="t('insights.graph.moduleAndConnections')">
     <li v-for="module in modules" :key="module.id">
-      <strong>{{ module.label }}</strong>
+      <strong class="insights-graph-text__name">{{ module.label }}</strong>
       <div>{{ t('insights.graph.incoming') }}: {{ module.incoming.join('; ') || t('insights.graph.noEdges') }}</div>
       <div>{{ t('insights.graph.outgoing') }}: {{ module.outgoing.join('; ') || t('insights.graph.noEdges') }}</div>
     </li>
   </ul>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .insights-graph-text {
+    list-style: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+
+    &__name {
+      display: block;
+      color: var(--color-text);
+      font-weight: var(--weight-medium);
+    }
+  }
+}
+</style>

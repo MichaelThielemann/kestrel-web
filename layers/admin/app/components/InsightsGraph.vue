@@ -11,6 +11,12 @@ const InsightsGraphCanvas = defineAsyncComponent(() => import('#kestrel-insights
 
 const isPhone = useIsPhone()
 
+const altOpen = ref(false)
+
+function onAltToggle(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) altOpen.value = event.target.open
+}
+
 const showContracts = ref(true)
 const showPipelines = ref(true)
 const showTriggers = ref(true)
@@ -105,8 +111,11 @@ const textAlternative = computed(() =>
       <KestrelInsightsGraphTextAlternative :modules="textAlternative" />
     </section>
 
-    <details v-if="!isPhone" class="insights-graph__alt">
-      <summary>{{ t('insights.graph.textAlternative') }}</summary>
+    <details v-if="!isPhone" class="insights-graph__alt insights-graph__alt--desktop" @toggle="onAltToggle">
+      <summary class="insights-graph__alt-toggle">
+        <KestrelUiIcon :name="altOpen ? 'chevron-down' : 'chevron-right'" :size="16" />
+        {{ t('insights.graph.textAlternative') }}
+      </summary>
       <KestrelInsightsGraphTextAlternative :modules="textAlternative" />
     </details>
   </div>
@@ -218,14 +227,32 @@ $bp-phone: 640px;
     &__alt {
       font-size: var(--text-sm);
       color: var(--color-text-muted);
+    }
 
-      ul {
-        list-style: none;
-        margin: var(--space-2) 0 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
+    &__alt--desktop {
+      flex: 0 1 auto;
+      max-height: 40%;
+      overflow-y: auto;
+    }
+
+    &__alt-toggle {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 1.75rem;
+      list-style: none;
+      color: var(--color-text);
+      font-weight: var(--weight-medium);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
       }
     }
 

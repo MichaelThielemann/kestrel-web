@@ -1137,6 +1137,14 @@ a script `/* eslint-disable … */`) do not work there; a suppression that is ge
 `.ts` file or into the kit. `layers/public` has no kit and is out of scope; its markup is the consumer's
 site, not the admin UI.
 
+Lint cannot tell whether a class has a rule, so `layers/admin/app/assets/scss/raw-elements.test.ts` covers the
+rest: it reads the templates under `components/` (outside `ui/`), `pages/` and `layouts/` and fails on a `ul`, `ol`,
+`details`, `summary` or a `li` outside a list that has no class with a rule in the admin stylesheet or in a `<style>`
+block, and on no ancestor class whose rule names the tag. The admin's reset gives such an element the browser's
+bullets, indent and disclosure triangle on purpose, which is exactly what must not reach an editor. A link without a
+class takes the admin's own link style and passes. A sanctioned exception is an entry of `EXCEPTIONS` in the test,
+with the file, the tag and the reason.
+
 Kit inventory:
 - `ActionMenu.vue` — dropdown menu behind a caller-styled trigger button; `triggerTabindex` lets a roving
   listing keep the trigger out of the tab order except on the active item.
