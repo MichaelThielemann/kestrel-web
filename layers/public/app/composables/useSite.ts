@@ -19,7 +19,7 @@ export function splitSitePath(path: string): { locale: string; rest: string } {
   return { locale: defaultLocale, rest: path }
 }
 
-/** The language the editor preview shows its page in; `null` outside the preview, where the path decides. */
+/** The language the editor preview shows its page in; `null` outside the preview route, where the path decides. */
 export function usePreviewSiteLocale() {
   return useState<string | null>('site:preview-locale', () => null)
 }
@@ -27,7 +27,7 @@ export function usePreviewSiteLocale() {
 export function useSiteLocale() {
   const route = useRoute()
   const preview = usePreviewSiteLocale()
-  return computed(() => preview.value ?? splitSitePath(route.path).locale)
+  return computed(() => (route.path.startsWith('/_preview/') ? preview.value : null) ?? splitSitePath(route.path).locale)
 }
 
 export function useSiteLocaleLinks() {

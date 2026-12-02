@@ -9,8 +9,9 @@ const props = defineProps<{ error: SiteErrorLike }>()
 
 const route = useRoute()
 const hydrating = useNuxtApp().isHydrating
-const isAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
-const locale = computed(() => splitSitePath(route.path).locale)
+const failedPath = import.meta.client && !hydrating ? window.location.pathname : route.path
+const isAdmin = computed(() => failedPath === '/admin' || failedPath.startsWith('/admin/'))
+const locale = computed(() => splitSitePath(failedPath).locale)
 
 const pageLocale = computed(() => (isAdmin.value ? defaultLocale : locale.value))
 const texts = useSiteTexts(pageLocale)

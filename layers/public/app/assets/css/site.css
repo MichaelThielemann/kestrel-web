@@ -79,7 +79,10 @@ body.site-body {
   color: var(--color-on-accent);
 }
 .site__skip:focus {
-  left: 0;
+  position: fixed;
+  top: auto;
+  bottom: var(--space-4);
+  left: var(--space-4);
 }
 
 .site__label {

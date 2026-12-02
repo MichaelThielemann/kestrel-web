@@ -2,7 +2,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { getQuery } from 'h3'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useSiteSettings } from './useSite'
+import { usePreviewSiteLocale, useSiteLocale, useSiteSettings } from './useSite'
 
 describe('useSiteSettings', () => {
   const unregisterAll: (() => void)[] = []
@@ -68,5 +68,33 @@ describe('useSiteSettings', () => {
       },
     }))
     expect(seen.failure).toBeUndefined()
+  })
+})
+
+describe('useSiteLocale', () => {
+  afterEach(() => {
+    usePreviewSiteLocale().value = null
+  })
+
+  async function localeOn(route: string): Promise<string> {
+    let seen = ''
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        const locale = useSiteLocale()
+        return () => h('div', (seen = locale.value))
+      },
+    }), { route })
+    wrapper.unmount()
+    return seen
+  }
+
+  it('takes the preview language only on the preview route', async () => {
+    usePreviewSiteLocale().value = 'en'
+    expect(await localeOn('/_preview/abc')).toBe('en')
+  })
+
+  it('lets the path decide once the preview language lingers into another route', async () => {
+    usePreviewSiteLocale().value = 'en'
+    expect(await localeOn('/ueber-uns')).toBe('de')
   })
 })

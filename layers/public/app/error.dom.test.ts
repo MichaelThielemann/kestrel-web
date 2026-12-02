@@ -1,4 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ErrorPage from './error.vue'
 
@@ -95,6 +96,28 @@ describe('the error page', () => {
     it('titles the link home in the language of the page', async () => {
       const wrapper = await mountError({ statusCode: 404 }, '/fehlt')
       expect(wrapper.find('a.site-error__link').text()).toBe('Zur Startseite')
+      wrapper.unmount()
+    })
+  })
+
+  describe('after a failed client navigation', () => {
+    afterEach(() => {
+      window.history.replaceState(null, '', '/')
+      useNuxtApp().isHydrating = false
+    })
+
+    it('takes language and home link from the address of the failed target, not the previous route', async () => {
+      useNuxtApp().isHydrating = false
+      const failedNavigation = defineComponent({
+        setup() {
+          window.history.replaceState(null, '', '/en/missing')
+          return () => h(ErrorPage, { error: { statusCode: 404 } })
+        },
+      })
+      const wrapper = await mountSuspended(failedNavigation, { route: '/vorherige', attachTo: document.body })
+      expect(useRoute().path).toBe('/vorherige')
+      expect(wrapper.find('h1').text()).toBe('Page not found')
+      expect(wrapper.find('a.site-error__link').attributes('href')).toBe('/en')
       wrapper.unmount()
     })
   })
