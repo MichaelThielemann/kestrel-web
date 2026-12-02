@@ -4,6 +4,12 @@
 
 ### Added
 
+- The block tree tells blocks of one type apart: under the type label each row shows the block's alias or, without one,
+  the start of its first non-empty `text` or `richtext` prop (tags removed, about 40 characters). A block without text
+  shows only the type label. The text is part of the accessible names of the row and of its move and more-actions buttons.
+  The catalog texts `blocks.moveUp`, `blocks.moveDown` and `blocks.more` take a `{name}` placeholder next to `{n}`
+  (overrides without it keep working), and `blocks.aliasHint` now says that the alias appears in the block tree and in
+  search, never on the website.
 - `KestrelUiDialog` takes `persistent`: a press outside the dialog no longer closes it, while Escape, the close button and
   the dialog's own buttons still do. The dialog that shows a second factor's one-time enrollment code uses it while the
   code is on screen, so a click next to the dialog does not lose the code, and offers a button that copies the code.

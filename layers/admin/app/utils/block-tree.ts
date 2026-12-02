@@ -305,3 +305,38 @@ export function firstMatchingId(blocks: BlockRow[], ids: Set<string>): string | 
   }
   return null
 }
+
+const EXCERPT_LENGTH = 40
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
+
+function plainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function shorten(text: string): string {
+  if (text.length <= EXCERPT_LENGTH) return text
+  const cut = text.slice(0, EXCERPT_LENGTH)
+  const boundary = cut.lastIndexOf(' ')
+  return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`
+}
+
+/**
+ * The line that tells apart blocks of one type in the block tree: the alias if the block has one, else the start of its
+ * first non-empty `text` or `richtext` prop in the order the definition declares its fields. Empty when there is none.
+ */
+export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined): string {
+  const alias = block.alias?.trim()
+  if (alias) return alias
+  for (const [name, field] of Object.entries(def?.fields ?? {})) {
+    if (field.type !== 'text' && field.type !== 'richtext') continue
+    const value = block.props[name]
+    if (typeof value !== 'string') continue
+    const text = plainText(value)
+    if (text) return shorten(text)
+  }
+  return ''
+}

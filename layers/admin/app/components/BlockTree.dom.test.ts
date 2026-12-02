@@ -40,9 +40,9 @@ function createCtx(): BlockTreeCtx {
   }
 }
 
-const moveUpLabel = (n: number) => interpolate(en['blocks.moveUp'], { n })
-const moveDownLabel = (n: number) => interpolate(en['blocks.moveDown'], { n })
-const moreLabel = (n: number) => interpolate(en['blocks.more'], { n })
+const moveUpLabel = (n: number, name = 'Hero') => interpolate(en['blocks.moveUp'], { n, name })
+const moveDownLabel = (n: number, name = 'Hero') => interpolate(en['blocks.moveDown'], { n, name })
+const moreLabel = (n: number, name = 'Hero') => interpolate(en['blocks.more'], { n, name })
 const movedMessage = (label: string, pos: number, total: number) => interpolate(en['blocks.moved'], { label, pos, total })
 
 async function firePointer(el: Element, type: string, init: { pointerId: number; clientY: number }): Promise<void> {
@@ -63,6 +63,23 @@ describe('BlockTree', () => {
     ctx.byName = {}
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: [{ id: 'b9', type: 'call_to_action', props: {} }], selectedId: null, ctx, root: true } })
     expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Call to action'])
+  })
+
+  it('shows the alias or the start of the first text prop under the type and puts it in the accessible names', async () => {
+    const ctx = createCtx()
+    ctx.byName = { ...ctx.byName, text: { name: 'text', label: 'Text', fields: { heading: { type: 'text', required: false, unique: false }, body: { type: 'richtext', required: false, unique: false } } } }
+    const blocks: BlockRow[] = [
+      { id: 't1', type: 'text', alias: 'Intro', props: { heading: 'Ignored' } },
+      { id: 't2', type: 'text', props: { heading: '', body: '<p>Fresh <b>spring</b> offers</p>' } },
+      { id: 't3', type: 'text', props: {} },
+    ]
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks, selectedId: null, ctx, root: true } })
+
+    expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Text', 'Text', 'Text'])
+    expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.text())).toEqual(['Intro', 'Fresh spring offers'])
+    expect(wrapper.find(`button[aria-label="${moveDownLabel(1, 'Text – Intro')}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-label="${moveUpLabel(2, 'Text – Fresh spring offers')}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-label="${moreLabel(3, 'Text')}"]`).exists()).toBe(true)
   })
 
   it('renders a nested tree for a block with slots', async () => {

@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 
-defineProps<{
+const props = defineProps<{
   label: string
+  excerpt?: string
   index: number
   total: number
   disabled?: boolean
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const name = computed(() => (props.excerpt ? `${props.label} – ${props.excerpt}` : props.label))
 
 const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
@@ -56,7 +58,10 @@ const rowMenu = computed<MenuItem[]>(() => [
       :aria-pressed="selected"
       @click="emit('select')"
     >
-      <span class="block-tree__node-name">{{ label }}</span>
+      <span class="block-tree__node-text">
+        <span class="block-tree__node-name">{{ label }}</span>
+        <span v-if="excerpt" class="block-tree__node-excerpt">{{ excerpt }}</span>
+      </span>
       <KestrelUiIcon
         v-if="directError"
         name="triangle-alert"
@@ -74,11 +79,11 @@ const rowMenu = computed<MenuItem[]>(() => [
       ></span>
     </KestrelUiButton>
     <div class="block-tree__actions">
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1 })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="15" /></KestrelUiButton>
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1 })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="15" /></KestrelUiButton>
+      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="15" /></KestrelUiButton>
+      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="15" /></KestrelUiButton>
       <KestrelUiActionMenu
         :items="rowMenu"
-        :label="t('blocks.more', { n: index + 1 })"
+        :label="t('blocks.more', { n: index + 1, name })"
         :disabled="disabled"
         trigger-class="block-tree__btn"
         @select="(action) => emit('menu', action)"
@@ -115,6 +120,21 @@ const rowMenu = computed<MenuItem[]>(() => [
     @include mixins.selected-accent;
     color: var(--color-text);
     font-weight: var(--weight-medium);
+  }
+
+  &__node-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__node-excerpt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-normal);
+    color: var(--color-text-muted);
   }
 
   &__node-name {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, collectAliasedBlocks, findInTree, moveToIndex, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import { aliasMapOf, blockExcerpt, collectAliasedBlocks, findInTree, moveToIndex, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
 import type { BlockRow } from './block-tree'
+import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
 function block(id: string): BlockRow {
   return { id, type: 'hero', props: {} }
@@ -130,5 +131,46 @@ describe('withLocaleAliasMap', () => {
   it('replaces only the given locale, leaving every other locale untouched', () => {
     const current = { de: { b1: 'Alt' }, en: { b2: 'Old' } }
     expect(withLocaleAliasMap(current, 'de', { b1: 'Neu' })).toEqual({ de: { b1: 'Neu' }, en: { b2: 'Old' } })
+  })
+})
+
+describe('blockExcerpt', () => {
+  const def: SerializedBlock = {
+    name: 'text',
+    fields: {
+      image: { type: 'media', required: false, unique: false },
+      heading: { type: 'text', required: false, unique: false },
+      body: { type: 'richtext', required: false, unique: false },
+    },
+  }
+  const row = (props: Record<string, unknown>, alias?: string): BlockRow => ({ id: 'x', type: 'text', props, ...(alias ? { alias } : {}) })
+
+  it('prefers the alias over any prop', () => {
+    expect(blockExcerpt(row({ heading: 'Heading' }, ' Intro '), def)).toBe('Intro')
+  })
+
+  it('takes the first non-empty text or richtext prop in the order the definition declares', () => {
+    expect(blockExcerpt(row({ image: 'm1', heading: '  ', body: '<p>Hello</p>' }), def)).toBe('Hello')
+    expect(blockExcerpt(row({ heading: 'Heading', body: 'Body' }), def)).toBe('Heading')
+  })
+
+  it('strips tags, decodes common entities and collapses whitespace', () => {
+    expect(blockExcerpt(row({ body: '<p>Tom &amp;\n  Jerry</p><p>&lt;3&nbsp;you</p>' }), def)).toBe('Tom & Jerry <3 you')
+  })
+
+  it('does not execute or keep markup', () => {
+    expect(blockExcerpt(row({ body: '<img src=x onerror=alert(1)>Plain' }), def)).toBe('Plain')
+  })
+
+  it('shortens at the last word boundary before about 40 characters', () => {
+    const long = 'The quick brown fox jumps over the lazy dog again and again'
+    const excerpt = blockExcerpt(row({ heading: long }), def)
+    expect(excerpt).toBe('The quick brown fox jumps over the lazy…')
+    expect(blockExcerpt(row({ heading: 'x'.repeat(60) }), def)).toBe(`${'x'.repeat(40)}…`)
+  })
+
+  it('is empty without text content, a definition or a string prop', () => {
+    expect(blockExcerpt(row({ image: 'm1', heading: 3 }), def)).toBe('')
+    expect(blockExcerpt(row({ heading: 'Hello' }), undefined)).toBe('')
   })
 })

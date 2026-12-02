@@ -1825,8 +1825,8 @@ renders the tree in-app for the live preview (no public site round-trip, no ifra
 `layers/public` renders the same tree for real page delivery.
 A local copy of a backup holds `pages.body` as it is stored; [Taking the data out](https://github.com/MichaelThielemann/kestrel/blob/main/docs/operations.md#taking-the-data-out) describes how to make that copy and the format of its tables and originals.
 
-A block instance may carry an editor-only alias (findable in the block picker's search, shown only in
-its fields panel), but the alias never travels inside `body`: it lives in a sibling `blockAliases`
+A block instance may carry an editor-only alias (findable in the block picker's search, shown in the
+block tree and in its fields panel, never in public output), but the alias never travels inside `body`: it lives in a sibling `blockAliases`
 field (`{ type: "json" }`). `presetModuleConfig()` derives that field for every collection whose editor
 is `"blocks"` and which has a `body` field; a hand-written module list declares
 `blockAliases: { type: "json" }` in the content type itself and leaves it out of

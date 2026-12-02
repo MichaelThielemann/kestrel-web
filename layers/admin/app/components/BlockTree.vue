@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
 import { ref, useId, watch } from 'vue'
-import type { BlockRow, BlockTreeCtx } from '../utils/block-tree'
+import { blockExcerpt, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
@@ -34,6 +34,8 @@ const { t, lang } = useT()
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
 const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
+
+const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])
 
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
@@ -129,6 +131,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
         <BlockTreeRow
           :label="labelOf(block)"
+          :excerpt="excerptOf(block)"
           :index="i"
           :total="blocks.length"
           :disabled="disabled"
