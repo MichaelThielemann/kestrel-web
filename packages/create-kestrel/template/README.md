@@ -112,6 +112,7 @@ under `./data/`, which is git-ignored.
 ## Documentation
 
 - Consuming the layer, end to end: [`consuming-kestrel-web.md`](node_modules/@michaelthielemann/kestrel-web/docs/consuming-kestrel-web.md)
+- What a layout of your own and your blocks owe the visitor, such as the skip link, one `main` and one `h1` per page: [Accessibility](node_modules/@michaelthielemann/kestrel-web/docs/consuming-kestrel-web.md#accessibility)
 - Architecture of the layer: [`architecture.md`](node_modules/@michaelthielemann/kestrel-web/docs/architecture.md)
 - The Kestrel backend: <https://github.com/MichaelThielemann/kestrel>
 

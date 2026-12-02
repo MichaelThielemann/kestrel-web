@@ -223,6 +223,10 @@ describe("projectFiles", () => {
     }
   });
 
+  it("links the accessibility section of the consuming guide from the README", () => {
+    expect(text(files({}), "README.md")).toContain("consuming-kestrel-web.md#accessibility");
+  });
+
   it("links the shipped docs of the installed layer in the README, never the main branch", () => {
     for (const packageManager of ["pnpm", "npm", "yarn", "bun"] as const) {
       const readme = text(files({ packageManager }), "README.md");

@@ -296,6 +296,8 @@
 
 ### Changed
 
+- The README of a new project points to the new "Accessibility" section of the consuming guide, which says what a layout
+  of your own and your blocks have to provide: skip link, one `main`, labelled navigation and one `h1` per page.
 - The `build` script of a new project is `kestrel check && nuxt build`: a configuration the server would refuse to
   start with stops the build. An existing project sets the script itself. The deployment guide runs the check as a
   standard step, in the container build too, and says which environment it needs.

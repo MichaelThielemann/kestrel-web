@@ -202,6 +202,31 @@ build only offers one layout (typically just `default`). The public site (`layer
 ships `default.vue`, so a consumer with no layouts of its own still renders. See **Layouts** in
 `docs/architecture.md` for the render path.
 
+#### Accessibility
+
+The layer sets `lang` on `<html>`, the page title and the meta tags from `[...slug].vue`, and the default
+layout and the error page carry the landmarks below. A project with its own layout, block or collection view
+supplies the rest; `layers/public/app/layouts/default.vue` is the reference.
+
+A layout of your own needs:
+
+- a skip link that is the first focusable element and points at `#site-main`;
+- exactly one `<main id="site-main" tabindex="-1">`. The sanitizer for editor HTML reserves the id `site-main`, so
+  content cannot claim it a second time;
+- a label on every `<nav>` (`aria-label`, or `aria-labelledby` for a visible label), so a screen reader can tell
+  the main navigation from the language switch;
+- `aria-current="page"` on the menu entry of the current page;
+- on the language links, `lang` and `hreflang` set to the target language, and `aria-current` on the current one.
+
+`page.title` is the document title only; the page template never renders it as a heading. A page gets its `h1`
+from a block, so the block library has to provide exactly one per page (the starter's `Hero` block renders its
+`heading` as `h1`; a page without such a block has none, a page with two has two). A collection view, the
+component in `app/components/global/<Name>.vue` that renders a mounted collection's documents instead of the
+blocks, is responsible for the `h1` of those pages the same way.
+
+Blocks and collection views also respect `prefers-reduced-motion` for animation. Colour contrast and the
+marking of links in running text belong to the layout and the theme, not to the blocks. Nothing checks any of this
+in a project's own layouts; the end-to-end suite of kestrel-web covers the layer's own markup.
 
 ### Untranslated pages
 
