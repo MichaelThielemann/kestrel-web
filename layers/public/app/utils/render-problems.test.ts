@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { renderProblems, renderProblemsHeaderValue, reportBlockError, reportUnknownBlocks, setRenderProblemsHeader } from './render-problems'
+import { renderProblems, renderProblemsHeaderValue, reportBlockError, reportRequestProblem, reportUnknownBlocks, setRenderProblemsHeader } from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type and the page path for a block that threw, with the error itself', () => {
@@ -43,6 +43,34 @@ describe('render problems of a server render', () => {
 
     expect(renderProblems(first)).toHaveLength(1)
     expect(renderProblems(second)).toEqual([])
+  })
+})
+
+describe('a request that failed during a server render', () => {
+  it('logs one line with the subject and the page path, with the error itself, and counts toward the header', () => {
+    const app = {}
+    const log = vi.fn()
+    const error = new Error('fetch failed')
+    reportRequestProblem(app, 'media "m1"', '/kontakt', 'fetch failed', error, log)
+
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0]?.[0]).toBe('kestrel: media "m1" on /kontakt could not be loaded, the page renders without it: fetch failed')
+    expect(log.mock.calls[0]?.[1]).toBe(error)
+    expect(renderProblems(app)).toEqual([{ kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed' }])
+    expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
+  })
+})
+
+describe('the same failed request asked for twice in one render', () => {
+  it('is logged and counted once', () => {
+    const app = {}
+    const log = vi.fn()
+    reportRequestProblem(app, 'site settings "de"', '/', 'down', undefined, log)
+    reportRequestProblem(app, 'site settings "de"', '/', 'down', undefined, log)
+    reportRequestProblem(app, 'site settings "en"', '/', 'down', undefined, log)
+
+    expect(log).toHaveBeenCalledTimes(2)
+    expect(renderProblems(app)).toHaveLength(2)
   })
 })
 

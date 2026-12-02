@@ -2664,6 +2664,13 @@ locale switch (`_translations` decides which locales exist) and footer; `app/ass
 imported only there, so admin and site styles never mix. Locale comes from the path (`/en/…`;
 `prefixPrimary` from `shared/model.ts`).
 
+`useMediaItem()` and `useSiteSettings()` treat a `404` as "nothing there": the media item is `null` and the settings
+are empty, without an error. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
+the empty settings). During the server render it also records a render problem for the page, which the response
+header `x-kestrel-render-problems` counts like a block that was left out; the page itself still answers `200`
+without the image, the share image or the site texts, unless the renderer's `failOnRenderProblems` switch fails the
+export. The settings are shared by the layout, the page and the preview, so one failed read is recorded once per render.
+
 #The document title and `<html lang>` are set by the pages themselves (`[...slug].vue`, `_preview/[key].vue`):
 `title` = SEO title or page title, `titleTemplate` appends the site title from `settings.title`. A consumer
 layout does not have to repeat this; it only renders the chrome. `[...slug].vue` also sets `og:site_name`

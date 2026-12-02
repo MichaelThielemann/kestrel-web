@@ -1863,6 +1863,10 @@ with the number of blocks left out. The static export publishes such a page as i
 unless the renderer's `failOnRenderProblems` switch is on (see `packages/renderer-nuxt/README.md`): then the
 publish fails, the previous export stays, and the editor status turns red.
 
+The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
+the site settings answer with an error other than `404`, the server log names the item or the settings and the page
+path, the header counts it, and the page renders without the image or the site texts.
+
 The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
 for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
 `--color-danger` itself, because without it the notice falls back to a light red (`#f87171`) meant for a dark
@@ -2199,6 +2203,12 @@ const { data: videoItem } = await useMediaItem(() => props.video, useSiteLocale(
   <video v-if="videoItem" :src="videoItem.path" controls />
 </template>
 ```
+
+`videoItem` is `null` while no id is set and when the item does not exist (`404`). Any other failure of the read
+sets `error` (`const { data, error } = …`), keeps `data` `null` and, during the server render, counts the page as one
+with a render problem: the response header `x-kestrel-render-problems` carries it, and the static export fails with the
+renderer's `failOnRenderProblems` switch on (see "When a block cannot render"). The page itself still answers `200`
+and renders without the item.
 
 Never build the URL from the id yourself (`` `/api/media/${id}/file` ``, say): production serves no `/api`
 route once the page is exported, so the file 404s.

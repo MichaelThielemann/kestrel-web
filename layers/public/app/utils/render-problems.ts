@@ -1,8 +1,12 @@
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 
-/** A block the server render left out of the page: one that threw while rendering, or one whose type has no component in `app/blocks/`. */
+/**
+ * Something the server render left out of the page: a block that threw while rendering (`error`), a block whose type
+ * has no component in `app/blocks/` (`unknown`), or data a request failed to load, such as a media item or the site
+ * settings (`request`). `type` is the block type, or the subject of the failed request.
+ */
 export interface RenderProblem {
-  kind: 'error' | 'unknown'
+  kind: 'error' | 'unknown' | 'request'
   type: string
   path: string
   message?: string
@@ -23,6 +27,7 @@ export function renderProblems(app: object): RenderProblem[] {
 /** The server log line for a problem, naming the block type and the page path. */
 export function renderProblemLine(problem: RenderProblem): string {
   const type = JSON.stringify(problem.type)
+  if (problem.kind === 'request') return `kestrel: ${problem.type} on ${problem.path} could not be loaded, the page renders without it: ${problem.message ?? ''}`
   if (problem.kind === 'unknown') return `kestrel: block type ${type} on ${problem.path} has no component in app/blocks/, the page leaves the block out`
   return `kestrel: block ${type} on ${problem.path} failed to render, the page leaves the block out: ${problem.message ?? ''}`
 }
@@ -37,6 +42,12 @@ export function reportRenderProblem(app: object, problem: RenderProblem, cause?:
 /** Records a block that threw while rendering on `path`. */
 export function reportBlockError(app: object, type: string, path: string, error: unknown, log?: (...args: unknown[]) => void): void {
   reportRenderProblem(app, { kind: 'error', type, path, message: error instanceof Error ? error.message : String(error) }, error, log)
+}
+
+/** Records data a request failed to load while the server rendered `path`; `subject` names it, for example `media "m1"`. A subject already recorded for the render is not recorded again, since a failed read runs again for every component that asks for it. */
+export function reportRequestProblem(app: object, subject: string, path: string, message: string, cause?: unknown, log?: (...args: unknown[]) => void): void {
+  if (renderProblems(app).some((problem) => problem.kind === 'request' && problem.type === subject && problem.path === path)) return
+  reportRenderProblem(app, { kind: 'request', type: subject, path, message }, cause, log)
 }
 
 /** Records every node among `nodes` whose type has no entry in `components`; the nodes of their slots are not visited, since the page renders none of them. */

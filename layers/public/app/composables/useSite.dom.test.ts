@@ -42,4 +42,31 @@ describe('useSiteSettings', () => {
     expect(useNuxtData('site:settings:en').data.value).toMatchObject({ title: 'Title en' })
     expect(requested).toEqual(['de', 'en'])
   })
+
+  it('sets the error of a 5xx and keeps the empty settings as data, and stays quiet about a 404', async () => {
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: (event) => { event.node.res.statusCode = 503; return { error: 'down', code: 'INTERNAL', retryable: true } } }))
+    const locale = ref('de')
+    let seen: { title: string | undefined; failure: unknown } = { title: undefined, failure: undefined }
+    await mountSuspended(defineComponent({
+      async setup() {
+        const { data, error } = await useSiteSettings(locale)
+        seen = { title: data.value.title, failure: error.value }
+        return () => h('div')
+      },
+    }))
+
+    expect(seen.title).toBeFalsy()
+    expect(apiErrorStatus(seen.failure)).toBe(503)
+
+    clearNuxtData()
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'none', code: 'NOT_FOUND', retryable: false } } }))
+    await mountSuspended(defineComponent({
+      async setup() {
+        const { error } = await useSiteSettings(ref('en'))
+        seen = { title: undefined, failure: error.value }
+        return () => h('div')
+      },
+    }))
+    expect(seen.failure).toBeUndefined()
+  })
 })

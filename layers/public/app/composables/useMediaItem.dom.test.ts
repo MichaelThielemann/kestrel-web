@@ -1,6 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { MediaItem } from '#kestrel-core/app/types/api'
 import { toPublicMedia, type PublicMediaItem } from '../utils/public-shapes'
 import { useMediaItem } from './useMediaItem'
@@ -30,16 +30,18 @@ function item(over: Partial<MediaItem> = {}): MediaItem {
 
 async function mountProbe(id: () => string | null, locale: string) {
   let result: PublicMediaItem | null | undefined
+  let failure: unknown
   const localeRef = ref(locale)
   const Probe = defineComponent({
     async setup() {
-      const { data } = await useMediaItem(id, localeRef)
+      const { data, error } = await useMediaItem(id, localeRef)
       result = data.value
+      failure = error.value
       return () => h('div')
     },
   })
   await mountSuspended(Probe)
-  return { result: () => result }
+  return { result: () => result, failure: () => failure }
 }
 
 describe('useMediaItem', () => {
@@ -63,6 +65,27 @@ describe('useMediaItem', () => {
     const { result } = await mountProbe(() => 'missing', 'en')
 
     expect(result()).toBeNull()
+  })
+
+  it('keeps a 404 free of an error', async () => {
+    registerEndpoint('/api/media/gone', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } } })
+
+    const { result, failure } = await mountProbe(() => 'gone', 'en')
+
+    expect(result()).toBeNull()
+    expect(failure()).toBeUndefined()
+  })
+
+  it('sets the error of any other failure and leaves the data null, not undefined', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    registerEndpoint('/api/media/broken', { method: 'GET', handler: (event) => { event.node.res.statusCode = 500; return { error: 'boom', code: 'INTERNAL', retryable: false } } })
+
+    const { result, failure } = await mountProbe(() => 'broken', 'en')
+
+    expect(result()).toBeNull()
+    expect(failure()).toBeTruthy()
+    expect(apiErrorStatus(failure())).toBe(500)
+    log.mockRestore()
   })
 
   it('resolves to null without fetching when there is no id', async () => {

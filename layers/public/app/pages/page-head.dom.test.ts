@@ -73,4 +73,17 @@ describe('the site page head', () => {
     expect(headMeta('og:url')).toBeNull()
     wrapper.unmount()
   })
+
+  it('leaves og:image out for a share image whose media item is gone, and still renders the page', async () => {
+    useRuntimeConfig().public.siteUrl = 'https://example.test'
+    serve('/about', { id: 'p3', slug: 'about', title: 'About', status: 'published', shareImage: 'gone', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/about' } })
+    unregisterAll.push(registerEndpoint('/api/media/gone', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } } }))
+
+    const wrapper = await mountSuspended(SitePage, { route: '/about' })
+
+    await vi.waitFor(() => expect(headMeta('og:url')).toBe('https://example.test/about'))
+    expect(headMeta('og:image')).toBeNull()
+    expect(wrapper.find('article.site-page').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })

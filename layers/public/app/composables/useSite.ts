@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import { defaultLocale, locales, prefixPrimary } from '~~/shared/model'
 import type { PublicPageDocument, SettingsDocument } from '#kestrel-core/app/types/api'
 import type { SiteSettings } from '../utils/site-settings'
+import { reportRequestProblem } from '../utils/render-problems'
 import { emptySiteSettings, toSiteSettings } from '../utils/site-settings'
 
 export interface SiteLocaleLink {
@@ -33,13 +34,18 @@ export function useSitePage() {
 
 export function useSiteSettings(locale: Ref<string>) {
   const api = useApi()
+  const nuxtApp = useNuxtApp()
+  const path = useRoute().path
   return useAsyncData<SiteSettings>(
     () => `site:settings:${locale.value}`,
     async () => {
       try {
         return toSiteSettings(await api<SettingsDocument>('/settings', { query: { locale: locale.value } }))
       } catch (e) {
-        if (apiErrorStatus(e) !== 404) throw e
+        if (apiErrorStatus(e) !== 404) {
+          if (import.meta.server) reportRequestProblem(nuxtApp, `site settings "${locale.value}"`, path, apiErrorMessage(e), e)
+          throw e
+        }
         return emptySiteSettings()
       }
     },
