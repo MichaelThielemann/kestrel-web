@@ -1800,7 +1800,7 @@ request:
   the readers' p95 stayed where it was (196 against 190 ms); a writer saving as fast as it could got six times as many
   saves through, and the readers' p95 rose from 192 to 727 ms. Where visitors load the origin, serve the static
   export or put a `proxy_cache` in front of it (§7.5) instead of relying on the
-  lane. The switch is not passed to the `events-queue` module. To wire the lane by hand, build your own
+  lane. The switch is not passed to the `events-queue` module. To wire the lane by hand (your own responsibility, consumer guide §3), build your own
   `events-queue` entry in `kestrel.config.ts` from `lanesFor(features, { publishInLane: true })` and
   `relayPipelinesFor(features, { publishInLane: true })`, keep `delayMs: delaysFor(features)`, and leave
   `publishPage` out of `relayPipelines`, since a pipeline in a lane cannot also be relayed. What the lane

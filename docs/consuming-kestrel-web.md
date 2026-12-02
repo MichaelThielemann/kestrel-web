@@ -3108,7 +3108,7 @@ const modules = presetModuleConfig({
 ```
 
 A config that writes its module entries by hand lists `@michaelthielemann/kestrel-migrations-default` in
-`kestrel.config.ts`/`kestrel.modules.ts` itself, which stays supported:
+`kestrel.config.ts`/`kestrel.modules.ts` itself, which still works; see §3 (your own responsibility):
 
 ```ts
 // kestrel.config.ts

@@ -23,7 +23,7 @@ const modules = presetModuleConfig({
 `migrations: { migrations, mode: "check" }` sets the run mode as well; without `mode` the module applies pending
 migrations at every start. A project scaffolded with the `migrations` feature has these lines already.
 
-A config that writes its module entries by hand lists the module itself, which stays supported:
+A config that writes its module entries by hand lists the module itself, which still works; see consumer guide §3 (your own responsibility):
 
 ```ts
 import { migrations } from "#kestrel/migrations";
