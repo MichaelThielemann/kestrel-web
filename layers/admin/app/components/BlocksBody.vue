@@ -82,8 +82,8 @@ const treeCtx: BlockTreeCtx = {
   },
   clipboard: {
     get count() { return clipboard.clipboardCount.value },
-    refresh: () => { void clipboard.refresh() },
-    pasteInto: clipboard.pasteInto,
+    refresh: clipboard.refreshLocal,
+    pasteInto: (parentId, slotName) => { void clipboard.pasteInto(parentId, slotName) },
   },
   announce,
 }

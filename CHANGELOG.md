@@ -259,6 +259,10 @@
 
 ### Changed
 
+- Opening the block picker no longer reads the system clipboard, so the browser no longer shows a paste bubble or asks
+  for clipboard permission each time. The picker's "Paste from clipboard" entry now appears when this browser has copied
+  blocks; clicking it reads the system clipboard, falls back to the copy of this browser and pastes. Blocks copied in
+  another browser are still pasted with Ctrl/Cmd+V or the "Paste after" row action.
 - The media library's table and the viewer show the type of a file as its extension in capitals (`DOCX`, `PDF`) instead of
   the media type (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`), which is no longer shown
   anywhere, not even as a tooltip. A name without a usable extension shows the short name of its media type (`DOCX`,

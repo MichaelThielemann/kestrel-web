@@ -94,6 +94,23 @@ describe('BlockTree', () => {
     expect(excerpt.attributes('title')).toBe(long)
   })
 
+  it('reads only this browser\'s copy when the picker opens and pastes from the picker through the clipboard', async () => {
+    const ctx = createCtx()
+    ctx.clipboard.count = 1
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })
+
+    await wrapper.get('.block-tree__add-btn').trigger('click')
+    expect(ctx.clipboard.refresh).toHaveBeenCalledTimes(1)
+    expect(ctx.clipboard.pasteInto).not.toHaveBeenCalled()
+
+    const paste = document.body.querySelector<HTMLButtonElement>('.block-picker__paste button')
+    expect(paste).not.toBeNull()
+    paste?.click()
+    await nextTick()
+    expect(ctx.clipboard.pasteInto).toHaveBeenCalledWith(null, null)
+    wrapper.unmount()
+  })
+
   it('renders a nested tree for a block with slots', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })

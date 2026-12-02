@@ -1866,9 +1866,14 @@ clipboard (`navigator.clipboard.writeText`) under the marker envelope
 `{"kestrel":"blocks","version":1,"blocks":[…]}`, and always also to `localStorage` under
 `kestrel.blockClipboard` — the fallback used when the Clipboard API is unavailable or its read permission
 is denied, and what makes paste work across browser tabs of the same origin without a clipboard-read
-grant. Paste reads the system clipboard first (only possible from a user gesture — the keyboard shortcut
-and the row/picker buttons all qualify), falling back to `localStorage` when that read fails or the text
-doesn't parse.
+grant. Paste reads the system clipboard first (only possible from a user gesture — the keyboard shortcut,
+the row action and the picker's paste entry all qualify), falling back to `localStorage` when that read fails
+or the text doesn't parse. Opening the block picker never reads the system clipboard, because browsers answer
+that with a paste bubble or a permission prompt even when the clipboard holds something unrelated: the
+picker's "Paste from clipboard" entry and its count come from `localStorage` only (`refreshLocal`), so it lists
+what was copied in this browser. Clicking the entry reads the system clipboard at that moment, like the row
+action, and pastes what it holds; the toast names the number of blocks actually pasted. Blocks that exist only
+in another browser's clipboard are pasted with the keyboard shortcut or the row action.
 
 Normalization is a pure function, `normalizeClipboardBlocks` (`layers/admin/app/utils/block-clipboard.ts`,
 unit-tested): every node gets a fresh id via the same injectable generator `useBlockTree`'s `add`/

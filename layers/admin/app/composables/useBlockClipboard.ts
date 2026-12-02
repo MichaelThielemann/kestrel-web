@@ -67,6 +67,10 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
     clipboardNodes.value = parseClipboardPayload(systemText) ?? parseClipboardPayload(readLocalStorage())
   }
 
+  function refreshLocal(): void {
+    clipboardNodes.value = parseClipboardPayload(readLocalStorage())
+  }
+
   async function copy(id: string): Promise<void> {
     const found = findInTree(tree.blocks.value, id)
     if (!found) return
@@ -108,7 +112,8 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
     announcePaste(tree.paste(parentId, slotName, afterId, nodes))
   }
 
-  function pasteInto(parentId: string | null, slotName: string | null): void {
+  async function pasteInto(parentId: string | null, slotName: string | null): Promise<void> {
+    await refresh()
     const nodes = clipboardNodes.value
     if (!nodes || !nodes.length) {
       deps.toast.error(deps.t('blocks.pasteEmpty'))
@@ -117,5 +122,5 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
     announcePaste(tree.paste(parentId, slotName, null, nodes))
   }
 
-  return { clipboardCount, refresh, copy, pasteAfter, pasteInto }
+  return { clipboardCount, refresh, refreshLocal, copy, pasteAfter, pasteInto }
 }
