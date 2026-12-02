@@ -16,6 +16,24 @@ const schema: AdminSchema = {
   },
 }
 
+const collection = (name: string, mode: 'multi' | 'single', placement: 'rail' | 'system'): AdminSchema['collections'][number] => ({
+  name,
+  mode,
+  translatable: mode === 'multi',
+  routed: false,
+  published: false,
+  hasSlug: false,
+  seo: false,
+  status: false,
+  layoutField: false,
+  blocks: { enabled: false },
+  editor: 'fields',
+  nav: true,
+  placement,
+  fields: {},
+  capabilities: {},
+})
+
 describe('SystemReferences', () => {
   const unregisterAll: (() => void)[] = []
 
@@ -53,6 +71,44 @@ describe('SystemReferences', () => {
     const id = (value: string | undefined) => en['error.id'].replace('{id}', value ?? '')
     expect(text).toContain(`${en['refs.loadError'].replace(/\.$/, '')} (HTTP 500 · ${id(sent.references)})`)
     expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unreached'].replace('{reference}', `HTTP 502 · ${id(sent.links)}`)}`)
+    wrapper.unmount()
+  })
+
+  it('links every source of both reports to the document that holds it', async () => {
+    const linked: AdminSchema = {
+      ...schema,
+      collections: [collection('news', 'multi', 'rail'), collection('settings', 'single', 'system'), collection('pages', 'multi', 'rail')],
+    }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => linked }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'news', fromId: 'n1', field: 'body', locale: 'en', toTarget: 'pages', toId: 'gone' },
+        { fromType: 'settings', fromId: 'singleton', field: 'home', locale: '', toTarget: 'pages', toId: 'gone' },
+        { fromType: 'pages', fromId: 'p1', field: 'body', locale: null, toTarget: 'pages', toId: 'gone' },
+        { fromType: 'legacy', fromId: 'x1', field: 'body', locale: null, toTarget: 'pages', toId: 'gone' },
+      ],
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'news', fromId: 'n2', field: 'body', locale: 'en', url: 'https://example.invalid/a', ok: false, status: 404, error: null },
+        { fromType: 'settings', fromId: 'singleton', field: 'footer', locale: 'de', url: 'https://example.invalid/b', ok: false, status: 404, error: null },
+      ],
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+    const hrefs = wrapper.findAll('a.refs__link').map((a) => a.attributes('href'))
+
+    expect(hrefs).toEqual([
+      '/admin/news/n1?locale=en',
+      '/admin/settings',
+      '/admin/pages/p1',
+      '/admin/legacy/x1',
+      '/admin/news/n2?locale=en',
+      '/admin/settings?locale=de',
+    ])
     wrapper.unmount()
   })
 })

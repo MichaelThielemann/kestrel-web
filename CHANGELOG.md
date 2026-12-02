@@ -342,6 +342,10 @@
 
 ### Fixed
 
+- System → References opens the document that holds a broken reference or link: an entry of any collection opens in its
+  own editor (with its language when it has one), and `settings`, `redirects` and other single documents open in
+  their editor or System tab, no longer the page editor. The delete dialogs for media and collections link a
+  source that is a single document the same way.
 - The "New folder" dialog of the media library opens without the message of an earlier failed action, such as a rename or a
   move that did not go through, and without the message of its own earlier failed attempt. A failure of the folder
   creation still shows its own message in the dialog until the name is edited. The dialog puts the focus in the name

@@ -2,6 +2,7 @@
 import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { referrerPath } from '../utils/referrer-label'
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -47,8 +48,12 @@ async function rebuildLinks() {
   toastUnexpected(deps, result)
 }
 
-function fromLink(id: string, locale: string | null) {
-  return `/admin/pages/${id}${locale ? `?locale=${locale}` : ''}`
+const { collections } = useCollections()
+
+function fromLink(type: string, id: string, locale: string | null) {
+  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
+  const single = collections.value.find((c) => c.name === type)?.mode === 'single'
+  return `${single ? `/admin/${type}` : referrerPath({ type, id, field: '' })}${query}`
 }
 </script>
 
@@ -70,7 +75,7 @@ function fromLink(id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
-              <td><NuxtLink :to="fromLink(r.fromId, r.locale)" class="refs__link">{{ r.fromType }} #{{ r.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ r.fromType }} #{{ r.fromId }}</NuxtLink></td>
               <td>{{ r.field }}</td>
               <td class="refs__target">{{ r.toTarget }}/{{ r.toId }}</td>
             </tr>
@@ -93,7 +98,7 @@ function fromLink(id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(l, i) in links" :key="i">
-              <td><NuxtLink :to="fromLink(l.fromId, l.locale)" class="refs__link">{{ l.fromType }} #{{ l.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ l.fromType }} #{{ l.fromId }}</NuxtLink></td>
               <td class="refs__target">{{ l.url }}</td>
               <td>{{ l.status ?? l.error ?? '—' }}</td>
             </tr>
