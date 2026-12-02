@@ -168,7 +168,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)
-      const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
+      const shown = problems.text || answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, failure)) return
       const rows = mapRows(t, deps.lang?.(), form, failure)

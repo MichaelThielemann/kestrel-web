@@ -60,7 +60,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.newRecord': '{collection} anlegen',
   'editor.editRecord': '{collection} #{id} bearbeiten',
   'editor.discardConfirm': 'Ungespeicherte Änderungen verwerfen?',
-  'editor.fixPageFields': 'Bitte korrigieren Sie die markierten Seiten-Felder vor dem Speichern.',
+  'editor.fixPageFields': 'Bitte die markierten Felder korrigieren.',
   'editor.fixBlockContent': 'Einige Block-Inhalte sind ungültig. Prüfen Sie die markierten Block-Felder.',
   'editor.saveConflict': 'Das steht im Konflikt mit einem vorhandenen Datensatz.',
   'editor.saveFailed': 'Speichern fehlgeschlagen.',

@@ -58,7 +58,7 @@ export const en = {
   'editor.newRecord': 'New {collection}',
   'editor.editRecord': 'Edit {collection} #{id}',
   'editor.discardConfirm': 'Discard unsaved changes?',
-  'editor.fixPageFields': 'Please fix the highlighted page fields before saving.',
+  'editor.fixPageFields': 'Please fix the highlighted fields.',
   'editor.fixBlockContent': 'Some block content is invalid. Check the highlighted block fields.',
   'editor.saveConflict': 'This conflicts with an existing record.',
   'editor.saveFailed': 'Save failed.',

@@ -8,7 +8,9 @@
   (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and
   repeater-row problems from `details.problems` of the field's schema check. Answers without these fields, from a
   kestrel that does not send them, are mapped from their text as before. An unknown property reported by the block
-  schema check (`unexpected property "…"`) is recognised like one reported by the content model check.
+  schema check (`unexpected property "…"`) is recognised like one reported by the content model check. A refused
+  path reads in the save banner as the sentence at the field, without the "Save failed" lead, for a taken path and
+  a locale code alike, and the note to fix the highlighted fields no longer speaks of page fields.
 - `pnpm generate:error-fixtures` writes the answers of a booted kestrel to every kind of error the admin maps;
   `pnpm test` checks them first and fails when the installed backend answers differently.
 - The admin can duplicate a record of a collection: a button on the rows of the list and of the page tree, and in

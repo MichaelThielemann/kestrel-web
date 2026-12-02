@@ -223,7 +223,7 @@ describe('formMapErrors', () => {
     })
     const text = 'field.slug.locale:{"slug":"en"}'
     expect(state.fieldErrors).toEqual({ slug: text })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', text), 400))
+    expect(state.formError).toBe(referencedFailure(text, 400))
     expect(JSON.stringify(state)).not.toContain('is a locale code')
   })
 
