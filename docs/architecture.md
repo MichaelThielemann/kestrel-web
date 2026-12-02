@@ -489,8 +489,14 @@ wins over `GET /admin/references/to/pages/:id` regardless of where either is reg
 that resolve to the same method-and-pattern are a boot error (`boot.ts`), not a silent override — the
 list order only matters for readability and for where a route logically belongs among its feature group.
 
-`golden.test.ts` pins the pipeline and trigger lists that `definePreset` composes against frozen fixtures
-— a mismatch is a bug in the preset, not a fixture to update.
+`golden.test.ts` compares the pipeline and trigger lists that `definePreset` composes with four full fixtures
+under `layers/core/pipelines/__fixtures__/` (`playground.json`, `without-images.json`, `synthetic.json`,
+`queued-events.json`). The inputs of the four cases live in `__fixtures__/golden-cases.ts`, which the test and the
+generator share. A mismatch is a change indicator: read the diff in the review and keep it only when every
+line of it is intended, including the ones in the other delivery mode. `pnpm golden:update` rewrites the four
+files from `definePreset`; `pnpm exec tsx scripts/golden-fixtures.ts --check` (`--dir` points it at another
+directory) exits with 1 when a file differs. The pipelines are listed sorted by name and the output is
+deterministic, so a run without a preset change leaves no diff.
 
 ### Atomic groups
 

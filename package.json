@@ -43,6 +43,7 @@
     "test": "vitest run",
     "build:packages": "pnpm -r --filter './packages/*' build",
     "generate:api-types": "tsx scripts/generate-api-types.ts",
+    "golden:update": "tsx scripts/golden-fixtures.ts",
     "test:e2e": "playwright test --config e2e/playwright.config.ts --project fresh --project flows",
     "test:e2e:visual": "node e2e/visual.ts",
     "test:e2e:ci-fonts": "node e2e/ci-fonts.ts"

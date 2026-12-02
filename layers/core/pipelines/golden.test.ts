@@ -4,7 +4,7 @@ import { isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/defineP
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { definePreset, featureOrder } from "./index";
-import type { Feature, PresetEntry } from "./index";
+import type { PresetEntry } from "./index";
 import { basePipelines } from "./base";
 import { canonicalTriggers } from "./triggers";
 import ratelimit from "./features/ratelimit";
@@ -22,9 +22,8 @@ import eventsQueue from "./features/eventsQueue";
 import revisions from "./features/revisions";
 import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentTypes } from "../../../playground/shared/model";
-import fieldTypes from "../../../playground/shared/field-types";
-
-const EXPORT_DIR = "<exportDir>";
+import playgroundFieldTypes from "../../../playground/shared/field-types";
+import { EXPORT_DIR, allFeatures, allModules, fieldTypes, goldenCases, goldenOutput, queuedFeatures, queuedModules, syntheticFeatures, syntheticModules } from "./__fixtures__/golden-cases";
 
 const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails"]);
 
@@ -39,36 +38,20 @@ function readFixture(name: string): Fixture {
   return boundaryCast<Fixture>(parsed, "json");
 }
 
-function pipelinesMap(pipelines: { name: string; steps: readonly PresetEntry<string>[] }[]): Record<string, PresetEntry<string>[]> {
-  return Object.fromEntries(pipelines.map((pipeline) => [pipeline.name, [...pipeline.steps]]));
+function expectGolden(name: string): void {
+  const goldenCase = goldenCases.find((candidate) => candidate.name === name);
+  if (goldenCase === undefined) throw new Error(`no golden case named ${name}`);
+  const fixture = readFixture(goldenCase.file);
+  const output = goldenOutput(goldenCase.preset());
+  expect(output.pipelines).toEqual(fixture.pipelines);
+  expect(output.triggers).toEqual(fixture.triggers);
 }
 
-const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue");
-
-const allModules = [
-  { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
-  { use: "@michaelthielemann/kestrel-replication-sqlite" },
-  { use: "@michaelthielemann/kestrel-persistence-sqlite" },
-  { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
-  { use: "@michaelthielemann/kestrel-images-default" },
-  { use: "@michaelthielemann/kestrel-authn-multi" },
-  { use: "@michaelthielemann/kestrel-authz-roles" },
-  { use: "@michaelthielemann/kestrel-content-default" },
-  { use: "@michaelthielemann/kestrel-references-default", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
-  { use: "@michaelthielemann/kestrel-links-default" },
-  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
-  { use: "@michaelthielemann/kestrel-renderer-nuxt" },
-  { use: "@michaelthielemann/kestrel-delivery-static" },
-  { use: "@michaelthielemann/kestrel-redirects-default" },
-  { use: "@michaelthielemann/kestrel-audit-persistence", config: { retentionDays: 365 } },
-  { use: "@michaelthielemann/kestrel-events-inmemory" },
-  { use: "@michaelthielemann/kestrel-events-direct" },
-  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
-  { use: "@michaelthielemann/kestrel-insights" },
-  { use: "@michaelthielemann/kestrel-revisions-default" },
-  { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
-];
+describe("golden input module", () => {
+  it("defines the same field types as the playground", () => {
+    expect(fieldTypes).toEqual(playgroundFieldTypes);
+  });
+});
 
 describe("allFeatures", () => {
   it("omits exactly migrations and eventsQueue from featureOrder", () => {
@@ -79,39 +62,19 @@ describe("allFeatures", () => {
 
 describe("golden: playground", () => {
   it("matches playground.json pipelines and triggers exactly", () => {
-    const fixture = readFixture("playground.json");
-    const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(pipelinesMap(preset.pipelines)).toEqual(fixture.pipelines);
-    expect(preset.triggers).toEqual(fixture.triggers);
+    expectGolden("playground");
   });
 });
 
 describe("golden: consumer without the images feature", () => {
   it("matches without-images.json pipelines and triggers exactly", () => {
-    const fixture = readFixture("without-images.json");
-    const modules = allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-images-default");
-    const features = allFeatures.filter((feature) => feature !== "images");
-    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(pipelinesMap(preset.pipelines)).toEqual(fixture.pipelines);
-    expect(preset.triggers).toEqual(fixture.triggers);
+    expectGolden("without-images");
   });
 });
 
 describe("golden: synthetic collections (news multi, profile system single, notifications account single)", () => {
-  const syntheticModules = [
-    { use: "@michaelthielemann/kestrel-redirects-default" },
-    { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "redirects.rules": "y" } } },
-    { use: "@michaelthielemann/kestrel-migrations-default" },
-    { use: "@michaelthielemann/kestrel-events-inmemory" },
-    { use: "@michaelthielemann/kestrel-events-direct" },
-  ];
-  const syntheticFeatures: readonly Feature[] = ["redirects", "migrations"];
-
   it("matches synthetic.json pipelines and triggers exactly, with the migrations feature on", () => {
-    const fixture = readFixture("synthetic.json");
-    const preset = definePreset({ modules: syntheticModules, features: syntheticFeatures, collections: syntheticContentTypes, exportDir: EXPORT_DIR });
-    expect(pipelinesMap(preset.pipelines)).toEqual(fixture.pipelines);
-    expect(preset.triggers).toEqual(fixture.triggers);
+    expectGolden("synthetic");
   });
 
   it("keeps pages' historical singular pipeline names while news uses its raw name throughout", () => {
@@ -178,18 +141,9 @@ describe("golden: images without references", () => {
   });
 });
 
-const queuedModules: { use: string; config?: unknown }[] = allModules
-  .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
-  .map((entry): { use: string; config?: unknown } => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
-  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"] } } }]);
-const queuedFeatures = [...allFeatures, "eventsQueue"] as readonly Feature[];
-
 describe("golden: queued delivery", () => {
   it("matches queued-events.json pipelines and triggers exactly, with the eventsQueue feature on", () => {
-    const fixture = readFixture("queued-events.json");
-    const preset = definePreset({ modules: queuedModules, features: queuedFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(pipelinesMap(preset.pipelines)).toEqual(fixture.pipelines);
-    expect(preset.triggers).toEqual(fixture.triggers);
+    expectGolden("queued-events");
   });
 });
 
