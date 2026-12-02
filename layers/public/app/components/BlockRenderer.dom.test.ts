@@ -6,6 +6,7 @@ vi.mock('#kestrel/blocks', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     blockComponents: {
+      shell: defineComponent({ setup: (_, { slots }) => () => h('section', { class: 'shell' }, slots.default?.()) }),
       plain: defineComponent({ props: { text: { type: String, default: '' } }, setup: (props) => () => h('p', { class: 'plain' }, props.text) }),
       boom: defineComponent({
         setup() {
@@ -61,5 +62,71 @@ describe('BlockRenderer', () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes, errorLabel: 'This block could not be shown:' } })
 
     expect(marker(wrapper, 'boom').element.children).toHaveLength(0)
+  })
+
+  describe('clicks and keys', () => {
+    const nested = [
+      { id: 'outer', type: 'shell', props: {}, slots: { default: [{ id: 'inner', type: 'plain', props: { text: 'Inside' } }] } },
+    ]
+
+    function withListeners() {
+      const onDocument = vi.fn()
+      document.addEventListener('click', onDocument)
+      return { onDocument, stop: () => document.removeEventListener('click', onDocument) }
+    }
+
+    it('lets a click inside a block reach a listener on the document on the live page', async () => {
+      const { onDocument, stop } = withListeners()
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes }, attachTo: document.body })
+
+      await wrapper.find('.plain').trigger('click')
+
+      expect(onDocument).toHaveBeenCalledTimes(1)
+      stop()
+      wrapper.unmount()
+    })
+
+    it('leaves Enter and Space on a block wrapper untouched on the live page', async () => {
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes }, attachTo: document.body })
+      const target = marker(wrapper, 'plain').element
+
+      for (const key of ['Enter', ' ']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        target.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(false)
+      }
+      expect(wrapper.emitted('select')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('selects only the innermost block for a click on an element inside it in the editor', async () => {
+      const { onDocument, stop } = withListeners()
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: nested, editable: true }, attachTo: document.body })
+
+      await wrapper.find('.plain').trigger('click')
+
+      expect(wrapper.emitted('select')).toEqual([['inner']])
+      expect(onDocument).not.toHaveBeenCalled()
+      stop()
+      wrapper.unmount()
+    })
+
+    it('selects a block with Enter or Space on its focused wrapper in the editor, not for a key from inside it', async () => {
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true }, attachTo: document.body })
+      const target = marker(wrapper, 'plain').element
+
+      for (const key of ['Enter', ' ']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        target.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(true)
+      }
+      expect(wrapper.emitted('select')).toEqual([['a'], ['a']])
+
+      const inside = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      target.querySelector('.plain')?.dispatchEvent(inside)
+      expect(inside.defaultPrevented).toBe(false)
+      expect(wrapper.emitted('select')).toHaveLength(2)
+      wrapper.unmount()
+    })
   })
 })

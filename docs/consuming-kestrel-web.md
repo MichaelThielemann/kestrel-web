@@ -1842,6 +1842,15 @@ path.
   stays, so `<h2 id="team">` still works as an anchor. In the browser, a value taken from the server's
   payload is sanitized again before it renders; a clean value renders unchanged.
 - Read-only rendering: blocks must not write to the document; the editor owns the tree.
+- **Every block sits in a wrapper element.** The renderer puts each block, on the live page and in the editor
+  preview alike, in `<div class="block-marker" data-type="<block type>">` with `position: relative`; a block placed in
+  another block's slot sits in the wrapper of its own, inside the parent's. Selectors that depend on direct children
+  or sibling position (`>`, `:first-child`, grid or flex children) see this `div`, not the block's own root, and a
+  list such as `ul > li` filled by child blocks becomes `ul > div > li`. The wrapper handles no events on the live
+  page: a click or a key press in a block reaches the listeners of the page (a menu that closes on a click outside, a
+  delegated click counter) as it would without the wrapper. In the editor preview the same wrapper takes the clicks
+  and the Enter and Space keys that select a block, and it carries the roles and outlines of the selection. The
+  wrapper cannot be changed from a block.
 
 ### When a block cannot render
 

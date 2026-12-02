@@ -23,6 +23,17 @@ const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? 
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
 }
+const onClick = (event: MouseEvent, node: BlockNode): void => {
+  if (!props.editable) return
+  event.stopPropagation()
+  select(node)
+}
+const onKey = (event: KeyboardEvent, node: BlockNode): void => {
+  if (!props.editable || event.target !== event.currentTarget) return
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  select(node)
+}
 </script>
 
 <template>
@@ -36,9 +47,8 @@ const select = (node: BlockNode): void => {
     }"
     :data-type="node.type"
     v-bind="blockMarkerAttrs(!!editable, !!editable && !!node.id && node.id === selectedId)"
-    @click.stop="select(node)"
-    @keydown.enter.self.prevent="select(node)"
-    @keydown.space.self.prevent="select(node)"
+    @click="onClick($event, node)"
+    @keydown="onKey($event, node)"
   >
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''">
       <component :is="componentOf(node.type)" v-bind="node.props">

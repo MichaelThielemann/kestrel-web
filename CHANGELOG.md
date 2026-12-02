@@ -666,6 +666,10 @@
   the text inputs of a repeater row of a localized field, the link text of a localized link field, the meta title and
   description of a localized SEO field and for the props of a block in a localized body; the rich-text toolbar, labels
   and a field whose value all locales share keep the admin language.
+- On the live page, a click inside a block reaches listeners on `document` and `body` again. The block wrapper stopped
+  the click on its way up even without the editor, so a menu that closes on a click outside stayed open and a click
+  counter on `body` missed links in blocks. Only the editor preview selects blocks by click and stops it now. The
+  wrapper's markup is unchanged and now described in the block authoring rules of the consuming guide.
 - The error page no longer fails for a site whose default language is neither `de` nor `en`: it takes its texts from the
   page's language, then from the default language, then from English, and sets `lang` to the language of the text it
   shows. A default language other than `de` or `en` therefore gets the English texts until the site provides its own
