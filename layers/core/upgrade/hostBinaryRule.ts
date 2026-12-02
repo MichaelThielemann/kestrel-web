@@ -57,7 +57,7 @@ function scriptValues(source: string): ScriptValue[] {
   for (let match = entry.exec(source); match !== null; match = entry.exec(source)) {
     const name = match[1] ?? "";
     const raw = match[2] ?? "";
-    const colon = match[0].indexOf(":");
+    const colon = match[0].indexOf(":", name.length + 2);
     const start = match.index + colon + match[0].slice(colon).indexOf('"') + 1;
     out.push({ name, start, end: start + raw.length, raw });
     if (match[3] === "}") break;

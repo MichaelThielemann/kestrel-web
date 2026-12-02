@@ -419,6 +419,8 @@
 
 ### Fixed
 
+- `upgrade`: `kestrel upgrade fix` rewrites a `package.json` script automatically when its name contains a colon, such
+  as `upgrade:check`; before, such a script was left for manual editing.
 - The `ops/device-key` finding of `kestrel upgrade check` no longer suggests naming `KESTREL_DEVICE_KEY` in
   `.env.example`: the upgrade tool's copy of the project holds no file named `.env` or `.env.*`, so the finding stayed
   after that. It suggests a deployment file instead (a manifest, pipeline YAML or compose file), and the consuming

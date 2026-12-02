@@ -92,6 +92,15 @@ describe("hostBinaryRule", () => {
     expect(JSON.parse(applied)).toEqual(JSON.parse(packageJson({ upgrade: "kestrel upgrade check", build: "nuxt build" })));
   });
 
+  it("rewrites a script whose name contains a colon, replacing only the value", async () => {
+    const ctx = projectWith({ "package.json": packageJson({ "upgrade:check": "kestrel-web-upgrade check" }) });
+    const [finding] = await findings(ctx);
+    expect(finding).toMatchObject({ rule: "scripts/host-binary", fix: { kind: "auto" } });
+    const edits = finding?.fix.kind === "auto" ? finding.fix.edits : [];
+    const applied = applyEdits(readFileSync(join(ctx.root, "package.json"), "utf8"), edits).text;
+    expect(JSON.parse(applied)).toEqual(JSON.parse(packageJson({ "upgrade:check": "kestrel upgrade check" })));
+  });
+
   it("names the unrelated registry package an unscoped npx would fetch, and still rewrites it", async () => {
     const [finding] = await findings(projectWith({ "package.json": packageJson({ upgrade: "npx kestrel-web-upgrade fix" }) }));
     expect(finding?.severity).toBe("error");
