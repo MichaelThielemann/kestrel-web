@@ -5,7 +5,7 @@ import type { CollectionVerb, StaticPipelineName } from '#kestrel/pipelines'
 
 export interface ApiRoute { readonly method: HttpMethod; readonly path: string }
 export type RouteParams = Readonly<Record<string, string>>
-/** A preset pipeline name (autocompleted) or a consumer's own pipeline name. */
+/** A preset pipeline name (autocompleted) or a consumer's own pipeline name. Prefer `hasPipeline()` and `pipelineRoute()` of `useCapabilities()` for a consumer's own pipelines; `has()` and `route()` are meant for the preset names. */
 export type PipelineName = StaticPipelineName | (string & Record<never, never>)
 
 const PARAM_PATTERN = /:([a-zA-Z_][a-zA-Z0-9_]*)|\*([a-zA-Z_][a-zA-Z0-9_]*)/g
@@ -73,5 +73,19 @@ export function capabilityResolver(schema: AdminSchema | null): CapabilityResolv
       if (capability === undefined) throw new MissingCapabilityError(`collection "${collection}" has no capability "${verb}" for this caller`)
       return routeFrom(capability, params)
     },
+  }
+}
+
+/** Resolution of pipelines the preset does not know, such as a consumer's own. Resolves exactly like `has()` and `route()`. */
+export interface PipelineResolver {
+  hasPipeline(name: string): boolean
+  /** Throws `MissingCapabilityError` when the caller has no capability of that name. */
+  pipelineRoute(name: string, params?: RouteParams): ApiRoute
+}
+
+export function pipelineResolver(resolver: CapabilityResolver): PipelineResolver {
+  return {
+    hasPipeline: (name) => resolver.has(name),
+    pipelineRoute: (name, params) => resolver.route(name, params),
   }
 }

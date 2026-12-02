@@ -4,6 +4,9 @@
 
 ### Added
 
+- `useCapabilities()` offers `hasPipeline(name)` and `pipelineRoute(name, params?)` for a consumer's own pipelines. They
+  resolve exactly like `has()` and `route()`, and `pipelineRoute()` throws `MissingCapabilityError` for a capability the
+  caller does not have.
 - The block tree tells blocks of one type apart: under the type label each row shows the block's alias or, without one,
   the start of its first non-empty `text` or `richtext` prop (tags removed, about 40 characters). A block without text
   shows only the type label. The text is part of the accessible names of the row and of its move and more-actions buttons.
@@ -352,6 +355,8 @@
 
 ### Deprecated
 
+- Passing a consumer's own pipeline name to `has()` and `route()` is deprecated in favour of `hasPipeline()` and
+  `pipelineRoute()`. `has()` and `route()` take only the preset's pipeline names in kestrel-web 4.
 - The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,
   `isFilterOp`, `opAllowed`, `FILTER_RE`, `fieldFilterKind` and `META_FILTER_KIND`), auto-imported from the layer's
   utilities, are deprecated and are removed in kestrel-web 4. The admin does not use them.

@@ -937,7 +937,7 @@ projects that start today, so it waits for the next major.
   - Toasts. No toast is raised per file. The panel is in view whenever the queue holds anything, so there
     is no summary toast either.
 - `app/composables/useAuth.ts` — login/logout/me/change password/`refreshAccess()` (own-role change);
-  gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`), not a role
+  gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`; `hasPipeline(name)`/`pipelineRoute(name, params?)` for a consumer's own pipelines), not a role
   table.
 - `app/utils/admin-client.ts` (`installAdminClient()`, called once from the admin layout, never a Nuxt plugin: plugins land in the client entry of every page, so the public site would carry admin code and CSS) — in dev, installs the style guard that hides foreign stylesheets under `/admin`. The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
@@ -1535,7 +1535,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 
 | port | stands for |
 |---|---|
-| `ActionDeps` (`api`, `t`, `toast`, `capabilities`, optional `lang`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, `() => useT().lang.value` (read when a message is built, so it follows a language switch), built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
+| `ActionDeps` (`api`, `t`, `toast`, `capabilities`, optional `lang`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, `() => useT().lang.value` (read when a message is built, so it follows a language switch), built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.pipelineRoute(name, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
 | `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
