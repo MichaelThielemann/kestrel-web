@@ -14,22 +14,36 @@ export interface PathProblems {
   rest: ApiFieldError[]
 }
 
-function pathProblemText(deps: ActionDeps, message: string, conflicts: readonly ApiPathConflict[]): string | undefined {
-  const conflict = conflicts.find((entry) => message.startsWith(`${entry.path} (`))
-  if (conflict !== undefined) {
-    const locale = conflict.locale.toUpperCase()
-    return deps.capabilities.hasVerb(conflict.type, 'readAny')
-      ? deps.t('field.slug.taken', { path: conflict.path, locale, label: conflict.label })
-      : deps.t('editor.pathTaken', { path: conflict.path, locale })
-  }
-  const slug = LOCALE_CODE_PROBLEM.exec(message)?.[1]
+function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
+  const locale = conflict.locale.toUpperCase()
+  return deps.capabilities.hasVerb(conflict.type, 'readAny')
+    ? deps.t('field.slug.taken', { path: conflict.path, locale, label: conflict.label })
+    : deps.t('editor.pathTaken', { path: conflict.path, locale })
+}
+
+function structuredProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
+  const { reason, path, locale } = field
+  if (reason === 'locale' && field.segment !== undefined) return deps.t('field.slug.locale', { slug: field.segment })
+  if (reason === 'reserved' && path !== undefined && field.reservedPath !== undefined) return deps.t('field.slug.reason.reserved', { path, reserved: field.reservedPath })
+  if (reason !== 'taken' || path === undefined || locale === undefined) return undefined
+  const conflict = conflicts.find((entry) => entry.path === path && entry.locale === locale)
+  return conflict === undefined ? deps.t('editor.pathTaken', { path, locale: locale.toUpperCase() }) : takenText(deps, conflict)
+}
+
+function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
+  const structured = structuredProblemText(deps, field, conflicts)
+  if (structured !== undefined) return structured
+  const conflict = conflicts.find((entry) => field.message.startsWith(`${entry.path} (`))
+  if (conflict !== undefined) return takenText(deps, conflict)
+  const slug = LOCALE_CODE_PROBLEM.exec(field.message)?.[1]
   return slug === undefined ? undefined : deps.t('field.slug.locale', { slug })
 }
 
 /**
- * Words the path problems of a rejected write ("taken by", locale code as a path) in the admin language. A problem
- * is recognised by its path and locale in `details.conflicts`, never by the server's wording, and names the page that
- * holds the path only for a caller who may read its collection.
+ * Words the path problems of a rejected write (a taken path, a reserved path, a locale code as a path) in the admin
+ * language. A problem is recognised by the field error's `reason` with its `path`, `locale`, `segment` or
+ * `reservedPath`; an answer without them is matched by the path and locale in `details.conflicts` and by the server's
+ * wording of a locale code. The page that holds a path is named only for a caller who may read its collection.
  */
 export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
   const conflicts = details?.conflicts ?? []
@@ -37,7 +51,7 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   const texts: string[] = []
   const rest: ApiFieldError[] = []
   const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field.message, conflicts)
+    const text = pathProblemText(deps, field, conflicts)
     if (text === undefined) {
       rest.push(field)
       return field

@@ -8,6 +8,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { BlockRow } from './block-tree'
 import { LAYOUT_FIELD } from '#kestrel/collections-ui'
 import { insert, type RowErrorMap } from './row-errors'
+import { schemaProblemsOf } from './schema-problems'
 
 export type SubmitResult = { ok: true; record: Document | null } | { ok: false }
 
@@ -124,10 +125,17 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
 }
 
 export function hasAdditionalPropertiesProblem(details: ApiErrorDetails | undefined): boolean {
-  return (details?.problems ?? []).some((problem) => /additional\s*propert/i.test(problem.message))
+  return (details?.problems ?? []).some((problem) => /additional\s*propert|^unexpected property "/i.test(problem.message))
 }
 
 export interface BodyError { pointer: string; message: string }
+
+/** The block errors of an answer: from the problems of the blocks field's schema check, else read from the message. */
+export function bodyErrorsOf(failure: { message: string, step?: string, details?: ApiErrorDetails }, blocksField: string): BodyError[] {
+  const problems = schemaProblemsOf(failure, blocksField)
+  if (problems === null) return parseBodyErrors(failure.message, blocksField)
+  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/').map((problem) => ({ pointer: problem.path, message: problem.message }))
+}
 
 export function parseBodyErrors(message: string, blocksField: string): BodyError[] {
   const prefix = `${blocksField}:`

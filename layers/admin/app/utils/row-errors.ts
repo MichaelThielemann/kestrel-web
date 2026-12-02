@@ -1,4 +1,6 @@
+import type { ApiErrorDetails, ApiSchemaProblem } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
+import { schemaProblemsOf } from './schema-problems'
 import { humanizeSchemaProblem } from './schema-messages'
 export interface FieldError {
   message?: string
@@ -46,31 +48,46 @@ export function insert(tree: RowErrorMap, segments: string[], message: string): 
   insert(fieldRowsOf(row, name!), deeper, message)
 }
 
-export function parseSchemaRowErrors(t: Translate, lang: string | undefined, message: string, target: string): RowErrorMap | null {
+function messageProblems(message: string, target: string): ApiSchemaProblem[] | null {
   const prefix = `${target}: `
   if (!message.startsWith(prefix)) return null
+  return message.slice(prefix.length).split('; ').map((part) => {
+    const m = /^(\/\S*) (.+)$/.exec(part.trim())
+    return m ? { path: m[1]!, message: m[2]! } : { path: '', message: part.trim() }
+  })
+}
+
+function rowSegments(problem: ApiSchemaProblem): string[] {
+  return problem.path.startsWith('/') ? problem.path.split('/').filter(Boolean) : []
+}
+
+function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiSchemaProblem[]): RowErrorMap | null {
   const tree: RowErrorMap = {}
   let found = false
-  for (const part of message.slice(prefix.length).split('; ')) {
-    const m = /^(\/\S*) (.+)$/.exec(part.trim())
-    if (!m) continue
-    const segments = m[1]!.split('/').filter(Boolean)
+  for (const entry of problems) {
+    const segments = rowSegments(entry)
     if (segments.length === 0) continue
-    const problem = humanizeSchemaProblem(t, lang, segments, m[2]!)
+    const problem = humanizeSchemaProblem(t, lang, segments, entry.message)
     insert(tree, problem.segments, problem.message)
     found = true
   }
   return found ? tree : null
 }
 
-/** The parts of a JSON-schema row message that `parseSchemaRowErrors` cannot place on a row. */
-export function unparsedSchemaParts(message: string, target: string): string[] {
-  const prefix = `${target}: `
-  if (!message.startsWith(prefix)) return []
-  return message.slice(prefix.length).split('; ').map((part) => part.trim()).filter((part) => {
-    const m = /^(\/\S*) (.+)$/.exec(part)
-    return !m || m[1]!.split('/').filter(Boolean).length === 0
-  })
+function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
+  return problems.filter((problem) => rowSegments(problem).length === 0).map((problem) => (problem.path === '' ? problem.message : `${problem.path} ${problem.message}`))
+}
+
+export function parseSchemaRowErrors(t: Translate, lang: string | undefined, message: string, target: string): RowErrorMap | null {
+  const problems = messageProblems(message, target)
+  return problems === null ? null : rowTree(t, lang, problems)
+}
+
+/** The row errors of an answer: from the problems of the repeater field's schema check, else read from the message. */
+export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string): { rows: RowErrorMap, unplaced: string[] } | null {
+  const problems = schemaProblemsOf(failure, target)
+  const rows = problems === null ? parseSchemaRowErrors(t, lang, failure.message, target) : rowTree(t, lang, problems)
+  return rows === null ? null : { rows, unplaced: unplaced(problems ?? messageProblems(failure.message, target) ?? []) }
 }
 
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {

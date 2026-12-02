@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/redirects"
+  },
+  "status": 400,
+  "body": {
+    "error": "redirects: Row 2: \"From\" can match the reserved path /admin, which the application serves itself",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "redirects.validate",
+    "details": {
+      "row": 2,
+      "field": "from",
+      "reason": "reserved-path",
+      "path": "/admin"
+    }
+  }
+}

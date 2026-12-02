@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 400,
+  "body": {
+    "error": "content.create:pages: payload does not match schema ($.subtitle is not allowed by additionalProperties: false)",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "content.create:pages",
+    "details": {
+      "problems": [
+        {
+          "path": "$.subtitle",
+          "message": "is not allowed by additionalProperties: false"
+        }
+      ]
+    }
+  }
+}

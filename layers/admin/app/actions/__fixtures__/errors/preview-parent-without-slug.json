@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/admin/pages/path-preview"
+  },
+  "status": 200,
+  "body": {
+    "path": "",
+    "reachable": false,
+    "reason": "a page above has no slug in this locale",
+    "conflict": null,
+    "shadows": [],
+    "exposesParentSlug": null
+  }
+}

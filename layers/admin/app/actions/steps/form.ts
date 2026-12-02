@@ -2,14 +2,14 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../composables/useApi'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
-import { blockErrorFromPointer, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseBodyErrors, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
+import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
-import { parseSchemaRowErrors, unparsedSchemaParts } from '../../utils/row-errors'
+import { schemaRowErrorsOf } from '../../utils/row-errors'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
-import type { EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
+import type { EditFormPort, SaveFailure, SaveOutcome, Translate, WithDeps } from '../types'
 
 export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string): SaveOutcome {
   if (ctx.result === undefined) throw new Error(`form.reset must run before ${step}`)
@@ -20,10 +20,10 @@ function blocksProblemText(t: Translate, lang: string | undefined, n: number): s
   return t(pluralRule(lang, n) === 'one' ? 'editor.blocksHaveProblems_one' : 'editor.blocksHaveProblems', { n })
 }
 
-function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
+function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
   const blocksField = form.blocksField()
   if (!blocksField) return false
-  const bodyErrors = parseBodyErrors(message, `${form.collection}.${blocksField}`)
+  const bodyErrors = bodyErrorsOf(failure, `${form.collection}.${blocksField}`)
   if (!bodyErrors.length) return false
 
   const blocks = form.blocks()
@@ -58,10 +58,9 @@ function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormP
   return fields.map((field) => field.field)
 }
 
-function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, message: string): { unmapped: string[] } | null {
-  if (mapRowError(form, message)) return { unmapped: unparsedRowParts(message, form.collection) }
-  if (mapSchemaRowError(t, lang, form, message)) return { unmapped: unparsedSchemaParts(message, `${form.collection}.${form.repeaterField()}`) }
-  return null
+function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): { unmapped: string[] } | null {
+  if (mapRowError(form, failure.message)) return { unmapped: unparsedRowParts(failure.message, form.collection) }
+  return mapSchemaRowError(t, lang, form, failure)
 }
 
 function problemField(path: string): string {
@@ -77,14 +76,14 @@ function unmappedProblems(details: ApiErrorDetails | undefined, mapped: string[]
   return parts
 }
 
-function mapSchemaRowError(t: Translate, lang: string | undefined, form: EditFormPort, message: string): boolean {
+function mapSchemaRowError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): { unmapped: string[] } | null {
   const repeater = form.repeaterField()
-  if (!repeater) return false
-  const tree = parseSchemaRowErrors(t, lang, message, `${form.collection}.${repeater}`)
-  if (!tree) return false
+  if (!repeater) return null
+  const mapped = schemaRowErrorsOf(t, lang, failure, `${form.collection}.${repeater}`)
+  if (!mapped) return null
 
-  form.setRowErrors(repeater, tree)
-  return true
+  form.setRowErrors(repeater, mapped.rows)
+  return { unmapped: mapped.unplaced }
 }
 
 function mapRedirectRule(t: Translate, form: EditFormPort, details: ApiErrorDetails | undefined, setFormError: (text: string) => void): boolean {
@@ -171,8 +170,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const problems = localizedPathProblems(deps, details)
       const shown = problems.text ? withDetail(t, t('editor.saveFailed'), problems.text) : answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
-      if (mapBodyError(t, deps.lang?.(), form, message)) return
-      const rows = mapRows(t, deps.lang?.(), form, message)
+      if (mapBodyError(t, deps.lang?.(), form, failure)) return
+      const rows = mapRows(t, deps.lang?.(), form, failure)
       if (rows) {
         if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
           if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))

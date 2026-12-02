@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/admin/pages/path-preview"
+  },
+  "status": 200,
+  "body": {
+    "path": "/plan",
+    "reachable": false,
+    "reason": "taken",
+    "conflict": {
+      "path": "/plan",
+      "locale": "de",
+      "type": "blog",
+      "id": "<id:holder>",
+      "label": ""
+    },
+    "shadows": [],
+    "exposesParentSlug": null
+  }
+}

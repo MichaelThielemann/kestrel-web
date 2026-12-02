@@ -79,7 +79,7 @@ const notes = computed(() => {
   const out = current.shadows.map((shadow) => t('field.slug.shadows', { path: shadow.path, label: shadow.label }))
   if (current.exposesParentSlug) out.push(t('field.slug.exposesParent', { label: current.exposesParentSlug.label }))
   const unreachable = paths?.unreachable.value
-  if (unreachable && !displayError.value) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, unreachable) }))
+  if (unreachable && !displayError.value) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, unreachable, current) }))
   return out
 })
 

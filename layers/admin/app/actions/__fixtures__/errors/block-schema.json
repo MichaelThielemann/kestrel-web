@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 400,
+  "body": {
+    "error": "pages.body: /0/props must have required property 'heading'; /1/props/heading must be string; /2/slots/items/0/props must have required property 'heading'",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:pages.body",
+    "details": {
+      "problems": [
+        {
+          "path": "/0/props",
+          "message": "must have required property 'heading'"
+        },
+        {
+          "path": "/1/props/heading",
+          "message": "must be string"
+        },
+        {
+          "path": "/2/slots/items/0/props",
+          "message": "must have required property 'heading'"
+        }
+      ]
+    }
+  }
+}

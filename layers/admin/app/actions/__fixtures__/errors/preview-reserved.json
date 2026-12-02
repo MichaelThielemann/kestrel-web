@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/admin/pages/path-preview"
+  },
+  "status": 200,
+  "body": {
+    "path": "/admin",
+    "reachable": false,
+    "reason": "the path /admin lies under the reserved path /admin",
+    "conflict": null,
+    "shadows": [],
+    "exposesParentSlug": null
+  }
+}

@@ -107,6 +107,16 @@ describe("withoutHiddenLabels", () => {
   });
 });
 
+describe("the structured reasons of a path conflict", () => {
+  it("survive hiding the holder's title unchanged", () => {
+    const fields = [{ field: "slug", message: '/a (de) is taken by blog "Geheim"', reason: "taken", path: "/a", locale: "de" }];
+    const body = { error: '/a (de) is taken by blog "Geheim"', details: { fields, conflicts: [{ path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }] } };
+    expect(withoutHiddenLabels(body, () => false)).toMatchObject({ details: { fields: [{ field: "slug", message: "/a (de) is taken", reason: "taken", path: "/a", locale: "de" }], conflicts: [{ label: "" }] } });
+    const preview = { path: "/a", reachable: false, reason: 'taken by blog "Geheim"', reasonDetail: { code: "taken" }, conflict: { path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }, shadows: [], exposesParentSlug: null };
+    expect(withoutHiddenPreviewLabels(preview, () => false)).toEqual({ ...preview, reason: "taken", conflict: { ...preview.conflict, label: "" } });
+  });
+});
+
 describe("withoutHiddenPreviewLabels", () => {
   it("empties the label of an unreadable holder and leaves a reason without a title as it is", () => {
     const body = { path: "/a", reachable: false, reason: "taken", conflict: { path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }, shadows: [], exposesParentSlug: null };

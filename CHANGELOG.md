@@ -4,6 +4,13 @@
 
 ### Added
 
+- The admin reads why a path was refused from the structured fields kestrel sends with a path field error
+  (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and
+  repeater-row problems from `details.problems` of the field's schema check. Answers without these fields, from a
+  kestrel that does not send them, are mapped from their text as before. An unknown property reported by the block
+  schema check (`unexpected property "…"`) is recognised like one reported by the content model check.
+- `pnpm generate:error-fixtures` writes the answers of a booted kestrel to every kind of error the admin maps;
+  `pnpm test` checks them first and fails when the installed backend answers differently.
 - The admin can duplicate a record of a collection: a button on the rows of the list and of the page tree, and in
   the editor header (in the "More actions" menu on a phone), for callers who may read and create in the collection.
   The copy is made in the language being edited, as a draft with the title followed by "(copy)" / "(Kopie)", with

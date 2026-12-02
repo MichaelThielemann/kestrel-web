@@ -4,6 +4,7 @@ import {
   assertFormField,
   blockErrorFromPointer,
   blockRowErrors,
+  bodyErrorsOf,
   buildBody,
   emptyForField,
   fieldErrorsFromDetails,
@@ -18,6 +19,7 @@ import { registerFieldEmpty } from './field-empty'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from './block-tree'
+import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 describe('toSubmitResult', () => {
   it('reports success with the record on a normal save', () => {
@@ -370,5 +372,25 @@ describe('fieldErrorsFromDetails', () => {
     expect(fieldErrorsFromDetails(undefined, keys)).toEqual([])
     expect(fieldErrorsFromDetails({}, keys)).toEqual([])
     expect(fieldErrorsFromDetails({ fields: [boundaryCast<{ field: string, message: string }>({ field: 'title' }, 'json')] }, keys)).toEqual([])
+  })
+})
+
+describe('bodyErrorsOf', () => {
+  const pointers = [
+    { pointer: '/0/props', message: "must have required property 'heading'" },
+    { pointer: '/1/props/heading', message: 'must be string' },
+    { pointer: '/2/slots/items/0/props', message: "must have required property 'heading'" },
+  ]
+
+  it('reads the block problems of a booted kestrel\'s answer from its problems, whatever its message says', () => {
+    expect(bodyErrorsOf({ ...answeredFailure('blockSchema'), message: 'refused' }, 'pages.body')).toEqual(pointers)
+  })
+
+  it('reads the same block problems from the message of an answer without step or problems', () => {
+    expect(bodyErrorsOf({ message: answeredFailure('blockSchema').message }, 'pages.body')).toEqual(pointers)
+  })
+
+  it('reads nothing from the problems of another check', () => {
+    expect(bodyErrorsOf({ ...answeredFailure('navigationRows'), message: 'refused' }, 'pages.body')).toEqual([])
   })
 })

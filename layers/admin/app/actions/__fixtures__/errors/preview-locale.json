@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/admin/pages/path-preview"
+  },
+  "status": 200,
+  "body": {
+    "path": "/en",
+    "reachable": false,
+    "reason": "\"en\" is a locale code and cannot start a path",
+    "conflict": null,
+    "shadows": [],
+    "exposesParentSlug": null
+  }
+}

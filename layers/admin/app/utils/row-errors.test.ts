@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { nestedRowErrorsOf, parseSchemaRowErrors, rowFieldErrors, rowMessage, scalarErrorsOf } from './row-errors'
+import { nestedRowErrorsOf, parseSchemaRowErrors, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf } from './row-errors'
+import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
 
@@ -85,5 +86,21 @@ describe('row error accessors', () => {
   it('nestedRowErrorsOf collects only fields carrying nested rows', () => {
     const fields = { heading: 'bad', items: { rows: { 0: 'nested' } } }
     expect(nestedRowErrorsOf(fields)).toEqual({ items: { 0: 'nested' } })
+  })
+})
+
+describe('schemaRowErrorsOf', () => {
+  const rows = { 0: { fields: { label: 'Must be at least 1 characters.' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'This field is required.' } } } } } } }
+
+  it('reads the rows of a booted kestrel\'s answer from its problems, and the same rows from its message alone', () => {
+    const failure = answeredFailure('navigationRows')
+    expect(schemaRowErrorsOf(t, 'en', { ...failure, message: 'refused' }, 'settings.navigation')).toEqual({ rows, unplaced: [] })
+    expect(schemaRowErrorsOf(t, 'en', { message: failure.message }, 'settings.navigation')).toEqual({ rows, unplaced: [] })
+  })
+
+  it('reads nothing from problems another step sent, and keeps a problem of the whole list apart', () => {
+    expect(schemaRowErrorsOf(t, 'en', { message: 'refused', step: 'validate.check:settings.other', details: { problems: [{ path: '/0/label', message: 'must be string' }] } }, 'settings.navigation')).toBeNull()
+    expect(schemaRowErrorsOf(t, 'en', { message: 'refused', step: 'validate.check:settings.navigation', details: { problems: [{ path: '/0/label', message: 'must be string' }, { path: '/', message: 'must NOT have more than 3 items' }] } }, 'settings.navigation'))
+      .toEqual({ rows: { 0: { fields: { label: 'This field is required.' } } }, unplaced: ['/ must NOT have more than 3 items'] })
   })
 })

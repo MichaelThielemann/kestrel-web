@@ -26,7 +26,28 @@ type OkValue<T> = T extends Ok<infer V> ? V : never
 
 type Returns<F extends (...args: never[]) => unknown> = OkValue<Awaited<ReturnType<F>>>
 
-export interface ApiFieldError { field: string; message: string }
+export interface ApiFieldError {
+  field: string
+  message: string
+  /** Why `site-default` refuses the path of this field: `taken`, `reserved` or `locale`; absent from older backends and from other steps. */
+  reason?: string
+  /** The refused path and its locale, next to `reason`. */
+  path?: string
+  locale?: string
+  /** The locale code that starts the refused path, for reason `locale`. */
+  segment?: string
+  /** The reserved path the refused path lies under, for reason `reserved`. */
+  reservedPath?: string
+}
+
+/** The code behind the `reason` text of a path preview; absent from older backends. */
+export interface PathReasonDetail {
+  code: string
+  /** The locale code that starts the path, for code `locale`. */
+  segment?: string
+  /** The reserved path the path lies under, for code `reserved`. */
+  reservedPath?: string
+}
 
 export interface ApiRefProblem { field: string; to: string; id: string }
 
@@ -233,7 +254,7 @@ export interface BrokenLink {
 
 export interface RebuildReport { documents: number; entries: number }
 
-export type PathPreview = ResponseOf<'previewPagePath', 200>
+export type PathPreview = ResponseOf<'previewPagePath', 200> & { reasonDetail?: PathReasonDetail | null }
 
 export type PathsRebuildReport = ResponseOf<'rebuildPaths', 200>
 

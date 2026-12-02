@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 400,
+  "body": {
+    "error": "pages.body: /0/props unexpected property \"colour\"",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:pages.body",
+    "details": {
+      "problems": [
+        {
+          "path": "/0/props",
+          "message": "unexpected property \"colour\""
+        }
+      ]
+    }
+  }
+}

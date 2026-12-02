@@ -79,6 +79,15 @@ both `pnpm test` and `pnpm typecheck` (any type in `api.ts` derived from the sta
 changes shape, and every place that consumes it stops compiling). Regenerate after a backend upgrade or a
 pipeline change with `pnpm generate:api-types`, then commit the updated file.
 
+`pnpm generate:error-fixtures` (`scripts/generate-error-fixtures.ts`) boots the preset with a small block
+schema, provokes one refused write or path preview per kind of error the admin maps (block schema problems,
+repeater rows, redirect rules, an unknown property, a taken path, a locale code as a path, the reasons of the path
+preview) over HTTP and writes each answer, with document ids and `runId` replaced by placeholders, to
+`layers/admin/app/actions/__fixtures__/errors/`. The taken path is also written as the layer answers a caller who
+may not read the holder's collection. The admin's error mapping is tested against these answers, and `pretest`
+runs the script with `--check`, so an installed backend whose messages or details differ fails `pnpm test` until
+the fixtures are regenerated and the mapping still places every error.
+
 `api.ts` re-exports a name for every type the admin already imports so its own call sites are unaffected.
 The types that used to come from a backend package's `impl` subpath (`ImageSizeRow`, `ImagesJob`,
 `ImagesFailedVariant`, `Provenance`, `MediaVariant`, `MediaStatus`, `MediaItem`, `PublishStatusEntry`,

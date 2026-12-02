@@ -4,11 +4,15 @@ import { ApiError } from '../../composables/useApi'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
 import type { RowErrorMap } from '../../utils/row-errors'
+import type { BlockRow } from '../../utils/block-tree'
+import type { BlockErrors } from '../../composables/useEditFormValidation'
+import { answeredFailure } from '../__fixtures__/error-answers'
 import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure } from '../__fixtures__/fake-deps'
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
 import { formMapErrors, formReset } from './form'
+import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -19,10 +23,10 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { collection?: string, repeater?: string | null }
+interface FakeFormOptions { collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
+  const state: { formError: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -32,18 +36,18 @@ function fakeForm(options: FakeFormOptions = {}) {
     workflow: () => undefined,
     status: () => '',
     saving: () => false,
-    blocksField: () => '',
+    blocksField: () => options.blocksField ?? '',
     fieldKeys: () => ['title', 'slug', 'status'],
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
-    blocks: () => [],
+    blocks: () => options.blocks ?? [],
     repeaterField: () => options.repeater ?? null,
     formError: () => state.formError,
     setField: () => {},
     clearErrors: () => { state.formError = ''; state.fieldErrors = {}; state.rowErrors = {}; state.sessionExpired = false },
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
-    setBlockErrors: () => {},
+    setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
     setFormError: (message: string) => { state.formError = message },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
@@ -370,5 +374,86 @@ describe('api.write to form.mapErrors', () => {
     })
     expect(state.fieldErrors).toEqual({ title: 'is required' })
     expect(state.formError).toBe('editor.fixPageFields')
+  })
+})
+
+describe('formMapErrors on answers of a booted kestrel', () => {
+  const blocks: BlockRow[] = [
+    { id: 'b1', type: 'hero', props: { lead: 'Lead' } },
+    { id: 'b2', type: 'hero', props: { heading: 5 } },
+    { id: 'b3', type: 'section', props: {}, slots: { items: [{ id: 'b4', type: 'hero', props: {} }] } },
+  ]
+  const onBlocks = { blocksField: 'body', blocks }
+  const reworded = (failure: SaveFailure): SaveFailure => ({ ...failure, message: 'the body does not fit its schema' })
+  const withoutStructure = (failure: SaveFailure): SaveFailure => ({ ...failure, step: undefined, details: undefined })
+  const blockErrorsOf = (state: { blockErrors?: BlockErrors }) => Object.fromEntries([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field, message }) => ({ field, message }))]))
+  const expectedBlocks = {
+    b1: [{ field: 'heading', message: 'validation.required' }],
+    b2: [{ field: 'heading', message: 'validation.required' }],
+    b4: [{ field: 'heading', message: 'validation.required' }],
+  }
+
+  it('places the block problems of the schema check on their blocks, from the problems of the answer whatever its message says', () => {
+    const state = runMapErrors(reworded(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
+    expect(blockErrorsOf(state)).toEqual(expectedBlocks)
+    expect(state.formError).toBe('editor.blocksHaveProblems:{"n":3}')
+  })
+
+  it('places the same block problems from the message when the answer carries neither step nor problems', () => {
+    const state = runMapErrors(withoutStructure(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
+    expect(blockErrorsOf(state)).toEqual(expectedBlocks)
+  })
+
+  it('places the row problems of a repeater on their rows, from the problems of the answer and from the message alike', () => {
+    const rows = { 0: { fields: { label: 'validation.minLength:{"min":"1"}' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'validation.required' } } } } } } }
+    const options = { collection: 'settings', repeater: 'navigation' }
+    expect(runMapErrors(reworded(answeredFailure('navigationRows')), fullAccessCapabilities, options).rowErrors).toEqual({ navigation: rows })
+    const fromText = runMapErrors(withoutStructure(answeredFailure('navigationRows')), fullAccessCapabilities, options)
+    expect(fromText.rowErrors).toEqual({ navigation: rows })
+    expect(fromText.formError).toBe('editor.fixPageFields')
+  })
+
+  it('places a malformed redirect rule on its row from the problems of the schema check', () => {
+    const state = runMapErrors(reworded(answeredFailure('redirectSchema')), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' })
+    expect(state.rowErrors).toEqual({ rules: { 0: { fields: { from: 'validation.minLength:{"min":"1"}' } } } })
+  })
+
+  it('places a rejected redirect rule on its row from the details of the answer', () => {
+    const state = runMapErrors(answeredFailure('redirectRule'), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' })
+    expect(Object.keys(state.rowErrors.rules ?? {})).toEqual(['1'])
+  })
+
+  it('recognises an unknown property in the wording of the block schema check and of the content model check', () => {
+    expect(hasAdditionalPropertiesProblem(answeredFailure('blockUnknownProperty').details)).toBe(true)
+    expect(hasAdditionalPropertiesProblem(answeredFailure('unknownField').details)).toBe(true)
+  })
+
+  it('words a slug that starts with a locale code in the admin language, from the answer as it is', () => {
+    const state = runMapErrors(answeredFailure('pathLocale'))
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}' })
+  })
+
+  it('words a slug that starts with a locale code from the reason of the field error, whatever its message says', () => {
+    const failure = answeredFailure('pathLocale')
+    const state = runMapErrors({ ...failure, message: 'refused', details: { fields: [{ field: 'slug', message: 'refused', reason: 'locale', path: '/en', locale: 'de', segment: 'en' }] } })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}' })
+  })
+
+  it('words a reserved path from the reason of the field error', () => {
+    const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'slug', message: 'refused', reason: 'reserved', path: '/admin/team', locale: 'de', reservedPath: '/admin' }] } })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.reason.reserved:{"path":"/admin/team","reserved":"/admin"}' })
+  })
+
+  it('names the holder of a taken path from the answer as it is, and only the path once its title is hidden', () => {
+    expect(runMapErrors(answeredFailure('pathTaken')).fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
+    expect(runMapErrors(answeredFailure('pathTakenHidden'), capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })).fieldErrors)
+      .toEqual({ slug: 'editor.pathTaken:{"path":"/plan","locale":"DE"}' })
+  })
+
+  it('finds the conflict of a taken path by the path and locale of the field error, whatever its message says', () => {
+    const failure = answeredFailure('pathTakenHidden')
+    const conflicts = failure.details?.conflicts ?? []
+    const state = runMapErrors({ ...failure, message: 'refused', details: { conflicts: conflicts.map((c) => ({ ...c, label: 'Launch plan' })), fields: [{ field: 'slug', message: 'refused', reason: 'taken', path: '/plan', locale: 'de' }] } })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
   })
 })

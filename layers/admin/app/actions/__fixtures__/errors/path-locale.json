@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 400,
+  "body": {
+    "error": "\"en\" is a locale code and cannot start a path",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "site.indexPath:pages",
+    "details": {
+      "fields": [
+        {
+          "field": "slug",
+          "message": "\"en\" is a locale code and cannot start a path"
+        }
+      ]
+    }
+  }
+}

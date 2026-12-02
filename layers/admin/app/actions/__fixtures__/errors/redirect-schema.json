@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/redirects"
+  },
+  "status": 400,
+  "body": {
+    "error": "redirects.rules: /0/from must NOT have fewer than 1 characters",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:redirects.rules",
+    "details": {
+      "problems": [
+        {
+          "path": "/0/from",
+          "message": "must NOT have fewer than 1 characters"
+        }
+      ]
+    }
+  }
+}

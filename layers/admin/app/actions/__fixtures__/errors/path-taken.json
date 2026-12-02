@@ -1,0 +1,35 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 409,
+  "body": {
+    "error": "/plan (de) is taken by blog \"Launch plan\"",
+    "code": "CONFLICT",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "site.indexPath:pages",
+    "details": {
+      "fields": [
+        {
+          "field": "slug",
+          "message": "/plan (de) is taken by blog \"Launch plan\""
+        }
+      ],
+      "conflicts": [
+        {
+          "path": "/plan",
+          "locale": "de",
+          "type": "blog",
+          "id": "<id:holder>",
+          "label": "Launch plan",
+          "moving": {
+            "type": "pages",
+            "id": "<id>"
+          }
+        }
+      ]
+    }
+  }
+}

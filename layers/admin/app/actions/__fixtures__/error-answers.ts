@@ -1,0 +1,32 @@
+import { boundaryCast } from '#kestrel/cast'
+import type { ApiErrorBody, PathPreview } from '#kestrel-admin/types/api'
+import type { SaveFailure } from '../types'
+import blockSchema from './errors/block-schema.json'
+import blockUnknownProperty from './errors/block-unknown-property.json'
+import navigationRows from './errors/navigation-rows.json'
+import pathLocale from './errors/path-locale.json'
+import pathTaken from './errors/path-taken.json'
+import pathTakenHidden from './errors/path-taken-hidden.json'
+import previewLocale from './errors/preview-locale.json'
+import previewParentWithoutSlug from './errors/preview-parent-without-slug.json'
+import previewReserved from './errors/preview-reserved.json'
+import previewTaken from './errors/preview-taken.json'
+import previewTakenHidden from './errors/preview-taken-hidden.json'
+import redirectRule from './errors/redirect-rule.json'
+import redirectSchema from './errors/redirect-schema.json'
+import unknownField from './errors/unknown-field.json'
+
+const failures = { blockSchema, blockUnknownProperty, navigationRows, pathLocale, pathTaken, pathTakenHidden, redirectRule, redirectSchema, unknownField }
+const previews = { previewLocale, previewParentWithoutSlug, previewReserved, previewTaken, previewTakenHidden }
+
+/** A refused write as a booted kestrel answered it (`pnpm generate:error-fixtures`), in the form the admin's save steps receive it. */
+export function answeredFailure(name: keyof typeof failures): SaveFailure {
+  const { status, body } = failures[name]
+  const answer = boundaryCast<ApiErrorBody>(structuredClone(body), 'json')
+  return { status, code: answer.code, retryable: answer.retryable, message: answer.error, step: answer.step, details: answer.details }
+}
+
+/** A path preview as a booted kestrel answered it (`pnpm generate:error-fixtures`). */
+export function answeredPreview(name: keyof typeof previews): PathPreview {
+  return boundaryCast<PathPreview>(structuredClone(previews[name].body), 'json')
+}

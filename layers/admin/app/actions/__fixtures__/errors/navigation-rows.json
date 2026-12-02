@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/settings"
+  },
+  "status": 400,
+  "body": {
+    "error": "settings.navigation: /0/label must NOT have fewer than 1 characters; /2/children/0 must have required property 'label'",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:settings.navigation",
+    "details": {
+      "problems": [
+        {
+          "path": "/0/label",
+          "message": "must NOT have fewer than 1 characters"
+        },
+        {
+          "path": "/2/children/0",
+          "message": "must have required property 'label'"
+        }
+      ]
+    }
+  }
+}

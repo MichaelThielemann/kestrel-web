@@ -78,6 +78,18 @@ that `details.path` names, and the `…Any` key is used when the answer names no
 reason, with a reason that does not belong to its field, or without a reason, as from a kestrel that does not send
 one yet, shows the server's own text as for any other rejection. Other errors of the redirects editor are not affected.
 
+## Rejected paths
+
+A save that `site-default` refuses for its path marks the slug or parent field: a taken path names the page that
+holds it (`field.slug.taken`), or only the path (`editor.pathTaken`) when the editor may not read that page's
+collection; a locale code at the start of the path shows `field.slug.locale`, a reserved path
+`field.slug.reason.reserved`. The admin decides from the field error's `reason` (`taken`, `locale`, `reserved`) with
+its `path`, `locale`, `segment` and `reservedPath`, and from the path preview's `reasonDetail`; an answer without them,
+as from a kestrel that does not send them yet, is matched by its English text as before.
+
+Block and repeater-row problems of a JSON-schema check are read from `details.problems` when the answer's `step` is
+the check of that field, and from the message otherwise.
+
 ## Validation messages
 
 The editor's own checks and the messages of the server's JSON schema are worded from the catalog:

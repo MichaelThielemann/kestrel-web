@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { humanizeSchemaMessage, humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
 import { validationKeys } from './validation-text'
+import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
 const tGerman = catalogTranslate('de')
@@ -79,5 +80,13 @@ describe('humanizeSchemaProblem', () => {
 
   it('keeps other problems where they are', () => {
     expect(humanizeSchemaProblem(t, 'en', ['0', 'link'], 'must be object')).toEqual({ segments: ['0', 'link'], message: 'This field is required.' })
+  })
+})
+
+describe('JSON-schema messages of a booted kestrel', () => {
+  it('has a catalog wording for every message the schema checks of blocks, repeater rows and redirect rules send', () => {
+    const messages = (['blockSchema', 'navigationRows', 'redirectSchema'] as const).flatMap((name) => (answeredFailure(name).details?.problems ?? []).map((problem) => problem.message))
+    expect(messages.length).toBeGreaterThan(0)
+    expect(messages.filter((message) => schemaMessageProblem(message) === null)).toEqual([])
   })
 })
