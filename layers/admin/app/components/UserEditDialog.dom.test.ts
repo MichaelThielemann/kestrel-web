@@ -111,6 +111,15 @@ describe('UserEditDialog', () => {
     expect(document.body.textContent).not.toContain(en['users.roleName'])
   })
 
+  it('keeps the browser from capitalizing, correcting or spell-checking the username', async () => {
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.querySelector('input[autocomplete="username"]')).not.toBeNull())
+    const input = document.body.querySelector('input[autocomplete="username"]')!
+    expect([input.getAttribute('autocapitalize'), input.getAttribute('autocorrect'), input.getAttribute('spellcheck')]).toEqual(['none', 'off', 'false'])
+  })
+
   it('names the role group and links its hint to the group', async () => {
     const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())

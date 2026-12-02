@@ -118,6 +118,17 @@ describe('UserNewDialog', () => {
     expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase', roles: ['reviewer'] })
   })
 
+  it('keeps the browser from capitalizing, correcting or spell-checking the username', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin'] }) }))
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new input[autocomplete="username"]')).not.toBeNull())
+    const input = document.body.querySelector('form.user-new input[autocomplete="username"]')!
+    expect([input.getAttribute('autocapitalize'), input.getAttribute('autocorrect'), input.getAttribute('spellcheck')]).toEqual(['none', 'off', 'false'])
+  })
+
   it('names the role group and links its hint to the group', async () => {
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin'] }) }))
 

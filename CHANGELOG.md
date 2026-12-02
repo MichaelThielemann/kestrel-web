@@ -465,6 +465,9 @@
 
 ### Fixed
 
+- The username fields of the admin sign-in page and of the new-user and edit-user dialogs no longer let a phone
+  capitalize, autocorrect or spell-check what is typed (`autocapitalize="none"`, `autocorrect="off"`,
+  `spellcheck="false"`), so a lower-case name is sent as typed.
 - The public layer's `asset-404` middleware no longer answers `/__nuxt_island/…` payloads and `/.well-known/…` with an
   empty 404, and it takes the build assets from `app.baseURL` and `app.buildAssetsDir` instead of a fixed `/_nuxt`.
 - The SEO tab reads the site description again each time it opens instead of keeping the first answer for the whole

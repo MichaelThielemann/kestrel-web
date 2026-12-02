@@ -4,7 +4,11 @@ import { expect, test } from "../../support/fixtures.ts";
 test("an admin signs in, reaches the page list and signs out again", async ({ page }) => {
   await page.goto("/admin/pages");
   await expect(page).toHaveURL(/\/admin\/login/);
-  await page.getByRole("textbox", { name: "Benutzername" }).fill(ADMIN.username);
+  const username = page.getByRole("textbox", { name: "Benutzername" });
+  await expect(username).toHaveAttribute("autocapitalize", "none");
+  await expect(username).toHaveAttribute("autocorrect", "off");
+  await expect(username).toHaveAttribute("spellcheck", "false");
+  await username.fill(ADMIN.username);
   await page.getByLabel("Passwort", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.getByText("Ungültige Anmeldedaten")).toBeVisible();

@@ -68,7 +68,7 @@ const submit = guard(async () => {
 
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
         <template #default="f">
-          <KestrelUiTextInput v-model="username" autocomplete="username" v-bind="f" />
+          <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" />
         </template>
       </KestrelUiField>
 

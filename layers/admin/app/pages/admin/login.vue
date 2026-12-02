@@ -121,6 +121,9 @@ async function retry() {
           v-model="username"
           type="text"
           autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
           v-bind="f"
         />
       </template>
