@@ -88,6 +88,13 @@ const showHistory = computed(() => id !== 'new' && capabilities.hasVerb(collecti
 const canLabel = computed(() => capabilities.hasVerb(collection, 'labelRevision'))
 const canRestore = computed(() => capabilities.hasVerb(collection, 'restoreRevision'))
 
+const { duplicating, canDuplicate: canDuplicateRecord, duplicate } = useDuplicateRecord(() => collection, {
+  locale: () => currentLocale.value,
+  dirty: () => editorRef.value?.dirty ?? false,
+  bypassGuard,
+})
+const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && !publishBlocked.value)
+
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const fieldLabels = computed(() =>
@@ -197,6 +204,8 @@ async function confirmDeleteTranslation() {
         :can-save="canSave"
         :can-write="editorRef?.canWrite ?? false"
         :can-delete="canDelete"
+        :can-duplicate="canDuplicate"
+        :duplicating="duplicating"
         :deleting="deleting"
         :form-id="EDITOR_FORM_ID"
         :workflow="workflow"
@@ -216,6 +225,7 @@ async function confirmDeleteTranslation() {
         @redo="editorRef?.redo()"
         @cancel="toList"
         @delete="onDelete"
+        @duplicate="duplicate(id)"
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       />

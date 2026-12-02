@@ -11,6 +11,8 @@ const props = defineProps<{
   canSave: boolean
   canWrite: boolean
   canDelete: boolean
+  canDuplicate: boolean
+  duplicating: boolean
   deleting: boolean
   formId: string
   workflow?: Workflow
@@ -33,6 +35,7 @@ const emit = defineEmits<{
   redo: []
   cancel: []
   delete: []
+  duplicate: []
   publish: []
   unpublish: []
 }>()
@@ -46,6 +49,7 @@ const overflowItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
   { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
   { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
+  ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
   ...(props.workflow && props.canPublish
     ? [
         props.published
@@ -59,6 +63,7 @@ const overflowHandlers: Record<string, () => void> = {
   history: () => emit('history'),
   undo: () => emit('undo'),
   redo: () => emit('redo'),
+  duplicate: () => emit('duplicate'),
   publish: () => emit('publish'),
   unpublish: () => emit('unpublish'),
 }
@@ -74,6 +79,7 @@ function onOverflowSelect(value: string) {
       <KestrelUiButton v-if="showHistory" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="emit('undo')" />
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="emit('redo')" />
+      <KestrelUiButton v-if="canDuplicate" type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :title="t('editor.duplicate')" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
     </template>
     <KestrelUiActionMenu
       v-else-if="overflowItems.length"

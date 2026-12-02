@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery } from 'h3'
+import { createError, getQuery, readBody } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -43,6 +43,9 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
+
+const opened: unknown[] = []
+mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
 
 describe('CollectionList bulk bar', () => {
   const unregisterAll: (() => void)[] = []
@@ -237,5 +240,63 @@ describe('CollectionList bulk bar', () => {
       expect(asked.filter((query) => query.limit === '100')).toHaveLength(0)
       wrapper.unmount()
     })
+  })
+})
+
+describe('CollectionList duplicate', () => {
+  const unregisterAll: (() => void)[] = []
+  const readable = { listAll: { method: 'GET', path: '/admin/widgets' }, readAny: { method: 'GET', path: '/admin/widgets/:id' } } as const
+  const created: Record<string, unknown>[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, update: { method: 'PATCH', path: '/widgets/:id' } }
+    created.splice(0)
+    opened.splice(0)
+  })
+
+  function serve() {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+      method: 'GET',
+      handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 0 }], total: 1 }),
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => ({ id: 'w1', title: 'One', createdAt: 0, updatedAt: 0 }) }))
+    unregisterAll.push(registerEndpoint('/api/widgets', {
+      method: 'POST',
+      handler: async (event) => {
+        created.push(await readBody(event))
+        return { id: 'w2', title: 'One (copy)', createdAt: 0, updatedAt: 0 }
+      },
+    }))
+  }
+
+  it('offers a duplicate button on every row only with the create and read verbs', async () => {
+    serve()
+    schema.collections[0]!.capabilities = { ...readable }
+    const without = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    expect(without.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(false)
+    without.unmount()
+
+    schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' } }
+    const withCreate = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    expect(withCreate.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(true)
+    withCreate.unmount()
+
+    schema.collections[0]!.capabilities = { listAll: readable.listAll, create: { method: 'POST', path: '/widgets' } }
+    const withoutRead = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    expect(withoutRead.find(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).exists()).toBe(false)
+    withoutRead.unmount()
+  })
+
+  it('creates the copy of a row with the suffix on its title and opens it', async () => {
+    serve()
+    schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' } }
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+
+    await wrapper.get(`[aria-label="${en['list.rowDuplicate'].replace('{name}', 'One')}"]`).trigger('click')
+
+    await vi.waitFor(() => expect(opened).toEqual(['/admin/widgets/w2']))
+    expect(created).toEqual([{ title: `One ${en['duplicate.suffix']}` }])
+    wrapper.unmount()
   })
 })

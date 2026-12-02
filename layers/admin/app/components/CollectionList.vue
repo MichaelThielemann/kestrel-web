@@ -77,6 +77,9 @@ const liveLabel = computed(() => {
 const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow)
 
+const { duplicating, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale })
+const rowsBusy = computed(() => opsBusy.value || duplicating.value)
+
 const resultsLabel = computed(() => t(total.value === 1 ? 'list.result' : 'list.results', { total: total.value }))
 const searchLabel = computed(() => {
   if (searchScope.value === 'loading') return t('list.searchLoading', searchProgress.value)
@@ -140,9 +143,11 @@ await fetchRows()
       :locale-query="localeQuery"
       :label="pluralLabel"
       :live-label="liveLabel"
-      :busy="opsBusy"
+      :busy="rowsBusy"
       :search="search"
+      :can-duplicate="canDuplicate"
       @delete="askDelete"
+      @duplicate="duplicate"
     />
 
     <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" class="list__error">
@@ -160,16 +165,18 @@ await fetchRows()
         :primary-locale="primary"
         :fallback-titles="searchTitles"
         :sort="sort"
-        :busy="opsBusy"
+        :busy="rowsBusy"
         :selected="selected"
         :all-selected="allSelected"
         :header-indeterminate="headerIndeterminate"
         :status-choices="statusChoices"
         :workflow="workflow"
+        :can-duplicate="canDuplicate"
         @sort="setSort"
         @toggle-row="toggleRow"
         @toggle-all="toggleAll"
         @delete="askDelete"
+        @duplicate="duplicate"
       />
 
       <p v-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">

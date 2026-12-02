@@ -169,6 +169,19 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('offers a duplicate button on a row only when the list allows it, and asks the list to duplicate that page', async () => {
+    const first = await mounted()
+    expect(first.find('button[aria-label="Duplicate Kontakt"]').exists()).toBe(false)
+    first.unmount()
+
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, canDuplicate: true }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
+    await wrapper.get('button[aria-label="Duplicate Kontakt"]').trigger('click')
+    expect(wrapper.emitted('duplicate')).toEqual([['contact']])
+    wrapper.unmount()
+  })
+
   it('keeps a branch open for the session', async () => {
     const first = await mounted()
     await first.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })

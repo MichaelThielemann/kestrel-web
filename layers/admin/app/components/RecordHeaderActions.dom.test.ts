@@ -15,6 +15,8 @@ const baseProps = {
   canSave: true,
   canWrite: true,
   canDelete: true,
+  canDuplicate: false,
+  duplicating: false,
   deleting: false,
   formId: 'test-form',
   workflow,
@@ -115,5 +117,41 @@ describe('RecordHeaderActions', () => {
 
     expect(wrapper.find('button[type="submit"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['editor.noChangesToSave'])
+  })
+
+  it('offers duplicate inline on a desktop viewport only when allowed, and asks the page to duplicate', async () => {
+    stubMatchMedia(false)
+    const without = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+    expect(without.find(`[aria-label="${en['editor.duplicate']}"]`).exists()).toBe(false)
+    without.unmount()
+
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const button = wrapper.get(`[aria-label="${en['editor.duplicate']}"]`)
+    await button.trigger('click')
+    expect(wrapper.emitted('duplicate')).toEqual([[]])
+  })
+
+  it('disables duplicate while the record saves', async () => {
+    stubMatchMedia(false)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true, saving: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    expect(wrapper.get(`[aria-label="${en['editor.duplicate']}"]`).attributes('disabled')).toBeDefined()
+  })
+
+  it('lists duplicate in the overflow menu on a phone viewport and asks the page to duplicate', async () => {
+    stubMatchMedia(true)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const items = Array.from(document.querySelectorAll('.ui-menu__item'))
+    expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.publish']])
+    items.find((el) => el.textContent === en['editor.duplicate'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(wrapper.emitted('duplicate')).toEqual([[]]))
   })
 })

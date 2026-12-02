@@ -47,11 +47,12 @@ export function blankBlock(type: string, schemas: Record<string, SerializedBlock
 }
 
 /** A copy of `b` and its children with new ids and without aliases: an alias names one block. */
-export function cloneBlockTree(b: BlockRow, genId: GenId): BlockRow {
+export function cloneBlockTree(b: BlockRow, genId: GenId, onClone?: (oldId: string, newId: string) => void): BlockRow {
   const copy: BlockRow = { id: genId(), type: b.type, props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') }
+  onClone?.(b.id, copy.id)
   if (b.slots) {
     copy.slots = Object.fromEntries(
-      Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? boundaryCast<BlockRow[]>(arr, 'json').map((c) => cloneBlockTree(c, genId)) : arr]),
+      Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? boundaryCast<BlockRow[]>(arr, 'json').map((c) => cloneBlockTree(c, genId, onClone)) : arr]),
     )
   }
   return copy

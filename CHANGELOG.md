@@ -4,6 +4,14 @@
 
 ### Added
 
+- The admin can duplicate a record of a collection: a button on the rows of the list and of the page tree, and in
+  the editor header (in the "More actions" menu on a phone), for callers who may read and create in the collection.
+  The copy is made in the language being edited, as a draft with the title followed by "(copy)" / "(Kopie)", with
+  the slug numbered `-2`, `-3`, … until the path is free, the same parent, new block ids and the block aliases of
+  that language moved to them; unique fields other than the slug are left empty and subpages are not copied. The
+  editor then opens the copy. The editor header asks first when it holds unsaved edits, because opening the copy
+  leaves them behind. New catalogue keys: `editor.duplicate`, `editor.duplicateDiscardConfirm`, `duplicate.*`;
+  `list.rowDuplicate` and `toast.duplicated` are now used.
 - `KESTREL_VALIDATE_OUTPUT=1` switches on the backend's output validation in the dev server: after every step that
   writes `result`, the backend checks the result against the output the pipeline's steps declare up to that step, and
   a mismatch ends the request with a `500` `INTERNAL`. It is off by default and has no effect outside `nuxt dev`.

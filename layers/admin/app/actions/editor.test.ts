@@ -4,10 +4,10 @@ import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { BlockRow } from '../utils/block-tree'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, leaveEditor, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
+import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
-import { fakeDeps, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import { ApiError } from '../composables/useApi'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
@@ -791,5 +791,156 @@ describe('switchSystemTab', () => {
 
     expect(result.ok).toBe(true)
     expect(navigate).toHaveBeenCalledWith({ kind: 'query', query: { locale: 'de', tab: 'users' } })
+  })
+})
+
+describe('duplicateRecord', () => {
+  const pages = fullAccessSchema.collections.find((collection) => collection.name === 'pages')!
+  const conflict = (path: string) => apiError(409, `${path} is taken`, { conflicts: [{ path, locale: 'de', type: 'pages', id: 'p9', label: 'Other' }] })
+  const source = (extra: Record<string, unknown> = {}) => ({
+    id: 'p1', slug: 'about', title: 'About us', status: 'published', body: [{ id: 'a', type: 'hero', props: {} }], _translations: { de: true, en: false }, ...extra,
+  })
+
+  function duplicateInput(deps: ActionDeps, overrides: Record<string, unknown> = {}) {
+    let busy = false
+    const ops = { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy }
+    const navigate = vi.fn(() => Promise.resolve(undefined))
+    const bypassGuard = vi.fn()
+    const confirm = vi.fn(() => true)
+    let n = 0
+    const input = {
+      deps, collection: 'pages', id: 'p1', locale: 'de', translatable: true, fields: pages.fields, workflow: pages.workflow,
+      blocksEnabled: true, titleSuffix: '(copy)', genId: () => `new-${++n}`, confirm, ops, navigate, bypassGuard,
+      to: (copyId: string) => `/admin/pages/${copyId}?locale=de`,
+      ...overrides,
+    }
+    return { input, ops, navigate, bypassGuard, confirm }
+  }
+
+  it('reads the record in the current language, creates a draft copy under a numbered slug and opens it', async () => {
+    const { deps, calls, toast } = fakeDeps([source(), { id: 'p2' }])
+    const { input, ops, navigate, bypassGuard } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(true)
+    expect(calls[0]).toEqual({ route: { method: 'GET', path: '/admin/pages/p1' }, body: undefined, query: { locale: 'de' } })
+    expect(calls[1]!.route).toEqual({ method: 'POST', path: '/pages' })
+    expect(calls[1]!.body).toMatchObject({ locale: 'de', slug: 'about-2', title: 'About us (copy)', status: 'draft', body: [{ id: 'new-1', type: 'hero', props: {} }] })
+    expect(calls).toHaveLength(2)
+    expect(bypassGuard).toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages/p2?locale=de' })
+    expect(toast.success).toHaveBeenCalledWith('toast.duplicated')
+    expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('tries the next number while the server reports a path conflict', async () => {
+    const { deps, calls } = fakeDeps([source(), conflict('/about-2'), conflict('/about-3'), { id: 'p2' }])
+    const { input, navigate } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(true)
+    expect(calls.slice(1).map((call) => boundaryCast<Record<string, unknown>>(call.body, 'json').slug)).toEqual(['about-2', 'about-3', 'about-4'])
+    expect(navigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up after twenty numbers, says that no path was free and creates nothing', async () => {
+    const { deps, calls, toast } = fakeDeps([source(), ...Array.from({ length: 20 }, (_, i) => conflict(`/about-${i + 2}`))])
+    const { input, navigate, ops } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(21)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.slugTaken')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('does not retry a refusal that is not a path conflict, and names the field instead of the server text', async () => {
+    const validation = apiError(400, 'pages: /title must be unique', { fields: [{ field: 'title', message: 'must be unique' }] })
+    const { deps, calls, toast } = fakeDeps([source(), validation])
+    const { input, navigate } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(2)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.fieldInvalid:{"field":"Title"}')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows no status code, error id or server text for an unexpected failure', async () => {
+    const { deps, toast } = fakeDeps([source(), apiError(500, 'ENOENT: no such file /data/x')])
+    const { input } = duplicateInput(deps)
+
+    await runAction(duplicateRecord, input)
+
+    expect(toast.error).toHaveBeenCalledWith('duplicate.failed')
+  })
+
+  it('says that the record is gone when it cannot be read, and creates nothing', async () => {
+    const { deps, calls, toast } = fakeDeps([apiError(404, 'pages/p1 not found')])
+    const { input, navigate } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.gone')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('creates nothing for a language the record has no translation in', async () => {
+    const { deps, calls, toast } = fakeDeps([source()])
+    const { input, navigate } = duplicateInput(deps, { locale: 'en' })
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.untranslated:{"locale":"EN"}')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('asks before anything is read and stops without a request when the editor holds unsaved edits and the answer is no', async () => {
+    const { deps, calls, t } = fakeDeps([source(), { id: 'p2' }])
+    const { input, navigate, bypassGuard, ops } = duplicateInput(deps, { confirm: vi.fn(() => false) })
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result).toEqual({ ok: false, error: 'guard.unsaved' })
+    expect(t).toHaveBeenCalledWith('editor.duplicateDiscardConfirm')
+    expect(calls).toEqual([])
+    expect(navigate).not.toHaveBeenCalled()
+    expect(bypassGuard).not.toHaveBeenCalled()
+    expect(ops.setBusy).not.toHaveBeenCalledWith(true)
+  })
+
+  it('lets the editor leave without its own question once the copy exists, not before', async () => {
+    const { deps } = fakeDeps([source(), conflict('/about-2'), { id: 'p2' }])
+    const order: string[] = []
+    const { input } = duplicateInput(deps, {
+      bypassGuard: () => order.push('bypass'),
+      navigate: () => { order.push('navigate'); return Promise.resolve(undefined) },
+    })
+    const api = deps.api
+    deps.api = (route, options) => { order.push(route.method); return api(route, options) }
+
+    await runAction(duplicateRecord, input)
+
+    expect(order).toEqual(['GET', 'POST', 'POST', 'bypass', 'navigate'])
+  })
+
+  it('creates a copy without a slug number for a collection without slugs, in one request', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'w1', title: 'Widget' }, { id: 'w2' }])
+    const { input } = duplicateInput(deps, { fields: { title: pages.fields.title }, workflow: undefined, blocksEnabled: false, translatable: false })
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(true)
+    expect(calls[0]!.query).toBeUndefined()
+    expect(calls[1]!.body).toEqual({ title: 'Widget (copy)' })
   })
 })

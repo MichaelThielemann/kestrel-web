@@ -1,0 +1,55 @@
+import { computed, ref } from 'vue'
+import { findCollection } from '#kestrel-admin/utils/collections'
+import { duplicateRecord } from '../actions/editor'
+import { toastUnexpected } from '../actions/steps/notify'
+import { randomId } from '../utils/random-id'
+
+export interface UseDuplicateRecordOptions {
+  /** The language of the records shown; the copy is made and opened in it. */
+  locale: () => string | undefined
+  /** Whether the open editor holds edits that opening the copy leaves behind. */
+  dirty?: () => boolean
+  /** Lets the editor's unsaved-changes guard pass once the copy opens. */
+  bypassGuard?: () => void
+}
+
+/** Duplicates a record of `collection` as a draft in one language and opens the copy in the editor. */
+export function useDuplicateRecord(collection: () => string, options: UseDuplicateRecordOptions) {
+  const deps = useActionDeps()
+  const { schema } = useSchema()
+  const { primary } = useContentLocales()
+  const { t } = useT()
+
+  const duplicating = ref(false)
+  const def = computed(() => findCollection(schema.value, collection()))
+  const canDuplicate = computed(() =>
+    def.value?.mode === 'multi' && deps.capabilities.hasVerb(collection(), 'create') && deps.capabilities.hasVerb(collection(), 'readAny'),
+  )
+
+  async function duplicate(id: string): Promise<boolean> {
+    const current = def.value
+    if (!current || duplicating.value) return false
+    const locale = options.locale() || primary.value
+    const result = await runAction(duplicateRecord, {
+      deps,
+      collection: current.name,
+      id,
+      locale,
+      translatable: current.translatable,
+      fields: current.fields,
+      workflow: current.workflow,
+      blocksEnabled: current.blocks.enabled,
+      titleSuffix: t('duplicate.suffix'),
+      genId: randomId,
+      confirm: (message) => !options.dirty?.() || confirm(message),
+      ops: { setBusy: (on) => { duplicating.value = on }, busy: () => duplicating.value },
+      navigate: async (destination) => { if (destination.kind === 'path') await navigateTo(destination.to) },
+      bypassGuard: () => options.bypassGuard?.(),
+      to: (copyId) => `/admin/${current.name}/${copyId}${current.translatable ? `?locale=${locale}` : ''}`,
+    })
+    toastUnexpected(deps, result)
+    return result.ok
+  }
+
+  return { duplicating, canDuplicate, duplicate }
+}

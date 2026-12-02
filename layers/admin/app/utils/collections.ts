@@ -3,10 +3,8 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { LAYOUT_FIELD } from '#kestrel/collections-ui'
 import { resolveLocalized } from './localized'
+import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { DEFAULT_HOME_SLUG } from './edit-form'
-
-export const BLOCKS_FIELD = 'body'
-export const BLOCK_ALIASES_FIELD = 'blockAliases'
 
 /** Whether a collection's served fields hold block aliases. Without the field the blocks editor offers none. */
 export const hasBlockAliases = (fields: Record<string, unknown>): boolean => BLOCK_ALIASES_FIELD in fields

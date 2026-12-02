@@ -56,6 +56,7 @@ export const uiStepNames = [
   'delivery.refresh',
   'delivery.toast',
   'delivery.deleteToast',
+  'duplicate.create',
 ] as const
 
 export type UiStepName = typeof uiStepNames[number]

@@ -5,6 +5,7 @@ import { answeredMessage, failureText } from '../composables/useApi'
 import { previewDeleteAction } from './shared'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
+import { duplicateCreate, duplicateFailureText, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
@@ -59,6 +60,16 @@ export interface CopyTranslationInput extends WithDeps {
   homeSlug: string
   source: string
   confirmed: boolean
+}
+
+export interface DuplicateRecordInput extends DuplicateTarget {
+  id: string
+  /** Asked before anything is read when edits of the open record would be left behind. */
+  confirm: ConfirmPort
+  ops: BusyPort
+  navigate: NavigatePort
+  bypassGuard: () => void
+  to: (copyId: string) => string
 }
 
 export interface SwitchTabInput {
@@ -231,4 +242,38 @@ export const switchSystemTab = defineAction<SwitchTabInput, undefined>({
     guardUnsaved<SwitchTabInput, undefined>(),
     routeNavigate<SwitchTabInput, undefined>((ctx) => ({ kind: 'query', query: { ...ctx.input.query, tab: ctx.input.tab } })),
   ],
+})
+
+export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutcome>({
+  name: 'duplicateRecord',
+  steps: [
+    defineUiStep<DuplicateRecordInput, DuplicateOutcome>('guard.unsaved', (ctx) => {
+      const { deps, confirm } = ctx.input
+      if (!confirm(deps.t('editor.duplicateDiscardConfirm'))) ctx.fail('guard.unsaved')
+    }),
+    opsBusy<DuplicateRecordInput, DuplicateOutcome>(true),
+    apiRequest<DuplicateRecordInput, DuplicateOutcome, Record<string, unknown>>('api.request', {
+      call: (ctx) => ({
+        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'readAny', { id: ctx.input.id }),
+        ...(ctx.input.translatable ? { query: { locale: ctx.input.locale } } : {}),
+      }),
+      onSuccess: (ctx, source) => {
+        ctx.result = { source }
+      },
+      onError: (ctx, err) => {
+        const { deps, fields } = ctx.input
+        const text = duplicateFailureText(deps.t, err, fields, deps.lang?.())
+        deps.toast.error(text)
+        ctx.fail(text)
+      },
+    }),
+    duplicateCreate<DuplicateRecordInput>(),
+    guardBypass<DuplicateRecordInput, DuplicateOutcome>(),
+    routeNavigate<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
+      const copyId = ctx.result?.copy?.id
+      return copyId === undefined ? null : { kind: 'path', to: ctx.input.to(copyId) }
+    }),
+    toastSuccess<DuplicateRecordInput, DuplicateOutcome>(() => ({ key: 'toast.duplicated' })),
+  ],
+  always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],
 })

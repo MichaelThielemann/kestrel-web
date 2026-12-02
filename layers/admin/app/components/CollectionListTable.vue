@@ -25,12 +25,14 @@ const props = defineProps<{
   statusChoices: StatusChoice[]
 
   workflow?: Workflow
+  canDuplicate?: boolean
 }>()
 const emit = defineEmits<{
   sort: [key: string]
   toggleRow: [id: string, on: boolean]
   toggleAll: [on: boolean]
   delete: [ids: string[]]
+  duplicate: [id: string]
 }>()
 
 const { t, lang } = useT()
@@ -102,6 +104,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
+            <KestrelUiButton v-if="canDuplicate" variant="ghost" size="sm" icon="copy" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
             <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
           </div>
         </td>

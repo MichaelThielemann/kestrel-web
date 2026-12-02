@@ -1,7 +1,8 @@
 import { computed } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import { BLOCK_ALIASES_FIELD, hasBlockAliases } from '../utils/collections'
+import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
+import { hasBlockAliases } from '../utils/collections'
 import { type LocaleAliasMaps, withLocaleAliasMap } from '../utils/block-tree'
 
 /** The current locale's alias map and its writer, as `useBlockTree` takes them. */
