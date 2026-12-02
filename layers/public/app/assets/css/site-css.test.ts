@@ -22,4 +22,22 @@ describe('site.css', () => {
     expect(definitions.length).toBe(2)
     for (const selector of definitions) expect(selector).toMatch(/body\.site-body/)
   })
+
+  it('resets links under :where(.site) so a block\'s own rules win whatever the order of the bundles', () => {
+    const reset = blocksOf(':where(.site) a').join('\n')
+    expect(reset).toMatch(/color:\s*inherit/)
+    expect(reset).toMatch(/text-decoration:\s*none/)
+    const sitePrefixed = blocksOf('.site a').join('\n')
+    expect(sitePrefixed).not.toMatch(/color:\s*inherit/)
+    expect(sitePrefixed).not.toMatch(/text-decoration:\s*none/)
+  })
+
+  it('keeps the underline on hover and the focus ring on every link of the site', () => {
+    expect(blocksOf('.site a:hover').join('\n')).toMatch(/text-decoration:\s*underline/)
+    expect(blocksOf('.site a:focus-visible').join('\n')).toMatch(/outline:\s*2px solid/)
+  })
+
+  it('colours the skip link with the on-accent text colour', () => {
+    expect(blocksOf('.site__skip').join('\n')).toMatch(/color:\s*var\(--color-on-accent\)/)
+  })
 })

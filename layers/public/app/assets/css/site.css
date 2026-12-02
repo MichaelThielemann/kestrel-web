@@ -146,7 +146,7 @@ body.site-body {
   font-size: var(--text-sm);
 }
 
-.site a {
+:where(.site) a {
   color: inherit;
   text-decoration: none;
 }

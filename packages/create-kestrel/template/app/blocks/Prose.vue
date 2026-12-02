@@ -26,6 +26,6 @@ const html = computed(() => stripBrokenPageLinks(resolveRichtextLinks(props.body
   h2, h3, h4 { margin-block: 1.2em 0.4em; font-weight: var(--weight-bold); }
   p { margin-block: 0.6em; }
   ul, ol { padding-inline-start: 1.5em; }
-  a { color: var(--color-accent); }
+  a { color: var(--color-accent); text-decoration: underline; }
 }
 </style>

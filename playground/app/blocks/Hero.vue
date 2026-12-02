@@ -24,7 +24,7 @@ const accentColor = computed(() => (typeof props.accent === 'string' ? props.acc
 </script>
 
 <template>
-  <section class="block-hero" :style="{ '--block-hero-accent': accentColor }">
+  <section class="block-hero" :style="accentColor ? { '--block-hero-accent': accentColor, '--block-hero-on-accent': '#fff' } : undefined">
     <h1 v-if="heading">{{ heading }}</h1>
     <KestrelImage v-if="image" :media="image" size="hero-tall" :art="art" sizes="100vw" alt="" class="block-hero__image" />
     <slot />
@@ -55,7 +55,7 @@ const accentColor = computed(() => (typeof props.accent === 'string' ? props.acc
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-md);
     background: var(--block-hero-accent, var(--color-accent));
-    color: var(--color-on-accent, #fff);
+    color: var(--block-hero-on-accent, var(--color-on-accent, #fff));
     text-decoration: none;
   }
 }

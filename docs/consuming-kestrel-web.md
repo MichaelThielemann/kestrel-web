@@ -1842,6 +1842,14 @@ path.
   stays, so `<h2 id="team">` still works as an anchor. In the browser, a value taken from the server's
   payload is sanitized again before it renders; a clean value renders unchanged.
 - Read-only rendering: blocks must not write to the document; the editor owns the tree.
+- **Mark links in running text yourself.** The default layout resets every link inside `.site` to the text colour
+  without an underline, with the specificity of a bare element selector (`:where(.site) a`), so any rule of a block
+  wins over it. A block with links in running text must make them recognisable by more than colour: give them the
+  accent colour and an underline, as `Prose.vue` does (`a { color: var(--color-accent); text-decoration: underline; }`).
+  Links the layer draws itself (navigation, language switch, footer) stay plain; the accent colour alone does not
+  reach 3:1 against the text in the dark scheme. A rule of your own with one class (`.card__link`) or an element
+  selector below `.site a` in specificity (`p a`, `nav a`) now always beats the reset; a bare `a { … }` has the same
+  specificity as the reset, so the order of the stylesheets decides.
 - **Every block sits in a wrapper element.** The renderer puts each block, on the live page and in the editor
   preview alike, in `<div class="block-marker" data-type="<block type>">` with `position: relative`; a block placed in
   another block's slot sits in the wrapper of its own, inside the parent's. Selectors that depend on direct children
