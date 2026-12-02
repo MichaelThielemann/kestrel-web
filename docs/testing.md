@@ -96,6 +96,30 @@ The failing test's trace, screenshot and page snapshot are in `e2e/test-results/
 `pnpm exec playwright show-trace <trace.zip>`. In CI each job uploads `e2e/test-results`,
 `e2e/playwright-report` and `e2e/server.log` as an artifact.
 
+## Checking the layer against an unpublished kestrel
+
+The layer takes its kestrel packages from the registry, so a change that needs a kestrel feature that is not
+published yet cannot pass the regular jobs. The `kestrel-ref` workflow does it with the packages of any ref of the kestrel
+repository. It is a workflow of its own, so a run of it never counts as a `ci` run of a commit. Start it by hand:
+
+```
+gh workflow run kestrel-ref.yml --ref <layer branch> -f kestrel_ref=<kestrel branch, tag or commit>
+```
+
+The workflow never runs on a push or a pull request, and `kestrel_ref` is required. It
+checks out this repository into `web/` and kestrel into `kestrel/` (neither keeps the token), installs and builds
+kestrel, packs every package of `kestrel/packages/` and runs `node scripts/kestrel-tarballs.mjs <directory>` in
+`web/`. That script, in the job's working copy only, lists every packed `@michaelthielemann/kestrel*` package under
+`overrides` with its tarball, adds one that no `package.json` lists (a package that is only a peer of another one;
+pnpm takes such a package from the registry whatever `overrides` say) as a direct dependency, and excludes the scope
+from `trustPolicy`. Ranges that are already listed stay, so the checks that read them keep working. The committed
+`package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` stay as they are. The job then installs with
+`pnpm install --no-frozen-lockfile`, regenerates the API types from kestrel's manifest (the committed file describes the published kestrel) and runs `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and
+`pnpm build:packages`. `blockExoticSubdeps` stays on.
+
+To run the same steps locally, pack the kestrel packages into a directory, copy this working tree and run the
+script in the copy; never run it in the working tree you commit from.
+
 ## Lockfile
 
 The committed `pnpm-lock.yaml` resolves the dependencies within the ranges of the `package.json` files and the
