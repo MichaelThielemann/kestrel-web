@@ -38,3 +38,15 @@ export function countdownText(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** The minutes the sign-in page's `idle` query names, or `null` when it is missing or is not a plausible idle limit. */
+export function idleNoteMinutes(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^\d{1,4}$/.test(value)) return null
+  const minutes = Number(value)
+  return minutes >= 1 && minutes <= 1440 ? minutes : null
+}
+
+/** The idle limit in whole minutes, at least one, as the dialog and the sign-in page name it. */
+export function idleMinutes(idleTimeoutSeconds: number): number {
+  return Math.max(1, Math.round(idleTimeoutSeconds / 60))
+}

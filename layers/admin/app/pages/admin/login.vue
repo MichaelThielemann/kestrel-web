@@ -2,6 +2,7 @@
 import type { SecondFactorSetup } from '../../composables/useAuth'
 import { signInErrorMessage } from '../../utils/login-errors'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { idleNoteMinutes } from '../../utils/idle-session'
 import { safeRedirect } from '#kestrel-admin/utils/safe-redirect'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -16,6 +17,7 @@ type Stage = { kind: 'credentials' } | { kind: 'code' } | { kind: 'enrollment' }
 const { t } = useT()
 useAdminTitle(() => t('login.signIn'))
 const route = useRoute()
+const idleMinutes = computed(() => idleNoteMinutes(route.query.idle))
 const { error: sessionError, checkSession, login, startSecondFactorSetup } = useAuth()
 const username = ref('')
 const password = ref('')
@@ -122,6 +124,7 @@ async function retry() {
       <span class="login__brand-word">Kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
+    <KestrelUiAlert v-if="idleMinutes !== null" variant="info">{{ t(idleMinutes === 1 ? 'login.idleSignedOut_one' : 'login.idleSignedOut_other', { minutes: idleMinutes }) }}</KestrelUiAlert>
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiField :label="t('login.username')">
       <template #default="f">

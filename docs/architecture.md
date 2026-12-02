@@ -844,7 +844,13 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   at the limit, and rechecks when the window gets focus or becomes visible, so another tab that kept the
   session alive moves the warning on and a sign-in in another tab ends the expired state. A check that
   meets a 401 marks the session expired and opens the dialog's expired view only while
-  `hasUnsavedChanges()` holds; otherwise the reauth interceptor's navigation stands. Timer-driven requests
+  `hasUnsavedChanges()` holds; otherwise the reauth interceptor's navigation stands, and when the 401 comes after
+  the idle limit read last has run out (`useIdleLimit()`), whichever request meets it, the redirect adds
+  `idle=<minutes>` to the sign-in URL, which the login page turns into its note. Signing out over unsaved changes is a second step inside the
+  dialog (`allowDiscard()` lets the logout navigation pass the leave guard), and an extension that got no answer
+  shows its error with the error id above the buttons while the countdown runs on. Closing that view
+  leaves `IdleSessionEnded.vue` at the top of the main area, the same notice with its sign-in link, until a
+  check finds a live session again. Timer-driven requests
   carry `x-kestrel-background` (`ApiRequestOptions.background`), which the backend does not count as
   activity; it is a same-origin header, since the admin and its API share one origin. A confirmed leave of the editor
   removes its dirty check from `hasUnsavedChanges()` right away, so a 401 on the next page redirects

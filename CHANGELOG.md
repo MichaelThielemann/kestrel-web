@@ -629,8 +629,8 @@
   knows it. With it the preset routes `GET /me/session` (`sessionTimes`), and the admin warns before the limit with a
   countdown, "Sign out" and "Extend session". Input in the admin counts as activity at most once a minute;
   `runtimeConfig.public.kestrelSessionActivity` set to `"requests"` counts only the requests of a person's actions.
-  A session that ends over unsaved changes keeps them on the page and offers sign-in in a new tab. New catalogue
-  keys: `session.idle.*`.
+  The sign-in page after an idle sign-out says so and leads back to the page the editor was on. A session that ends over unsaved changes keeps them on the page and offers sign-in in a new tab, also at the top of
+  the page once the dialog is closed. New catalogue keys: `session.idle.*`.
 - Every request the admin sends on a timer, not on a person's action, carries the header `x-kestrel-background`: the
   polls of the System tabs, the failed-events count of the rail, Insights Live, the re-render backlog, image variants
   and the publish state the editor follows after a save. A backend with an idle limit for sessions does not count

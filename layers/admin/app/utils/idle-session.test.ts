@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdownText, isSessionTimes, sessionActivityOf, warningLeadSeconds } from './idle-session'
+import { countdownText, idleMinutes, idleNoteMinutes, isSessionTimes, sessionActivityOf, warningLeadSeconds } from './idle-session'
 
 describe('idle session helpers', () => {
   it('warns two minutes ahead, or a third of a shorter limit ahead', () => {
@@ -21,6 +21,18 @@ describe('idle session helpers', () => {
     expect(isSessionTimes({ remainingSeconds: 10, idleTimeoutSeconds: null, idleRemainingSeconds: null })).toBe(true)
     expect(isSessionTimes({ remainingSeconds: '10', idleTimeoutSeconds: null, idleRemainingSeconds: null })).toBe(false)
     expect(isSessionTimes(null)).toBe(false)
+  })
+
+  it('rounds the idle limit to whole minutes, at least one', () => {
+    expect(idleMinutes(900)).toBe(15)
+    expect(idleMinutes(90)).toBe(2)
+    expect(idleMinutes(20)).toBe(1)
+  })
+
+  it('reads the minutes of the sign-in page note only when they are a plausible idle limit', () => {
+    expect(idleNoteMinutes('15')).toBe(15)
+    expect(idleNoteMinutes('1440')).toBe(1440)
+    for (const value of ['0', '1441', '-5', '1.5', 'soon', '', undefined, 15, ['15']]) expect(idleNoteMinutes(value)).toBeNull()
   })
 
   it('writes a countdown as minutes and two-digit seconds', () => {

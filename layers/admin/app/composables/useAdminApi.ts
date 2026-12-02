@@ -8,6 +8,7 @@ import { setRequestId } from '#kestrel-core/app/utils/request-id'
 import { refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
+import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
 import { noteAdminWrite } from '../utils/record-lists'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -17,6 +18,7 @@ export const BACKGROUND_HEADER = 'x-kestrel-background'
 
 export function useAdminApi(): ApiClient {
   const router = useRouter()
+  const idleLimit = useIdleLimit()
   const onResponseError = makeReauthInterceptor({
     currentPath: () => router.currentRoute.value.fullPath,
     reset: () => useAuth().reset(),
@@ -26,6 +28,7 @@ export function useAdminApi(): ApiClient {
     },
     refreshSchema: () => { void useSchema().refresh() },
     hasUnsavedChanges,
+    idleMinutes: () => idleMinutesReached(idleLimit.value, Date.now()),
   })
   const base = { baseURL: MOUNT_PATH, retry: 0, credentials: 'same-origin', onRequest: setRequestId, onResponse: refuseAnswerFromFront } as const
   const client = $fetch.create({ ...base, onResponseError })

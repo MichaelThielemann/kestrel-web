@@ -3,8 +3,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { SessionTimes } from '../utils/idle-session'
-import { ApiError } from './useApi'
-import { useIdleSession } from './useIdleSession'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { useIdleSession, useIdleSessionEnded } from './useIdleSession'
+import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
 const { schema, calls, answers, config } = vi.hoisted(() => {
@@ -42,7 +43,7 @@ function times(idleRemainingSeconds: number | null, idleTimeoutSeconds: number |
   return { remainingSeconds: 80_000, idleTimeoutSeconds, idleRemainingSeconds }
 }
 
-function answering(...list: (SessionTimes | Error)[]): void {
+function answering(...list: unknown[]): void {
   let call = 0
   answers.next = () => {
     const next = list[Math.min(call++, list.length - 1)]
@@ -136,6 +137,54 @@ describe('useIdleSession', () => {
     wrapper.unmount()
   })
 
+  it('keeps the countdown running when extending fails, names the failure, and clears it with the next answer', async () => {
+    const failure = new ApiError(503, 'unavailable', 'INTERNAL')
+    answering(times(900), times(120), failure, times(900))
+    const { wrapper, idle } = await mountProbe()
+    await vi.advanceTimersByTimeAsync(780_000)
+    expect(idle.extendFailure.value).toBeNull()
+    await idle.extend()
+    expect(idle.state.value).toBe('warning')
+    expect(idle.noticeOpen.value).toBe(true)
+    expect(idle.extendFailure.value?.error).toBe(failure)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(idle.secondsLeft.value).toBe(90)
+    await idle.extend()
+    expect(idle.extendFailure.value).toBeNull()
+    expect(idle.state.value).toBe('active')
+    wrapper.unmount()
+  })
+
+  it('takes an answer of the wrong shape for a failed extension, without an error to name', async () => {
+    answering(times(900), times(120), { unexpected: true })
+    const { wrapper, idle } = await mountProbe()
+    await vi.advanceTimersByTimeAsync(780_000)
+    await idle.extend()
+    expect(idle.state.value).toBe('warning')
+    expect(idle.extendFailure.value).toEqual({ error: undefined })
+    wrapper.unmount()
+  })
+
+  it('keeps the idle limit where a 401 on any request can read it, and drops it with the component', async () => {
+    answering(times(900))
+    const { wrapper } = await mountProbe()
+    await vi.advanceTimersByTimeAsync(0)
+    const limit = useIdleLimit()
+    expect(limit.value?.minutes).toBe(15)
+    expect(idleMinutesReached(limit.value, Date.now())).toBeUndefined()
+    expect(idleMinutesReached(limit.value, Date.now() + 900_000)).toBe(15)
+    wrapper.unmount()
+    expect(limit.value).toBeNull()
+  })
+
+  it('names no idle limit when the fixed session length ends first', async () => {
+    answering({ remainingSeconds: 900, idleTimeoutSeconds: 900, idleRemainingSeconds: 900 })
+    const { wrapper } = await mountProbe()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(useIdleLimit().value).toBeNull()
+    wrapper.unmount()
+  })
+
   it('signals human input at most once a minute, and not while the warning is open', async () => {
     answering(times(900))
     const { wrapper } = await mountProbe()
@@ -172,7 +221,9 @@ describe('useIdleSession', () => {
     idle.dismiss()
     expect(idle.noticeOpen.value).toBe(false)
     expect(idle.state.value).toBe('expired')
+    expect(useIdleSessionEnded().value).toBe(true)
     wrapper.unmount()
+    expect(useIdleSessionEnded().value).toBe(false)
   })
 
   it('leaves the ended session to the sign-in redirect without opening the notice when nothing is unsaved', async () => {
@@ -189,10 +240,13 @@ describe('useIdleSession', () => {
     const { wrapper, idle } = await mountProbe({ dirty: true })
     await vi.advanceTimersByTimeAsync(900_000)
     expect(idle.state.value).toBe('expired')
+    idle.dismiss()
+    expect(useIdleSessionEnded().value).toBe(true)
     window.dispatchEvent(new Event('focus'))
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.at(-1)).toEqual({ path: '/me/session', background: true })
     expect(idle.state.value).toBe('active')
+    expect(useIdleSessionEnded().value).toBe(false)
     expect(idle.noticeOpen.value).toBe(false)
     wrapper.unmount()
   })

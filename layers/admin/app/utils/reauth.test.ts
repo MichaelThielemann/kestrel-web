@@ -76,6 +76,19 @@ describe('makeReauthInterceptor', () => {
     expect(refreshes).toHaveLength(0)
   })
 
+  it('adds the idle note to the sign-in page of a 401 that meets the idle limit, keeping the way back', async () => {
+    const navigations: string[] = []
+    const interceptor = makeReauthInterceptor({
+      currentPath: () => '/admin/pages/new?locale=de',
+      reset: () => {},
+      navigate: (to) => { navigations.push(to); return Promise.resolve(true) },
+      refreshSchema: () => {},
+      idleMinutes: () => 15,
+    })
+    await interceptor({ request: '/api/me/session', response: { status: 401 } })
+    expect(navigations).toEqual(['/admin/login?redirect=%2Fadmin%2Fpages%2Fnew%3Flocale%3Dde&idle=15'])
+  })
+
   it('waits for the navigation to settle before resetting the session', async () => {
     const { interceptor, order } = fakeDeps()
     await interceptor({ request: '/api/users', response: { status: 401 } })

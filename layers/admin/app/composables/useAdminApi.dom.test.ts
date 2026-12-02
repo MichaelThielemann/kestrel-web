@@ -10,6 +10,7 @@ import { useAdminApi } from './useAdminApi'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useAuth } from './useAuth'
+import { useIdleLimit } from './useIdleLimit'
 import { useSchema } from './useSchema'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
@@ -99,6 +100,27 @@ describe('the admin client is intercepted on its own, with no global patching', 
     await vi.waitFor(() => expect(navigateCalls.length).toBe(1))
     expect(navigateCalls[0]).toContain('/admin/login')
 
+    wrapper.unmount()
+  })
+
+  it('adds the idle limit to the sign-in redirect of a 401 once the limit has run out, on any request', async () => {
+    unregisterAll.push(registerEndpoint('/api/probe-401', {
+      method: 'GET',
+      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
+    }))
+    const { wrapper, call } = await mountProbe()
+
+    useIdleLimit().value = { endsAt: Date.now() + 600_000, minutes: 15 }
+    await expect(call({ method: 'GET', path: '/probe-401' })).rejects.toThrow()
+    await vi.waitFor(() => expect(navigateCalls.length).toBe(1))
+    expect(navigateCalls[0]).not.toContain('idle=')
+
+    useIdleLimit().value = { endsAt: Date.now() - 1000, minutes: 15 }
+    await expect(call({ method: 'GET', path: '/probe-401' })).rejects.toThrow()
+    await vi.waitFor(() => expect(navigateCalls.length).toBe(2))
+    expect(navigateCalls[1]).toMatch(/^\/admin\/login\?redirect=.*&idle=15$/)
+
+    useIdleLimit().value = null
     wrapper.unmount()
   })
 

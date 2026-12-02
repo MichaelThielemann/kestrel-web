@@ -9,6 +9,10 @@ const auth = vi.hoisted(() => ({
   login: vi.fn(),
   startSecondFactorSetup: vi.fn(),
 }))
+const navigation = vi.hoisted(() => vi.fn())
+
+mockNuxtImport('navigateTo', () => navigation)
+mockNuxtImport('useSchema', () => () => ({ load: () => Promise.resolve('ok' as const) }))
 
 mockNuxtImport('useAuth', () => () => ({
   error: ref(null),
@@ -32,6 +36,41 @@ async function mountPage() {
 async function mountRoutedPage() {
   return mountSuspended(defineComponent({ render: () => h(RouterView) }), { attachTo: document.body, route: '/admin/login' })
 }
+
+describe('the sign-in page after an idle sign-out', () => {
+  beforeEach(() => {
+    auth.login.mockReset()
+    navigation.mockReset()
+  })
+
+  function mountWith(query: Record<string, string>) {
+    return mountSuspended(LoginPage, { attachTo: document.body, route: { path: '/admin/login', query } })
+  }
+
+  it('names the minutes of the idle limit above the form, and goes back to the page the editor was on after signing in', async () => {
+    auth.login.mockResolvedValue({})
+    const wrapper = await mountWith({ redirect: '/admin/pages/new', idle: '15' })
+    expect(wrapper.get('.ui-alert').text()).toBe('You were signed out after 15 minutes without activity. Sign in again to continue.')
+    expect(wrapper.get('.ui-alert--info').attributes('role')).toBe('status')
+
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(navigation).toHaveBeenCalledWith('/admin/pages/new')
+    wrapper.unmount()
+  })
+
+  it('reads one minute in the singular', async () => {
+    const wrapper = await mountWith({ idle: '1' })
+    expect(wrapper.get('.ui-alert').text()).toBe('You were signed out after 1 minute without activity. Sign in again to continue.')
+    wrapper.unmount()
+  })
+
+  it.each<Record<string, string>>([{}, { idle: 'soon' }, { idle: '0' }, { idle: '99999' }])('shows no note for the query %j', async (query) => {
+    const wrapper = await mountWith(query)
+    expect(wrapper.find('.ui-alert').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
 
 describe('the sign-in page focus', () => {
   beforeEach(() => {

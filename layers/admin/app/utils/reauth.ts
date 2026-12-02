@@ -9,14 +9,16 @@ function apiPath(url: string): string {
   try { return new URL(url, 'http://localhost').pathname } catch { return url }
 }
 
-export function reauthTarget(input: { status: number; url: string; currentPath: string }): string | null {
+/** The sign-in page URL after a 401, which sends the person back to `currentPath`; `idleMinutes` adds the note that the idle limit ended the session. */
+export function reauthTarget(input: { status: number; url: string; currentPath: string; idleMinutes?: number }): string | null {
   if (input.status !== 401) return null
   const path = apiPath(input.url)
   if (!path.startsWith(`${MOUNT_PATH}/`) || BOOTSTRAP_PATHS.has(path)) return null
 
   const back = safeRedirect(input.currentPath)
   if (!back) return null
-  return `/admin/login?redirect=${encodeURIComponent(back)}`
+  const idle = input.idleMinutes === undefined ? '' : `&idle=${String(input.idleMinutes)}`
+  return `/admin/login?redirect=${encodeURIComponent(back)}${idle}`
 }
 
 /** A 403 from any kestrel route but the schema route itself means the caller's access changed under them; the schema is stale. */
@@ -43,6 +45,8 @@ export function makeReauthInterceptor(deps: {
   navigate: (to: string) => Promise<unknown>
   refreshSchema: () => void
   hasUnsavedChanges?: () => boolean
+  /** The idle limit in minutes when it has run out, which the sign-in page then names. */
+  idleMinutes?: () => number | undefined
 }) {
   return async (ctx: ReauthContext): Promise<void> => {
     const status = ctx.response?.status ?? 0
@@ -50,7 +54,8 @@ export function makeReauthInterceptor(deps: {
 
     if (schemaStaleAfter({ status, url })) deps.refreshSchema()
 
-    const target = reauthTarget({ status, url, currentPath: deps.currentPath() })
+    const idleMinutes = deps.idleMinutes?.()
+    const target = reauthTarget({ status, url, currentPath: deps.currentPath(), ...(idleMinutes === undefined ? {} : { idleMinutes }) })
     if (!target || deps.hasUnsavedChanges?.() === true) return
     if (await deps.navigate(target) === false) return
     deps.reset()

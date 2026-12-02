@@ -1206,9 +1206,12 @@ request to `GET /me/session` at most once a minute. `runtimeConfig.public.kestre
 (`NUXT_PUBLIC_KESTREL_SESSION_ACTIVITY`) set to `"requests"` counts only the requests the admin sends for a
 person's actions; the default is `"interaction"`. Two minutes before the limit, or a third of a shorter one,
 a dialog counts down and offers "Sign out" and "Extend session". Signing out over unsaved changes asks
-first. When the session ends while an editor holds unsaved changes, the admin stays on the page, keeps the
-input and offers sign-in in a new tab, as for any other ended session; without unsaved changes it goes to
-the sign-in page.
+first, in the dialog itself. When extending gets no answer the dialog says so with the error id and the
+countdown keeps running. When the session ends while an editor holds unsaved changes, the admin stays on the page, keeps the
+input and offers sign-in in a new tab, as for any other ended session, and after the dialog is closed keeps
+that offer at the top of the page until the session is live again; without unsaved changes it goes to the
+sign-in page, which says that the idle limit signed the person out (query `idle`, the limit in minutes) and
+leads back to the page they were on after signing in.
 
 `DELETE /users/:id` takes an optional `{ reassignTo }` in the body: the id of an active user other
 than the one being deleted, whose name the deleted user's revisions take over. Without it the author

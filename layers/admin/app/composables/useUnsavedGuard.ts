@@ -16,10 +16,15 @@ function takeBypass(): boolean {
   return granted
 }
 
+/** Lets the next navigation leave a page with unsaved changes without asking, for a discard the person already confirmed. */
+export function allowDiscard(): void {
+  bypassUntil = Date.now() + BYPASS_TTL_MS
+}
+
 export function confirmDiscard(message: string): boolean {
   if (!hasUnsavedChanges()) return true
   if (!confirm(message)) return false
-  bypassUntil = Date.now() + BYPASS_TTL_MS
+  allowDiscard()
   return true
 }
 

@@ -73,6 +73,19 @@ describe('useUnsavedGuard', () => {
     expect(asked).toBe(1)
   })
 
+  it('lets the next navigation pass without asking after allowDiscard, and only that one', async () => {
+    const { allowDiscard, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, () => 'discard?')
+
+    allowDiscard()
+    expect(leaveGuard()()).toBeUndefined()
+    expect(asked).toBe(0)
+
+    answer = false
+    expect(leaveGuard()()).toBe(false)
+    expect(asked).toBe(1)
+  })
+
   it('consumes the bypass once, so a second navigation asks again', async () => {
     const { confirmDiscard, useUnsavedGuard } = await load()
     useUnsavedGuard(() => true, () => 'discard?')

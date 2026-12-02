@@ -1,10 +1,18 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ACTIVITY_EVENTS, ACTIVITY_SIGNAL_MS, isSessionTimes, sessionActivityOf, warningLeadSeconds, type SessionTimes } from '../utils/idle-session'
-import { apiErrorStatus } from './useApi'
+import { ACTIVITY_EVENTS, ACTIVITY_SIGNAL_MS, idleMinutes, isSessionTimes, sessionActivityOf, warningLeadSeconds, type SessionTimes } from '../utils/idle-session'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { hasUnsavedChanges } from './useUnsavedGuard'
+import { useIdleLimit } from './useIdleLimit'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
 /** `active` while the session is not about to end, `warning` while the warning is due, `expired` once the idle limit ended it. */
 export type IdleSessionState = 'active' | 'warning' | 'expired'
+
+/** True from closing the notice of an ended session over unsaved changes until a check finds a live session again; the layout shows a lasting notice meanwhile. */
+export function useIdleSessionEnded() {
+  return useState('kestrel-idle-session-ended', () => false)
+}
 
 /**
  * Follows the idle limit of the caller's session when the preset routes `sessionTimes`, which it does only with
@@ -28,11 +36,15 @@ export function useIdleSession() {
   const endsAt = ref<number | null>(null)
   const now = ref(Date.now())
   const noticeOpen = ref(false)
+  const ended = useIdleSessionEnded()
+  const extendFailure = ref<{ error: unknown } | null>(null)
+  const idleLimit = useIdleLimit()
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let ticker: ReturnType<typeof setInterval> | null = null
   let lastSignalAt = 0
   let disposed = false
+  let readFailure: { error: unknown } | null = null
   let stopAvailable: (() => void) | null = null
 
   const secondsLeft = computed(() => (endsAt.value === null ? 0 : Math.max(0, Math.ceil((endsAt.value - now.value) / 1000))))
@@ -45,11 +57,16 @@ export function useIdleSession() {
   }
 
   async function readTimes(background: boolean): Promise<SessionTimes | 'ended' | null> {
+    readFailure = null
     try {
       const answer = await api<unknown>(capabilities.route('sessionTimes'), { background })
-      return isSessionTimes(answer) ? answer : null
+      if (isSessionTimes(answer)) return answer
+      readFailure = { error: undefined }
+      return null
     } catch (e) {
-      return apiErrorStatus(e) === 401 ? 'ended' : null
+      if (apiErrorStatus(e) === 401) return 'ended'
+      readFailure = { error: e }
+      return null
     }
   }
 
@@ -78,12 +95,18 @@ export function useIdleSession() {
       endsAt.value = null
       idleTimeoutSeconds.value = null
       state.value = 'active'
+      ended.value = false
+      extendFailure.value = null
+      idleLimit.value = null
       return false
     }
     idleTimeoutSeconds.value = times.idleTimeoutSeconds
+    extendFailure.value = null
     noticeOpen.value = false
+    ended.value = false
     now.value = Date.now()
     endsAt.value = now.value + times.idleRemainingSeconds * 1000
+    idleLimit.value = times.idleRemainingSeconds < times.remainingSeconds ? { endsAt: endsAt.value, minutes: idleMinutes(times.idleTimeoutSeconds) } : null
     return true
   }
 
@@ -118,6 +141,14 @@ export function useIdleSession() {
     if (apply(await readTimes(false))) follow()
   }
 
+  async function extend(): Promise<void> {
+    lastSignalAt = Date.now()
+    const times = await readTimes(false)
+    if (disposed) return
+    if (apply(times)) { follow(); return }
+    if (times === null && readFailure !== null) extendFailure.value = readFailure
+  }
+
   function onActivity(): void {
     if (activity !== 'interaction' || state.value !== 'active' || endsAt.value === null) return
     if (Date.now() - lastSignalAt < ACTIVITY_SIGNAL_MS) return
@@ -143,12 +174,14 @@ export function useIdleSession() {
     window.addEventListener('focus', onVisible, { passive: true })
     stopAvailable = watch(available, (yes) => {
       if (yes) void signal()
-      else { clearTimers(); endsAt.value = null; state.value = 'active' }
+      else { clearTimers(); endsAt.value = null; idleLimit.value = null; state.value = 'active' }
     }, { immediate: true })
   })
 
   onUnmounted(() => {
     disposed = true
+    ended.value = false
+    idleLimit.value = null
     clearTimers()
     stopAvailable?.()
     stopAvailable = null
@@ -163,8 +196,10 @@ export function useIdleSession() {
     secondsLeft,
     idleTimeoutSeconds: computed(() => idleTimeoutSeconds.value),
     noticeOpen: computed(() => (state.value === 'warning' || (state.value === 'expired' && noticeOpen.value))),
-    extend: signal,
+    extend,
+    /** The failure of the last `extend` that got no answer from the server, for the dialog to show; `null` when it succeeded or none ran. */
+    extendFailure: computed(() => extendFailure.value),
     /** Hides the notice of an ended session; the state stays `expired` until a check finds a live session. */
-    dismiss: () => { noticeOpen.value = false },
+    dismiss: () => { noticeOpen.value = false; ended.value = state.value === 'expired' },
   }
 }
