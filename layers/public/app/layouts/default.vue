@@ -85,7 +85,7 @@ const localeName = (code: string): string => {
       </nav>
     </header>
 
-    <main id="site-main" class="site__main">
+    <main id="site-main" class="site__main" tabindex="-1">
       <slot />
     </main>
 

@@ -1943,6 +1943,19 @@ The admin renders the page inside an iframe on `/_preview/<key>?embed=1`, which 
 iframe fills the preview pane and the page scrolls inside it, so a layout may keep its usual
 `min-height: 100vh`; the embed class only neutralises the default body margin.
 
+### Announcing and focusing a client-side navigation
+
+After every client-side navigation to another path of the public site, a screen reader hears the new page and keyboard
+focus starts at its content. The layer's `app/app.vue` renders `<NuxtRouteAnnouncer />`, a live region that announces
+`document.title` once the new page is rendered, and a client plugin moves the focus to `#site-main` without scrolling.
+No focus moves on the first load, on a navigation that only changes the query or the hash, under `/admin`, or when the
+page has no `#site-main`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
+
+A project with its own `app/app.vue` replaces the layer's and needs `<NuxtRouteAnnouncer />` in it, outside
+`<NuxtLayout>`. A project with its own layout needs `<main id="site-main" tabindex="-1">` in it; the skip link
+targets the same element. The default layout hides the focus ring of `#site-main` (`#site-main:focus { outline: none }`
+in `site.css`); keep that rule or an equivalent when you replace the stylesheet.
+
 ### The site's own frame texts
 
 The default layout, the error page and the preview carry a few texts of their own: the skip link and the labels

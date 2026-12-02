@@ -21,6 +21,35 @@ describe('the error page', () => {
     wrapper.unmount()
   })
 
+  describe('focus', () => {
+    afterEach(() => {
+      useNuxtApp().isHydrating = false
+    })
+
+    it('moves the focus to the main landmark when it appears after a client navigation', async () => {
+      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 404 } }, route: '/fehlt', attachTo: document.body })
+      const main = wrapper.get('main#site-main')
+      expect(main.attributes('tabindex')).toBe('-1')
+      await vi.waitFor(() => expect(document.activeElement).toBe(main.element))
+      wrapper.unmount()
+    })
+
+    it('leaves the focus alone while the page is still hydrating', async () => {
+      useNuxtApp().isHydrating = true
+      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 404 } }, route: '/fehlt', attachTo: document.body })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(document.activeElement).not.toBe(wrapper.get('main#site-main').element)
+      wrapper.unmount()
+    })
+
+    it('leaves the focus alone for an error on an admin page', async () => {
+      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 500 } }, route: '/admin/pages', attachTo: document.body })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(document.activeElement).not.toBe(wrapper.get('main#site-main').element)
+      wrapper.unmount()
+    })
+  })
+
   describe('on a German route', () => {
     async function mountError(error: { statusCode?: number; statusMessage?: string; message?: string }, route: string) {
       return mountSuspended(ErrorPage, { props: { error }, route, attachTo: document.body })

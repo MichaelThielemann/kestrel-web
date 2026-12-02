@@ -2666,6 +2666,15 @@ locale switch (`_translations` decides which locales exist) and footer; `app/ass
 imported only there, so admin and site styles never mix. Locale comes from the path (`/en/…`;
 `prefixPrimary` from `shared/model.ts`).
 
+`app/app.vue` renders Nuxt's `<NuxtRouteAnnouncer />` next to `<NuxtLayout>`, so it survives the layout being mounted anew
+on every route change (`[...slug].vue` keys its page by path). The announced text is `document.title` after the render.
+`app/plugins/route-focus.client.ts` hooks `page:finish` and calls `focusMain()` (`app/utils/focus-main.ts`: `#site-main`,
+`preventScroll`) when `route.path` differs from the previous route's path. The previous path starts as the path at plugin
+setup, so the first `page:finish` after hydration is quiet; a query-only change, a target with a hash, a path under
+`/admin` and a missing `#site-main` do nothing. `app/error.vue` replaces `app.vue` while it shows, so neither the
+announcer nor the plugin reaches it: its `<main id="site-main" tabindex="-1">` takes the focus itself when it mounts
+after hydration. `#site-main:focus` has no outline: the landmark is no control, and the skip link keeps its own focus style.
+
 `useMediaItem()` and `useSiteSettings()` treat a `404` as "nothing there": the media item is `null` and the settings
 are empty, without an error. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
 the empty settings). During the server render it also records a render problem for the page, which the response

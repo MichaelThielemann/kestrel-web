@@ -4,6 +4,13 @@
 
 ### Added
 
+- A client-side navigation on the public site is announced and moves the focus. The layer's `app/app.vue` renders
+  `<NuxtRouteAnnouncer />`, which reads out the new `document.title`, and a client plugin focuses `main#site-main`
+  (now `tabindex="-1"`, without a focus ring) after a navigation to another path. No focus moves on the first load, for
+  a query-only change, for a target with a hash or under `/admin`. The error page focuses its `main` the same way when it
+  replaces a page after a client-side navigation. A project with its own `app/app.vue` needs `<NuxtRouteAnnouncer />`
+  there, and a project with its own layout `<main id="site-main" tabindex="-1">`. See "Announcing and focusing a
+  client-side navigation" in the consuming guide.
 - A project can set the texts of the public site's frame for any language in `shared/site-i18n.ts`
   (`defineSiteI18n()`, resolved as `#kestrel/consumer-site-i18n`): the default layout's skip link and navigation and
   language labels, the error page's texts and the preview's banner and notices. Each text falls back on its own,

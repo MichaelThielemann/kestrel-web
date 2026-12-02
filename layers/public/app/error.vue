@@ -2,11 +2,13 @@
 import { defaultLocale, prefixPrimary } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
 import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
+import { focusMain } from './utils/focus-main'
 import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure, type SiteErrorLike } from './utils/error-page'
 
 const props = defineProps<{ error: SiteErrorLike }>()
 
 const route = useRoute()
+const hydrating = useNuxtApp().isHydrating
 const isAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 const locale = computed(() => splitSitePath(route.path).locale)
 
@@ -27,6 +29,10 @@ const homePath = computed(() => (isAdmin.value ? '/admin' : localePath('/', loca
 useHead(() => ({ htmlAttrs: { lang: documentLang.value }, title: heading.value.text }))
 useSiteBodyClass(() => !isAdmin.value)
 
+onMounted(() => {
+  if (!hydrating && !isAdmin.value) focusMain()
+})
+
 function reload(): void {
   reloadNuxtApp({ persistState: false })
 }
@@ -38,7 +44,7 @@ function goHome(): void {
 
 <template>
   <div class="site site-error">
-    <main id="site-main" class="site__main site-error__main">
+    <main id="site-main" class="site__main site-error__main" tabindex="-1">
       <h1>{{ heading.text }}</h1>
       <p v-if="diagnostic" class="site-error__diagnostic">{{ diagnostic }}</p>
       <p v-if="serverFailure" class="site-error__hint" :lang="elementLang('retryHint')">{{ texts.text('retryHint') }}</p>

@@ -172,6 +172,9 @@ body.site-body {
   margin-inline: auto;
   padding-block: var(--space-4);
 }
+#site-main:focus {
+  outline: none;
+}
 
 .site__footer {
   width: 100%;
