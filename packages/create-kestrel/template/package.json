@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "nuxt dev",
-    "build": "nuxt build",
+    "build": "kestrel check && nuxt build",
     "preview": "nuxt preview",
     "prepare": "nuxt prepare",
     "typecheck": "nuxt typecheck",

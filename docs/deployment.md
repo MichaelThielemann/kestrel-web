@@ -9,13 +9,21 @@ This page is what an operator needs on top of [`consuming-kestrel-web.md`](consu
 
 ```bash
 pnpm install
-pnpm exec kestrel check       # optional gate: boot problems without starting anything
+pnpm exec kestrel check       # gate: boot problems without starting anything
 pnpm exec nuxt build          # writes .output/
 ```
 
 `kestrel check` comes from `@michaelthielemann/kestrel-cli`, a dev dependency (consuming guide §7). It
-exits 1 on a problem the server would refuse to start with, so a CI job or a build stage can stop before
-building. The server itself does not use it: `.output` runs without it.
+exits 1 on a problem the server would refuse to start with, so the build stops before `nuxt build`. A
+project created with `create-kestrel` runs both in its `build` script (`kestrel check && nuxt build`); an older
+project adds the check to its own script. The server itself does not use it: `.output` runs without it.
+
+Run the build, and with it the check, without `NODE_ENV=production` and without the runtime secrets
+(`KESTREL_ADMIN_PASSWORD_HASH`, `KESTREL_BLOBSTORE`, the `KESTREL_S3_*` variables): `nuxt build` fixes
+`NODE_ENV` to `production` inside the bundle by itself. The check evaluates `kestrel.config.ts` with the
+variables of the build environment, so it verifies the structure of the configuration; the variables a
+production start requires show up only when the server starts. Install with the dev dependencies
+(no `--prod`, no `--omit=dev`) before the build, or the `kestrel` command is missing.
 
 Ship `.output` only. It has no dependency on `node_modules`, the sources or the working directory:
 the JSON Schemas (`pages.body`, `settings.navigation`, `redirects.rules`) are inlined into the server
@@ -297,6 +305,7 @@ RUN corepack enable
 COPY pnpm-lock.yaml package.json ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+RUN pnpm exec kestrel check
 RUN pnpm exec nuxt build
 
 FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a

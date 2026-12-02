@@ -20,7 +20,8 @@ device blocks user management, System and Restore, and only a second administrat
 The public site at `/` answers `404 Page not found` until you create and publish a page with the slug `home` under
 **Pages**. That is how a new project starts, not a setup error.
 
-`__BUILD_COMMAND__` produces a self-contained `.output`. `.env` is a development convenience — on a
+`__BUILD_COMMAND__` runs `kestrel check` first and stops there when the configuration has a problem; then it
+produces a self-contained `.output`. `.env` is a development convenience — on a
 server, set `KESTREL_ADMIN_PASSWORD_HASH`, `KESTREL_BLOBSTORE` and the `KESTREL_S3_*` variables in the
 process environment instead. See `.env.example` for the full list.
 

@@ -296,6 +296,9 @@
 
 ### Changed
 
+- The `build` script of a new project is `kestrel check && nuxt build`: a configuration the server would refuse to
+  start with stops the build. An existing project sets the script itself. The deployment guide runs the check as a
+  standard step, in the container build too, and says which environment it needs.
 - The README of a new project links the guides in `node_modules/@michaelthielemann/kestrel-web/docs/` instead of the main
   branch, names the online location of the version in the lockfile, and has a section "Before you commit" that runs
   `check` and `typecheck` and states how a block declares its props.

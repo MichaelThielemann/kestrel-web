@@ -208,6 +208,7 @@ describe("projectFiles", () => {
     expect(VERSIONS.kestrelCli).toBe(VERSIONS.kestrel);
     expect(manifest.dependencies["@michaelthielemann/kestrel-cli"]).toBeUndefined();
     expect(manifest.scripts.check).toBe("kestrel check");
+    expect(manifest.scripts.build).toBe("kestrel check && nuxt build");
     expect(manifest.engines.node).toBe(">=22.18.0");
     expect(text(files({ packageManager: "npm" }), "README.md")).toContain("npm run check");
   });
