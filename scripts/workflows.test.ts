@@ -149,6 +149,12 @@ describe("the ci workflow", () => {
     expect(matrixJob).toMatch(/name: e2e-results-node\$\{\{ matrix\.node \}\}\n/);
   });
 
+  it("builds the playground and then the packages in the verify job, so a type error in a package fails the pull request", () => {
+    const verify = job(ci, "verify");
+    expect(verify).toMatch(/- run: pnpm build\n\s+- run: pnpm build:packages\s*$/);
+    expect(verify.indexOf("pnpm build:packages")).toBeGreaterThan(verify.indexOf("pnpm test"));
+  });
+
   it("checks out without persisting the token", () => {
     for (const name of jobs(ci).keys()) expect(job(ci, name), name).toMatch(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false/);
   });

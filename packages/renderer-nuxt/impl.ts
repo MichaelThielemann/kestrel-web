@@ -9,7 +9,7 @@ export interface Config {
   /** Refuse a page whose response carries {@link RENDER_PROBLEMS_HEADER}, so `delivery-static` keeps its previous output; absent counts as `false`. */
   failOnRenderProblems?: boolean;
   /** Milliseconds to wait for a page or build asset, its response and its body, before the render ends with `TRANSIENT`; absent waits without a limit. The server render itself goes on. */
-  fetchTimeoutMs?: number;
+  fetchTimeoutMs?: number | undefined;
 }
 
 const HTML = "text/html; charset=utf-8";

@@ -36,6 +36,7 @@ jobs:
         env:
           KESTREL_MINIMAL_DIR: .kestrel-reference/examples/minimal
       - run: pnpm build
+      - run: pnpm build:packages
   static-export:
     runs-on: ubuntu-latest
     timeout-minutes: 40
