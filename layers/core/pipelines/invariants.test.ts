@@ -36,7 +36,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
   { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-images-default" },
-  { use: "@michaelthielemann/kestrel-authn-multi" },
+  { use: "@michaelthielemann/kestrel-authn-multi", config: { idleTimeoutSeconds: 900 } },
   { use: "@michaelthielemann/kestrel-authz-roles" },
   { use: "@michaelthielemann/kestrel-content-default" },
   { use: "@michaelthielemann/kestrel-references-default" },
@@ -96,7 +96,7 @@ describe("HTTP triggers", () => {
 });
 
 describe("permission gates", () => {
-  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "adminSchemaModel"];
+  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "sessionTimes", "adminSchemaModel"];
 
   it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
     const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });

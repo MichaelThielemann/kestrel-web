@@ -392,7 +392,7 @@ calls them before it has read a schema at all.
 | `migrations` | with the `migrations` feature | — `{ migrations, mode? }`, the `#kestrel/migrations` list (§10); the feature without it throws |
 | `recovery` | no | `envRecovery()` — `{ username, passwordHash }` or `null`: emergency access after a lockout, given to `authn-multi` and, with the `mfa` feature, to `mfa-totp`. At the next start the existing account named `username` gets `passwordHash` as its password, its sessions end and its second factor is removed, once per value; `null` turns it off whatever the environment says. The deployment guide's "Locked-out administrator" gives the steps |
 | `mfa` | no | `{}` — `{ secretKey?, previousSecretKeys?, issuer?, enforce? }`, used only with the `mfa` feature: `secretKey` seals every second factor's secret (32 bytes as 64 hex digits; default `mfaKey()` from `#kestrel/config`, which reads `KESTREL_MFA_KEY` and requires it in production), `previousSecretKeys` lists keys it replaced, whose factors keep working, `issuer` is the name an authenticator app shows, `enforce` (`"all"` default, `"none"`, `{ permissions }`) who must set a factor up |
-| `session` | no | `{ identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true }`; the minimum applies when a password is set (bootstrap excluded), so an account whose existing password is shorter still logs in and meets the minimum at its next change |
+| `session` | no | `{ identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true }`; the minimum applies when a password is set (bootstrap excluded), so an account whose existing password is shorter still logs in and meets the minimum at its next change; `idleTimeoutSeconds` (no default, at least 120) also ends a session after that long without activity, see "Idle limit" in §4 |
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays? }`, passed through to `audit-persistence`; used only with the `audit` feature. It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
@@ -1191,6 +1191,24 @@ the password change) confirms it: 200 and the session counts as fresh again, 400
 the password is wrong. The admin asks for the password in a dialog and repeats the action on its own.
 `setPassword` refuses the caller's own account with 400; one's own password changes through
 `POST /me/password` with the current one.
+
+**Idle limit.** `session.idleTimeoutSeconds` passes `idleTimeoutSeconds` to `authn-multi`, which then also
+ends a session after that many seconds without a request, up to 60 seconds earlier, because it records
+activity at most once a minute; `sessionTtlSeconds` stays the longest a session lasts. It needs an
+`authn-multi` that knows the setting. Without it nothing changes. With it the preset adds the pipeline
+`sessionTimes` at `GET /me/session` (`authn.requireUser`, `authz.requireRole`, `authn.loadSession`), which
+answers `{ remainingSeconds, idleTimeoutSeconds, idleRemainingSeconds }`. A request with the header
+`x-kestrel-background` does not count as activity; the admin sends its timer-driven requests with it, and
+`ApiRequestOptions.background` does the same for your own admin code.
+
+The admin counts a person's input as activity: keys, pointer, wheel, touch and focus in the admin send one
+request to `GET /me/session` at most once a minute. `runtimeConfig.public.kestrelSessionActivity`
+(`NUXT_PUBLIC_KESTREL_SESSION_ACTIVITY`) set to `"requests"` counts only the requests the admin sends for a
+person's actions; the default is `"interaction"`. Two minutes before the limit, or a third of a shorter one,
+a dialog counts down and offers "Sign out" and "Extend session". Signing out over unsaved changes asks
+first. When the session ends while an editor holds unsaved changes, the admin stays on the page, keeps the
+input and offers sign-in in a new tab, as for any other ended session; without unsaved changes it goes to
+the sign-in page.
 
 `DELETE /users/:id` takes an optional `{ reassignTo }` in the body: the id of an active user other
 than the one being deleted, whose name the deleted user's revisions take over. Without it the author

@@ -64,6 +64,7 @@ useHead(() => ({
 <template>
   <KestrelUiPortalHost />
   <KestrelReauthDialog v-if="authenticated" />
+  <KestrelIdleSessionDialog v-if="authenticated" />
   <KestrelBootFailure v-if="failed" :error="failure" />
   <KestrelNoRole v-else-if="noRole" />
   <div v-else class="admin" :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }" :data-theme="theme">

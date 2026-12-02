@@ -148,6 +148,12 @@ export interface PresetSession {
   identifier?: "username" | "email";
   minPasswordLength?: number;
   sessionTtlSeconds?: number;
+  /**
+   * End a session after this many seconds without a request (at least 120), on top of `sessionTtlSeconds`; unset,
+   * there is no idle limit. Setting it also routes `GET /me/session`, which the admin follows to warn before the
+   * limit ends a session.
+   */
+  idleTimeoutSeconds?: number;
   /** Mark the session cookie `Secure` (default); `false` only to sign in over plain HTTP from another host during development. */
   secureCookie?: boolean;
 }
@@ -233,7 +239,7 @@ const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
 const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const SANITIZE_SVG_MODULE = "@michaelthielemann/kestrel-sanitize-svg";
 const DEFAULT_LLMS_HEADINGS = { [PAGES_COLLECTION]: "Pages" };
-const DEFAULT_SESSION: Required<PresetSession> = { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true };
+const DEFAULT_SESSION: Required<Omit<PresetSession, "idleTimeoutSeconds">> = { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true };
 const DEFAULT_LINKS = { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 };
 
 const MEDIA_LIST_GRANTS = new Set(["*", "media.*", "media.list"]);
@@ -607,6 +613,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     identifier: session.identifier,
     minPasswordLength: session.minPasswordLength,
     sessionTtlSeconds: session.sessionTtlSeconds,
+    ...(session.idleTimeoutSeconds === undefined ? {} : { idleTimeoutSeconds: session.idleTimeoutSeconds }),
     secureCookie: session.secureCookie,
     bootstrap: { username: bootstrap.username, passwordHash: bootstrap.passwordHash, roles: bootstrap.roles ?? ["admin"] },
     storageMigrations,

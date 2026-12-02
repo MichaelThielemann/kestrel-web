@@ -12,3 +12,5 @@ does and when those two optional files become necessary.
 
 `KESTREL_PLAYGROUND_EVENTS_QUEUE=1` in the server's environment adds the `eventsQueue` feature at start,
 so one build runs with either event delivery module; the static export test uses it for its queue run.
+`KESTREL_PLAYGROUND_IDLE_TIMEOUT=<seconds>` sets `session.idleTimeoutSeconds` (at least 120), so the admin warns
+before an idle session ends; it needs an `authn-multi` that knows the setting.

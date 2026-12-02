@@ -43,6 +43,7 @@ import presence, { presencePipelineNames } from "./features/presence";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
+import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 
 export type { CollectionModel } from "./collections";
@@ -72,7 +73,7 @@ export function withRoleRequired(entries: readonly PresetEntry[]): PresetEntry[]
 }
 
 export const staticPipelineNames = [
-  "login", "logout", "me", "changePassword", "confirmPassword", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
+  "login", "logout", "me", "sessionTimes", "changePassword", "confirmPassword", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
   "cleanupSessions", "getSettings", "setSettings", "listPages", "listAllPages", "readPage", "readAnyPage", "resolvePage", "createPage", "updatePage",
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete",
@@ -325,6 +326,15 @@ const CONDITIONAL_CRON_HINTS: Record<string, string> = {
   [MEDIA_TRASH_PIPELINES.purgeExpired]: `module "${MEDIA_TRASH_MODULE}" has no "${MEDIA_TRASH_RETENTION_KEY}", so there is no trash to empty – leave media.${MEDIA_TRASH_RETENTION_KEY} of presetModuleConfig() above 0`,
 };
 
+const CONDITIONAL_PIPELINE_HINTS: Record<string, string> = {
+  [SESSION_TIMES_PIPELINE]: `module "${IDLE_SESSION_MODULE}" has no "${IDLE_TIMEOUT_KEY}", so the preset does not compose it – pass session: { ${IDLE_TIMEOUT_KEY} } to presetModuleConfig()`,
+};
+
+function notComposedNote(name: string): string {
+  const hint = CONDITIONAL_PIPELINE_HINTS[name];
+  return hint === undefined ? "" : ` – ${hint}`;
+}
+
 function effectiveConfigOf(modules: readonly { use: string; config?: unknown }[], use: string): unknown {
   const entry = modules.find((candidate) => candidate.use === use);
   return entry === undefined ? undefined : effectiveModuleConfig(entry);
@@ -554,7 +564,7 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
     if (name === undefined || !COLLECTION_NAME_PATTERN.test(name) || COLLECTIONS_WITH_OWN_PIPELINES.has(name) || reasons.has(name)) return;
     reasons.set(name, reason);
   };
-  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true };
+  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true, idleSession: true };
   const own: Array<{ pipelines: Record<string, readonly PresetEntry[]>; triggers: readonly TriggerConfig[] }> = [
     { pipelines: basePipelines(context, DEFAULT_COLLECTIONS), triggers: canonicalTriggers.map((entry) => entry.trigger) },
     ...featureOrder.map((feature) => {
@@ -750,6 +760,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   }
   context.mediaTrash = mediaTrashEnabled(options.modules);
   context.unlimitedLogin = options.unlimitedLogin === true;
+  context.idleSession = idleSessionEnabled(options.modules);
 
   if (!("pages" in collections)) {
     for (const feature of PAGE_REQUIRING_FEATURES) {
@@ -933,6 +944,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     .filter((entry) => entry.pages !== true || "pages" in collections)
     .filter((entry) => entry.parent !== true || (collections.pages !== undefined && parentFieldOf("pages", collections.pages) !== undefined))
     .filter((entry) => entry.mediaTrash !== true || context.mediaTrash === true)
+    .filter((entry) => entry.idleSession !== true || context.idleSession === true)
     .map((entry) => entry.trigger);
   triggers = [...insertCollectionTriggers(triggers, collections, options.collectionsUi), ...featureTriggers];
 
@@ -985,7 +997,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, steps] of Object.entries(overrides)) {
     if (steps === undefined) continue;
     if (!(name in nextPipelines)) {
-      sink.report({ code: "preset/override-unknown-pipeline", pipeline: name, message: `preset: override for unknown pipeline "${name}"` });
+      sink.report({ code: "preset/override-unknown-pipeline", pipeline: name, message: `preset: override for unknown pipeline "${name}"${notComposedNote(name)}` });
       continue;
     }
     nextPipelines[name] = [...steps];
@@ -1101,7 +1113,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   const validExcludes = (options.exclude ?? []).filter((name) => {
     if (!(name in pipelines)) {
-      sink.report({ code: "preset/exclude-unknown-pipeline", pipeline: name, message: `preset: exclude for unknown pipeline "${name}"` });
+      sink.report({ code: "preset/exclude-unknown-pipeline", pipeline: name, message: `preset: exclude for unknown pipeline "${name}"${notComposedNote(name)}` });
       return false;
     }
     return true;
@@ -1141,7 +1153,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         sink.report({
           code: "preset/lane-pipeline-unknown",
           pipeline: name,
-          message: `preset: module "${EVENTS_QUEUE_MODULE}" runs pipeline "${name}" in lane "${lane}", which the preset does not compose – remove it from lanes too, or keep the pipeline`,
+          message: `preset: module "${EVENTS_QUEUE_MODULE}" runs pipeline "${name}" in lane "${lane}", which the preset does not compose${notComposedNote(name)} – remove it from lanes too, or keep the pipeline`,
         });
       }
     }

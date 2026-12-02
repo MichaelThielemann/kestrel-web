@@ -281,6 +281,21 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
     expectParity(options({ modules: modules(features, { lanes: { pages: ["republishOutput"] } }), features, collections }), "preset/lane-pipeline-unknown", "republishOutput");
   });
 
+  it("names session.idleTimeoutSeconds when an override, an exclude or a lane names sessionTimes without an idle limit", () => {
+    const hint = "has no \"idleTimeoutSeconds\", so the preset does not compose it – pass session: { idleTimeoutSeconds } to presetModuleConfig()";
+    const features = ["eventsQueue"];
+    const override = options({ modules: modules(features), features, collections, overrides: { sessionTimes: ["authn.requireUser", "authn.loadSession"] } });
+    expectParity(override, "preset/override-unknown-pipeline", "sessionTimes");
+    expect(thrownBy(override)).toContain(hint);
+    const exclude = options({ modules: modules(features), features, collections, exclude: ["sessionTimes"] });
+    expectParity(exclude, "preset/exclude-unknown-pipeline", "sessionTimes");
+    expect(thrownBy(exclude)).toContain(hint);
+    const lane = options({ modules: modules(features, { lanes: { pages: ["sessionTimes"] } }), features, collections });
+    expectParity(lane, "preset/lane-pipeline-unknown", "sessionTimes");
+    expect(thrownBy(lane)).toContain(hint);
+    expect(thrownBy(options({ modules: modules(features), features, collections, exclude: ["doesNotExist"] }))).not.toContain("idleTimeoutSeconds");
+  });
+
   it("collects an override that drops an emit a dependents pipeline listens to, naming the pipeline, and still applies it", () => {
     const override = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.relay"];
     const testOptions = options({ modules: modules(["delivery"]), features: ["delivery"], collections, overrides: { setProfile: override } });

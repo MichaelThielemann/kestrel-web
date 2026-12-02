@@ -624,6 +624,13 @@
   a locale code alike, and the note to fix the highlighted fields no longer speaks of page fields.
 - `pnpm generate:error-fixtures` writes the answers of a booted kestrel to every kind of error the admin maps;
   `pnpm test` checks them first and fails when the installed backend answers differently.
+- `session.idleTimeoutSeconds` in `presetModuleConfig()` ends an admin session after that many seconds without
+  activity. It is passed to `authn-multi` as its own setting and has no default; it needs an `authn-multi` that
+  knows it. With it the preset routes `GET /me/session` (`sessionTimes`), and the admin warns before the limit with a
+  countdown, "Sign out" and "Extend session". Input in the admin counts as activity at most once a minute;
+  `runtimeConfig.public.kestrelSessionActivity` set to `"requests"` counts only the requests of a person's actions.
+  A session that ends over unsaved changes keeps them on the page and offers sign-in in a new tab. New catalogue
+  keys: `session.idle.*`.
 - Every request the admin sends on a timer, not on a person's action, carries the header `x-kestrel-background`: the
   polls of the System tabs, the failed-events count of the rail, Insights Live, the re-render backlog, image variants
   and the publish state the editor follows after a save. A backend with an idle limit for sessions does not count

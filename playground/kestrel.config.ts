@@ -14,6 +14,7 @@ const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QU
 
 const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {};
 const loginLimit = Number(process.env.KESTREL_PLAYGROUND_LOGIN_LIMIT ?? "0");
+const idleTimeoutSeconds = Number(process.env.KESTREL_PLAYGROUND_IDLE_TIMEOUT ?? "0");
 const ratelimit = loginLimit > 0 ? { login: { limit: loginLimit, windowSeconds: 60 }, loginAccount: { limit: loginLimit, windowSeconds: 60 } } : undefined;
 
 const modules = presetModuleConfig({
@@ -29,6 +30,7 @@ const modules = presetModuleConfig({
   audit: { retentionDays: 365 },
   robots: { policy: process.env.KESTREL_PLAYGROUND_ROBOTS === "allow" ? "allow" : "disallow" },
   ...(ratelimit === undefined ? {} : { ratelimit }),
+  ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
     roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },

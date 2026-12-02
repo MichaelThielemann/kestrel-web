@@ -838,7 +838,15 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   reference warning when the reference check or the delete met an expired session, keeps its delete
   buttons disabled, and asks for a new check (`recheck`) when the window gets focus again. The notice with
   its sign-in link is `SessionExpiredNotice.vue`, shared by the editor, the delete dialog and the upload
-  panel. A confirmed leave of the editor
+  panel. With an idle limit (`capabilities.has('sessionTimes')`), `IdleSessionDialog.vue` in the admin
+  layout follows the session through `useIdleSession()`: it reads `GET /me/session` at mount and on a
+  person's input at most once a minute, checks it again in the background shortly before the warning and
+  at the limit, and rechecks when the window gets focus or becomes visible, so another tab that kept the
+  session alive moves the warning on and a sign-in in another tab ends the expired state. A check that
+  meets a 401 marks the session expired and opens the dialog's expired view only while
+  `hasUnsavedChanges()` holds; otherwise the reauth interceptor's navigation stands. Timer-driven requests
+  carry `x-kestrel-background` (`ApiRequestOptions.background`), which the backend does not count as
+  activity; it is a same-origin header, since the admin and its API share one origin. A confirmed leave of the editor
   removes its dirty check from `hasUnsavedChanges()` right away, so a 401 on the next page redirects
   even while the old editor is still mounted. When the next save or status change goes through after that
   notice, the editor calls `useAuth().checkSession()` and then `useSchema().load()`: if the other tab

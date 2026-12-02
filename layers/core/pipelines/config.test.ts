@@ -1116,6 +1116,14 @@ describe("options", () => {
     });
   });
 
+  it("passes session.idleTimeoutSeconds to authn-multi as its own setting, and leaves the key out without it", () => {
+    const withLimit = presetModuleConfig({ ...playgroundOptions(), session: { idleTimeoutSeconds: 900 } });
+    const entry = withLimit.find((candidate) => candidate.use === "@michaelthielemann/kestrel-authn-multi");
+    expect(fieldOf(entry?.config, "idleTimeoutSeconds")).toBe(900);
+    expect(fieldOf(configFor(withLimit, "authn-multi"), "sessionTtlSeconds")).toBe(86400);
+    expect(configFor(presetModuleConfig(playgroundOptions()), "authn-multi")).not.toHaveProperty("idleTimeoutSeconds");
+  });
+
   it("reserves the build assets path of the site for redirects instead of /_nuxt", () => {
     const own = presetModuleConfig({ ...playgroundOptions(), buildAssetsPath: "/site/assets" });
     expect(configFor(own, "redirects-default")).toEqual({ prefix: "site/", reservedPaths: ["/api", "/admin", "/media", "/site/assets", "/__nuxt_island", "/__nuxt_error", "/_ipx", "/_preview"] });

@@ -11,12 +11,15 @@ export interface TriggerEntry {
   parent?: true;
   /** The trigger exists only when the preset composes the media trash pipelines. */
   mediaTrash?: true;
+  /** The trigger exists only when authn-multi has an idle limit. */
+  idleSession?: true;
 }
 
 export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "POST /login", pipeline: "login" } },
   { trigger: { http: "POST /logout", pipeline: "logout" } },
   { trigger: { http: "GET /me", pipeline: "me" } },
+  { trigger: { http: "GET /me/session", pipeline: "sessionTimes" }, idleSession: true },
   { trigger: { http: "POST /me/password", pipeline: "changePassword" } },
   { trigger: { http: "POST /me/confirm-password", pipeline: "confirmPassword" } },
   { trigger: { http: "GET /users", pipeline: "listUsers" } },
