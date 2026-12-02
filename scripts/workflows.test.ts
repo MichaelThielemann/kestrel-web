@@ -160,6 +160,63 @@ describe("the ci workflow", () => {
   });
 });
 
+describe("the kestrel-ref workflow", () => {
+  const kestrelRef = workflow("kestrel-ref.yml");
+  const source = job(kestrelRef, "kestrel-ref");
+
+  it("starts only by hand with a required kestrel ref and publishes nothing, so no ci run of a commit can depend on it", () => {
+    expect(topLevel(kestrelRef, "on")).toEqual([
+      "  workflow_dispatch:",
+      "    inputs:",
+      "      kestrel_ref:",
+      "        description: Branch, tag or commit of the kestrel repository whose packages replace the registry ones",
+      "        required: true",
+      "        type: string",
+    ]);
+    expect(kestrelRef).not.toMatch(/^\s+(?:push|pull_request|schedule|workflow_run):|id-token|release\.mjs|pnpm publish|npm publish|environment:|continue-on-error/m);
+    expect(workflow("ci.yml")).not.toContain("kestrel_ref");
+  });
+
+  it("grants no permission at the top level, reads the contents only and hands the ref to nothing but the checkout", () => {
+    expect(topLevel(kestrelRef, "permissions")).toEqual(["{}"]);
+    expect(source).toMatch(/permissions:\n\s+contents: read\n/);
+    expect([...kestrelRef.matchAll(/\$\{\{\s*inputs\.kestrel_ref\s*\}\}/g)]).toHaveLength(1);
+    expect(source).toMatch(/repository: MichaelThielemann\/kestrel\n\s+ref: \$\{\{ inputs\.kestrel_ref \}\}\n\s+path: kestrel\n/);
+  });
+
+  it("checks out both repositories without a token, side by side, and restores no cache", () => {
+    const checkouts = [...source.matchAll(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false\n/g)];
+    expect(checkouts).toHaveLength(2);
+    expect(source).toMatch(/path: web\n/);
+    expect(source).not.toMatch(/^\s+cache:|actions\/cache|upload-artifact|id-token/m);
+    expect(source).toMatch(/package_json_file: web\/package\.json\n/);
+  });
+
+  it("builds and packs kestrel, points the web copy at the tarballs, installs without the lockfile and runs lint, typecheck, test and both builds", () => {
+    const order = [
+      "pnpm install --frozen-lockfile",
+      "pnpm build\n",
+      'pnpm pack --pack-destination "$RUNNER_TEMP/kestrel-tarballs"',
+      'node scripts/kestrel-tarballs.mjs "$RUNNER_TEMP/kestrel-tarballs"',
+      "pnpm install --no-frozen-lockfile",
+      "pnpm generate:api-types",
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm test",
+      "pnpm build\n",
+      "pnpm build:packages",
+    ];
+    let from = 0;
+    for (const needle of order) {
+      const at = source.indexOf(needle, from);
+      expect(at, needle).toBeGreaterThanOrEqual(from);
+      from = at + needle.length;
+    }
+    expect(source).toMatch(/KESTREL_MINIMAL_DIR: \$\{\{ github\.workspace \}\}\/kestrel\/examples\/minimal/);
+    expect(source).toMatch(/timeout-minutes: 60\n/);
+  });
+});
+
 describe("the reference checkout of the workflows that run the tests", () => {
   const runners: Array<[string, string]> = [["ci.yml", "verify"], ["release.yml", "build"]];
 
