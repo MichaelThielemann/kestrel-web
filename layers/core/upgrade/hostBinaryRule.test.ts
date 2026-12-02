@@ -101,10 +101,13 @@ describe("hostBinaryRule", () => {
     expect(JSON.parse(applied)).toEqual(JSON.parse(packageJson({ "upgrade:check": "kestrel upgrade check" })));
   });
 
-  it("names the unrelated registry package an unscoped npx would fetch, and still rewrites it", async () => {
+  it("names what an unscoped npx would fetch, and still rewrites it", async () => {
     const [finding] = await findings(projectWith({ "package.json": packageJson({ upgrade: "npx kestrel-web-upgrade fix" }) }));
     expect(finding?.severity).toBe("error");
     expect(finding?.message).toContain("unscoped npx");
+    expect(finding?.message).toContain("whatever the registry holds under that name when the CLI is not installed locally");
+    expect(finding?.message).not.toContain("unrelated registry package");
+    expect(finding?.message).not.toContain("belongs to");
     expect(finding?.suggestion).toBe('run "kestrel upgrade fix" instead');
   });
 
