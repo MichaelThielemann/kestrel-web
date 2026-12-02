@@ -66,6 +66,13 @@ function rootedTwice(selectors: string[]): string[] {
   return selectors.filter((selector) => selector.split(ROOTS[0] ?? '').length > 2)
 }
 
+function rootStateBelowRoot(selectors: string[]): string[] {
+  return selectors.filter((selector) => {
+    if (!selector.startsWith(`${ROOTS[0] ?? ''} `)) return false
+    return /\.admin(--|\.)/.test(selector.slice((ROOTS[0] ?? '').length))
+  })
+}
+
 describe('admin stylesheet scope', () => {
   const selectors = selectorsOf(css)
 
@@ -76,6 +83,11 @@ describe('admin stylesheet scope', () => {
   it('names the admin root once per selector, so a parent reference never nests the root inside itself', () => {
     expect(rootedTwice(selectors)).toEqual([])
     expect(rootedTwice([':is(.admin, .admin-portal) .a :is(.admin, .admin-portal) .b'])).toHaveLength(1)
+  })
+
+  it('writes a state class of the root element compound with the root, never below it', () => {
+    expect(rootStateBelowRoot(selectors)).toEqual([])
+    expect(rootStateBelowRoot([':is(.admin, .admin-portal) .admin--rail-collapsed .x', ':is(.admin, .admin-portal) .admin.foo', '.admin.admin--rail-collapsed .x', ':is(.admin, .admin-portal) .admin__rail'])).toHaveLength(2)
   })
 
   it('uses no cascade layer, so unlayered consumer rules cannot outrank it', () => {
@@ -186,7 +198,7 @@ describe('admin stylesheet scope', () => {
         }
         const compiled = /lang="scss"/.test(attributes) ? compileString(body, { url: pathToFileURL(file) }).css : body
         const selectors = selectorsOf(compiled)
-        for (const selector of [...unscoped(selectors), ...rootedTwice(selectors)]) offenders.push(`${name}: ${selector}`)
+        for (const selector of [...unscoped(selectors), ...rootedTwice(selectors), ...rootStateBelowRoot(selectors)]) offenders.push(`${name}: ${selector}`)
       }
     }
     expect(offenders).toEqual([])

@@ -3349,8 +3349,10 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   blanket rule that would tie with the kit's own class rules.
 - **A class named like an admin class still reaches every property the admin rule leaves undeclared.**
   A global `.list { display: grid }` loses to the admin's `.list` rule where both set `display`, because
-  every admin rule weighs at least (0,2,0) and yours (0,1,0); a property the admin rule for `.list` does
-  not set, such as `gap`, is still yours. Name your classes with a prefix of your own.
+  the rules of the admin's views and components weigh (0,2,0) or more and yours (0,1,0); a property the admin
+  rule for `.list` does not set, such as `gap`, is still yours. The base rules of `KestrelUiButton` (0,1,0) and
+  the element defaults (`:where()`, 0) weigh less, so a project rule can win there by specificity or by stylesheet
+  order. Name your classes with a prefix of your own.
 - **Do not name a component `Kestrel*`.** The admin registers its kit under that prefix with an elevated
   priority, so a same-named app component no longer replaces it, but the namespace is reserved.
 
