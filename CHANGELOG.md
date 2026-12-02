@@ -18,6 +18,9 @@
   and the publish state the editor follows after a save. A backend with an idle limit for sessions does not count
   them as activity, so an unattended admin tab no longer keeps its session alive; a backend without one ignores the
   header. `ApiRequestOptions` takes `background: true` for the same in your own admin code.
+- `runtimeConfig.public.kestrelRouteFocus` (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS`, default `true`): set to `false`, the
+  public layer no longer moves focus to `#site-main` after a client-side navigation, for a project with its own
+  focus management. `docs/consuming-kestrel-web.md` (Accessibility) describes it.
 - The admin can duplicate a record of a collection: a button on the rows of the list and of the page tree, and in
   the editor header (in the "More actions" menu on a phone), for callers who may read and create in the collection.
   The copy is made in the language being edited, as a draft with the title followed by "(copy)" / "(Kopie)", with

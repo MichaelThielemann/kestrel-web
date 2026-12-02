@@ -216,7 +216,9 @@ A layout of your own needs:
 - a skip link that is the first focusable element and points at `#site-main`;
 - exactly one `<main id="site-main" tabindex="-1">`. The sanitizer for editor HTML reserves the id `site-main`, so
   content cannot claim it a second time. The `tabindex="-1"` matters: after every client-side navigation the
-  layer's route-focus plugin moves focus to this element, and it does nothing when the attribute is missing;
+  layer's route-focus plugin moves focus to this element, and it does nothing when the attribute is missing. A
+  project that manages focus itself sets `runtimeConfig.public.kestrelRouteFocus` to `false`
+  (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS=false`) and the plugin does nothing;
 - a label on every `<nav>` (`aria-label`, or `aria-labelledby` for a visible label), so a screen reader can tell
   the main navigation from the language switch;
 - `aria-current="page"` on the menu entry of the current page;

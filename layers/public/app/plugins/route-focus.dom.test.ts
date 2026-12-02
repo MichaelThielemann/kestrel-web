@@ -79,4 +79,17 @@ describe('the route focus plugin', () => {
     await install()
     await expect(navigate('/en/about')).resolves.toBeUndefined()
   })
+
+  describe('with kestrelRouteFocus switched off', () => {
+    afterEach(() => {
+      useRuntimeConfig().public.kestrelRouteFocus = true
+    })
+
+    it('leaves the focus alone after a navigation to another path', async () => {
+      useRuntimeConfig().public.kestrelRouteFocus = false
+      await install()
+      await navigate('/en/about')
+      expect(document.activeElement).not.toBe(main)
+    })
+  })
 })

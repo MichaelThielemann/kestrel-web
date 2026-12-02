@@ -4,6 +4,7 @@ import { focusMain } from '../utils/focus-main'
 export default defineNuxtPlugin({
   name: 'kestrel:route-focus',
   setup(nuxtApp) {
+    if (useRuntimeConfig().public.kestrelRouteFocus === false) return
     const router = useRouter()
     let previousPath = router.currentRoute.value.path
 
