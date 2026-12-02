@@ -16,9 +16,9 @@ const canReconcileDelete = computed(() => deps.capabilities.has('reconcileMediaD
 const status = ref<ImagesStatus | null>(null)
 const loadError = ref<string | null>(null)
 
-async function load() {
+async function load(background = false) {
   try {
-    status.value = await deps.api<ImagesStatus>(deps.capabilities.route('imagesStatus'))
+    status.value = await deps.api<ImagesStatus>(deps.capabilities.route('imagesStatus'), { background })
     loadError.value = null
   }
   catch (e) { loadError.value = apiErrorText(t, e, t('images.loadError')) }
@@ -34,7 +34,7 @@ function stopPolling() {
   pollId = null
 }
 async function poll() {
-  await load()
+  await load(true)
   if (status.value?.job?.state !== 'running') stopPolling()
 }
 function startPolling() {

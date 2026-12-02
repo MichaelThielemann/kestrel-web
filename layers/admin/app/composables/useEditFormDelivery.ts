@@ -49,7 +49,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const mine = ++fetches
     if (!quiet) deliveryLoading.value = true
     try {
-      const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }))
+      const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet })
       if (mine === fetches) delivery.value = answer
     } catch {
       if (!quiet && mine === fetches) delivery.value = null

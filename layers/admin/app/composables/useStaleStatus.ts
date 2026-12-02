@@ -65,7 +65,7 @@ export function useStaleStatus() {
   async function load(): Promise<void> {
     if (!available.value) return
     try {
-      const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'))
+      const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
       if (disposed) return
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null

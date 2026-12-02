@@ -11,7 +11,7 @@ const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
     features: ['images'],
     capabilities: { listMedia: { method: 'GET', path: '/media' } },
   }
-  const apiCalls: { path: string, options?: { query?: { ids?: string, locale?: string } } }[] = []
+  const apiCalls: { path: string, options?: { query?: { ids?: string, locale?: string }, background?: boolean } }[] = []
   const apiHandler = { fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }) }
   return { schema, apiCalls, apiHandler }
 })
@@ -23,7 +23,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { query?: { ids?: string, locale?: string } }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { query?: { ids?: string, locale?: string }, background?: boolean }) => {
   apiCalls.push({ path: route.path, options })
   return apiHandler.fn(route.path, options)
 })
@@ -85,7 +85,7 @@ describe('useVariantWatch', () => {
     await vi.advanceTimersByTimeAsync(20000)
     expect(call).toBe(3)
 
-    expect(apiCalls[0]).toMatchObject({ path: '/media', options: { query: { ids: 'f1', locale: 'en' } } })
+    expect(apiCalls[0]).toMatchObject({ path: '/media', options: { query: { ids: 'f1', locale: 'en' }, background: true } })
     wrapper.unmount()
   })
 

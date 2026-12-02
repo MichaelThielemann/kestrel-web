@@ -13,6 +13,11 @@
   a locale code alike, and the note to fix the highlighted fields no longer speaks of page fields.
 - `pnpm generate:error-fixtures` writes the answers of a booted kestrel to every kind of error the admin maps;
   `pnpm test` checks them first and fails when the installed backend answers differently.
+- Every request the admin sends on a timer, not on a person's action, carries the header `x-kestrel-background`: the
+  polls of the System tabs, the failed-events count of the rail, Insights Live, the re-render backlog, image variants
+  and the publish state the editor follows after a save. A backend with an idle limit for sessions does not count
+  them as activity, so an unattended admin tab no longer keeps its session alive; a backend without one ignores the
+  header. `ApiRequestOptions` takes `background: true` for the same in your own admin code.
 - The admin can duplicate a record of a collection: a button on the rows of the list and of the page tree, and in
   the editor header (in the "More actions" menu on a phone), for callers who may read and create in the collection.
   The copy is made in the language being edited, as a draft with the title followed by "(copy)" / "(Kopie)", with

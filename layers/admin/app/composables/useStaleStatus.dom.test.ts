@@ -4,7 +4,7 @@ import { computed, defineComponent, h, watch } from 'vue'
 import type { AdminSchema, StaleStatus } from '#kestrel-admin/types/api'
 import { useStaleStatus } from './useStaleStatus'
 
-const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
+const { schema, apiCalls, backgroundFlags, apiHandler } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [],
@@ -12,8 +12,9 @@ const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
     capabilities: { pagesStaleStatus: { method: 'GET', path: '/admin/publish-status/pages' } },
   }
   const apiCalls: string[] = []
+  const backgroundFlags: boolean[] = []
   const apiHandler = { fn: (_path: string): Promise<unknown> => Promise.resolve({}) }
-  return { schema, apiCalls, apiHandler }
+  return { schema, apiCalls, backgroundFlags, apiHandler }
 })
 
 mockNuxtImport('useSchema', () => () => ({
@@ -23,8 +24,9 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean }) => {
   apiCalls.push(route.path)
+  backgroundFlags.push(options?.background === true)
   return apiHandler.fn(route.path)
 })
 
@@ -58,6 +60,7 @@ function setHidden(hidden: boolean): void {
 describe('useStaleStatus', () => {
   afterEach(() => {
     apiCalls.splice(0)
+    backgroundFlags.splice(0)
     schema.capabilities = { pagesStaleStatus: { method: 'GET', path: '/admin/publish-status/pages' } }
     delete schema.llmsFull
     setHidden(false)
@@ -95,6 +98,7 @@ describe('useStaleStatus', () => {
     expect(api.progress.value).toBeNull()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(apiCalls).toHaveLength(7)
+    expect(backgroundFlags).toEqual(Array(7).fill(true))
     wrapper.unmount()
   })
 
@@ -415,6 +419,7 @@ describe('useStaleStatus', () => {
     failing.wrapper.unmount()
 
     apiCalls.splice(0)
+    backgroundFlags.splice(0)
     schema.capabilities = {}
     const without = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)

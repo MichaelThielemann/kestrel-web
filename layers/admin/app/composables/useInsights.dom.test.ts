@@ -46,3 +46,31 @@ describe('insights cache on identity change', () => {
     expect(useInsights().availability.value).toBe('unknown')
   })
 })
+
+describe('insights stats as a background request', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+  })
+
+  it('marks loadStats as background only when asked to', async () => {
+    const marks: (string | undefined)[] = []
+    const withStats: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, insightsStats: { method: 'GET', path: '/insights/stats' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withStats }))
+    await useSchema().load()
+    unregisterAll.push(registerEndpoint('/api/insights/stats', {
+      method: 'GET',
+      handler: (event) => {
+        const mark = event.node.req.headers['x-kestrel-background']
+        marks.push(Array.isArray(mark) ? mark[0] : mark)
+        return { process: {}, pipelines: [] }
+      },
+    }))
+
+    await useInsights().loadStats()
+    await useInsights().loadStats({ background: true })
+    expect(marks).toEqual([undefined, '1'])
+  })
+})

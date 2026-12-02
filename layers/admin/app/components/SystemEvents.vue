@@ -21,13 +21,13 @@ const confirmRetryAll = ref(false)
 
 let inFlight = false
 
-async function load() {
+async function load(background = false) {
   if (inFlight) return
   inFlight = true
   try {
     const [s, d] = await Promise.all([
-      deps.api<EventsQueueStatus>(deps.capabilities.route('eventsQueueStatus')),
-      canDead.value ? deps.api<{ items: DeadEvent[] }>(deps.capabilities.route('eventsDead'), { query: { limit: 100 } }) : Promise.resolve({ items: [] }),
+      deps.api<EventsQueueStatus>(deps.capabilities.route('eventsQueueStatus'), { background }),
+      canDead.value ? deps.api<{ items: DeadEvent[] }>(deps.capabilities.route('eventsDead'), { query: { limit: 100 }, background }) : Promise.resolve({ items: [] }),
     ])
     status.value = s
     dead.value = d.items
@@ -51,7 +51,7 @@ const POLL_MS = 5000
 let pollId: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  pollId = setInterval(() => { void load() }, POLL_MS)
+  pollId = setInterval(() => { void load(true) }, POLL_MS)
 })
 onUnmounted(() => {
   if (pollId === null) return

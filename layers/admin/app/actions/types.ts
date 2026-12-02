@@ -11,6 +11,8 @@ export type { HttpMethod }
 export interface ApiRequestOptions {
   body?: Record<string, unknown> | FormData
   query?: Record<string, unknown>
+  /** A request no person asked for, such as a timer's poll: it carries `x-kestrel-background`, so it does not keep an idle session alive. */
+  background?: boolean
 }
 
 export type ApiClient = <T>(route: ApiRoute, options?: ApiRequestOptions) => Promise<T>

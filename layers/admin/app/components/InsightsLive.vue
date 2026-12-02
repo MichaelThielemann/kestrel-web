@@ -10,11 +10,11 @@ const inFlight = ref(false)
 const lastUpdatedAt = ref<number | null>(null)
 let timer: ReturnType<typeof setInterval> | null = null
 
-async function refresh() {
+async function refresh(background = false) {
   if (inFlight.value) return
   inFlight.value = true
   try {
-    const s = await loadStats()
+    const s = await loadStats({ background })
     if (s) lastUpdatedAt.value = Date.now()
   } finally {
     inFlight.value = false
@@ -23,7 +23,7 @@ async function refresh() {
 
 onMounted(() => {
   void refresh()
-  timer = setInterval(() => { void refresh() }, 5000)
+  timer = setInterval(() => { void refresh(true) }, 5000)
 })
 onUnmounted(() => {
   if (timer !== null) clearInterval(timer)

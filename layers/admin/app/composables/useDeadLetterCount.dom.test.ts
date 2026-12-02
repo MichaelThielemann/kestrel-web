@@ -5,7 +5,7 @@ import type { AdminSchema, EventDeliveryStatus } from '#kestrel-admin/types/api'
 import { useDeadLetterCount } from './useDeadLetterCount'
 import { useToast } from './useToast'
 
-const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
+const { schema, apiCalls, backgroundFlags, apiHandler } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [],
@@ -13,8 +13,9 @@ const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
     capabilities: { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } },
   }
   const apiCalls: string[] = []
+  const backgroundFlags: boolean[] = []
   const apiHandler = { fn: (_path: string): Promise<unknown> => Promise.resolve({}) }
-  return { schema, apiCalls, apiHandler }
+  return { schema, apiCalls, backgroundFlags, apiHandler }
 })
 
 const liveSchema = reactive(schema)
@@ -26,8 +27,9 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean }) => {
   apiCalls.push(route.path)
+  backgroundFlags.push(options?.background === true)
   return apiHandler.fn(route.path)
 })
 
@@ -70,6 +72,7 @@ describe('useDeadLetterCount', () => {
 
   afterEach(() => {
     apiCalls.splice(0)
+    backgroundFlags.splice(0)
     useToast().clear()
     liveSchema.capabilities = CAPABILITIES
     setHidden(false)
@@ -146,6 +149,15 @@ describe('useDeadLetterCount', () => {
     expect(api.count.value).toBe(2)
     await api.refresh()
     expect(api.count.value).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('sends its polling loads as background requests and a refresh as an ordinary one', async () => {
+    answering(delivery({ dead: 1 }))
+    const { wrapper, api } = await mountProbe()
+    await vi.advanceTimersByTimeAsync(30_000)
+    await api.refresh()
+    expect(backgroundFlags).toEqual([true, true, false])
     wrapper.unmount()
   })
 

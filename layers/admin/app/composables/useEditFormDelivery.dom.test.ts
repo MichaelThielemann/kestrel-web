@@ -84,6 +84,33 @@ describe('useEditFormDelivery in a mounted editor', () => {
     wrapper.unmount()
   })
 
+  it('loads the status as an ordinary request and follows it with background requests', async () => {
+    const api = vi.fn().mockResolvedValue([entry])
+    const deps: ActionDeps = {
+      api,
+      t: (key: string) => key,
+      toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+      capabilities: {
+        has: vi.fn(() => true),
+        route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasVerb: vi.fn(() => true),
+        verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+      },
+    }
+    let followed: ReturnType<typeof useEditFormDelivery> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+        return () => h('div')
+      },
+    }))
+    await followed?.loadDelivery()
+    followed?.trackDelivery(entry, true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.mock.calls.map((call: unknown[]) => call[1])).toEqual([{ background: false }, { background: true }])
+    wrapper.unmount()
+  })
+
   it('removes the visibility listener when the editor is left while overdue', async () => {
     const api = vi.fn().mockResolvedValue([entry])
     const deps: ActionDeps = {

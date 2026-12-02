@@ -44,14 +44,14 @@ beforeAll(() => {
 afterAll(() => removeRoutes.splice(0).forEach((remove) => remove()))
 
 async function mountProbe(options: { dirty?: () => boolean } = {}) {
-  let call: ((route: { method: 'GET'; path: string }) => Promise<unknown>) | undefined
+  let call: ((route: { method: 'GET'; path: string }, options?: { background?: boolean }) => Promise<unknown>) | undefined
   let plainCall: ((path: string) => Promise<unknown>) | undefined
   const Probe = defineComponent({
     setup() {
       if (options.dirty) useUnsavedGuard(options.dirty, () => 'Discard?')
       const api = useAdminApi()
       const plain = useApi()
-      call = (route) => api(route)
+      call = (route, callOptions) => api(route, callOptions)
       plainCall = (path) => plain(path)
       return () => h('div')
     },
@@ -256,6 +256,25 @@ describe('every admin request carries a fresh request id', () => {
     expect(refused.requestId).toBe(seen[2])
     expect(refused.reached).toBe(true)
 
+    wrapper.unmount()
+  })
+
+  it('marks a background request with x-kestrel-background and keeps its request id, and leaves other requests unmarked', async () => {
+    const seen: { background: string | undefined, id: string | undefined }[] = []
+    unregisterAll.push(registerEndpoint('/api/probe-ok', {
+      method: 'GET',
+      handler: (event) => {
+        seen.push({ background: event.node.req.headers['x-kestrel-background']?.toString(), id: event.node.req.headers['x-request-id']?.toString() })
+        return { ok: true }
+      },
+    }))
+
+    const { wrapper, call } = await mountProbe()
+    await call({ method: 'GET', path: '/probe-ok' }, { background: true })
+    await call({ method: 'GET', path: '/probe-ok' })
+
+    expect(seen.map((s) => s.background)).toEqual(['1', undefined])
+    for (const { id } of seen) expect(id).toMatch(/^[0-9a-f]{12}$/)
     wrapper.unmount()
   })
 

@@ -52,10 +52,10 @@ export function useInsights() {
     }
   }
 
-  async function loadStats(): Promise<InsightsStats | null> {
+  async function loadStats(options: { background?: boolean } = {}): Promise<InsightsStats | null> {
     if (!capabilities.has('insightsStats')) return null
     try {
-      const s = await api<InsightsStats>(capabilities.route('insightsStats'))
+      const s = await api<InsightsStats>(capabilities.route('insightsStats'), { background: options.background === true })
       state.value.stats = s
       state.value.statsError = null
       return s

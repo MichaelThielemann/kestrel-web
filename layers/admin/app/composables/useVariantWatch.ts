@@ -53,7 +53,7 @@ export function useVariantWatch() {
     if (!capabilities.has('listMedia')) return
     const ids = [...tracked.value].slice(0, MAX_IDS_PER_CALL)
     try {
-      const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: ids.join(','), locale: primary.value } })
+      const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: ids.join(','), locale: primary.value }, background: true })
       if (disposed) return
       let changed = false
       for (const item of page.items) {

@@ -86,6 +86,26 @@ describe('SystemEventsInline', () => {
     wrapper.unmount()
   })
 
+  it('loads on mount as an ordinary request and polls as background requests', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const marks: (string | undefined)[] = []
+    const status: EventDeliveryStatus = { dead: 0, scope: 'process', since: Date.now(), lastDeadAt: null }
+    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
+      method: 'GET',
+      handler: (event) => {
+        const mark = event.node.req.headers['x-kestrel-background']
+        marks.push(Array.isArray(mark) ? mark[0] : mark)
+        return status
+      },
+    }))
+
+    const wrapper = await mountSuspended(SystemEventsInline)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.waitFor(() => expect(marks).toHaveLength(2))
+    expect(marks).toEqual([undefined, '1'])
+    wrapper.unmount()
+  })
+
   it('clears its poll interval on unmount', async () => {
     vi.useFakeTimers()
     const status: EventDeliveryStatus = { dead: 0, scope: 'process', since: Date.now(), lastDeadAt: null }

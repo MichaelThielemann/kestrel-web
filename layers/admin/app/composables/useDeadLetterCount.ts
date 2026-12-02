@@ -16,7 +16,7 @@ export interface DeadLetterCountOptions {
  * load of the answer applied last; a failed load keeps the last value and raises nothing. Every `refresh` sends its own
  * request. With polling, it loads on mount, every 30 seconds while the document is visible, and once when the document
  * becomes visible again; polling loads share one request while it runs, and the timer and the listener end with the
- * component.
+ * component. Polling loads are background requests, so they do not keep an idle session alive.
  */
 export function useDeadLetterCount(options: DeadLetterCountOptions = {}) {
   const poll = options.poll ?? true
@@ -38,7 +38,7 @@ export function useDeadLetterCount(options: DeadLetterCountOptions = {}) {
     timer = null
   }
 
-  async function load(): Promise<void> {
+  async function load(background = false): Promise<void> {
     const seq = ++latest.value
     if (!available.value) {
       applied.value = seq
@@ -46,7 +46,7 @@ export function useDeadLetterCount(options: DeadLetterCountOptions = {}) {
       return
     }
     try {
-      const status = await api<EventDeliveryStatus>(capabilities.route('eventsDeliveryStatus'))
+      const status = await api<EventDeliveryStatus>(capabilities.route('eventsDeliveryStatus'), { background })
       if (seq < applied.value) return
       applied.value = seq
       dead.value = status.scope === 'store' ? status.dead : 0
@@ -56,7 +56,7 @@ export function useDeadLetterCount(options: DeadLetterCountOptions = {}) {
   }
 
   function pollLoad(): Promise<void> {
-    inFlight ??= load().finally(() => { inFlight = null })
+    inFlight ??= load(true).finally(() => { inFlight = null })
     return inFlight
   }
 
@@ -89,5 +89,5 @@ export function useDeadLetterCount(options: DeadLetterCountOptions = {}) {
     })
   }
 
-  return { count: computed(() => dead.value), refresh: load }
+  return { count: computed(() => dead.value), refresh: () => load() }
 }

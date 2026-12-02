@@ -9,6 +9,9 @@ import { refuseAnswerFromFront, toApiError } from './useApi'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 
+/** The header that marks a request as no activity for the server's idle limit. */
+export const BACKGROUND_HEADER = 'x-kestrel-background'
+
 export function useAdminApi(): ApiClient {
   const router = useRouter()
   const onResponseError = makeReauthInterceptor({
@@ -30,9 +33,9 @@ export function useAdminApi(): ApiClient {
     onResponseError,
   })
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, options: ApiRequestOptions): Promise<T> => {
+  const once = async <T>(route: ApiRoute, { background, ...options }: ApiRequestOptions): Promise<T> => {
     try {
-      return boundaryCast<T>(await client(route.path, { ...options, method: route.method }), 'json')
+      return boundaryCast<T>(await client(route.path, { ...options, method: route.method, ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}) }), 'json')
     } catch (e) {
       throw toApiError(e)
     }

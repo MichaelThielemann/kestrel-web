@@ -97,6 +97,28 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
+  it('polls a running job as background requests after an ordinary first load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const running: ImagesStatus = { ...status, job: runningJob }
+    const marks: (string | undefined)[] = []
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        const mark = event.node.req.headers['x-kestrel-background']
+        marks.push(Array.isArray(mark) ? mark[0] : mark)
+        return running
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(marks).toHaveLength(2))
+    expect(marks).toEqual([undefined, '1'])
+    wrapper.unmount()
+  })
+
   it('removes the error region once a poll succeeds again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const running: ImagesStatus = { ...status, job: runningJob }

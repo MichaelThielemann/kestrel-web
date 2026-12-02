@@ -136,6 +136,23 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  it('polls the status and the dead events as background requests after an ordinary first load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const marks: string[] = []
+    const mark = (name: string, value: string | string[] | undefined) => marks.push(`${name}:${Array.isArray(value) ? value[0] : (value ?? '-')}`)
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => { mark('status', event.node.req.headers['x-kestrel-background']); return status } }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: (event) => { mark('dead', event.node.req.headers['x-kestrel-background']); return { items: dead } } }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemEvents)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.waitFor(() => expect(marks).toHaveLength(4))
+    expect(marks.slice(0, 2).sort()).toEqual(['dead:-', 'status:-'])
+    expect(marks.slice(2).sort()).toEqual(['dead:1', 'status:1'])
+    wrapper.unmount()
+  })
+
   it('removes the error region once a poll succeeds again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const calls = { status: 0 }

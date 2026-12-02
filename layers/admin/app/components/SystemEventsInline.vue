@@ -12,11 +12,11 @@ const loadError = ref<string | null>(null)
 
 let inFlight = false
 
-async function load() {
+async function load(background = false) {
   if (inFlight) return
   inFlight = true
   try {
-    status.value = await api<EventDeliveryStatus>(capabilities.route('eventsDeliveryStatus'))
+    status.value = await api<EventDeliveryStatus>(capabilities.route('eventsDeliveryStatus'), { background })
     notFound.value = false
     loadError.value = null
   } catch (e) {
@@ -37,7 +37,7 @@ const POLL_MS = 5000
 let pollId: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  pollId = setInterval(() => { void load() }, POLL_MS)
+  pollId = setInterval(() => { void load(true) }, POLL_MS)
 })
 onUnmounted(() => {
   if (pollId === null) return
