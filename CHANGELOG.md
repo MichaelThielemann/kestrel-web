@@ -383,6 +383,10 @@
 
 ### Fixed
 
+- `scripts/isolation-diff.mjs` no longer reports success when it measured less than it claims: its overlay targets follow
+  the current admin (user menu and dialog under System, the new-folder dialog in the media library), an overlay that does
+  not open or a view that cannot be measured ends the run with exit code 1, and a sign-in that stays on the login page ends
+  it with exit code 2. The invisible focus guards of the overlay library are no longer counted as unscoped elements.
 - `KestrelUiButton` hands the focus back when it stops loading. A focused button that is disabled while it loads used to
   leave the focus on the page, so a keyboard or screen reader user lost their place; a focus the user moved elsewhere
   meanwhile stays where it is.

@@ -1385,9 +1385,18 @@ PLAYWRIGHT_CORE=/path/to/playwright-core/index.mjs \
   node scripts/isolation-diff.mjs http://localhost:3011 http://localhost:3012
 ```
 
-It reports per computed property and separates geometry (`width`/`height`/`margin`), which is expected to
-differ since the two apps have different content, row counts and scrollbars, from style leaks. Anything
+It signs in to both apps with `ADMIN_USER` and `ADMIN_PASSWORD` (default `admin` / `change-me`, the playground's
+credentials), so the consumer app has to use the same pair; a project created with `create-kestrel` asks for its own
+password. It opens the account menu, the user row menu, the new-user dialog and the new-folder dialog of every view
+that has them, and reports per computed property. Geometry (`width`/`height`/`margin`) is expected to differ since
+the two apps have different content, row counts and scrollbars; it is reported but does not fail the run. Anything
 but geometry is a real leak.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | no style leak, no unscoped element in the body, every view and overlay measured |
+| `1` | a style leak, an unscoped element, or a view or overlay that could not be measured (an overlay that did not open, a failed measurement) |
+| `2` | wrong call, or the sign-in did not leave the login page |
 
 ### Design tokens and contrast
 `assets/scss/_tokens.scss` is the only place in `layers/admin` that names a colour. Every other rule
