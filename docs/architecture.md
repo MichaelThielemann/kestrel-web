@@ -2306,7 +2306,7 @@ remembers the help for both panels under `kestrel.mediaCrop.help`, and `useCropS
 for the page's lifetime when storage throws. While a drag, a pinch or the wheel snaps the crop, each lit guide
 carries a label from `snapLabelKey` (`SnapGuide.kind` tells the middle of the image from the centre of the
 focus, and the line tells the centre from a third); `usePanZoom` reports the guides a gesture ended on as
-`settledSnap`, and the frame announces them once through `useAnnouncer` and a `KestrelUiLiveStatus`, which
+`settledSnap`, and the frame announces them once through `useLiveAnnouncer` and a `KestrelUiLiveStatus`, which
 empties three seconds later. The plain wheel zooms finely, Shift with the wheel in large steps (a horizontal
 delta counts when the vertical one is 0), and Ctrl with the wheel, which is how Chrome and Firefox report a
 trackpad pinch, at the pinch speed. Safari reports a trackpad pinch as `gesturestart`, `gesturechange` and

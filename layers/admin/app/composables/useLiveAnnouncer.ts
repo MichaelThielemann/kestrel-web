@@ -4,7 +4,7 @@ const COALESCE_MS = 1000
 const CLEAR_AFTER_MS = 3000
 
 /** A polite message that gathers what is announced within one second; `format` turns one batch into the message. */
-export function useAnnouncer<T = string>(format?: (items: T[]) => string) {
+export function useLiveAnnouncer<T = string>(format?: (items: T[]) => string) {
   const message = ref('')
   let queue: T[] = []
   let flushTimer: ReturnType<typeof setTimeout> | null = null

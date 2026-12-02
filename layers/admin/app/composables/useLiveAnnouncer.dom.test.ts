@@ -1,22 +1,22 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useAnnouncer } from './useAnnouncer'
+import { useLiveAnnouncer } from './useLiveAnnouncer'
 
 async function mountProbe(format?: (items: string[]) => string) {
-  let api: ReturnType<typeof useAnnouncer<string>> | undefined
+  let api: ReturnType<typeof useLiveAnnouncer<string>> | undefined
   const Probe = defineComponent({
     setup() {
-      api = useAnnouncer(format)
+      api = useLiveAnnouncer(format)
       return () => h('div')
     },
   })
   const wrapper = await mountSuspended(Probe)
-  if (!api) throw new Error('expected useAnnouncer to run during setup')
+  if (!api) throw new Error('expected useLiveAnnouncer to run during setup')
   return { wrapper, api }
 }
 
-describe('useAnnouncer', () => {
+describe('useLiveAnnouncer', () => {
   it('coalesces announcements that arrive within one second into a single message', async () => {
     vi.useFakeTimers()
     const { wrapper, api } = await mountProbe()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
-import { useAnnouncer } from '../../composables/useAnnouncer'
+import { useLiveAnnouncer } from '../../composables/useLiveAnnouncer'
 import { usePanZoom } from '../../composables/usePanZoom'
 import type { MediaRect } from '../../types/api'
 import { focusBox } from '../../utils/crop-overlay'
@@ -55,7 +55,7 @@ const outlineStyle = computed(() => {
   return box.point ? place : { ...place, width: `${box.width}%`, height: `${box.height}%` }
 })
 
-const { message: snapMessage, announce } = useAnnouncer((messages: string[]) => messages.at(-1) ?? '')
+const { message: snapMessage, announce } = useLiveAnnouncer((messages: string[]) => messages.at(-1) ?? '')
 const stopSnapMessage = watch(settledSnap, (snapped) => {
   const names = [...new Set(snapped.map((guide) => t(snapLabelKey(guide))))]
   if (names.length) announce(t('cropFrame.snapped', { guides: names.join(', ') }))

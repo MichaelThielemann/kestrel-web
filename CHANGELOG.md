@@ -259,9 +259,15 @@
   `KestrelUiCheckboxGroup` may carry a `badge` text; Edit user marks a role the account holds that the project no
   longer configures with it. The keys `users.roleAdmin`, `users.roleEditor`,
   `users.roleName` and `users.roleAdd` stay in the catalogue but no dialog uses them.
+- The build warns when a composable or util of the project, or one that a module registers, has the name of an export
+  of the kestrel-web layers: Nuxt's auto-import prefers it, so the layers' own call sites would run it instead (a
+  project `useAuth` breaks the sign-in page, for example). The warning names the auto-import and both sources, once per
+  name, and never stops the build. The guide lists the names it reserves.
 
 ### Changed
 
+- The admin's live-region composable `useAnnouncer` is called `useLiveAnnouncer`, so it no longer shares its name with
+  the one Nuxt ships. The admin imports it explicitly where it uses it.
 - The styles of every admin component, page and layout are bound to the admin root (`.admin`/`.admin-portal`), as the
   kit's already were, so a global class of your project such as `.list` or `.record` no longer outranks the admin rule
   of the same name by stylesheet order. The admin's rules weigh one class more than before. The development server no

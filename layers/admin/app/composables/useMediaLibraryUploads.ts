@@ -1,6 +1,6 @@
 import { computed, nextTick, type Ref } from 'vue'
 import type { Translate } from '#kestrel-admin/actions/types'
-import { useAnnouncer } from './useAnnouncer'
+import { useLiveAnnouncer } from './useLiveAnnouncer'
 import { useMediaUpload, type UploadItem } from './useMediaUpload'
 import { useUploadPreview } from './useUploadPreview'
 import { useUploadTiles } from './useUploadTiles'
@@ -22,7 +22,7 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   const { folder, view, listedIds, fetchLibrary, t, root } = options
   const preview = useUploadPreview()
   const variantWatch = useVariantWatch()
-  const { message: announcement, announce } = useAnnouncer<VariantResult>((results) => variantAnnouncement(results, t))
+  const { message: announcement, announce } = useLiveAnnouncer<VariantResult>((results) => variantAnnouncement(results, t))
 
   function onReady(item: UploadItem) {
     if (!item.result?.contentType?.startsWith('image/')) return
