@@ -2361,7 +2361,7 @@ One more route comes with the layer, for the admin rather than for an operator:
 
 | `GET /api/admin/schema` | the content model, UI hints, workflow and features in one answer | `{ locales, collections, features }` | `401` (and any other backend status) in the usual Kestrel error body, `503 { state, error? }` while the backend is booting or failed |
 
-It needs the admin's Bearer token — it runs the preset pipeline `adminSchemaModel`
+It needs an admin session (the admin sends the session cookie with its same-origin requests) — it runs the preset pipeline `adminSchemaModel`
 (`authn.requireUser`, `content.describeModel`) with the request headers and the client IP (resolved under
 the same `NUXT_KESTREL_ACCESS_TRUST_PROXY`/`_PROXY_HOPS`/`_TRUSTED_HEADER`/`_TRUSTED_PROXIES` policy as every other backend
 route, see above), so the session is checked by the backend, not by the Nitro layer. `collections` is the
