@@ -1948,11 +1948,12 @@ iframe fills the preview pane and the page scrolls inside it, so a layout may ke
 After every client-side navigation to another path of the public site, a screen reader hears the new page and keyboard
 focus starts at its content. The layer's `app/app.vue` renders `<NuxtRouteAnnouncer />`, a live region that announces
 `document.title` once the new page is rendered, and a client plugin moves the focus to `#site-main` without scrolling.
-No focus moves on the first load, on a navigation that only changes the query or the hash, under `/admin`, or when the
-page has no `#site-main`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
+No focus moves on the first load, on a navigation that only changes the query, on a navigation to a target with a hash
+(also from another path, such as `/a` to `/b#team`), under `/admin`, or when the page has no `#site-main`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
 
 A project with its own `app/app.vue` replaces the layer's and needs `<NuxtRouteAnnouncer />` in it, outside
-`<NuxtLayout>`. A project with its own layout needs `<main id="site-main" tabindex="-1">` in it; the skip link
+`<NuxtLayout>`; a `<NuxtRouteAnnouncer />` rendered anywhere else, such as in a layout, must be removed, or every
+navigation is announced twice. A project with its own layout needs `<main id="site-main" tabindex="-1">` in it; the skip link
 targets the same element. The default layout hides the focus ring of `#site-main` (`#site-main:focus { outline: none }`
 in `site.css`); keep that rule or an equivalent when you replace the stylesheet.
 

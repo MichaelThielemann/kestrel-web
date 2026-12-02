@@ -66,6 +66,8 @@ test("a navigation to a missing page focuses the error page's main landmark, a d
   await navigateInApp(page, "/fehlt");
   await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
   await expect.poll(() => activeId(page)).toBe("site-main");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Zur Startseite" })).toBeFocused();
 
   await page.goto("/fehlt");
   await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
