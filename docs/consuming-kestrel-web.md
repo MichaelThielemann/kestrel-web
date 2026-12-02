@@ -1671,7 +1671,8 @@ system clipboard and paste it back on the same or another page — see **Page bu
 `docs/architecture.md` for the clipboard format.
 
 An editor can also give a block instance an alias, a name only the admin shows, to find it again through
-the block picker's search; the block tree shows it under the block's type. Aliases are stored in the collection's `blockAliases` field (`{ type: "json" }`,
+the block picker's search; the block tree shows it under the block's type. An alias names one block: duplicating or pasting a block
+does not copy it, and a toast names the aliases that were left out. Aliases are stored in the collection's `blockAliases` field (`{ type: "json" }`,
 not localized), which `presetModuleConfig()` adds for every `editor: "blocks"` collection with a `body`. With
 a hand-written module list, declare `blockAliases: { type: "json" }` in the content type to turn aliases on,
 and leave it out of `roles.anonymousFields`. Without the field the editor offers no aliases.

@@ -348,6 +348,9 @@
 
 ### Fixed
 
+- Duplicating a block no longer gives the copy, or its child blocks, the alias of the original, so the alias search does
+  not list two blocks of the same name. Pasting from the clipboard does not take an alias along either, as before. Both
+  actions now say which aliases they left out, in a new message `blocks.aliasNotCopied` (de and en).
 - Collection, block and tab labels in the admin appear as the project writes them. The admin no longer capitalizes
   every word, so `Termine und Veranstaltungen` is no longer shown as `Termine Und Veranstaltungen` and a new record
   reads `Termin anlegen`. A label that is not defined shows the humanized name (`blog_posts` reads `Blog posts`). A

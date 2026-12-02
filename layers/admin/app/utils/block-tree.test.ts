@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, blockExcerpt, collectAliasedBlocks, findInTree, moveToIndex, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import { aliasMapOf, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, moveToIndex, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
 import type { BlockRow } from './block-tree'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
@@ -177,5 +177,36 @@ describe('blockExcerpt', () => {
   it('is empty without text content, a definition or a string prop', () => {
     expect(blockExcerpt(row({ image: 'm1', heading: 3 }), def)).toBe('')
     expect(blockExcerpt(row({ heading: 'Hello' }), undefined)).toBe('')
+  })
+})
+
+describe('duplicateById', () => {
+  const ids = (): (() => string) => {
+    let n = 0
+    return () => `new-${++n}`
+  }
+  const original = (): BlockRow[] => [
+    { id: 'p', type: 'container', alias: 'Intro Teaser', props: {}, slots: { items: [{ id: 'c', type: 'hero', alias: 'Child', props: {} }] } },
+  ]
+
+  it('copies the block and its children without their aliases and reports them', () => {
+    const { tree, newId, droppedAliases } = duplicateById(original(), 'p', ids())
+    const copy = tree[1]!
+    expect(newId).toBe(copy.id)
+    expect(copy.alias).toBeUndefined()
+    expect(Object.values(copy.slots ?? {}).flat()).toHaveLength(1)
+    expect(collectAliasedBlocks(tree).map((entry) => entry.id)).toEqual(['p', 'c'])
+    expect(droppedAliases).toEqual(['Intro Teaser', 'Child'])
+  })
+
+  it('keeps the aliases of the original, so the map holds only its ids', () => {
+    const { tree } = duplicateById(original(), 'p', ids())
+    expect(tree[0]!.alias).toBe('Intro Teaser')
+    expect(aliasMapOf(tree)).toEqual({ p: 'Intro Teaser', c: 'Child' })
+  })
+
+  it('reports nothing for a block without aliases', () => {
+    const { droppedAliases } = duplicateById([block('a')], 'a', ids())
+    expect(droppedAliases).toEqual([])
   })
 })

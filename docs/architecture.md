@@ -1879,7 +1879,9 @@ its current `SerializedBlock.fields` still declares — the same reconciliation 
 (`layers/admin/app/utils/edit-form.ts`) applies before a save. A prop the schema no longer has is
 dropped; a field the schema newly requires but the clipboard node lacks stays absent, so client
 validation reports it same as an empty field on a freshly added block. Media and link references are
-left untouched (same referenced id/instance). The actual splice into the tree — `pasteBlocks`
+left untouched (same referenced id/instance). An alias belongs to one block, so neither a pasted block nor a
+duplicated one (`duplicateById`, children included) takes the alias along; both report the aliases they left out
+in an info toast, and the original keeps its alias. The actual splice into the tree — `pasteBlocks`
 (`block-tree.ts`, alongside `addBlock`/`duplicateById`) inserting after the focused block or at the end
 of the target slot — and the resulting `blocks.value` assignment go through `useBlockTree`'s own `emit`,
 i.e. the same `setField`/dirty-tracking/undo-redo path as `add`, `duplicate`, `move` and `remove`.

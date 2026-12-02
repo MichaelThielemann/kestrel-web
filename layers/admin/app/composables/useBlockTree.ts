@@ -22,7 +22,7 @@ import {
 } from '../utils/block-tree'
 import { type ClipboardBlockNode, countBlocks, normalizeClipboardBlocks } from '../utils/block-clipboard'
 
-export interface PasteResult { insertedCount: number; skippedTypes: string[] }
+export interface PasteResult { insertedCount: number; skippedTypes: string[]; droppedAliases: string[] }
 
 export function useBlockTree(
   model: Ref<unknown[] | null | undefined>,
@@ -90,11 +90,12 @@ export function useBlockTree(
     emit(`content:move:${id}`)
   }
 
-  function duplicate(id: string): void {
-    const { tree, newId } = duplicateById(blocks.value, id, genId)
+  function duplicate(id: string): { droppedAliases: string[] } {
+    const { tree, newId, droppedAliases } = duplicateById(blocks.value, id, genId)
     blocks.value = tree
     selectedId.value = newId
     emit(`content:duplicate:${id}`)
+    return { droppedAliases }
   }
 
   function add(parentId: string | null, slotName: string | null, type: string): void {
@@ -105,12 +106,12 @@ export function useBlockTree(
   }
 
   function paste(parentId: string | null, slotName: string | null, afterId: string | null, nodes: ClipboardBlockNode[]): PasteResult {
-    const { blocks: normalized, skippedTypes } = normalizeClipboardBlocks(nodes, schemas.value, genId)
-    if (!normalized.length) return { insertedCount: 0, skippedTypes }
+    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId)
+    if (!normalized.length) return { insertedCount: 0, skippedTypes, droppedAliases: [] }
     blocks.value = pasteBlocks(blocks.value, parentId, slotName, afterId, normalized)
     selectedId.value = normalized[0]!.id
     emit(`content:paste:${parentId}:${slotName}:${afterId}`)
-    return { insertedCount: countBlocks(normalized), skippedTypes }
+    return { insertedCount: countBlocks(normalized), skippedTypes, droppedAliases }
   }
 
   return { blocks, selectedId, selectedBlock, select, setProp, setAlias, remove, move, reorder, duplicate, add, paste }

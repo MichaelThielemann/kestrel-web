@@ -434,6 +434,7 @@ export const de: Record<CatalogKey, string> = {
   'blocks.treeLabel': 'Block-Struktur',
   'blocks.copied': '{n} Block kopiert',
   'blocks.copiedPlural': '{n} Blöcke kopiert',
+  'blocks.aliasNotCopied': 'Alias nicht übernommen: {aliases}. Ein Alias benennt genau einen Block.',
   'blocks.pasted': '{n} Block eingefügt',
   'blocks.pastedPlural': '{n} Blöcke eingefügt',
   'blocks.pasteSkipped': '{n} Block übersprungen: {types}',

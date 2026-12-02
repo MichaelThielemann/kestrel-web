@@ -87,6 +87,22 @@ describe('normalizeClipboardBlocks', () => {
     ])
   })
 
+  it('pastes no alias and reports the aliases it left out, nested ones included', () => {
+    const nodes: ClipboardBlockNode[] = [
+      { type: 'hero', alias: 'Intro Teaser', props: {}, slots: { default: [{ type: 'quote', alias: ' Pull quote ', props: {} }, { type: 'quote', props: {} }] } },
+      { type: 'quote', alias: '  ', props: {} },
+    ]
+    const { blocks, droppedAliases } = normalizeClipboardBlocks(nodes, schemas, genId())
+    expect(droppedAliases).toEqual(['Intro Teaser', 'Pull quote'])
+    expect(JSON.stringify(blocks)).not.toContain('alias')
+  })
+
+  it('does not report the alias of a block it skips', () => {
+    const { blocks, droppedAliases } = normalizeClipboardBlocks([{ type: 'nope', alias: 'Gone', props: {} }], schemas, genId())
+    expect(blocks).toEqual([])
+    expect(droppedAliases).toEqual([])
+  })
+
   it('skips unknown block types and reports them without throwing', () => {
     const nodes: ClipboardBlockNode[] = [
       { type: 'hero', props: { heading: 'x' } },

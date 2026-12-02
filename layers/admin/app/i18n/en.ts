@@ -434,6 +434,7 @@ export const en = {
   'blocks.copiedPlural': '{n} blocks copied',
   'blocks.pasted': '{n} block pasted',
   'blocks.pastedPlural': '{n} blocks pasted',
+  'blocks.aliasNotCopied': 'Alias not copied: {aliases}. An alias names one block only.',
   'blocks.pasteSkipped': '{n} block skipped: {types}',
   'blocks.pasteSkippedPlural': '{n} blocks skipped: {types}',
   'blocks.pasteEmpty': 'Clipboard has no blocks to paste.',

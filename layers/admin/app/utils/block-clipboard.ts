@@ -9,6 +9,7 @@ export const CLIPBOARD_STORAGE_KEY = 'kestrel.blockClipboard'
 export interface ClipboardBlockNode {
   id?: string
   type: string
+  alias?: string
   props?: Record<string, unknown>
   slots?: Record<string, unknown>
 }
@@ -55,6 +56,8 @@ export function countBlocks(nodes: CountableNode[]): number {
 export interface NormalizedClipboard {
   blocks: BlockRow[]
   skippedTypes: string[]
+  /** Aliases of the pasted blocks, which are not pasted: an alias names one block. */
+  droppedAliases: string[]
 }
 
 function reconcileProps(props: unknown, fields: Record<string, SerializedField>): Record<string, unknown> {
@@ -68,6 +71,7 @@ export function normalizeClipboardBlocks(
   genId: () => string,
 ): NormalizedClipboard {
   const skippedTypes = new Set<string>()
+  const droppedAliases: string[] = []
 
   function normalizeList(list: unknown): BlockRow[] {
     if (!Array.isArray(list)) return []
@@ -80,6 +84,7 @@ export function normalizeClipboardBlocks(
         if (typeof node.type === 'string') skippedTypes.add(node.type)
         continue
       }
+      if (typeof node.alias === 'string' && node.alias.trim()) droppedAliases.push(node.alias.trim())
       const row: BlockRow = { id: genId(), type: node.type, props: reconcileProps(node.props, def.fields) }
       if (node.slots && typeof node.slots === 'object') {
         const slots: Record<string, BlockRow[]> = {}
@@ -93,5 +98,5 @@ export function normalizeClipboardBlocks(
     return out
   }
 
-  return { blocks: normalizeList(nodes), skippedTypes: [...skippedTypes] }
+  return { blocks: normalizeList(nodes), skippedTypes: [...skippedTypes], droppedAliases }
 }

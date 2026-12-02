@@ -18,7 +18,7 @@ export interface BlockClipboardTree {
 
 export interface BlockClipboardDeps {
   t: (key: string, params?: Record<string, unknown>) => string
-  toast: { success: (message: string) => void; error: (message: string) => void }
+  toast: { success: (message: string) => void; error: (message: string) => void; info: (message: string) => void }
 }
 
 function readLocalStorage(): string | null {
@@ -87,6 +87,7 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
         types: result.skippedTypes.join(', '),
       }))
     }
+    if (result.droppedAliases.length > 0) deps.toast.info(deps.t('blocks.aliasNotCopied', { aliases: result.droppedAliases.join(', ') }))
     if (result.insertedCount === 0 && result.skippedTypes.length === 0) deps.toast.error(deps.t('blocks.pasteEmpty'))
   }
 

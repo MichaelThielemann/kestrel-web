@@ -46,8 +46,9 @@ export function blankBlock(type: string, schemas: Record<string, SerializedBlock
   return { id: genId(), type, props: initialValues(schemas[type]?.fields ?? {}) }
 }
 
+/** A copy of `b` and its children with new ids and without aliases: an alias names one block. */
 export function cloneBlockTree(b: BlockRow, genId: GenId): BlockRow {
-  const copy: BlockRow = { ...b, id: genId(), props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') }
+  const copy: BlockRow = { id: genId(), type: b.type, props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') }
   if (b.slots) {
     copy.slots = Object.fromEntries(
       Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? boundaryCast<BlockRow[]>(arr, 'json').map((c) => cloneBlockTree(c, genId)) : arr]),
@@ -219,16 +220,18 @@ export function moveToIndex(blocks: BlockRow[], id: string, toIndex: number): Bl
   })
 }
 
-export function duplicateById(blocks: BlockRow[], id: string, genId: GenId): { tree: BlockRow[]; newId: string } {
+export function duplicateById(blocks: BlockRow[], id: string, genId: GenId): { tree: BlockRow[]; newId: string; droppedAliases: string[] } {
   let newId = ''
+  let droppedAliases: string[] = []
   const tree = updateContaining(blocks, id, (arr, i) => {
+    droppedAliases = collectAliasedBlocks([arr[i]!]).map((entry) => entry.alias)
     const copy = cloneBlockTree(arr[i]!, genId)
     newId = copy.id
     const next = [...arr]
     next.splice(i + 1, 0, copy)
     return next
   })
-  return { tree, newId }
+  return { tree, newId, droppedAliases }
 }
 
 export function addBlock(
