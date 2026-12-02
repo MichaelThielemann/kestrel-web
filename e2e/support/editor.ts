@@ -1,4 +1,4 @@
-import { expect, type Page, type Response } from "@playwright/test";
+import { expect, type Locator, type Page, type Response } from "@playwright/test";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH"]);
 const WRITE_PATH = /^\/api\/(pages|blog|settings|redirects)(\/[^/]+)?$/;
@@ -16,4 +16,14 @@ export async function save(page: Page): Promise<Response> {
   expect(response.status(), `${response.request().method()} ${response.url()}`).toBeLessThan(300);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
   return response;
+}
+
+/**
+ * The block tree's row button of a block type. Its accessible name starts with the type label and may continue with
+ * the block's alias or the start of its text, so match the start; the move and action buttons of the row begin with
+ * their own verb and never match.
+ */
+export function treeBlock(page: Page, label: string, options: { pressed?: boolean } = {}): Locator {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.getByRole("button", { name: new RegExp(`^${escaped}(\\s|$)`), ...options });
 }

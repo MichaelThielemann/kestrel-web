@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { save } from "../../support/editor.ts";
+import { save, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -50,9 +50,9 @@ test("a page and a subpage created in the editor are published and server-render
 
 test("a block's alias is findable in the block picker's search and jumps to that block, but never reaches a visitor", async ({ page, seed, visitor }) => {
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
-  await page.getByRole("button", { name: "Fließtext" }).click();
+  await treeBlock(page, "Fließtext").click();
   await page.getByRole("textbox", { name: "Alias" }).fill("Einleitungstext");
-  await page.getByRole("button", { name: "Bild" }).click();
+  await treeBlock(page, "Bild").click();
   await save(page);
 
   await page.getByRole("button", { name: "Block hinzufügen" }).click();
@@ -60,7 +60,7 @@ test("a block's alias is findable in the block picker's search and jumps to that
   await expect(page.getByText("Passende Blöcke auf dieser Seite")).toBeVisible();
   await page.getByRole("button", { name: /^Einleitungstext/ }).click();
   await expect(page.getByRole("dialog", { name: "Block-Typ wählen" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Fließtext", pressed: true })).toBeVisible();
+  await expect(treeBlock(page, "Fließtext", { pressed: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Alias" })).toHaveValue("Einleitungstext");
 
   const response = await visitor.get("/ueber-uns");
@@ -77,11 +77,11 @@ test("the title, the meta fields and the text props of a block carry the languag
   await expect(page.getByRole("textbox", { name: "Meta-Titel" })).toHaveAttribute("lang", "en");
   await expect(page.getByRole("textbox", { name: "Meta-Beschreibung" })).toHaveAttribute("lang", "en");
 
-  await page.getByRole("button", { name: "Fließtext" }).click();
+  await treeBlock(page, "Fließtext").click();
   await expect(page.locator(".ProseMirror")).toHaveAttribute("lang", "en");
   await expect(page.locator(".ui-richtext, .ui-rt-toolbar").first()).not.toHaveAttribute("lang", /.+/);
 
-  await page.getByRole("button", { name: "Bild" }).click();
+  await treeBlock(page, "Bild").click();
   await expect(page.getByRole("textbox", { name: "Alternativtext" })).toHaveAttribute("lang", "en");
 
   await page.goto(`/admin/pages/${seed.about}?locale=de`);

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
+import { treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -8,7 +9,7 @@ test.use({ storageState: ADMIN_STATE });
 test("the internal link picker keeps the chosen record readable next to its status badge at the narrowest reflow width", async ({ page, seed }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
-  await page.getByRole("button", { name: "Fließtext" }).click();
+  await treeBlock(page, "Fließtext").click();
   await page.getByRole("button", { name: "Interner Link" }).click();
   const collection = page.getByRole("combobox", { name: "Sammlung" });
   await expect(collection.locator("option:checked")).toHaveText("Sammlung wählen…");
@@ -47,7 +48,7 @@ test("the internal link picker keeps the chosen record readable next to its stat
 test("the external link popover keeps the apply button beside the URL field on a wide viewport and overflow-free at the narrowest width", async ({ page, seed }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
-  await page.getByRole("button", { name: "Fließtext" }).click();
+  await treeBlock(page, "Fließtext").click();
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
   const field = page.getByRole("textbox", { name: "Link-URL" });
@@ -75,7 +76,7 @@ async function openLinkedBlock(page: Page, adminApi: { call: (method: string, pa
   const html = `<p>Text mit <a href="https://alt.example/pfad">altem Link</a> im Absatz.</p><p>Ziel <a href="kestrel:pages:${internalTarget}">internes Ziel</a> und freier Text.</p>`;
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `link-bearbeiten-${String(counter)}`, title: `Link bearbeiten ${String(counter)}`, status: "published", body: [{ id: "l1", type: "prose", props: { body: html } }] }));
   await page.goto(`/admin/pages/${id}?locale=de`);
-  await page.getByRole("button", { name: "Fließtext" }).click();
+  await treeBlock(page, "Fließtext").click();
   await expect(page.locator(".ProseMirror")).toBeVisible();
 }
 

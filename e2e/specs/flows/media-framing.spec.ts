@@ -1,6 +1,7 @@
 import type { APIRequestContext, Locator } from "@playwright/test";
 import { idOf, isRecord, until, type Api } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
+import { treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
@@ -129,7 +130,7 @@ test("the crop editor opened at the image of a media field changes the image's f
   const pageId = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "feldfokus", title: "Feldfokus", status: "draft", body: [{ id: "g1", type: "image", props: { image: id, alt: "Ein oranger Verlauf" } }] }));
 
   await page.goto(`/admin/pages/${pageId}?locale=de`);
-  await page.getByRole("button", { name: "Bild", exact: true }).click();
+  await treeBlock(page, "Bild").click();
   await page.getByRole("button", { name: "Ausschnitt von framing-field.png anpassen" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-field.png" });
   await expect(editor.getByText("Gilt für alle Verwendungen dieses Bildes (1).")).toBeVisible();
@@ -422,7 +423,7 @@ test("the crop editor opened at a hero image field starts on the ratio of the fi
   const pageId = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "heldfokus", title: "Heldfokus", status: "draft", body: [{ id: "h1", type: "hero", props: { heading: "Willkommen", image: id } }] }));
 
   await page.goto(`/admin/pages/${pageId}?locale=de`);
-  await page.getByRole("button", { name: "Hero", exact: true }).click();
+  await treeBlock(page, "Hero").click();
   await page.getByRole("button", { name: "Ausschnitt von framing-hero.png anpassen" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-hero.png" });
   const chosen = editor.getByRole("tab", { name: new RegExp(`^${key} `) });
