@@ -463,6 +463,13 @@
   address outside the list, and emptying the list opens the sign-in and the admin API instead. The hybrid example of
   the consuming guide forwards a single path (`location = /api/search`) in place of the whole of `/api/`.
 - The boot check of the public read pipelines (`statusFilterProblems`) compares the `content.list` step of a generic collection without its `sortable` argument, so a project override such as `content.list:news?status=live&sortable=title` boots; the argument itself needs kestrel 6.1. The status filter is still compared as before, and on a collection with a field named `sortable` the argument counts as the filter it is there.
+- `create-kestrel` writes a third `overrides` entry into a new project's `pnpm-workspace.yaml`, `'@mapbox/node-pre-gyp>tar': ^8.0.2`,
+  and `kestrel upgrade fix` adds it to an existing pnpm project: Nuxt's Nitro server reaches `tar` 7 through
+  `@vercel/nft` > `@mapbox/node-pre-gyp`, which asks for `^7.4.0`, and every release of `tar` 7 carries published
+  advisories that only `tar` 8.0.2 and later are free of. The entry is scoped to that one dependency edge, so a
+  `tar` 7 that a project or another package asks for stays as it is. Nitro does not call `tar` when it traces a
+  build, so the new major changes nothing a project can see. `pnpm audit` without the entry lists them for a project on Nuxt
+  ^4.6.4, in `--prod` too.
 
 ### Deprecated
 

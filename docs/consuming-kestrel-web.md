@@ -3346,6 +3346,7 @@ auditConfig:
 overrides:
   'glob@13': ^14.0.2
   'minimatch@10': ^11.0.1
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
 ```
 
 - Nuxt's Nitro server pulls in `glob` 13 through `@vercel/nft`, and `minimatch` 10 through that `glob` and
@@ -3358,6 +3359,11 @@ overrides:
   The overrides cover the Nitro that `nuxt` ^4.6.4 resolves (`nitropack` 2.13.6, with `archiver` 8). An
   older `nuxt` keeps `archiver` 7, which pulls in glob 10 and minimatch 9, also affected and not covered,
   so raise `nuxt` to ^4.6.4 in the same step.
+- `@vercel/nft` reaches `tar` 7 through `@mapbox/node-pre-gyp`, which asks for `^7.4.0`; every `tar` 7 release
+  carries published advisories, and `tar` 8.0.2 is the first major-8 release without any. Nitro's trace does
+  not extract archives, so the override moves it to `tar` 8 without a visible change. It names that one
+  dependency edge, so a `tar` 7 that your project or another package asks for is left alone. Remove it once
+  `@mapbox/node-pre-gyp` depends on `tar` 8 or later; `kestrel upgrade` does not track this one.
 - The `auditConfig` entry ignores GHSA-gcqx-w48m-w2h4 in `deepmerge`, which only Nuxt's build toolchain
   pulls in (`nitropack` > `@rollup/plugin-node-resolve`) and which a production build does not contain.
   `nuxt` is a dependency, so `pnpm audit --prod` lists it too. Review the entry no later than 2027-02-13,

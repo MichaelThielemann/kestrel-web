@@ -28,6 +28,7 @@ export const WORKSPACE_ENTRIES: WorkspaceEntries = {
   overrides: [
     { selector: "glob@13", range: "^14.0.2", obsoleteWhen: { package: "@vercel/nft", version: "1.11.2" } },
     { selector: "minimatch@10", range: "^11.0.1", obsoleteWhen: { package: "readdir-glob", version: "4.0.0" } },
+    { selector: "@mapbox/node-pre-gyp>tar", range: "^8.0.2" },
   ],
   auditExceptions: [{ ghsa: "GHSA-gcqx-w48m-w2h4", reviewBy: "2027-02-13" }],
   nuxtFloor: "4.6.4",

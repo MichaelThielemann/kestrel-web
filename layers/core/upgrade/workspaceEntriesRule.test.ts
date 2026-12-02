@@ -7,7 +7,7 @@ const ROOT = "/project";
 const WORKSPACE = `${ROOT}/pnpm-workspace.yaml`;
 const MANIFEST = `${ROOT}/package.json`;
 
-const ENTRIES = "auditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n";
+const ENTRIES = "auditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\n";
 
 function contextFor(files: Record<string, string>): SourceRuleContext {
   const all = new Map(Object.entries(files).map(([name, text]) => [`${ROOT}/${name}`, text]));
@@ -41,22 +41,22 @@ describe("deps/workspace-entries", () => {
   it("merges the missing overrides into the project's own overrides block and keeps its values", async () => {
     const source = "overrides:\n    'left-pad@1': ^2.0.0\n    'glob@13': ^14.1.0\n# kept\nminimumReleaseAge: 4320\n";
     const text = await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": source });
-    expect(text).toBe("overrides:\n    'left-pad@1': ^2.0.0\n    'glob@13': ^14.1.0\n    'minimatch@10': ^11.0.1\n# kept\nminimumReleaseAge: 4320\n\nauditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n");
+    expect(text).toBe("overrides:\n    'left-pad@1': ^2.0.0\n    'glob@13': ^14.1.0\n    'minimatch@10': ^11.0.1\n    '@mapbox/node-pre-gyp>tar': ^8.0.2\n# kept\nminimumReleaseAge: 4320\n\nauditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n");
   });
 
   it("adds the advisory to the project's own auditConfig block, with or without an ignoreGhsas list", async () => {
-    const withList = "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n";
+    const withList = "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\n";
     expect(await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": withList })).toBe(
-      "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n    - GHSA-gcqx-w48m-w2h4\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n",
+      "auditConfig:\n  ignoreGhsas:\n    - GHSA-aaaa-bbbb-cccc\n    - GHSA-gcqx-w48m-w2h4\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\n",
     );
-    const withoutList = "auditConfig:\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1";
+    const withoutList = "auditConfig:\n  ignoreCves: []\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2";
     expect(await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": withoutList })).toBe(
-      "auditConfig:\n  ignoreCves: []\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1",
+      "auditConfig:\n  ignoreCves: []\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\noverrides:\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2",
     );
   });
 
   it("reads a compact list and quoted advisories as present", async () => {
-    expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "auditConfig:\n  ignoreGhsas:\n  - 'GHSA-gcqx-w48m-w2h4'\noverrides:\n  \"glob@13\": ^14.0.2\n  minimatch@10: ^11.0.1\n" })).toEqual([]);
+    expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "auditConfig:\n  ignoreGhsas:\n  - 'GHSA-gcqx-w48m-w2h4'\noverrides:\n  \"glob@13\": ^14.0.2\n  minimatch@10: ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\n" })).toEqual([]);
   });
 
   it("creates the file next to a lockfile that has none", async () => {
@@ -71,13 +71,13 @@ describe("deps/workspace-entries", () => {
     expect(findings[0]).toMatchObject({ severity: "warning", fix: { kind: "manual" } });
     expect(findings[0]?.message).toContain("'glob@13': ^14.0.2");
     expect(findings[0]?.message).not.toContain("GHSA-gcqx-w48m-w2h4");
-    expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "auditConfig: { ignoreGhsas: [GHSA-gcqx-w48m-w2h4] }\noverrides: { 'glob@13': ^14.0.2, 'minimatch@10': ^11.0.1 }\n" })).toEqual([]);
+    expect(await check({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "auditConfig: { ignoreGhsas: [GHSA-gcqx-w48m-w2h4] }\noverrides: { 'glob@13': ^14.0.2, 'minimatch@10': ^11.0.1, '@mapbox/node-pre-gyp>tar': ^8.0.2 }\n" })).toEqual([]);
   });
 
   it("reads past a leading byte order mark, keeps it and adds no second top-level key", async () => {
     const source = "\uFEFFoverrides:\n  'left-pad@1': ^2.0.0\n";
     const text = await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": source });
-    expect(text).toBe("\uFEFFoverrides:\n  'left-pad@1': ^2.0.0\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n\nauditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n");
+    expect(text).toBe("\uFEFFoverrides:\n  'left-pad@1': ^2.0.0\n  'glob@13': ^14.0.2\n  'minimatch@10': ^11.0.1\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\n\nauditConfig:\n  ignoreGhsas:\n    - GHSA-gcqx-w48m-w2h4\n");
     expect(text.match(/^\uFEFF?overrides:/gm)).toHaveLength(1);
   });
 
@@ -92,7 +92,7 @@ describe("deps/workspace-entries", () => {
   it("writes the inserted lines with the file's own CRLF line ending", async () => {
     const source = "overrides:\r\n  'left-pad@1': ^2.0.0\r\n";
     const text = await fixed({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": source });
-    expect(text).toBe(`${source}  'glob@13': ^14.0.2\r\n  'minimatch@10': ^11.0.1\r\n\r\nauditConfig:\r\n  ignoreGhsas:\r\n    - GHSA-gcqx-w48m-w2h4\r\n`);
+    expect(text).toBe(`${source}  'glob@13': ^14.0.2\r\n  'minimatch@10': ^11.0.1\r\n  '@mapbox/node-pre-gyp>tar': ^8.0.2\r\n\r\nauditConfig:\r\n  ignoreGhsas:\r\n    - GHSA-gcqx-w48m-w2h4\r\n`);
     expect(text.replace(/\r\n/g, "")).not.toContain("\n");
   });
 
