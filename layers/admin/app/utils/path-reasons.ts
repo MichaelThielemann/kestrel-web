@@ -3,7 +3,7 @@ import type { Translate } from '../actions/types'
 const LOCALE_CODE = /^"(.+)" is a locale code and cannot start a path$/
 const RESERVED = /^the path (\S+) lies under the reserved path (\S+)$/
 const PARENT_WITHOUT_SLUG = 'a page above has no slug in this locale'
-const TAKEN = /^taken by \S+ ".*"$/
+const TAKEN = /^taken(?: by \S+ ".*")?$/
 
 /** The admin-language sentence for the reason `site-default`'s path preview gives why a path is not served; a reason it does not know reads as an invalid path. */
 export function pathReasonText(t: Translate, reason: string): string {

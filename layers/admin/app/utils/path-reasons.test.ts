@@ -16,7 +16,8 @@ describe('pathReasonText', () => {
     expect(pathReasonText(t, 'a page above has no slug in this locale')).toBe('field.slug.reason.parentWithoutSlug')
   })
 
-  it('names a path another document holds', () => {
+  it('names a path another document holds, with or without the holder in the reason', () => {
+    expect(pathReasonText(t, 'taken')).toBe('field.slug.reason.taken')
     expect(pathReasonText(t, 'taken by pages "Our team"')).toBe('field.slug.reason.taken')
   })
 

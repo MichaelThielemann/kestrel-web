@@ -9,7 +9,7 @@ import { boot, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
-import { redactingConflictLabels, withoutHiddenLabels } from "./utils/conflict-labels";
+import { redactingConflictLabels, withoutHiddenLabels, withoutHiddenPreviewLabels } from "./utils/conflict-labels";
 
 const HOLDER = "Unreleased launch plan";
 
@@ -96,8 +96,20 @@ describe("path conflicts over HTTP", () => {
 });
 
 describe("withoutHiddenLabels", () => {
+  it("empties the label of an unreadable holder and keeps a message that names no title as it is", () => {
+    const body = { error: "/a (de) is taken", details: { fields: [{ field: "slug", message: "/a (de) is taken" }], conflicts: [{ path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }] } };
+    expect(withoutHiddenLabels(body, () => false)).toEqual({ error: "/a (de) is taken", details: { fields: [{ field: "slug", message: "/a (de) is taken" }], conflicts: [{ path: "/a", locale: "de", type: "blog", id: "p", label: "" }] } });
+  });
+
   it("leaves an answer alone when every holder is readable", () => {
     const body = { error: '/a (de) is taken by pages "A"', details: { conflicts: [{ path: "/a", locale: "de", type: "pages", id: "p", label: "A" }] } };
     expect(withoutHiddenLabels(body, () => true)).toBeUndefined();
+  });
+});
+
+describe("withoutHiddenPreviewLabels", () => {
+  it("empties the label of an unreadable holder and leaves a reason without a title as it is", () => {
+    const body = { path: "/a", reachable: false, reason: "taken", conflict: { path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }, shadows: [], exposesParentSlug: null };
+    expect(withoutHiddenPreviewLabels(body, () => false)).toEqual({ ...body, conflict: { ...body.conflict, label: "" } });
   });
 });
