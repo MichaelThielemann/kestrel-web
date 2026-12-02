@@ -212,13 +212,16 @@ A layout of your own needs:
 
 - a skip link that is the first focusable element and points at `#site-main`;
 - exactly one `<main id="site-main" tabindex="-1">`. The sanitizer for editor HTML reserves the id `site-main`, so
-  content cannot claim it a second time;
+  content cannot claim it a second time. The `tabindex="-1"` matters: after every client-side navigation the
+  layer's route-focus plugin moves focus to this element, and it does nothing when the attribute is missing;
 - a label on every `<nav>` (`aria-label`, or `aria-labelledby` for a visible label), so a screen reader can tell
   the main navigation from the language switch;
 - `aria-current="page"` on the menu entry of the current page;
-- on the language links, `lang` and `hreflang` set to the target language, and `aria-current` on the current one.
+- in the language switch, the current language as a plain element (not a link) with `aria-current`, and every other
+  language as a link with `lang` and `hreflang` set to its language.
 
-`page.title` is the document title only; the page template never renders it as a heading. A page gets its `h1`
+The document title is the page's `seo.title`, falling back to `page.title`; the page template never renders either
+as a heading. A page gets its `h1`
 from a block, so the block library has to provide exactly one per page (the starter's `Hero` block renders its
 `heading` as `h1`; a page without such a block has none, a page with two has two). A collection view, the
 component in `app/components/global/<Name>.vue` that renders a mounted collection's documents instead of the
