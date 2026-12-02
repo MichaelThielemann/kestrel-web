@@ -14,4 +14,15 @@ describe('InsightsModules', () => {
 
     expect(wrapper.get('input').attributes('aria-label')).toBe(en['insights.filterLabel'])
   })
+
+  it('announces the hit counter and the empty state after a filter change', async () => {
+    const wrapper = await mountSuspended(InsightsModules, { props: { manifest } })
+    const total = manifest.modules.length
+
+    expect(wrapper.get('[role="status"]').text()).toBe(`${total} of ${total}`)
+
+    await wrapper.get('input').setValue('zzz-no-match')
+    expect(wrapper.get('[role="status"]').text()).toBe(`0 of ${total}`)
+    expect(wrapper.text()).toContain(en['insights.noModules'])
+  })
 })

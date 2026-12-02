@@ -27,7 +27,10 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 
 <template>
   <section class="insights-pipelines">
-    <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
+    <div class="insights-pipelines__bar">
+      <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
+      <p class="insights-pipelines__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+    </div>
 
     <div class="u-scroll">
       <KestrelUiTable class="insights-table">
@@ -61,6 +64,9 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
             <td class="insights-num">{{ statsByName.get(p.name)?.failed ?? '—' }}</td>
             <td class="insights-num">{{ statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : '—' }}</td>
           </tr>
+          <tr v-if="filtered.length === 0">
+            <td colspan="6" class="insights-pipelines__empty">{{ t('insights.noPipelinesMatch') }}</td>
+          </tr>
         </template>
       </KestrelUiTable>
     </div>
@@ -79,8 +85,26 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
     flex: 1 1 auto;
     overflow: hidden;
 
+    &__bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    &__count {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
     &__filter {
       max-width: 20rem;
+    }
+
+    &__empty {
+      text-align: center;
+      color: var(--color-text-muted);
+      padding: var(--space-4);
     }
   }
 }

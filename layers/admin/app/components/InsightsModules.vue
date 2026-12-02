@@ -24,7 +24,10 @@ const filtered = computed(() => {
 
 <template>
   <section class="insights-modules">
-    <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
+    <div class="insights-modules__bar">
+      <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
+      <p class="insights-modules__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: modules.length }) }}</p>
+    </div>
 
     <div class="u-scroll">
       <KestrelUiTable class="insights-table">
@@ -88,6 +91,18 @@ const filtered = computed(() => {
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
+
+    &__bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    &__count {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
 
     &__filter {
       max-width: 20rem;

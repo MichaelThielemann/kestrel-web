@@ -1418,6 +1418,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.stepsTitle': 'Steps',
   'insights.pipelinesUsingModule': 'Pipelines, die dieses Modul nutzen',
   'insights.noPipelines': 'Keine Pipeline nutzt dieses Modul.',
+  'insights.listCount': '{shown} von {total}',
+  'insights.noPipelinesMatch': 'Keine Pipeline entspricht diesem Filter.',
   'insights.noModules': 'Kein Modul entspricht diesem Filter.',
   'insights.colVariable': 'Pfad',
   'insights.colValue': 'Wert',
