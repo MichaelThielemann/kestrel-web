@@ -2839,7 +2839,8 @@ other means. Code that runs on exported pages follows these rules:
 2. **Fetch during server rendering.** `server: false`, `lazy` fetches after mount, `callOnce` and a manual
    `refresh()` are not in the page's data; on a static page they need a route your host serves.
 3. **Read Kestrel through `useApi()`.** A raw `$fetch('/api/…')` bypasses the refusal above and reaches the
-   host. For media, use the file URLs an item carries (`path`, `variants[].path`); they resolve everywhere.
+   host; use it only for a path the host forwards to the origin ("Hybrid" below). For media, use the file
+   URLs an item carries (`path`, `variants[].path`); they resolve everywhere.
    Read the item itself with `useMediaItem()` or your own `useAsyncData` keyed by ids and locale, during
    server rendering, or pass inline `MediaItem`s. An item read only in the browser (a lightbox loading
    another item on click) is refused on a static page and yields `null`.
@@ -2900,11 +2901,18 @@ dependencies were recorded (a page from before this release, until its next rend
 delivery line says when its page waits or failed, and the dashboard links to System → Delivery when
 re-renders failed.
 
+**Data for visitors: the export first, the origin where chosen.** What visitors see comes from the export by
+default: each page's HTML and data, the index files (§8, "Index files") and the public media files. A feature of your
+own that needs data after load reads it from there. Reading from the origin's API instead is the second way, for data
+the export does not hold.
+
 **Hybrid: forwarding paths of the API to the origin.** A static host may forward the paths of the features of your
 own that need the origin after load, and nothing else of `/api/`:
 
 ```nginx
 location = /api/search {
+  limit_req zone=api burst=40 nodelay;
+  limit_req_status 429;
   proxy_pass https://origin.example.com;
   proxy_ssl_server_name on;
   proxy_ssl_verify on;
@@ -2923,13 +2931,21 @@ access lists.
 
 Use it for features of your own that need the API after load (a search that reads live data). It changes nothing in the
 exported app: navigation still reads the target pages' HTML, and `useApi()` reads stay refused on static
-pages. It is not a replacement for static navigation: the public site would again depend on the origin
+pages, forwarded paths included. Call a forwarded path with `$fetch` from an event handler or `onMounted`, not through
+`useApi()`. It is not a replacement for static navigation: the public site would again depend on the origin
 being up, every visitor could reach the forwarded paths, so the access list becomes the public boundary of those
 paths, and one visit would mix the published snapshot with live data. Forward the paths one by one: a rule for the
 whole of `/api/` would also pass the sign-in and the admin API of the origin to every visitor. A write under `/api/`
 counts as admin (§7): with an `admin` list set, a visitor's `POST` through the host gets 403 at the origin, and
 emptying that list to let it pass opens the sign-in and the admin API instead. The admin needs its own routing and
 access list either way (`runtimeConfig.kestrel.access.admin`).
+
+Each forwarded path is open to every visitor, so the host limits it. The `limit_req` lines count requests per
+address in the zone `api` that [`deployment.md`](deployment.md) §7 defines and explains; define that zone, with its
+`geo` and `map` blocks, on the static host as well. A cache at the host takes repeated reads off the origin, but the
+origin answers every request with `Cache-Control: no-store`: nginx's `proxy_cache` stores such an answer only with
+`proxy_ignore_headers Cache-Control` and a `proxy_cache_valid` of its own, and only an answer that is the same for
+every visitor belongs in it.
 
 **Forms and search.** The layer ships no form, search or mail building block, and `anonymous` in `authz-roles` cannot be
 granted a write permission. On a static site, a form posts to a service built for it, such as a form or mail service:
@@ -3262,7 +3278,8 @@ overrides:
 
 The other settings in that file (`minimumReleaseAge`, `trustPolicy`, `blockExoticSubdeps`) are described in
 [create-kestrel's README](../packages/create-kestrel/README.md#supply-chain-settings); a project can adopt
-them in the same step.
+them in the same step. The same section says how a project checks a release before it installs it, and what it
+does when no release comes.
 
 #### Scripts that call kestrel-web-upgrade
 

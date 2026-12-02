@@ -96,6 +96,31 @@ corepack uses the same one.
 With `npm`, `yarn` or `bun` the file is still written, but those managers ignore it and
 `package.json` has no `packageManager` field. Any release-age delay for those managers has to be set in their own configuration.
 
+### Checking a release, and when none comes
+
+Releases of the `@michaelthielemann/` packages are tagged, approved and published by a single maintainer
+account. Because of the exclusion above, a new release installs as soon as it is published, and the three-day
+delay does not apply to it. A project that wants to check a release before using it:
+
+- keeps `pnpm-lock.yaml` in version control and installs with `pnpm install --frozen-lockfile` in CI and
+  deployment, so a new release arrives only through a reviewed change of the lockfile;
+- checks the release's provenance before taking it: every package is published from the repository's
+  release workflow with npm provenance, which names the commit it was built from (the package's page on
+  npmjs.com shows it, and `npm audit signatures` verifies it for packages that npm installed), and compares
+  that commit with the release's tag in the repository;
+- removes `@michaelthielemann/*` from `minimumReleaseAgeExclude` to give these packages the same delay as
+  every other dependency.
+
+A project that does not check releases itself takes the packages through a registry proxy of its own that
+approves and mirrors them, rather than straight from the public registry.
+
+When no release comes, for a fix the project needs now or because a release cannot be trusted, the project
+builds the packages itself: fork the repository at the last trusted tag, apply the change, run
+`pnpm pack` in each package it needs, and point the project at the tarballs, through `overrides` in
+`pnpm-workspace.yaml` (`"@michaelthielemann/kestrel-web": "file:vendor/kestrel-web-<version>.tgz"`) or a
+dependency on an npm alias of a fork the project publishes under its own scope. Keep the lockfile frozen
+while doing so, and return to the published packages once a release carries the change.
+
 ## Versions
 
 `versions.json` pins what the generated `package.json` asks for. It is derived from this
