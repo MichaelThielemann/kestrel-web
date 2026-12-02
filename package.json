@@ -46,6 +46,7 @@
     "generate:error-fixtures": "tsx scripts/generate-error-fixtures.ts",
     "golden:update": "tsx scripts/golden-fixtures.ts",
     "test:e2e": "playwright test --config e2e/playwright.config.ts --project fresh --project flows",
+    "test:e2e:populated": "node e2e/populated.ts",
     "test:e2e:queue": "node e2e/queue.ts",
     "test:e2e:visual": "node e2e/visual.ts",
     "test:e2e:ci-fonts": "node e2e/ci-fonts.ts"

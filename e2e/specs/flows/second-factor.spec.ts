@@ -1,39 +1,25 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { closeSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { ADMIN, PORT, REPO_ROOT, WORK_DIR } from "../../support/env.ts";
+import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
+import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { totpNow } from "../../support/totp.ts";
 
-const MFA_PORT = PORT + 1;
+const MFA_PORT = EXTRA_PORTS.secondFactor;
 const MFA_URL = `http://127.0.0.1:${MFA_PORT}`;
 const MFA_DIR = join(WORK_DIR, "second-factor");
-let server: ChildProcess | undefined;
+let server: ExtraServer | undefined;
 let adminRecoveryCodes: string[] = [];
 
 test.describe.configure({ mode: "serial" });
 test.use({ baseURL: MFA_URL, storageState: { cookies: [], origins: [] } });
 
 test.beforeAll(async () => {
-  rmSync(MFA_DIR, { recursive: true, force: true });
-  mkdirSync(join(MFA_DIR, "data"), { recursive: true });
-  const log = openSync(join(MFA_DIR, "server.log"), "w");
-  server = spawn(process.execPath, [join(REPO_ROOT, "playground", ".output", "server", "index.mjs")], {
-    stdio: ["ignore", log, log],
-    env: { ...process.env, NODE_ENV: "production", PORT: String(MFA_PORT), NITRO_PORT: String(MFA_PORT), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: join(MFA_DIR, "data"), KESTREL_PLAYGROUND_MFA: "1", KESTREL_MFA_KEY: "3c".repeat(32), KESTREL_PLAYGROUND_LOGIN_LIMIT: "100" },
-  });
-  closeSync(log);
-  for (let attempt = 0; attempt < 240; attempt++) {
-    const ready = await fetch(`${MFA_URL}/api/ready`).then((r) => r.ok, () => false);
-    if (ready) return;
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error("the second-factor server did not become ready");
+  server = await startExtraServer(MFA_PORT, MFA_DIR, { KESTREL_PLAYGROUND_MFA: "1", KESTREL_MFA_KEY: "3c".repeat(32) });
 });
 
-test.afterAll(() => {
-  server?.kill("SIGTERM");
+test.afterAll(async () => {
+  await server?.stop();
   server = undefined;
 });
 

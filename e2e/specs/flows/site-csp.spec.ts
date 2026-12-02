@@ -1,37 +1,21 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { closeSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Api } from "../../support/api.ts";
-import { ADMIN, PORT, REPO_ROOT, WORK_DIR } from "../../support/env.ts";
+import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
+import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
-const SITE_CSP_PORT = PORT + 3;
-const SITE_CSP_URL = `http://127.0.0.1:${SITE_CSP_PORT}`;
-const SITE_CSP_DIR = join(WORK_DIR, "site-csp");
+const SITE_CSP_URL = `http://127.0.0.1:${EXTRA_PORTS.siteCsp}`;
 const POLICY = "default-src 'self'; img-src 'self' data:; report-uri /csp-reports";
-let server: ChildProcess | undefined;
+let server: ExtraServer | undefined;
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  rmSync(SITE_CSP_DIR, { recursive: true, force: true });
-  mkdirSync(join(SITE_CSP_DIR, "data"), { recursive: true });
-  const log = openSync(join(SITE_CSP_DIR, "server.log"), "w");
-  server = spawn(process.execPath, [join(REPO_ROOT, "playground", ".output", "server", "index.mjs")], {
-    stdio: ["ignore", log, log],
-    env: { ...process.env, NODE_ENV: "production", PORT: String(SITE_CSP_PORT), NITRO_PORT: String(SITE_CSP_PORT), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: join(SITE_CSP_DIR, "data"), NUXT_KESTREL_SITE_CSP_REPORT_ONLY: POLICY },
-  });
-  closeSync(log);
-  for (let attempt = 0; attempt < 240; attempt++) {
-    const ready = await fetch(`${SITE_CSP_URL}/api/ready`).then((r) => r.ok, () => false);
-    if (ready) return;
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error("the server with NUXT_KESTREL_SITE_CSP_REPORT_ONLY did not become ready");
+  server = await startExtraServer(EXTRA_PORTS.siteCsp, join(WORK_DIR, "site-csp"), { NUXT_KESTREL_SITE_CSP_REPORT_ONLY: POLICY });
 });
 
-test.afterAll(() => {
-  server?.kill("SIGTERM");
+test.afterAll(async () => {
+  await server?.stop();
   server = undefined;
 });
 

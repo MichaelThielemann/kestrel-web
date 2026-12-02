@@ -6,6 +6,8 @@ export const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const PORT = Number(process.env.KESTREL_E2E_PORT ?? 3091);
 if (PORT === 3000 || PORT === 3005) throw new Error(`port ${PORT} is reserved; choose another KESTREL_E2E_PORT`);
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** The ports of the servers the specs start beside the shared one, so that no two specs share a port. */
+export const EXTRA_PORTS = { secondFactor: PORT + 1, hsts: PORT + 2, siteCsp: PORT + 3, populated: PORT + 4 } as const;
 /** The public site URL the playground server is started with outside the visual run, whose recorded editor screenshots have none: the origin of every sitemap entry and canonical link. */
 export const SITE_URL = "https://www.example.test";
 export const WORK_DIR = process.env.KESTREL_E2E_WORK_DIR ?? join(tmpdir(), `kestrel-e2e-${PORT}`);

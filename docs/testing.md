@@ -27,6 +27,17 @@ end. A run takes about two minutes on a warm build cache, about 20 seconds of th
 Playwright's own flags pass through: `pnpm test:e2e -g "mounted"`, `pnpm test:e2e --project flows
 --no-deps`, `pnpm test:e2e --headed`, `pnpm test:e2e --ui`.
 
+## Lists with more entries than one page
+
+The shared seed stays small, and `pnpm test:e2e` does not run the `populated` project, so its runtime does not grow.
+`pnpm test:e2e:populated` runs it on its own (about 15 seconds, plus the build when there is none): a server of its own
+on `KESTREL_E2E_PORT + 4` with its own data directory, filled through `e2e/support/populated-seed.ts` with 61 pages and
+41 media files, more than the 25 rows a list shows. `e2e/specs/populated/` checks paging, the page size and the search
+across pages of the page list and the media library in the browser; the CI `e2e` job calls it after `pnpm test:e2e:queue`.
+
+Specs that need a server of their own start it with `startExtraServer()` from `e2e/support/extra-server.ts`, on a port
+from `EXTRA_PORTS` in `e2e/support/env.ts` (`KESTREL_E2E_PORT` plus 1 to 4), and stop it with `await server.stop()`.
+
 ## Running against the events queue
 
 Delivery works the same with direct event delivery and with the queue, but the timing differs: with the queue an event
