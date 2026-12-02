@@ -22,9 +22,19 @@ end. A run takes about 40 seconds on a warm build cache, about 20 of them for th
 | `KESTREL_E2E_PORT` | `3091` | port of the server; 3000 and 3005 are refused |
 | `KESTREL_E2E_WORK_DIR` | `<tmp>/kestrel-e2e-<port>` | data directory, seed ids and stored sessions of one run; wiped at start and end |
 | `KESTREL_E2E_SKIP_BUILD` | unset | `1` reuses the existing `playground/.output` instead of building |
+| `KESTREL_E2E_EVENTS_QUEUE` | unset | `1` starts the server with the `eventsQueue` feature, so events reach the delivery through the queue instead of being delivered directly |
 
 Playwright's own flags pass through: `pnpm test:e2e -g "mounted"`, `pnpm test:e2e --project flows
 --no-deps`, `pnpm test:e2e --headed`, `pnpm test:e2e --ui`.
+
+## Running against the events queue
+
+Delivery works the same with direct event delivery and with the queue, but the timing differs: with the queue an event
+is stored first and handled by a worker. `pnpm test:e2e:queue` runs the specs whose result depends on that path
+(`index-files`, `mounts` and `export-removal` in `e2e/specs/flows/`) a second time against a server started with
+`KESTREL_E2E_EVENTS_QUEUE=1`. It reuses the existing `playground/.output` and builds only when there is none; the CI
+`e2e` job calls it after `pnpm test:e2e`. The list of specs is `QUEUE_SPECS` in `e2e/queue.ts`; Playwright's flags pass
+through (`pnpm test:e2e:queue --headed`).
 
 ## Running with the fonts of the CI runner
 

@@ -1,35 +1,13 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { idOf, isRecord, type Api, type Json } from "../../support/api.ts";
-import { SITE_DIR, SITE_URL } from "../../support/env.ts";
+import { SITE_URL } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { decode, exportedPaths, pageFile, siteFile, sitemapLocs } from "../../support/site-export.ts";
 
 const INDEX_DEADLINE_MS = 10_000;
 const RENDER_DEADLINE_MS = 30_000;
 const SEEDED_TITLE = "Kestrel Beispiel";
 const TITLE_WITH_AMPERSAND = "Kestrel Beispiel & Partner";
-
-const siteFile = (name: string): string => {
-  const file = join(SITE_DIR, name);
-  return existsSync(file) ? readFileSync(file, "utf8") : "";
-};
-const pageFile = (path: string): string => join(SITE_DIR, path === "/" ? "" : path.slice(1), "index.html");
-const decode = (value: string): string => value.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-
-function exportedPaths(dir = SITE_DIR, prefix = ""): string[] {
-  const paths: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (!statSync(full).isDirectory()) {
-      if (entry === "index.html") paths.push(prefix === "" ? "/" : prefix);
-    } else if (prefix !== "" || (entry !== "_nuxt" && entry !== "media")) {
-      paths.push(...exportedPaths(full, `${prefix}/${entry}`));
-    }
-  }
-  return paths.sort();
-}
-
-const sitemapLocs = (): string[] => [...siteFile("sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => decode(match[1] ?? ""));
 
 function headValue(html: string, tag: "link" | "meta", key: string, value: string, read: string): string | undefined {
   for (const match of html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, "g"))) {

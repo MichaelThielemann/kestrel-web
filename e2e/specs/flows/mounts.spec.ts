@@ -11,8 +11,8 @@ test("a collection mounted in the settings is reachable under its page and keeps
   await save(page);
 
   expect((await visitor.get("/aktuelles/hallo")).status()).toBe(200);
+  await expect.poll(async () => (await visitor.get("/projekte/hallo", { maxRedirects: 0 })).status(), { timeout: 10_000 }).toBe(301);
   const moved = await visitor.get("/projekte/hallo", { maxRedirects: 0 });
-  expect(moved.status()).toBe(301);
   expect(new URL(moved.headers().location ?? "", "http://127.0.0.1").pathname).toBe("/aktuelles/hallo");
 
   await page.getByRole("link", { name: "EN bearbeiten" }).click();
