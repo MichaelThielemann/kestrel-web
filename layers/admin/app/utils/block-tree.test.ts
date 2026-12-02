@@ -169,6 +169,11 @@ describe('blockExcerpt', () => {
     expect(blockExcerpt(row({ heading: 'x'.repeat(60) }), def)).toBe(`${'x'.repeat(40)}…`)
   })
 
+  it('returns the whole text when asked for the full excerpt', () => {
+    const long = 'The quick brown fox jumps over the lazy dog again and again'
+    expect(blockExcerpt(row({ heading: long }), def, true)).toBe(long)
+  })
+
   it('is empty without text content, a definition or a string prop', () => {
     expect(blockExcerpt(row({ image: 'm1', heading: 3 }), def)).toBe('')
     expect(blockExcerpt(row({ heading: 'Hello' }), undefined)).toBe('')

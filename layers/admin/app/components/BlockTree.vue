@@ -132,6 +132,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
         <BlockTreeRow
           :label="labelOf(block)"
           :excerpt="excerptOf(block)"
+          :excerpt-full="blockExcerpt(block, ctx.byName[block.type], true)"
           :index="i"
           :total="blocks.length"
           :disabled="disabled"

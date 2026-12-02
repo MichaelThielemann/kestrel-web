@@ -5,6 +5,7 @@ import type { MenuItem } from './ui/Menu.vue'
 const props = defineProps<{
   label: string
   excerpt?: string
+  excerptFull?: string
   index: number
   total: number
   disabled?: boolean
@@ -60,7 +61,7 @@ const rowMenu = computed<MenuItem[]>(() => [
     >
       <span class="block-tree__node-text">
         <span class="block-tree__node-name">{{ label }}</span>
-        <span v-if="excerpt" class="block-tree__node-excerpt">{{ excerpt }}</span>
+        <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
       </span>
       <KestrelUiIcon
         v-if="directError"

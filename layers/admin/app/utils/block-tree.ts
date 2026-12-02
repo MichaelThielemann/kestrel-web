@@ -326,9 +326,10 @@ function shorten(text: string): string {
 
 /**
  * The line that tells apart blocks of one type in the block tree: the alias if the block has one, else the start of its
- * first non-empty `text` or `richtext` prop in the order the definition declares its fields. Empty when there is none.
+ * first non-empty `text` or `richtext` prop in the order the definition declares its fields, shortened unless `full`.
+ * Empty when there is none.
  */
-export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined): string {
+export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, full = false): string {
   const alias = block.alias?.trim()
   if (alias) return alias
   for (const [name, field] of Object.entries(def?.fields ?? {})) {
@@ -336,7 +337,7 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined):
     const value = block.props[name]
     if (typeof value !== 'string') continue
     const text = plainText(value)
-    if (text) return shorten(text)
+    if (text) return full ? text : shorten(text)
   }
   return ''
 }
