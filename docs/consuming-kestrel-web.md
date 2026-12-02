@@ -2942,7 +2942,8 @@ access list either way (`runtimeConfig.kestrel.access.admin`).
 
 Each forwarded path is open to every visitor, so the host limits it. The `limit_req` lines count requests per
 address in the zone `api` that [`deployment.md`](deployment.md) §7 defines and explains; define that zone, with its
-`geo` and `map` blocks, on the static host as well. A cache at the host takes repeated reads off the origin, but the
+`geo` and `map` blocks, on the static host as well. The zone counts only `GET` and `HEAD`, the reads; a request
+with another method passes uncounted. A cache at the host takes repeated reads off the origin, but the
 origin answers every request with `Cache-Control: no-store`: nginx's `proxy_cache` stores such an answer only with
 `proxy_ignore_headers Cache-Control` and a `proxy_cache_valid` of its own, and only an answer that is the same for
 every visitor belongs in it.

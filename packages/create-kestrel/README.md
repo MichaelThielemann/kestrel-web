@@ -104,22 +104,35 @@ delay does not apply to it. A project that wants to check a release before using
 
 - keeps `pnpm-lock.yaml` in version control and installs with `pnpm install --frozen-lockfile` in CI and
   deployment, so a new release arrives only through a reviewed change of the lockfile;
-- checks the release's provenance before taking it: every package is published from the repository's
-  release workflow with npm provenance, which names the commit it was built from (the package's page on
-  npmjs.com shows it, and `npm audit signatures` verifies it for packages that npm installed), and compares
-  that commit with the release's tag in the repository;
+- reviews what changed in the repository between the last release it trusts and the new release's tag before
+  it updates the lockfile;
 - removes `@michaelthielemann/*` from `minimumReleaseAgeExclude` to give these packages the same delay as
-  every other dependency.
+  every other dependency, so a release has been public for three days before the project takes it.
+
+Every package is published from the repository's release workflow with npm provenance. The provenance proves
+that this workflow built the package from the commit it names (the package's page on npmjs.com shows the
+commit, and `npm audit signatures` verifies the attestation for packages that npm installed); compare that
+commit with the release's tag. It does not say whether the commit itself can be trusted: whoever controls the
+maintainer account can release any commit through the same workflow. The review of the changes and the delay
+are what protect a project.
 
 A project that does not check releases itself takes the packages through a registry proxy of its own that
 approves and mirrors them, rather than straight from the public registry.
 
 When no release comes, for a fix the project needs now or because a release cannot be trusted, the project
-builds the packages itself: fork the repository at the last trusted tag, apply the change, run
-`pnpm pack` in each package it needs, and point the project at the tarballs, through `overrides` in
-`pnpm-workspace.yaml` (`"@michaelthielemann/kestrel-web": "file:vendor/kestrel-web-<version>.tgz"`) or a
-dependency on an npm alias of a fork the project publishes under its own scope. Keep the lockfile frozen
-while doing so, and return to the published packages once a release carries the change.
+builds the packages itself from a fork at the last trusted tag with the change applied. The published packages
+ship built files, so build before packing:
+
+- `kestrel`: `pnpm install --frozen-lockfile` and `pnpm build` at the repository root, then `pnpm pack` in each
+  package directory the project needs (or `node scripts/release.mjs plan --tag v<version> --dir <out>`, which
+  packs every package of that version into `<out>`);
+- `kestrel-web`: `pnpm install --frozen-lockfile` and `pnpm build:packages` at the repository root, then
+  `pnpm pack` at the root for the layer and in `packages/renderer-nuxt` for the renderer.
+
+Point the project at the tarballs through `overrides` in `pnpm-workspace.yaml`, for example
+`"@michaelthielemann/kestrel-renderer-nuxt": "file:vendor/michaelthielemann-kestrel-renderer-nuxt-<version>.tgz"`,
+or depend on an npm alias of a fork the project publishes under its own scope. Keep the lockfile frozen while
+doing so, and return to the published packages once a release carries the change.
 
 ## Versions
 
