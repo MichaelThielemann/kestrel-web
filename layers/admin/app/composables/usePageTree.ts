@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { apiErrorText } from './useApi'
@@ -64,8 +64,44 @@ export function childrenByParent(nodes: readonly PageTreeNode[], label: (node: P
   return out
 }
 
-/** The pages of a collection with a parent field as a tree, siblings sorted by `label`, and which of its branches stay open while the browser tab lives. */
-export function usePageTree(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>, collection: string, label?: (node: PageTreeNode) => string) {
+function visibleChildren(children: Map<string | null, PageTreeNode[]>, visible: ReadonlySet<string> | null): Map<string | null, PageTreeNode[]> {
+  if (visible === null) return children
+  const out = new Map<string | null, PageTreeNode[]>()
+  for (const [parent, list] of children) {
+    const kept = list.filter((node) => visible.has(node.id))
+    if (kept.length > 0) out.set(parent, kept)
+  }
+  return out
+}
+
+/** The ids of the nodes that match `filter` and of all their ancestors; a cycle stops where it closes. */
+export function matchesWithAncestors(nodes: readonly PageTreeNode[], filter: (node: PageTreeNode) => boolean): { matches: Set<string>; visible: Set<string> } {
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  const matches = new Set<string>()
+  const visible = new Set<string>()
+  for (const node of nodes) {
+    if (!filter(node)) continue
+    matches.add(node.id)
+    let current: PageTreeNode | undefined = node
+    while (current && !visible.has(current.id)) {
+      visible.add(current.id)
+      current = current.parent === null ? undefined : byId.get(current.parent)
+    }
+  }
+  return { matches, visible }
+}
+
+/**
+ * The pages of a collection with a parent field as a tree, siblings sorted by `label`, and which of its branches stay open while the browser tab lives.
+ * While `filter` returns a function, the rows hold only the pages it accepts and their ancestors, with every branch open; opening and closing a branch
+ * then lasts until the filter changes and leaves the remembered branches untouched.
+ */
+export function usePageTree(
+  deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>,
+  collection: string,
+  label?: (node: PageTreeNode) => string,
+  filter?: () => ((node: PageTreeNode) => boolean) | null,
+) {
   const nodes = ref<PageTreeNode[]>([])
   const loading = ref(false)
   const error = ref('')
@@ -85,7 +121,22 @@ export function usePageTree(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>
     }
   }
 
-  const children = computed(() => childrenByParent(nodes.value, label))
+  const activeFilter = computed(() => filter?.() ?? null)
+  const filtered = computed(() => (activeFilter.value === null ? null : matchesWithAncestors(nodes.value, activeFilter.value)))
+  const filtering = computed(() => activeFilter.value !== null)
+  const matchCount = computed(() => filtered.value?.matches.size ?? 0)
+
+  const children = computed(() => visibleChildren(childrenByParent(nodes.value, label), filtered.value?.visible ?? null))
+
+  const collapsedWhileFiltering = shallowRef<{ filter: unknown; ids: Set<string> }>({ filter: null, ids: new Set() })
+
+  const openIds = computed<ReadonlySet<string>>(() => {
+    if (activeFilter.value === null) return expanded.value
+    const collapsed = collapsedWhileFiltering.value.filter === activeFilter.value ? collapsedWhileFiltering.value.ids : new Set<string>()
+    const ids = new Set<string>()
+    for (const parent of children.value.keys()) if (parent !== null && !collapsed.has(parent)) ids.add(parent)
+    return ids
+  })
 
   const rows = computed<PageTreeRow[]>(() => {
     const out: PageTreeRow[] = []
@@ -97,7 +148,7 @@ export function usePageTree(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>
         seen.add(node.id)
         const kids = (children.value.get(node.id) ?? []).map((child) => child.id)
         out.push({ node, depth, position: index + 1, siblings: siblings.length, children: kids })
-        if (kids.length > 0 && expanded.value.has(node.id)) visit(node.id, depth + 1)
+        if (kids.length > 0 && openIds.value.has(node.id)) visit(node.id, depth + 1)
       })
     }
     visit(null, 0)
@@ -105,6 +156,14 @@ export function usePageTree(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>
   })
 
   function setExpanded(id: string, open: boolean): void {
+    const current = activeFilter.value
+    if (current !== null) {
+      const ids = new Set(collapsedWhileFiltering.value.filter === current ? collapsedWhileFiltering.value.ids : [])
+      if (open) ids.delete(id)
+      else ids.add(id)
+      collapsedWhileFiltering.value = { filter: current, ids }
+      return
+    }
     const next = new Set(expanded.value)
     if (open) next.add(id)
     else next.delete(id)
@@ -117,5 +176,5 @@ export function usePageTree(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>
     return node?.parent ?? null
   }
 
-  return { nodes, rows, loading, error, available, expanded, load, setExpanded, parentOf }
+  return { nodes, rows, loading, error, available, expanded, openIds, filtering, matchCount, load, setExpanded, parentOf }
 }

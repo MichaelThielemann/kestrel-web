@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createError, getQuery } from 'h3'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -105,6 +106,106 @@ describe('CollectionList bulk bar', () => {
       expect(toolbar.text()).toContain(en['list.bulkPublish'])
       expect(toolbar.text()).toContain(en['list.bulkUnpublish'])
 
+      wrapper.unmount()
+    })
+  })
+
+  describe('search', () => {
+    const news = Array.from({ length: 80 }, (_, index) => ({ id: `n${index + 1}`, title: index === 60 ? 'Sommerfest' : `News ${index + 1}`, updatedAt: 0 }))
+    const asked: Record<string, unknown>[] = []
+
+    afterEach(() => {
+      asked.splice(0)
+      schema.locales = { all: ['en'], primary: 'en', prefixPrimary: false }
+      schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, update: { method: 'PATCH', path: '/widgets/:id' } }
+    })
+
+    function serve(items: (locale: unknown) => Record<string, unknown>[], fail?: (query: Record<string, unknown>) => boolean) {
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (event): ListPage<unknown> => {
+          const query = getQuery(event)
+          asked.push(query)
+          if (fail?.(query)) throw createError({ statusCode: 500 })
+          const all = items(query.locale)
+          const offset = Number(query.offset ?? 0)
+          return { items: all.slice(offset, offset + Number(query.limit ?? 25)), total: all.length }
+        },
+      }))
+    }
+
+    const titles = (wrapper: { findAll: (selector: string) => { text: () => string }[] }): string[] => wrapper.findAll('tbody tr').map((row) => row.text())
+
+    it('finds an entry on another page, hides the pager while searching and reads the pages with the list\'s sort', async () => {
+      serve(() => news)
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+      expect(wrapper.find('.list__pager').exists()).toBe(true)
+
+      await wrapper.get('input[type="search"]').setValue('sommerfest')
+      await vi.waitFor(() => expect(titles(wrapper).some((text) => text.includes('Sommerfest'))).toBe(true))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchResult'].replace('{total}', '1')))
+      expect(titles(wrapper)).toHaveLength(1)
+      expect(wrapper.find('.list__pager').exists()).toBe(false)
+      expect(asked.filter((query) => query.limit === '100').map((query) => [query.offset, query.sort])).toEqual([['0', '-updatedAt']])
+
+      await wrapper.get('input[type="search"]').setValue('news 7')
+      expect(titles(wrapper)).toHaveLength(11)
+      expect(asked.filter((query) => query.limit === '100')).toHaveLength(1)
+
+      await wrapper.get('input[type="search"]').setValue('')
+      expect(titles(wrapper)).toHaveLength(25)
+      expect(wrapper.find('.list__pager').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('finds an entry without a title in the list locale through its primary-locale title', async () => {
+      schema.locales = { all: ['de', 'en'], primary: 'de', prefixPrimary: false }
+      serve((locale) => news.map((entry) => (locale === 'en' ? { ...entry, title: entry.title === 'Sommerfest' ? null : entry.title } : entry)))
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: { ...widgetsCollection, translatable: true }, locale: 'en' } })
+
+      await wrapper.get('input[type="search"]').setValue('Sommer')
+      await vi.waitFor(() => expect(titles(wrapper).some((text) => text.includes('Sommerfest'))).toBe(true))
+      expect(asked.filter((query) => query.limit === '100').map((query) => query.locale)).toEqual(['en', 'de'])
+      wrapper.unmount()
+    })
+
+    it('stays on the loaded page and says so when the other pages cannot be read', async () => {
+      serve(() => news, (query) => query.limit === '100')
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+
+      await wrapper.get('input[type="search"]').setValue('Sommerfest')
+      await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchPageOnly']))
+      expect(wrapper.text()).toContain(en['list.noSearchMatch.desc'].replace('{query}', 'Sommerfest'))
+      expect(wrapper.find('.list__pager').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('says that no entry matches when the whole collection fits on one page', async () => {
+      serve(() => news.slice(0, 3))
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+
+      await wrapper.get('input[type="search"]').setValue('Sommerfest')
+      expect(wrapper.text()).toContain(en['list.noSearchMatch.anyPage'].replace('{query}', 'Sommerfest'))
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(asked.filter((query) => query.limit === '100')).toHaveLength(0)
+      wrapper.unmount()
+    })
+
+    it('keeps the tree when a search is typed in the tree view and reads no further pages', async () => {
+      schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, tree: { method: 'GET', path: '/admin/widgets/tree' } }
+      unregisterAll.push(registerEndpoint('/api/admin/widgets/tree', {
+        method: 'GET',
+        handler: () => news.map((entry) => ({ id: entry.id, parent: null, label: entry.title, paths: {}, live: {} })),
+      }))
+      serve(() => news)
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+      await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBe(80))
+
+      await wrapper.get('input[type="search"]').setValue('Sommerfest')
+      await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBe(1))
+      expect(wrapper.find('[role="treegrid"]').exists()).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(asked.filter((query) => query.limit === '100')).toHaveLength(0)
       wrapper.unmount()
     })
   })

@@ -179,4 +179,69 @@ describe('CollectionTree', () => {
     expect(labels(second)).toEqual(['Kontakt', 'Über uns', 'Team'])
     second.unmount()
   })
+
+  describe('search', () => {
+    const stored = () => sessionStorage.getItem('kestrel.admin.tree.pages')
+    const row = (wrapper: Awaited<ReturnType<typeof mounted>>, label: string) => wrapper.findAll('[aria-level]').find((item) => item.find('.collection-tree__label').text() === label)!
+
+    it('shows the matching pages with their ancestors opened and counts only the shown siblings', async () => {
+      const wrapper = await mounted()
+      await wrapper.setProps({ search: '  TEAM ' })
+      expect(labels(wrapper)).toEqual(['Über uns', 'Team'])
+      expect(row(wrapper, 'Über uns').attributes('aria-expanded')).toBe('true')
+      expect(row(wrapper, 'Über uns').attributes('aria-setsize')).toBe('1')
+      expect(row(wrapper, 'Team').attributes('aria-level')).toBe('2')
+      expect(row(wrapper, 'Team').attributes('aria-setsize')).toBe('1')
+      expect(wrapper.get('[role="status"]').text()).toBe(en['list.result'].replace('{total}', '1'))
+      expect(stored()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('matches the last segment of the page\'s path in the list locale', async () => {
+      const wrapper = await mounted()
+      await wrapper.setProps({ search: 'ueber' })
+      expect(labels(wrapper)).toEqual(['Über uns'])
+      expect(row(wrapper, 'Über uns').attributes('aria-expanded')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('opens and closes branches while searching without changing the remembered branches, and restores them when the search is cleared', async () => {
+      const wrapper = await mounted()
+      await row(wrapper, 'Über uns').trigger('keydown', { key: 'ArrowRight' })
+      expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns', 'Team'])
+      const before = stored()
+      expect(before).toBe('["about"]')
+
+      await wrapper.setProps({ search: 'team' })
+      await row(wrapper, 'Über uns').trigger('keydown', { key: 'ArrowLeft' })
+      expect(labels(wrapper)).toEqual(['Über uns'])
+      expect(row(wrapper, 'Über uns').attributes('aria-expanded')).toBe('false')
+      expect(stored()).toBe(before)
+
+      await wrapper.setProps({ search: '' })
+      expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns', 'Team'])
+      expect(stored()).toBe(before)
+      wrapper.unmount()
+    })
+
+    it('keeps a collapsed tree collapsed after a search is cleared', async () => {
+      const wrapper = await mounted()
+      await wrapper.setProps({ search: 'team' })
+      expect(labels(wrapper)).toEqual(['Über uns', 'Team'])
+      await wrapper.setProps({ search: '' })
+      expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns'])
+      expect(stored()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('shows its own empty state when no page matches', async () => {
+      const wrapper = await mounted()
+      await wrapper.setProps({ search: 'Sommerfest' })
+      expect(wrapper.findAll('[aria-level]')).toHaveLength(0)
+      expect(wrapper.text()).toContain(en['tree.noSearchMatch.desc'].replace('{query}', 'Sommerfest'))
+      expect(wrapper.text()).not.toContain(en['tree.empty'])
+      expect(wrapper.get('[role="status"]').text()).toBe(en['list.results'].replace('{total}', '0'))
+      wrapper.unmount()
+    })
+  })
 })

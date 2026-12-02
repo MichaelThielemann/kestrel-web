@@ -259,6 +259,18 @@
 
 ### Changed
 
+- The search of a collection list finds entries on every page. When the collection has more entries than the page
+  shows, the admin reads all of them once in batches of 100 with the list's sort and locale, and the table shows every
+  match, by title, the primary locale's title of an untranslated entry, or slug. While it searches across pages the
+  pager gives way to a line that counts the matches, and **Select all** selects every match. When a batch cannot be
+  loaded, the search stays on the current page and a warning says so. The search no longer switches the page tree to
+  the table: the tree shows the matching pages with their parent pages opened, by title or by the last segment of
+  their path, and branches opened or closed during a search leave the branches the tree remembers untouched. New keys:
+  `list.noSearchMatch.anyPage`, `list.searchLoading`, `list.searchResult`, `list.searchResults`,
+  `list.searchPageOnly` and `tree.noSearchMatch.desc`; `list.noSearchMatch.desc` keeps its wording and appears only
+  when one page was searched. `usePageTree()` takes an optional filter and returns `openIds`, `filtering` and
+  `matchCount`; `useListSearch()`, `matchesWithAncestors()`, `normalizeSearch()` and `searchMatches()` are new
+  auto-imports.
 - Opening the block picker no longer reads the system clipboard, so the browser no longer shows a paste bubble or asks
   for clipboard permission each time. The picker's "Paste from clipboard" entry now appears when this browser has copied
   blocks; clicking it reads the system clipboard, falls back to the copy of this browser and pastes. Blocks copied in
@@ -336,6 +348,10 @@
 - The boot check of the public read pipelines (`statusFilterProblems`) compares the `content.list` step of a generic collection without its `sortable` argument, so a project override such as `content.list:news?status=live&sortable=title` boots; the argument itself needs kestrel 6.1. The status filter is still compared as before, and on a collection with a field named `sortable` the argument counts as the filter it is there.
 
 ### Deprecated
+
+- The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,
+  `isFilterOp`, `opAllowed`, `FILTER_RE`, `fieldFilterKind` and `META_FILTER_KIND`), auto-imported from the layer's
+  utilities, are deprecated and are removed in kestrel-web 4. The admin does not use them.
 
 - `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and is removed in kestrel-web 4. Nothing
   reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs

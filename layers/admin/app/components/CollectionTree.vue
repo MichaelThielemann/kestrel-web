@@ -4,8 +4,9 @@ import type { PageTreeRow } from '../composables/usePageTree'
 import { usePageTreeTitles } from '../composables/usePageTreeTitles'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { pathIn } from '../utils/list-cell'
+import { normalizeSearch, searchMatches } from '../utils/list-search'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean; search?: string }>()
 const emit = defineEmits<{ delete: [ids: string[]] }>()
 
 const { t } = useT()
@@ -13,7 +14,14 @@ const deps = useActionDeps()
 const { primary } = useContentLocales()
 const { titles, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value)
 const nodeLabel = (node: PageTreeNode) => titles.value[node.id] || node.label || node.id
-const { rows, loading, error, expanded, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel)
+const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
+const query = computed(() => normalizeSearch(props.search ?? ''))
+const filter = () => {
+  const q = query.value
+  return q ? (node: PageTreeNode) => searchMatches(q, [nodeLabel(node), slugOf(node)]) : null
+}
+const { rows, loading, error, openIds, filtering, matchCount, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
+const matchStatus = computed(() => (filtering.value ? t(matchCount.value === 1 ? 'list.result' : 'list.results', { total: matchCount.value }) : ''))
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
 
@@ -34,7 +42,7 @@ function isLive(row: PageTreeRow): boolean {
 }
 
 function isOpen(row: PageTreeRow): boolean {
-  return row.children.length > 0 && expanded.value.has(row.node.id)
+  return row.children.length > 0 && openIds.value.has(row.node.id)
 }
 
 const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}${props.localeQuery}`
@@ -49,7 +57,7 @@ async function focusRow(id: string | null | undefined) {
 }
 
 function toggle(row: PageTreeRow) {
-  if (row.children.length > 0) setExpanded(row.node.id, !expanded.value.has(row.node.id))
+  if (row.children.length > 0) setExpanded(row.node.id, !openIds.value.has(row.node.id))
 }
 
 function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
@@ -82,7 +90,14 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
 
 <template>
   <div class="collection-tree">
+    <p class="collection-tree__vh" role="status" aria-live="polite">{{ matchStatus }}</p>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiEmptyState
+      v-else-if="!loading && rows.length === 0 && filtering"
+      icon="search"
+      :title="t('list.noSearchMatch.title')"
+      :description="t('tree.noSearchMatch.desc', { query: search?.trim() ?? '' })"
+    />
     <p v-else-if="!loading && rows.length === 0" class="collection-tree__empty">{{ t('tree.empty') }}</p>
     <KestrelUiTable v-else role="treegrid" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
       <template #head>
