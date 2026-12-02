@@ -2,7 +2,7 @@
 const props = defineProps<{ codes: string[] }>()
 const emit = defineEmits<{ done: [] }>()
 const { t } = useT()
-const kept = ref(false)
+const kept = defineModel<boolean>('kept', { default: false })
 </script>
 
 <template>

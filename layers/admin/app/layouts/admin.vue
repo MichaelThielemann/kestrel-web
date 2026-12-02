@@ -14,6 +14,7 @@ const { theme } = useTheme()
 const { t, lang } = useT()
 const route = useRoute()
 const routePath = computed(() => route.path)
+const framed = computed(() => authenticated.value && !route.path.startsWith('/admin/login'))
 const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay({
   isPhone,
   routePath,
@@ -41,7 +42,7 @@ useHead(() => ({
   <KestrelNoRole v-else-if="noRole" />
   <div v-else class="admin" :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }" :data-theme="theme">
     <div v-if="isPhone && railOpen" class="admin__scrim" aria-hidden="true" @click="closeRailOverlay" />
-    <aside v-if="authenticated" id="admin-rail" class="admin__rail">
+    <aside v-if="framed" id="admin-rail" class="admin__rail">
       <div class="rail__head">
         <NuxtLink to="/admin" class="rail__brand">
           <KestrelUiBrand />

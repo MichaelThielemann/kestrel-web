@@ -1,6 +1,7 @@
-import { nextTick, ref } from 'vue'
+import { RouterView } from 'vue-router'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginPage from './login.vue'
 
 const auth = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const auth = vi.hoisted(() => ({
 mockNuxtImport('useAuth', () => () => ({
   error: ref(null),
   checkSession: () => Promise.resolve(false),
+  ensureSession: () => Promise.resolve(true),
   login: auth.login,
   startSecondFactorSetup: auth.startSecondFactorSetup,
 }))
@@ -23,8 +25,11 @@ async function settle() {
 }
 
 async function mountPage() {
-  const wrapper = await mountSuspended(LoginPage, { attachTo: document.body, route: { path: '/admin/login' } })
-  return wrapper
+  return mountSuspended(LoginPage, { attachTo: document.body, route: { path: '/admin/login' } })
+}
+
+async function mountRoutedPage() {
+  return mountSuspended(defineComponent({ render: () => h(RouterView) }), { attachTo: document.body, route: '/admin/login' })
 }
 
 describe('the sign-in page focus', () => {
@@ -87,5 +92,55 @@ describe('the sign-in page focus', () => {
     expect(wrapper.get('.login__title').text()).toBe('Keep your recovery codes')
     expect(document.activeElement).toBe(wrapper.get('.login__title').element)
     wrapper.unmount()
+  })
+
+  describe('leaving the recovery codes', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    async function showRecoveryCodes() {
+      auth.login.mockRejectedValueOnce(refusal('SECOND_FACTOR_SETUP_REQUIRED'))
+      auth.login.mockResolvedValueOnce({ recoveryCodes: ['AAAAA-BBBBB', 'CCCCC-DDDDD'] })
+      auth.startSecondFactorSetup.mockResolvedValue(setup)
+      const wrapper = await mountRoutedPage()
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      return wrapper
+    }
+
+    it('asks before a navigation away and stays when the editor declines', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const wrapper = await showRecoveryCodes()
+
+      await wrapper.vm.$router.push('/elsewhere')
+      await settle()
+
+      expect(confirmSpy).toHaveBeenCalledTimes(1)
+      expect(wrapper.vm.$route.path).toBe('/admin/login')
+      wrapper.unmount()
+    })
+
+    it('leaves without asking once the codes are confirmed as stored', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const wrapper = await showRecoveryCodes()
+
+      await wrapper.get('input[type="checkbox"], [role="checkbox"]').trigger('click')
+      await wrapper.vm.$router.push('/elsewhere')
+      await settle()
+
+      expect(confirmSpy).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('asks the browser before the page is closed', async () => {
+      const wrapper = await showRecoveryCodes()
+      const event = new Event('beforeunload', { cancelable: true })
+
+      window.dispatchEvent(event)
+
+      expect(event.defaultPrevented).toBe(true)
+      wrapper.unmount()
+    })
   })
 })

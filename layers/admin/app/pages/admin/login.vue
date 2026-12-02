@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SecondFactorSetup } from '../../composables/useAuth'
+import { onBeforeRouteLeave } from 'vue-router'
 import { signInErrorMessage } from '../../utils/login-errors'
 
 definePageMeta({ layout: 'admin' })
@@ -16,6 +17,18 @@ const loading = ref(false)
 const retrying = ref(false)
 const stage = ref<Stage>({ kind: 'credentials' })
 const root = ref<HTMLElement | null>(null)
+const recoveryKept = ref(false)
+const recoveryUnsaved = computed(() => stage.value.kind === 'recovery' && !recoveryKept.value)
+
+onBeforeRouteLeave(() => !recoveryUnsaved.value || confirm(t('secondFactor.recoveryLeaveConfirm')))
+
+function warnBeforeUnload(e: BeforeUnloadEvent) {
+  if (!recoveryUnsaved.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
+onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 
 watch(() => stage.value.kind, async () => {
   await nextTick()
@@ -94,7 +107,7 @@ async function retry() {
     <KestrelLoginSecondFactor v-if="stage.kind === 'code'" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
     <KestrelLoginEnrollmentCode v-else-if="stage.kind === 'enrollment'" :busy="loading" :error="error" @submit="beginSetup" @cancel="restart" />
     <KestrelLoginSecondFactorSetup v-else-if="stage.kind === 'setup'" :setup="stage.setup" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
-    <KestrelLoginRecoveryCodes v-else :codes="stage.codes" @done="finish" />
+    <KestrelLoginRecoveryCodes v-else v-model:kept="recoveryKept" :codes="stage.codes" @done="finish" />
   </div>
   <form v-else ref="root" class="login" @submit.prevent="signIn()">
     <div class="login__brand">

@@ -371,6 +371,9 @@
 
 ### Fixed
 
+- The recovery codes shown after a sign-in no longer appear inside the admin frame with its sidebar, and leaving
+  the page before "I have stored these codes" is ticked (navigation, back button, closing the tab) asks first, because
+  the codes are shown only once.
 - The sign-in page moves focus to the heading of the new step when it changes to the second factor, the setup, the
   enrollment code or the recovery codes, and back to the sign-in form on cancel, so screen reader and keyboard users
   notice the change.
