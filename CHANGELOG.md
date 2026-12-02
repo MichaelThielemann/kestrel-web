@@ -671,7 +671,9 @@
   problem during the server render, one error line with the item or settings and the page path in the server log, counted
   in the response header `x-kestrel-render-problems`. The page still answers `200` and renders without the image, the
   share image or the site texts; with the renderer's `failOnRenderProblems` switch on, the static export fails and keeps
-  the previous files. A `404` stays quiet, including on an exported page where `useApi()` refuses reads.
+  the previous files. A `404` stays quiet, including on an exported page where `useApi()` refuses reads. The reason the renderer
+  gives and the editor's status now speak of "parts of the page" instead of blocks; publish errors stored with the old
+  wording are still recognised.
 - On the live page, a click inside a block reaches listeners on `document` and `body` again. The block wrapper stopped
   the click on its way up even without the editor, so a menu that closes on a click outside stayed open and a click
   counter on `body` missed links in blocks. Only the editor preview selects blocks by click and stops it now. The

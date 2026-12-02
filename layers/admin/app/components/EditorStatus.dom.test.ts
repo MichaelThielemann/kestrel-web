@@ -89,7 +89,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('explains a publish refused for blocks the page left out, and that the previous version stays online', async () => {
-    const reason = 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'
+    const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
     expect(await liveLamp(entry({ state: 'error', error: reason }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.error'],
@@ -97,8 +97,13 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     })
   })
 
+  it('reads the count from the wording older stored publish errors carry', async () => {
+    const reason = 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'
+    expect((await liveLamp(entry({ state: 'error', error: reason }))).label).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))
+  })
+
   it('says a page refused for one left-out block on its first publish is not online yet', async () => {
-    const reason = 'renderer/nuxt: /about rendered without 1 block(s) that threw or have no component in app/blocks/; the server log names them'
+    const reason = 'renderer/nuxt: /about rendered without 1 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
     expect((await liveLamp(entry({ state: 'error', error: reason, publishedAt: null }))).label).toBe(
       `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblem']} ${en['editorStatus.live.notOnlineYet']}`,
     )

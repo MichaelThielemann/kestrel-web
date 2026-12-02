@@ -1859,7 +1859,7 @@ was renamed, moved into a subfolder or deleted), are left out of the page; the r
 the response stays `200`. The editor preview shows the error or "unknown block type" in the block's place; a
 visitor sees nothing there. On the server render each such block writes one error line to the server log
 with the block type and the page path, and the page carries the response header `x-kestrel-render-problems`
-with the number of blocks left out. The static export publishes such a page as it is, without the blocks,
+with the number of parts of the page left out. The static export publishes such a page as it is, without the blocks,
 unless the renderer's `failOnRenderProblems` switch is on (see `packages/renderer-nuxt/README.md`): then the
 publish fails, the previous export stays, and the editor status turns red.
 

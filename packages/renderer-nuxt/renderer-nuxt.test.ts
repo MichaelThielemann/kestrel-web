@@ -289,8 +289,13 @@ describe("renderer/nuxt with blocks the render left out", () => {
     const result = await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => withProblems("2")).render(input);
     const failure = expectErr(result, "RENDER_FAILED");
     expect(failure.message).toContain("/kontakt");
-    expect(failure.message).toContain("2 block");
+    expect(failure.message).toContain("2 part(s) of the page");
     expect(renderProblemsCount(failure.message)).toBe(2);
+  });
+
+  it("still reads the count from the wording older exports stored", () => {
+    const stored = "renderer/nuxt: /kontakt rendered without 3 block(s) that threw or have no component in app/blocks/; the server log names them";
+    expect(renderProblemsCount(stored)).toBe(3);
   });
 
   it("reads no block count from any other reason", () => {

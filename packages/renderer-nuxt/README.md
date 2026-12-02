@@ -65,10 +65,11 @@ paths stay site-relative (`_nuxt/…`) like the page paths `delivery-static` wri
 unset when the host does not know its own build assets (e.g. a CDN already serves them). Assets are
 fetched 16 at a time and stay in memory for the life of the process.
 
-**Blocks a page leaves out.** kestrel-web's public layer sets the response header
+**Parts a page leaves out.** kestrel-web's public layer sets the response header
 `x-kestrel-render-problems` (`RENDER_PROBLEMS_HEADER` in `static-marker`) on a page whose server render left
-blocks out: a block that threw while rendering, or a stored block type without a component in `app/blocks/`.
-Its value is the number of such blocks and nothing else; the server log names each block type and page path.
+parts out: a block that threw while rendering, a stored block type without a component in `app/blocks/`, or data
+that failed to load (a media item or the site settings answering with an error other than 404).
+Its value is the number of such parts and nothing else; the server log names each one and the page path.
 With `failOnRenderProblems: true` the renderer answers such a page with `RENDER_FAILED`, so `delivery-static`
 keeps the previous export and records the error, and the editor sees the publish fail. Without it (the
 default) the page is exported without those blocks.
