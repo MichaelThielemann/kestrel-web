@@ -421,8 +421,8 @@
 
 - `upgrade`: `kestrel upgrade fix` rewrites a `package.json` script automatically when its name contains a colon, such
   as `upgrade:check`; before, such a script was left for manual editing.
-- Documentation corrected where it contradicted the code: `GET /api/admin/schema` needs an admin session (the cookie),
-  not a Bearer token, and the admin's upload transport authenticates the same way; `useSchema().refresh()` keeps the
+- Documentation corrected where it contradicted the code: `GET /api/admin/schema` needs a signed-in session, which the
+  admin sends as its session cookie, and the admin's upload transport authenticates the same way; `useSchema().refresh()` keeps the
   schema in use until the new answer arrives; the features of the admin schema fixture are the playground's. The
   Lockfile section of `docs/testing.md` no longer states a release-time lockfile state or a failing install.
 - The `ops/device-key` finding of `kestrel upgrade check` no longer suggests naming `KESTREL_DEVICE_KEY` in

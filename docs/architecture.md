@@ -203,9 +203,10 @@ one shape.
 from `#kestrel-admin/types/api`. The model comes from the run result (the backend's own config), the UI
 hints from `~~/shared/collections-ui` and `features`/`prefixPrimary` plus the fallback locales from
 `~~/shared/model` — all server-side, the same way `server/plugins/kestrel.ts` imports `~~/kestrel.config`.
-`layers/core/server/__fixtures__/admin-schema.json` freezes the playground's answer for an admin role with no capability denied. Its `features` are those the
-playground declares in `playground/shared/model.ts`, so features the playground leaves out (`migrations`,
-`eventsQueue`, `mfa`) are absent. The fixture action tests seed `ActionDeps.capabilities` with it.
+`layers/core/server/__fixtures__/admin-schema.json` freezes the playground's answer for an admin role with no
+capability denied. Its `features` are those the playground declares in `playground/shared/model.ts`, so features
+the playground leaves out (`migrations`, `eventsQueue`, `mfa`) are absent. The fixture action tests seed
+`ActionDeps.capabilities` with it.
 
 The `kestrel/admin-api-routes` ESLint rule (`playground/eslint.config.mjs`) keeps `layers/admin/app`
 from growing a second, hard-coded way to reach the backend: it bans a path literal passed to the admin
@@ -772,9 +773,10 @@ projects that start today, so it waits for the next major.
   `{ schema, error, generation }`: `load()` returns `"ok"` straight away when a schema is already in the
   state, and concurrent calls share one in-flight request. `clear()` bumps `generation` and empties the
   state; an in-flight `load()` started before a `clear()` checks `generation` before writing, so it
-  cannot resurrect a previous caller's schema. `refresh()` refetches without clearing: the schema in use stays in effect until the new answer
-  replaces it in one assignment, a failed refetch keeps serving it, and only a `401` empties it. Calls within a
-  second of the last answer return `"ok"` without a request, and concurrent calls share one. The
+  cannot resurrect a previous caller's schema. `refresh()` refetches without clearing: the schema in use stays
+  in effect until the new answer replaces it in one assignment, a failed refetch keeps serving it, and only a
+  `401` empties it. Calls within a second of the last answer return `"ok"` without a request, and concurrent
+  calls share one. The
   `admin-auth` middleware calls `load()` after a successful session check, and `login.vue` after a
   successful login (`useAuth().login` clears first, since the schema is caller-specific). A 401 answers
   `"unauthenticated"` and nothing else happens there — `useAdminApi()`'s own reauth interceptor
@@ -852,9 +854,8 @@ projects that start today, so it waits for the next major.
   present (`editor.retryable`).
 - `app/composables/useUploadTransport.ts` — the one exception to `useApi.ts`: the multipart `POST /media`
   upload, which needs `upload.onprogress` (`$fetch` has none). An `XMLHttpRequest`-based transport that
-  authenticates like `useApi.ts`: the session cookie travels with the same-origin request, and the admin holds no
-  token of its own. It takes
-  `(route, body, { onProgress, signal, timeoutMs })`: a `{ loaded, total, percent }` progress callback, an
+  authenticates like `useApi.ts`: the session cookie travels with the same-origin request, and the admin holds
+  no token of its own. It takes `(route, body, { onProgress, signal, timeoutMs })`: a `{ loaded, total, percent }` progress callback, an
   `AbortSignal` that aborts the request, and a timeout. Every request settles exactly once. A kestrel
   error answer becomes the same `ApiError` as in `useApi.ts`. Everything else becomes an
   `UploadTransportError`, a subclass of `ApiError` that keeps the HTTP status: `NETWORK`, `ABORTED` or
@@ -1732,8 +1733,10 @@ components, the record editor's save/delete/discard/leave flow, the user dialogs
 its viewer — call `toastUnexpected(deps, result)` (`layers/admin/app/actions/steps/notify.ts`) right after
 `runAction` resolves, which shows `toast.unexpected` ("Unerwarteter Fehler, Details in der
 Browser-Konsole" / "Unexpected error, details in the browser console") exactly when `meta.unexpected` is
-`true`. `scripts/run-action-toast.test.ts` scans the call sites and fails for one that does not. The
-exceptions for now are the retry actions in `components/SystemEvents.vue` and the framing save in
+`true`. `scripts/run-action-toast.test.ts` scans the call sites as a heuristic: a call passes when a
+`toastUnexpected` follows later in the same block (or in the body of the local helper the call is handed to),
+so it catches a forgotten call but does not prove that the toast belongs to that very result. The exceptions
+for now are the retry actions in `components/SystemEvents.vue` and the framing save in
 `composables/useMediaCropEditor.ts`; the test lists them and fails as soon as one of them calls
 `toastUnexpected`, so the list only shrinks.
 
