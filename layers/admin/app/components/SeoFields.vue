@@ -24,10 +24,16 @@ function patch(next: Partial<PageSeo>) {
   emit('update', { ...props.value, ...next })
 }
 
-const siteDescription = useSiteDescription(toRef(props, 'locale'))
+const { text: siteDescription, status: siteStatus } = useSiteDescription(toRef(props, 'locale'))
 
 const previewTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || t('seo.untitled'))
-const previewDesc = computed(() => props.value.description?.trim() || siteDescription.value || t('seo.noDescription'))
+const ownDescription = computed(() => props.value.description?.trim() ?? '')
+const previewDesc = computed(() => {
+  if (ownDescription.value || siteDescription.value) return ownDescription.value || siteDescription.value
+  return siteStatus.value === 'ready' ? t('seo.noDescription') : ''
+})
+const previewPending = computed(() => !ownDescription.value && siteStatus.value === 'loading')
+const previewFailed = computed(() => !ownDescription.value && siteStatus.value === 'failed')
 const descPlaceholder = computed(() => siteDescription.value || t('seo.descriptionPlaceholder'))
 
 const siteUrl = computed(() => String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, ''))
@@ -46,10 +52,11 @@ const descLen = computed(() => (props.value.description ?? '').length)
   <div class="seo-fields">
     <KestrelSectionLabel class="seo-fields__section-label" :label="t('seo.sectionLabel')" :hint="t('seo.sectionHint')" />
 
-    <div class="seo-preview" aria-hidden="true">
-      <div class="seo-preview__url">{{ previewUrl }}</div>
-      <div class="seo-preview__title">{{ previewTitle }}</div>
-      <div class="seo-preview__desc">{{ previewDesc }}</div>
+    <div class="seo-preview" :aria-busy="previewPending">
+      <div class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
+      <div class="seo-preview__title" aria-hidden="true">{{ previewTitle }}</div>
+      <p v-if="previewFailed" class="seo-preview__note" role="status">{{ t('seo.siteDescriptionFailed') }}</p>
+      <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
 
     <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :hint="`${titleLen}/${TITLE_MAX}`">
@@ -140,6 +147,14 @@ const descLen = computed(() => (props.value.description ?? '').length)
       -webkit-line-clamp: 1;
       line-clamp: 1;
       -webkit-box-orient: vertical;
+    }
+    &__note {
+      margin: var(--space-1) 0 0;
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__desc--pending {
+      min-height: 2lh;
     }
     &__desc {
       margin-top: var(--space-1);

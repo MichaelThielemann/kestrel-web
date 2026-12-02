@@ -432,6 +432,11 @@
 
 ### Fixed
 
+- The SEO tab reads the site description again each time it opens instead of keeping the first answer for the whole
+  admin session, so the search preview and the description placeholder follow a changed site description. A failed
+  request is no longer remembered as an empty description; the next open or locale change loads it again. While the
+  description loads, the search preview keeps its height and does not claim that the page has no meta description; after
+  a failed load it says that the website description could not be loaded and the preview is incomplete.
 - The crop frame no longer captures keys pressed with Ctrl, Cmd or Alt: browser zoom and Alt/Cmd with an arrow key
   for history navigation work while the frame has focus, and the crop stays unchanged. Arrows, Shift with arrows, plus
   and minus without a modifier work as before.

@@ -1,27 +1,48 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { SettingsDocument } from '#kestrel-core/app/types/api'
 
+export type SiteDescriptionStatus = 'loading' | 'ready' | 'failed'
+
+export interface SiteDescription {
+  text: ComputedRef<string>
+  status: ComputedRef<SiteDescriptionStatus>
+}
+
+type Entry = { status: 'loading' } | { status: 'ready', text: string } | { status: 'failed' }
+
 export function siteDescriptionOf(doc: Pick<SettingsDocument, 'description'>): string {
   return typeof doc.description === 'string' ? doc.description.trim() : ''
 }
 
-export function useSiteDescription(locale: Ref<string>): ComputedRef<string> {
+/** Loads the site description of a locale once per mount; a failed load is reported and tried again on the next mount or locale change. */
+export function useSiteDescription(locale: Ref<string>): SiteDescription {
   const api = useAdminApi()
   const capabilities = useCapabilities()
-  const state = useState<Record<string, string>>('kestrel-site-description', () => ({}))
+  const entries = ref<Record<string, Entry>>({})
+
+  function set(key: string, entry: Entry): void {
+    entries.value = { ...entries.value, [key]: entry }
+  }
 
   async function load(key: string): Promise<void> {
-    if (key in state.value) return
-    state.value = { ...state.value, [key]: '' }
+    const current = entries.value[key]
+    if (current && current.status !== 'failed') return
+    set(key, { status: 'loading' })
     try {
       const doc = await api<SettingsDocument>(capabilities.verbRoute('settings', 'get'), { query: { locale: key } })
-      state.value = { ...state.value, [key]: siteDescriptionOf(doc) }
+      set(key, { status: 'ready', text: siteDescriptionOf(doc) })
     } catch {
-      state.value = { ...state.value, [key]: '' }
+      set(key, { status: 'failed' })
     }
   }
 
   watch(locale, (key) => { void load(key) }, { immediate: true })
 
-  return computed(() => state.value[locale.value] ?? '')
+  return {
+    text: computed(() => {
+      const entry = entries.value[locale.value]
+      return entry?.status === 'ready' ? entry.text : ''
+    }),
+    status: computed(() => entries.value[locale.value]?.status ?? 'loading'),
+  }
 }

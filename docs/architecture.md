@@ -2713,7 +2713,9 @@ as unset, and when both are empty no meta tag is rendered at all. The site value
 `useSiteSettings()`, whose mapping (`toSiteSettings`) lives next to it in `app/utils/site-settings.ts` so
 it can be unit-tested without Nuxt. In the admin, `SeoFields.vue` shows that inherited value as the
 description field's placeholder and in the SERP preview (`useSiteDescription(locale)` reads
-`GET /settings` once per locale), so an empty field shows what will actually be delivered.
+`GET /settings` once per mount and locale; a failed request is not remembered and is retried on the next
+mount or locale change; the preview shows a note instead of the no-description text while the value is missing
+because of a failed request), so an empty field shows what will actually be delivered.
 
 ## Layouts
 `[...slug].vue` and `_preview/[key].vue` opt out of Nuxt's route-meta layout (`definePageMeta({ layout:

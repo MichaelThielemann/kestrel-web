@@ -299,6 +299,7 @@ export const de: Record<CatalogKey, string> = {
   'seo.untitled': '(ohne Titel)',
   'seo.noDescription': 'Keine Meta-Beschreibung — Suchmaschinen wählen ein Snippet.',
   'seo.descriptionPlaceholder': 'Ohne Angabe wird die Website-Beschreibung verwendet.',
+  'seo.siteDescriptionFailed': 'Die Website-Beschreibung konnte nicht geladen werden; die Vorschau ist unvollständig.',
   'field.boolean.yes': 'Ja',
   'field.boolean.no': 'Nein',
   'field.customType.unregistered': 'Für den Feldtyp "{type}" gibt es noch keinen Editor – der gespeicherte Wert wird direkt bearbeitet.',
