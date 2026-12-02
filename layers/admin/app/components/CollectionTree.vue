@@ -20,8 +20,10 @@ const filter = () => {
   const q = query.value
   return q ? (node: PageTreeNode) => searchMatches(q, [nodeLabel(node), slugOf(node)]) : null
 }
-const { rows, loading, error, openIds, filtering, matchCount, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
-const matchStatus = computed(() => (filtering.value ? t(matchCount.value === 1 ? 'list.result' : 'list.results', { total: matchCount.value }) : ''))
+const { rows, loading, error, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
+const matchLabel = computed(() => (filtering.value ? t(matchCount.value === 1 ? 'tree.searchResult' : 'tree.searchResults', { total: matchCount.value }) : ''))
+const matchStatus = useSettledText(() => matchLabel.value)
+const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(row.node.id)
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
 
@@ -36,6 +38,7 @@ function setItem(id: string, el: unknown) {
 const activeId = computed(() => (focusedId.value !== null && rows.value.some((row) => row.node.id === focusedId.value) ? focusedId.value : rows.value[0]?.node.id ?? null))
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
+const pathParts = (row: PageTreeRow): string[] => pathOf(row).split(/(?<=\/)/)
 
 function isLive(row: PageTreeRow): boolean {
   return row.node.live[props.locale] === true
@@ -112,6 +115,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
           :key="row.node.id"
           :ref="(el) => setItem(row.node.id, el)"
           class="collection-tree__row"
+          :class="{ 'collection-tree__row--context': isContext(row) }"
           :aria-level="row.depth + 1"
           :aria-setsize="row.siblings"
           :aria-posinset="row.position"
@@ -129,11 +133,15 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <span v-else class="collection-tree__label">{{ labelOf(row) }}</span>
             <span v-if="fallbackOf(row)" class="collection-tree__fallback" :title="t('list.missingTranslation')">{{ fallbackOf(row) }}</span>
             <span class="collection-tree__sub">
-              {{ pathOf(row) || t('tree.noPath') }}
+              <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
+              <template v-else>{{ t('tree.noPath') }}</template>
               <span class="collection-tree__badge" :class="{ 'collection-tree__badge--live': isLive(row) }">{{ isLive(row) ? liveLabel : t('tree.notLive') }}</span>
             </span>
           </td>
-          <td class="collection-tree__path">{{ pathOf(row) || t('tree.noPath') }}</td>
+          <td class="collection-tree__path">
+            <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
+            <template v-else>{{ t('tree.noPath') }}</template>
+          </td>
           <td class="collection-tree__status">
             <span class="collection-tree__badge" :class="{ 'collection-tree__badge--live': isLive(row) }">{{ isLive(row) ? liveLabel : t('tree.notLive') }}</span>
           </td>
@@ -144,6 +152,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
         </tr>
       </template>
     </KestrelUiTable>
+    <p v-if="filtering && rows.length" class="collection-tree__count" aria-hidden="true">{{ matchLabel }}</p>
   </div>
 </template>
 
@@ -155,6 +164,16 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
 
   &__empty {
     color: var(--color-text-muted);
+  }
+  &__row--context &__label {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-normal);
+  }
+  &__count {
+    margin: 0;
+    padding-block: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   &__row:focus-visible {
     outline: 2px solid var(--color-focus);

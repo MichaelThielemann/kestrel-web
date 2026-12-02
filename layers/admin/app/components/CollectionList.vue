@@ -45,7 +45,7 @@ const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRow
 
 const search = ref('')
 const showTree = computed(() => hasTree.value && view.value === 'tree' && selected.size === 0)
-const { results: filteredRows, scope: searchScope, titles: searchTitles, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
+const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
   collection,
   sort,
   perPage,
@@ -79,14 +79,12 @@ const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflict
 
 const resultsLabel = computed(() => t(total.value === 1 ? 'list.result' : 'list.results', { total: total.value }))
 const searchLabel = computed(() => {
-  if (searchScope.value === 'loading') return t('list.searchLoading')
+  if (searchScope.value === 'loading') return t('list.searchLoading', searchProgress.value)
   const n = filteredRows.value.length
   return t(n === 1 ? 'list.searchResult' : 'list.searchResults', { total: n })
 })
-const srStatus = computed(() => {
-  if (selected.size) return t('list.selected', { n: selected.size })
-  return searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value
-})
+const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value))
+const srStatus = computed(() => (selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value))
 
 watch([sort, page, perPage], fetchRows)
 
@@ -174,8 +172,11 @@ await fetchRows()
         @delete="askDelete"
       />
 
-      <p v-if="!filteredRows.length && !error && searchScope === 'loading'" class="list__searching">
-        <KestrelUiSpinner :size="16" />{{ t('list.searchLoading') }}
+      <p v-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">
+        <KestrelUiSpinner v-if="searchScope === 'loading'" :size="16" />{{ searchLabel }}
+      </p>
+      <p v-else-if="!filteredRows.length && !error && searchScope === 'loading'" class="list__searching">
+        <KestrelUiSpinner :size="16" />{{ searchLabel }}
       </p>
       <KestrelUiEmptyState
         v-else-if="!filteredRows.length && !error && searchScope !== 'none'"
@@ -196,10 +197,6 @@ await fetchRows()
     </div>
 
     <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
-
-    <p v-if="!showTree && searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">
-      <KestrelUiSpinner v-if="searchScope === 'loading'" :size="16" />{{ searchLabel }}
-    </p>
 
     <KestrelCollectionListPager
       v-if="!showTree && !searchAcross"
@@ -297,6 +294,9 @@ await fetchRows()
     margin: 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+  }
+  &__search-status {
+    padding-block: var(--space-2);
   }
   &__searching {
     justify-content: center;

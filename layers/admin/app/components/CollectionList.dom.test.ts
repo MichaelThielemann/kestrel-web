@@ -155,6 +155,35 @@ describe('CollectionList bulk bar', () => {
       await wrapper.get('input[type="search"]').setValue('')
       expect(titles(wrapper)).toHaveLength(25)
       expect(wrapper.find('.list__pager').exists()).toBe(true)
+
+      await wrapper.get('input[type="search"]').setValue('sommerfest')
+      await vi.waitFor(() => expect(asked.filter((query) => query.limit === '100')).toHaveLength(2))
+      wrapper.unmount()
+    })
+
+    it('stops reading further pages when the search is cleared', async () => {
+      const many = Array.from({ length: 250 }, (_, index) => ({ id: `m${index + 1}`, title: `Entry ${index + 1}`, updatedAt: 0 }))
+      let release = (): void => {}
+      const held = new Promise<void>((resolve) => { release = resolve })
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: async (event): Promise<ListPage<unknown>> => {
+          const query = getQuery(event)
+          asked.push(query)
+          if (query.offset === '100') await held
+          const offset = Number(query.offset ?? 0)
+          return { items: many.slice(offset, offset + Number(query.limit ?? 25)), total: many.length }
+        },
+      }))
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+
+      await wrapper.get('input[type="search"]').setValue('entry')
+      await vi.waitFor(() => expect(asked.filter((query) => query.limit === '100')).toHaveLength(2))
+      await wrapper.get('input[type="search"]').setValue('')
+      release()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(asked.filter((query) => query.limit === '100').map((query) => query.offset)).toEqual(['0', '100'])
+      expect(titles(wrapper)).toHaveLength(25)
       wrapper.unmount()
     })
 

@@ -125,6 +125,7 @@ export function usePageTree(
   const filtered = computed(() => (activeFilter.value === null ? null : matchesWithAncestors(nodes.value, activeFilter.value)))
   const filtering = computed(() => activeFilter.value !== null)
   const matchCount = computed(() => filtered.value?.matches.size ?? 0)
+  const matchIds = computed<ReadonlySet<string>>(() => filtered.value?.matches ?? new Set())
 
   const children = computed(() => visibleChildren(childrenByParent(nodes.value, label), filtered.value?.visible ?? null))
 
@@ -176,5 +177,5 @@ export function usePageTree(
     return node?.parent ?? null
   }
 
-  return { nodes, rows, loading, error, available, expanded, openIds, filtering, matchCount, load, setExpanded, parentOf }
+  return { nodes, rows, loading, error, available, expanded, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf }
 }

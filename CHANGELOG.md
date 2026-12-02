@@ -261,16 +261,19 @@
 
 - The search of a collection list finds entries on every page. When the collection has more entries than the page
   shows, the admin reads all of them once in batches of 100 with the list's sort and locale, and the table shows every
-  match, by title, the primary locale's title of an untranslated entry, or slug. While it searches across pages the
-  pager gives way to a line that counts the matches, and **Select all** selects every match. When a batch cannot be
+  match, by title, the primary locale's title of an untranslated entry, or slug. While it reads, a line under the table
+  counts the entries searched so far; afterwards it counts the matches, the pager is hidden and **Select all** selects
+  every match. Clearing the search stops the reading, and the next search reads the pages again. When a batch cannot be
   loaded, the search stays on the current page and a warning says so. The search no longer switches the page tree to
-  the table: the tree shows the matching pages with their parent pages opened, by title or by the last segment of
-  their path, and branches opened or closed during a search leave the branches the tree remembers untouched. New keys:
-  `list.noSearchMatch.anyPage`, `list.searchLoading`, `list.searchResult`, `list.searchResults`,
-  `list.searchPageOnly` and `tree.noSearchMatch.desc`; `list.noSearchMatch.desc` keeps its wording and appears only
-  when one page was searched. `usePageTree()` takes an optional filter and returns `openIds`, `filtering` and
-  `matchCount`; `useListSearch()`, `matchesWithAncestors()`, `normalizeSearch()` and `searchMatches()` are new
-  auto-imports.
+  the table: the tree shows the matching pages with their parent pages opened and muted, by title or by the last
+  segment of their path, counts the matches under the tree, and branches opened or closed during a search leave the
+  branches the tree remembers untouched. Screen readers hear the count once the input has settled. A path in the page
+  tree wraps after a slash. New keys: `list.noSearchMatch.anyPage`, `list.searchLoading`, `list.searchResult`,
+  `list.searchResults`, `list.searchPageOnly`, `tree.noSearchMatch.desc`, `tree.searchResult` and
+  `tree.searchResults`; `list.noSearchMatch.desc` keeps its wording and appears only
+  when one page was searched. `usePageTree()` takes an optional filter and returns `openIds`, `filtering`, `matchCount` and
+  `matchIds`; `useListSearch()`, `useSettledText()`, `matchesWithAncestors()`, `normalizeSearch()` and
+  `searchMatches()` are new auto-imports.
 - Opening the block picker no longer reads the system clipboard, so the browser no longer shows a paste bubble or asks
   for clipboard permission each time. The picker's "Paste from clipboard" entry now appears when this browser has copied
   blocks; clicking it reads the system clipboard, falls back to the copy of this browser and pastes. Blocks copied in

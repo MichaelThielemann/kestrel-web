@@ -24,8 +24,9 @@ interface ListSearchOptions {
 
 /**
  * Searches a collection list by title, primary-locale title and slug. When the list has more entries than one page, every page is read once in
- * batches of 100 with the list's sort and locale, and later input filters what has been read; a change of collection, sort or locale and
- * `invalidate()` read them again. When a batch fails, the search stays on the loaded page.
+ * batches of 100 with the list's sort and locale, and later input filters what has been read. Clearing the search text drops what was read and
+ * stops a read in progress, so each new search reads the pages afresh; so do a change of collection, sort or locale and `invalidate()`. When a
+ * batch fails, the search stays on the loaded page.
  */
 export function useListSearch(opts: ListSearchOptions) {
   const api = useAdminApi()
@@ -46,6 +47,10 @@ export function useListSearch(opts: ListSearchOptions) {
     for (let offset = 0; ;) {
       const page = await api<ListPage<Row>>(route, { query: { limit: BATCH, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) } })
       if (mine !== run) return false
+      if (!needsAll.value) {
+        invalidate()
+        return false
+      }
       onBatch(page.items)
       offset += page.items.length
       if (page.items.length === 0 || offset >= page.total) return true
@@ -112,9 +117,13 @@ export function useListSearch(opts: ListSearchOptions) {
 
   const stopNeeds = watch(needsAll, schedule)
   const stopKey = watch([opts.collection, opts.sort, opts.locale], invalidate)
+  const stopQuery = watch(query, (current) => {
+    if (current === '') invalidate()
+  })
   onUnmounted(() => {
     stopNeeds()
     stopKey()
+    stopQuery()
     clearTimer()
     run++
   })
@@ -144,5 +153,7 @@ export function useListSearch(opts: ListSearchOptions) {
     return pool.value.filter((row) => searchMatches(q, [row.title ?? titles.value[String(row.id)], row.slug]))
   })
 
-  return { results, scope, titles, retry, invalidate }
+  const progress = computed(() => ({ done: Math.min(loaded.value.length, opts.total.value), total: opts.total.value }))
+
+  return { results, scope, progress, titles, retry, invalidate }
 }
