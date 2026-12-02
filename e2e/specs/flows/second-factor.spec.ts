@@ -112,6 +112,11 @@ test("an administrator resets another account's factor, which signs it out, and 
     const enrollmentCode = (await confirm.locator(".user-reset-factor__code").textContent())?.trim() ?? "";
     expect(enrollmentCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     await confirm.getByRole("button", { name: "Fertig" }).click();
+    await expect(confirm.getByText("Der Code wird danach nicht mehr angezeigt")).toBeVisible();
+    await confirm.getByRole("button", { name: "Zurück zum Code" }).click();
+    await expect(confirm.locator(".user-reset-factor__code")).toHaveText(enrollmentCode);
+    await confirm.getByRole("button", { name: "Fertig" }).click();
+    await confirm.getByRole("button", { name: "Ohne Code schließen" }).click();
     await expect(confirm).toBeHidden();
     await expect(row.getByRole("cell", { name: "Eingerichtet" })).toHaveCount(0);
 
@@ -124,6 +129,7 @@ test("an administrator resets another account's factor, which signs it out, and 
     expect(issuedCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     expect(issuedCode).not.toBe(enrollmentCode);
     await issue.getByRole("button", { name: "Fertig" }).click();
+    await issue.getByRole("button", { name: "Ohne Code schließen" }).click();
     await expect(issue).toBeHidden();
 
     expect((await probe.request.get("/api/me", { headers: { cookie: `__Host-kestrel_token=${token}` } })).status()).toBe(401);
