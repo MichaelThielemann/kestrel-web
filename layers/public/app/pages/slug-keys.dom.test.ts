@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import SitePage from './[...slug].vue'
 import { errorReference } from '../utils/error-page'
 
@@ -132,5 +132,32 @@ describe('the site page', () => {
     expect(useError().value?.statusCode).toBe(404)
     expect(useError().value?.data).toBeUndefined()
     await clearError()
+  })
+
+  it('asks again when the first request was cancelled before it answered, and renders the page', async () => {
+    let calls = 0
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const document = { id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true } }
+    unregisterAll.push(registerEndpoint('/api/site/about', {
+      method: 'GET',
+      handler: async () => {
+        calls += 1
+        await gate
+        return document
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+
+    const mounted = mountSuspended(SitePage, { route: '/about' })
+    await vi.waitFor(() => expect(calls).toBeGreaterThan(0))
+    clearNuxtData('site:/about')
+    release()
+    const wrapper = await mounted
+
+    expect(wrapper.find('article.site-page').exists()).toBe(true)
+    expect(useNuxtData('site:/about').data.value).toMatchObject({ id: 'p1' })
   })
 })

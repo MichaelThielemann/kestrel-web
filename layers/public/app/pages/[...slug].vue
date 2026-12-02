@@ -20,7 +20,7 @@ const route = useRoute()
 const locale = useSiteLocale()
 const api = useApi()
 
-const { data, error } = await useAsyncData(
+const { data, error, refresh } = await useAsyncData(
   () => `site:${sitePath(route.path)}`,
   async (): Promise<SiteResponse> => {
     const path = sitePath(route.path)
@@ -31,6 +31,9 @@ const { data, error } = await useAsyncData(
   },
   { transform: toPublicSiteResponse },
 )
+const ownPath = route.path
+const abandoned = import.meta.client && !data.value && !error.value
+if (abandoned) await refresh()
 const response = boundaryCast<Ref<PublicSiteResponse | null | undefined>>(data, 'host')
 const redirectHit = response.value && isRedirectResponse(response.value) ? response.value.redirect : null
 
@@ -46,7 +49,9 @@ const collectionView = useCollectionView(() => collection.value)
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- resolvePageLayout may return a stale/unregistered name on purpose; NuxtLayout's fallback prop renders "default" when it isn't a real LayoutKey
 const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as LayoutKey)
 
-if (!redirectHit && !page.value) {
+const navigatedAway = abandoned && !data.value && !error.value && useRouter().currentRoute.value.path !== ownPath
+
+if (!redirectHit && !page.value && !navigatedAway) {
   const status = apiErrorStatus(error.value)
   throw createError({
     statusCode: status >= 400 ? status : 404,
