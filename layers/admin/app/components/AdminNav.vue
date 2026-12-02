@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 
 const { t, lang } = useT()
@@ -16,10 +17,10 @@ const capabilities = useCapabilities()
       :to="`/admin/${c.name}`"
       class="admin-nav__link rail__item"
       :class="{ 'router-link-active': isNavItemActive(route.path, `/admin/${c.name}`) }"
-      :title="collapsed ? (resolveLocalized(c.label?.plural, lang) ?? c.name) : undefined"
+      :title="collapsed ? (resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name)) : undefined"
     >
       <KestrelUiIcon :name="c.icon ?? 'file-text'" class="rail__icon" size="1.25rem" />
-      <span class="rail__label">{{ resolveLocalized(c.label?.plural, lang) ?? c.name }}</span>
+      <span class="rail__label">{{ resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name) }}</span>
     </NuxtLink>
 
     <NuxtLink
@@ -42,7 +43,6 @@ const capabilities = useCapabilities()
   gap: var(--space-1);
 
   &__link {
-    text-transform: capitalize;
   }
 }
 </style>

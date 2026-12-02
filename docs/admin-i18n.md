@@ -130,8 +130,11 @@ export type Localized = string | Record<string, string>
 
 `resolveLocalized(value, lang)` (`layers/admin/app/utils/localized.ts`) resolves it against **the admin
 language**, never the content locale: the `lang` key, else its base language (`de` for `de-DE`), else `en`, else the first entry, else nothing —
-at which point the caller falls back to the raw name (the collection name, the field name humanized,
-the block type, the image size name). A plain string is returned as-is and is the right choice for a
+at which point the caller falls back to the name. In the navigation rail, the dashboard tiles, the
+list and editor titles, the block tree and block picker, the system tabs and the references report,
+that fallback is the humanized name (`blog_posts` reads `Blog posts`); elsewhere (the image size name,
+for instance) it is the raw name. Labels are shown exactly as written: a lowercase label stays
+lowercase, and a label such as `Termine und Veranstaltungen` keeps its small words. A plain string is returned as-is and is the right choice for a
 label that is the same in every language (`"Status"`, `"SEO"`).
 
 So `label: { en: "Page", de: "Seite" }` follows the cookie, and an editor who switches the admin to

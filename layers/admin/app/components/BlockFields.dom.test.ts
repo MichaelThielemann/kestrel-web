@@ -37,6 +37,12 @@ describe('BlockFields', () => {
     expect(rows[1]!.findAll('.ui-field-cell')).toHaveLength(1)
   })
 
+  it('titles a block without a label by its humanized type', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { id: 'b2', type: 'call_to_action', props: {} }, def: undefined, locale: 'en' } })
+
+    expect(wrapper.get('.block-fields__title').text()).toBe('Call to action')
+  })
+
   it('offers no alias input unless the collection holds block aliases', async () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })

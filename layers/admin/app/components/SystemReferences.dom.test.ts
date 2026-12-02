@@ -101,6 +101,7 @@ describe('SystemReferences', () => {
     const wrapper = await mountSuspended(SystemReferences)
     const hrefs = wrapper.findAll('a.refs__link').map((a) => a.attributes('href'))
 
+    expect(wrapper.findAll('a.refs__link').map((a) => a.text().replace(/ #.*/, ''))).toEqual(['News', 'Settings', 'Pages', 'Legacy', 'News', 'Settings'])
     expect(hrefs).toEqual([
       '/admin/news/n1?locale=en',
       '/admin/settings',

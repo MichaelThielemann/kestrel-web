@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { switchSystemTab } from '#kestrel-admin/actions/editor'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
@@ -20,7 +21,7 @@ function tabDef(name: string) {
 
 function tabTitle(tab: string): string {
   if (isSystemFeatureTab(tab)) return t(`system.tabs.${tab}`)
-  return resolveLocalized(tabDef(tab)?.label?.singular, lang.value) ?? tab
+  return resolveLocalized(tabDef(tab)?.label?.singular, lang.value) ?? humanizeFieldName(tab)
 }
 
 const activeTab = computed<string>(() => {

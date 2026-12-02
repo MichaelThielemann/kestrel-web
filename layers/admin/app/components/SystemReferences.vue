@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../utils/humanize'
 import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
@@ -75,7 +76,7 @@ function fromLink(type: string, id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
-              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ r.fromType }} #{{ r.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ humanizeFieldName(r.fromType) }} #{{ r.fromId }}</NuxtLink></td>
               <td>{{ r.field }}</td>
               <td class="refs__target">{{ r.toTarget }}/{{ r.toId }}</td>
             </tr>
@@ -98,7 +99,7 @@ function fromLink(type: string, id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(l, i) in links" :key="i">
-              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ l.fromType }} #{{ l.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ humanizeFieldName(l.fromType) }} #{{ l.fromId }}</NuxtLink></td>
               <td class="refs__target">{{ l.url }}</td>
               <td>{{ l.status ?? l.error ?? '—' }}</td>
             </tr>
@@ -145,7 +146,6 @@ function fromLink(type: string, id: string, locale: string | null) {
   &__link {
     color: var(--color-primary-text);
     text-decoration: none;
-    text-transform: capitalize;
   }
   &__target {
     color: var(--color-text-muted);

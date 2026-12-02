@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { humanizeFieldName } from '../../utils/humanize'
+import type { Localized } from '#kestrel-admin/types/kestrel'
 import type { ListPage, BrokenReference, BrokenLink, User } from '#kestrel-admin/types/api'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
-interface DashCard { name: string; icon: string; label: string; mode: 'multi' | 'single'; placement: 'rail' | 'system' | 'account'; count: number | null; countError: string | null }
+interface DashCard { name: string; icon: string; labelSrc: Localized | undefined; mode: 'multi' | 'single'; placement: 'rail' | 'system' | 'account'; count: number | null; countError: string | null }
 
 const { t, lang } = useT()
 const capabilities = useCapabilities()
@@ -17,7 +19,7 @@ const cards = ref<DashCard[]>(
     .map((c) => ({
       name: c.name,
       icon: c.icon ?? 'file-text',
-      label: resolveLocalized(c.label?.plural, lang.value) ?? c.name,
+      labelSrc: c.label?.plural,
       mode: c.mode,
       placement: c.placement,
       count: null,
@@ -114,7 +116,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       <li v-for="c in cards" :key="c.name">
         <NuxtLink :to="c.placement === 'system' ? `/admin/system?tab=${c.name}` : `/admin/${c.name}`" class="dash__card">
           <KestrelUiIcon :name="c.icon" class="dash__icon" size="1.5rem" />
-          <span class="dash__name">{{ c.label }}</span>
+          <span class="dash__name">{{ resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name) }}</span>
           <span class="dash__mode">{{ c.mode === 'single' ? t('dash.mode.singleton') : (c.count ?? '—') }}</span>
           <span v-if="c.countError" class="dash__tile-error" role="alert">{{ c.countError }}</span>
         </NuxtLink>
@@ -200,7 +202,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
   }
   &__name {
     font-weight: var(--weight-medium);
-    text-transform: capitalize;
   }
   &__mode {
     font-size: var(--text-sm);

@@ -103,7 +103,6 @@ const rowMenu = computed<MenuItem[]>(() => [
     background: transparent;
     font: inherit;
     text-align: left;
-    text-transform: capitalize;
     color: var(--color-text);
     cursor: pointer;
 

@@ -342,6 +342,10 @@
 
 ### Fixed
 
+- Collection, block and tab labels in the admin appear as the project writes them. The admin no longer capitalizes
+  every word, so `Termine und Veranstaltungen` is no longer shown as `Termine Und Veranstaltungen` and a new record
+  reads `Termin anlegen`. A label that is not defined shows the humanized name (`blog_posts` reads `Blog posts`). A
+  label written in lowercase stays lowercase. The dashboard tiles follow a language switch without leaving the page.
 - System → References opens the document that holds a broken reference or link: an entry of any collection opens in its
   own editor (with its language when it has one), and `settings`, `redirects` and other single documents open in
   their editor or System tab, no longer the page editor. The delete dialogs for media and collections link a

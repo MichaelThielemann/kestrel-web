@@ -1,8 +1,9 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../../composables/useSchema'
+import { useAdminLang } from '../../composables/useAdminLang'
 import DashboardPage from './index.vue'
 
 const pagesCollection: AdminSchema['collections'][number] = {
@@ -53,8 +54,41 @@ describe('admin dashboard for a role without users.manage', () => {
     const wrapper = await mountSuspended(DashboardPage)
 
     expect(wrapper.text()).not.toContain(en['users.title'])
-    expect(wrapper.text()).toContain('pages')
+    expect(wrapper.text()).toContain('Pages')
     wrapper.unmount()
+  })
+
+  it('shows a tile label as written and follows a language switch without remounting', async () => {
+    useSchema().clear()
+    const events: AdminSchema['collections'][number] = {
+      ...pagesCollection,
+      name: 'events',
+      label: { plural: { en: 'Dates and events', de: 'Termine und Veranstaltungen' } },
+      capabilities: { listAll: { method: 'GET', path: '/admin/events' } },
+    }
+    const blogPosts: AdminSchema['collections'][number] = {
+      ...pagesCollection,
+      name: 'blog_posts',
+      capabilities: { listAll: { method: 'GET', path: '/admin/blog_posts' } },
+    }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...authorSchema, collections: [events, blogPosts] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/events', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 1 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/blog_posts', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 1 }) }))
+    await useSchema().load()
+    const lang = useAdminLang()
+    lang.value = 'en'
+
+    const wrapper = await mountSuspended(DashboardPage)
+    const names = () => wrapper.findAll('.dash__name').map((n) => n.text())
+    expect(names()).toEqual(['Dates and events', 'Blog posts'])
+
+    try {
+      lang.value = 'de'
+      await vi.waitFor(() => expect(names()).toEqual(['Termine und Veranstaltungen', 'Blog posts']))
+    } finally {
+      lang.value = 'en'
+      wrapper.unmount()
+    }
   })
 
   it('never renders the delivery alert without the eventsDeliveryStatus capability', async () => {

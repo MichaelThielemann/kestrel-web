@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { findCollection } from '#kestrel-admin/utils/collections'
 import { localePath } from '#kestrel-admin/utils/kestrel'
@@ -35,8 +36,8 @@ const { schema } = useSchema()
 const def = computed(() => findCollection(schema.value, collection) ?? null)
 const hasCapability = computed(() => capabilities.hasVerb(collection, id === 'new' ? 'create' : 'readAny'))
 const workflow = computed(() => def.value?.workflow)
-const singular = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? collection)
-const plural = computed(() => resolveLocalized(def.value?.label?.plural, lang.value) ?? collection)
+const singular = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
+const plural = computed(() => resolveLocalized(def.value?.label?.plural, lang.value) ?? humanizeFieldName(collection))
 
 const newTitle = computed(() => resolveLocalized(def.value?.label?.new, lang.value) ?? t('editor.newRecord', { collection: singular.value }))
 
@@ -279,7 +280,6 @@ async function confirmDeleteTranslation() {
       color: var(--color-text);
     }
     span {
-      text-transform: capitalize;
     }
   }
 
@@ -310,7 +310,6 @@ async function confirmDeleteTranslation() {
     white-space: nowrap;
 
     &--generic {
-      text-transform: capitalize;
     }
   }
 }

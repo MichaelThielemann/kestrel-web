@@ -58,12 +58,19 @@ describe('BlockTree', () => {
     expect(labels).toEqual(['Hero', 'Hero'])
   })
 
+  it('names a block without a label by its humanized type', async () => {
+    const ctx = createCtx()
+    ctx.byName = {}
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [{ id: 'b9', type: 'call_to_action', props: {} }], selectedId: null, ctx, root: true } })
+    expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Call to action'])
+  })
+
   it('renders a nested tree for a block with slots', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })
     const nestedTrees = wrapper.findAllComponents(BlockTree)
     expect(nestedTrees.length).toBeGreaterThanOrEqual(1)
-    expect(wrapper.get('.block-tree__slot-label').text()).toBe('items')
+    expect(wrapper.get('.block-tree__slot-label').text()).toBe('Items')
     expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Container', 'Hero'])
   })
 

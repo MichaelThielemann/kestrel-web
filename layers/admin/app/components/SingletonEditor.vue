@@ -81,7 +81,6 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
   &__title {
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
-    text-transform: capitalize;
   }
   &__actions {
     display: flex;

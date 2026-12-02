@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../utils/humanize'
 import { ref, useId, watch } from 'vue'
 import type { BlockRow, BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
@@ -32,7 +33,7 @@ const props = withDefaults(
 const { t, lang } = useT()
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
-const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? block.type
+const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
 
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
@@ -149,7 +150,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <span class="block-tree__slot-label">{{ name }}</span>
+            <span class="block-tree__slot-label">{{ humanizeFieldName(name) }}</span>
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"
@@ -244,7 +245,6 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: var(--space-1) var(--space-2);
-    text-transform: capitalize;
   }
 
   &__root:hover &__root-label {
@@ -342,7 +342,6 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     color: var(--color-text-muted);
-    text-transform: capitalize;
   }
 
   &__add {

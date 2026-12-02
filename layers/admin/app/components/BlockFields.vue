@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../utils/humanize'
 import { computed, provide } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
@@ -43,7 +44,7 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
 
 <template>
   <div class="block-fields">
-    <p class="block-fields__title">{{ resolveLocalized(def?.label, lang) ?? block.type }}</p>
+    <p class="block-fields__title">{{ resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type) }}</p>
     <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
     <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="t('blocks.aliasHint')">
       <template #default="f">
@@ -82,7 +83,6 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     color: var(--color-text-muted);
-    text-transform: capitalize;
   }
   &__empty {
     font-size: var(--text-sm);

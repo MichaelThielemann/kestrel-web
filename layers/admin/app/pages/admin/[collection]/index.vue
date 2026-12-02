@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 
 definePageMeta({
@@ -23,7 +24,7 @@ const def = computed(() => collections.value.find((c) => c.name === collection) 
 const hasCapability = computed(() => def.value !== null && capabilities.hasVerb(collection, def.value.mode === 'single' ? 'get' : 'listAll'))
 
 const listLocale = computed(() => (def.value?.translatable ? (localeParam.value || primary.value) : undefined))
-const singletonTitle = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? collection)
+const singletonTitle = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
 
 if (def.value?.mode === 'single' && def.value.placement === 'system') {
   await navigateTo({ path: '/admin/system', query: { ...route.query, tab: collection } }, { replace: true })
@@ -37,7 +38,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
       <p class="collection__missing">{{ t('collection.unknown', { name: collection }) }}</p>
     </template>
     <template v-else-if="!hasCapability">
-      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? collection }}</h1>
+      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? humanizeFieldName(collection) }}</h1>
       <p class="collection__missing">{{ t('capability.unavailable') }}</p>
     </template>
 
@@ -46,7 +47,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     </template>
 
     <template v-else>
-      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? collection }}</h1>
+      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? humanizeFieldName(collection) }}</h1>
       <KestrelCollectionList :schema="def" :locale="listLocale" />
     </template>
   </section>
@@ -65,7 +66,6 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     flex: 0 0 auto;
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
-    text-transform: capitalize;
   }
   &__missing {
     color: var(--color-text-muted);

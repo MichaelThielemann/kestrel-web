@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { humanizeFieldName } from '../utils/humanize'
 import { computed, ref } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
@@ -18,7 +19,7 @@ const emit = defineEmits<{ pick: [string]; 'toggle-favorite': [string] }>()
 
 const { t } = useT()
 
-const label = computed(() => resolveLocalized(props.type.label, props.lang) ?? props.type.name)
+const label = computed(() => resolveLocalized(props.type.label, props.lang) ?? humanizeFieldName(props.type.name))
 const description = computed(() => resolveLocalized(props.type.description, props.lang))
 
 const detailsOpen = ref(false)
@@ -206,7 +207,6 @@ const detailsOpen = ref(false)
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: capitalize;
 }
 .block-picker-item__meta {
   display: block;
