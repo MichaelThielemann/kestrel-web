@@ -419,6 +419,9 @@
 
 ### Fixed
 
+- The filter fields on the Insights pages (modules, pipelines, configuration) carry an accessible name of their own
+  instead of relying on the placeholder, and the configuration's hit counter is a status region, so a screen reader
+  announces how many variables remain after a filter change.
 - `upgrade`: `kestrel upgrade fix` rewrites a `package.json` script automatically when its name contains a colon, such
   as `upgrade:check`; before, such a script was left for manual editing.
 - The README names Node 22.18 as the minimum, the same as `engines.node` and the deployment guide; it said 22.13.

@@ -37,8 +37,8 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
 <template>
   <section class="insights-config-tab">
     <div class="insights-config-tab__bar">
-      <KestrelUiTextInput v-model="filter" class="insights-config-tab__filter" :placeholder="t('insights.configFilterPlaceholder')" icon="search" slim />
-      <p class="insights-config-tab__count">{{ t('insights.configCount', { shown, total }) }}</p>
+      <KestrelUiTextInput v-model="filter" class="insights-config-tab__filter" :placeholder="t('insights.configFilterPlaceholder')" :aria-label="t('insights.configFilterLabel')" icon="search" slim />
+      <p class="insights-config-tab__count" role="status">{{ t('insights.configCount', { shown, total }) }}</p>
     </div>
 
     <div class="u-scroll insights-config-tab__body">

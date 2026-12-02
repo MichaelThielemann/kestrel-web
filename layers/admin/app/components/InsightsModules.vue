@@ -24,7 +24,7 @@ const filtered = computed(() => {
 
 <template>
   <section class="insights-modules">
-    <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" icon="search" slim />
+    <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
 
     <div class="u-scroll">
       <KestrelUiTable class="insights-table">

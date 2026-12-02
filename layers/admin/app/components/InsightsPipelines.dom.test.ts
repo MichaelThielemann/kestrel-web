@@ -1,6 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
 import InsightsPipelines from './InsightsPipelines.vue'
 
 const manifest: InsightsManifest = {
@@ -58,6 +59,14 @@ describe('InsightsPipelines trigger chips', () => {
 
     const eventChip = chips[1]!
     expect(eventChip.text()).toBe('media.viewed')
+  })
+
+  it('names the filter field independently of its placeholder', async () => {
+    unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
+
+    const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
+
+    expect(wrapper.get('input').attributes('aria-label')).toBe(en['insights.filterLabel'])
   })
 
   it('renders a pipeline\'s atomic group as a labelled group of chips', async () => {

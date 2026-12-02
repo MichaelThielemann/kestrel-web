@@ -67,6 +67,17 @@ describe('InsightsConfig', () => {
     expect(wrapper.text()).toContain(en['insights.noConfigVariables'])
   })
 
+  it('names the filter field and announces the hit counter as a status', async () => {
+    const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
+
+    expect(wrapper.get('input').attributes('aria-label')).toBe(en['insights.configFilterLabel'])
+    const status = wrapper.get('[role="status"]')
+    expect(status.text()).toBe('2 of 2 variables')
+
+    await wrapper.get('input').setValue('authn')
+    expect(wrapper.get('[role="status"]').text()).toBe('1 of 2 variables')
+  })
+
   it('keeps the modules without config behind a collapsed disclosure', async () => {
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
 

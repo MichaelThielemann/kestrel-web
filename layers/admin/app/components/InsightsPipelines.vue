@@ -27,7 +27,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 
 <template>
   <section class="insights-pipelines">
-    <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" icon="search" slim />
+    <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
 
     <div class="u-scroll">
       <KestrelUiTable class="insights-table">
