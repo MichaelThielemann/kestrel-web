@@ -12,7 +12,7 @@ const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
 const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))
-const ext = computed(() => typeLabel(props.file))
+const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 </script>
 
 <template>
@@ -25,7 +25,7 @@ const ext = computed(() => typeLabel(props.file))
       :alt="file.alt ?? file.filename"
       :variants="fresh?.variants ?? file.variants ?? []"
       :pending="chip?.state === 'pending' && !chip.stalled" />
-    <span v-else class="media-grid__badge" aria-hidden="true">{{ ext }}</span>
+    <span v-else class="media-grid__badge" aria-hidden="true"><span class="media-grid__badge-text">{{ ext }}</span></span>
     <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
     <span v-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
@@ -39,7 +39,8 @@ const ext = computed(() => typeLabel(props.file))
 .media-grid__thumb-wrap { position: relative; width: 100%; }
 .media-grid__thumb { aspect-ratio: 1; width: 100%; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-bg); display: block; }
 .media-grid__thumb.media-thumb--pending { display: grid; place-items: center; }
-.media-grid__badge { display: grid; place-items: center; aspect-ratio: 1; width: 100%; border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-weight: var(--weight-bold); }
+.media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--space-2); aspect-ratio: 1; width: 100%; border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-weight: var(--weight-bold); }
+.media-grid__badge-text { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-grid__ai {
   position: absolute;
   inset-block-start: var(--space-1);

@@ -254,9 +254,13 @@
 ### Changed
 
 - The media library's table and the viewer show the type of a file as its extension in capitals (`DOCX`, `PDF`) instead of
-  the media type (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`), which stays as the tooltip.
-  A name without a usable extension shows the subtype of its media type, and the badge on the grid tile of a file without
-  a preview and the label in the viewer's preview follow the same rule.
+  the media type (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`), which is no longer shown
+  anywhere, not even as a tooltip. A name without a usable extension shows the short name of its media type (`DOCX`,
+  `XLSX`, `SVG`, `JPG`, …) or, for a type without one such as `application/octet-stream`, the word "File". The grid badge
+  of a file without a preview and the label of the viewer's preview follow the same rule, and the badge shortens with an
+  ellipsis instead of leaving the tile. The viewer shows the folder as a path ("Top level" for the root), as the list does
+  during a search, and its preview link has an accessible name that says it opens the file in a new tab. New keys:
+  `media.typeFile` and `mediaViewer.openPreview`.
 - The media library's search looks through every folder, not only the open one, and says so: the field's placeholder
   and label, the result count ("3 files in all folders") and the empty answer name all folders. While a search is
   active, each hit shows the folder it is in as a path (a column in the table that moves under the name on narrow

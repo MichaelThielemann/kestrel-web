@@ -152,26 +152,49 @@ describe('MediaViewer dimensions', () => {
 describe('MediaViewer type', () => {
   beforeEach(() => { document.body.innerHTML = '' })
 
-  const typeOf = () => Array.from(document.body.querySelectorAll('.media-viewer__info > div')).find((row) => row.querySelector('dt')?.textContent === en['media.colType'])?.querySelector('dd')
+  const rowOf = (label: string) => Array.from(document.body.querySelectorAll('.media-viewer__info > div')).find((row) => row.querySelector('dt')?.textContent === label)?.querySelector('dd')
+  const open = (over: Partial<MediaItem>) => mountSuspended(MediaViewer, { props: { open: true, file: { ...file, ...over }, canSave: true, canDelete: true }, attachTo: document.body })
 
-  it('shows the extension of an office file as its type, with the media type as title, and in the preview', async () => {
-    const docx: MediaItem = { ...file, filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', path: '/media/f1/bericht.docx' }
-    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: docx, canSave: true, canDelete: true }, attachTo: document.body })
+  it('shows the extension as the type, without a media type anywhere, and in the preview link', async () => {
+    const wrapper = await open({ filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', path: '/media/f1/bericht.docx' })
 
-    expect(typeOf()?.textContent).toBe('DOCX')
-    expect(typeOf()?.getAttribute('title')).toBe(docx.contentType)
+    expect(rowOf(en['media.colType'])?.textContent).toBe('DOCX')
+    expect(rowOf(en['media.colType'])?.hasAttribute('title')).toBe(false)
     expect(document.body.querySelector('.media-viewer__ext')?.textContent).toBe('DOCX')
+    expect(document.body.innerHTML).not.toContain('openxmlformats')
 
     wrapper.unmount()
   })
 
-  it('falls back to the subtype for a name without an extension', async () => {
-    const bare: MediaItem = { ...file, filename: 'protokoll', path: '/media/f1/protokoll' }
-    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: bare, canSave: true, canDelete: true }, attachTo: document.body })
+  it('names the type of a name without an extension, or says File', async () => {
+    const pdf = await open({ filename: 'protokoll', path: '/media/f1/protokoll' })
+    expect(rowOf(en['media.colType'])?.textContent).toBe('PDF')
+    pdf.unmount()
 
-    expect(typeOf()?.textContent).toBe('PDF')
-    expect(document.body.querySelector('.media-viewer__ext')?.textContent).toBe('PDF')
+    const bytes = await open({ filename: 'daten', contentType: 'application/octet-stream', path: '/media/f1/daten' })
+    expect(rowOf(en['media.colType'])?.textContent).toBe(en['media.typeFile'])
+    expect(document.body.innerHTML).not.toContain('octet-stream')
+    bytes.unmount()
+  })
+
+  it('gives the preview link a name that says what it does and that it opens a new tab', async () => {
+    const wrapper = await open({})
+
+    const link = document.body.querySelector('.media-viewer__ext')
+    expect(link?.getAttribute('aria-label')).toBe(en['mediaViewer.openPreview'].replace('{type}', 'PDF').replace('{name}', 'report.pdf'))
+    expect(link?.getAttribute('aria-label')?.startsWith(link.textContent)).toBe(true)
+    expect(link?.getAttribute('target')).toBe('_blank')
 
     wrapper.unmount()
+  })
+
+  it('shows the folder as a path, and the top level in words', async () => {
+    const nested = await open({ folder: 'brand/2026' })
+    expect(rowOf(en['mediaViewer.folder'])?.textContent).toBe('/brand/2026/')
+    nested.unmount()
+
+    const top = await open({ folder: '' })
+    expect(rowOf(en['mediaViewer.folder'])?.textContent).toBe(en['media.topLevel'])
+    top.unmount()
   })
 })

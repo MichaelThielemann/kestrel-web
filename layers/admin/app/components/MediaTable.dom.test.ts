@@ -235,19 +235,27 @@ describe('MediaTable folder column', () => {
 
 describe('MediaTable type', () => {
   const cell = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-test="row-file-${id}"] .media-table__col-type`)
+  const mountOf = (...files: MediaItem[]) => mountSuspended(MediaTable, { props: { items: files.map(libraryItem), isSelected: () => false } })
 
-  it('shows the extension, not the media type, and keeps the media type as the title', async () => {
+  it('shows the extension, and no media type in the text or the title', async () => {
     const docx = file({ id: 'office', filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
-    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(docx)], isSelected: () => false } })
+    const wrapper = await mountOf(docx)
 
     expect(cell(wrapper, 'office').text()).toBe('DOCX')
-    expect(cell(wrapper, 'office').attributes('title')).toBe(docx.contentType)
+    expect(wrapper.html()).not.toContain('openxmlformats')
+    expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
-  it('shows the subtype for a name without an extension', async () => {
-    const bare = file({ id: 'bare', filename: 'protokoll', contentType: 'application/pdf' })
-    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(bare)], isSelected: () => false } })
+  it('names the type of a name without an extension, or says File', async () => {
+    const wrapper = await mountOf(
+      file({ id: 'office', filename: 'bericht', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+      file({ id: 'svg', filename: 'logo', contentType: 'image/svg+xml' }),
+      file({ id: 'bytes', filename: 'daten', contentType: 'application/octet-stream' }),
+    )
 
-    expect(cell(wrapper, 'bare').text()).toBe('PDF')
+    expect(cell(wrapper, 'office').text()).toBe('DOCX')
+    expect(cell(wrapper, 'svg').text()).toBe('SVG')
+    expect(cell(wrapper, 'bytes').text()).toBe('File')
+    expect(wrapper.text()).not.toContain('octet-stream')
   })
 })

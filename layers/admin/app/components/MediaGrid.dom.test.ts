@@ -316,12 +316,15 @@ describe('MediaGrid folder line', () => {
 describe('MediaGrid badge of a file without a preview', () => {
   const badge = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-test="file-${id}"] .media-grid__badge`)
 
-  it('shows the extension, and the subtype when the name has none', async () => {
+  it('shows the extension, the name of a common type, or the word File', async () => {
     const docx = file({ id: 'office', filename: 'bericht.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
     const bare = file({ id: 'bare', filename: 'protokoll', contentType: 'application/pdf' })
-    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(docx), libraryItem(bare)], isSelected: () => false } })
+    const bytes = file({ id: 'bytes', filename: 'daten', contentType: 'application/octet-stream' })
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(docx), libraryItem(bare), libraryItem(bytes)], isSelected: () => false } })
 
     expect(badge(wrapper, 'office').text()).toBe('DOCX')
     expect(badge(wrapper, 'bare').text()).toBe('PDF')
+    expect(badge(wrapper, 'bytes').text()).toBe('File')
+    expect(badge(wrapper, 'bytes').find('.media-grid__badge-text').exists()).toBe(true)
   })
 })

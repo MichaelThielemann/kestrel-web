@@ -4,7 +4,7 @@ import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/typ
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
 import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
-import { typeLabel } from '../utils/library'
+import { folderOrigin, typeLabel } from '../utils/library'
 
 const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem] }>()
@@ -19,7 +19,7 @@ const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? f
 const canCrop = computed(() => props.canSave && capabilities.has('setMediaFraming') && canFrame(props.file))
 const cropOpen = ref(false)
 watch(() => props.open, (o) => { if (!o) cropOpen.value = false })
-const ext = computed(() => (props.file ? typeLabel(props.file) : ''))
+const ext = computed(() => (props.file ? typeLabel(props.file, t('media.typeFile')) : ''))
 const uploaded = computed(() => {
   const c = props.file?.createdAt
   return c ? new Date(c).toLocaleString(lang.value) : '—'
@@ -138,16 +138,16 @@ function save() {
     <div v-if="file" class="media-viewer">
       <div class="media-viewer__preview">
         <img v-if="isImage && mediaUrl" :src="mediaUrl" :alt="file.alt ?? file.filename">
-        <a v-else-if="mediaUrl" class="media-viewer__ext" :href="mediaUrl" target="_blank" rel="noopener noreferrer">{{ ext }}</a>
+        <a v-else-if="mediaUrl" class="media-viewer__ext" :href="mediaUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('mediaViewer.openPreview', { type: ext, name: file.filename })">{{ ext }}</a>
         <span v-else class="media-viewer__ext" aria-hidden="true"><KestrelUiIcon name="file-text" :size="32" /></span>
         <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
       </div>
       <aside class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
         <dl class="media-viewer__info">
-          <div><dt>{{ t('media.colType') }}</dt><dd :title="file.contentType">{{ ext }}</dd></div>
+          <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
           <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
           <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensions }}</dd></div>
-          <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ file.folder || '/' }}</dd></div>
+          <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd></div>
           <div><dt>{{ t('mediaViewer.uploaded') }}</dt><dd>{{ uploaded }}</dd></div>
         </dl>
 

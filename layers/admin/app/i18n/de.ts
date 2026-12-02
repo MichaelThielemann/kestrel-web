@@ -650,9 +650,11 @@ export const de: Record<CatalogKey, string> = {
   'media.colSize': 'Größe',
   'media.colDimensions': 'Abmessungen',
   'media.typeFolder': 'Ordner',
+  'media.typeFile': 'Datei',
   'media.parentFolder': 'Zum übergeordneten Ordner',
 
   'mediaViewer.folder': 'Ordner',
+  'mediaViewer.openPreview': '{type}: {name} in neuem Tab öffnen',
   'mediaViewer.uploaded': 'Hochgeladen',
   'mediaViewer.detailsRegionLabel': 'Medien-Details, scrollbar',
   'mediaViewer.alt': 'Alt-Text',

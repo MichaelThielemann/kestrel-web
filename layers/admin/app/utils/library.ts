@@ -59,18 +59,45 @@ export function humanizeSize(bytes: number, lang?: string): string {
   return `${oneDecimal(kb / 1024, lang)} MB`
 }
 
+const KNOWN_TYPE_LABELS: Readonly<Record<string, string>> = {
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PPTX',
+  'application/msword': 'DOC',
+  'application/vnd.ms-excel': 'XLS',
+  'application/vnd.ms-powerpoint': 'PPT',
+  'application/pdf': 'PDF',
+  'application/zip': 'ZIP',
+  'application/json': 'JSON',
+  'image/jpeg': 'JPG',
+  'image/svg+xml': 'SVG',
+  'image/png': 'PNG',
+  'image/gif': 'GIF',
+  'image/webp': 'WEBP',
+  'image/avif': 'AVIF',
+  'video/mp4': 'MP4',
+  'video/webm': 'WEBM',
+  'audio/mpeg': 'MP3',
+  'audio/wav': 'WAV',
+  'text/plain': 'TXT',
+  'text/csv': 'CSV',
+}
+
 /**
  * The short type of a file for people: the extension of its name in capitals (`DOCX`). A name without a usable
  * extension (no dot, only a leading or a trailing dot, or an extension that is not up to ten letters, digits, `-` or
- * `_`) falls back to the subtype of its media type in capitals (`PDF`), or to the whole type when it has no `/`.
+ * `_`) falls back to the label of its media type when it is a common one (`image/svg+xml` is `SVG`), else to a short
+ * plain subtype in capitals, else to `fallback`, the translated word for any file. A media type itself is never shown.
  */
-export function typeLabel(file: { filename: string; contentType: string }): string {
+export function typeLabel(file: { filename: string; contentType: string }, fallback: string): string {
   const dot = file.filename.lastIndexOf('.')
   const extension = dot > 0 ? file.filename.slice(dot + 1) : ''
   if (/^[A-Za-z0-9_-]{1,10}$/.test(extension)) return extension.toUpperCase()
-  const essence = file.contentType.split(';')[0]!.trim()
-  const slash = essence.indexOf('/')
-  return (slash === -1 ? essence : essence.slice(slash + 1)).toUpperCase()
+  const essence = file.contentType.split(';')[0]!.trim().toLowerCase()
+  const known = KNOWN_TYPE_LABELS[essence]
+  if (known !== undefined) return known
+  const subtype = essence.slice(essence.indexOf('/') + 1)
+  return /^[a-z0-9]{1,5}$/.test(subtype) ? subtype.toUpperCase() : fallback
 }
 
 export function parentFolder(folder: string): string | null {

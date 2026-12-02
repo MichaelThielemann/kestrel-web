@@ -87,30 +87,48 @@ describe('humanizeSize', () => {
 })
 
 describe('typeLabel', () => {
-  const label = (filename: string, contentType: string) => typeLabel({ filename, contentType })
+  const label = (filename: string, contentType: string) => typeLabel({ filename, contentType }, 'File')
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
   it('shows the extension of the name in capitals, the last one of several', () => {
-    expect(label('bericht.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('DOCX')
+    expect(label('bericht.docx', DOCX)).toBe('DOCX')
     expect(label('photo.JPG', 'image/jpeg')).toBe('JPG')
     expect(label('archive.tar.gz', 'application/gzip')).toBe('GZ')
   })
 
-  it('falls back to the subtype of the media type when the name has no dot', () => {
+  it('names common media types without an extension in the name', () => {
+    expect(label('bericht', DOCX)).toBe('DOCX')
+    expect(label('tabelle', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe('XLSX')
+    expect(label('folien', 'application/vnd.openxmlformats-officedocument.presentationml.presentation')).toBe('PPTX')
+    expect(label('alt', 'application/msword')).toBe('DOC')
+    expect(label('alt', 'application/vnd.ms-excel')).toBe('XLS')
+    expect(label('alt', 'application/vnd.ms-powerpoint')).toBe('PPT')
+    expect(label('logo', 'image/svg+xml; charset=utf-8')).toBe('SVG')
+    expect(label('foto', 'image/jpeg')).toBe('JPG')
     expect(label('protokoll', 'application/pdf')).toBe('PDF')
-    expect(label('logo', 'image/svg+xml; charset=utf-8')).toBe('SVG+XML')
   })
 
-  it('falls back when the extension is empty or the only dot leads the name', () => {
+  it('uses a short plain subtype as it is', () => {
+    expect(label('x', 'application/rtf')).toBe('RTF')
+    expect(label('x', 'font/woff2')).toBe('WOFF2')
+  })
+
+  it('shows the fallback word for a type that has no short name, never the media type', () => {
+    expect(label('daten', 'application/octet-stream')).toBe('File')
+    expect(label('daten', 'application/vnd.example.private-format')).toBe('File')
+    expect(label('daten', 'application/x-custom')).toBe('File')
+    expect(label('daten', 'binary')).toBe('File')
+    expect(label('daten', '')).toBe('File')
+  })
+
+  it('falls back from an empty extension or a leading dot', () => {
     expect(label('bericht.', 'application/pdf')).toBe('PDF')
-    expect(label('.htaccess', 'text/plain')).toBe('PLAIN')
+    expect(label('.htaccess', 'text/plain')).toBe('TXT')
   })
 
   it('falls back when what follows the last dot is no extension', () => {
     expect(label('Bericht Version 2. Entwurf', 'application/pdf')).toBe('PDF')
     expect(label('x.extensionlong', 'image/png')).toBe('PNG')
-  })
-
-  it('uses a media type without a slash as it is', () => {
-    expect(label('noext', 'binary')).toBe('BINARY')
+    expect(label('x.extensionlong', 'application/octet-stream')).toBe('File')
   })
 })

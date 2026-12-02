@@ -648,9 +648,11 @@ export const en = {
   'media.colSize': 'Size',
   'media.colDimensions': 'Dimensions',
   'media.typeFolder': 'Folder',
+  'media.typeFile': 'File',
   'media.parentFolder': 'Go to the parent folder',
 
   'mediaViewer.folder': 'Folder',
+  'mediaViewer.openPreview': '{type}: open {name} in a new tab',
   'mediaViewer.uploaded': 'Uploaded',
   'mediaViewer.detailsRegionLabel': 'Media details, scrollable',
   'mediaViewer.alt': 'Alt text',
