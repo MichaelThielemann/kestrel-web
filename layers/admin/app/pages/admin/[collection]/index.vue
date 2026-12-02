@@ -54,21 +54,24 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
 </template>
 
 <style lang="scss">
+@use '../../../assets/scss/scope' as *;
 
-.collection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow: hidden;
+#{$root} {
+  .collection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+    overflow: hidden;
 
-  &__title {
-    flex: 0 0 auto;
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-  }
-  &__missing {
-    color: var(--color-text-muted);
+    &__title {
+      flex: 0 0 auto;
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+    }
+    &__missing {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

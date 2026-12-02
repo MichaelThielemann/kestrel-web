@@ -79,76 +79,80 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
 </template>
 
 <style lang="scss">
-.insights-config {
-  &__col-path {
-    width: 22%;
-  }
-  &__col-type {
-    width: 7rem;
-  }
-  &__col-required {
-    width: 7rem;
-  }
-  &__col-default {
-    width: 18%;
-  }
-  &__col-status {
-    width: 10rem;
-    white-space: nowrap;
-  }
+@use '../assets/scss/scope' as *;
 
-  &__path,
-  &__nowrap,
-  &__status {
-    white-space: nowrap;
-  }
-
-  &__scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
+#{$root} {
+  .insights-config {
+    &__col-path {
+      width: 22%;
     }
-  }
+    &__col-type {
+      width: 7rem;
+    }
+    &__col-required {
+      width: 7rem;
+    }
+    &__col-default {
+      width: 18%;
+    }
+    &__col-status {
+      width: 10rem;
+      white-space: nowrap;
+    }
 
-  &__value--wrap {
-    .insights-value__text {
+    &__path,
+    &__nowrap,
+    &__status {
+      white-space: nowrap;
+    }
+
+    &__scroll {
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+      }
+    }
+
+    &__value--wrap {
+      .insights-value__text {
+        display: inline-block;
+        max-width: 40ch;
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+      }
+    }
+
+    &__empty {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    &__dot {
       display: inline-block;
-      max-width: 40ch;
-      overflow: visible;
-      white-space: normal;
-      overflow-wrap: anywhere;
-      text-overflow: clip;
-    }
-  }
-
-  &__empty {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  &__dot {
-    display: inline-block;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: var(--radius-full, 50%);
-    margin-inline-end: var(--space-1);
-    background: var(--color-text-muted);
-
-    &--set {
-      background: var(--color-success);
-    }
-    &--default {
-      background: var(--color-primary);
-    }
-    &--danger {
-      background: var(--color-danger);
-    }
-    &--muted {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: var(--radius-full, 50%);
+      margin-inline-end: var(--space-1);
       background: var(--color-text-muted);
+
+      &--set {
+        background: var(--color-success);
+      }
+      &--default {
+        background: var(--color-primary);
+      }
+      &--danger {
+        background: var(--color-danger);
+      }
+      &--muted {
+        background: var(--color-text-muted);
+      }
     }
   }
 }

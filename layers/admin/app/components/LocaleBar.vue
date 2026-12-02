@@ -47,53 +47,57 @@ const up = (s: string) => s.toUpperCase()
 </template>
 
 <style lang="scss">
-.locale-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__item {
-    display: inline-flex;
+#{$root} {
+  .locale-bar {
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
+    gap: var(--space-2);
 
-    &--active {
+    &__item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+
+      &--active {
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-sm);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        color: var(--color-text);
+      }
+
+      &--missing {
+        border-style: dashed;
+        color: var(--color-text-muted);
+      }
+    }
+    &__btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
       padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface);
       border: 1px solid var(--color-border);
-      color: var(--color-text);
-    }
-
-    &--missing {
-      border-style: dashed;
+      border-radius: var(--radius-sm);
+      background: transparent;
       color: var(--color-text-muted);
-    }
-  }
-  &__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover {
-      border-color: var(--color-text-muted);
-      color: var(--color-text);
-    }
-    &--add {
-      border-style: dashed;
-      opacity: 0.75;
+      text-decoration: none;
+      cursor: pointer;
 
       &:hover {
-        opacity: 1;
+        border-color: var(--color-text-muted);
+        color: var(--color-text);
+      }
+      &--add {
+        border-style: dashed;
+        opacity: 0.75;
+
+        &:hover {
+          opacity: 1;
+        }
       }
     }
   }

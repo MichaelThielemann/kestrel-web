@@ -81,45 +81,49 @@ async function rebuild() {
 </template>
 
 <style lang="scss">
-.paths {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  &__title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__desc {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__report {
+#{$root} {
+  .paths {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-  &__scroll {
-    max-height: 20rem;
-    overflow: auto;
-  }
-  &__path {
-    overflow-wrap: anywhere;
-  }
-  &__locale {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__losers {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    &__title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__desc {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__report {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    &__scroll {
+      max-height: 20rem;
+      overflow: auto;
+    }
+    &__path {
+      overflow-wrap: anywhere;
+    }
+    &__locale {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__losers {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
   }
 }
 </style>

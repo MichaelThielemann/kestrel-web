@@ -51,108 +51,112 @@ const triggerLabel = computed(() => {
 </template>
 
 <style lang="scss">
-.insights-graph-node {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-  height: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-sizing: border-box;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &--trigger {
-    align-items: center;
-    justify-content: center;
-    background: var(--color-surface-2);
-    border-style: dashed;
-  }
-
-  &--selected {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 2px var(--color-primary-soft);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
-  &__head {
+#{$root} {
+  .insights-graph-node {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  &__name {
-    font-weight: var(--weight-bold);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__version {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--space-1);
-  }
+    width: 100%;
+    height: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-sizing: border-box;
+    overflow: hidden;
 
-  &__chip {
-    font-size: var(--text-xs);
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-2);
-    color: var(--color-text-muted);
-
-    &--provides {
-      background: var(--color-primary-soft);
-      border-color: var(--color-primary);
-      color: var(--color-primary-text);
-    }
-
-    &--optional {
+    &--trigger {
+      align-items: center;
+      justify-content: center;
+      background: var(--color-surface-2);
       border-style: dashed;
     }
-  }
 
-  &__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    margin-top: auto;
-  }
+    &--selected {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 2px var(--color-primary-soft);
+    }
 
-  &__badge {
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--color-warning);
-    color: var(--color-bg);
-  }
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
 
-  &__trigger-label {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-  }
+    &__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
 
-  &__handle {
-    width: 8px;
-    height: 8px;
-    background: var(--color-border-strong);
-    border: none;
+    &__name {
+      font-weight: var(--weight-bold);
+      font-size: var(--text-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &__version {
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+    }
+
+    &__chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    &__chip {
+      font-size: var(--text-xs);
+      padding: 0 var(--space-1);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+      color: var(--color-text-muted);
+
+      &--provides {
+        background: var(--color-primary-soft);
+        border-color: var(--color-primary);
+        color: var(--color-primary-text);
+      }
+
+      &--optional {
+        border-style: dashed;
+      }
+    }
+
+    &__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+      margin-top: auto;
+    }
+
+    &__badge {
+      padding: 0 var(--space-1);
+      border-radius: var(--radius-sm);
+      background: var(--color-warning);
+      color: var(--color-bg);
+    }
+
+    &__trigger-label {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+    }
+
+    &__handle {
+      width: 8px;
+      height: 8px;
+      background: var(--color-border-strong);
+      border: none;
+    }
   }
 }
 </style>

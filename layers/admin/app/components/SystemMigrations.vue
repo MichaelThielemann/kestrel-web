@@ -148,36 +148,40 @@ function absolute(ms: number): string { return formatDateTime(ms) }
 </template>
 
 <style lang="scss">
-.migrations {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &__bar {
-    flex: 0 0 auto;
+#{$root} {
+  .migrations {
     display: flex;
-    gap: var(--space-2);
-  }
+    flex-direction: column;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 
-  &__subtitle {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    margin-bottom: var(--space-2);
-  }
+    &__bar {
+      flex: 0 0 auto;
+      display: flex;
+      gap: var(--space-2);
+    }
 
-  &__dry-run-list {
-    margin: var(--space-1) 0 0;
-    padding-left: var(--space-4);
-  }
+    &__subtitle {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+      margin-bottom: var(--space-2);
+    }
 
-  &__empty {
-    color: var(--color-text-muted);
-    text-align: center;
-    padding: var(--space-4);
+    &__dry-run-list {
+      margin: var(--space-1) 0 0;
+      padding-left: var(--space-4);
+    }
+
+    &__empty {
+      color: var(--color-text-muted);
+      text-align: center;
+      padding: var(--space-4);
+    }
   }
 }
 </style>

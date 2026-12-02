@@ -79,68 +79,72 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
 </template>
 
 <style lang="scss">
-.insights-step {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
+@use '../assets/scss/scope' as *;
 
-  &__summary {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
+#{$root} {
+  .insights-step {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
     }
-  }
 
-  &__name {
-    font-weight: var(--weight-medium);
-  }
+    &__name {
+      font-weight: var(--weight-medium);
+    }
 
-  &__summary-text {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
+    &__summary-text {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
 
-  &__body {
-    margin-top: var(--space-3);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
+    &__body {
+      margin-top: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
 
-  &__muted {
-    color: var(--color-text-muted);
-    font-style: italic;
-    font-size: var(--text-sm);
-  }
+    &__muted {
+      color: var(--color-text-muted);
+      font-style: italic;
+      font-size: var(--text-sm);
+    }
 
-  &__badges {
-    display: flex;
-    gap: var(--space-1);
-    flex-wrap: wrap;
-  }
+    &__badges {
+      display: flex;
+      gap: var(--space-1);
+      flex-wrap: wrap;
+    }
 
-  &__row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex-wrap: wrap;
-  }
-  &__row-label {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin-inline-end: var(--space-1);
-  }
+    &__row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      flex-wrap: wrap;
+    }
+    &__row-label {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      margin-inline-end: var(--space-1);
+    }
 
-  &__section-title {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    margin: 0 0 var(--space-1);
+    &__section-title {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      margin: 0 0 var(--space-1);
+    }
   }
 }
 </style>

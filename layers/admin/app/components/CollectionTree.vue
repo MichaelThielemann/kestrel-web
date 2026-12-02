@@ -157,113 +157,117 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
 </template>
 
 <style lang="scss">
-.collection-tree {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
+@use '../assets/scss/scope' as *;
 
-  &__empty {
-    color: var(--color-text-muted);
-  }
-  &__row--context &__label {
-    color: var(--color-text-muted);
-    font-weight: var(--weight-normal);
-  }
-  &__count {
-    margin: 0;
-    padding-block: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__row:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
-  }
-  &__vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  &__main {
-    padding-inline-start: calc(var(--space-3) + var(--tree-depth, 0) * 1.5rem) !important;
-    white-space: nowrap;
-  }
-  &__toggle {
-    display: inline-flex;
-    width: 1.25rem;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    vertical-align: middle;
-  }
-  &__label {
-    color: var(--color-text);
-    font-weight: var(--weight-medium);
-    font-size: var(--text-base);
-    text-decoration: none;
+#{$root} {
+  .collection-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
 
-    &:hover {
-      text-decoration: underline;
+    &__empty {
+      color: var(--color-text-muted);
     }
-  }
-  &__fallback {
-    display: inline-block;
-    margin-inline-start: var(--space-2);
-    padding: 0 var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    font-size: var(--text-xs, 0.75rem);
-  }
-  &__path {
-    width: 100%;
-    color: var(--color-text-muted);
-    text-align: end;
-    overflow-wrap: anywhere;
-  }
-  &__badge {
-    display: inline-block;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    white-space: nowrap;
-
-    &--live {
-      border-color: var(--color-success);
+    &__row--context .collection-tree__label {
+      color: var(--color-text-muted);
+      font-weight: var(--weight-normal);
+    }
+    &__count {
+      margin: 0;
+      padding-block: var(--space-2);
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__row:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+    &__vh {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    &__main {
+      padding-inline-start: calc(var(--space-3) + var(--tree-depth, 0) * 1.5rem) !important;
+      white-space: nowrap;
+    }
+    &__toggle {
+      display: inline-flex;
+      width: 1.25rem;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      vertical-align: middle;
+    }
+    &__label {
       color: var(--color-text);
-    }
-  }
-  &__actions {
-    white-space: nowrap;
-  }
-  &__sub {
-    display: none;
-    padding-inline-start: 1.25rem;
+      font-weight: var(--weight-medium);
+      font-size: var(--text-base);
+      text-decoration: none;
 
-    .collection-tree__badge {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+    &__fallback {
+      display: inline-block;
       margin-inline-start: var(--space-2);
+      padding: 0 var(--space-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      color: var(--color-text-muted);
+      font-size: var(--text-xs, 0.75rem);
     }
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-  }
-}
+    &__path {
+      width: 100%;
+      color: var(--color-text-muted);
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    &__badge {
+      display: inline-block;
+      padding: 0 var(--space-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      color: var(--color-text-muted);
+      white-space: nowrap;
 
-@media (max-width: 40rem) {
-  .collection-tree__path,
-  .collection-tree__status {
-    display: none;
+      &--live {
+        border-color: var(--color-success);
+        color: var(--color-text);
+      }
+    }
+    &__actions {
+      white-space: nowrap;
+    }
+    &__sub {
+      display: none;
+      padding-inline-start: 1.25rem;
+
+      .collection-tree__badge {
+        margin-inline-start: var(--space-2);
+      }
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      overflow-wrap: anywhere;
+    }
   }
-  .collection-tree__main {
-    white-space: normal;
-  }
-  .collection-tree__sub {
-    display: block;
+
+  @media (max-width: 40rem) {
+    .collection-tree__path,
+    .collection-tree__status {
+      display: none;
+    }
+    .collection-tree__main {
+      white-space: normal;
+    }
+    .collection-tree__sub {
+      display: block;
+    }
   }
 }
 </style>

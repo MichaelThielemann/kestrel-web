@@ -18,40 +18,44 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.session-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--text-sm);
+@use '../assets/scss/scope' as *;
 
-  &--boxed {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-sm);
-  }
-
-  .ui-icon {
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-
-  &__body {
+#{$root} {
+  .session-notice {
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-1);
-  }
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--text-sm);
 
-  a {
-    color: inherit;
-    font-weight: var(--weight-medium);
-    text-decoration: underline;
+    &--boxed {
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-danger);
+      border-radius: var(--radius-sm);
+    }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    .ui-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    &__body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    a {
+      color: inherit;
+      font-weight: var(--weight-medium);
+      text-decoration: underline;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
     }
   }
 }

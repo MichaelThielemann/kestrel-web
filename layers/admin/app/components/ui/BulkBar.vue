@@ -48,11 +48,15 @@ const emit = defineEmits<{ clear: [] }>()
 </style>
 
 <style lang="scss">
-.ui-bulkbar__kbd {
-  padding: 0 var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: var(--text-xs);
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .ui-bulkbar__kbd {
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: var(--text-xs);
+  }
 }
 </style>

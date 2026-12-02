@@ -54,28 +54,31 @@ function onCopy(): void {
 </template>
 
 <style lang="scss">
-.insights-value {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
+@use '../assets/scss/scope' as *;
 
-  &--redacted,
-  &--none {
-    color: var(--color-text-muted);
-  }
-
-  &__text {
-    display: inline-block;
-    flex: 0 1 auto;
-    min-width: 0;
+#{$root} {
+  .insights-value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-    font-family: var(--font-mono, monospace);
-    font-size: var(--text-xs);
+
+    &--redacted,
+    &--none {
+      color: var(--color-text-muted);
+    }
+
+    &__text {
+      display: inline-block;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+      font-size: var(--text-xs);
+    }
   }
 }
 </style>

@@ -13,14 +13,18 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.insights-step-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__empty {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+#{$root} {
+  .insights-step-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+
+    &__empty {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
   }
 }
 </style>

@@ -75,23 +75,27 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.insights-triggers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  overflow-y: auto;
-  min-height: 0;
+@use '../assets/scss/scope' as *;
 
-  &__title {
-    font-size: var(--text-base);
-    font-weight: var(--weight-medium);
-    margin: 0 0 var(--space-2);
-  }
+#{$root} {
+  .insights-triggers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    overflow-y: auto;
+    min-height: 0;
 
-  &__empty {
-    text-align: center;
-    color: var(--color-text-muted);
-    padding: var(--space-3);
+    &__title {
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
+      margin: 0 0 var(--space-2);
+    }
+
+    &__empty {
+      text-align: center;
+      color: var(--color-text-muted);
+      padding: var(--space-3);
+    }
   }
 }
 </style>

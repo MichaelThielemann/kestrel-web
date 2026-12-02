@@ -256,56 +256,60 @@ async function confirmDeleteTranslation() {
 </template>
 
 <style lang="scss">
-.record {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../../../assets/scss/scope' as *;
 
-  overflow: hidden;
-
-  &__missing {
-    color: var(--color-text-muted);
-  }
-
-  &__back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex: 0 0 auto;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--color-text);
-    }
-  }
-
-  &__head {
-    flex: 0 0 auto;
+#{$root} {
+  .record {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-  &__translation-note {
-    margin: 0;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
+    flex-direction: column;
+    gap: var(--space-2);
 
-    min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+
+    &__missing {
+      color: var(--color-text-muted);
+    }
+
+    &__back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      flex: 0 0 auto;
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--color-text);
+      }
+    }
+
+    &__head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+    &__translation-note {
+      margin: 0;
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 }
 </style>

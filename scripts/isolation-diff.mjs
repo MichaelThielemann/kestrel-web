@@ -16,7 +16,7 @@ const PROPS = [
 
 const PSEUDO_PROPS = ['color', 'background-color', 'font-size', 'content', 'display']
 
-const ROUTES = ['/admin', '/admin/pages', '/admin/media', '/admin/references', '/admin/users', '/admin/system', '/admin/insights']
+const ROUTES = ['/admin', '/admin/pages', '/admin/pages/new', '/admin/media', '/admin/references', '/admin/users', '/admin/system', '/admin/insights']
 
 const OVERLAYS = [
   { route: '/admin', name: 'account-menu', trigger: '.rail-account__trigger', settle: '.rail-account__menu' },
@@ -109,6 +109,7 @@ async function snapshot(chromium, base, theme, user, password) {
     await inputs.nth(0).fill(user)
     await inputs.nth(1).fill(password)
     await page.locator('.admin button[type=submit]').click()
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 15000 }).catch(() => {})
     await page.waitForLoadState('networkidle').catch(() => {})
   }
   const views = {}

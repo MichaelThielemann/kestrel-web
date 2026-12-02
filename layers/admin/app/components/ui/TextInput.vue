@@ -54,68 +54,71 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-input-wrap {
-  position: relative;
-  display: block;
-  width: 100%;
-}
+#{$root} {
+  .ui-input-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+  }
 
-.ui-input {
-  @include mixins.input-base;
-  width: 100%;
+  .ui-input {
+    @include mixins.input-base;
+    width: 100%;
 
-  &::placeholder {
+    &::placeholder {
+      color: var(--color-text-muted);
+    }
+
+    &--slim {
+      @include mixins.input-slim;
+    }
+
+    &--revealable {
+      padding-inline-end: 2.5rem;
+    }
+
+    &--icon {
+      padding-inline-start: calc(var(--space-4) + 1.25rem);
+    }
+  }
+
+  .ui-input__icon {
+    position: absolute;
+    top: 50%;
+    left: var(--space-2);
+    transform: translateY(-50%);
     color: var(--color-text-muted);
+    pointer-events: none;
   }
 
-  &--slim {
-    @include mixins.input-slim;
-  }
+  .ui-input__reveal {
+    @include mixins.focus-ring;
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
-  &--revealable {
-    padding-inline-end: 2.5rem;
-  }
+    min-inline-size: 2.25rem;
+    padding-block: 0;
+    padding-inline: var(--space-2);
+    border: 0;
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
 
-  &--icon {
-    padding-inline-start: calc(var(--space-4) + 1.25rem);
-  }
-}
-
-.ui-input__icon {
-  position: absolute;
-  top: 50%;
-  left: var(--space-2);
-  transform: translateY(-50%);
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-
-.ui-input__reveal {
-  @include mixins.focus-ring;
-  position: absolute;
-  inset-block: 1px;
-  inset-inline-end: 1px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-inline-size: 2.25rem;
-  padding-block: 0;
-  padding-inline: var(--space-2);
-  border: 0;
-  border-start-end-radius: var(--radius-md);
-  border-end-end-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--color-text);
-  }
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
+    &:hover:not(:disabled) {
+      color: var(--color-text);
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
   }
 }
 </style>

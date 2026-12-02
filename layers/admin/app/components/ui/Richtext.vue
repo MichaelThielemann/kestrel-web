@@ -110,45 +110,49 @@ watchEffect(() => {
 </template>
 
 <style lang="scss">
-.ui-richtext {
-  border: 1px solid var(--color-control-border, var(--color-border));
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+@use '../../assets/scss/scope' as *;
 
-  &__content {
-    .ProseMirror { white-space: pre-wrap; }
-    .tiptap {
-      padding: var(--space-2) var(--space-4);
-      min-height: 8rem;
-      outline: none;
+#{$root} {
+  .ui-richtext {
+    border: 1px solid var(--color-control-border, var(--color-border));
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
 
-      :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--space-3); }
-      :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child { margin-bottom: 0; }
-      ul, ol { padding-inline-start: var(--space-5); }
-      blockquote {
-        border-inline-start: 3px solid var(--color-border);
-        padding-inline-start: var(--space-3);
-        color: var(--color-text-muted);
+    &__content {
+      .ProseMirror { white-space: pre-wrap; }
+      .tiptap {
+        padding: var(--space-2) var(--space-4);
+        min-height: 8rem;
+        outline: none;
+
+        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--space-3); }
+        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child { margin-bottom: 0; }
+        ul, ol { padding-inline-start: var(--space-5); }
+        blockquote {
+          border-inline-start: 3px solid var(--color-border);
+          padding-inline-start: var(--space-3);
+          color: var(--color-text-muted);
+        }
+        pre {
+          background: var(--color-bg);
+          padding: var(--space-3);
+          border-radius: var(--radius-sm);
+          overflow-x: auto;
+        }
+        strong, b { font-weight: var(--weight-bold); }
+        em, i { font-style: italic; }
+        code {
+          font-family: ui-monospace, monospace;
+          font-size: 0.9em;
+          background: var(--color-bg);
+          padding: 0 var(--space-1);
+          border-radius: var(--radius-sm);
+        }
+        pre code { background: none; padding: 0; }
+        a { color: var(--color-primary-text); }
+        mark { background: var(--color-highlight); color: var(--color-on-highlight); }
+        hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-4) 0; }
       }
-      pre {
-        background: var(--color-bg);
-        padding: var(--space-3);
-        border-radius: var(--radius-sm);
-        overflow-x: auto;
-      }
-      strong, b { font-weight: var(--weight-bold); }
-      em, i { font-style: italic; }
-      code {
-        font-family: ui-monospace, monospace;
-        font-size: 0.9em;
-        background: var(--color-bg);
-        padding: 0 var(--space-1);
-        border-radius: var(--radius-sm);
-      }
-      pre code { background: none; padding: 0; }
-      a { color: var(--color-primary-text); }
-      mark { background: var(--color-highlight); color: var(--color-on-highlight); }
-      hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-4) 0; }
     }
   }
 }

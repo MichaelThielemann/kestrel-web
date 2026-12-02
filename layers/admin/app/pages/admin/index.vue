@@ -142,74 +142,78 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 </template>
 
 <style lang="scss">
-.dash {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  overflow-y: auto;
+@use '../../assets/scss/scope' as *;
 
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-  }
-  &__lede {
-    color: var(--color-text-muted);
-    font-size: var(--text-base);
-  }
-
-  &__alert {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    align-self: flex-start;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-warning);
-    border-radius: var(--radius-md);
-    color: var(--color-warning-text);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
-  }
-  &__grid {
-    list-style: none;
-    margin: var(--space-3) 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--space-4);
-  }
-  &__card {
+#{$root} {
+  .dash {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    text-decoration: none;
-    color: var(--color-text);
-    transition: border-color var(--motion-fast) var(--ease-standard);
+    gap: var(--space-3);
+    overflow-y: auto;
 
-    &:hover {
-      border-color: var(--color-border-strong);
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
     }
-    &:focus-visible {
-      border-color: var(--color-primary);
+    &__lede {
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
     }
-  }
-  &__icon {
-    color: var(--color-primary-text);
-  }
-  &__name {
-    font-weight: var(--weight-medium);
-  }
-  &__mode {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  &__tile-error {
-    font-size: var(--text-xs);
-    color: var(--color-danger);
+
+    &__alert {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      align-self: flex-start;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-warning);
+      border-radius: var(--radius-md);
+      color: var(--color-warning-text);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      text-decoration: none;
+    }
+    &__grid {
+      list-style: none;
+      margin: var(--space-3) 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+      gap: var(--space-4);
+    }
+    &__card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+      text-decoration: none;
+      color: var(--color-text);
+      transition: border-color var(--motion-fast) var(--ease-standard);
+
+      &:hover {
+        border-color: var(--color-border-strong);
+      }
+      &:focus-visible {
+        border-color: var(--color-primary);
+      }
+    }
+    &__icon {
+      color: var(--color-primary-text);
+    }
+    &__name {
+      font-weight: var(--weight-medium);
+    }
+    &__mode {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__tile-error {
+      font-size: var(--text-xs);
+      color: var(--color-danger);
+    }
   }
 }
 </style>

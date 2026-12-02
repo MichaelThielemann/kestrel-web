@@ -30,46 +30,49 @@ const showsPlaceholder = computed(() => !!props.placeholder && (model.value === 
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-select {
-  position: relative;
-  display: block;
-  width: 100%;
+#{$root} {
+  .ui-select {
+    position: relative;
+    display: block;
+    width: 100%;
 
-  &--slim {
-    display: inline-block;
-    width: auto;
+    &--slim {
+      display: inline-block;
+      width: auto;
+    }
   }
-}
-.ui-select__field {
-  @include mixins.input-base;
-  width: 100%;
-  appearance: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .ui-select__field {
+    @include mixins.input-base;
+    width: 100%;
+    appearance: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
-  padding-right: calc(var(--space-2) + 1.125rem);
-}
-.ui-select__field--placeholder {
-  color: var(--color-text-muted);
-}
-.ui-select__field--placeholder option {
-  color: var(--color-text);
-}
-.ui-select--slim .ui-select__field {
-  @include mixins.input-slim;
-  padding-right: calc(var(--space-2) + 1.25rem);
-}
-.ui-select--slim .ui-select__icon {
-  right: var(--space-2);
-}
-.ui-select__icon {
-  position: absolute;
-  top: 50%;
-  right: var(--space-2);
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--color-text-muted);
+    padding-right: calc(var(--space-2) + 1.125rem);
+  }
+  .ui-select__field--placeholder {
+    color: var(--color-text-muted);
+  }
+  .ui-select__field--placeholder option {
+    color: var(--color-text);
+  }
+  .ui-select--slim .ui-select__field {
+    @include mixins.input-slim;
+    padding-right: calc(var(--space-2) + 1.25rem);
+  }
+  .ui-select--slim .ui-select__icon {
+    right: var(--space-2);
+  }
+  .ui-select__icon {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--color-text-muted);
+  }
 }
 </style>

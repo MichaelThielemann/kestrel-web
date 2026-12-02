@@ -241,144 +241,147 @@ function insertRowAt(at: number) {
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-repeater {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  &__legend {
-    padding: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    margin-bottom: var(--space-1);
-  }
-
-  &__rows {
+#{$root} {
+  .ui-repeater {
     display: flex;
     flex-direction: column;
-  }
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
 
-  &__insert-zone {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.5rem;
+    &__legend {
+      padding: 0;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      margin-bottom: var(--space-1);
+    }
 
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      height: 1px;
-      background: var(--color-border);
+    &__rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &__insert-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 1.5rem;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 1px;
+        background: var(--color-border);
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+
+      &:hover {
+        &::before { opacity: 1; }
+        .ui-repeater__insert { opacity: 1; }
+      }
+
+      &:focus-within {
+        &::before { opacity: 1; }
+        .ui-repeater__insert { opacity: 1; transition: none; }
+      }
+    }
+
+    &__insert {
+      @include mixins.focus-ring;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface);
+      cursor: pointer;
+      color: var(--color-text-muted);
       opacity: 0;
       transition: opacity 0.1s;
+
+      &:hover:not(:disabled) {
+        background: var(--color-bg);
+        color: var(--color-text);
+      }
+
+      &:disabled { cursor: default; }
     }
 
-    &:hover {
-      &::before { opacity: 1; }
-      .ui-repeater__insert { opacity: 1; }
+    @media (hover: none) {
+      &__insert-zone::before { opacity: 1; }
+      &__insert { opacity: 1; }
     }
 
-    &:focus-within {
-      &::before { opacity: 1; }
-      .ui-repeater__insert { opacity: 1; transition: none; }
+    &__fields {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      min-inline-size: 0;
     }
-  }
 
-  &__insert {
-    @include mixins.focus-ring;
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    cursor: pointer;
-    color: var(--color-text-muted);
-    opacity: 0;
-    transition: opacity 0.1s;
+    &--empty {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
 
-    &:hover:not(:disabled) {
-      background: var(--color-bg);
+      .ui-repeater__legend {
+        margin-bottom: 0;
+      }
+
+      .ui-repeater__add {
+        align-self: center;
+      }
+
+      .ui-repeater__error,
+      .ui-repeater__live {
+        flex-basis: 100%;
+      }
+    }
+
+    &__add {
+      @include mixins.focus-ring;
+      align-self: flex-start;
+      border: 1px solid var(--color-border);
+      background: var(--color-surface);
+      border-radius: var(--radius-sm);
+      padding: var(--space-1) var(--space-3);
+      cursor: pointer;
+      font-size: var(--text-sm);
       color: var(--color-text);
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
     }
 
-    &:disabled { cursor: default; }
-  }
-
-  @media (hover: none) {
-    &__insert-zone::before { opacity: 1; }
-    &__insert { opacity: 1; }
-  }
-
-  &__fields {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-inline-size: 0;
-  }
-
-  &--empty {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-
-    .ui-repeater__legend {
-      margin-bottom: 0;
+    &__error {
+      font-size: var(--text-sm);
+      color: var(--color-danger);
     }
 
-    .ui-repeater__add {
-      align-self: center;
+    &__live {
+      @include mixins.sr-only;
     }
 
-    .ui-repeater__error,
-    .ui-repeater__live {
-      flex-basis: 100%;
+    @media (prefers-reduced-motion: reduce) {
+      &__insert,
+      &__insert-zone::before { transition: none; }
     }
-  }
-
-  &__add {
-    @include mixins.focus-ring;
-    align-self: flex-start;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    border-radius: var(--radius-sm);
-    padding: var(--space-1) var(--space-3);
-    cursor: pointer;
-    font-size: var(--text-sm);
-    color: var(--color-text);
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-  }
-
-  &__error {
-    font-size: var(--text-sm);
-    color: var(--color-danger);
-  }
-
-  &__live {
-    @include mixins.sr-only;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &__insert,
-    &__insert-zone::before { transition: none; }
   }
 }
 </style>

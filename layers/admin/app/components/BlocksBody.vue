@@ -177,66 +177,69 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.editor3 {
-  display: grid;
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 22rem);
-  gap: var(--space-2);
-  flex: 1 1 auto;
-  min-height: 0;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: max-content;
-
-    overflow-x: hidden;
-    overflow-y: auto;
-    .editor3__tree,
-    .editor3__preview,
-    .editor3__fields {
-      overflow: visible;
-      min-width: 0;
-    }
-  }
-
-  &__pane-label {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-  }
-
-  &__tree,
-  &__fields,
-  &__preview {
+#{$root} {
+  .editor3 {
+    display: grid;
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 22rem);
+    gap: var(--space-2);
+    flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-  }
 
-  &__tree {
-    --text-base: 0.875rem;
-    --text-sm: 0.8125rem;
-    --text-lg: 1rem;
-    --text-xl: 1.125rem;
-    --space-3: 0.5rem;
-    --space-4: 0.75rem;
-    --space-5: 1rem;
-    font-size: var(--text-base);
-    line-height: 1.4;
-  }
-  &__preview {
-    background: var(--color-bg);
-  }
+    @media (max-width: 1100px) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
 
-  &__live {
-    @include mixins.sr-only;
+      overflow-x: hidden;
+      overflow-y: auto;
+      .editor3__tree,
+      .editor3__preview,
+      .editor3__fields {
+        overflow: visible;
+        min-width: 0;
+      }
+    }
+
+    &__pane-label {
+      margin: 0;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+    }
+
+    &__tree,
+    &__fields,
+    &__preview {
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      background: var(--color-surface);
+    }
+
+    &__tree {
+      --text-base: 0.875rem;
+      --text-sm: 0.8125rem;
+      --text-lg: 1rem;
+      --text-xl: 1.125rem;
+      --space-3: 0.5rem;
+      --space-4: 0.75rem;
+      --space-5: 1rem;
+      font-size: var(--text-base);
+      line-height: 1.4;
+    }
+    &__preview {
+      background: var(--color-bg);
+    }
+
+    &__live {
+      @include mixins.sr-only;
+    }
   }
 }
 </style>

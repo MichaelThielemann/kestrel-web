@@ -11,17 +11,21 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.editor-unsupported {
-  flex: 1 1 auto;
-  min-height: 0;
+@use '../assets/scss/scope' as *;
 
-  &__note {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-2);
+#{$root} {
+  .editor-unsupported {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    &__note {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface-2);
+    }
   }
 }
 </style>

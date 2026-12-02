@@ -35,76 +35,80 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
 </template>
 
 <style lang="scss">
-.delivery-exports {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__title {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-  }
-
-  &__list {
+#{$root} {
+  .delivery-exports {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
 
-  &__row {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
+    &__title {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+    }
 
-    > svg {
-      flex: none;
-      margin-top: 0.125rem;
+    &__list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    &__row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+
+      > svg {
+        flex: none;
+        margin-top: 0.125rem;
+        color: var(--color-text-muted);
+      }
+
+      &[data-tone='current'] > svg {
+        color: var(--color-success);
+      }
+
+      &[data-tone='failed'] > svg {
+        color: var(--color-danger);
+      }
+
+      &[data-tone='skipped'] > svg,
+      &[data-tone='warning'] > svg {
+        color: var(--color-warning-text);
+      }
+    }
+
+    &__body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    &__name {
+      font-family: var(--font-mono, monospace);
+      color: var(--color-text);
+    }
+
+    &__text {
       color: var(--color-text-muted);
     }
 
-    &[data-tone='current'] > svg {
-      color: var(--color-success);
+    &__error,
+    &__hint {
+      color: var(--color-text);
+      overflow-wrap: anywhere;
     }
 
-    &[data-tone='failed'] > svg {
-      color: var(--color-danger);
+    &__text code,
+    &__hint code {
+      font-family: var(--font-mono, monospace);
+      overflow-wrap: anywhere;
     }
-
-    &[data-tone='skipped'] > svg,
-    &[data-tone='warning'] > svg {
-      color: var(--color-warning-text);
-    }
-  }
-
-  &__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  &__name {
-    font-family: var(--font-mono, monospace);
-    color: var(--color-text);
-  }
-
-  &__text {
-    color: var(--color-text-muted);
-  }
-
-  &__error,
-  &__hint {
-    color: var(--color-text);
-    overflow-wrap: anywhere;
-  }
-
-  &__text code,
-  &__hint code {
-    font-family: var(--font-mono, monospace);
-    overflow-wrap: anywhere;
   }
 }
 </style>

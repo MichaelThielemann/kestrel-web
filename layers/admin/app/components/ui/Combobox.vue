@@ -229,180 +229,183 @@ function moveChip(from: number, to: number) {
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-combobox {
-  &__anchor {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0;
-    min-height: var(--control-height);
-    padding-block: var(--space-2);
-    padding-inline: var(--space-4) var(--space-1);
-    border: 1px solid var(--color-control-border, var(--color-border));
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+#{$root} {
+  .ui-combobox {
+    &__anchor {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 0;
+      min-height: var(--control-height);
+      padding-block: var(--space-2);
+      padding-inline: var(--space-4) var(--space-1);
+      border: 1px solid var(--color-control-border, var(--color-border));
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
 
-    &:focus-within { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-    &[aria-invalid='true'] { border-color: var(--color-danger); }
+      &:focus-within { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+      &[aria-invalid='true'] { border-color: var(--color-danger); }
 
-    &[data-multiple] { flex-wrap: wrap; gap: var(--space-2); }
-  }
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  &__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-1) 0 var(--space-2);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-  }
-  &__chip-remove {
-    @include mixins.focus-ring;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.5rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    font-size: var(--text-base);
-    line-height: 1;
-  }
-  &__chip-move {
-    @include mixins.focus-ring;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.5rem;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    font-size: var(--text-base);
-    line-height: 1;
+      &[data-multiple] { flex-wrap: wrap; gap: var(--space-2); }
+    }
+    &__chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    &__chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 0 var(--space-1) 0 var(--space-2);
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+    }
+    &__chip-remove {
+      @include mixins.focus-ring;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 1.5rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
+      line-height: 1;
+    }
+    &__chip-move {
+      @include mixins.focus-ring;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 1.5rem;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
+      line-height: 1;
 
-    opacity: 0;
-    max-width: 0;
-    padding: 0;
-    overflow: hidden;
+      opacity: 0;
+      max-width: 0;
+      padding: 0;
+      overflow: hidden;
 
-    transition: max-width 0.1s, padding 0.1s;
+      transition: max-width 0.1s, padding 0.1s;
 
-    &:disabled { cursor: default; }
-  }
-  &__live { @include mixins.sr-only; }
-  &__chip {
-    &:hover,
-    &:focus-within {
-      .ui-combobox__chip-move:not(:disabled) {
+      &:disabled { cursor: default; }
+    }
+    &__live { @include mixins.sr-only; }
+    &__chip {
+      &:hover,
+      &:focus-within {
+        .ui-combobox__chip-move:not(:disabled) {
+          opacity: 1;
+          max-width: 1.5rem;
+          padding: 0 var(--space-1);
+        }
+      }
+    }
+    @media (hover: none) {
+      &__chip-move:not(:disabled) {
         opacity: 1;
         max-width: 1.5rem;
         padding: 0 var(--space-1);
       }
     }
-  }
-  @media (hover: none) {
-    &__chip-move:not(:disabled) {
-      opacity: 1;
-      max-width: 1.5rem;
-      padding: 0 var(--space-1);
+    &__chip--over {
+      outline: 2px solid var(--color-primary);
+      outline-offset: -2px;
     }
-  }
-  &__chip--over {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
-  }
-  &__input {
-    flex: 1;
-    min-width: 6rem;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: var(--color-text);
-    font-size: var(--text-base);
-    padding: 0;
-    text-overflow: ellipsis;
-  }
-  &__anchor:not([data-multiple]) &__input { min-inline-size: 4rem; }
-  &__icon {
-    @include mixins.control-icon;
-    min-block-size: var(--control-icon-size, 1.5rem);
-    min-inline-size: var(--control-icon-size, 1.5rem);
-  }
-  &__content {
-    z-index: calc(var(--z-dropdown) + 1);
-    width: var(--reka-combobox-trigger-width);
-    max-height: 16rem;
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-  }
-  &__viewport {
-    max-height: 16rem;
-    overflow-y: auto;
-    padding: var(--space-1);
-  }
-  &__placeholder,
-  &__input--placeholder {
-    color: var(--color-text-muted);
-  }
-  &__error {
-    margin-top: var(--space-1);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
-  }
-  &__note {
-    padding: var(--space-2) var(--space-3);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    &--error { color: var(--color-danger); }
-  }
-  &__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-size: var(--text-base);
+    &__input {
+      flex: 1;
+      min-width: 6rem;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--color-text);
+      font-size: var(--text-base);
+      padding: 0;
+      text-overflow: ellipsis;
+    }
+    &__anchor:not([data-multiple]) .ui-combobox__input { min-inline-size: 4rem; }
+    &__icon {
+      @include mixins.control-icon;
+      min-block-size: var(--control-icon-size, 1.5rem);
+      min-inline-size: var(--control-icon-size, 1.5rem);
+    }
+    &__content {
+      z-index: calc(var(--z-dropdown) + 1);
+      width: var(--reka-combobox-trigger-width);
+      max-height: 16rem;
+      overflow: hidden;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+    }
+    &__viewport {
+      max-height: 16rem;
+      overflow-y: auto;
+      padding: var(--space-1);
+    }
+    &__placeholder,
+    &__input--placeholder {
+      color: var(--color-text-muted);
+    }
+    &__error {
+      margin-top: var(--space-1);
+      color: var(--color-danger);
+      font-size: var(--text-sm);
+    }
+    &__note {
+      padding: var(--space-2) var(--space-3);
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      &--error { color: var(--color-danger); }
+    }
+    &__item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: var(--text-base);
 
-    &[data-highlighted] { background: var(--color-hover); outline: none; }
-    &[data-state='checked'] { font-weight: var(--weight-medium); }
+      &[data-highlighted] { background: var(--color-hover); outline: none; }
+      &[data-state='checked'] { font-weight: var(--weight-medium); }
+    }
+    &__option {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+      min-inline-size: 0;
+      overflow-wrap: break-word;
+    }
+    &__anchor .ui-combobox__hint {
+      display: block;
+      flex-shrink: 1;
+      min-inline-size: 0;
+      margin-inline: var(--space-2) var(--space-1);
+      overflow: hidden;
+      line-height: 1.25rem;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    &__check { color: var(--color-primary-text); }
   }
-  &__option {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    min-inline-size: 0;
-    overflow-wrap: break-word;
-  }
-  &__anchor &__hint {
-    display: block;
-    flex-shrink: 1;
-    min-inline-size: 0;
-    margin-inline: var(--space-2) var(--space-1);
-    overflow: hidden;
-    line-height: 1.25rem;
-    text-overflow: ellipsis;
-    cursor: pointer;
-  }
-  &__check { color: var(--color-primary-text); }
 }
 </style>

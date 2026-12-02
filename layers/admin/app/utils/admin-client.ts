@@ -1,55 +1,7 @@
-import { isProtectedStyle } from './admin-style-guard'
-
-function isKestrelOwned(node: Element): boolean {
-  const el = node instanceof HTMLElement ? node : null
-  const devId = el?.dataset?.viteDevId ?? ''
-  const href = node.getAttribute?.('href') ?? ''
-  return isProtectedStyle(devId, href, el?.dataset?.kestrel !== undefined)
-}
-
-function installStyleGuard(): void {
-  const disabled = new Map<Element, string | null>()
-  let observer: MutationObserver | undefined
-
-  const disableForeign = () => {
-    for (const node of document.querySelectorAll('style, link[rel~="stylesheet"]')) {
-      if (isKestrelOwned(node) || disabled.has(node)) continue
-      disabled.set(node, node.getAttribute('media'))
-      node.setAttribute('media', 'not all')
-    }
-  }
-
-  const restoreAll = () => {
-    for (const [node, media] of disabled) {
-      if (media === null) node.removeAttribute('media')
-      else node.setAttribute('media', media)
-    }
-    disabled.clear()
-  }
-
-  const apply = (path: string) => {
-    const onAdmin = path === '/admin' || path.startsWith('/admin/')
-    if (!onAdmin) {
-      observer?.disconnect()
-      observer = undefined
-      restoreAll()
-      return
-    }
-    disableForeign()
-    if (!observer) {
-      observer = new MutationObserver(disableForeign)
-      observer.observe(document.head, { childList: true, subtree: true })
-    }
-  }
-
-  addRouteMiddleware('kestrel-admin-style-guard', (to) => { apply(to.path) }, { global: true })
-  apply(useRoute().path)
-}
-
-let installed = false
-
-export function installAdminClient(): void {
-  if (installed || !import.meta.client) return
-  installed = true
-  if (import.meta.dev) installStyleGuard()
-}
+/**
+ * Kept for source compatibility with projects that auto-import it; it does nothing.
+ * The admin stylesheet binds every rule to the admin root, so no development-only guard is needed.
+ *
+ * @deprecated Remove the call. The function is deleted in the next major release.
+ */
+export function installAdminClient(): void {}

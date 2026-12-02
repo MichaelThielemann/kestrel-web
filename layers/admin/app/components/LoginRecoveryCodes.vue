@@ -21,19 +21,23 @@ const kept = defineModel<boolean>('kept', { default: false })
 </template>
 
 <style lang="scss">
-.login-recovery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  font-family: ui-monospace, monospace;
+@use '../assets/scss/scope' as *;
 
-  &__kept {
-    display: flex;
-    align-items: center;
+#{$root} {
+  .login-recovery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    font-family: ui-monospace, monospace;
+
+    &__kept {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
   }
 }
 </style>

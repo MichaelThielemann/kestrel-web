@@ -118,14 +118,18 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 </template>
 
 <style lang="scss">
-.list__badge {
-  display: inline-block;
-  margin-inline-start: var(--space-2);
-  padding: 0 var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs, 0.75rem);
-  font-style: normal;
-  letter-spacing: 0.03em;
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .list__badge {
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs, 0.75rem);
+    font-style: normal;
+    letter-spacing: 0.03em;
+  }
 }
 </style>

@@ -37,9 +37,13 @@ const capabilities = useCapabilities()
 </template>
 
 <style lang="scss">
-.admin-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .admin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 }
 </style>

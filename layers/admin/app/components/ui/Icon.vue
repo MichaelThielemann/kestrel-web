@@ -34,9 +34,13 @@ const hasA11yName = computed(() => props.label != null || attrs.role != null || 
 </template>
 
 <style lang="scss">
-.ui-icon {
-  display: inline-block;
-  vertical-align: middle;
-  flex-shrink: 0;
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .ui-icon {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
 }
 </style>

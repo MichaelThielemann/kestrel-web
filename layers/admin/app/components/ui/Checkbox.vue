@@ -47,27 +47,30 @@ watch(() => props.indeterminate, syncIndeterminate)
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-checkbox {
-  @include mixins.focus-ring;
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--color-primary);
-  cursor: pointer;
+#{$root} {
+  .ui-checkbox {
+    @include mixins.focus-ring;
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+    cursor: pointer;
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   }
-}
 
-.ui-checkbox-target {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  cursor: pointer;
+  .ui-checkbox-target {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    cursor: pointer;
 
-  &--disabled { cursor: not-allowed; }
+    &--disabled { cursor: not-allowed; }
+  }
 }
 </style>

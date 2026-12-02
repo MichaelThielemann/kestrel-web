@@ -73,28 +73,32 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
 </template>
 
 <style lang="scss">
-.block-fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+@use '../assets/scss/scope' as *;
 
-  &__title {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-  }
-  &__empty {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  &__alert {
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-sm);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
+#{$root} {
+  .block-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+
+    &__title {
+      margin: 0;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+    }
+    &__empty {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__alert {
+      margin: 0;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-danger);
+      border-radius: var(--radius-sm);
+      color: var(--color-danger);
+      font-size: var(--text-sm);
+    }
   }
 }
 </style>

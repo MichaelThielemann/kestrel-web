@@ -209,28 +209,32 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 </style>
 
 <style lang="scss">
-.editor-status-tip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+@use '../assets/scss/scope' as *;
 
-  &__when {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-  }
-  &__err {
-    color: var(--color-danger);
-    font-size: var(--text-xs);
-    word-break: break-word;
-  }
-  &__note {
-    color: var(--color-danger);
-    font-size: var(--text-xs);
-  }
-  &__reason {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    word-break: break-word;
+#{$root} {
+  .editor-status-tip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+
+    &__when {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+    }
+    &__err {
+      color: var(--color-danger);
+      font-size: var(--text-xs);
+      word-break: break-word;
+    }
+    &__note {
+      color: var(--color-danger);
+      font-size: var(--text-xs);
+    }
+    &__reason {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+      word-break: break-word;
+    }
   }
 }
 </style>

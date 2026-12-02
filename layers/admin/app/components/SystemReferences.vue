@@ -111,44 +111,48 @@ function fromLink(type: string, id: string, locale: string | null) {
 </template>
 
 <style lang="scss">
-.refs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 0;
-  overflow: hidden;
-  flex: 1 1 auto;
+@use '../assets/scss/scope' as *;
 
-  &__scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
+#{$root} {
+  .refs {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
+    min-height: 0;
+    overflow: hidden;
+    flex: 1 1 auto;
 
-  &__section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  &__section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  &__section-title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__link {
-    color: var(--color-primary-text);
-    text-decoration: none;
-  }
-  &__target {
-    color: var(--color-text-muted);
+    &__scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    &__section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    &__section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    &__section-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__link {
+      color: var(--color-primary-text);
+      text-decoration: none;
+    }
+    &__target {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

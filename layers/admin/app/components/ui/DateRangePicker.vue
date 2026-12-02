@@ -93,7 +93,10 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
 </template>
 
 <style lang="scss">
-
 @use '../../assets/scss/datepicker';
-@include datepicker.ui-datepicker;
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  @include datepicker.ui-datepicker;
+}
 </style>

@@ -92,35 +92,38 @@ const renderNodes = computed<RenderNode[]>(() =>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/scope' as *;
 
-.ui-field-row {
-  display: grid;
-  grid-template-columns: var(--ui-field-cols, 1fr);
-  gap: var(--space-3);
-  align-items: start;
-  min-inline-size: 0;
-}
-.ui-field-cell {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-.ui-field-group {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.ui-field-group__legend {
-  padding: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-}
+#{$root} {
+  .ui-field-row {
+    display: grid;
+    grid-template-columns: var(--ui-field-cols, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  .ui-field-cell {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .ui-field-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .ui-field-group__legend {
+    padding: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
 
-@media (max-width: 48rem) {
-  .ui-field-row { grid-template-columns: 1fr; }
+  @media (max-width: 48rem) {
+    .ui-field-row { grid-template-columns: 1fr; }
+  }
 }
 </style>

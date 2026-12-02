@@ -313,68 +313,72 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 </template>
 
 <style lang="scss">
-.images {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 0;
-  overflow: hidden;
-  flex: 1 1 auto;
+@use '../assets/scss/scope' as *;
 
-  &__section {
+#{$root} {
+  .images {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    flex: 0 0 auto;
-  }
-  &__section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  &__section-title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__desc {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  &__orphan-hint {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__reconcile-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  &__keys {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    max-height: 12rem;
-    overflow: auto;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    word-break: break-all;
-  }
-
-  &__scroll {
-    flex: 0 1 auto;
+    gap: var(--space-4);
     min-height: 0;
-    overflow: auto;
-  }
+    overflow: hidden;
+    flex: 1 1 auto;
 
-  &__row--orphaned td:first-child {
-    color: var(--color-warning-text);
+    &__section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      flex: 0 0 auto;
+    }
+    &__section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    &__section-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__desc {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    &__orphan-hint {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__reconcile-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    &__keys {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 12rem;
+      overflow: auto;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      word-break: break-all;
+    }
+
+    &__scroll {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    &__row--orphaned td:first-child {
+      color: var(--color-warning-text);
+    }
   }
 }
 </style>

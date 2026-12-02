@@ -17,39 +17,43 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.boot-failure {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100svh;
-  padding: var(--space-5);
-  background: var(--color-bg);
+@use '../assets/scss/scope' as *;
 
-  &__panel {
-    max-width: 32rem;
+#{$root} {
+  .boot-failure {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
     padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-inline-start-width: 4px;
-    border-inline-start-color: var(--color-danger);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
+    background: var(--color-bg);
 
-  &__title {
-    margin-bottom: var(--space-3);
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-    color: var(--color-text);
-  }
+    &__panel {
+      max-width: 32rem;
+      padding: var(--space-5);
+      border: 1px solid var(--color-border);
+      border-inline-start-width: 4px;
+      border-inline-start-color: var(--color-danger);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+    }
 
-  &__message {
-    margin-bottom: var(--space-3);
-    color: var(--color-text);
-    white-space: pre-wrap;
-  }
+    &__title {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+      color: var(--color-text);
+    }
 
-  &__hint {
-    color: var(--color-text-muted);
+    &__message {
+      margin-bottom: var(--space-3);
+      color: var(--color-text);
+      white-space: pre-wrap;
+    }
+
+    &__hint {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

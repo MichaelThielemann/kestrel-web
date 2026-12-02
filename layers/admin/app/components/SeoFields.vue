@@ -93,60 +93,64 @@ const descLen = computed(() => (props.value.description ?? '').length)
 </template>
 
 <style lang="scss">
-.seo-fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+@use '../assets/scss/scope' as *;
 
-  &__section-label {
-    justify-content: flex-end;
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
+#{$root} {
+  .seo-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+
+    &__section-label {
+      justify-content: flex-end;
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--color-border);
+    }
+
+    &__noindex {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
   }
 
-  &__noindex {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-}
+  .seo-preview {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
 
-.seo-preview {
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-
-  &__url {
-    font-size: var(--text-xs, 0.75rem);
-    color: var(--color-text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  &__title {
-    margin-top: var(--space-1);
-    font-size: var(--text-lg);
-    line-height: 1.3;
-    color: var(--color-link);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
-  }
-  &__desc {
-    margin-top: var(--space-1);
-    font-size: var(--text-sm);
-    color: var(--color-text);
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    &__url {
+      font-size: var(--text-xs, 0.75rem);
+      color: var(--color-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    &__title {
+      margin-top: var(--space-1);
+      font-size: var(--text-lg);
+      line-height: 1.3;
+      color: var(--color-link);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      -webkit-box-orient: vertical;
+    }
+    &__desc {
+      margin-top: var(--space-1);
+      font-size: var(--text-sm);
+      color: var(--color-text);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
   }
 }
 </style>

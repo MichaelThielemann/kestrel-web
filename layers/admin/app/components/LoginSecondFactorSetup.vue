@@ -32,16 +32,20 @@ const qr = computed(() => qrPath(props.setup.uri))
 </template>
 
 <style lang="scss">
-.login-factor__qr {
-  width: 12rem;
-  height: 12rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
+@use '../assets/scss/scope' as *;
 
-.login-factor__secret {
-  font-family: ui-monospace, monospace;
-  font-size: var(--text-base);
-  word-break: break-all;
+#{$root} {
+  .login-factor__qr {
+    width: 12rem;
+    height: 12rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .login-factor__secret {
+    font-family: ui-monospace, monospace;
+    font-size: var(--text-base);
+    word-break: break-all;
+  }
 }
 </style>

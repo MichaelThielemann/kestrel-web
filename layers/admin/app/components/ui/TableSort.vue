@@ -24,22 +24,25 @@ const direction = computed(() => sortDirection(props.sort, props.field))
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-table-sort {
-  @include mixins.focus-ring;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-weight: var(--weight-medium);
-  color: inherit;
-  cursor: pointer;
+#{$root} {
+  .ui-table-sort {
+    @include mixins.focus-ring;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: var(--weight-medium);
+    color: inherit;
+    cursor: pointer;
 
-  &:hover {
-    color: var(--color-text);
+    &:hover {
+      color: var(--color-text);
+    }
   }
 }
 </style>

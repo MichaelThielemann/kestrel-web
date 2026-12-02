@@ -96,15 +96,19 @@ async function confirm() {
 </template>
 
 <style lang="scss">
-.user-reset-factor__code-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.user-reset-factor__code {
-  min-width: 0;
-  font-family: ui-monospace, monospace;
-  font-size: var(--text-base);
-  word-break: break-all;
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .user-reset-factor__code-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .user-reset-factor__code {
+    min-width: 0;
+    font-family: ui-monospace, monospace;
+    font-size: var(--text-base);
+    word-break: break-all;
+  }
 }
 </style>

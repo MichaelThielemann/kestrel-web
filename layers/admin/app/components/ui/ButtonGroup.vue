@@ -49,45 +49,48 @@ function onUpdate(v: unknown) {
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-btngroup {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 1px;
-  border: 1px solid var(--color-control-border, var(--color-border));
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  width: fit-content;
-  min-width: min-content;
-  max-width: 100%;
-  background: var(--color-control-border, var(--color-border));
-
-  &__item {
-    @include mixins.focus-ring;
+#{$root} {
+  .ui-btngroup {
     display: inline-flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-    cursor: pointer;
+    flex-wrap: wrap;
+    gap: 1px;
+    border: 1px solid var(--color-control-border, var(--color-border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    width: fit-content;
+    min-width: min-content;
+    max-width: 100%;
+    background: var(--color-control-border, var(--color-border));
 
-    &:hover {
-      background: var(--color-hover);
-    }
+    &__item {
+      @include mixins.focus-ring;
+      display: inline-flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-1);
+      padding: var(--space-2) var(--space-3);
+      border: 0;
+      background: var(--color-surface);
+      color: var(--color-text);
+      font-size: var(--text-sm);
+      cursor: pointer;
 
-    &[data-state='on'] {
-      background: var(--color-active, var(--color-surface-2));
-      color: var(--color-primary-on-fill, var(--color-primary));
-      font-weight: var(--weight-medium);
-    }
-    &[data-disabled] {
-      opacity: 0.6;
-      cursor: not-allowed;
+      &:hover {
+        background: var(--color-hover);
+      }
+
+      &[data-state='on'] {
+        background: var(--color-active, var(--color-surface-2));
+        color: var(--color-primary-on-fill, var(--color-primary));
+        font-weight: var(--weight-medium);
+      }
+      &[data-disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
     }
   }
 }

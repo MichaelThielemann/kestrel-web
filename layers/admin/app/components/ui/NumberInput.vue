@@ -76,80 +76,83 @@ function onKeydown(e: KeyboardEvent) {
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-number {
-  @include mixins.input-base;
-  width: 100%;
+#{$root} {
+  .ui-number {
+    @include mixins.input-base;
+    width: 100%;
 
-  &::placeholder {
-    color: var(--color-text-muted);
-  }
-  &--slim {
-    @include mixins.input-slim;
-  }
-}
-
-.ui-number-wrap {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--color-control-border, var(--color-border));
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow: hidden;
-
-  &:focus-within {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
-  }
-  &[data-disabled] {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  &:has(.ui-number-wrap__input[aria-invalid='true']) {
-    border-color: var(--color-danger);
-  }
-
-  &__input {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: var(--space-2) var(--space-4);
-    border: 0;
-    background: transparent;
-    color: var(--color-text);
-    font-size: var(--text-base);
-
-    &:focus-visible {
-      outline: none;
-    }
     &::placeholder {
       color: var(--color-text-muted);
     }
-    &:disabled {
-      cursor: not-allowed;
+    &--slim {
+      @include mixins.input-slim;
     }
   }
 
-  &__suffix {
-    display: inline-flex;
-    align-items: center;
-    padding-inline: var(--space-3);
-    background: var(--color-surface-2);
-    color: var(--color-text-muted);
-    border-left: 1px solid var(--color-control-border, var(--color-border));
-    font-size: var(--text-sm);
-    white-space: nowrap;
-  }
-}
+  .ui-number-wrap {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--color-control-border, var(--color-border));
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow: hidden;
 
-.ui-number-wrap--slim {
-  .ui-number-wrap__input {
-    @include mixins.input-slim;
+    &:focus-within {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+    &[data-disabled] {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &:has(.ui-number-wrap__input[aria-invalid='true']) {
+      border-color: var(--color-danger);
+    }
+
+    &__input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: var(--space-2) var(--space-4);
+      border: 0;
+      background: transparent;
+      color: var(--color-text);
+      font-size: var(--text-base);
+
+      &:focus-visible {
+        outline: none;
+      }
+      &::placeholder {
+        color: var(--color-text-muted);
+      }
+      &:disabled {
+        cursor: not-allowed;
+      }
+    }
+
+    &__suffix {
+      display: inline-flex;
+      align-items: center;
+      padding-inline: var(--space-3);
+      background: var(--color-surface-2);
+      color: var(--color-text-muted);
+      border-left: 1px solid var(--color-control-border, var(--color-border));
+      font-size: var(--text-sm);
+      white-space: nowrap;
+    }
   }
-  .ui-number-wrap__suffix {
-    padding-inline: var(--space-2);
+
+  .ui-number-wrap--slim {
+    .ui-number-wrap__input {
+      @include mixins.input-slim;
+    }
+    .ui-number-wrap__suffix {
+      padding-inline: var(--space-2);
+    }
   }
 }
 </style>

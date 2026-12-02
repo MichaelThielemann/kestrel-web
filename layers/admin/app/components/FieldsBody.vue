@@ -10,13 +10,16 @@ const ctx = useEditorFormContext()
 </template>
 
 <style lang="scss">
+@use '../assets/scss/scope' as *;
 
-.editor__flat {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+#{$root} {
+  .editor__flat {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
 }
 </style>

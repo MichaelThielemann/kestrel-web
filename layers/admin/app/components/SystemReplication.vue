@@ -244,105 +244,109 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 </template>
 
 <style lang="scss">
-.replication {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
+@use '../assets/scss/scope' as *;
 
-  > div.replication__points {
-    min-height: 12rem;
-  }
-
-  &__status {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    flex: 0 0 auto;
-  }
-
-  &__stat {
+#{$root} {
+  .replication {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    min-width: 8rem;
-  }
-  &__stat-label {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  &__stat-value {
-    font-weight: var(--weight-medium);
-    overflow-wrap: anywhere;
-  }
-
-  &__bar {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
     gap: var(--space-4);
-  }
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
 
-  &__restore-time {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  &__restore-time-label {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  &__badge {
-    display: inline-block;
-    padding: 0 var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-xs, 0.75rem);
-    letter-spacing: 0.03em;
-
-    &--snapshot {
-      border-color: var(--color-primary);
-      color: var(--color-primary-text);
+    > div.replication__points {
+      min-height: 12rem;
     }
-  }
 
-  &__note {
-    flex: 0 0 auto;
-    overflow-wrap: anywhere;
-
-    p + p {
-      margin-top: var(--space-1);
+    &__status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+      flex: 0 0 auto;
     }
-  }
 
-  &__restore-hint {
-    flex: 0 0 auto;
-    max-width: 60ch;
-
-    p + p {
-      margin-top: var(--space-1);
+    &__stat {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 8rem;
     }
-  }
+    &__stat-label {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__stat-value {
+      font-weight: var(--weight-medium);
+      overflow-wrap: anywhere;
+    }
 
-  &__command {
-    font-family: var(--font-mono, monospace);
-    white-space: nowrap;
-  }
+    &__bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+    }
 
-  &__empty {
-    color: var(--color-text-muted);
-    text-align: center;
-    padding: var(--space-4);
-  }
+    &__restore-time {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    &__restore-time-label {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
 
-  &__confirm-hint {
-    margin-top: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    &__badge {
+      display: inline-block;
+      padding: 0 var(--space-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs, 0.75rem);
+      letter-spacing: 0.03em;
+
+      &--snapshot {
+        border-color: var(--color-primary);
+        color: var(--color-primary-text);
+      }
+    }
+
+    &__note {
+      flex: 0 0 auto;
+      overflow-wrap: anywhere;
+
+      p + p {
+        margin-top: var(--space-1);
+      }
+    }
+
+    &__restore-hint {
+      flex: 0 0 auto;
+      max-width: 60ch;
+
+      p + p {
+        margin-top: var(--space-1);
+      }
+    }
+
+    &__command {
+      font-family: var(--font-mono, monospace);
+      white-space: nowrap;
+    }
+
+    &__empty {
+      color: var(--color-text-muted);
+      text-align: center;
+      padding: var(--space-4);
+    }
+
+    &__confirm-hint {
+      margin-top: var(--space-2);
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
   }
 }
 </style>

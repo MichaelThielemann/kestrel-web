@@ -83,10 +83,13 @@ const { options, selected, loading, error: loadFailed, onSearch } = useRecordOpt
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/scope' as *;
 
-.ui-link-internal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+#{$root} {
+  .ui-link-internal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 }
 </style>

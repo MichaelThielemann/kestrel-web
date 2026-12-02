@@ -28,29 +28,33 @@ const sourceId = 'translation-copy-source'
 </template>
 
 <style lang="scss">
-.translation-copy-banner {
-  &__row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  &__text {
-    margin: 0;
-    flex: 1 1 auto;
-  }
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  &__source {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  &__source-label {
-    color: var(--color-text-muted);
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .translation-copy-banner {
+    &__row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+    &__text {
+      margin: 0;
+      flex: 1 1 auto;
+    }
+    &__actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    &__source {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    &__source-label {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

@@ -51,38 +51,41 @@ const value = computed<number>({
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-slider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-
-  &__label {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    white-space: nowrap;
-
-    &--hidden {
-      @include mixins.sr-only;
-    }
-  }
-
-  &__input {
-    @include mixins.focus-ring;
-    flex: 1 1 auto;
+#{$root} {
+  .ui-slider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
-    min-height: 1.5rem;
-    margin: 0;
-    accent-color: var(--color-primary);
-    cursor: pointer;
 
-    &:focus-visible {
-      outline-offset: 2px;
+    &__label {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      white-space: nowrap;
+
+      &--hidden {
+        @include mixins.sr-only;
+      }
     }
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+
+    &__input {
+      @include mixins.focus-ring;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 1.5rem;
+      margin: 0;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+
+      &:focus-visible {
+        outline-offset: 2px;
+      }
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
     }
   }
 }

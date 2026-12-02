@@ -63,45 +63,49 @@ onMounted(() => { void load() })
 </template>
 
 <style lang="scss">
-.redirects-auto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__head {
+#{$root} {
+  .redirects-auto {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  &__title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__desc,
-  &__empty {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__scroll {
-    max-height: 20rem;
-    overflow: auto;
-  }
-  &__path {
-    overflow-wrap: anywhere;
-  }
-  &__action {
-    width: 1%;
-    white-space: nowrap;
-  }
-  &__vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+    flex-direction: column;
+    gap: var(--space-2);
+
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    &__title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__desc,
+    &__empty {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__scroll {
+      max-height: 20rem;
+      overflow: auto;
+    }
+    &__path {
+      overflow-wrap: anywhere;
+    }
+    &__action {
+      width: 1%;
+      white-space: nowrap;
+    }
+    &__vh {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
   }
 }
 </style>

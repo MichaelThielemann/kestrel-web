@@ -66,51 +66,54 @@ async function onRetry() {
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.delivery-stale__live { @include mixins.sr-only; }
+#{$root} {
+  .delivery-stale__live { @include mixins.sr-only; }
 
-.delivery-stale {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-
-  &__line {
+  .delivery-stale {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text);
+    flex-direction: column;
+    gap: var(--space-1);
 
-    > svg {
-      flex: none;
-      margin-top: 0.125rem;
+    &__line {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      color: var(--color-text);
+
+      > svg {
+        flex: none;
+        margin-top: 0.125rem;
+      }
+
+      &[data-tone='waiting'] > svg {
+        color: var(--color-warning);
+      }
+
+      &[data-tone='failed'] > svg {
+        color: var(--color-danger);
+      }
+
+      &[data-tone='current'] > svg {
+        color: var(--color-success);
+      }
+
+      &[data-tone='unknown'] > svg {
+        color: var(--color-text-muted);
+      }
     }
 
-    &[data-tone='waiting'] > svg {
-      color: var(--color-warning);
-    }
-
-    &[data-tone='failed'] > svg {
-      color: var(--color-danger);
-    }
-
-    &[data-tone='current'] > svg {
-      color: var(--color-success);
-    }
-
-    &[data-tone='unknown'] > svg {
+    &__progress-text {
+      font-size: var(--text-sm);
       color: var(--color-text-muted);
     }
-  }
 
-  &__progress-text {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  &__actions {
-    display: flex;
-    justify-content: flex-start;
+    &__actions {
+      display: flex;
+      justify-content: flex-start;
+    }
   }
 }
 </style>

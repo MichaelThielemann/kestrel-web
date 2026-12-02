@@ -7,12 +7,18 @@ import { describe, expect, it } from 'vitest'
 const entry = fileURLToPath(new URL('./main.scss', import.meta.url))
 const css = compile(entry).css
 
-function vueSources(): { name: string; source: string }[] {
-  const roots = ['../../components', '../../pages'].map((relative) => fileURLToPath(new URL(relative, import.meta.url)))
+function sourcesIn(directories: string[]): { name: string; source: string; file: string }[] {
+  const roots = directories.map((relative) => fileURLToPath(new URL(relative, import.meta.url)))
   return roots.flatMap((root) => readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.vue'))
-    .map((name) => ({ name, source: readFileSync(join(root, name), 'utf8') })))
+    .map((name) => ({ name, file: join(root, name), source: readFileSync(join(root, name), 'utf8') })))
 }
+
+function vueSources(): { name: string; source: string; file: string }[] {
+  return sourcesIn(['../../components', '../../pages'])
+}
+
+const FOREIGN_IMPORT = "@import '@vue-flow/core/dist/style.css';"
 
 function utilityClassesUsed(source: string): string[] {
   return [...source.matchAll(/\bu-[a-z0-9-]+/g)].map((match) => match[0])
@@ -52,8 +58,12 @@ function unscoped(selectors: string[]): string[] {
   return selectors.filter((selector) => {
     if (DOCUMENT_SELECTORS.includes(selector)) return false
     const rest = selector.replace(/^:root\[data-theme[^\]]*\]\s+/, '')
-    return !ROOTS.some((root) => rest === root || [' ', ':', '['].some((next) => rest.startsWith(`${root}${next}`)))
+    return !ROOTS.some((root) => rest === root || [' ', ':', '[', '.'].some((next) => rest.startsWith(`${root}${next}`)))
   })
+}
+
+function rootedTwice(selectors: string[]): string[] {
+  return selectors.filter((selector) => selector.split(ROOTS[0] ?? '').length > 2)
 }
 
 describe('admin stylesheet scope', () => {
@@ -61,6 +71,11 @@ describe('admin stylesheet scope', () => {
 
   it('compiles to rules', () => {
     expect(selectors.length).toBeGreaterThan(20)
+  })
+
+  it('names the admin root once per selector, so a parent reference never nests the root inside itself', () => {
+    expect(rootedTwice(selectors)).toEqual([])
+    expect(rootedTwice([':is(.admin, .admin-portal) .a :is(.admin, .admin-portal) .b'])).toHaveLength(1)
   })
 
   it('uses no cascade layer, so unlayered consumer rules cannot outrank it', () => {
@@ -159,14 +174,40 @@ describe('admin stylesheet scope', () => {
     }
   })
 
-  it('binds the styles of the crop and tile kit components to the admin root', () => {
+  it('binds every global style block of every component, page and layout to the admin root', () => {
     const offenders: string[] = []
-    for (const name of ['CropFrame.vue', 'CropGuides.vue', 'RectSelect.vue', 'TabList.vue', 'InfoToggle.vue']) {
-      const file = fileURLToPath(new URL(`../../components/ui/${name}`, import.meta.url))
-      const style = /<style lang="scss">([\s\S]*?)<\/style>/.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
-      const compiled = compileString(style, { url: pathToFileURL(file) }).css
-      for (const selector of unscoped(selectorsOf(compiled))) offenders.push(`${name}: ${selector}`)
+    for (const { name, file, source } of sourcesIn(['../../components', '../../pages', '../../layouts'])) {
+      for (const block of source.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/g)) {
+        const attributes = block[1] ?? ''
+        if (/\bscoped\b/.test(attributes)) continue
+        const body = (block[2] ?? '').replace(FOREIGN_IMPORT, '')
+        for (const line of body.split('\n')) {
+          if (/@import\b/.test(line)) offenders.push(`${name}: ${line.trim()}`)
+        }
+        const compiled = /lang="scss"/.test(attributes) ? compileString(body, { url: pathToFileURL(file) }).css : body
+        const selectors = selectorsOf(compiled)
+        for (const selector of [...unscoped(selectors), ...rootedTwice(selectors)]) offenders.push(`${name}: ${selector}`)
+      }
     }
     expect(offenders).toEqual([])
+  })
+
+  it('has no development-only guard that disables stylesheets of the project under /admin', () => {
+    const offenders = sourcesIn(['../../utils', '../../composables', '../../plugins', '../../middleware', '../../layouts'])
+      .filter((file) => /\.(ts|vue)$/.test(file.name) && !file.name.endsWith('.test.ts'))
+      .filter((file) => /['"]not all['"]|kestrel-admin-style-guard/.test(file.source))
+      .map((file) => file.name)
+    expect(offenders).toEqual([])
+  })
+
+  it('lets the foreign flow stylesheet in as the only global import', () => {
+    const importing = vueSources()
+      .filter((file) => file.source.includes(FOREIGN_IMPORT))
+      .map((file) => file.name)
+    expect(importing).toEqual(['InsightsGraphCanvas.vue'])
+  })
+
+  it('treats a rule on the admin root element itself as bound when it compounds onto the root class', () => {
+    expect(unscoped(['.admin.admin--rail-collapsed .admin__rail', '.admin-nav', '.admin__rail'])).toEqual(['.admin-nav', '.admin__rail'])
   })
 })

@@ -35,62 +35,65 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-reference-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ui-reference-list__item {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.ui-reference-list__chip {
-  @include mixins.focus-ring;
-
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-  text-decoration: none;
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    background: var(--color-hover);
-    text-decoration: underline;
+#{$root} {
+  .ui-reference-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-}
 
-.ui-reference-list__icon {
-  flex: none;
-  color: var(--color-text-muted);
-}
+  .ui-reference-list__item {
+    min-width: 0;
+    max-width: 100%;
+  }
 
-.ui-reference-list__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .ui-reference-list__chip {
+    @include mixins.focus-ring;
 
-.ui-reference-list__lead,
-.ui-reference-list__more {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: 100%;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--color-border-strong);
+      background: var(--color-hover);
+      text-decoration: underline;
+    }
+  }
+
+  .ui-reference-list__icon {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  .ui-reference-list__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-reference-list__lead,
+  .ui-reference-list__more {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
 }
 </style>

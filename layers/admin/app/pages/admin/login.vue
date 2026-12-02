@@ -140,29 +140,33 @@ async function retry() {
 </template>
 
 <style lang="scss">
-.login {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 22rem;
-  margin-inline: auto;
-  padding-inline: var(--space-1);
-  overflow-y: auto;
+@use '../../assets/scss/scope' as *;
 
-  &__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
+#{$root} {
+  .login {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 22rem;
+    margin-inline: auto;
+    padding-inline: var(--space-1);
+    overflow-y: auto;
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
     }
   }
 }

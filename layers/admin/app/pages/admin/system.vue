@@ -98,51 +98,54 @@ async function setTab(value: unknown) {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/scope' as *;
 
-.system {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow: hidden;
-
-  &__title {
-    flex: 0 0 auto;
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-  }
-
-  &__tabs {
-    flex: 1 1 auto;
-    min-height: 0;
+#{$root} {
+  .system {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-
-  &__tablist {
-    flex: 0 0 auto;
-  }
-
-  &__panel {
-    flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
 
-    &[hidden] {
-      display: none;
+    &__title {
+      flex: 0 0 auto;
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__tabs {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
     }
-  }
 
-  &__missing {
-    color: var(--color-text-muted);
+    &__tablist {
+      flex: 0 0 auto;
+    }
+
+    &__panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+
+      &[hidden] {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+    }
+
+    &__missing {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

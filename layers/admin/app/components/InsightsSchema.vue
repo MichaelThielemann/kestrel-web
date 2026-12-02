@@ -57,53 +57,57 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
 </template>
 
 <style lang="scss">
-.insights-schema {
-  list-style: none;
-  margin: 0;
-  padding-inline-start: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
+@use '../assets/scss/scope' as *;
 
-  &__item {
-    border-inline-start: 2px solid var(--color-border);
-    padding-inline-start: var(--space-2);
-  }
-
-  &__name {
-    font-weight: var(--weight-medium);
-    margin-inline-end: var(--space-2);
-  }
-
-  &__type {
-    color: var(--color-text-muted);
-    margin-inline-end: var(--space-2);
-  }
-
-  &__desc {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
+#{$root} {
+  .insights-schema {
+    list-style: none;
     margin: 0;
-  }
+    padding-inline-start: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
 
-  &__items-label {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    margin: var(--space-1) 0 0;
-  }
+    &__item {
+      border-inline-start: 2px solid var(--color-border);
+      padding-inline-start: var(--space-2);
+    }
 
-  &__note {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    font-style: italic;
-  }
+    &__name {
+      font-weight: var(--weight-medium);
+      margin-inline-end: var(--space-2);
+    }
 
-  &__truncated {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    font-style: italic;
-    margin: 0;
+    &__type {
+      color: var(--color-text-muted);
+      margin-inline-end: var(--space-2);
+    }
+
+    &__desc {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+      margin: 0;
+    }
+
+    &__items-label {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+      margin: var(--space-1) 0 0;
+    }
+
+    &__note {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+      font-style: italic;
+    }
+
+    &__truncated {
+      color: var(--color-text-muted);
+      font-size: var(--text-xs);
+      font-style: italic;
+      margin: 0;
+    }
   }
 }
 </style>

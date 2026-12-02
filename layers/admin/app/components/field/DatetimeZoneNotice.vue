@@ -22,9 +22,13 @@ const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fi
 </template>
 
 <style lang="scss">
-.field-zone-hint {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .field-zone-hint {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
 }
 </style>

@@ -204,190 +204,193 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.block-tree {
-  --block-tree-gutter: calc(1rem + var(--space-1));
-  --block-tree-text-inset: calc(var(--block-tree-gutter) + 3px + var(--space-2));
+#{$root} {
+  .block-tree {
+    --block-tree-gutter: calc(1rem + var(--space-1));
+    --block-tree-text-inset: calc(var(--block-tree-gutter) + 3px + var(--space-2));
 
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-
-  &__root {
-    @include mixins.focus-ring;
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    font-weight: var(--weight-medium);
-    text-align: left;
-    color: var(--color-text-muted);
-    cursor: pointer;
-  }
-
-  &__root-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 1rem;
-    height: 1.5rem;
-    color: var(--color-text-subtle);
-  }
-
-  &__root-label {
-    @include mixins.accent-slot;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: var(--space-1) var(--space-2);
-  }
-
-  &__root:hover &__root-label {
-    background: var(--color-hover);
-  }
-
-  &__root--selected &__root-label {
-    @include mixins.selected-accent;
-    color: var(--color-text);
-  }
-
-  &__section {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin: 0;
-    color: var(--color-text-muted);
-    font-weight: var(--weight-medium);
-  }
-  &__section-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 1rem;
-    height: 1.5rem;
-  }
-  &__section-text {
-    padding: var(--space-1) var(--space-2);
-    border-inline-start: 3px solid transparent;
-  }
-
-  &__empty {
-    margin: 0;
-    padding: var(--space-1) var(--space-2);
-    padding-inline-start: var(--block-tree-text-inset);
-    color: var(--color-text-muted);
-  }
-
-  &__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  &__node {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-  }
-  &__node--dragging {
-    opacity: 0.5;
-  }
-
-  &__indicator {
-    position: absolute;
-    z-index: 1;
-    top: -3px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    border-radius: var(--radius-full);
-    background: var(--color-primary);
-    pointer-events: none;
-
-    &--after {
-      top: auto;
-      bottom: -3px;
-    }
-  }
-
-  &__sr-only {
-    @include mixins.sr-only;
-  }
-
-  &__slots {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-
-    margin: 2px 0 var(--space-1) var(--space-1);
-    padding-left: var(--space-2);
-    border-left: 1px solid var(--color-border);
-  }
-  &__slot {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  &__slot-label {
-    padding: 0 var(--space-2);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-  }
-
-  &__add {
-    position: relative;
-    margin-top: 2px;
-  }
-  &__add-btn {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-muted);
-    font: inherit;
     font-size: var(--text-sm);
-    text-align: left;
-    cursor: pointer;
-    transition:
-      background-color var(--motion-fast) var(--ease-standard),
-      color var(--motion-fast) var(--ease-standard);
 
-    &:hover:not(:disabled) {
+    &__root {
+      @include mixins.focus-ring;
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-weight: var(--weight-medium);
+      text-align: left;
+      color: var(--color-text-muted);
+      cursor: pointer;
+    }
+
+    &__root-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1.5rem;
+      color: var(--color-text-subtle);
+    }
+
+    &__root-label {
+      @include mixins.accent-slot;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: var(--space-1) var(--space-2);
+    }
+
+    &__root:hover .block-tree__root-label {
       background: var(--color-hover);
+    }
+
+    &__root--selected .block-tree__root-label {
+      @include mixins.selected-accent;
       color: var(--color-text);
     }
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-  }
 
-  &__add-btn--active,
-  &__add-btn--active:hover:not(:disabled) {
-    background: var(--color-primary-solid);
-    color: var(--color-on-primary);
+    &__section {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: 0;
+      color: var(--color-text-muted);
+      font-weight: var(--weight-medium);
+    }
+    &__section-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1.5rem;
+    }
+    &__section-text {
+      padding: var(--space-1) var(--space-2);
+      border-inline-start: 3px solid transparent;
+    }
+
+    &__empty {
+      margin: 0;
+      padding: var(--space-1) var(--space-2);
+      padding-inline-start: var(--block-tree-text-inset);
+      color: var(--color-text-muted);
+    }
+
+    &__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    &__node {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    &__node--dragging {
+      opacity: 0.5;
+    }
+
+    &__indicator {
+      position: absolute;
+      z-index: 1;
+      top: -3px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary);
+      pointer-events: none;
+
+      &--after {
+        top: auto;
+        bottom: -3px;
+      }
+    }
+
+    &__sr-only {
+      @include mixins.sr-only;
+    }
+
+    &__slots {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+
+      margin: 2px 0 var(--space-1) var(--space-1);
+      padding-left: var(--space-2);
+      border-left: 1px solid var(--color-border);
+    }
+    &__slot {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    &__slot-label {
+      padding: 0 var(--space-2);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+    }
+
+    &__add {
+      position: relative;
+      margin-top: 2px;
+    }
+    &__add-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+      padding: var(--space-1) var(--space-2);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-muted);
+      font: inherit;
+      font-size: var(--text-sm);
+      text-align: left;
+      cursor: pointer;
+      transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard);
+
+      &:hover:not(:disabled) {
+        background: var(--color-hover);
+        color: var(--color-text);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+      }
+      &:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+    }
+
+    &__add-btn--active,
+    &__add-btn--active:hover:not(:disabled) {
+      background: var(--color-primary-solid);
+      color: var(--color-on-primary);
+    }
   }
 }
 </style>

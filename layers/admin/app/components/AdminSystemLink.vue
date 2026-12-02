@@ -28,12 +28,15 @@ const title = computed(() => {
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.rail__item--system {
-  position: relative;
-}
+#{$root} {
+  .rail__item--system {
+    position: relative;
+  }
 
-.rail__sr {
-  @include mixins.sr-only;
+  .rail__sr {
+    @include mixins.sr-only;
+  }
 }
 </style>

@@ -44,8 +44,12 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
 </template>
 
 <style lang="scss">
-.insights-failures__message {
-  min-width: 16rem;
-  overflow-wrap: anywhere;
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .insights-failures__message {
+    min-width: 16rem;
+    overflow-wrap: anywhere;
+  }
 }
 </style>

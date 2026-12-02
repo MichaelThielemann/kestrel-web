@@ -43,42 +43,46 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
 </template>
 
 <style lang="scss">
-.images-failures {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../assets/scss/scope' as *;
 
-  &__count {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
+#{$root} {
+  .images-failures {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
 
-  &__scroll {
-    max-height: 18rem;
-    overflow: auto;
-  }
+    &__count {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
 
-  &__media {
-    display: inline-block;
-    max-width: 14rem;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-  }
+    &__scroll {
+      max-height: 18rem;
+      overflow: auto;
+    }
 
-  &__num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
+    &__media {
+      display: inline-block;
+      max-width: 14rem;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+    }
 
-  &__error {
-    min-width: 14rem;
-    overflow-wrap: anywhere;
-  }
+    &__num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
 
-  &__when {
-    white-space: nowrap;
+    &__error {
+      min-width: 14rem;
+      overflow-wrap: anywhere;
+    }
+
+    &__when {
+      white-space: nowrap;
+    }
   }
 }
 </style>

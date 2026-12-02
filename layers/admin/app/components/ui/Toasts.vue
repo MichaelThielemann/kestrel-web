@@ -77,73 +77,76 @@ onUnmounted(() => toasts.clear())
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-toasts__live { @include mixins.sr-only; }
+#{$root} {
+  .ui-toasts__live { @include mixins.sr-only; }
 
-.ui-toasts {
-  position: fixed;
-  inset-block-end: var(--space-5);
-  inset-inline-end: var(--space-5);
-  z-index: var(--z-toast);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(22rem, calc(100vw - var(--space-8)));
-  pointer-events: none;
-}
-
-.ui-toast {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-inline-start: 4px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  font-size: var(--text-sm);
-
-  &--success { border-inline-start-color: var(--color-success); }
-  &--error { border-inline-start-color: var(--color-danger); }
-  &--info { border-inline-start-color: var(--color-primary); }
-
-  &__msg { flex: 1 1 auto; min-width: 0; }
-
-  &__action {
-    flex-shrink: 0;
-    min-height: 1.5rem;
+  .ui-toasts {
+    position: fixed;
+    inset-block-end: var(--space-5);
+    inset-inline-end: var(--space-5);
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: min(22rem, calc(100vw - var(--space-8)));
+    pointer-events: none;
   }
 
-  &__close {
-    @include mixins.focus-ring;
-    flex-shrink: 0;
-    display: inline-flex;
+  .ui-toast {
+    pointer-events: auto;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
-    padding: var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-muted);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-inline-start: 4px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    font-size: var(--text-sm);
 
-    &:hover { background: var(--color-hover); color: var(--color-text); }
+    &--success { border-inline-start-color: var(--color-success); }
+    &--error { border-inline-start-color: var(--color-danger); }
+    &--info { border-inline-start-color: var(--color-primary); }
+
+    &__msg { flex: 1 1 auto; min-width: 0; }
+
+    &__action {
+      flex-shrink: 0;
+      min-height: 1.5rem;
+    }
+
+    &__close {
+      @include mixins.focus-ring;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.5rem;
+      min-height: 1.5rem;
+      padding: var(--space-1);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-muted);
+
+      &:hover { background: var(--color-hover); color: var(--color-text); }
+    }
   }
-}
 
-.ui-toast-enter-active,
-.ui-toast-leave-active {
-  transition:
-    opacity var(--motion-base) var(--ease-standard),
-    transform var(--motion-base) var(--ease-standard);
-}
-.ui-toast-enter-from,
-.ui-toast-leave-to {
-  opacity: 0;
-  transform: translateY(var(--space-3));
+  .ui-toast-enter-active,
+  .ui-toast-leave-active {
+    transition:
+      opacity var(--motion-base) var(--ease-standard),
+      transform var(--motion-base) var(--ease-standard);
+  }
+  .ui-toast-enter-from,
+  .ui-toast-leave-to {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
 }
 </style>

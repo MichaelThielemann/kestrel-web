@@ -154,29 +154,32 @@ const hasSettings = computed(() => hasExtras(model.value))
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-link__row {
-  display: flex;
-}
-.ui-link__row > * {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-.ui-link__text-wrap {
-  position: relative;
-}
-.ui-link__text-wrap .ui-input {
-  padding-inline-end: 3rem;
-}
-.ui-link__text-suffix {
-  position: absolute;
-  inset-block: 1px;
-  inset-inline-end: 1px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-}
-.ui-link__text-clear {
-  @include mixins.control-icon;
+#{$root} {
+  .ui-link__row {
+    display: flex;
+  }
+  .ui-link__row > * {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .ui-link__text-wrap {
+    position: relative;
+  }
+  .ui-link__text-wrap .ui-input {
+    padding-inline-end: 3rem;
+  }
+  .ui-link__text-suffix {
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+  }
+  .ui-link__text-clear {
+    @include mixins.control-icon;
+  }
 }
 </style>

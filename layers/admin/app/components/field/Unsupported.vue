@@ -14,22 +14,26 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-.field-unsupported {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+@use '../../assets/scss/scope' as *;
 
-  &__label {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-  }
-  &__note {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-2);
+#{$root} {
+  .field-unsupported {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+
+    &__label {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+    }
+    &__note {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface-2);
+    }
   }
 }
 </style>

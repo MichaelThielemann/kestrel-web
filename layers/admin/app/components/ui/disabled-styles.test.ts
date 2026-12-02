@@ -12,6 +12,8 @@ function compiledStyles(file: string): string {
   return compileString(rewritten, { loadPaths: [SCSS_DIR] }).css
 }
 
+const ROOT_PREFIX = ':where(.admin, .admin-portal) '
+
 function rulesFor(css: string, needle: string): string[] {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter((m) => (m[1] ?? '').includes(needle))
@@ -41,10 +43,10 @@ describe('disabled button styles', () => {
   })
 
   it.each(['.ui-button', '.ui-button--icon', '.ui-button--bare'])('dims a busy %s button to 60 % opacity with a progress cursor', (selector) => {
-    const busyRules = rulesFor(button, '[aria-busy=true]:disabled').filter((rule) => rule.startsWith(':is('))
+    const busyRules = rulesFor(button, '[aria-busy=true]:disabled').filter((rule) => rule.startsWith(`${ROOT_PREFIX}:is(`))
     expect(busyRules.length).toBeGreaterThan(0)
     const matching = busyRules.filter((rule) => {
-      const members = /^:is\(([^)]*)\)/.exec(rule)?.[1]?.split(',').map((member) => member.trim()) ?? []
+      const members = /^:where\(\.admin, \.admin-portal\) :is\(([^)]*)\)/.exec(rule)?.[1]?.split(',').map((member) => member.trim()) ?? []
       return members.includes(selector)
     })
     expect(matching.join('\n')).toContain('opacity: 0.6')

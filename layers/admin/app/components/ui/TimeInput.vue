@@ -10,8 +10,11 @@ const model = defineModel<string | null>()
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-time {
-  @include mixins.input-base;
+#{$root} {
+  .ui-time {
+    @include mixins.input-base;
+  }
 }
 </style>

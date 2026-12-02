@@ -68,16 +68,20 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 </template>
 
 <style lang="scss">
-.insights-pipelines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &__filter {
-    max-width: 20rem;
+#{$root} {
+  .insights-pipelines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+
+    &__filter {
+      max-width: 20rem;
+    }
   }
 }
 </style>

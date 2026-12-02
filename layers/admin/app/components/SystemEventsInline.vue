@@ -84,36 +84,40 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 </template>
 
 <style lang="scss">
-.events-inline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+@use '../assets/scss/scope' as *;
 
-  &__facts {
-    display: grid;
-    grid-template-columns: fit-content(60%) minmax(0, 1fr);
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
-
-    dt {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-    }
-    dd {
-      margin: 0;
-      font-weight: var(--weight-medium);
-    }
-  }
-
-  &__hint {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  &__bar {
+#{$root} {
+  .events-inline {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-4);
+
+    &__facts {
+      display: grid;
+      grid-template-columns: fit-content(60%) minmax(0, 1fr);
+      gap: var(--space-1) var(--space-3);
+      margin: 0;
+
+      dt {
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+      }
+      dd {
+        margin: 0;
+        font-weight: var(--weight-medium);
+      }
+    }
+
+    &__hint {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+
+    &__bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
   }
 }
 </style>

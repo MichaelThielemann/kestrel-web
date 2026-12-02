@@ -37,17 +37,21 @@ function toggle(value: string, checked: boolean) {
 </template>
 
 <style lang="scss">
-.ui-checkbox-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+@use '../../assets/scss/scope' as *;
 
-  &__item {
+#{$root} {
+  .ui-checkbox-group {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--space-2);
-    cursor: pointer;
+
+    &__item {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      cursor: pointer;
+    }
   }
 }
 </style>

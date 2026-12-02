@@ -124,82 +124,86 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 </template>
 
 <style lang="scss">
-.insights-module {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  overflow-y: auto;
-  min-height: 0;
+@use '../../../../assets/scss/scope' as *;
 
-  &__back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    align-self: flex-start;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-
-    &:hover {
-      color: var(--color-text);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
-    }
-  }
-
-  &__head {
+#{$root} {
+  .insights-module {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-4);
+    overflow-y: auto;
+    min-height: 0;
 
-    > .insights-badge {
+    &__back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
       align-self: flex-start;
-      margin-inline-start: 0;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+
+      &:hover {
+        color: var(--color-text);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+    }
+
+    &__head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+
+      > .insights-badge {
+        align-self: flex-start;
+        margin-inline-start: 0;
+      }
+    }
+
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+    }
+
+    &__meta {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    &__chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    &__chip-group-label {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      margin-inline-end: var(--space-1);
+    }
+
+    &__section-title {
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
+      margin: 0 0 var(--space-2);
+    }
+
+    &__missing {
+      color: var(--color-text-muted);
+    }
+
+    &__muted {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
     }
   }
 
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
+  .insights-chip--highlight {
+    border-color: var(--color-primary);
+    color: var(--color-primary-text);
   }
-
-  &__meta {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  &__chip-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  &__chip-group-label {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin-inline-end: var(--space-1);
-  }
-
-  &__section-title {
-    font-size: var(--text-base);
-    font-weight: var(--weight-medium);
-    margin: 0 0 var(--space-2);
-  }
-
-  &__missing {
-    color: var(--color-text-muted);
-  }
-
-  &__muted {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-}
-
-.insights-chip--highlight {
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
 }
 </style>

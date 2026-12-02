@@ -254,115 +254,117 @@ onUnmounted(() => {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/scope' as *;
 
-.block-preview {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-
-  &__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    flex: 0 0 auto;
-  }
-
-  &__label {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    flex: 0 0 auto;
-  }
-
-  &__tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  &__group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  &__seg--active {
-    color: var(--color-primary-text);
-    background: var(--color-surface-2);
-  }
-
-  &__sep {
-    align-self: stretch;
-    width: 1px;
-    min-height: 1.25rem;
-    background: var(--color-border);
-  }
-  &__pct {
-    min-width: 3.5ch;
-    text-align: right;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  &__dims {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  &__dims .ui-number {
-    width: 6rem;
-    flex: none;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__stage {
+#{$root} {
+  .block-preview {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface-2);
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-gutter: stable;
+    flex-direction: column;
+    gap: var(--space-2);
 
-    @media (max-width: 1100px) {
-      height: 70vh;
+    &__bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      flex: 0 0 auto;
+    }
+
+    &__label {
+      margin: 0;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+      flex: 0 0 auto;
+    }
+
+    &__tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    &__group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    &__seg--active {
+      color: var(--color-primary-text);
+      background: var(--color-surface-2);
+    }
+
+    &__sep {
+      align-self: stretch;
+      width: 1px;
+      min-height: 1.25rem;
+      background: var(--color-border);
+    }
+    &__pct {
+      min-width: 3.5ch;
+      text-align: right;
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__dims {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+
+    &__dims .ui-number {
+      width: 6rem;
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+      border-top: 1px solid var(--color-border);
+      background: var(--color-surface-2);
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-gutter: stable;
+
+      @media (max-width: 1100px) {
+        height: 70vh;
+      }
+    }
+
+    &__viewport {
+      flex: 0 0 auto;
+      box-shadow: 0 0 0 1px var(--color-border);
+      background: var(--color-canvas);
+      overflow: hidden;
+      transition: width 160ms ease, height 160ms ease;
+    }
+    &__canvas {
+      display: block;
+      border: 0;
+      background: var(--color-canvas);
+      transition: transform 160ms ease;
     }
   }
 
-  &__viewport {
-    flex: 0 0 auto;
-    box-shadow: 0 0 0 1px var(--color-border);
-    background: var(--color-canvas);
-    overflow: hidden;
-    transition: width 160ms ease, height 160ms ease;
-  }
-  &__canvas {
-    display: block;
-    border: 0;
-    background: var(--color-canvas);
-    transition: transform 160ms ease;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .block-preview__viewport,
-  .block-preview__canvas {
-    transition: none;
+  @media (prefers-reduced-motion: reduce) {
+    .block-preview__viewport,
+    .block-preview__canvas {
+      transition: none;
+    }
   }
 }
 </style>

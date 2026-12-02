@@ -168,60 +168,63 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  flex: 1 1 auto;
-  min-height: 0;
-
-  &__error {
+#{$root} {
+  .editor {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-sm);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
-  }
-  &__error > span {
-    flex: 1 1 14rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  &__error-action {
-    flex-shrink: 0;
-    max-width: 100%;
-    border: 1px solid currentColor;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    padding: var(--space-1) var(--space-2);
-    color: inherit;
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
-    white-space: normal;
-    text-align: start;
+    flex-direction: column;
+    gap: var(--space-5);
+    flex: 1 1 auto;
+    min-height: 0;
 
-    &:hover {
-      background: var(--color-danger);
-      color: var(--color-on-danger);
+    &__error {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-danger);
+      border-radius: var(--radius-sm);
+      color: var(--color-danger);
+      font-size: var(--text-sm);
     }
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__error > span {
+      flex: 1 1 14rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
-  }
-  &__actions {
-    display: flex;
-    gap: var(--space-3);
-  }
-  &__hint {
-    @include mixins.sr-only;
+    &__error-action {
+      flex-shrink: 0;
+      max-width: 100%;
+      border: 1px solid currentColor;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      padding: var(--space-1) var(--space-2);
+      color: inherit;
+      font: inherit;
+      font-size: var(--text-sm);
+      cursor: pointer;
+      white-space: normal;
+      text-align: start;
+
+      &:hover {
+        background: var(--color-danger);
+        color: var(--color-on-danger);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+    }
+    &__actions {
+      display: flex;
+      gap: var(--space-3);
+    }
+    &__hint {
+      @include mixins.sr-only;
+    }
   }
 }
 </style>

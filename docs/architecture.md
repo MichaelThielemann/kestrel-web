@@ -939,7 +939,7 @@ projects that start today, so it waits for the next major.
 - `app/composables/useAuth.ts` — login/logout/me/change password/`refreshAccess()` (own-role change);
   gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`; `hasPipeline(name)`/`pipelineRoute(name, params?)` for a consumer's own pipelines), not a role
   table.
-- `app/utils/admin-client.ts` (`installAdminClient()`, called once from the admin layout, never a Nuxt plugin: plugins land in the client entry of every page, so the public site would carry admin code and CSS) — in dev, installs the style guard that hides foreign stylesheets under `/admin`. The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
+- `app/utils/admin-client.ts` (`installAdminClient()`, a deprecated no-op that stays exported until the next major release; the admin layout no longer calls it). The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
   browser's IndexedDB, one draft per account (`Identity.id`, taken when the editor opens), collection, id and
   language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write
@@ -1357,18 +1357,23 @@ as a consumer rule in `docs/consuming-kestrel-web.md`, not something the admin c
 bound to `.admin`/`.admin-portal`, if a `@layer` comes back, if the document root carries anything but
 `color-scheme` and `scroll-behavior`, if one of the inherited properties is no longer pinned on the admin
 root, if `::selection`/`::placeholder`/`::marker` lose their admin scoping, or if a kit component starts
-declaring one of the blanket-inherit properties. That is also what keeps the admin reset off the public
+declaring one of the blanket-inherit properties. It also compiles every global `<style>` block under
+`components/`, `pages/` and `layouts/` (blocks marked `scoped` are skipped) and fails if one holds a rule
+outside the admin root. Such a block opens with `@use '…/assets/scss/scope' as *;` and nests its rules in
+`#{$root} { … }`, so every rule weighs (0,2,0) or more and a consumer class of the same name cannot win by
+stylesheet order. A rule that targets the root element itself is written compound — `.admin.admin--rail-collapsed
+.admin__rail`, never nested below the root, where the class on `.admin` could not match. `KestrelUiButton` binds its
+base rules with `$root-where` instead: `:where()` adds no specificity, so they keep ranking below the `:where()`
+rules of its icon and bare variants. The one global import allowed is
+`@vue-flow/core/dist/style.css` in `InsightsGraphCanvas.vue`: third-party CSS whose classes carry the
+`vue-flow__` prefix. That is also what keeps the admin reset off the public
 site: it does not depend on where the stylesheet is imported, the rules simply do not match outside the
 admin. The one rule the test allows outside `.admin`/`.admin-portal` is `body.admin-body { margin: 0 }`,
 which zeroes the browser's default body margin under `/admin`; `layouts/admin.vue` sets the `admin-body`
 class through `useHead`'s `bodyAttrs` only while it is mounted, so the rule cannot match a public route.
-In dev `installAdminClient()` additionally disables every stylesheet under `/admin` that
-`isProtectedStyle()` (`utils/admin-style-guard.ts`) does *not* recognise as the layer's own — a path
-matching `kestrel/layers/` or a `kestrel-*` segment, a `?scoped` query, or a `data-kestrel` attribute stays
-live, everything else is switched off. Production carries no such guard, so the isolation has to hold on
-its own there. A consequence: a consumer checkout whose directory name contains `kestrel-` keeps its own
-stylesheets live under `/admin` in dev, which is what lets `scripts/isolation-diff.mjs` (below) run against
-dev servers without a production build.
+The development server applies consumer stylesheets under `/admin` exactly as a production build does, so a
+collision shows up while developing. What stays open is a consumer rule that names an admin class and sets a
+property the admin rule for that class does not declare: it still reaches the element.
 
 `scripts/isolation-diff.mjs` is the end-to-end proof. Run the playground and a consumer app that extends
 the packed layer on two ports, then diff every admin view in both themes:

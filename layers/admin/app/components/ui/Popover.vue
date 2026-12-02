@@ -25,21 +25,25 @@ const { target: portalTarget } = useAdminPortal()
 </template>
 
 <style lang="scss">
-.ui-popover {
-  min-width: 16rem;
-  max-width: 24rem;
-  padding: var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  z-index: var(--z-popover);
+@use '../../assets/scss/scope' as *;
 
-  &:focus-visible {
-    outline: none;
+#{$root} {
+  .ui-popover {
+    min-width: 16rem;
+    max-width: 24rem;
+    padding: var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    z-index: var(--z-popover);
+
+    &:focus-visible {
+      outline: none;
+    }
   }
-}
-.ui-popover__arrow {
-  fill: var(--color-surface);
+  .ui-popover__arrow {
+    fill: var(--color-surface);
+  }
 }
 </style>

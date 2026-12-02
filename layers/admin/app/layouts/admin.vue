@@ -1,9 +1,7 @@
 <script setup lang="ts">
 
 import '#kestrel-admin/assets/scss/main.scss'
-import { installAdminClient } from '../utils/admin-client'
 
-installAdminClient()
 useAdminBodyClass()
 const { authenticated } = useAuth()
 const capabilities = useCapabilities()
@@ -95,6 +93,8 @@ useHead(() => ({
 </template>
 
 <style lang="scss">
+@use '../assets/scss/scope' as *;
+
 $bp-phone: 640px;
 
 @mixin rail-narrow {
@@ -147,8 +147,10 @@ $bp-phone: 640px;
 .admin {
   display: flex;
   align-items: flex-start;
+}
 
-  &__rail {
+#{$root} {
+  .admin__rail {
     position: sticky;
     top: 0;
     flex: 0 0 var(--rail-width);
@@ -163,7 +165,7 @@ $bp-phone: 640px;
       width var(--motion-base) var(--ease-standard);
   }
 
-  &__main {
+  .admin__main {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
@@ -176,133 +178,135 @@ $bp-phone: 640px;
     &:focus { outline: none; }
   }
 
-  &__main > * {
+  .admin__main > * {
     flex: 1 1 auto;
     min-height: 0;
   }
+}
 
-  &--rail-collapsed &__rail {
-    flex-basis: var(--rail-width-collapsed);
-    width: var(--rail-width-collapsed);
+.admin.admin--rail-collapsed .admin__rail {
+  flex-basis: var(--rail-width-collapsed);
+  width: var(--rail-width-collapsed);
+}
+
+#{$root} {
+  .rail {
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: var(--space-1);
+    }
+
+    &__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+      padding: var(--space-2) var(--space-3);
+      color: var(--color-text);
+      text-decoration: none;
+      font-weight: var(--weight-bold);
+      border-radius: var(--radius-sm);
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+      }
+    }
+
+    &__toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: var(--space-1);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-muted);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-hover);
+        color: var(--color-text);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+      }
+    }
+
+    &__nav {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: var(--space-1);
+    }
+
+    &__item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-text);
+      font: inherit;
+      font-size: var(--text-sm);
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-hover);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+      }
+
+      &.router-link-active {
+        background: var(--color-active, var(--color-surface-2));
+        color: var(--color-text);
+        font-weight: var(--weight-medium);
+      }
+    }
+
+    &__item.router-link-active .rail__icon {
+      color: var(--color-primary-text);
+    }
+
+    &__icon {
+      flex-shrink: 0;
+    }
+
+    &__label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &__foot {
+      padding: var(--space-1);
+      border-top: 1px solid var(--color-border);
+    }
   }
 }
 
-.rail {
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-1);
-  }
-
-  &__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-2) var(--space-3);
-    color: var(--color-text);
-    text-decoration: none;
-    font-weight: var(--weight-bold);
-    border-radius: var(--radius-sm);
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-  }
-
-  &__toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    padding: var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-hover);
-      color: var(--color-text);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-  }
-
-  &__nav {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-1);
-  }
-
-  &__item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--color-text);
-    font: inherit;
-    font-size: var(--text-sm);
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-hover);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-
-    &.router-link-active {
-      background: var(--color-active, var(--color-surface-2));
-      color: var(--color-text);
-      font-weight: var(--weight-medium);
-    }
-  }
-
-  &__item.router-link-active &__icon {
-    color: var(--color-primary-text);
-  }
-
-  &__icon {
-    flex-shrink: 0;
-  }
-
-  &__label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__foot {
-    padding: var(--space-1);
-    border-top: 1px solid var(--color-border);
-  }
-}
-
-.admin--rail-collapsed {
+.admin.admin--rail-collapsed {
   @include rail-narrow;
 }
 
 @media (max-width: $bp-phone) {
-  .admin__scrim {
+  #{$root} .admin__scrim {
     position: fixed;
     inset: 0;
     z-index: calc(var(--z-overlay) - 1);
@@ -318,7 +322,7 @@ $bp-phone: 640px;
     @include rail-narrow;
   }
 
-  .admin--rail-open .admin__rail {
+  .admin.admin--rail-open .admin__rail {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;

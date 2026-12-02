@@ -35,26 +35,30 @@ function next() {
 </template>
 
 <style lang="scss">
-.list {
-  &__pager {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  &__page {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
+@use '../assets/scss/scope' as *;
 
-  &__perpage {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    margin-inline-start: auto;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+#{$root} {
+  .list {
+    &__pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    &__page {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+
+    &__perpage {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: var(--space-2);
+      margin-inline-start: auto;
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

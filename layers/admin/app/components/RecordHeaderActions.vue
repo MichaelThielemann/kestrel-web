@@ -123,22 +123,25 @@ function onOverflowSelect(value: string) {
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.record-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-left: auto;
+#{$root} {
+  .record-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-left: auto;
 
-  &__hint {
-    @include mixins.sr-only;
-  }
+    &__hint {
+      @include mixins.sr-only;
+    }
 
-  &__ampel {
-    margin-inline-start: var(--space-1);
-    padding-inline-start: var(--space-3);
-    border-inline-start: 1px solid var(--color-border);
+    &__ampel {
+      margin-inline-start: var(--space-1);
+      padding-inline-start: var(--space-3);
+      border-inline-start: 1px solid var(--color-border);
+    }
   }
 }
 </style>

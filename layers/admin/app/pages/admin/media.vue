@@ -17,22 +17,25 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/scope' as *;
 
-.media-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 0;
-  overflow: hidden;
+#{$root} {
+  .media-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-height: 0;
+    overflow: hidden;
 
-  &__title {
-    flex: 0 0 auto;
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-  }
+    &__title {
+      flex: 0 0 auto;
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+    }
 
-  &__missing {
-    color: var(--color-text-muted);
+    &__missing {
+      color: var(--color-text-muted);
+    }
   }
 }
 </style>

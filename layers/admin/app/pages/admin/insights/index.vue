@@ -64,63 +64,67 @@ function onTabSelect(id: string) {
 </template>
 
 <style lang="scss">
-.insights {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow: hidden;
+@use '../../../assets/scss/scope' as *;
 
-  &__head {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-  }
-
-  &__meta {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  &__missing {
-    color: var(--color-text-muted);
-  }
-
-  &__tabs {
-    flex: 1 1 auto;
-    min-height: 0;
+#{$root} {
+  .insights {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-
-  &__tablist {
-    flex: 0 0 auto;
-  }
-
-  &__panel {
-    flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
 
-    &[hidden] {
-      display: none;
+    &__head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
     }
+
+    &__meta {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    &__missing {
+      color: var(--color-text-muted);
+    }
+
+    &__tabs {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    &__tablist {
+      flex: 0 0 auto;
+    }
+
+    &__panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+
+      &[hidden] {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+    }
+
   }
-
 }
 </style>

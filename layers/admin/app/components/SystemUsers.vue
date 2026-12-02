@@ -119,20 +119,24 @@ const { formatDate } = useAdminFormat()
 </template>
 
 <style lang="scss">
-.users {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &__bar {
-    flex: 0 0 auto;
+#{$root} {
+  .users {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-3);
+    flex-direction: column;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+
+    &__bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-3);
+    }
   }
 }
 </style>

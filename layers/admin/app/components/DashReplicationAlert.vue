@@ -32,33 +32,37 @@ try {
 </template>
 
 <style lang="scss">
-.dash__alert.dash-replication {
-  align-items: flex-start;
-  max-width: 100%;
+@use '../assets/scss/scope' as *;
 
-  .ui-icon {
-    flex: 0 0 auto;
-    margin-top: 2px;
-  }
-}
+#{$root} {
+  .dash__alert.dash-replication {
+    align-items: flex-start;
+    max-width: 100%;
 
-.dash-replication {
-  &__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
+    .ui-icon {
+      flex: 0 0 auto;
+      margin-top: 2px;
+    }
   }
 
-  &__link {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
+  .dash-replication {
+    &__text {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 0;
+    }
 
-  &__detail {
-    font-weight: var(--weight-normal);
-    overflow-wrap: anywhere;
+    &__link {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    &__detail {
+      font-weight: var(--weight-normal);
+      overflow-wrap: anywhere;
+    }
   }
 }
 </style>

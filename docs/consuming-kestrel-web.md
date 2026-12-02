@@ -3335,7 +3335,7 @@ and `::marker`, resets `outline-offset` and `text-decoration-thickness`, and neu
 `scroll-behavior` and the `rem` basis on admin routes. `scope.test.ts` fails the test run if a rule
 escapes that scope.
 
-Four things a consumer can still do that the admin cannot defend against. Treat them as rules:
+Five things a consumer can still do that the admin cannot defend against. Treat them as rules:
 
 - **No `!important` on bare element selectors.** `p { color: red !important }` beats every non-important
   declaration whatever its specificity. The admin cannot win without an `!important` war of its own.
@@ -3347,6 +3347,10 @@ Four things a consumer can still do that the admin cannot defend against. Treat 
   consumer's `div { color: … }` wins over an *inherited* colour on an admin element whose class does not
   set `color`. The admin closes this where it is visible; the general case cannot be closed without a
   blanket rule that would tie with the kit's own class rules.
+- **A class named like an admin class still reaches every property the admin rule leaves undeclared.**
+  A global `.list { display: grid }` loses to the admin's `.list` rule where both set `display`, because
+  every admin rule weighs at least (0,2,0) and yours (0,1,0); a property the admin rule for `.list` does
+  not set, such as `gap`, is still yours. Name your classes with a prefix of your own.
 - **Do not name a component `Kestrel*`.** The admin registers its kit under that prefix with an elevated
   priority, so a same-named app component no longer replaces it, but the namespace is reserved.
 

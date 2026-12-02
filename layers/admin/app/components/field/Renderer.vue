@@ -37,9 +37,13 @@ const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? 
 </template>
 
 <style lang="scss">
-.field-fallback-note {
-  margin-block-start: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .field-fallback-note {
+    margin-block-start: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
 }
 </style>

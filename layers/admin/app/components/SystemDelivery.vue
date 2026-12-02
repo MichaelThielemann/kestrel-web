@@ -40,32 +40,36 @@ async function onRepairPublicMedia() {
 </template>
 
 <style lang="scss">
-.delivery {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 0;
-  overflow: hidden;
-  flex: 1 1 auto;
+@use '../assets/scss/scope' as *;
 
-  &__section {
+#{$root} {
+  .delivery {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-  }
-  &__section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  &__section-title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-  }
-  &__desc {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    gap: var(--space-4);
+    min-height: 0;
+    overflow: hidden;
+    flex: 1 1 auto;
+
+    &__section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    &__section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    &__section-title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+    }
+    &__desc {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
   }
 }
 </style>

@@ -23,18 +23,22 @@ const code = ref('')
 </template>
 
 <style lang="scss">
-.login-factor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+@use '../assets/scss/scope' as *;
 
-  &__hint {
-    color: var(--color-text-muted);
-  }
-
-  &__actions {
+#{$root} {
+  .login-factor {
     display: flex;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-4);
+
+    &__hint {
+      color: var(--color-text-muted);
+    }
+
+    &__actions {
+      display: flex;
+      gap: var(--space-2);
+    }
   }
 }
 </style>

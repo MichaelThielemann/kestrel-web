@@ -98,114 +98,116 @@ defineExpose({ focus })
 
 $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
 
-.ui-button {
-  @include mixins.focus-ring;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  text-decoration: none;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard);
+#{$root-where} {
+  .ui-button {
+    @include mixins.focus-ring;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      background-color var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard);
 
-  &--sm {
-    padding: var(--space-1) var(--space-2);
-    font-size: var(--text-sm);
-  }
-  &--md {
-    padding: var(--space-2) var(--space-4);
-    font-size: var(--text-base);
-  }
-  &--lg {
-    padding: var(--space-3) var(--space-5);
-    font-size: var(--text-lg);
-  }
+    &--sm {
+      padding: var(--space-1) var(--space-2);
+      font-size: var(--text-sm);
+    }
+    &--md {
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-base);
+    }
+    &--lg {
+      padding: var(--space-3) var(--space-5);
+      font-size: var(--text-lg);
+    }
 
-  &--wrap {
-    max-inline-size: 100%;
-    line-height: var(--leading-normal);
-    text-align: start;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+    &--wrap {
+      max-inline-size: 100%;
+      line-height: var(--leading-normal);
+      text-align: start;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
 
-  &--primary,
-  &--danger {
-    &:focus-visible {
-      outline-color: var(--color-focus-on-fill);
+    &--primary,
+    &--danger {
+      &:focus-visible {
+        outline-color: var(--color-focus-on-fill);
+      }
+    }
+
+    &--primary {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+
+      &:hover:not(:disabled, .ui-button--disabled) {
+        background: var(--color-primary-hover);
+      }
+    }
+    &--secondary {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-color: var(--color-control-border, var(--color-border-strong));
+
+      &:hover:not(:disabled, .ui-button--disabled) {
+        background: var(--color-surface-2);
+        border-color: var(--color-border-strong);
+      }
+    }
+    &--ghost {
+      background: transparent;
+      color: var(--color-text);
+
+      &:hover:not(:disabled, .ui-button--disabled) {
+        background: var(--color-hover);
+      }
+    }
+    &--danger {
+      background: var(--color-danger-solid);
+      color: var(--color-on-danger);
+
+      &:hover:not(:disabled, .ui-button--disabled) {
+        filter: brightness(0.93);
+      }
+    }
+    &--danger-ghost {
+      background: transparent;
+      color: var(--color-danger);
+
+      &:hover:not(:disabled, .ui-button--disabled) {
+        background: var(--color-danger-soft, var(--color-hover));
+      }
+    }
+
+    &#{$disabled} {
+      background: var(--color-disabled-bg);
+      border-color: transparent;
+      color: var(--color-disabled-text);
+      cursor: not-allowed;
+    }
+    &--secondary#{$disabled} {
+      background: transparent;
+      border-color: var(--color-disabled-border);
+    }
+    &--ghost#{$disabled},
+    &--danger-ghost#{$disabled} {
+      background: transparent;
+    }
+    &--danger-ghost#{$disabled} {
+      color: var(--color-disabled-icon);
     }
   }
 
-  &--primary {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-
-    &:hover:not(:disabled, .ui-button--disabled) {
-      background: var(--color-primary-hover);
-    }
+  :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true']:disabled {
+    opacity: 0.6;
+    cursor: progress;
   }
-  &--secondary {
-    background: var(--color-surface);
-    color: var(--color-text);
-    border-color: var(--color-control-border, var(--color-border-strong));
-
-    &:hover:not(:disabled, .ui-button--disabled) {
-      background: var(--color-surface-2);
-      border-color: var(--color-border-strong);
-    }
-  }
-  &--ghost {
-    background: transparent;
-    color: var(--color-text);
-
-    &:hover:not(:disabled, .ui-button--disabled) {
-      background: var(--color-hover);
-    }
-  }
-  &--danger {
-    background: var(--color-danger-solid);
-    color: var(--color-on-danger);
-
-    &:hover:not(:disabled, .ui-button--disabled) {
-      filter: brightness(0.93);
-    }
-  }
-  &--danger-ghost {
-    background: transparent;
-    color: var(--color-danger);
-
-    &:hover:not(:disabled, .ui-button--disabled) {
-      background: var(--color-danger-soft, var(--color-hover));
-    }
-  }
-
-  &#{$disabled} {
-    background: var(--color-disabled-bg);
-    border-color: transparent;
-    color: var(--color-disabled-text);
-    cursor: not-allowed;
-  }
-  &--secondary#{$disabled} {
-    background: transparent;
-    border-color: var(--color-disabled-border);
-  }
-  &--ghost#{$disabled},
-  &--danger-ghost#{$disabled} {
-    background: transparent;
-  }
-  &--danger-ghost#{$disabled} {
-    color: var(--color-disabled-icon);
-  }
-}
-
-:is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true']:disabled {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 #{$root} :where(.ui-button--icon) {
@@ -257,8 +259,10 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   cursor: not-allowed;
 }
 
-.ui-button--icon,
-.ui-button--bare {
-  @include mixins.focus-ring;
+#{$root-where} {
+  .ui-button--icon,
+  .ui-button--bare {
+    @include mixins.focus-ring;
+  }
 }
 </style>

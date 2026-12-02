@@ -73,27 +73,29 @@ const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype,
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-link-settings__trigger {
-  position: relative;
+#{$root} {
+  .ui-link-settings__trigger {
+    position: relative;
 
-  &.ui-button {
-    @include mixins.control-icon;
+    &.ui-button {
+      @include mixins.control-icon;
+    }
   }
-
-  .ui-combobox__anchor & {
+  .ui-combobox__anchor .ui-link-settings__trigger {
     min-block-size: var(--control-icon-size, 1.5rem);
     min-inline-size: var(--control-icon-size, 1.5rem);
   }
-}
-.ui-link-settings__trigger--active::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
+  .ui-link-settings__trigger--active::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+  }
 }
 </style>

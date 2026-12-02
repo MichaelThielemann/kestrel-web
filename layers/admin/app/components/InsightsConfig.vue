@@ -71,56 +71,60 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
 </template>
 
 <style lang="scss">
-.insights-config-tab {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &__bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  &__filter {
-    max-width: 20rem;
-  }
-
-  &__count {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  &__body {
+#{$root} {
+  .insights-config-tab {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-  }
+    gap: var(--space-3);
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
 
-  &__group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
+    &__bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+    }
 
-  &__module {
-    font-size: var(--text-base);
-    font-weight: var(--weight-medium);
-  }
+    &__filter {
+      max-width: 20rem;
+    }
 
-  &__rest {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
+    &__count {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
 
-  &__rest-list {
-    padding-block-end: var(--space-2);
+    &__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    &__group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    &__module {
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
+    }
+
+    &__rest {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    &__rest-list {
+      padding-block-end: var(--space-2);
+    }
   }
 }
 </style>

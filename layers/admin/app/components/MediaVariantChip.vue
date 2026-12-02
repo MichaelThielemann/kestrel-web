@@ -31,27 +31,30 @@ const shortText = computed(() => {
 
 <style lang="scss">
 @use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
 
-.media-variant-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-badge-bg);
-  color: var(--color-badge-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  line-height: 1.35;
-  max-width: 100%;
-}
+#{$root} {
+  .media-variant-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--color-badge-bg);
+    color: var(--color-badge-text);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    line-height: 1.35;
+    max-width: 100%;
+  }
 
-.media-variant-chip__text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+  .media-variant-chip__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
-.media-variant-chip__full {
-  @include mixins.sr-only;
+  .media-variant-chip__full {
+    @include mixins.sr-only;
+  }
 }
 </style>

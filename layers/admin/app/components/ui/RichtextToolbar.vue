@@ -256,49 +256,53 @@ function closePanelOnEscape(event: KeyboardEvent) {
 </template>
 
 <style lang="scss">
-.ui-rt-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+@use '../../assets/scss/scope' as *;
 
-  &__group {
-    display: inline-flex;
-    gap: var(--space-1);
-  }
-  &__block {
-    flex-basis: 100%;
-  }
-  &__link {
+#{$root} {
+  .ui-rt-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    flex-basis: 100%;
     align-items: center;
-    min-inline-size: 0;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
 
-    > .ui-input-wrap {
-      flex: 1 1 12rem;
+    &__group {
+      display: inline-flex;
+      gap: var(--space-1);
+    }
+    &__block {
+      flex-basis: 100%;
+    }
+    &__link {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      flex-basis: 100%;
+      align-items: center;
       min-inline-size: 0;
+
+      > .ui-input-wrap {
+        flex: 1 1 12rem;
+        min-inline-size: 0;
+      }
+
+      > .ui-link-internal {
+        flex: 1 1 100%;
+        min-inline-size: 0;
+      }
     }
 
-    > .ui-link-internal {
-      flex: 1 1 100%;
-      min-inline-size: 0;
-    }
-  }
-
-  &__group .ui-button.rt-on:not(.ui-button--disabled) {
-    background: var(--color-active, var(--color-surface-2));
-    color: var(--color-text);
-
-    &:hover:not(:disabled) {
+    &__group .ui-button.rt-on:not(.ui-button--disabled) {
       background: var(--color-active, var(--color-surface-2));
-    }
-    .ui-icon {
-      color: var(--color-primary-text);
+      color: var(--color-text);
+
+      &:hover:not(:disabled) {
+        background: var(--color-active, var(--color-surface-2));
+      }
+      .ui-icon {
+        color: var(--color-primary-text);
+      }
     }
   }
 }

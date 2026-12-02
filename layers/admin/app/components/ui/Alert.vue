@@ -21,30 +21,34 @@ const role = computed(() =>
 </template>
 
 <style lang="scss">
-.ui-alert {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-inline-start-width: 4px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
+@use '../../assets/scss/scope' as *;
 
-  &__title {
-    font-weight: var(--weight-bold);
-    margin-bottom: var(--space-1);
-  }
+#{$root} {
+  .ui-alert {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-inline-start-width: 4px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
 
-  &--info {
-    border-inline-start-color: var(--color-primary);
-  }
-  &--success {
-    border-inline-start-color: var(--color-success);
-  }
-  &--warning {
-    border-inline-start-color: var(--color-warning);
-  }
-  &--error {
-    border-inline-start-color: var(--color-danger);
+    &__title {
+      font-weight: var(--weight-bold);
+      margin-bottom: var(--space-1);
+    }
+
+    &--info {
+      border-inline-start-color: var(--color-primary);
+    }
+    &--success {
+      border-inline-start-color: var(--color-success);
+    }
+    &--warning {
+      border-inline-start-color: var(--color-warning);
+    }
+    &--error {
+      border-inline-start-color: var(--color-danger);
+    }
   }
 }
 </style>

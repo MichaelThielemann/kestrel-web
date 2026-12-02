@@ -1,9 +1,12 @@
-
-
 const KESTREL_OWNED = /[/\\]kestrel[/\\]layers[/\\]/
 const KESTREL_EXTENSION = /[/\\]kestrel-[^/\\]+[/\\]/
 const SCOPED = /[?&]scoped[=&]/
 
+/**
+ * Tells whether a stylesheet belongs to the admin layer by its development id, its href or a marker attribute.
+ *
+ * @deprecated The admin no longer disables foreign stylesheets, so nothing calls this. The function is deleted in the next major release.
+ */
 export function isProtectedStyle(devId: string, href: string, hasDataKestrel: boolean): boolean {
   if (hasDataKestrel) return true
   if (SCOPED.test(devId)) return true

@@ -32,26 +32,30 @@ const slotProps = computed(() => ({
 </template>
 
 <style lang="scss">
-.ui-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+@use '../../assets/scss/scope' as *;
 
-  &__label {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-  }
-  &__required {
-    color: var(--color-danger);
-    margin-inline-start: var(--space-1);
-  }
-  &__hint {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  &__error {
-    font-size: var(--text-sm);
-    color: var(--color-danger);
+#{$root} {
+  .ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+
+    &__label {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+    }
+    &__required {
+      color: var(--color-danger);
+      margin-inline-start: var(--space-1);
+    }
+    &__hint {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+    }
+    &__error {
+      font-size: var(--text-sm);
+      color: var(--color-danger);
+    }
   }
 }
 </style>

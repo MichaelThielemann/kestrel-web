@@ -223,98 +223,102 @@ await fetchRows()
 </template>
 
 <style lang="scss">
-.list__retry {
-  margin-inline-start: var(--space-3);
-}
+@use '../assets/scss/scope' as *;
 
-.list__sr-status,
-.list__vh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
-
-  &__bar,
-  &__bulkbar,
-  &__error,
-  &__pager {
-    flex: 0 0 auto;
+#{$root} {
+  .list__retry {
+    margin-inline-start: var(--space-3);
   }
 
-  &__bar {
+  .list__sr-status,
+  .list__vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .list {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  &__locales {
-    display: flex;
-    gap: var(--space-1);
-  }
-  &__locale {
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    text-decoration: none;
+    flex-direction: column;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-height: 0;
 
-    &--active {
-      background: var(--color-surface);
-      color: var(--color-text);
+    &__bar,
+    &__bulkbar,
+    &__error,
+    &__pager {
+      flex: 0 0 auto;
     }
-  }
 
-  &__search {
-    display: inline-flex;
-    align-items: center;
-    width: 16rem;
-    max-width: 40vw;
-  }
+    &__bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    &__locales {
+      display: flex;
+      gap: var(--space-1);
+    }
+    &__locale {
+      padding: var(--space-1) var(--space-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-muted);
+      text-decoration: none;
 
-  &__searching,
-  &__search-status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  &__search-status {
-    padding-block: var(--space-2);
-  }
-  &__searching {
-    justify-content: center;
-    padding: var(--space-6) var(--space-4);
-  }
+      &--active {
+        background: var(--color-surface);
+        color: var(--color-text);
+      }
+    }
 
-  &__new {
-    margin-left: auto;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    text-decoration: none;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
+    &__search {
+      display: inline-flex;
+      align-items: center;
+      width: 16rem;
+      max-width: 40vw;
+    }
 
-    &:hover {
-      background: var(--color-primary-hover);
+    &__searching,
+    &__search-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+    &__search-status {
+      padding-block: var(--space-2);
+    }
+    &__searching {
+      justify-content: center;
+      padding: var(--space-6) var(--space-4);
+    }
+
+    &__new {
+      margin-left: auto;
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+
+      &:hover {
+        background: var(--color-primary-hover);
+      }
     }
   }
 }

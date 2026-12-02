@@ -56,45 +56,49 @@ function sizeLabel(size: { width: number; height?: number }): string {
 </template>
 
 <style lang="scss">
-.block-picker-details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-}
-.block-picker-details__desc {
-  color: var(--color-text);
-}
-.block-picker-details__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.block-picker-details__heading {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--color-text-muted);
-}
-.block-picker-details__empty {
-  color: var(--color-text-muted);
-}
-.block-picker-details__slots {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.block-picker-details__source {
-  margin: 0;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  word-break: break-all;
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .block-picker-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .block-picker-details__desc {
+    color: var(--color-text);
+  }
+  .block-picker-details__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .block-picker-details__heading {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-text-muted);
+  }
+  .block-picker-details__empty {
+    color: var(--color-text-muted);
+  }
+  .block-picker-details__slots {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .block-picker-details__source {
+    margin: 0;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    word-break: break-all;
+  }
 }
 </style>

@@ -35,70 +35,74 @@ function keyOf(warning: InsightsBootWarning): string {
 </template>
 
 <style lang="scss">
-.insights-warnings {
-  border: 1px solid var(--color-warning);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
+@use '../assets/scss/scope' as *;
 
-  &__summary {
-    cursor: pointer;
-    font-weight: var(--weight-medium);
+#{$root} {
+  .insights-warnings {
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
 
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: 2px;
+    &__summary {
+      cursor: pointer;
+      font-weight: var(--weight-medium);
+
+      &:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
     }
-  }
 
-  &__summary-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  &__hint {
-    margin: var(--space-2) 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  &__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  &__item {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-
-    .insights-badge {
-      margin-inline-start: 0;
+    &__summary-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
     }
-  }
 
-  &__message {
-    overflow-wrap: anywhere;
-  }
-
-  &__fields {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0 var(--space-2);
-    margin: 0;
-    font-size: var(--text-sm);
-
-    dt {
+    &__hint {
+      margin: var(--space-2) 0;
       color: var(--color-text-muted);
+      font-size: var(--text-sm);
     }
-    dd {
+
+    &__list {
+      list-style: none;
       margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    &__item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+
+      .insights-badge {
+        margin-inline-start: 0;
+      }
+    }
+
+    &__message {
       overflow-wrap: anywhere;
+    }
+
+    &__fields {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0 var(--space-2);
+      margin: 0;
+      font-size: var(--text-sm);
+
+      dt {
+        color: var(--color-text-muted);
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
     }
   }
 }

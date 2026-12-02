@@ -26,34 +26,38 @@ async function signOut() {
 </template>
 
 <style lang="scss">
-.no-role {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100svh;
-  padding: var(--space-5);
-  background: var(--color-bg);
+@use '../assets/scss/scope' as *;
 
-  &__panel {
+#{$root} {
+  .no-role {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-    max-width: 32rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
     padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
+    background: var(--color-bg);
 
-  &__title {
-    font-size: var(--text-xl);
-    font-weight: var(--weight-bold);
-    color: var(--color-text);
-  }
+    &__panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+      max-width: 32rem;
+      padding: var(--space-5);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+    }
 
-  &__message {
-    color: var(--color-text);
+    &__title {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+      color: var(--color-text);
+    }
+
+    &__message {
+      color: var(--color-text);
+    }
   }
 }
 </style>

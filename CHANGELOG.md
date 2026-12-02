@@ -262,6 +262,11 @@
 
 ### Changed
 
+- The styles of every admin component, page and layout are bound to the admin root (`.admin`/`.admin-portal`), as the
+  kit's already were, so a global class of your project such as `.list` or `.record` no longer outranks the admin rule
+  of the same name by stylesheet order. The admin's rules weigh one class more than before. The development server no
+  longer disables your stylesheets under `/admin`: the admin looks there as it does in a production build.
+  `scope.test.ts` checks every global style block.
 - The search of a collection list finds entries on every page. When the collection has more entries than the page
   shows, the admin reads all of them once in batches of 100 with the list's sort and locale, and the table shows every
   match, by title, the primary locale's title of an untranslated entry, or slug. While it reads, a line under the table
@@ -355,6 +360,8 @@
 
 ### Deprecated
 
+- `installAdminClient()` and `isProtectedStyle()`, auto-imported from the admin layer's utilities, are deprecated and are
+  removed in kestrel-web 4. The first does nothing now; the admin no longer calls either.
 - Passing a consumer's own pipeline name to `has()` and `route()` is deprecated in favour of `hasPipeline()` and
   `pipelineRoute()`. `has()` and `route()` take only the preset's pipeline names in kestrel-web 4.
 - The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,

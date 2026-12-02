@@ -41,7 +41,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 .media-grid__thumb.media-thumb--pending { display: grid; place-items: center; }
 .media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--space-2); aspect-ratio: 1; width: 100%; border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-weight: var(--weight-bold); }
 .media-grid__badge-text { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__ai {
+.media-grid__ai.ui-badge {
   position: absolute;
   inset-block-start: var(--space-1);
   inset-inline-end: var(--space-1);

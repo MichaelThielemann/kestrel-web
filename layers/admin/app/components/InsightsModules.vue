@@ -78,22 +78,26 @@ const filtered = computed(() => {
 </template>
 
 <style lang="scss">
-.insights-modules {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+@use '../assets/scss/scope' as *;
 
-  &__filter {
-    max-width: 20rem;
-  }
+#{$root} {
+  .insights-modules {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
 
-  &__empty {
-    text-align: center;
-    color: var(--color-text-muted);
-    padding: var(--space-4);
+    &__filter {
+      max-width: 20rem;
+    }
+
+    &__empty {
+      text-align: center;
+      color: var(--color-text-muted);
+      padding: var(--space-4);
+    }
   }
 }
 </style>

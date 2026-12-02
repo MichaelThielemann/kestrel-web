@@ -75,96 +75,99 @@ const { t } = useT()
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-.ui-repeater {
-  &__row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    align-items: start;
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+#{$root} {
+  .ui-repeater {
+    &__row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-2);
+      align-items: start;
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
 
-    &:hover .ui-repeater__actions { opacity: 1; }
-    &:focus-within .ui-repeater__actions { opacity: 1; transition: none; }
+      &:hover .ui-repeater__actions { opacity: 1; }
+      &:focus-within .ui-repeater__actions { opacity: 1; transition: none; }
+    }
 
-    .ui-repeater__row-wrap--over & {
+    &__row-wrap--over .ui-repeater__row {
       outline: 2px solid var(--color-primary);
       outline-offset: -2px;
     }
-  }
 
-  &__gutter {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    padding-top: var(--space-1);
-    cursor: grab;
-    color: var(--color-text-muted);
-    user-select: none;
+    &__gutter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-1);
+      padding-top: var(--space-1);
+      cursor: grab;
+      color: var(--color-text-muted);
+      user-select: none;
 
-    &:active { cursor: grabbing; }
-  }
-
-  &__index {
-    font-size: var(--text-sm);
-    line-height: 1;
-  }
-
-  &__actions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    opacity: 0;
-    transition: opacity 0.1s;
-  }
-
-  @media (hover: none) {
-    &__actions { opacity: 1; }
-  }
-
-  &__move,
-  &__duplicate,
-  &__remove {
-    @include mixins.focus-ring;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    transition: background 0.1s, border-color 0.1s, color 0.1s;
-
-    &:hover:not(:disabled) {
-      background: var(--color-bg);
-      border-color: var(--color-border);
-      color: var(--color-text);
+      &:active { cursor: grabbing; }
     }
 
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
+    &__index {
+      font-size: var(--text-sm);
+      line-height: 1;
     }
-  }
 
-  &__remove {
-    color: var(--color-danger);
+    &__actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
 
-    &:hover:not(:disabled) {
+    @media (hover: none) {
+      &__actions { opacity: 1; }
+    }
+
+    &__move,
+    &__duplicate,
+    &__remove {
+      @include mixins.focus-ring;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+
+      &:hover:not(:disabled) {
+        background: var(--color-bg);
+        border-color: var(--color-border);
+        color: var(--color-text);
+      }
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+    }
+
+    &__remove {
       color: var(--color-danger);
-      border-color: var(--color-danger);
-    }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    &__actions { transition: none; }
+      &:hover:not(:disabled) {
+        color: var(--color-danger);
+        border-color: var(--color-danger);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &__actions { transition: none; }
+    }
   }
 }
 </style>
