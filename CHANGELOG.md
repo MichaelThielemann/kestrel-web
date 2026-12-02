@@ -4,6 +4,11 @@
 
 ### Added
 
+- `docs/consuming-kestrel-web.md` has a section "7.5 Importing content" for moving the pages and media of an older
+  site into a kestrel-web site with a script: the order of the calls, what the system assigns, how links and
+  references behave on save, resuming an interrupted run, writing the settings, the redirect limits and how the
+  running time grows. `examples/import-content.ts` in the repository is a runnable script that follows it and can be
+  run again without creating anything twice; `pnpm typecheck` covers it and an end-to-end spec runs it twice.
 - `kestrel upgrade` carries the `overrides` and `auditConfig` entries a new project gets in `pnpm-workspace.yaml`
   into an existing pnpm project. `deps/workspace-entries` reports the missing entries and `fix --write` merges them
   into the file's block-style `overrides:` and `auditConfig:` keys, appends a missing key, or creates the file next to

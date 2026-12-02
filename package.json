@@ -37,7 +37,7 @@
     "build": "nuxt build playground",
     "preview": "nuxt preview playground",
     "prepare": "nuxt prepare playground",
-    "typecheck": "nuxt typecheck playground && tsc -p e2e",
+    "typecheck": "nuxt typecheck playground && tsc -p e2e && tsc -p examples",
     "lint": "nuxt prepare playground && eslint .",
     "pretest": "tsx scripts/generate-api-types.ts --check && node scripts/kestrel-engine-range.mjs --check",
     "test": "vitest run",

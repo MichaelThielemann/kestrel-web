@@ -18,6 +18,7 @@ Everything else is optional.
 | §5 Define your blocks | one SFC per block, field factories, the generated body schema |
 | §6 Declare image sizes | `imageSizes`, `<KestrelImage>`, registering variants |
 | §7 Run it | first login, where data lives, deploying, IP allowlists, health probes |
+| §7.5 Importing content | moving existing pages and media into a site with a script, and what the example script does |
 | §8–§10 Optional | static delivery, redirects, content migrations |
 | §11 Upgrading | moving to a newer kestrel-web |
 | [`deployment.md`](deployment.md) | Running the build in production: environment, persistent volumes, systemd and container examples, reverse proxy, scaling public traffic, backups, restarts, reading the logs |
@@ -2447,6 +2448,123 @@ Two things the CLI does not check: the image sizes the server registers at start
 export matches the running build; both need the running server. A project whose `nuxt.config.ts` extends
 the layer through a relative path outside the project (the repository's own playground extends `..`)
 cannot be loaded from a scratch copy.
+
+## 7.5 Importing content
+
+kestrel-web has no import tool. Moving the content of an older site into a new one is a script that does what an
+editor's session does: it signs in, uploads files, saves pages and writes the settings through the HTTP API under
+`/api`. [`examples/import-content.ts`](https://github.com/MichaelThielemann/kestrel-web/blob/main/examples/import-content.ts) in the kestrel-web repository is such a script, small
+enough to copy and rewrite. It imports a made-up handbook (two images, a page with a subpage, an English
+translation of the parent, a link from the subpage back to the parent, a navigation entry) into the playground
+or into a project scaffolded with `create-kestrel`, and it can be run again without creating anything twice. The
+file is not part of the npm package; run it from a checkout of the repository.
+
+```
+KESTREL_IMPORT_URL=http://localhost:3000 \
+KESTREL_IMPORT_USERNAME=admin KESTREL_IMPORT_PASSWORD=change-me \
+node examples/import-content.ts
+```
+
+Node 22.18 or newer runs the file as it is. The same file exports `importContent({ baseUrl, username, password, code? })`
+for a test. Replace `LEGACY_IMAGES` and `LEGACY_PAGES` with your own source, and adjust `LOCALES` and the block types
+to your model.
+
+### Signing in
+
+`POST /api/login` with `{ username, password }` answers `{ token, identity }`; every later request sends
+`Authorization: Bearer <token>`. A session lasts 24 hours unless `sessionTtlSeconds` says otherwise (§3, option
+`session`), and the script signs in once, so a longer import signs in again. For an account with a second factor
+the login body also carries `code`, a current one-time code or a recovery code. A code is accepted once, so a second
+run in the same 30-second step needs the next code. The login limit (§3, option `ratelimit`) counts every request to
+`POST /api/login`; a script that signs in once stays far below it. The account needs the write permissions of the
+collections it fills and `media.write`; the `admin` role has them. Answers 429 and 503 carry `Retry-After`, and the
+script waits and repeats the request.
+
+### Order
+
+1. **Media.** `POST /api/media` takes `multipart/form-data` with a `file` and an optional `folder`; the answer holds
+   the new `id`. The default limits are 5 MiB per file, `image/*` and `application/pdf`, and 20 files per request
+   (the script sends one). With the `images` feature the variants are made after the upload: wait until
+   `GET /api/media/:id` lists `variants` before the pages that show the image are published. A page rendered
+   earlier is rendered again when the variants arrive, so waiting saves renders and does not change the outcome.
+2. **Pages, parents before children.** `POST /api/pages` with `locale` set to the default language creates the page in
+   that language. `parent` and `shareImage` take the id of an existing target. Create the parent first.
+3. **Translations.** `PATCH /api/pages/:id` with `locale` and the localized fields (`slug`, `title`, `body`, `status`)
+   of that language adds or changes only that language. `status` is per language, so each translation is published on
+   its own.
+4. **Links, second pass.** Write the bodies that contain links once every target has its id (see "Links and
+   references").
+5. **Settings.** Add the navigation entries once the pages exist.
+6. **Publish.** With the `delivery` feature, `POST /api/admin/publish-all/pages` answers `{ marked }` and renders in
+   the background; `GET /api/admin/publish-status/pages` reports `stale` and `rendering`, and the script waits until
+   both stay at 0. Without `delivery` the route does not exist and a page is live once its `status` is `published`.
+
+### What the system assigns
+
+`id`, `createdAt` and `updatedAt` are set by the system. A body that carries any of them is refused with 400. An
+old id has to be kept as a field of its own in the content model if you still need it, and so does an old creation
+date. The script keeps a map from old ids to new ones while it runs.
+
+### Links and references
+
+Four kinds of reference occur in imported content, and they behave differently on save.
+
+| Reference | Written as | On save |
+|---|---|---|
+| a `ref` field such as `parent` or `shareImage` | the id of the target | an id that does not exist is refused with 400 `DANGLING_REF`, so targets come first |
+| a media id inside a block, such as `{ "image": "<id>" }` | the media id | not checked: an unknown id is stored and shows as a missing image |
+| a link inside rich text | `<a href="kestrel:pages:<id>">` | not checked: an unknown id is stored and is served as `href="#" data-kestrel-broken="pages:<id>"` |
+| a link field, in a block or in the settings navigation | `{ "type": "internal", "collection": "pages", "id": "<id>" }` | resolved to a `path` when read |
+
+An id of the old system can therefore sit in a body without any error. A link written with another scheme, say
+`legacy:page:7`, is worse: the sanitizer allows only `http`, `https`, `mailto`, `tel` and `kestrel` in `href` and
+drops the attribute, which leaves the link text without a link. That is why the script writes each body twice. The
+first save replaces every legacy link by its text, so no body can carry an old id, and the second save writes the
+body with `kestrel:pages:<id>` links once all targets exist. After the import, read a page with such a link from
+`GET /api/site/<path>` and check that no `data-kestrel-broken` is left; the e2e spec for the example does this.
+
+### Resuming after an interruption
+
+The public path of a page is unique per language, so a script can look a page up before it creates it. `GET
+/api/admin/pages/tree` lists every page with its parent and its paths per language. The script computes the path of
+each source page (`/` + parent's slug + `/` + own slug), reuses the id found there and creates only what is missing.
+A `POST` for a path that is taken answers 409 and names the page that holds it, so a script that skips the lookup
+stops instead of duplicating. A translation is missing when `_translations` of `GET /api/admin/pages/:id` says so,
+and a body is rewritten only if it differs from what the script would write. An interruption leaves at most pages
+without their final bodies, which the second pass writes on the next run.
+
+Media needs no lookup: uploading the same file again, with the same name and bytes into the same folder, answers the
+item that exists with its original `id`. The same name with other bytes answers 409. The cost is that every file is
+sent again.
+
+There is no query by slug. The lists take `locale`, `limit`, `offset` and `sort` (`limit` is at most 200). For a collection other than `pages`, read `GET /api/admin/<name>` page by page and compare
+the slugs in the script.
+
+### Settings
+
+`PUT /api/settings` replaces the whole document of one language. An import into a site that already has settings
+reads them with `GET /api/settings?locale=<locale>`, adds its entries and writes everything back, as the script does for
+the navigation. Three details come with that. The read resolves internal links and adds a `path` (and `broken`) to
+them, which the schema refuses on write, so the script removes both. `expectedUpdatedAt=<updatedAt as read>` makes the
+write fail with 409 when someone saved in between. And `title` is required, as is `mounts` when the model mounts a
+collection (§3, "What the builder derives"). The script supplies a title for settings that were never saved but cannot
+know what to mount, so a site with a mounted collection has its settings saved once in the admin before the import.
+
+### Redirects from the old addresses
+
+With the `redirects` feature, `PUT /api/redirects` replaces the list of rules, so read it first and append. A list holds
+at most 1000 rules, and a rule matches the path only, never the query string. One wildcard rule for a whole section
+(`/old/**` to `/new/$1`, §9) goes much further than one rule per page. The redirects the system creates itself when a
+page's path changes do not count towards the 1000.
+
+### Time and volume
+
+A save also updates the path index and, with `redirects`, the exported redirects, and that work grows with the
+number of pages already there. In a measurement on a development machine, creating published
+pages one after the other took about 2.4 seconds per 100 pages when the site held 800 pages and about 2.9 seconds
+when it held 1,500. A large import takes longer than its size alone suggests, runs best as one sequential script, and
+should be tried on a copy first. With `revisions`, each page also records one revision per save, two for a page
+written twice.
 
 ## 8. Optional: static delivery
 

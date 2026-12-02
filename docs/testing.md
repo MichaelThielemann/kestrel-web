@@ -45,6 +45,9 @@ podman and network access for the first image build; Playwright's flags pass thr
   German and English (one with a subpage, one holding the `blog` collection), a draft, a post, the
   settings of both locales, and an `editor` user without admin rights. `global-setup.ts` runs it and
   stores the admin and editor sessions, so specs start signed in with `test.use({ storageState })`.
+- `examples/import-content.ts` — the example script of the consumer guide's "Importing content" section, with its own
+  `tsconfig.json` that `pnpm typecheck` runs. `e2e/specs/flows/import-example.spec.ts` runs it twice against the seeded
+  instance, checks that the second run changes nothing, and puts the settings, pages and media back.
 - `e2e/support/fixtures.ts` — `seed` (the seeded ids), `adminApi` and `editorApi` (API clients on the
   stored sessions) and `visitor` (a request context without any session, for what the public sees).
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it

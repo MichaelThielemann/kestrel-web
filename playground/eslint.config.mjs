@@ -261,4 +261,14 @@ export default withNuxt(
       },
     },
   },
+  {
+    name: 'kestrel/type-aware-project-examples',
+    files: ['examples/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['examples/tsconfig.json'],
+        tsconfigRootDir: repoRoot,
+      },
+    },
+  },
 )
