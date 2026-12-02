@@ -27,4 +27,63 @@ describe("isMissingAsset", () => {
     expect(isMissingAsset("/about")).toBe(false);
     expect(isMissingAsset("/about.html")).toBe(false);
   });
+
+  it("passes through island payloads, /.well-known and the build assets at a moved path", () => {
+    expect(isMissingAsset("/__nuxt_island/x_abc.json")).toBe(false);
+    expect(isMissingAsset("/.well-known/security.txt")).toBe(false);
+    expect(isMissingAsset("/site/_nuxt/entry.js", { baseURL: "/site/" })).toBe(false);
+    expect(isMissingAsset("/site/_nuxt/entry.js")).toBe(true);
+    expect(isMissingAsset("/assets/entry.js", { buildAssetsDir: "/assets/" })).toBe(false);
+  });
+
+  it("serves the assets at the root as plain files, so only the other mounts pass", () => {
+    expect(isMissingAsset("/entry.js", { buildAssetsDir: "/" })).toBe(true);
+    expect(isMissingAsset("/api/x.json", { buildAssetsDir: "/" })).toBe(false);
+  });
+
+  it("puts the Nuxt-owned paths below the base URL and keeps /api, /media and /.well-known at the origin root", () => {
+    const options = { baseURL: "/site/" };
+    expect(isMissingAsset("/site/__nuxt_island/x_abc.json", options)).toBe(false);
+    expect(isMissingAsset("/site/_ipx/f_webp/a.jpg", options)).toBe(false);
+    expect(isMissingAsset("/__nuxt_island/x_abc.json", options)).toBe(true);
+    expect(isMissingAsset("/a/__nuxt_island/x.json", options)).toBe(true);
+    expect(isMissingAsset("/.well-known/security.txt", options)).toBe(false);
+    expect(isMissingAsset("/api/x.json", options)).toBe(false);
+    expect(isMissingAsset("/media/m1/a.jpg", options)).toBe(false);
+  });
+
+  it("still 404s scanner paths and a missing file under /admin", () => {
+    for (const path of ["/wp-login.php", "/.env", "/does-not-exist.css", "/admin/missing.js", "/.well-known.txt", "/__nuxt_island.json"]) expect(isMissingAsset(path), path).toBe(true);
+  });
+
+  describe("configured prefixes", () => {
+    it("matches the path itself and everything below, not a longer sibling", () => {
+      const prefixes = "/feed.xml, /feeds";
+      expect(isMissingAsset("/feed.xml")).toBe(true);
+      expect(isMissingAsset("/feed.xml", { prefixes })).toBe(false);
+      expect(isMissingAsset("/feeds/a.xml", { prefixes })).toBe(false);
+      expect(isMissingAsset("/feeds-x.xml", { prefixes })).toBe(true);
+      expect(isMissingAsset("/feedxxml.xml", { prefixes: "/feed.xml" })).toBe(true);
+    });
+
+    it("reads the entries relative to the base URL", () => {
+      const options = { baseURL: "/site/", prefixes: "/feed.xml" };
+      expect(isMissingAsset("/site/feed.xml", options)).toBe(false);
+      expect(isMissingAsset("/feed.xml", options)).toBe(true);
+    });
+
+    it("takes a string separated by commas or whitespace, or an array", () => {
+      expect(isMissingAsset("/calendar.ics", { prefixes: "/feed.xml /calendar.ics" })).toBe(false);
+      expect(isMissingAsset("/calendar.ics", { prefixes: ["/feed.xml", "/calendar.ics"] })).toBe(false);
+    });
+
+    it("strips a trailing slash and ignores empty entries, so / frees nothing", () => {
+      expect(isMissingAsset("/feeds/a.xml", { prefixes: "/feeds/" })).toBe(false);
+      expect(isMissingAsset("/a.xml", { prefixes: "/, ,//" })).toBe(true);
+    });
+
+    it("treats an unusable value as an empty list", () => {
+      for (const prefixes of [undefined, null, 42, {}, [1, null], true]) expect(isMissingAsset("/feed.xml", { prefixes }), String(prefixes)).toBe(true);
+    });
+  });
 });

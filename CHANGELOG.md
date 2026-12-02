@@ -4,6 +4,10 @@
 
 ### Added
 
+- `runtimeConfig.kestrel.serverRoutePrefixes` (`NUXT_KESTREL_SERVER_ROUTE_PREFIXES`) lists the paths of your own
+  server routes that end in a file extension, such as `/feed.xml`; the public layer's `asset-404` middleware lets them
+  through to the router. The value is a comma or whitespace separated list, and an entry matches the path itself and
+  everything below it. `docs/consuming-kestrel-web.md` has a section "Your own server routes".
 - A field has a localized help text, `hint`: `textField({ hint: { en, de } })` and the other field factories take it,
   and `fieldOverrides.<field>.hint` sets it for a collection field. The admin shows it below the input and ties it to
   the input with `aria-describedby`; the slug and mounts fields show their own explanation behind it. A field
@@ -450,6 +454,8 @@
 
 ### Fixed
 
+- The public layer's `asset-404` middleware no longer answers `/__nuxt_island/…` payloads and `/.well-known/…` with an
+  empty 404, and it takes the build assets from `app.baseURL` and `app.buildAssetsDir` instead of a fixed `/_nuxt`.
 - The SEO tab reads the site description again each time it opens instead of keeping the first answer for the whole
   admin session, so the search preview and the description placeholder follow a changed site description. A failed
   request is no longer remembered as an empty description; the next open or locale change loads it again. While the

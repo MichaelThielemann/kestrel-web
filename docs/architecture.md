@@ -2444,7 +2444,12 @@ routes are answered on the site root by a handler of their own: `server/utils/in
 only these four routes and their `HEAD` twins, mounted with no prefix and with `application/xml` and
 `text/plain` as inline types, so a browser shows the files rather than downloading them;
 `layers/core/nuxt.config.ts` registers it on the four paths for `GET` and `HEAD`, and `layers/public`'s
-`asset-404` middleware lets the four paths through. Without `delivery` the routes do not exist and the
+`asset-404` middleware lets the four paths through. That middleware answers 404 with an empty body, before the router
+and the renderer, to every path that ends in a file extension other than `.html`, so scanner paths never reach SSR.
+It lets through `/api`, `/media`, the build assets (`app.baseURL` joined with `app.buildAssetsDir`), `/__nuxt`,
+`/__nuxt_island`, `/_ipx` (these below `app.baseURL`), `/.well-known`, the four index files and every path the runtime key
+`kestrel.serverRoutePrefixes` names (`NUXT_KESTREL_SERVER_ROUTE_PREFIXES`, a comma or whitespace separated list relative to `app.baseURL`; an
+entry matches the path itself and everything below it). Without `delivery` the routes do not exist and the
 handler answers 404. The same routes also answer under `/api`, as the media file route does. The handler
 answers every request with the full body; neither it nor kestrel's h3 adapter answers `If-None-Match` with a
 304, so the `ETag` is informational. `asset-404` and the routes match the four unprefixed paths, so the files

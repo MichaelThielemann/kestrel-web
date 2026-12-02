@@ -3630,6 +3630,28 @@ The reliable way to opt out of all of this is to put your own reset in a named c
 An unlayered declaration beats every layered one regardless of specificity, so the admin's rules (which
 carry no `@layer`) then win unconditionally — including against the cases listed above.
 
+## Your own server routes
+
+Static files go into the project's `public/` directory; Nitro serves them before any middleware. Dynamic routes
+fit under `/api/`, where `server/api/` puts them, and under `/.well-known/`.
+
+A route of your own that answers a path ending in a file extension (`server/routes/feed.xml.ts` for `/feed.xml`,
+`/calendar.ics`) needs one more step. The layer's `asset-404` middleware answers every path with an extension other
+than `.html` with an empty 404 before the router runs, so scanner requests such as `/wp-login.php` or `/.env` never
+reach the renderer. It lets through `/api`, `/media`, the build assets, `/__nuxt`, `/__nuxt_island`, `/_ipx`,
+`/.well-known` and the four index files of §7; below a non-root `app.baseURL`, the build assets, `/__nuxt`, `/__nuxt_island` and `/_ipx` sit under that base URL, while `/api`, `/media` and `/.well-known` stay at the origin root. Name your own paths in the runtime key `kestrel.serverRoutePrefixes`,
+a comma or whitespace separated list with a leading slash on every entry, relative to `app.baseURL` (`/feed.xml` frees `/site/feed.xml` below `/site/`):
+
+```ts
+export default defineNuxtConfig({
+  runtimeConfig: { kestrel: { serverRoutePrefixes: "/feed.xml, /calendar.ics, /feeds" } },
+});
+```
+
+An entry matches the path itself and everything below it: `/feeds` lets `/feeds/all.xml` through but not
+`/feeds-old.xml`. A trailing slash is dropped, and a lone `/` frees nothing. `NUXT_KESTREL_SERVER_ROUTE_PREFIXES`
+sets the same list at start. Paths without an extension never meet the middleware.
+
 ## What a consumer cannot extend
 
 The admin's UI actions (`layers/admin/app/actions/`, see
