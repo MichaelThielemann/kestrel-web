@@ -142,6 +142,42 @@ describe('KestrelUiCropFrame', () => {
     wrapper.unmount()
   })
 
+  it('leaves keys pressed with Ctrl, Cmd or Alt to the browser and keeps the crop unchanged', async () => {
+    const { wrapper, emitted } = await mountFrame(null)
+    const frame = wrapper.get('.ui-crop-frame__frame')
+
+    for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+      for (const key of ['+', '=', '-', '_', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+        const event = new KeyboardEvent('keydown', { key, [modifier]: true, bubbles: true, cancelable: true })
+        frame.element.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(false)
+      }
+    }
+    for (const key of ['+', 'ArrowDown']) {
+      const event = new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })
+      frame.element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(emitted).toEqual([])
+
+    const plain = new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true })
+    frame.element.dispatchEvent(plain)
+    expect(plain.defaultPrevented).toBe(true)
+    expect(emitted.length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
+  it('still handles plus and minus when Ctrl and Alt come from the AltGr key', async () => {
+    const { wrapper, emitted } = await mountFrame(null)
+    const frame = wrapper.get('.ui-crop-frame__frame')
+
+    const event = new KeyboardEvent('keydown', { key: '+', ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true })
+    frame.element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(emitted.length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
   it('takes the zoom in percent and the position in percent of the image as numbers', async () => {
     const { wrapper, emitted } = await mountFrame(null)
 

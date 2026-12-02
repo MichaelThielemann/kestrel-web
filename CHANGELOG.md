@@ -422,6 +422,9 @@
 
 ### Fixed
 
+- The crop frame no longer captures keys pressed with Ctrl, Cmd or Alt: browser zoom and Alt/Cmd with an arrow key
+  for history navigation work while the frame has focus, and the crop stays unchanged. Arrows, Shift with arrows, plus
+  and minus without a modifier work as before.
 - The filter fields on the Insights pages (modules, pipelines, configuration) carry an accessible name of their own
   instead of relying on the placeholder, and the configuration's hit counter is a status region, so a screen reader
   announces how many variables remain after a filter change.

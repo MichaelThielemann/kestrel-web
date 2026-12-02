@@ -210,7 +210,8 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions)
   const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (opts.disabled()) return
+    if (opts.disabled() || event.metaKey) return
+    if ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph')) return
     const arrow = ARROWS[event.key]
     const step = event.shiftKey ? 0.1 : 0.01
     if (arrow) panBy(arrow[0] * step * opts.width(), arrow[1] * step * opts.height())
