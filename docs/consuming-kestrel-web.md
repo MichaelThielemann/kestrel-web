@@ -19,7 +19,9 @@ Everything else is optional.
 | §6 Declare image sizes | `imageSizes`, `<KestrelImage>`, registering variants |
 | §7 Run it | first login, where data lives, deploying, IP allowlists, health probes |
 | §7.5 Importing content | moving existing pages and media into a site with a script, and what the example script does |
-| §8–§10 Optional | static delivery, redirects, content migrations |
+| §8 Optional: static delivery | exporting the site, the index files, what an exported page requests, redirects at the edge |
+| §8.5 Dynamic features on delivered pages | reading published data, forwarding paths to the origin, forms and third-party services, a rate limit of your own |
+| §9–§10 Optional | redirects, content migrations |
 | §11 Upgrading | moving to a newer kestrel-web |
 | [`deployment.md`](deployment.md) | Running the build in production: environment, persistent volumes, systemd and container examples, reverse proxy, scaling public traffic, backups, restarts, reading the logs |
 | [`field-types.md`](field-types.md) | How a field type reaches the editor and the schema, and how to declare your own in `shared/field-types.ts` |
@@ -2476,6 +2478,9 @@ the copy; the project itself is never written. Every command prints `plugins: @m
   it emits and the pipelines listening to them, with the queue lane each delivery runs on; `--json` and
   `--mermaid` are for tools and docs, and `--event <name>` starts from an event instead.
 - `kestrel manifest` prints what the booted project describes: modules, contracts, pipelines, triggers.
+- `kestrel openapi --mount /api` prints the project's HTTP API as an OpenAPI 3.1 document, every path under the `/api`
+  mount the layer serves it at; `--out <file>` writes it to a file. Without `--mount` the paths start at the trigger's
+  own path.
 
 Two things the CLI does not check: the image sizes the server registers at start, and whether a static
 export matches the running build; both need the running server. A project whose `nuxt.config.ts` extends
@@ -2854,7 +2859,7 @@ other means. Code that runs on exported pages follows these rules:
 2. **Fetch during server rendering.** `server: false`, `lazy` fetches after mount, `callOnce` and a manual
    `refresh()` are not in the page's data; on a static page they need a route your host serves.
 3. **Read Kestrel through `useApi()`.** A raw `$fetch('/api/…')` bypasses the refusal above and reaches the
-   host; use it only for a path the host forwards to the origin ("Hybrid" below). For media, use the file
+   host; use it only for a path the host forwards to the origin (§8.5, "Forwarding paths to the origin"). For media, use the file
    URLs an item carries (`path`, `variants[].path`); they resolve everywhere.
    Read the item itself with `useMediaItem()` or your own `useAsyncData` keyed by ids and locale, during
    server rendering, or pass inline `MediaItem`s. An item read only in the browser (a lightbox loading
@@ -2916,60 +2921,7 @@ dependencies were recorded (a page from before this release, until its next rend
 delivery line says when its page waits or failed, and the dashboard links to System → Delivery when
 re-renders failed.
 
-**Data for visitors: the export first, the origin where chosen.** What visitors see comes from the export by
-default: each page's HTML and data, the index files (§8, "Index files") and the public media files. A feature of your
-own that needs data after load reads it from there. Reading from the origin's API instead is the second way, for data
-the export does not hold.
-
-**Hybrid: forwarding paths of the API to the origin.** A static host may forward the paths of the features of your
-own that need the origin after load, and nothing else of `/api/`:
-
-```nginx
-location = /api/search {
-  limit_req zone=api burst=40 nodelay;
-  limit_req_status 429;
-  proxy_pass https://origin.example.com;
-  proxy_ssl_server_name on;
-  proxy_ssl_verify on;
-  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-  proxy_set_header Host origin.example.com;
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  proxy_set_header X-Forwarded-Proto $scheme;
-}
-```
-
-What crosses this hop runs over TLS with the origin's certificate verified. Plain `http://` is only acceptable when
-the origin listens on the same machine (loopback). The origin sees the static host as its peer: configure it to trust
-exactly that one proxy hop (`NUXT_KESTREL_ACCESS_TRUST_PROXY=true`, `NUXT_KESTREL_ACCESS_PROXY_HOPS=1`, see
-[`deployment.md`](deployment.md)), or every visitor shares the proxy's address in the per-address limits and the
-access lists.
-
-Use it for features of your own that need the API after load (a search that reads live data). It changes nothing in the
-exported app: navigation still reads the target pages' HTML, and `useApi()` reads stay refused on static
-pages, forwarded paths included. Call a forwarded path with `$fetch` from an event handler or `onMounted`, not through
-`useApi()`. It is not a replacement for static navigation: the public site would again depend on the origin
-being up, every visitor could reach the forwarded paths, so the access list becomes the public boundary of those
-paths, and one visit would mix the published snapshot with live data. Forward the paths one by one: a rule for the
-whole of `/api/` would also pass the sign-in and the admin API of the origin to every visitor. A write under `/api/`
-counts as admin (§7): with an `admin` list set, a visitor's `POST` through the host gets 403 at the origin, and
-emptying that list to let it pass opens the sign-in and the admin API instead. The admin needs its own routing and
-access list either way (`runtimeConfig.kestrel.access.admin`).
-
-Each forwarded path is open to every visitor, so the host limits it. The `limit_req` lines count requests per
-address in the zone `api` that [`deployment.md`](deployment.md) §7 defines and explains; define that zone, with its
-`geo` and `map` blocks, on the static host as well. The zone counts only `GET` and `HEAD`, the reads; a request
-with another method passes uncounted. A cache at the host takes repeated reads off the origin, but the
-origin answers every request with `Cache-Control: no-store`: nginx's `proxy_cache` stores such an answer only with
-`proxy_ignore_headers Cache-Control` and a `proxy_cache_valid` of its own, and only an answer that is the same for
-every visitor belongs in it.
-
-**Forms and search.** The layer ships no form, search or mail building block, and `anonymous` in `authz-roles` cannot be
-granted a write permission. On a static site, a form posts to a service built for it, such as a form or mail service:
-straight from the browser, or through a rule of the static host that forwards that one path to the service and not to
-the origin. The Node app stays editorial and stores no visitor data. A route of your own in `server/api/` runs on the
-origin and makes it a public write endpoint: visitors depend on it again, and it takes their data, so the warning above
-applies in full. A search can run at an external service that reads the exported pages or the index files of the export
-(§8, "Index files"); it needs no origin either.
+Features that need data or a service after the page has loaded, such as a search or a form, are in §8.5.
 
 ### Redirects at the edge
 
@@ -3034,6 +2986,150 @@ above is possible.
 None of this is needed on the Node origin: its site pipeline answers a redirect before a page is even
 resolved (below) — this section is only for a plain static host serving the exported `site/` directory
 on its own.
+
+## 8.5 Dynamic features on delivered pages
+
+A site delivered as static files has no server behind its pages. What a page can do after it has loaded is limited to
+the data it came with, the files of the export, and the paths the static host forwards. The Node app stays
+editorial: it takes no visitor data. This chapter covers what a page can still do, in the order to try it.
+
+### Reading published data
+
+**Data for visitors: the export first, the origin where chosen.** What visitors see comes from the export by
+default: each page's HTML and data, the index files (§8, "Index files") and the public media files. A feature of your
+own that needs data after load reads it from there. Reading from the origin's API instead is the second way, for data
+the export does not hold.
+
+On an exported page a read through `useApi()` is answered from the page's own data; one it does not hold is refused
+locally with a 404 `ApiError` (code `STATIC_DELIVERY`) and sends no request (§8, "What an exported page requests").
+The static host serves the export and nothing else, so a request to `/api/…` from such a page reaches the origin only
+if the host forwards that path.
+
+### Forwarding paths to the origin
+
+**Hybrid: forwarding paths of the API to the origin.** A static host may forward the paths of the features of your
+own that need the origin after load, and nothing else of `/api/`:
+
+```nginx
+location = /api/search {
+  limit_req zone=api burst=40 nodelay;
+  limit_req_status 429;
+  proxy_pass https://origin.example.com;
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+  proxy_set_header Host origin.example.com;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+What crosses this hop runs over TLS with the origin's certificate verified. Plain `http://` is only acceptable when
+the origin listens on the same machine (loopback). The origin sees the static host as its peer: configure it to trust
+exactly that one proxy hop (`NUXT_KESTREL_ACCESS_TRUST_PROXY=true`, `NUXT_KESTREL_ACCESS_PROXY_HOPS=1`, see
+[`deployment.md`](deployment.md)), or every visitor shares the proxy's address in the per-address limits and the
+access lists.
+
+Use it for features of your own that need the API after load (a search that reads live data). It changes nothing in the
+exported app: navigation still reads the target pages' HTML, and `useApi()` reads stay refused on static
+pages, forwarded paths included. Call a forwarded path with `$fetch` from an event handler or `onMounted`, not through
+`useApi()`. It is not a replacement for static navigation: the public site would again depend on the origin
+being up, every visitor could reach the forwarded paths, so the access list becomes the public boundary of those
+paths, and one visit would mix the published snapshot with live data. Forward the paths one by one: a rule for the
+whole of `/api/` would also pass the sign-in and the admin API of the origin to every visitor. A write under `/api/`
+counts as admin (§7): with an `admin` list set, a visitor's `POST` through the host gets 403 at the origin, and
+emptying that list to let it pass opens the sign-in and the admin API instead. The admin needs its own routing and
+access list either way (`runtimeConfig.kestrel.access.admin`).
+
+Each forwarded path is open to every visitor, so the host limits it. The `limit_req` lines count requests per
+address in the zone `api` that [`deployment.md`](deployment.md) §7 defines and explains; define that zone, with its
+`geo` and `map` blocks, on the static host as well. The zone counts only `GET` and `HEAD`, the reads; a request
+with another method passes uncounted. A cache at the host takes repeated reads off the origin, but the
+origin answers every request with `Cache-Control: no-store`: nginx's `proxy_cache` stores such an answer only with
+`proxy_ignore_headers Cache-Control` and a `proxy_cache_valid` of its own, and only an answer that is the same for
+every visitor belongs in it.
+
+### Forms, search and third-party services
+
+**Forms and search.** The layer ships no form, search or mail building block, and `anonymous` in `authz-roles` cannot be
+granted a write permission. On a static site, a form posts to a service built for it, such as a form or mail service:
+straight from the browser, or through a rule of the static host that forwards that one path to the service and not to
+the origin. The Node app stays editorial and stores no visitor data. A route of your own in `server/api/` runs on the
+origin and makes it a public write endpoint: visitors depend on it again, and it takes their data, so the warning above
+applies in full. A search can run at an external service that reads the exported pages or the index files of the export
+(§8, "Index files"); it needs no origin either.
+
+Which of the two to take depends on who may see the address of the service. A form that posts straight from the
+browser to the service needs nothing at the static host; the service's address is in the page. When the address
+should stay out of the page, or the service wants a request from the site's own domain, the static host forwards
+one path to it:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=contact:1m rate=6r/m;
+
+location = /contact {
+  limit_req zone=contact burst=3 nodelay;
+  limit_req_status 429;
+  proxy_pass https://forms.example.net/f/your-form-id;
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+  proxy_set_header Host forms.example.net;
+}
+```
+
+`limit_req_zone` goes in the `http` block. The zone `api` of [`deployment.md`](deployment.md) §7 counts only reads, so a
+path that takes `POST` needs a zone of its own, as above; behind a CDN or load balancer, key it on the real client
+address (`$binary_remote_addr` is the peer's). The origin is not involved: the request goes from the static host to the
+service, and the service's own account holds the submissions. The same rule serves any other third-party service a
+page calls after load, such as an embedded map's API or a newsletter sign-up: forward the one path, verify the
+certificate, limit it at the host.
+
+A route of your own on the origin that writes is reached differently from the static host. With the `admin` list set
+(§7), every request under `/api/` that is not a `GET`, `HEAD` or `OPTIONS` counts as an admin access, so a visitor's `POST` to such a route
+gets 403 before the pipeline runs. The list is the public boundary of the origin; do not empty it to let a form through.
+
+### A rate limit of your own
+
+A pipeline of your own can carry a limit like the layer's pipelines: a bucket in the config of
+`kestrel-ratelimit-memory` and the step `ratelimit.check:<bucket>` in the pipeline. It needs the `ratelimit` feature,
+or `presetModuleConfig()` throws that the module is not enabled when `overrides` names it. Add the bucket through
+`overrides`:
+
+```ts
+// kestrel.config.ts
+const modules = presetModuleConfig({
+  // …
+  features, // including "ratelimit", which create-kestrel preselects
+  overrides: {
+    "@michaelthielemann/kestrel-ratelimit-memory": {
+      buckets: {
+        login: { limit: 20, windowSeconds: 60 },
+        loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900, key: "username", field: "username", counts: "failures", knownDevices: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } },
+        passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900, key: "identity", counts: "failures" },
+        greet: { limit: 30, windowSeconds: 60 },
+      },
+    },
+  },
+});
+
+// pipelines/index.ts: the pipeline of "Adding an endpoint of your own" (§4), limited per client address
+const greetPipeline = definePipeline({
+  name: "greet",
+  steps: ["ratelimit.check:greet", "authn.requireUser", "authz.requireRole", "authz.require:settings.read", "greet.say"],
+});
+```
+
+The override replaces `buckets` as a whole. What `ratelimit` in `presetModuleConfig()` sets for `login`,
+`loginAccount` and `passwordCheck` then no longer applies, and a layer bucket the override leaves out comes back with
+the layer's default limits. That is why the example writes the three out in full, with the defaults; change their
+numbers there, or leave the option and the override's copy in step. `key` and `counts` belong to the definition of a
+bucket and are never filled in: a `passwordCheck` with only limits would count every request per address and no longer
+guard the current password, and a `loginAccount` with only limits fails to boot. A bucket without `key` counts per
+client address; `key: "username"` and `"identity"` are for sign-in and signed-in checks (see the module's README).
+
+The bucket's name is checked at start: a pipeline that names a bucket the config does not define stops the server
+with `unknown bucket`. The in-memory counters belong to one process; with several processes each counts on its own.
 
 ## 9. Optional: redirects
 
@@ -3416,7 +3512,7 @@ What changes:
 - A statically delivered site navigates without `/api` (§8). The first start after upgrading re-renders
   every page in the background, which gives every exported page the static marker and the build id. A page
   exported by an earlier release keeps calling `/api` on navigation until it is rendered again; forwarding
-  `/api/` to the origin (§8, hybrid) keeps such a site working in the meantime. `check`/`fix` reminds you of
+  `/api/` to the origin (§8.5) keeps such a site working in the meantime. `check`/`fix` reminds you of
   this once, with `ops/publish-all`, whenever `delivery` is on.
 - The proxy's forwarding headers count only from a peer in `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, default
   loopback (§7, "Restricting access by IP"). Before deploying, find the address your proxy and your
