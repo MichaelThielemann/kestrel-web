@@ -34,7 +34,11 @@ const COPY: Record<string, { banner: string; missingTitle: string; missingBody: 
     errorLabel: 'Block could not be rendered:',
   },
 }
-const copy = computed(() => COPY[snapshot.value?.locale ?? defaultLocale] ?? COPY[defaultLocale]!)
+const copy = computed(() => {
+  const candidates = [snapshot.value?.locale, defaultLocale, 'en']
+  const known = candidates.find((candidate) => candidate !== undefined && candidate in COPY)
+  return COPY[known ?? 'en']!
+})
 
 const page = computed<PublicPageDocument | null>(() => {
   const doc = snapshot.value?.document

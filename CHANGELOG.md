@@ -663,6 +663,14 @@
   the text inputs of a repeater row of a localized field, the link text of a localized link field, the meta title and
   description of a localized SEO field and for the props of a block in a localized body; the rich-text toolbar, labels
   and a field whose value all locales share keep the admin language.
+- The error page no longer fails for a site whose default language is neither `de` nor `en`: it takes its texts from the
+  page's language, then from the default language, then from English, and sets `lang` to the language of the text it
+  shows. It has a `<title>` that equals its heading. Its heading is a translated text per status (not found, access
+  denied, site unavailable for 5xx, a general text otherwise) instead of the English `statusMessage`, and it no longer
+  prints the status code. The `statusMessage` and the message of the error are shown only in development, so a text a
+  project passes to `createError()` no longer reaches visitors in production, and a blocked request shows the translated
+  access text instead of "Forbidden"; a project that wants its own text provides its own `app/error.vue`. The preview
+  page falls back the same way for its banner and notices.
 
 ### Upgrading
 

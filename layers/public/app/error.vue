@@ -1,22 +1,42 @@
 <script setup lang="ts">
 import { defaultLocale, prefixPrimary } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
+import { errorDiagnostic, errorHeadingKey } from './utils/error-page'
 
 const props = defineProps<{ error: { statusCode?: number; statusMessage?: string; message?: string } }>()
 
 const route = useRoute()
 const isAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 const locale = computed(() => splitSitePath(route.path).locale)
-const isNotFound = computed(() => props.error.statusCode === 404)
 
-const COPY: Record<string, { notFound: string; home: string }> = {
-  de: { notFound: 'Seite nicht gefunden', home: 'Zur Startseite' },
-  en: { notFound: 'Page not found', home: 'Back to homepage' },
+interface ErrorCopy { notFound: string; forbidden: string; unavailable: string; error: string; home: string }
+
+const COPY: Record<string, ErrorCopy> = {
+  de: {
+    notFound: 'Seite nicht gefunden',
+    forbidden: 'Zugriff nicht erlaubt',
+    unavailable: 'Website vorübergehend nicht erreichbar',
+    error: 'Es ist ein Fehler aufgetreten',
+    home: 'Zur Startseite',
+  },
+  en: {
+    notFound: 'Page not found',
+    forbidden: 'Access denied',
+    unavailable: 'Site temporarily unavailable',
+    error: 'Something went wrong',
+    home: 'Back to homepage',
+  },
 }
-const copy = computed(() => COPY[locale.value] ?? COPY[defaultLocale]!)
+const copyLocale = computed(() => {
+  const candidates = isAdmin.value ? [defaultLocale, 'en'] : [locale.value, defaultLocale, 'en']
+  return candidates.find((candidate) => candidate in COPY) ?? 'en'
+})
+const copy = computed(() => COPY[copyLocale.value]!)
+const heading = computed(() => copy.value[errorHeadingKey(props.error.statusCode)])
+const diagnostic = computed(() => errorDiagnostic(props.error, import.meta.dev))
 const homePath = computed(() => (isAdmin.value ? '/admin' : localePath('/', locale.value, defaultLocale, prefixPrimary)))
 
-useHead(() => ({ htmlAttrs: { lang: isAdmin.value ? defaultLocale : locale.value } }))
+useHead(() => ({ htmlAttrs: { lang: copyLocale.value }, title: heading.value }))
 useSiteBodyClass(() => !isAdmin.value)
 
 function goHome(): void {
@@ -27,10 +47,8 @@ function goHome(): void {
 <template>
   <div class="site site-error">
     <main id="site-main" class="site__main site-error__main">
-      <p class="site-error__code">{{ error.statusCode ?? '' }}</p>
-      <h1 v-if="isNotFound">{{ copy.notFound }}</h1>
-      <h1 v-else>{{ error.statusMessage || 'Error' }}</h1>
-      <p v-if="!isNotFound && error.message">{{ error.message }}</p>
+      <h1>{{ heading }}</h1>
+      <p v-if="diagnostic" class="site-error__diagnostic">{{ diagnostic }}</p>
       <a class="site-error__link" :href="homePath" @click.prevent="goHome">{{ copy.home }}</a>
     </main>
   </div>
@@ -40,15 +58,14 @@ function goHome(): void {
 .site-error__main {
   display: grid;
   place-items: center;
+  align-content: center;
   gap: var(--space-4);
   min-height: 100vh;
   padding: var(--space-6);
   text-align: center;
 }
-.site-error__code {
+.site-error__diagnostic {
   margin: 0;
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
   color: var(--color-text-muted);
 }
 .site-error__link {
