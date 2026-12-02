@@ -21,6 +21,8 @@ export type SerializedFieldOverride = Omit<Partial<SerializedField>, "relation">
 
 export type { Workflow };
 export { resolveWorkflow } from "./workflow";
+export { defineSiteI18n } from "../app/utils/site-i18n";
+export type { SiteI18n, SiteTextKey } from "../app/utils/site-i18n";
 
 export type CollectionPlacement = "rail" | "system" | "account";
 

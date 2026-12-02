@@ -13,6 +13,8 @@ const { data: settings } = await useSiteSettings(locale)
 const pageLinks = useSiteLocaleLinks()
 
 const texts = useSiteTexts(locale)
+const labelled = (key: 'navigationLabel' | 'languageLabel', id: string): Record<string, string> =>
+  texts.lang(key) === undefined ? { 'aria-label': texts.text(key) } : { 'aria-labelledby': id }
 const homePath = computed(() => localePath('/', locale.value, defaultLocale, prefixPrimary))
 
 const localeLinks = computed(() =>
@@ -42,7 +44,8 @@ const localeName = (code: string): string => {
         <NuxtLink :to="homePath">{{ settings.title || 'Kestrel' }}</NuxtLink>
       </p>
 
-      <nav v-if="settings.navigation.length" class="site__nav" :aria-label="texts.text('navigationLabel')" :lang="texts.lang('navigationLabel')">
+      <nav v-if="settings.navigation.length" class="site__nav" v-bind="labelled('navigationLabel', 'site-nav-label')">
+        <span v-if="texts.lang('navigationLabel')" id="site-nav-label" class="site__label" :lang="texts.lang('navigationLabel')">{{ texts.text('navigationLabel') }}</span>
         <ul class="site__nav-list">
           <li v-for="(item, itemIndex) in settings.navigation" :key="`${item.label}-${itemIndex}`" class="site__nav-item">
             <NuxtLink
@@ -73,7 +76,8 @@ const localeName = (code: string): string => {
         </ul>
       </nav>
 
-      <nav v-if="localeLinks.length > 1" class="site__locales" :aria-label="texts.text('languageLabel')" :lang="texts.lang('languageLabel')">
+      <nav v-if="localeLinks.length > 1" class="site__locales" v-bind="labelled('languageLabel', 'site-locales-label')">
+        <span v-if="texts.lang('languageLabel')" id="site-locales-label" class="site__label" :lang="texts.lang('languageLabel')">{{ texts.text('languageLabel') }}</span>
         <template v-for="link in localeLinks" :key="link.locale">
           <span v-if="link.current" :lang="link.locale" aria-current="true">{{ localeName(link.locale) }}</span>
           <NuxtLink v-else :to="link.path" :lang="link.locale" :hreflang="link.locale">{{ localeName(link.locale) }}</NuxtLink>

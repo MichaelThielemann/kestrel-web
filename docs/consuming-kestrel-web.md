@@ -1953,7 +1953,7 @@ not, like `shared/admin-i18n.ts` does for the admin:
 
 ```ts
 // shared/site-i18n.ts
-import { defineSiteI18n } from "#kestrel-core/app/utils/site-i18n";
+import { defineSiteI18n } from "#kestrel/collections-ui";
 
 export default defineSiteI18n({
   fr: {

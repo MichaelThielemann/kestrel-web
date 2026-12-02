@@ -21,6 +21,10 @@ const selectedId = ref<string | null>(null)
 
 const previewLocale = computed(() => snapshot.value?.locale ?? defaultLocale)
 const texts = useSiteTexts(previewLocale)
+const layoutLocale = usePreviewSiteLocale()
+watchEffect(() => {
+  layoutLocale.value = previewLocale.value
+})
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
@@ -77,6 +81,7 @@ onMounted(() => {
   }
 })
 onUnmounted(() => {
+  layoutLocale.value = null
   unsubscribe?.()
   unsubscribe = null
   window.removeEventListener('message', onWindowMessage)

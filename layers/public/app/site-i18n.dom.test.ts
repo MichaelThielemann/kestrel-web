@@ -55,4 +55,14 @@ describe('the preview with a project\'s texts for the default language', () => {
     expect(wrapper.find('h1').attributes('lang')).toBe('en')
     wrapper.unmount()
   })
+
+  it('hands the language of the previewed page to the layout, which reads it as its locale, and takes it back on leaving', async () => {
+    sessionStorage.setItem('kestrel:preview:p1', JSON.stringify({ document: { id: 'p1', slug: 'home', title: 'Aperçu', body: [], seo: null, layout: null }, locale: 'nl' }))
+    const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/p1' })
+    await vi.waitFor(() => expect(wrapper.find('.site-page').exists()).toBe(true))
+    expect(useSiteLocale().value).toBe('nl')
+    wrapper.unmount()
+    expect(useSiteLocale().value).toBe('fr')
+    sessionStorage.clear()
+  })
 })
