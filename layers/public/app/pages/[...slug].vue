@@ -51,6 +51,7 @@ if (!redirectHit && !page.value) {
   throw createError({
     statusCode: status >= 400 ? status : 404,
     statusMessage: status >= 500 ? 'Site unavailable' : 'Page not found',
+    ...(status >= 500 ? { data: { requestId: apiErrorRequestId(error.value?.cause) } } : {}),
     fatal: true,
   })
 }

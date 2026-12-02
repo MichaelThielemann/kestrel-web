@@ -665,12 +665,15 @@
   and a field whose value all locales share keep the admin language.
 - The error page no longer fails for a site whose default language is neither `de` nor `en`: it takes its texts from the
   page's language, then from the default language, then from English, and sets `lang` to the language of the text it
-  shows. It has a `<title>` that equals its heading. Its heading is a translated text per status (not found, access
-  denied, site unavailable for 5xx, a general text otherwise) instead of the English `statusMessage`, and it no longer
-  prints the status code. The `statusMessage` and the message of the error are shown only in development, so a text a
-  project passes to `createError()` no longer reaches visitors in production, and a blocked request shows the translated
-  access text instead of "Forbidden"; a project that wants its own text provides its own `app/error.vue`. The preview
-  page falls back the same way for its banner and notices.
+  shows. A default language other than `de` or `en` therefore gets the English texts until the site provides its own
+  `app/error.vue`. The page has a `<title>` that equals its heading. Its heading is a translated text per status (not
+  found, access denied, site unavailable for 5xx, a general text otherwise) instead of the English `statusMessage`, and
+  it no longer prints the status code. For a 5xx it adds a hint to try again later, a button that reloads the page and,
+  when the failing request had an id, that id as a support reference (`data.requestId` of the error). The
+  `statusMessage` and the message of the error are shown only in development, so a text a project passes to
+  `createError()` no longer reaches visitors in production, and a blocked request shows the translated access text
+  instead of "Forbidden"; a project that wants its own text provides its own `app/error.vue`. The preview page falls
+  back the same way for its banner and notices.
 
 ### Upgrading
 

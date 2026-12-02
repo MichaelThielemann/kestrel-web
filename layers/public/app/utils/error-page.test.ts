@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { errorDiagnostic, errorHeadingKey } from './error-page'
+import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure } from './error-page'
 
 describe('errorHeadingKey', () => {
   it.each([
@@ -28,5 +28,22 @@ describe('errorDiagnostic', () => {
 
   it('skips parts that are not set', () => {
     expect(errorDiagnostic({ statusCode: 404 }, true)).toBe('404')
+  })
+})
+
+describe('isServerFailure', () => {
+  it('is true from 500 on only', () => {
+    expect([404, 499, undefined].map((status) => isServerFailure(status))).toEqual([false, false, false])
+    expect([500, 503].map((status) => isServerFailure(status))).toEqual([true, true])
+  })
+})
+
+describe('errorReference', () => {
+  it('reads the request id from the error data', () => {
+    expect(errorReference({ data: { requestId: 'a1b2c3d4e5f6' } })).toBe('a1b2c3d4e5f6')
+  })
+
+  it.each([undefined, null, 'text', {}, { requestId: 5 }, { requestId: 'has space' }, { requestId: '<b>' }])('ignores %j', (data) => {
+    expect(errorReference({ data })).toBeNull()
   })
 })

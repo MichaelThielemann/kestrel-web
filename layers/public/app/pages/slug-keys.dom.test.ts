@@ -1,6 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import SitePage from './[...slug].vue'
+import { errorReference } from '../utils/error-page'
 
 describe('the site page', () => {
   const unregisterAll: (() => void)[] = []
@@ -115,5 +116,21 @@ describe('the site page', () => {
     expect(requested.length).toBeGreaterThan(0)
     for (const path of requested) expect(path).toMatch(/\/api\/site\/about\/index\.html(\?|$)/)
     expect(useNuxtData('site:/about').data.value).toBeUndefined()
+  })
+
+  it('carries the id of the failed request in the error of a 5xx and none for a 404', async () => {
+    unregisterAll.push(registerEndpoint('/api/site/down', { method: 'GET', handler: () => { throw createError({ statusCode: 503, statusMessage: 'down' }) } }))
+    unregisterAll.push(registerEndpoint('/api/site/gone', { method: 'GET', handler: () => { throw createError({ statusCode: 404, statusMessage: 'gone' }) } }))
+
+    await mountSuspended(SitePage, { route: '/down' }).catch(() => undefined)
+    const failure = useError().value
+    expect(failure?.statusCode).toBe(503)
+    expect(errorReference({ data: failure?.data })).toMatch(/^[0-9a-f]{12}$/)
+    await clearError()
+
+    await mountSuspended(SitePage, { route: '/gone' }).catch(() => undefined)
+    expect(useError().value?.statusCode).toBe(404)
+    expect(useError().value?.data).toBeUndefined()
+    await clearError()
   })
 })

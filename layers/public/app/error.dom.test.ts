@@ -69,4 +69,43 @@ describe('the error page', () => {
       wrapper.unmount()
     })
   })
+
+  describe('for a failure of the site', () => {
+    async function mountError(error: { statusCode?: number; data?: unknown }, route: string) {
+      return mountSuspended(ErrorPage, { props: { error }, route, attachTo: document.body })
+    }
+
+    it('adds a retry hint, a reload action and the request id for a 5xx', async () => {
+      const wrapper = await mountError({ statusCode: 503, data: { requestId: 'a1b2c3d4e5f6' } }, '/fehlt')
+      expect(wrapper.find('.site-error__hint').text()).toBe('Bitte versuchen Sie es später erneut.')
+      expect(wrapper.find('button.site-error__link').text()).toBe('Seite neu laden')
+      expect(wrapper.find('.site-error__reference').text()).toBe('Support-Referenz: a1b2c3d4e5f6')
+      expect(wrapper.find('a.site-error__link').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('says the same in English on an English route', async () => {
+      const wrapper = await mountError({ statusCode: 500, data: { requestId: 'a1b2c3d4e5f6' } }, '/en/missing')
+      expect(wrapper.find('.site-error__hint').text()).toBe('Please try again later.')
+      expect(wrapper.find('button.site-error__link').text()).toBe('Reload page')
+      expect(wrapper.find('.site-error__reference').text()).toBe('Support reference: a1b2c3d4e5f6')
+      wrapper.unmount()
+    })
+
+    it('offers no reload, hint or reference for an expected error', async () => {
+      for (const statusCode of [404, 403, 400]) {
+        const wrapper = await mountError({ statusCode, data: { requestId: 'a1b2c3d4e5f6' } }, '/fehlt')
+        expect(wrapper.find('.site-error__hint').exists()).toBe(false)
+        expect(wrapper.find('button.site-error__link').exists()).toBe(false)
+        expect(wrapper.find('.site-error__reference').exists()).toBe(false)
+        wrapper.unmount()
+      }
+    })
+
+    it('shows no reference line for a 5xx without an id', async () => {
+      const wrapper = await mountError({ statusCode: 500 }, '/fehlt')
+      expect(wrapper.find('.site-error__reference').exists()).toBe(false)
+      wrapper.unmount()
+    })
+  })
 })

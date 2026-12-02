@@ -7,7 +7,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ADMIN_AUTO_IMPORT_DIRS = ["layers/admin/app/composables", "layers/admin/app/utils"];
 const PUBLIC_DIR = "layers/public/app";
 
-const ALLOWED_CROSSINGS = new Set(["useApi", "apiErrorStatus", "apiErrorMessage"]);
+const ALLOWED_CROSSINGS = new Set(["useApi", "apiErrorStatus", "apiErrorMessage", "apiErrorRequestId"]);
 
 const EXPORT_PATTERN = /export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|export\s+const\s+([A-Za-z_$][\w$]*)\s*[:=]|export\s+class\s+([A-Za-z_$][\w$]*)/g;
 
