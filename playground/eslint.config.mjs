@@ -205,7 +205,7 @@ export default withNuxt(
       'packages/create-kestrel/prompts.test.ts',
       'packages/create-kestrel/scaffold.e2e.test.ts',
       'packages/create-kestrel/template.test.ts',
-      'layers/core/upgrade/__fixtures__/**',
+      'layers/core/upgrade/__fixtures__/*/**',
     ],
     languageOptions: {
       parserOptions: {

@@ -137,12 +137,12 @@ files. Two blocks without rules only change the project: `kestrel/type-aware-pro
 `playground/.nuxt/tsconfig.server.json` for server, pipeline, module and registry code, `packages/renderer-nuxt`
 and `playground/shared`, and `kestrel/type-aware-project-e2e` uses `e2e/tsconfig.json` for `e2e/**`. The exclusion
 list holds declaration files (`*.d.ts`), the scaffold under `packages/create-kestrel/template/**`, which ships to a
-consumer project with its own TS project, everything under `layers/core/upgrade/__fixtures__/**` and three
-`packages/create-kestrel` test files (`prompts.test.ts`, `scaffold.e2e.test.ts`, `template.test.ts`). The
-`__fixtures__` pattern covers the sample projects and also the test files and helpers that sit directly in that
-folder (`fixture.test.ts`, `kestrelCli.test.ts`, `dataStep.test.ts`, `pipelineFiles.test.ts`, `materialize.ts`,
-`realPreset.ts` and others). The create-kestrel tests consume the package's untyped `.mjs` sources, which resolve
-to `any` and cascade into `no-unsafe-*` findings unrelated to what these checks guard.
+consumer project with its own TS project, the sample projects under `layers/core/upgrade/__fixtures__/*/**` and three
+`packages/create-kestrel` test files (`prompts.test.ts`, `scaffold.e2e.test.ts`, `template.test.ts`). The test files
+and helpers that sit directly in `layers/core/upgrade/__fixtures__/` (`fixture.test.ts`, `kestrelCli.test.ts`,
+`materialize.ts` and others) are checked like the rest of the layer. The create-kestrel tests consume the package's
+untyped `.mjs` sources, which resolve to `any` and cascade into `no-unsafe-*` findings unrelated to what these checks
+guard.
 
 `layers/core/nuxt.config.ts` sets `typescript: { shim: true }`, and every consumer extending the layer
 inherits it: the layer ships a `*.vue` shim so a plain `.ts` file's `.vue` import resolves to a real, if

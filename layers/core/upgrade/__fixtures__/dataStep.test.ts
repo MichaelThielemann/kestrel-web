@@ -12,6 +12,7 @@ import type { UpgradeReport } from "@michaelthielemann/kestrel-upgrade";
 import { createLayerPlugin } from "../plugin";
 import { loadLayerProject } from "../load";
 import { cleanupAllFixtures, materializeFixture } from "./materialize";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
 const execFileAsync = promisify(execFile);
 
@@ -60,13 +61,13 @@ function runOptionsWithMajor6(options: Parameters<typeof runUpgradeCli>[1]): Par
 async function runData(dir: string, dbFile: string, outFile: string): Promise<UpgradeReport & { underscoreFields: Record<string, Record<string, number | null>> }> {
   const lines: string[] = [];
   await runUpgradeCli(["data", "--db", dbFile, "--root", dir, "--out", outFile, "--json"], { plugins: [createLayerPlugin()], stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) });
-  return JSON.parse(lines.join("\n"));
+  return boundaryCast<UpgradeReport & { underscoreFields: Record<string, Record<string, number | null>> }>(JSON.parse(lines.join("\n")), "json");
 }
 
 async function checkWithReport(dir: string, reportFile: string): Promise<UpgradeReport> {
   const lines: string[] = [];
   await runUpgradeCli(["check", "--root", dir, "--data-report", reportFile, "--json"], runOptionsWithMajor6({ plugins: [createLayerPlugin()], stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) }));
-  return JSON.parse(lines.join("\n"));
+  return boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json");
 }
 
 async function fixWithReport(dir: string, reportFile: string): Promise<number> {

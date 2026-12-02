@@ -7,6 +7,7 @@ import type { UpgradeReport } from "@michaelthielemann/kestrel-upgrade";
 import { loadLayerProject } from "../load";
 import { createLayerPlugin } from "../plugin";
 import { cleanupAllFixtures, materializeFixture } from "./materialize";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
 const execFileAsync = promisify(execFile);
 
@@ -24,7 +25,7 @@ function runOptionsWithMajor6(options: Parameters<typeof runUpgradeCli>[1]): Par
 async function check(dir: string): Promise<UpgradeReport> {
   const lines: string[] = [];
   await runUpgradeCli(["check", "--root", dir, "--json"], runOptionsWithMajor6({ plugins: [createLayerPlugin()], stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) }));
-  return JSON.parse(lines.join("\n"));
+  return boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json");
 }
 
 afterEach(() => {

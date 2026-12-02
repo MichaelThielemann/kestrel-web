@@ -9,10 +9,11 @@ import { sandboxBootInput } from "@michaelthielemann/kestrel-upgrade/sandbox";
 import { createScratchCopy, removeScratchCopy } from "@michaelthielemann/kestrel-upgrade/scratch";
 import type { UpgradeReport } from "@michaelthielemann/kestrel-upgrade";
 import { cleanupAllFixtures, materializeFixture, materializeProject } from "./materialize";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const PLAYGROUND = join(REPO_ROOT, "playground");
-const CLI_VERSION: string = JSON.parse(readFileSync(join(REPO_ROOT, "node_modules/@michaelthielemann/kestrel/package.json"), "utf8")).version;
+const CLI_VERSION: string = boundaryCast<{ version: string }>(JSON.parse(readFileSync(join(REPO_ROOT, "node_modules/@michaelthielemann/kestrel/package.json"), "utf8")), "json").version;
 const HOST = { pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CLI_VERSION };
 
 afterEach(() => {
@@ -118,7 +119,7 @@ describe("kestrel upgrade through the plugin the layer registers", () => {
     const plugin = await discoveredPlugin(root);
     const lines: string[] = [];
     const code = await runUpgradeCli(["check", "--root", root, "--json"], { plugins: [plugin], stdout: (line) => lines.push(line), stderr: () => undefined });
-    const report: UpgradeReport = JSON.parse(lines.join("\n"));
+    const report = boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json");
     expect(code).toBe(1);
     expect(plugin.kind).toBe("kestrel-web");
     expect(report.findings.some((finding) => finding.rule === "deps/layer-range")).toBe(true);

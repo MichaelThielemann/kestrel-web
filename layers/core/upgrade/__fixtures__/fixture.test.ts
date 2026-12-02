@@ -14,6 +14,7 @@ import { detectLayerProject, loadLayerProject } from "../load";
 import { createLayerPlugin } from "../plugin";
 import { cleanupAllFixtures, materializeFixture } from "./materialize";
 import { configCompileErrors, realPresetError } from "./realPreset";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
 const execFileAsync = promisify(execFile);
 const runningKestrels: Kestrel[] = [];
@@ -34,10 +35,14 @@ async function check(dir: string): Promise<UpgradeReport> {
   return report;
 }
 
+function readPackage(dir: string): { dependencies: Record<string, string> } {
+  return boundaryCast<{ dependencies: Record<string, string> }>(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")), "json");
+}
+
 async function checkWithExit(dir: string): Promise<{ report: UpgradeReport; exitCode: number }> {
   const lines: string[] = [];
   const exitCode = await runUpgradeCli(["check", "--root", dir, "--json"], runOptionsWithMajor6({ plugins: [createLayerPlugin()], stdout: (l) => lines.push(l), stderr: (l) => lines.push(l) }));
-  return { report: JSON.parse(lines.join("\n")) as UpgradeReport, exitCode };
+  return { report: boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json"), exitCode };
 }
 
 async function fixWriteYes(dir: string): Promise<number> {
@@ -124,7 +129,7 @@ describe("site-2.0 (create-kestrel template shape, presetModuleConfig, no overri
     const dir = await prepare("site-2.0");
     await fixWriteYes(dir);
 
-    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const pkg = readPackage(dir);
     expect(pkg.dependencies["@michaelthielemann/kestrel-web"]).toBe("^3.0.0");
 
     const model = readFileSync(join(dir, "shared", "model.ts"), "utf8");
@@ -175,7 +180,7 @@ describe("site-2.0 (create-kestrel template shape, presetModuleConfig, no overri
 
     // The engine's own package.json swap (offer/event-queue's withPackageJsonFallback), not a second edit
     // of the layer's switchEdits: this plugin's own edits never touch package.json.
-    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const pkg = readPackage(dir);
     expect(pkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-queue");
     expect(pkg.dependencies).not.toHaveProperty("@michaelthielemann/kestrel-events-direct");
 
@@ -465,7 +470,7 @@ describe("site-2.0-hand-written-direct (a literal events-direct entry and packag
     const offer = beforeReport.findings.find((f) => f.rule === "offer/event-queue");
     expect(offer?.fix).toMatchObject({ kind: "ask", question: "switch-to-queue", defaultValue: "no" });
 
-    const beforePkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const beforePkg = readPackage(dir);
     expect(beforePkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-direct");
     expect(beforePkg.dependencies).not.toHaveProperty("@michaelthielemann/kestrel-events-queue");
 
@@ -480,7 +485,7 @@ describe("site-2.0-hand-written-direct (a literal events-direct entry and packag
     expect(lines).toContain("wrote package.json");
     await fixWriteYes(dir);
 
-    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const pkg = readPackage(dir);
     expect(pkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-queue");
     expect(pkg.dependencies).not.toHaveProperty("@michaelthielemann/kestrel-events-direct");
 
@@ -511,7 +516,7 @@ describe("site-2.0-hand-written-direct-shared-features (the same literal events-
     const offer = beforeReport.findings.find((f) => f.rule === "offer/event-queue");
     expect(offer?.fix).toMatchObject({ kind: "ask", question: "switch-to-queue", defaultValue: "no" });
 
-    const beforePkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const beforePkg = readPackage(dir);
     expect(beforePkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-direct");
     expect(beforePkg.dependencies).not.toHaveProperty("@michaelthielemann/kestrel-events-queue");
 
@@ -524,7 +529,7 @@ describe("site-2.0-hand-written-direct-shared-features (the same literal events-
     );
     expect(exitCode).toBe(0);
 
-    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const pkg = readPackage(dir);
     expect(pkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-queue");
     expect(pkg.dependencies).not.toHaveProperty("@michaelthielemann/kestrel-events-direct");
 

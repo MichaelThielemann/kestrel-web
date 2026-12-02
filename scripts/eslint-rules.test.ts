@@ -205,7 +205,7 @@ const raw = "<b>x</b>"
     });
 
     it("kestrel/type-aware reaches every tracked .ts and .vue file outside the exclusion list", async () => {
-      const excluded = [/\.d\.ts$/, /^packages\/create-kestrel\/template\//, /^layers\/core\/upgrade\/__fixtures__\//, /^packages\/create-kestrel\/(prompts\.test|scaffold\.e2e\.test|template\.test)\.ts$/];
+      const excluded = [/\.d\.ts$/, /^packages\/create-kestrel\/template\//, /^layers\/core\/upgrade\/__fixtures__\/[^/]+\//, /^packages\/create-kestrel\/(prompts\.test|scaffold\.e2e\.test|template\.test)\.ts$/];
       const tracked = execFileSync("git", ["ls-files", "*.ts", "*.vue"], { cwd: repoRoot, encoding: "utf8" }).split("\n").filter((file) => file !== "");
       const checked = tracked.filter((file) => !excluded.some((pattern) => pattern.test(file)));
       expect(checked).toContain("layers/core/upgrade/load.ts");
