@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
+import ratelimit from "@michaelthielemann/kestrel-ratelimit-memory";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { withLayerBuckets } from "../pipelines/ratelimit-buckets";
@@ -61,11 +63,11 @@ describe("a rate-limit bucket of your own next to the layer's buckets", () => {
   });
 
   it("refuses to boot a loginAccount bucket written with limits only", async () => {
-    await expect(bootWith({ ...layerBuckets, loginAccount: { limit: 10, windowSeconds: 300 }, greet: { limit: 30, windowSeconds: 60 } })).rejects.toThrow();
+    await expect(bootWith({ ...layerBuckets, loginAccount: { limit: 10, windowSeconds: 300 }, greet: { limit: 30, windowSeconds: 60 } })).rejects.toThrow(/knownDevices, which only a username bucket can have/);
   });
 
-  it("boots a passwordCheck bucket written with limits only, as a bucket that counts every request per address", async () => {
-    const kestrel = await bootWith({ ...layerBuckets, passwordCheck: { limit: 5, windowSeconds: 300 }, greet: { limit: 30, windowSeconds: 60 } });
-    await kestrel.stop();
+  it("turns a passwordCheck bucket written with limits only into an address bucket that counts every request", () => {
+    const parsed = boundaryCast<{ buckets: { passwordCheck: unknown } }>(ratelimit.configSchema.parse({ buckets: { passwordCheck: { limit: 5, windowSeconds: 300 } } }), "zod");
+    expect(parsed.buckets.passwordCheck).toMatchObject({ key: "ip", counts: "requests" });
   });
 });

@@ -3085,9 +3085,8 @@ service, and the service's own account holds the submissions. The same rule serv
 page calls after load, such as an embedded map's API or a newsletter sign-up: forward the one path, verify the
 certificate, limit it at the host.
 
-A route of your own on the origin that writes is reached differently from the static host. With the `admin` list set
-(§7), every request under `/api/` that is not a `GET`, `HEAD` or `OPTIONS` counts as an admin access, so a visitor's `POST` to such a route
-gets 403 before the pipeline runs. The list is the public boundary of the origin; do not empty it to let a form through.
+A route of your own on the origin that writes is not reached from the static host while the `admin` list is set: the
+request counts as an admin access (see "Forwarding paths to the origin").
 
 ### A rate limit of your own
 
@@ -3122,7 +3121,8 @@ const greetPipeline = definePipeline({
 
 The override replaces `buckets` as a whole. What `ratelimit` in `presetModuleConfig()` sets for `login`,
 `loginAccount` and `passwordCheck` then no longer applies, and a layer bucket the override leaves out comes back with
-the layer's default limits. That is why the example writes the three out in full, with the defaults; change their
+the layer's default limits. That is why the example writes the three out in full, with the defaults; `field` is the
+same field as `session.identifier` (`username` unless authn-multi logs in by another one); change their
 numbers there, or leave the option and the override's copy in step. `key` and `counts` belong to the definition of a
 bucket and are never filled in: a `passwordCheck` with only limits would count every request per address and no longer
 guard the current password, and a `loginAccount` with only limits fails to boot. A bucket without `key` counts per
