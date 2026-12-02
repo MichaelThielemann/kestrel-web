@@ -56,7 +56,7 @@ export function countBlocks(nodes: CountableNode[]): number {
 export interface NormalizedClipboard {
   blocks: BlockRow[]
   skippedTypes: string[]
-  /** Aliases of the pasted blocks, which are not pasted: an alias names one block. */
+  /** Aliases of the pasted blocks that a block of the target (or an earlier pasted block) already carries; they are not pasted. */
   droppedAliases: string[]
 }
 
@@ -69,9 +69,11 @@ export function normalizeClipboardBlocks(
   nodes: ClipboardBlockNode[],
   schemas: Record<string, SerializedBlock>,
   genId: () => string,
+  takenAliases: ReadonlySet<string> = new Set(),
 ): NormalizedClipboard {
   const skippedTypes = new Set<string>()
   const droppedAliases: string[] = []
+  const taken = new Set(takenAliases)
 
   function normalizeList(list: unknown): BlockRow[] {
     if (!Array.isArray(list)) return []
@@ -84,8 +86,13 @@ export function normalizeClipboardBlocks(
         if (typeof node.type === 'string') skippedTypes.add(node.type)
         continue
       }
-      if (typeof node.alias === 'string' && node.alias.trim()) droppedAliases.push(node.alias.trim())
       const row: BlockRow = { id: genId(), type: node.type, props: reconcileProps(node.props, def.fields) }
+      const alias = typeof node.alias === 'string' ? node.alias.trim() : ''
+      if (alias && taken.has(alias)) droppedAliases.push(alias)
+      else if (alias) {
+        row.alias = alias
+        taken.add(alias)
+      }
       if (node.slots && typeof node.slots === 'object') {
         const slots: Record<string, BlockRow[]> = {}
         for (const [name, children] of Object.entries(node.slots)) {

@@ -7,6 +7,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import {
   type BlockRow,
   aliasMapOf,
+  collectAliasedBlocks,
   findInTree,
   stripAliases,
   updateAliasById,
@@ -22,7 +23,8 @@ import {
 } from '../utils/block-tree'
 import { type ClipboardBlockNode, countBlocks, normalizeClipboardBlocks } from '../utils/block-clipboard'
 
-export interface PasteResult { insertedCount: number; skippedTypes: string[]; droppedAliases: string[] }
+/** `droppedAliases`: aliases that were not pasted, because the target already has them or has no aliases at all (`aliasesOff`). */
+export interface PasteResult { insertedCount: number; skippedTypes: string[]; droppedAliases: string[]; aliasesOff: boolean }
 
 export function useBlockTree(
   model: Ref<unknown[] | null | undefined>,
@@ -106,12 +108,16 @@ export function useBlockTree(
   }
 
   function paste(parentId: string | null, slotName: string | null, afterId: string | null, nodes: ClipboardBlockNode[]): PasteResult {
-    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId)
-    if (!normalized.length) return { insertedCount: 0, skippedTypes, droppedAliases: [] }
-    blocks.value = pasteBlocks(blocks.value, parentId, slotName, afterId, normalized)
-    selectedId.value = normalized[0]!.id
+    const aliasesOff = setAliases === undefined
+    const taken = new Set(collectAliasedBlocks(blocks.value).map((entry) => entry.alias))
+    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId, taken)
+    if (!normalized.length) return { insertedCount: 0, skippedTypes, droppedAliases: [], aliasesOff: false }
+    const lostWithoutAliases = aliasesOff ? collectAliasedBlocks(normalized).map((entry) => entry.alias) : []
+    const pasted = aliasesOff ? stripAliases(normalized) : normalized
+    blocks.value = pasteBlocks(blocks.value, parentId, slotName, afterId, pasted)
+    selectedId.value = pasted[0]!.id
     emit(`content:paste:${parentId}:${slotName}:${afterId}`)
-    return { insertedCount: countBlocks(normalized), skippedTypes, droppedAliases }
+    return { insertedCount: countBlocks(pasted), skippedTypes, droppedAliases: aliasesOff ? lostWithoutAliases : droppedAliases, aliasesOff }
   }
 
   return { blocks, selectedId, selectedBlock, select, setProp, setAlias, remove, move, reorder, duplicate, add, paste }

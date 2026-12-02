@@ -40,3 +40,34 @@ describe('useBlockTree aliases', () => {
     expect(written.aliases).toEqual({ a: 'Hero teaser' })
   })
 })
+
+describe('useBlockTree paste and aliases', () => {
+  const nodes = [{ type: 'hero', alias: 'Free', props: {} }, { type: 'hero', alias: 'Taken', props: {} }]
+
+  function treeWith(setAliases?: (map: Record<string, string>) => void) {
+    let n = 0
+    const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {} }])
+    const aliases = ref<Record<string, string> | undefined>(setAliases ? { a: 'Taken' } : undefined)
+    return useBlockTree(model, schemas, () => `new-${++n}`, undefined, aliases, setAliases)
+  }
+
+  it('keeps a pasted alias that is free, stores it in the alias map and reports the taken one', () => {
+    let saved: Record<string, string> = {}
+    const tree = treeWith((map) => { saved = map })
+
+    const result = tree.paste(null, null, 'a', nodes)
+
+    expect(result).toMatchObject({ insertedCount: 2, droppedAliases: ['Taken'], aliasesOff: false })
+    expect(tree.blocks.value.map((b) => b.alias)).toEqual(['Taken', 'Free', undefined])
+    expect(saved).toEqual({ a: 'Taken', 'new-1': 'Free' })
+  })
+
+  it('pastes no alias and says so when the content has no alias support', () => {
+    const tree = treeWith()
+
+    const result = tree.paste(null, null, 'a', nodes)
+
+    expect(result).toMatchObject({ insertedCount: 2, droppedAliases: ['Free', 'Taken'], aliasesOff: true })
+    expect(tree.blocks.value.slice(1).map((b) => b.alias)).toEqual([undefined, undefined])
+  })
+})

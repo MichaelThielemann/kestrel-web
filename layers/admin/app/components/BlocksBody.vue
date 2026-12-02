@@ -74,7 +74,7 @@ const treeCtx: BlockTreeCtx = {
     reorder: tree.reorder,
     duplicate: (id) => {
       const { droppedAliases } = tree.duplicate(id)
-      if (droppedAliases.length) toast.info(t('blocks.aliasNotCopied', { aliases: droppedAliases.join(', ') }))
+      if (droppedAliases.length) toast.info(t('blocks.aliasNotCopied', { aliases: droppedAliases.map((alias) => t('blocks.aliasQuote', { alias })).join(', ') }))
     },
     copy: (id) => { void clipboard.copy(id) },
     pasteAfter: (id) => { void clipboard.pasteAfter(id) },
