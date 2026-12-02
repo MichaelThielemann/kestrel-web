@@ -25,7 +25,7 @@ const expiresIn = (item: MediaTrashItem) => {
   return new Intl.RelativeTimeFormat(lang.value, { numeric: 'auto' }).format(days, 'day')
 }
 const expiresOn = (item: MediaTrashItem) => new Date(item.expiresAt).toLocaleDateString(lang.value, { dateStyle: 'medium' })
-const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.folder) : t('media.trash.rootFolder'))
+const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.folder) : t('media.topLevel'))
 </script>
 
 <template>

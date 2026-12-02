@@ -104,7 +104,7 @@ describe('MediaTrash', () => {
     expect(first?.text()).toContain('a.png')
     expect(first?.text()).toContain('docs')
     expect(first?.find('time').text()).toBe(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(29, 'day'))
-    expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.trash.rootFolder'])
+    expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.topLevel'])
   })
 
   it('restores the selection at once', async () => {

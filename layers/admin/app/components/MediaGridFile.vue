@@ -11,7 +11,7 @@ const { t } = useT()
 const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
-const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.trash.rootFolder')))
+const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))
 const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperCase())
 </script>
 
@@ -32,7 +32,7 @@ const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperC
     <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
   <span class="media-grid__name">{{ file.filename }}</span>
-  <span v-if="showFolder" class="media-grid__folder" :title="folderLabel">{{ folderLabel }}</span>
+  <span v-if="showFolder" class="media-grid__folder" :title="folderLabel"><bdi>{{ folderLabel }}</bdi></span>
 </template>
 
 <style lang="scss" scoped>
@@ -87,5 +87,5 @@ const ext = computed(() => (props.file.filename.split('.').pop() ?? '').toUpperC
   bottom: var(--space-1);
 }
 .media-grid__name { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__folder { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--space-1) * -1); }
+.media-grid__folder { direction: rtl; text-align: left; font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--space-1) * -1); }
 </style>

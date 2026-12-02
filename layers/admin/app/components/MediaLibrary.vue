@@ -149,7 +149,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :result-count="total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
+        :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter"
         @upload="intake.onUpload" @new-folder="newFolderOpen = true"
       />

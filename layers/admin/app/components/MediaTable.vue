@@ -57,7 +57,7 @@ function onFileOpen(item: LibraryItem, pointer = false) {
   if (blockedFile(item)) return
   emit('open', item, pointer)
 }
-const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.trash.rootFolder'))
+const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
 const uploaded = (f: MediaItem) => new Date(f.createdAt).toLocaleString(lang.value)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
@@ -114,11 +114,11 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <template v-else>
           <td>
             {{ item.file.filename }}
-            <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)">{{ folderLabel(item.file) }}</span>
+            <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
-          <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)">{{ folderLabel(item.file) }}</span></td>
+          <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ item.file.contentType }}</td>
           <td>{{ formatSize(item.file.size) }}</td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
@@ -143,9 +143,9 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row.is-blocked { cursor: not-allowed; opacity: 0.6; }
 .media-table__row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .media-table__folder,
-.media-table__folder-line { display: block; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-table__folder-line { display: none; margin-block-start: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,
   .media-table__col-dimensions { display: none; }

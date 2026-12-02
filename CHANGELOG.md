@@ -259,8 +259,8 @@
   screens, a second line under the name in the grid; the top level reads "Top level"), the subfolder tiles and the
   parent row are left out from the moment the search starts, and an empty result says that no file in any folder
   matches instead of calling the folder empty. Without a search the folder view is unchanged, except that the table drops its Type and
-  Dimensions columns below 640 px so that it fits the screen and a focused row no longer scrolls it sideways. The media
-  picker of a field behaves the same. New keys: `media.colFolder`, `media.loading`, `mediaToolbar.resultCountSearch` and
+  Dimensions columns below 40rem so that it fits the screen and a focused row no longer scrolls it sideways. The media
+  picker of a field behaves the same. The result count is hidden while the list loads and after a load error. New keys: `media.colFolder`, `media.loading`, `media.topLevel` (replaces `media.trash.rootFolder`, which the trash table used for the same label), `mediaToolbar.resultCountSearch` and
   `mediaToolbar.resultCountSearchPlural`; `media.searchEmpty`, `mediaToolbar.searchPlaceholder` and
   `mediaToolbar.searchAriaLabel` changed.
 - The upgrade rule `preset/site-model-options` no longer asks for `homeSlug` in `definePreset()` and no longer adds

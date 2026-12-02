@@ -174,7 +174,7 @@ describe('MediaLibrary search', () => {
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-a"]').exists()).toBe(false)
     expect(wrapper.get('.media-library__empty').text()).toBe(en['media.loading'])
-    expect(wrapper.get('.media-toolbar__count').text()).not.toContain('all folders')
+    expect(wrapper.find('.media-toolbar__count').exists()).toBe(false)
     releaseHeld()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
     gate.hold = true
@@ -197,6 +197,7 @@ describe('MediaLibrary search', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
+    expect(wrapper.find('.media-toolbar__count').exists()).toBe(false)
     expect(wrapper.find('input[type="search"]').attributes('disabled')).toBeUndefined()
     gate.failing = false
 

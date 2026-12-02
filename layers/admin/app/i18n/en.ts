@@ -613,7 +613,7 @@ export const en = {
   'media.trash.colExpires': 'Final deletion',
   'media.trash.keptInUse': 'In use – stays',
   'media.trash.expiresNext': 'With the next cleanup',
-  'media.trash.rootFolder': 'Top level',
+  'media.topLevel': 'Top level',
   'field.media.trashed': 'In the trash',
   'field.media.trashedHint': 'A file in this field is in the trash. Pages show nothing in its place until it is restored from the media trash.',
   'media.dropToUpload': 'Drop files to upload',
