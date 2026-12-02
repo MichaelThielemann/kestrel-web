@@ -3,18 +3,24 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { isValidFolderName, suggestFolderName } from '../utils/library'
 
 const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null }>()
-const emit = defineEmits<{ create: [string]; 'update:open': [boolean] }>()
+const emit = defineEmits<{ create: [string]; 'update:open': [boolean]; 'edit-name': [] }>()
 
 const { t } = useT()
 const name = ref('')
 
 watch(() => props.open, (o) => { if (o) name.value = '' })
+watch(name, () => { if (props.error) emit('edit-name') })
 
 const invalid = computed(() => !!name.value.trim() && !isValidFolderName(name.value.trim()))
 const suggestion = computed(() => (invalid.value ? suggestFolderName(name.value) : null))
 const suggestionId = useId()
 const nameInput = ref<{ $el: HTMLElement } | null>(null)
 const canCreate = computed(() => !!name.value.trim() && !invalid.value)
+
+function onOpenAutoFocus(e: Event) {
+  e.preventDefault()
+  nameInput.value?.$el.querySelector('input')?.focus()
+}
 
 function applySuggestion() {
   if (!suggestion.value) return
@@ -29,7 +35,7 @@ function onCreate() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" nested :title="t('media.newFolder')" @update:open="(v) => emit('update:open', v)">
+  <KestrelUiDialog :open="open" nested :title="t('media.newFolder')" @update:open="(v) => emit('update:open', v)" @open-auto-focus="onOpenAutoFocus">
     <KestrelUiField :label="t('media.folderName')" :error="invalid ? t('media.folderNameInvalid') : null">
       <template #default="f">
         <KestrelUiTextInput

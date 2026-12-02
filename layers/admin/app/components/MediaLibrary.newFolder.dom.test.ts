@@ -131,4 +131,30 @@ describe('MediaLibrary new folder dialog', () => {
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
     expect(dialog()?.querySelector('.ui-alert')).toBeNull()
   })
+
+  it('drops its own error as soon as the name is edited', async () => {
+    const wrapper = await mountLibrary()
+    gate.failFolder = true
+    await wrapper.get('.media-toolbar__actions').findAll('button').find((b) => b.text() === en['mediaToolbar.newFolder'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    const input = dialog()?.querySelector('input')
+    if (!input) throw new Error('expected the folder name field')
+    input.value = 'new'
+    input.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(buttonIn(dialog()!, en['common.create'])?.disabled).toBe(false))
+    buttonIn(dialog()!, en['common.create'])?.click()
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert--error')).toBeTruthy())
+
+    input.value = 'newer'
+    input.dispatchEvent(new Event('input'))
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')).toBeNull())
+  })
+
+  it('puts the focus in the name field when it opens', async () => {
+    const wrapper = await mountLibrary()
+    await wrapper.get('.media-toolbar__actions').findAll('button').find((b) => b.text() === en['mediaToolbar.newFolder'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialog()?.querySelector('input')))
+  })
 })

@@ -58,6 +58,10 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     newFolderOpen.value = true
   }
 
+  function clearFolderError() {
+    opts.ops.setError?.(null)
+  }
+
   async function addFolder(path: string): Promise<boolean> {
     const r = await runAction(createFolder, { deps: opts.deps, path, ops: opts.ops, refresh: opts.refresh })
     toastUnexpected(opts.deps, r)
@@ -78,5 +82,5 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     queueUploads(uploads, renamed)
   }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, openNewFolder, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }
