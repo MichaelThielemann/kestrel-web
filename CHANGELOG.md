@@ -427,6 +427,8 @@
 - The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,
   `isFilterOp`, `opAllowed`, `FILTER_RE`, `fieldFilterKind` and `META_FILTER_KIND`), auto-imported from the layer's
   utilities, are deprecated and are removed in kestrel-web 4. The admin does not use them.
+- `useToolbarPanel()`, auto-imported from the admin layer's composables, is deprecated and is removed in kestrel-web 4. The
+  admin does not call it.
 
 - `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and is removed in kestrel-web 4. Nothing
   reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs

@@ -2,6 +2,7 @@
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
+/** @deprecated Nothing in the admin calls it. The function is deleted in the next major release. */
 export function useToolbarPanel<T extends string>() {
   const container = ref<HTMLElement | null>(null)
   const open = ref<T | null>(null)

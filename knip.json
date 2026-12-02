@@ -1,0 +1,39 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreWorkspaces": [
+    "playground",
+    "packages/*"
+  ],
+  "ignore": [
+    "**/__fixtures__/**",
+    "**/__lint_fixtures__/**",
+    "layers/core/lint-fixture-type-aware.ts"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "include": [
+    "files",
+    "exports",
+    "types"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "layers/*/nuxt.config.ts",
+        "layers/*/app/{pages,layouts,plugins,middleware}/**/*.{ts,vue}",
+        "layers/*/app/app.vue",
+        "layers/*/app/components/**/*.vue",
+        "layers/*/app/{composables,utils}/*.ts",
+        "layers/*/app/{composables,utils}/*/index.ts",
+        "layers/*/app/types/**/*.ts",
+        "layers/*/server/{api,routes,middleware,plugins,tasks,utils}/**/*.ts",
+        "layers/*/modules/*/index.ts",
+        "layers/admin/app/i18n/define.ts",
+        "layers/core/{collections-ui,config,module-registry,pipelines}/index.ts",
+        "layers/**/*.test.ts"
+      ],
+      "project": [
+        "layers/**/*.{ts,vue,mjs}"
+      ]
+    }
+  }
+}

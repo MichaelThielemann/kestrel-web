@@ -5,6 +5,7 @@ import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
 
+/** The HTTP method of an `ApiRoute`, re-exported for code that builds routes for the action dependencies. @public */
 export type { HttpMethod }
 
 export interface ApiRequestOptions {

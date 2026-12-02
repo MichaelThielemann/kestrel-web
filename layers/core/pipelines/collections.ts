@@ -195,19 +195,6 @@ export function collectionPipelines(name: string, model: CollectionModel, ui?: W
   return model.kind === "multi" ? multiCollectionPipelines(name, model, ui, customFields, html) : singleCollectionPipelines(name, model, ui, customFields, html);
 }
 
-export function buildCollectionPipelines(
-  collections: Record<string, CollectionModel>,
-  collectionsUi?: Record<string, WorkflowUi>,
-  customFields?: Record<string, Record<string, string>>,
-): Record<string, PresetEntry<PresetStep>[]> {
-  const result: Record<string, PresetEntry<PresetStep>[]> = {};
-  for (const [name, model] of Object.entries(collections)) {
-    if (!isGenericCollection(name)) continue;
-    Object.assign(result, pipelinesByName(collectionPipelines(name, model, collectionsUi?.[name], customFields?.[name])));
-  }
-  return result;
-}
-
 export function multiCollectionTriggers(name: string, model: CollectionModel): TriggerConfig[] {
   const pipelines = multiCollectionPipelines(name, model);
   const triggers: TriggerConfig[] = [];

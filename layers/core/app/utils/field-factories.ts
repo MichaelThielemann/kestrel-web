@@ -78,8 +78,10 @@ export interface NumberFieldOptions extends BaseFieldOptions {
   unit?: string;
   units?: string[];
 }
+/** A number field. @public */
 export const numberField = (opts: NumberFieldOptions = {}): FieldProp<number | null> => prop(serialize("number", opts), Number);
 
+/** A boolean field. @public */
 export const booleanField = (opts: BaseFieldOptions = {}): FieldProp<boolean | null> => prop(serialize("boolean", opts), Boolean);
 
 export interface DatetimeFieldOptions extends BaseFieldOptions {
@@ -126,6 +128,7 @@ export function relationField(opts: RelationFieldOptions & { many?: boolean }): 
   return prop(serialize("relation", rest, { single: !many, relation }), many ? Array : String);
 }
 
+/** A field holding any JSON value. @public */
 export const jsonField = (opts: BaseFieldOptions = {}): FieldProp<unknown> => prop(serialize("json", opts), ANY);
 
 export interface RepeaterFieldOptions extends BaseFieldOptions {

@@ -9,7 +9,7 @@ import type { FeatureModule } from "../index";
 
 export const REVISIONS_MODULE = "@michaelthielemann/kestrel-revisions-default";
 export const REVISIONS_REASSIGN_RETRIED_EVENT = "user.revisionsReassignRetried";
-export const REVISIONS_PRUNE_PIPELINE = "pruneRevisions";
+const REVISIONS_PRUNE_PIPELINE = "pruneRevisions";
 export const REVISIONS_REASSIGN_PIPELINE = "reassignRevisionAuthor";
 export const REVISIONS_REASSIGN_RETRY_PIPELINE = "retryReassignRevisionAuthor";
 

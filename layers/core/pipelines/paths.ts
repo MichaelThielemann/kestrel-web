@@ -33,9 +33,6 @@ export function parentFieldOf(name: string, model: { fields: Record<string, unkn
 /** The event `site-default` raises after a run changed public paths. */
 export const PATHS_MOVED_EVENT = "site.pathsMoved";
 
-/** Every minute: `site.resumePaths` announces what a run left unannounced. */
-export const RESUME_PATHS_CRON = "* * * * *";
-
 function rebuildSteps(): PresetEntry<PresetStep>[] {
   return ["site.planRebuild", { atomic: ["site.applyRebuild"] }, "site.announcePaths"];
 }

@@ -10,15 +10,15 @@ import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_P
 import type { FeatureModule } from "../index";
 import { mountedCollections, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
-export { INDEX_FILE_PIPELINES, PAGE_DELIVERY_PIPELINES } from "../delivery-names";
+export { PAGE_DELIVERY_PIPELINES } from "../delivery-names";
 
 export const SETTINGS_DEPENDENTS_PIPELINE = "settingsDependents";
 export const MEDIA_DEPENDENTS_PIPELINE = "mediaDependents";
 export const REPUBLISH_OUTPUT_PIPELINE = "republishOutput";
 export const REFRESH_LLMS_PIPELINE = "refreshLlms";
 export const REFRESH_INDEXES_PIPELINE = "refreshIndexes";
-export const BUILD_CHECK_PIPELINE = "deliveryBuildCheck";
-export const RESUME_STALE_PIPELINE = "resumeStalePages";
+const BUILD_CHECK_PIPELINE = "deliveryBuildCheck";
+const RESUME_STALE_PIPELINE = "resumeStalePages";
 
 /** The step that asks delivery-static for an export of sitemap.xml, robots.txt and llms.txt (and llms-full.txt with `llms.full`) without running it in the request. */
 export const REQUEST_INDEXES_STEP = "delivery.requestIndexes";

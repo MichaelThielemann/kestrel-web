@@ -209,7 +209,7 @@ export function projectStatusFilter(
   return { ...(failure === undefined ? {} : { failure }), ...(warnings.length === 0 ? {} : { warning: warnings.join("\n") }) };
 }
 
-/** @deprecated Use `projectStatusFilter()`, which also reports the pipelines of your own. */
+/** @deprecated Use `projectStatusFilter()`, which also reports the pipelines of your own. @public */
 export function projectStatusFilterFailure(
   modules: readonly ModuleLike[],
   configModules: readonly ConfigEntry[],
