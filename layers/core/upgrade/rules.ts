@@ -27,13 +27,15 @@ import { addModuleEntryConfigProperty, addStringToNamedExportArray, bumpPackageJ
 import type { SourceRange } from "./edits";
 import { layerProjectData } from "./load";
 import { layerLocateSteps, ownPipelineSteps } from "./locators";
-import { autoFinding, docsAnchor, fileForPipeline, findFeaturesArrayFile, LAYER_PACKAGE, LAYER_RANGE, layerPackageRange, manualFinding, packageJsonPath, presetOptionsCast, resolvedArrayValues } from "./ruleHelpers";
+import { autoFinding, docsAnchor, fileForPipeline, findFeaturesArrayFile, LAYER_MAJOR, LAYER_PACKAGE, LAYER_RANGE, layerMajorOf, layerPackageRange, manualFinding, packageJsonPath, presetOptionsCast, resolvedArrayValues } from "./ruleHelpers";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 
 /**
- * Bumps `@michaelthielemann/kestrel-web` to `^3.0.0` in the project's `package.json`. Kestrel's own
+ * Bumps `@michaelthielemann/kestrel-web` to `^3.0.0` in the project's `package.json` while its range pins an
+ * older major; a 3.x range in any form (`^3.0.1`, `3.0.1`, `^3`, `3.x`) and a range without a readable major
+ * (`link:`, `workspace:`, `latest`) stay untouched. Kestrel's own
  * `deps/kestrel-range` only ever looks at `@michaelthielemann/kestrel*` backend packages, never this one.
  * A source rule, like `deps/kestrel-range` itself, so it still runs (and can still bump the range) on a
  * project whose `kestrel.config.ts` fails to load for an unrelated reason.
@@ -45,7 +47,9 @@ export const layerRangeRule: SourceRule = {
     const file = packageJsonPath(ctx);
     const source = ctx.readFile(file);
     const current = layerPackageRange(ctx);
-    if (source === undefined || current === undefined || current === LAYER_RANGE) return [];
+    if (source === undefined || current === undefined) return [];
+    const major = layerMajorOf(current);
+    if (major === undefined || major >= LAYER_MAJOR) return [];
     const edit = bumpPackageJsonDependency(file, source, LAYER_PACKAGE, LAYER_RANGE);
     return [
       {
@@ -54,7 +58,7 @@ export const layerRangeRule: SourceRule = {
         severity: "error",
         tier: "source",
         where: { file, module: LAYER_PACKAGE },
-        message: `${LAYER_PACKAGE} is at ${current}, not a 3.x range`,
+        message: `${LAYER_PACKAGE} is at ${current}, not a ${LAYER_MAJOR}.x range`,
         suggestion: `set ${LAYER_PACKAGE} to "${LAYER_RANGE}"`,
         fix: edit === undefined ? { kind: "manual" } : { kind: "auto", edits: [edit] },
         docs: docsAnchor("deps-layer-range"),
@@ -724,7 +728,8 @@ export const fieldGrantsRule: Rule = {
     const mismatches = grantMismatches(ctx, cast, Object.keys(configured), where, docs);
     if (mismatches.length > 0) return mismatches;
     const range = layerPackageRange(ctx);
-    if (range === undefined || range === LAYER_RANGE) return [];
+    const major = range === undefined ? undefined : layerMajorOf(range);
+    if (major === undefined || major >= LAYER_MAJOR) return [];
     const kept = Object.entries(configured).map(([resource, paths]) => `${resource}: ${Array.isArray(paths) ? paths.join(", ") : ""}`);
     return [
       {

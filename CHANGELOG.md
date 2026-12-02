@@ -408,6 +408,11 @@
 
 ### Fixed
 
+- `kestrel upgrade check` no longer reports `deps/layer-range` for a 3.x range other than `^3.0.0`, and `fix` no longer
+  rewrites it: `^3.0.1` as `create-kestrel` writes it, an exact `3.0.1`, `^3` and `3.x` all count as the 3.x range. A
+  range without a readable major (`link:`, `workspace:`, `latest`) stays without a finding and untouched; a 2.x range is
+  still an error that `fix` bumps to `^3.0.0`. `preset/field-grants` reads the layer range the same way and tells only a
+  project on 2.x which fields visitors without a session keep.
 - The public site's default layout marks the second level of the navigation: a child link carries `aria-current="page"` on
   its own page, and its parent link carries `aria-current="true"` while a child is the current page, so a visitor on a
   subpage sees and hears where they are. The stylesheet colours every `.site__nav a[aria-current]` in the accent colour

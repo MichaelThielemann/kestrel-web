@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it, vi } from "vitest";
 import type { BootCheck } from "@michaelthielemann/kestrel";
 import type { Edit, LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { applyEdits } from "@michaelthielemann/kestrel-upgrade/codemods";
-import { fieldGrantsRule, missingSanitizeSvgRule, overrideDeliveryRule, overrideDriftRule, overrideGroupRule, overrideRelayRule, ownPipelineDeliveryRule, publicOverrideFieldStepRule, relayScopeRule } from "./rules";
+import { layerMajorOf } from "./ruleHelpers";
+import { fieldGrantsRule, layerRangeRule, missingSanitizeSvgRule, overrideDeliveryRule, overrideDriftRule, overrideGroupRule, overrideRelayRule, ownPipelineDeliveryRule, publicOverrideFieldStepRule, relayScopeRule } from "./rules";
 
 const FILE = "/fake/kestrel.config.ts";
 const SANITIZE_SVG_PACKAGE = "@michaelthielemann/kestrel-sanitize-svg";
@@ -779,6 +781,10 @@ describe("fieldGrantsRule", () => {
   it("says nothing once the grants are set and the layer is on its 3.x range", async () => {
     expect(await fieldGrantsRule.check(grantsContextFor({ roles: { admin: ["*"] }, anonymous: [], anonymousFields: { media: ["id"] } }, "^3.0.0"))).toEqual([]);
   });
+
+  it.each(["^3.0.1", "3.0.1", "^3", "3.x", "link:../kestrel-web", "workspace:*"])("does not tell a project on %s what anonymous callers keep", async (range) => {
+    expect(await fieldGrantsRule.check(grantsContextFor({ roles: { admin: ["*"] }, anonymous: [], anonymousFields: { media: ["id"] } }, range))).toEqual([]);
+  });
 });
 
 describe("fieldGrantsRule: grants that do not fit the pipelines", () => {
@@ -838,5 +844,65 @@ describe("fieldGrantsRule: grants that do not fit the pipelines", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toContain('anonymousFields grants "news", but no pipeline ends with authz.fields:news');
     expect(findings[0]?.suggestion).toContain("pass the same exclude and overrides to presetModuleConfig({ pipelines }) and definePreset()");
+  });
+});
+
+describe("layerRangeRule", () => {
+  const PACKAGE_JSON = "/fake/package.json";
+
+  function sourceFor(range: string): string {
+    return `{\n  "dependencies": {\n    "@michaelthielemann/kestrel-web": "${range}"\n  }\n}\n`;
+  }
+
+  async function findingsFor(range: string) {
+    const source = sourceFor(range);
+    return layerRangeRule.check({ root: "/fake", scratch: "/fake", readFile: (file) => (file === PACKAGE_JSON ? source : undefined), answers: new Map() });
+  }
+
+  it.each(["^3.0.0", "^3.0.1", "3.0.1", "~3.0.1", "^3", "3.x", "=3.1.0", "v3.0.1"])("leaves the 3.x range %s alone", async (range) => {
+    expect(await findingsFor(range)).toEqual([]);
+  });
+
+  it.each(["link:../kestrel-web", "workspace:^3.0.0", "file:../kestrel-web.tgz", "latest", "*"])("leaves %s alone, since it names no readable major", async (range) => {
+    expect(await findingsFor(range)).toEqual([]);
+  });
+
+  it.each(["^2.0.0", "^2.0.1", "2.1.0", "^2", "2.x"])("reports %s as an error and bumps it to the 3.x range", async (range) => {
+    const findings = await findingsFor(range);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ rule: "deps/layer-range", severity: "error", message: `@michaelthielemann/kestrel-web is at ${range}, not a 3.x range` });
+    const fix = findings[0]?.fix;
+    expect(fix?.kind).toBe("auto");
+    const edits = fix?.kind === "auto" ? fix.edits : [];
+    expect(applyEdits(sourceFor(range), edits)).toMatchObject({ conflicted: [], text: sourceFor("^3.0.0") });
+  });
+
+  it("leaves the range create-kestrel writes alone", async () => {
+    const versions: unknown = JSON.parse(readFileSync(new URL("../../../packages/create-kestrel/versions.json", import.meta.url), "utf8"));
+    const range = typeof versions === "object" && versions !== null && "kestrelWeb" in versions ? versions.kestrelWeb : undefined;
+    expect(typeof range).toBe("string");
+    expect(await findingsFor(String(range))).toEqual([]);
+  });
+
+  it("says nothing when the project does not depend on the layer", async () => {
+    expect(await layerRangeRule.check({ root: "/fake", scratch: "/fake", readFile: (file) => (file === PACKAGE_JSON ? "{}" : undefined), answers: new Map() })).toEqual([]);
+  });
+});
+
+describe("layerMajorOf", () => {
+  it.each([
+    ["^3.0.0", 3],
+    ["3.0.1", 3],
+    ["^3", 3],
+    ["3.x", 3],
+    [" ~ 2.4.0", 2],
+    ["10.0.0", 10],
+    ["link:../kestrel-web", undefined],
+    ["workspace:*", undefined],
+    ["latest", undefined],
+    [">=3.0.0 <4", undefined],
+    ["3abc", undefined],
+  ])("reads the major of %s as %s", (range, major) => {
+    expect(layerMajorOf(range)).toBe(major);
   });
 });

@@ -27,7 +27,18 @@ export function packageJsonPath(ctx: FileReadable): string {
 }
 
 export const LAYER_PACKAGE = "@michaelthielemann/kestrel-web";
-export const LAYER_RANGE = "^3.0.0";
+export const LAYER_MAJOR = 3;
+export const LAYER_RANGE = `^${LAYER_MAJOR}.0.0`;
+
+/**
+ * The major a semver range of the layer pins, read from its leading number after an optional `^`, `~`, `=` or
+ * `v`, so `^3`, `3.x` and an exact `3.0.1` all count; `undefined` for a range that names no leading major, such
+ * as `link:`, `workspace:`, `latest` or `>=3.0.0`.
+ */
+export function layerMajorOf(range: string): number | undefined {
+  const match = /^\s*[\^~=v]*\s*(\d+)(?:[.\s]|$)/.exec(range);
+  return match ? Number(match[1]) : undefined;
+}
 
 /** The declared range of `@michaelthielemann/kestrel-web` in the project's `package.json`, `undefined` when the dependency is missing or the file cannot be read. */
 export function layerPackageRange(ctx: FileReadable): string | undefined {
