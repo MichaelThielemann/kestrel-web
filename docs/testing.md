@@ -15,7 +15,7 @@ pnpm test:e2e
 One run builds the playground (`pnpm build`), starts `playground/.output/server/index.mjs` on
 `127.0.0.1:3091` with an empty data directory under the system temp directory, seeds it through the
 API and runs every spec with one worker. The server is stopped and the data directory removed at the
-end. A run takes about 40 seconds on a warm build cache, about 20 of them for the build; `pnpm test:e2e:visual` about 30.
+end. A run takes about two minutes on a warm build cache, about 20 seconds of them for the build; `pnpm test:e2e:visual` about 30.
 
 | variable | default | effect |
 |---|---|---|
@@ -34,7 +34,8 @@ is stored first and handled by a worker. `pnpm test:e2e:queue` runs the specs wh
 (`index-files`, `mounts` and `export-removal` in `e2e/specs/flows/`) a second time against a server started with
 `KESTREL_E2E_EVENTS_QUEUE=1`. It reuses the existing `playground/.output` and builds only when there is none; the CI
 `e2e` job calls it after `pnpm test:e2e`. The list of specs is `QUEUE_SPECS` in `e2e/queue.ts`; Playwright's flags pass
-through (`pnpm test:e2e:queue --headed`).
+through (`pnpm test:e2e:queue --headed`). The run uses `--project flows`, which runs the `fresh` project again as its
+dependency; the file filter does not apply to it, so the whole `fresh` suite is part of the queue run (about 45 seconds).
 
 ## Running with the fonts of the CI runner
 
