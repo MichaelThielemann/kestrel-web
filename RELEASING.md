@@ -53,7 +53,9 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
      --provenance --tag <dist-tag>` for each one. The registry is asked about every package first: a version that
      is already on the registry with different content stops the job before anything is published;
      one whose registry integrity equals the artifact's is left alone, so re-running a failed
-     `publish` job finishes the release. The dist-tag is `latest`, or `next` for a version with a prerelease part. A
+     `publish` job finishes the release. A package that is not on the registry at all stops the job as well, with
+     its name, because it cannot have a trusted publisher yet; the placeholder described below comes first. The same checks
+     run in a dry run. The dist-tag is `latest`, or `next` for a version with a prerelease part. A
      version below the published `latest` never moves `latest`: one of an older major goes under `release-<major>.x`, and
      one of the same major as `latest` stops the job before anything is published. The job also stops when the version would move `next` or `release-<major>.x` backwards. npm may set `latest` on a package's very
      first publish whatever `--tag` says; the first release of a new package is the one to watch for that. `create-kestrel` takes the dist-tag of the run.

@@ -46,6 +46,7 @@ beforeEach(async () => {
   out = join(root, "artifacts");
   published.clear();
   distTags.clear();
+  for (const name of ["@example/layer", "@example/renderer", "create-kestrel"]) distTags.set(name, {});
   failing.clear();
   writePackage(root, { name: "@example/layer", version: "2.1.0" }, "export default 1;\n");
   writePackage(join(root, "packages", "renderer-nuxt"), { name: "@example/renderer", version: "2.1.0" }, "export default 2;\n");
@@ -179,6 +180,37 @@ describe("release publish", () => {
     const tampered = await publishDry();
     expect(tampered.code).toBe(1);
     expect(tampered.stderr).toContain("example-renderer-2.1.0.tgz does not match its recorded checksum");
+  }, 60000);
+});
+
+describe("release publish registry existence", () => {
+  it("refuses, naming the packages, when a package of the release does not exist on the registry, before anything is published and also in a dry run", async () => {
+    await plan();
+    distTags.delete("create-kestrel");
+    const result = await publishDry();
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("not on the registry yet: create-kestrel;");
+    expect(result.stderr).toContain("RELEASING.md");
+    expect(result.stderr).toContain("nothing of this release is published");
+    expect(result.stdout).toBe("");
+  }, 60000);
+
+  it("names every missing package at once", async () => {
+    await plan();
+    distTags.clear();
+    const result = await publishDry();
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("not on the registry yet: @example/layer, @example/renderer, create-kestrel;");
+  }, 60000);
+
+  it("does not count a done package without a registry entry as missing", async () => {
+    await plan();
+    const layer = planned().packages.find((entry) => entry.name === "@example/layer");
+    published.set("@example/layer/2.1.0", { integrity: layer?.integrity ?? "" });
+    distTags.delete("@example/layer");
+    const result = await publishDry();
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("done    @example/layer@2.1.0");
   }, 60000);
 });
 
