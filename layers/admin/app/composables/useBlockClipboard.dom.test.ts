@@ -20,7 +20,7 @@ describe('useBlockClipboard', () => {
     const toast = await pasteWith({ insertedCount: 1, skippedTypes: [], droppedAliases: ['Intro Teaser'], aliasesOff: false })
 
     expect(toast.success).toHaveBeenCalledTimes(1)
-    expect(toast.success).toHaveBeenCalledWith('blocks.pasted{"n":1} blocks.aliasNotPastedTaken{"aliases":"blocks.aliasQuote{\\"alias\\":\\"Intro Teaser\\"}"}')
+    expect(toast.success).toHaveBeenCalledWith('blocks.pasted{"n":1}. blocks.aliasNotPastedTaken{"aliases":"blocks.aliasQuote{\\"alias\\":\\"Intro Teaser\\"}"}')
     expect(toast.error).not.toHaveBeenCalled()
   })
 

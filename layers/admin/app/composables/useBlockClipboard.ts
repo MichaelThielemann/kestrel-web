@@ -82,7 +82,7 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
       const pasted = deps.t(result.insertedCount === 1 ? 'blocks.pasted' : 'blocks.pastedPlural', { n: result.insertedCount })
       const aliases = result.droppedAliases.map((alias) => deps.t('blocks.aliasQuote', { alias })).join(', ')
       const note = result.droppedAliases.length === 0 ? '' : deps.t(result.aliasesOff ? 'blocks.aliasNotPastedOff' : 'blocks.aliasNotPastedTaken', { aliases })
-      deps.toast.success(note ? `${pasted} ${note}` : pasted)
+      deps.toast.success(note ? `${pasted}. ${note}` : pasted)
     }
     if (result.skippedTypes.length > 0) {
       deps.toast.error(deps.t(result.skippedTypes.length === 1 ? 'blocks.pasteSkipped' : 'blocks.pasteSkippedPlural', {
