@@ -36,6 +36,12 @@ describe("golden-fixtures.ts", { timeout: 60_000 }, () => {
     expect(stderr).toContain("pnpm golden:update");
   });
 
+  it("refuses --dir without a directory", () => {
+    const { status, stderr } = run(["--check", "--dir"]);
+    expect(status).toBe(2);
+    expect(stderr).toContain("--dir needs a directory");
+  });
+
   it("writes fixtures that match the committed ones byte for byte", () => {
     const target = join(workDir, "written");
     expect(run(["--dir", target]).status).toBe(0);

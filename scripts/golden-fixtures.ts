@@ -5,7 +5,12 @@ import { goldenCases, goldenText } from "../layers/core/pipelines/__fixtures__/g
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const dirFlagIndex = process.argv.indexOf("--dir");
-const dir = dirFlagIndex === -1 ? resolve(repoRoot, "layers/core/pipelines/__fixtures__") : resolve(process.argv[dirFlagIndex + 1] ?? "");
+const dirValue = dirFlagIndex === -1 ? undefined : process.argv[dirFlagIndex + 1];
+if (dirFlagIndex !== -1 && (dirValue === undefined || dirValue.startsWith("--"))) {
+  process.stderr.write("--dir needs a directory.\n");
+  process.exit(2);
+}
+const dir = dirValue === undefined ? resolve(repoRoot, "layers/core/pipelines/__fixtures__") : resolve(dirValue);
 const check = process.argv.includes("--check");
 
 function read(file: string): string | undefined {

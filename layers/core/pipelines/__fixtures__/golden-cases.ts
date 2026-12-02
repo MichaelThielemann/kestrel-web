@@ -50,7 +50,7 @@ export const queuedModules: { use: string; config?: unknown }[] = allModules
   .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
   .map((entry): { use: string; config?: unknown } => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
   .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"] } } }]);
-export const queuedFeatures = [...allFeatures, "eventsQueue"] as readonly Feature[];
+export const queuedFeatures: readonly Feature[] = [...allFeatures, "eventsQueue"];
 
 export type GoldenPreset = ReturnType<typeof definePreset>;
 
