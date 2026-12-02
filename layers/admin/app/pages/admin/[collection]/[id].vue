@@ -279,8 +279,6 @@ async function confirmDeleteTranslation() {
     &:hover {
       color: var(--color-text);
     }
-    span {
-    }
   }
 
   &__head {
@@ -308,9 +306,6 @@ async function confirmDeleteTranslation() {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-
-    &--generic {
-    }
   }
 }
 </style>

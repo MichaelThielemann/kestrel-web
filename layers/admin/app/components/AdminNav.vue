@@ -41,8 +41,5 @@ const capabilities = useCapabilities()
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-
-  &__link {
-  }
 }
 </style>
