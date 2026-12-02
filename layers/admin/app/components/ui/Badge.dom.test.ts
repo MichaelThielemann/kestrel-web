@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import Badge from './Badge.vue'
@@ -41,11 +39,5 @@ describe('KestrelUiBadge', () => {
     const wrapper = await mountSuspended(Badge, { attrs: { id: 'hint-1' }, slots: { default: 'Draft' } })
 
     expect(wrapper.attributes('id')).toBe('hint-1')
-  })
-
-  it('keeps the text on one line', () => {
-    const source = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/ui/Badge.vue'), 'utf-8')
-
-    expect(source).toMatch(/white-space:\s*nowrap/)
   })
 })

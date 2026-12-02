@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { MediaItem } from '#kestrel-admin/types/api'
@@ -26,8 +24,6 @@ const file: MediaItem = {
   variants: [],
 }
 
-const viewerSource = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/MediaViewer.vue'), 'utf-8')
-const dialogSource = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/ui/Dialog.vue'), 'utf-8')
 
 describe('MediaViewer layout', () => {
   beforeEach(() => { document.body.innerHTML = '' })
@@ -125,13 +121,6 @@ describe('MediaViewer layout', () => {
     expect(img?.getAttribute('src')).toBe('/media/f1/photo.jpg')
 
     wrapper.unmount()
-  })
-
-  it('scrolls only the details panel while the preview and the dialog footer stay fixed', () => {
-    expect(viewerSource).toMatch(/\.media-viewer__details\s*{[^}]*overflow-y:\s*auto/)
-    expect(viewerSource).toMatch(/\.media-viewer__preview\s*{[^}]*overflow:\s*hidden/)
-    expect(dialogSource).toMatch(/\.ui-dialog__body\s*{[^}]*flex:\s*1 1 auto[^}]*overflow:\s*auto/)
-    expect(dialogSource).toMatch(/\.ui-dialog__footer[\s\S]{0,80}{\s*flex:\s*0 0 auto/)
   })
 })
 

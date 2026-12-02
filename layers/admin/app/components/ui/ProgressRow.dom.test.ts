@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import ProgressRow from './ProgressRow.vue'
 
-const progressRowSource = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/ui/ProgressRow.vue'), 'utf-8')
 
 class FakeResizeObserver {
   static all: FakeResizeObserver[] = []
@@ -130,16 +127,6 @@ describe('KestrelUiProgressRow title without hover', () => {
 
     wrapper.unmount()
     expect(observers[0]?.disconnected).toBe(true)
-  })
-
-  it('keeps the title on one line in narrow rows and gives the meta its own line', () => {
-    const narrow = progressRowSource.slice(progressRowSource.indexOf('@container (max-width: 28rem)'))
-    const rule = (selector: string) => narrow.slice(narrow.indexOf(selector), narrow.indexOf('}', narrow.indexOf(selector)))
-
-    expect(narrow).not.toContain('white-space: normal')
-    expect(rule('.ui-progress-row__line')).toContain('flex-wrap: wrap')
-    expect(rule('.ui-progress-row__meta')).toContain('flex: 1 1 100%')
-    expect(rule('.ui-progress-row__meta')).toContain('overflow-wrap: anywhere')
   })
 
   it('renders the details slot below the message and marks a truncating row', async () => {

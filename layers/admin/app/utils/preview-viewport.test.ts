@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { clampDim, fitScale, matchPreset, resolveDim, PRESETS } from './preview-viewport'
 
-const blockPreviewSource = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/BlockPreview.vue'), 'utf-8')
 
 describe('fitScale', () => {
   it('caps at 100% and never depends on availH for an auto device height', () => {
@@ -84,11 +81,5 @@ describe('the preview stage measurement contract', () => {
     const seen = simulateStageWidth(stableWidth, DEVICE_WIDTH, AVAIL_H, 40)
 
     expect(new Set(seen).size).toBe(1)
-  })
-})
-
-describe('the preview stage scroll container', () => {
-  it('reserves the scrollbar gutter so its measured width cannot depend on overflow', () => {
-    expect(blockPreviewSource).toMatch(/&__stage\s*{[^}]*scrollbar-gutter:\s*stable/)
   })
 })

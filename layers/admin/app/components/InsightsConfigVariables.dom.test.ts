@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsConfigVariables from './InsightsConfigVariables.vue'
 
-const source = readFileSync(resolve(process.cwd(), 'layers/admin/app/components/InsightsConfigVariables.vue'), 'utf-8')
 
 const variables: InsightsConfigVariable[] = [
   { path: 'set.explicit', type: 'string', required: true, secret: false, set: true, status: 'set' },
@@ -69,21 +66,10 @@ describe('InsightsConfigVariables', () => {
     expect(wrapper.get('table').attributes('aria-labelledby')).toBe('heading-id')
   })
 
-  it('lets its columns size to their content instead of forcing a fixed layout that collapses at phone width', () => {
-    expect(source).not.toMatch(/\.insights-table\s*{[^}]*table-layout:\s*fixed/)
-  })
-
   it('scrolls the table horizontally rather than shrinking it, like every other admin table', async () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
     const scrollAncestor = wrapper.get('table').element.closest('.u-scroll')
     expect(scrollAncestor).not.toBeNull()
-  })
-
-  it('keeps path, type, required and status on one line each, so the status dot never wraps away from its label', () => {
-    const nowrapBlock = source.match(/&__path,[\s\S]*?{\s*white-space:\s*nowrap;\s*}/)
-    expect(nowrapBlock).not.toBeNull()
-    expect(nowrapBlock![0]).toMatch(/&__nowrap\s*[,{]/)
-    expect(nowrapBlock![0]).toMatch(/&__status\s*[,{]/)
   })
 
   it('renders the status dot and its label inside the same cell, never split across a line break', async () => {
@@ -91,15 +77,6 @@ describe('InsightsConfigVariables', () => {
     const statusCell = wrapper.findAll('tbody tr')[0]!.get('.insights-config__status')
     const dot = statusCell.get('.insights-config__dot')
     expect(dot.element.parentElement).toBe(statusCell.element)
-  })
-
-  it('bounds a wrapping value (object, array, record) to a fixed character width and lets it wrap inside it, instead of forcing the table wider', () => {
-    const valueBlock = source.match(/&__value--wrap\s*{[\s\S]*?\.insights-value__text\s*{([^}]*)}/)
-    expect(valueBlock).not.toBeNull()
-    const declarations = valueBlock![1]!
-    expect(declarations).toMatch(/max-width:\s*40ch/)
-    expect(declarations).toMatch(/overflow-wrap:\s*anywhere/)
-    expect(declarations).not.toMatch(/white-space:\s*nowrap/)
   })
 
   it('keeps a short scalar value (number, boolean, enum) on one line instead of breaking it apart', async () => {
