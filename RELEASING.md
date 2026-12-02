@@ -18,6 +18,13 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    the only check that sees the published shape (`files`, peer dependencies, the layer under `node_modules`).
    The `smoke` workflow runs the same script on GitHub when started by hand (`workflow_dispatch`), and the
    `release` workflow runs it again on the tag before anything is built or published.
+   `KESTREL_CREATE_E2E=1 pnpm exec vitest run packages/create-kestrel/scaffold.e2e.test.ts` is the second
+   consumer check, and a condition of the release: it scaffolds a project from the current template of
+   `create-kestrel`, installs it with the packed layer and renderer, runs `kestrel check` and `nuxt build`, boots
+   the built server, publishes a page and expects `index.html` and `sitemap.xml` in the export. It resolves
+   the project's other `@michaelthielemann/*` packages from the registry, so the `kestrel` version this layer
+   needs has to be published first: release `kestrel`, then `kestrel-web`. The `scaffold` workflow runs the
+   same test every night and on demand (`workflow_dispatch`).
 4. Bump `version` in `package.json` and `packages/renderer-nuxt/package.json`, turn `CHANGELOG.md`'s
    `## Unreleased` heading into the new version, and make sure `docs/` describes the released state —
    the docs carry no history, so anything that changed has to be rewritten there, not appended.
@@ -25,7 +32,7 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    changed, and run `node scripts/create-kestrel-versions.mjs` so the ranges it writes into a
    scaffolded `package.json` follow the layer version of this release.
 5. Commit, tag `v<version>`, push the commit and the tag.
-6. The `release` workflow runs on the tag in four jobs:
+6. The `release` workflow runs on the tag in five jobs:
    - `gate` (read-only token and `actions: read`, no id token) waits with `node scripts/wait-for-ci.mjs` until every
      `ci` workflow run of the tagged commit (pushes and manual runs; pull request runs do not count) has finished
      and fails when one did not succeed, when none appears within ten minutes or when one is still running after
@@ -38,6 +45,10 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    - `smoke` (read-only token, no id token) checks out without keeping the token, installs and runs
      `./scripts/smoke-consumer.sh`. It installs its consumer without the lockfile and runs the code it
      resolves, so it shares no job with the build that packs the tarballs. `build` waits for it.
+   - `scaffold` (read-only token, no id token, after `gate`, in parallel with `smoke` and `build`) checks out without
+     keeping the token, installs, runs `pnpm build:packages` and then the scaffold test from step 3. The test
+     resolves a project without a lockfile and runs the install scripts and the build of what it resolves, so it
+     shares no job with the build that packs the tarballs and uploads no artifact. `publish` waits for it.
    - `build` (read-only token, no id token, after `gate` and `smoke`) checks out without keeping the token, installs, verifies
      that the tag matches the root package version and that the scaffolder pins this workspace's
      versions, repeats lint, typecheck, tests, the playground build and `build:packages`, and packs the
@@ -47,7 +58,7 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
      content under an existing version stops the build (bump its version). The tarballs, `release.json`
      and `SHA512SUMS` go up as the `release-artifacts` artifact. No dependency cache is restored
      anywhere in the release.
-   - `publish` needs `build` and runs in the GitHub environment `release`, the only place with
+   - `publish` needs `build` and `scaffold` and runs in the GitHub environment `release`, the only place with
      `id-token: write`. It installs nothing: it downloads the artifact, checks every tarball against its
      checksums and the tag, and `node scripts/release.mjs publish` runs `pnpm publish <tarball>
      --provenance --tag <dist-tag>` for each one. The registry is asked about every package first: a version that

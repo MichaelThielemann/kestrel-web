@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,10 @@ const BOOT_TIMEOUT_MS = 300_000;
 const TEST_TIMEOUT_MS = 1_800_000;
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const RENDERER_ROOT = join(REPO_ROOT, "packages", "renderer-nuxt");
 const CLI = fileURLToPath(new URL("./index.mjs", import.meta.url));
+const RENDERER_PACKAGE = "@michaelthielemann/kestrel-renderer-nuxt";
+const EXPORT_TIMEOUT_MS = 120_000;
 
 let workspace: string | null = null;
 let server: ReturnType<typeof spawn> | null = null;
@@ -26,7 +29,7 @@ function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEn
   return result.stdout;
 }
 
-async function waitFor(check: () => Promise<boolean>, timeoutMs: number, logPath: string) {
+async function waitFor(what: string, check: () => Promise<boolean>, timeoutMs: number, logPath: string) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await check()) return;
@@ -38,7 +41,47 @@ async function waitFor(check: () => Promise<boolean>, timeoutMs: number, logPath
   } catch {
     log = "(no output)";
   }
-  throw new Error(`the dev server did not answer in time\n${log}`);
+  throw new Error(`${what} did not happen in time\n${log}`);
+}
+
+function packedTarball(directory: string, prefix: string): string {
+  const matches = readdirSync(directory).filter((entry) => entry.startsWith(prefix) && entry.endsWith(".tgz"));
+  expect(matches, `one ${prefix} tarball in ${directory}`).toHaveLength(1);
+  return join(directory, String(matches[0]));
+}
+
+function pointRendererAtTarball(project: string, tarball: string) {
+  const path = join(project, "pnpm-workspace.yaml");
+  const source = readFileSync(path, "utf8");
+  expect(source).toMatch(/^overrides:\n/m);
+  writeFileSync(path, source.replace(/^overrides:\n/m, `overrides:\n  "${RENDERER_PACKAGE}": "file:${tarball}"\n`));
+}
+
+function startServer(cwd: string, command: string, args: string[], env: NodeJS.ProcessEnv, logPath: string) {
+  const log = openSync(logPath, "w");
+  server = spawn(command, args, { cwd, detached: true, stdio: ["ignore", log, log], env: { ...process.env, ...env } });
+  closeSync(log);
+}
+
+async function answers(url: string): Promise<boolean> {
+  try {
+    return (await fetch(url)).ok;
+  } catch {
+    return false;
+  }
+}
+
+async function loginToken(password: string): Promise<string> {
+  const login = await fetch(`${BASE_URL}/api/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin", password }),
+  });
+  expect(login.status).toBe(200);
+  const session = await login.json();
+  const token = session.token ?? session.data?.token;
+  expect(typeof token).toBe("string");
+  return String(token);
 }
 
 function stopServer() {
@@ -58,13 +101,17 @@ afterAll(() => {
 });
 
 describe.skipIf(!ENABLED)("a scaffolded project", () => {
-  it("installs, typechecks, boots and lets the chosen admin log in", async () => {
+  it("installs, checks, builds, boots and lets the chosen admin publish a page into the export", async () => {
     workspace = mkdtempSync(join(tmpdir(), "kestrel-create-"));
     const project = join(workspace, "my-site");
+    const tarballs = join(workspace, "tarballs");
+    mkdirSync(tarballs);
 
-    run("pnpm", ["pack", "--pack-destination", workspace], REPO_ROOT);
-    const tarball = readdirSync(workspace).find((entry) => entry.endsWith(".tgz"));
-    expect(tarball).toBeDefined();
+    expect(existsSync(join(RENDERER_ROOT, "dist", "index.js")), "the renderer is built (pnpm build:packages)").toBe(true);
+    run("pnpm", ["pack", "--pack-destination", tarballs], REPO_ROOT);
+    run("pnpm", ["pack", "--pack-destination", tarballs], RENDERER_ROOT);
+    const layer = packedTarball(tarballs, "michaelthielemann-kestrel-web-");
+    const renderer = packedTarball(tarballs, "michaelthielemann-kestrel-renderer-nuxt-");
 
     run(process.execPath, [CLI, project, "--yes", "--pm", "pnpm", "--locales", "de,en", "--admin-user", "admin", "--admin-password", PASSWORD], workspace);
 
@@ -72,42 +119,21 @@ describe.skipIf(!ENABLED)("a scaffolded project", () => {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     expect(manifest.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+/);
     if (process.platform !== "win32") expect(statSync(join(project, ".env")).mode & 0o777).toBe(0o600);
-    manifest.dependencies["@michaelthielemann/kestrel-web"] = `file:${join(workspace, String(tarball))}`;
+    manifest.dependencies["@michaelthielemann/kestrel-web"] = `file:${layer}`;
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    pointRendererAtTarball(project, renderer);
 
     run("pnpm", ["install", "--no-frozen-lockfile"], project);
     run("pnpm", ["exec", "nuxt", "typecheck"], project);
+    run("pnpm", ["run", "check"], project);
 
-    const logPath = join(workspace, "dev-server.log");
-    const log = openSync(logPath, "w");
-    server = spawn("pnpm", ["exec", "nuxt", "dev"], {
-      cwd: project,
-      detached: true,
-      stdio: ["ignore", log, log],
-      env: { ...process.env, PORT: String(PORT), NITRO_PORT: String(PORT), NUXT_PORT: String(PORT) },
-    });
-    closeSync(log);
+    const ports = { PORT: String(PORT), NITRO_PORT: String(PORT), NUXT_PORT: String(PORT) };
+    const devLog = join(workspace, "dev-server.log");
+    startServer(project, "pnpm", ["exec", "nuxt", "dev"], ports, devLog);
+    await waitFor("the dev server answering", () => answers(`${BASE_URL}/api/health`), BOOT_TIMEOUT_MS, devLog);
 
-    await waitFor(async () => {
-      try {
-        const response = await fetch(`${BASE_URL}/api/health`);
-        return response.ok;
-      } catch {
-        return false;
-      }
-    }, BOOT_TIMEOUT_MS, logPath);
-
-    const login = await fetch(`${BASE_URL}/api/login`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: "admin", password: PASSWORD }),
-    });
-    expect(login.status).toBe(200);
-    const session = await login.json();
-    const token = session.token ?? session.data?.token;
-    expect(typeof token).toBe("string");
-
-    const schema = await fetch(`${BASE_URL}/api/admin/schema`, { headers: { authorization: `Bearer ${String(token)}` } });
+    const token = await loginToken(PASSWORD);
+    const schema = await fetch(`${BASE_URL}/api/admin/schema`, { headers: { authorization: `Bearer ${token}` } });
     expect(schema.status).toBe(200);
     const model = await schema.json();
     expect(model.locales.all).toEqual(["de", "en"]);
@@ -115,6 +141,31 @@ describe.skipIf(!ENABLED)("a scaffolded project", () => {
 
     const site = await fetch(`${BASE_URL}/`);
     expect(site.status).toBe(404);
+
+    stopServer();
+
+    run("pnpm", ["exec", "nuxt", "build"], project);
+    const outputLog = join(workspace, "output-server.log");
+    startServer(project, process.execPath, ["--env-file=.env", ".output/server/index.mjs"], { ...ports, NUXT_PUBLIC_SITE_URL: BASE_URL }, outputLog);
+    await waitFor("the built server answering", () => answers(`${BASE_URL}/api/health`), BOOT_TIMEOUT_MS, outputLog);
+
+    const publisherToken = await loginToken(PASSWORD);
+    const created = await fetch(`${BASE_URL}/api/pages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${publisherToken}` },
+      body: JSON.stringify({ locale: "de", slug: "home", title: "Start", status: "published", body: [{ id: "intro", type: "prose", props: { body: "<p>Willkommen</p>" } }] }),
+    });
+    expect(created.status, await created.clone().text()).toBeLessThan(300);
+
+    const exported = join(project, "data", "blobs", "site");
+    await waitFor(
+      "the published page and the sitemap reaching the export",
+      async () => existsSync(join(exported, "index.html")) && existsSync(join(exported, "sitemap.xml")),
+      EXPORT_TIMEOUT_MS,
+      outputLog,
+    );
+    expect(readFileSync(join(exported, "index.html"), "utf8")).toContain("Willkommen");
+    expect((await fetch(`${BASE_URL}/`)).status).toBe(200);
 
     stopServer();
   }, TEST_TIMEOUT_MS);

@@ -71,7 +71,7 @@ describe("the release workflow", () => {
     const names = [...jobs(release).keys()];
     expect(names.filter((name) => job(release, name).includes("id-token: write"))).toEqual(["publish"]);
     const publish = job(release, "publish");
-    expect(publish).toMatch(/needs: build\n/);
+    expect(publish).toMatch(/needs: \[build, scaffold\]\n/);
     expect(publish).toMatch(/environment: release\n/);
     expect(publish).toMatch(/permissions:\n\s+contents: read\n\s+id-token: write\n/);
     expect(publish).toMatch(/actions\/download-artifact@[0-9a-f]{40}/);
@@ -86,7 +86,21 @@ describe("the release workflow", () => {
     expect(smoke).toContain("./scripts/smoke-consumer.sh");
     expect(smoke).toMatch(/timeout-minutes: 30\n/);
     expect(job(release, "build")).toMatch(/needs: \[gate, smoke\]\n/);
-    expect(job(release, "publish")).toMatch(/needs: build\n/);
+    expect(job(release, "publish")).toMatch(/needs: \[build, scaffold\]\n/);
+  });
+
+  it("scaffolds a project from the current template in a job of its own that the publish waits for, without an id token, a cache or an artifact", () => {
+    const scaffold = job(release, "scaffold");
+    expect(scaffold).toMatch(/needs: gate\n/);
+    expect(scaffold).toMatch(/permissions:\n\s+contents: read\n/);
+    expect(scaffold).not.toContain("id-token");
+    expect(scaffold).not.toMatch(/^\s+cache:|actions\/cache|upload-artifact/m);
+    expect(scaffold).toContain("pnpm install --frozen-lockfile");
+    expect(scaffold.indexOf("pnpm build:packages")).toBeGreaterThan(scaffold.indexOf("pnpm install --frozen-lockfile"));
+    expect(scaffold).toMatch(/run: pnpm exec vitest run packages\/create-kestrel\/scaffold\.e2e\.test\.ts\n\s+env:\n\s+KESTREL_CREATE_E2E: "1"\s*$/);
+    expect(scaffold).toMatch(/timeout-minutes: 40\n/);
+    expect(job(release, "build")).not.toContain("KESTREL_CREATE_E2E");
+    expect(job(release, "build")).not.toMatch(/needs:.*scaffold/);
   });
 
   it("waits for the ci workflow of the tagged commit in a job before the build, without an id token or a checkout token", () => {
@@ -98,7 +112,7 @@ describe("the release workflow", () => {
     expect(gate).toMatch(/GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
     expect(gate).toMatch(/timeout-minutes: 100\n/);
     expect(job(release, "build")).toMatch(/needs: \[gate, smoke\]\n/);
-    expect(job(release, "publish")).toMatch(/needs: build\n/);
+    expect(job(release, "publish")).toMatch(/needs: \[build, scaffold\]\n/);
   });
 
   it("installs no dependency in the publish job", () => {
@@ -184,6 +198,31 @@ describe("the smoke workflow", () => {
     }
     expect(job(smoke, "smoke")).toContain("./scripts/smoke-consumer.sh");
     expect(job(smoke, "smoke")).toMatch(/timeout-minutes: 30\n/);
+  });
+});
+
+describe("the scaffold workflow", () => {
+  const scaffold = workflow("scaffold.yml");
+
+  it("runs every night and on demand, and on no push or pull request", () => {
+    expect(topLevel(scaffold, "on")).toEqual(["  schedule:", '    - cron: "17 3 * * *"', "  workflow_dispatch:"]);
+  });
+
+  it("grants no permission at the top level, reads the contents only, keeps no token and publishes nothing", () => {
+    expect(topLevel(scaffold, "permissions")).toEqual(["{}"]);
+    expect(scaffold).not.toMatch(/id-token|release\.mjs|pnpm publish|npm publish|environment:|^\s+cache:|actions\/cache/m);
+    for (const name of jobs(scaffold).keys()) {
+      expect(job(scaffold, name), name).toMatch(/permissions:\n\s+contents: read\n/);
+      expect(job(scaffold, name), name).toMatch(/actions\/checkout@[0-9a-f]{40}.*\n\s+with:\n\s+persist-credentials: false/);
+    }
+  });
+
+  it("builds the packages and runs the scaffold end-to-end test with its switch set", () => {
+    const source = job(scaffold, "scaffold");
+    expect(source).toContain("pnpm install --frozen-lockfile");
+    expect(source.indexOf("pnpm build:packages")).toBeGreaterThan(source.indexOf("pnpm install --frozen-lockfile"));
+    expect(source).toMatch(/run: pnpm exec vitest run packages\/create-kestrel\/scaffold\.e2e\.test\.ts\n\s+env:\n\s+KESTREL_CREATE_E2E: "1"\s*$/);
+    expect(source).toMatch(/timeout-minutes: 40\n/);
   });
 });
 
