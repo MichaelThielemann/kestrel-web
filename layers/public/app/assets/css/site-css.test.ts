@@ -32,9 +32,9 @@ describe('site.css', () => {
     expect(sitePrefixed).not.toMatch(/text-decoration:\s*none/)
   })
 
-  it('keeps the underline on hover and the focus ring on every link of the site', () => {
-    expect(blocksOf('.site a:hover').join('\n')).toMatch(/text-decoration:\s*underline/)
-    expect(blocksOf('.site a:focus-visible').join('\n')).toMatch(/outline:\s*2px solid/)
+  it('underlines on hover and rings on focus at the specificity of the reset, so a block\'s own hover and focus rules win', () => {
+    expect(blocksOf(':where(.site) a:where(:hover)').join('\n')).toMatch(/text-decoration:\s*underline/)
+    expect(blocksOf(':where(.site) a:where(:focus-visible)').join('\n')).toMatch(/outline:\s*2px solid/)
   })
 
   it('colours the skip link with the on-accent text colour', () => {

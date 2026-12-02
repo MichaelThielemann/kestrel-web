@@ -137,6 +137,11 @@ describe("projectFiles", () => {
     expect(text(files({}), "app/blocks/Prose.vue")).toContain("a { color: var(--color-accent); text-decoration: underline; }");
   });
 
+  it("rings the starter Hero's call to action in the primary colour, visible on the page and not in the button's own text colour", () => {
+    const block = text(files({}), "app/blocks/Hero.vue");
+    expect(block).toContain("&__cta:focus-visible {\n    outline: 2px solid var(--color-primary);");
+  });
+
   it("writes the site time zone into the project's nuxt.config.ts", () => {
     expect(text(files({}), "nuxt.config.ts")).toContain('runtimeConfig: { public: { kestrelTimeZone: "UTC" } },');
     expect(text(files({ timeZone: "Europe/Berlin" }), "nuxt.config.ts")).toContain('runtimeConfig: { public: { kestrelTimeZone: "Europe/Berlin" } },');

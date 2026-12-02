@@ -1849,7 +1849,8 @@ path.
   Links the layer draws itself (navigation, language switch, footer) stay plain; the accent colour alone does not
   reach 3:1 against the text in the dark scheme. A rule of your own with one class (`.card__link`) or an element
   selector below `.site a` in specificity (`p a`, `nav a`) now always beats the reset; a bare `a { … }` has the same
-  specificity as the reset, so the order of the stylesheets decides.
+  specificity as the reset, so the order of the stylesheets decides. The layer's hover underline and focus ring carry the
+  same low specificity, so a button-style link restyles them with its own `:hover` and `:focus-visible` rules.
 - **Every block sits in a wrapper element.** The renderer puts each block, on the live page and in the editor
   preview alike, in `<div class="block-marker" data-type="<block type>">` with `position: relative`; a block placed in
   another block's slot sits in the wrapper of its own, inside the parent's. Selectors that depend on direct children

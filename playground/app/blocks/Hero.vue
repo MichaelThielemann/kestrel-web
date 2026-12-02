@@ -58,5 +58,9 @@ const accentColor = computed(() => (typeof props.accent === 'string' ? props.acc
     color: var(--block-hero-on-accent, var(--color-on-accent, #fff));
     text-decoration: none;
   }
+  &__cta:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 </style>

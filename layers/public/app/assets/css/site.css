@@ -150,10 +150,10 @@ body.site-body {
   color: inherit;
   text-decoration: none;
 }
-.site a:hover {
+:where(.site) a:where(:hover) {
   text-decoration: underline;
 }
-.site a:focus-visible {
+:where(.site) a:where(:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-md);

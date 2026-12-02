@@ -409,12 +409,16 @@
 ### Fixed
 
 - Links in the public site's running text were told apart from the text by colour alone, and in the dark scheme the
-  accent colour reaches only 2.03:1 against the text. The layer's link reset is now `:where(.site) a`, so every rule
+  accent colour reaches only 2.03:1 against the text. The layer's link reset, its hover underline and its focus ring are now `:where(.site) a…`, so every rule
   of a block wins over it regardless of the order of the stylesheets; before, the reset had the specificity of
   `.block-prose a` and of any single-class rule with a colour, which made the skip link and the hero button show the
   text colour instead of `--color-on-accent`. The skip link and the hero call to action now show `--color-on-accent`
   on the accent colour (4.55:1 light, 7.61:1 dark). `Prose.vue` in the `create-kestrel` template and the playground
   underlines its links; an existing project adds `text-decoration: underline;` to the `a` rule in its own `Prose.vue`.
+  The call to action of the template `Hero.vue` rings its focus in `--color-primary`. Its old rule
+  (`outline: 2px solid currentcolor`) was always overridden by the layer's ring and now wins, which would draw a white
+  ring on a white page; an existing project changes `currentcolor` to `var(--color-primary)` in the
+  `&__cta:focus-visible` rule of its own `Hero.vue`.
   A rule of your own that the reset used to override can now win: any single-class selector, and element selectors
   such as `p a` or `nav a` (also for header and footer links); a bare `a { … }` keeps the specificity of the reset, so
   the order of the stylesheets decides. See "Mark links in running text yourself" in the consuming guide.
