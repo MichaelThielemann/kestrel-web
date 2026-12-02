@@ -722,6 +722,10 @@ export const en = {
   'richtext.linkUrl': 'Link URL',
   'richtext.apply': 'Apply',
   'richtext.removeLink': 'Remove link',
+  'richtext.loss.title': 'About the formatting of this text',
+  'richtext.loss.formats': 'If you edit this text and save it, the following formatting is removed: {formats}. The words stay.',
+  'richtext.loss.formatsEdited': 'Formatting is removed when you save: {formats}. The words stay.',
+  'richtext.loss.alignment': 'This text contains alignment. It stays stored, but has no effect on the website.',
 
   'mediaToolbar.searchPlaceholder': 'Search all folders…',
   'mediaToolbar.searchAriaLabel': 'Search media in all folders',

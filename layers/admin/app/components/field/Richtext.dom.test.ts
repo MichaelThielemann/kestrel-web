@@ -1,5 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { ref } from 'vue'
+import { boundaryCast } from '#kestrel/cast'
+import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import FieldRichtext from './Richtext.vue'
 
@@ -27,5 +30,22 @@ describe('field/Richtext options', () => {
     const wrapper = await mountField({ type: 'richtext' })
     expect(blockOptions(wrapper)).toHaveLength(7)
     expect(labels(wrapper)).toContain('Highlight')
+  })
+})
+
+describe('field/Richtext notice about formatting the field does not allow', () => {
+  it('is worked out again when the surrounding form takes a new baseline', async () => {
+    const baselineGeneration = ref(0)
+    const context = boundaryCast<EditorFormContext>({ baselineGeneration }, 'host')
+    const wrapper = await mountSuspended(FieldRichtext, {
+      props: { field: { type: 'richtext', options: { formats: [] } }, name: 'Body', locale: 'en', modelValue: '<p><strong>x</strong></p>', id: 'body' },
+      attachTo: document.body,
+      global: { provide: { [editorFormContextKey as symbol]: context } },
+    })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ui-richtext__loss').exists()).toBe(true))
+    await wrapper.setProps({ modelValue: '<p>x</p>' })
+    baselineGeneration.value += 1
+    await vi.waitFor(() => expect(wrapper.find('.ui-richtext__loss').exists()).toBe(false))
   })
 })

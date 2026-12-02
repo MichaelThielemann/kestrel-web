@@ -49,6 +49,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   }
 
   const loadedUpdatedAt = ref<number | null>(null)
+  const baselineGeneration = ref(0)
 
   let inFlightSnapshot: Record<string, unknown> | null = null
 
@@ -78,6 +79,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     resetHistory()
     blockErrors.value = new Map()
     for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
+    baselineGeneration.value += 1
   }
 
   async function loadRow(): Promise<Document | null> {
@@ -119,5 +121,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadPrimaryTitle(), loadDelivery()])
   }
 
-  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt }
+  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt, baselineGeneration }
 }

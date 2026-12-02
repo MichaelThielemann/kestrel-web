@@ -35,6 +35,8 @@ export interface EditorFormContext {
   fields: Ref<Record<string, SerializedField>>
   locale: Ref<string>
   saving: Ref<boolean>
+  /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
+  baselineGeneration: Ref<number>
   mode: Ref<'multi' | 'single'>
   translatable: Ref<boolean>
 

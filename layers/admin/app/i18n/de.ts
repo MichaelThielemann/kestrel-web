@@ -724,6 +724,10 @@ export const de: Record<CatalogKey, string> = {
   'richtext.linkUrl': 'Link-URL',
   'richtext.apply': 'Übernehmen',
   'richtext.removeLink': 'Link entfernen',
+  'richtext.loss.title': 'Hinweis zur Formatierung dieses Textes',
+  'richtext.loss.formats': 'Wenn Sie diesen Text ändern und speichern, entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
+  'richtext.loss.formatsEdited': 'Beim Speichern entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
+  'richtext.loss.alignment': 'Dieser Text enthält Ausrichtungen. Sie bleiben gespeichert, wirken auf der Website aber nicht.',
 
   'mediaToolbar.searchPlaceholder': 'In allen Ordnern suchen…',
   'mediaToolbar.searchAriaLabel': 'Medien in allen Ordnern durchsuchen',

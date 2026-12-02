@@ -77,7 +77,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt } = useEditFormLoad({
+  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
@@ -245,6 +245,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     canWrite,
     savedStatus,
     savedValues: baseline,
+    baselineGeneration,
     draftOffer: draft.offer,
     restoreDraft: draft.restore,
     discardDraft: draft.discard,

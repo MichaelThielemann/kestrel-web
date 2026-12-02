@@ -4,13 +4,15 @@ import { computed } from 'vue'
 const props = withDefaults(
   defineProps<{
     variant?: 'info' | 'success' | 'warning' | 'error'
+    live?: 'auto' | 'off'
   }>(),
-  { variant: 'info' },
+  { variant: 'info', live: 'auto' },
 )
 
-const role = computed(() =>
-  props.variant === 'error' || props.variant === 'warning' ? 'alert' : 'status',
-)
+const role = computed(() => {
+  if (props.live === 'off') return 'note'
+  return props.variant === 'error' || props.variant === 'warning' ? 'alert' : 'status'
+})
 </script>
 
 <template>
