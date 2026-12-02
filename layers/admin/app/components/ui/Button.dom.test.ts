@@ -10,6 +10,12 @@ function focusable(vm: unknown): Focusable {
   return boundaryCast<Focusable>(vm, 'host')
 }
 
+function dropFocusLikeBrowser(button: HTMLButtonElement): void {
+  button.disabled = false
+  button.blur()
+  button.disabled = true
+}
+
 describe('KestrelUiButton', () => {
   it('lets the label wrap only with the wrap prop', async () => {
     const plain = await mountSuspended(Button, { slots: { default: () => 'Go' } })
@@ -57,6 +63,53 @@ describe('KestrelUiButton', () => {
     focusable(wrapper.vm).focus()
 
     expect(document.activeElement).toBe(wrapper.get('a').element)
+  })
+
+  describe('focus around the loading state', () => {
+    async function loadingCycle(moveFocusTo?: HTMLElement) {
+      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
+      const button = wrapper.get('button').element
+      button.focus()
+      expect(document.activeElement).toBe(button)
+      await wrapper.setProps({ loading: true })
+            dropFocusLikeBrowser(button)
+      moveFocusTo?.focus()
+      await wrapper.setProps({ loading: false })
+      await nextTick()
+      return { wrapper, button }
+    }
+
+    it('takes the focus back when loading ends and the page holds it', async () => {
+      const { wrapper, button } = await loadingCycle()
+      expect(document.activeElement).toBe(button)
+      wrapper.unmount()
+    })
+
+    it('leaves a focus the user moved elsewhere where it is', async () => {
+      const other = document.createElement('input')
+      document.body.appendChild(other)
+      const { wrapper, button } = await loadingCycle(other)
+      expect(document.activeElement).toBe(other)
+      expect(document.activeElement).not.toBe(button)
+      wrapper.unmount()
+      other.remove()
+    })
+
+    it('does not take the focus when it did not hold it as loading began', async () => {
+      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
+      await wrapper.setProps({ loading: true })
+      await wrapper.setProps({ loading: false })
+      await nextTick()
+      expect(document.activeElement).not.toBe(wrapper.get('button').element)
+      wrapper.unmount()
+    })
+
+    it('stays natively disabled while it loads', async () => {
+      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
+      await wrapper.setProps({ loading: true })
+      expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+      wrapper.unmount()
+    })
   })
 
   it('sizes the icon box only when size is set', async () => {

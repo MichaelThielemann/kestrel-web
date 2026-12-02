@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, nextTick, onUnmounted, ref, useAttrs, watch } from 'vue'
 import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
@@ -34,12 +34,33 @@ const classes = computed(() => {
 
 const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
 
-function focus(options?: FocusOptions): void {
+function focusTarget(): HTMLElement | null {
   const node = el.value
-  if (!node) return
-  const target = '$el' in node ? node.$el : node
-  target.focus(options)
+  if (!node) return null
+  return '$el' in node ? node.$el : node
 }
+
+function focus(options?: FocusOptions): void {
+  focusTarget()?.focus(options)
+}
+
+let hadFocus = false
+const stopFocusWatch = watch(() => props.loading, async (loading) => {
+  if (!import.meta.client) return
+  if (loading) {
+    const target = focusTarget()
+    hadFocus = target !== null && document.activeElement === target
+    return
+  }
+  const restore = hadFocus
+  hadFocus = false
+  if (!restore) return
+  await nextTick()
+  const target = focusTarget()
+  const focusLost = document.activeElement === null || document.activeElement === document.body
+  if (target?.isConnected && focusLost && !target.matches(':disabled')) target.focus()
+}, { flush: 'pre' })
+onUnmounted(stopFocusWatch)
 
 defineExpose({ focus })
 </script>

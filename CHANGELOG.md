@@ -383,6 +383,9 @@
 
 ### Fixed
 
+- `KestrelUiButton` hands the focus back when it stops loading. A focused button that is disabled while it loads used to
+  leave the focus on the page, so a keyboard or screen reader user lost their place; a focus the user moved elsewhere
+  meanwhile stays where it is.
 - The account menu shows one separator, not two in a row, between the theme entry and the account collections when the
   signed-in account cannot change its password.
 - The insights module page shows the same notice as the other gated admin pages when the account has no insights
