@@ -17,6 +17,7 @@ const props = withDefaults(
     errorMessages?: Map<string, string[]>
     ctx: BlockTreeCtx
     disabled?: boolean
+    readonly?: boolean
 
     parentId?: string | null
     slotName?: string | null
@@ -81,7 +82,7 @@ function pasteFromPicker(): void {
 }
 
 const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
-  disabled: () => props.disabled ?? false,
+  disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
   count: () => props.blocks.length,
   commit: (from, to) => {
     const block = props.blocks[from]
@@ -136,6 +137,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
           :index="i"
           :total="blocks.length"
           :disabled="disabled"
+          :readonly="readonly"
           :selected="selectedId === block.id"
           :direct-error="hasDirectError(block)"
           :nested-error="hasNestedError(block)"
@@ -162,6 +164,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
               :error-messages="errorMessages"
               :ctx="ctx"
               :disabled="disabled"
+              :readonly="readonly"
               :parent-id="block.id"
               :slot-name="name"
             />
@@ -172,7 +175,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
     <p v-if="blocks.length" :id="moveHintId" class="block-tree__sr-only">{{ t('blocks.moveHint') }}</p>
 
-    <div class="block-tree__add">
+    <div v-if="!readonly" class="block-tree__add">
       <KestrelUiButton
         variant="bare"
         class="block-tree__add-btn"

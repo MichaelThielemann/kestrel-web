@@ -11,6 +11,7 @@ import { fieldIs } from '#kestrel-admin/types/kestrel'
 const props = defineProps<FieldComponentProps>()
 const form = inject(editorFormContextKey, null)
 const model = defineModel<string | null>()
+const viewOnly = useViewOnly()
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
 const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richtext') ? props.field.options : undefined))
@@ -22,6 +23,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
       <UiRichtext
         v-model="model"
         :disabled="disabled"
+        :readonly="viewOnly"
         :locale="locale"
         :lang="lang"
         :config="config"

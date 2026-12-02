@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiCombobox from '../ui/Combobox.vue'
+import UiTextInput from '../ui/TextInput.vue'
+import UiValueChips from '../ui/ValueChips.vue'
+import UiFieldset from '../ui/Fieldset.vue'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { descendantsOf, usePageTree } from '../../composables/usePageTree'
 import { editorFormContextKey } from '../../utils/editor-form-context'
@@ -41,10 +44,20 @@ const exclude = computed<ReadonlySet<string>>(() => {
 
 const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t } = useT()
+const viewOnly = useViewOnly()
+const selectedLabels = computed(() => selected.value.map((option) => option.label))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiField v-if="viewOnly && !cfg.many" :id="id" :label="name" :hint="hint" :error="error">
+    <template #default="f">
+      <UiTextInput :model-value="selectedLabels[0] ?? ''" readonly v-bind="f" />
+    </template>
+  </UiField>
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
+    <UiValueChips :labels="selectedLabels" />
+  </UiFieldset>
+  <UiField v-else :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"

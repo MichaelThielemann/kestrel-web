@@ -65,6 +65,7 @@ export const en = {
   'editor.sessionExpiredHelp': 'Session expired — sign in again in another tab, then save again',
   'editor.deleteFailed': 'Deleting {id} failed.',
   'editor.translationDeleteFailed': 'Deleting the translation failed.',
+  'editor.viewOnly': 'View only. Your role lets you look at this content but not change it.',
   'editor.noChangesToSave': 'No changes to save',
   'editor.draftTitle': 'Local backup found',
   'editor.draftBody': 'This browser holds a local backup from {date} with changes that were never saved.',
@@ -333,6 +334,8 @@ export const en = {
   'localeBar.editLocale': 'Edit {loc}',
   'localeBar.copyInto': 'Copy {loc} into {current}',
   'localeBar.createTranslation': 'Create {loc} translation',
+  'localeBar.notTranslated': 'Not translated yet',
+  'localeBar.showLocale': 'Show {loc}',
   'localeBar.copyFailed': "Couldn't copy from {locale}.",
 
   'history.label': 'Edit history',

@@ -11,6 +11,7 @@ const props = defineProps<{
 
 const { locales } = useContentLocales()
 const { t } = useT()
+const viewOnly = useViewOnly()
 
 const base = computed(() => (props.mode === 'single' ? `/admin/${props.collection}` : `/admin/${props.collection}/${props.id}`))
 const linkTo = (loc: string): string => `${base.value}?locale=${encodeURIComponent(loc)}`
@@ -32,8 +33,19 @@ const up = (s: string) => s.toUpperCase()
         v-else-if="translated(loc)"
         class="locale-bar__item locale-bar__btn"
         :to="linkTo(loc)"
-        :aria-label="t('localeBar.editLocale', { loc: up(loc) })"
-      >{{ up(loc) }}<KestrelUiIcon name="pencil" :size="14" /></NuxtLink>
+        :aria-label="t(viewOnly ? 'localeBar.showLocale' : 'localeBar.editLocale', { loc: up(loc) })"
+      >{{ up(loc) }}<KestrelUiIcon v-if="!viewOnly" name="pencil" :size="14" /></NuxtLink>
+
+      <KestrelUiTooltip v-else-if="viewOnly" side="bottom">
+        <span
+          class="locale-bar__item locale-bar__btn locale-bar__btn--unavailable"
+          role="link"
+          aria-disabled="true"
+          tabindex="0"
+          :aria-label="`${up(loc)}, ${t('localeBar.notTranslated')}`"
+        >{{ up(loc) }}</span>
+        <template #content>{{ t('localeBar.notTranslated') }}</template>
+      </KestrelUiTooltip>
 
       <NuxtLink
         v-else
@@ -90,6 +102,15 @@ const up = (s: string) => s.toUpperCase()
       &:hover {
         border-color: var(--color-text-muted);
         color: var(--color-text);
+      }
+      &--unavailable {
+        border-style: dashed;
+        cursor: default;
+
+        &:hover {
+          border-color: var(--color-border);
+          color: var(--color-text-muted);
+        }
       }
       &--add {
         border-style: dashed;

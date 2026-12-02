@@ -11,19 +11,21 @@ const props = defineProps<{
 }>()
 
 const { hintId, errId, describedby, ariaInvalid, ariaRequired } = useFieldA11y(props)
+const viewOnly = useViewOnly()
+const showRequired = computed(() => !!props.required && !viewOnly.value)
 
 const slotProps = computed(() => ({
   'aria-invalid': ariaInvalid.value,
   'aria-describedby': describedby.value,
-  'aria-required': ariaRequired.value,
-  required: props.required,
+  'aria-required': viewOnly.value ? undefined : ariaRequired.value,
+  required: showRequired.value,
 }))
 </script>
 
 <template>
   <fieldset class="ui-fieldset" :data-invalid="error ? 'true' : undefined">
     <legend v-if="label" class="ui-fieldset__legend">
-      {{ label }}<span v-if="required" class="ui-fieldset__required" aria-hidden="true">*</span>
+      {{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span>
     </legend>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-fieldset__hint">{{ hint }}</p>

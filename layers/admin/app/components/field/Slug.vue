@@ -44,6 +44,7 @@ const prefix = computed(() => {
   return slug !== '' && path.endsWith(`/${slug}`) ? path.slice(0, path.length - slug.length) : localePrefix.value
 })
 
+const viewOnly = useViewOnly()
 const rootPlaceholder = computed(() => (model.value ? undefined : t('field.slug.rootPlaceholder')))
 const followedLabel = computed(() => {
   const from = fromField.value
@@ -88,6 +89,7 @@ function describedBy(base: string | undefined): string | undefined {
 }
 
 function onBlur() {
+  if (viewOnly.value) return
   const cur = model.value ?? ''
   if (!cur.trim()) return
   const s = slugify(cur)
@@ -114,7 +116,8 @@ function onFocus(event: FocusEvent) {
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="describedBy(f['aria-describedby'])"
           :lang="inputLang"
-          :disabled="disabled"
+          :disabled="disabled && !viewOnly"
+          :readonly="viewOnly"
           @focus="onFocus"
           @blur="onBlur"
         />

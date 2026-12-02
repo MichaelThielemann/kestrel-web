@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(
+import { computed, useAttrs } from 'vue'
+
+const props = withDefaults(
   defineProps<{
     rows?: number
     placeholder?: string
@@ -9,13 +11,15 @@ withDefaults(
 )
 
 const model = defineModel<string | null>()
+const attrs = useAttrs()
+const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.readonly !== false ? '—' : props.placeholder))
 </script>
 
 <template>
   <textarea
     v-model="model"
     :rows="rows"
-    :placeholder="placeholder"
+    :placeholder="shownPlaceholder"
     :disabled="disabled"
     class="ui-textarea"
   />

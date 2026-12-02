@@ -269,7 +269,7 @@ describe('CollectionEditor', () => {
     const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('input').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('input').attributes('readonly')).toBeDefined()
 
     await wrapper.get('input').setValue('Attempted edit')
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()

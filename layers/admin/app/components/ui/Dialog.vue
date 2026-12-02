@@ -10,6 +10,7 @@ const emit = defineEmits<{
 }>()
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
+provide(viewOnlyKey, ref(false))
 
 const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'file'])
 

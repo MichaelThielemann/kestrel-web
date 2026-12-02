@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import type { IconName } from '../../utils/icons'
 
 defineOptions({ inheritAttrs: false })
@@ -20,6 +20,8 @@ const props = withDefaults(
 
 const model = defineModel<string | null>()
 const { t } = useT()
+const attrs = useAttrs()
+const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.readonly !== false ? '—' : props.placeholder))
 
 const revealable = computed(() => props.type === 'password' || props.reveal)
 const revealed = ref(false)
@@ -33,7 +35,7 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     <input
       v-model="model"
       :type="inputType"
-      :placeholder="placeholder"
+      :placeholder="shownPlaceholder"
       :disabled="disabled"
       class="ui-input"
       :class="{ 'ui-input--revealable': revealable, 'ui-input--slim': slim, 'ui-input--icon': icon }"

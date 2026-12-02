@@ -6,6 +6,7 @@ defineProps<{
   index: number
   total: number
   disabled?: boolean
+  readonly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -19,8 +20,9 @@ const { t } = useT()
 </script>
 
 <template>
-  <div class="ui-repeater__row" role="group" :aria-label="t('field.repeater.item_label', { n: index + 1 })">
+  <div class="ui-repeater__row" :class="{ 'ui-repeater__row--readonly': readonly }" role="group" :aria-label="t('field.repeater.item_label', { n: index + 1 })">
     <div
+      v-if="!readonly"
       class="ui-repeater__gutter"
       :draggable="!disabled"
       aria-hidden="true"
@@ -32,7 +34,7 @@ const { t } = useT()
 
     <slot />
 
-    <div class="ui-repeater__actions">
+    <div v-if="!readonly" class="ui-repeater__actions">
       <UiButton
         variant="icon"
         class="ui-repeater__move"
@@ -88,6 +90,8 @@ const { t } = useT()
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
       background: var(--color-surface);
+
+      &--readonly { grid-template-columns: minmax(0, 1fr); }
 
       &:hover .ui-repeater__actions { opacity: 1; }
       &:focus-within .ui-repeater__actions { opacity: 1; transition: none; }

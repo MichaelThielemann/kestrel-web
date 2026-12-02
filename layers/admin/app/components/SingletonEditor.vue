@@ -20,8 +20,8 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     <div class="singleton__head">
       <h1 class="singleton__title">{{ title }}</h1>
       <div class="singleton__actions">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !editorRef?.canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="editorRef?.undo()" />
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !editorRef?.canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="editorRef?.redo()" />
+        <KestrelUiButton v-if="editorRef?.canWrite ?? false" type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !editorRef?.canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="editorRef?.undo()" />
+        <KestrelUiButton v-if="editorRef?.canWrite ?? false" type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !editorRef?.canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="editorRef?.redo()" />
         <template v-if="editorRef?.canWrite ?? false">
           <KestrelUiButton
             type="submit"

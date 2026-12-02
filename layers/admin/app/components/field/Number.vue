@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiNumberInput from '../ui/NumberInput.vue'
+import UiTextInput from '../ui/TextInput.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -14,12 +15,16 @@ const unit = computed(() => {
   const field = props.field
   return fieldIs(field, 'number') ? field.options?.unit : undefined
 })
+const viewOnly = useViewOnly()
+const shown = computed(() => (model.value == null ? '' : [String(model.value), unit.value].filter(Boolean).join(' ')))
 </script>
 
 <template>
   <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required">
     <template #default="f">
+      <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <UiNumberInput
+        v-else
         v-model="model"
         :min="c.min"
         :max="c.max"

@@ -11,6 +11,7 @@ import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss
 const props = withDefaults(
   defineProps<{
     disabled?: boolean
+    readonly?: boolean
     locale?: string
     lang?: string
     ariaLabel?: string
@@ -41,7 +42,7 @@ function refreshLoss(e: { schema: Schema }, html: string | null | undefined): vo
 
 const editor = useEditor({
   content: model.value ?? '',
-  editable: !props.disabled,
+  editable: !props.disabled && !props.readonly,
 
   extensions: buildRichtextExtensions(resolved),
   onCreate: ({ editor }) => {
@@ -80,7 +81,7 @@ const lossFormats = computed(() => (loss.value?.formats ?? []).map((key) => {
 }).join(', '))
 const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined)
 
-watch(() => props.disabled, (d) => editor.value?.setEditable(!d, false))
+watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
 
 function setAttr(el: HTMLElement, name: string, value?: string) {
   if (value) el.setAttribute(name, value)
@@ -106,7 +107,7 @@ watchEffect(() => {
       <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
       <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
     </UiAlert>
-    <RichtextToolbar :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
+    <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
   </div>
 </template>

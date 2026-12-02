@@ -67,6 +67,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.sessionExpiredHelp': 'Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut speichern',
   'editor.deleteFailed': '{id} konnte nicht gelöscht werden.',
   'editor.translationDeleteFailed': 'Die Übersetzung konnte nicht gelöscht werden.',
+  'editor.viewOnly': 'Nur Ansicht. Mit Ihrer Rolle können Sie diesen Inhalt ansehen, aber nicht ändern.',
   'editor.noChangesToSave': 'Keine Änderungen zu speichern',
   'editor.draftTitle': 'Lokale Sicherung gefunden',
   'editor.draftBody': 'In diesem Browser liegt eine lokale Sicherung vom {date} mit Änderungen, die nicht gespeichert wurden.',
@@ -335,6 +336,8 @@ export const de: Record<CatalogKey, string> = {
   'localeBar.editLocale': '{loc} bearbeiten',
   'localeBar.copyInto': '{loc} in {current} kopieren',
   'localeBar.createTranslation': '{loc}-Übersetzung erstellen',
+  'localeBar.notTranslated': 'Noch nicht übersetzt',
+  'localeBar.showLocale': '{loc} anzeigen',
   'localeBar.copyFailed': 'Konnte nicht von {locale} kopieren.',
 
   'history.label': 'Bearbeitungsverlauf',

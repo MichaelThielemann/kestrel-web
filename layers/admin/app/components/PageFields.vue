@@ -39,6 +39,8 @@ const layoutOptions = computed(() => {
 })
 const showLayout = computed(() => !!props.layoutField && (kestrelLayouts.length > 1 || layoutUnknown.value))
 const layoutSplit = computed(() => splitLayoutAfter(props.fieldLayout ?? [], ['slug', 'status']))
+const viewOnly = useViewOnly()
+const layoutLabel = computed(() => layoutOptions.value.find((o) => o.value === storedLayout.value)?.label ?? storedLayout.value)
 const paths = inject(pathPreviewKey, null)
 const previewPath = computed(() => paths?.preview.value?.path || undefined)
 </script>
@@ -64,7 +66,9 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :error="layoutUnknown ? t('pageSettings.layoutMissing', { name: storedLayout }) : null"
   >
     <template #default="f">
+      <KestrelUiTextInput v-if="viewOnly" :model-value="layoutLabel" readonly v-bind="f" />
       <KestrelUiSelect
+        v-else
         :model-value="storedLayout"
         :options="layoutOptions"
         :disabled="disabled"

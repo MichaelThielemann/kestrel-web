@@ -119,6 +119,28 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).not.toContain(en['editor.noChangesToSave'])
   })
 
+  it('offers no undo or redo without the write verb, on a desktop viewport', async () => {
+    stubMatchMedia(false)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(wrapper.find(`[aria-label="${en['history.undo']}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${en['history.redo']}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${en['revisions.open']}"]`).exists()).toBe(true)
+  })
+
+  it('shows the history entry directly on a phone when the menu would hold nothing else without the write verb', async () => {
+    stubMatchMedia(true)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false, workflow: undefined }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(wrapper.find(`[aria-label="${en['editor.moreActions']}"]`).exists()).toBe(false)
+    await wrapper.get(`[aria-label="${en['revisions.open']}"]`).trigger('click')
+    expect(wrapper.emitted('history')).toEqual([[]])
+  })
+
   it('offers duplicate inline on a desktop viewport only when allowed, and asks the page to duplicate', async () => {
     stubMatchMedia(false)
     const without = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })

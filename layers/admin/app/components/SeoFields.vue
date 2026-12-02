@@ -15,6 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ update: [seo: PageSeo] }>()
 const { t } = useT()
+const viewOnly = useViewOnly()
 const { primary, prefixPrimary } = useContentLocales()
 
 const TITLE_MAX = 60
@@ -65,7 +66,8 @@ const descLen = computed(() => (props.value.description ?? '').length)
           :model-value="value.title ?? ''"
           :placeholder="pageTitle"
           :lang="textLang"
-          :disabled="disabled"
+          :disabled="disabled && !viewOnly"
+          :readonly="viewOnly"
           v-bind="f"
           @update:model-value="(v) => patch({ title: v ?? '' })"
         />
@@ -79,14 +81,19 @@ const descLen = computed(() => (props.value.description ?? '').length)
           :placeholder="descPlaceholder"
           :rows="3"
           :lang="textLang"
-          :disabled="disabled"
+          :disabled="disabled && !viewOnly"
+          :readonly="viewOnly"
           v-bind="f"
           @update:model-value="(v) => patch({ description: v ?? '' })"
         />
       </template>
     </KestrelUiField>
 
-    <label class="seo-fields__noindex">
+    <p v-if="viewOnly" class="seo-fields__noindex">
+      <span>{{ t('seo.noindexLabel') }}</span>
+      <KestrelUiBadge>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</KestrelUiBadge>
+    </p>
+    <label v-else class="seo-fields__noindex">
       <KestrelUiCheckbox
         :model-value="!!value.noindex"
         :disabled="disabled"

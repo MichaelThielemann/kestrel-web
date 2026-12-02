@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import UiSelect from '../ui/Select.vue'
+import UiTextInput from '../ui/TextInput.vue'
+import UiValueChips from '../ui/ValueChips.vue'
 import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
 import { resolveLocalized } from '../../utils/localized'
@@ -25,6 +27,11 @@ const cfg = computed(() => {
   }
 })
 const required = computed(() => !!props.field.required)
+const viewOnly = useViewOnly()
+const selectedLabels = computed(() => {
+  const chosen = Array.isArray(model.value) ? model.value : typeof model.value === 'string' && model.value ? [model.value] : []
+  return chosen.map((value) => cfg.value.choices.find((c) => c.value === value)?.label ?? value)
+})
 
 const single = computed<string | null>({
   get: () => (typeof model.value === 'string' ? model.value : ''),
@@ -41,7 +48,15 @@ const multi = computed<string[]>({
 </script>
 
 <template>
-  <UiField v-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiField v-if="viewOnly && !cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error">
+    <template #default="f">
+      <UiTextInput :model-value="selectedLabels[0] ?? ''" readonly v-bind="f" />
+    </template>
+  </UiField>
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
+    <UiValueChips :labels="selectedLabels" />
+  </UiFieldset>
+  <UiField v-else-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
     </template>

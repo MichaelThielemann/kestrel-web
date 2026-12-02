@@ -11,6 +11,7 @@ const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const c = computed(() => fieldConstraints(props.field))
 const lang = computed(() => contentLang(props.field, props.locale))
+const viewOnly = useViewOnly()
 </script>
 
 <template>
@@ -20,7 +21,8 @@ const lang = computed(() => contentLang(props.field, props.locale))
         v-if="c.multiline"
         v-model="model"
         :lang="lang"
-        :disabled="disabled"
+        :disabled="disabled && !viewOnly"
+        :readonly="viewOnly"
         :maxlength="c.maxlength"
         :minlength="c.minlength"
         v-bind="f"
@@ -29,7 +31,8 @@ const lang = computed(() => contentLang(props.field, props.locale))
         v-else
         v-model="model"
         :lang="lang"
-        :disabled="disabled"
+        :disabled="disabled && !viewOnly"
+        :readonly="viewOnly"
         :maxlength="c.maxlength"
         :minlength="c.minlength"
         v-bind="f"

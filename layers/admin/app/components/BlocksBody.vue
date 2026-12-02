@@ -9,6 +9,7 @@ import { boundaryCast } from '#kestrel/cast'
 const { t } = useT()
 const ctx = useEditorFormContext()
 const { values, setField, saving, locale, blocksField } = ctx
+const readOnly = computed(() => saving.value || !ctx.canWrite.value)
 
 const byName = computed<Record<string, SerializedBlock>>(() => Object.fromEntries(blocksWithImages.map((b) => [b.name, b])))
 const allowedTypes = computed(() => blocksWithImages)
@@ -106,6 +107,7 @@ function onKeydown(e: KeyboardEvent) {
   const isRedo = k === 'y' || (k === 'z' && e.shiftKey)
   const isUndo = k === 'z' && !e.shiftKey
   if (!isUndo && !isRedo) return
+  if (!ctx.canWrite.value) return
   const el = e.target instanceof HTMLElement ? e.target : null
   if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
   e.preventDefault()
@@ -119,6 +121,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
   if (!(e.metaKey || e.ctrlKey)) return
   const k = e.key.toLowerCase()
   if (k !== 'c' && k !== 'v') return
+  if (k === 'v' && !ctx.canWrite.value) return
   const el = e.target instanceof HTMLElement ? e.target : null
   if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
   e.preventDefault()
@@ -142,6 +145,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :error-messages="errorMessages"
         :ctx="treeCtx"
         :disabled="saving"
+        :readonly="!ctx.canWrite.value"
         :focus-request="focusRequest"
       />
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
@@ -162,7 +166,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :locale="locale"
         :aliasable="aliasBinding !== null"
         :localized="bodyLocalized"
-        :disabled="saving"
+        :disabled="readOnly"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
         @update="(k, v) => selectedId && tree.setProp(selectedId, k, v)"
         @update-alias="(v) => selectedId && tree.setAlias(selectedId, v)"

@@ -64,9 +64,11 @@ const pathPreview = usePathPreview(useActionDeps(), {
 })
 provide(pathPreviewKey, pathPreview)
 
+provide(viewOnlyKey, computed(() => !canWrite.value))
+
 provide(editorFormContextKey, {
   values: f.values, errors: f.errors, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, fields: f.fields, locale: f.locale,
-  saving: f.saving, baselineGeneration: f.baselineGeneration, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
+  saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
   blocksAllowed: ref<string[] | undefined>(undefined), renderable, undo: f.undo, redo: f.redo,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
@@ -137,10 +139,11 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
+    <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t('editor.viewOnly') }}</KestrelUiAlert>
     <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
-    <KestrelEditorDraftOffer v-if="draftOffer" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
+    <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
     <KestrelTranslationCopyBanner
-      v-if="showCopyTranslation"
+      v-if="showCopyTranslation && canWrite"
       :locale="locale"
       :sources="copySourceLocales"
       :default-source="copySourceDefault"

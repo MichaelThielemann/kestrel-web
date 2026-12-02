@@ -47,8 +47,12 @@ const NO_CHANGES_ID = 'record-editor-no-changes'
 
 const overflowItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
-  { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
-  { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
+  ...(props.canWrite
+    ? [
+        { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
+        { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
+      ]
+    : []),
   ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
   ...(props.workflow && props.canPublish
     ? [
@@ -68,6 +72,8 @@ const overflowHandlers: Record<string, () => void> = {
   unpublish: () => emit('unpublish'),
 }
 
+const historyOnly = computed(() => props.showHistory && overflowItems.value.length === 1)
+
 function onOverflowSelect(value: string) {
   overflowHandlers[value]?.()
 }
@@ -78,10 +84,11 @@ function onOverflowSelect(value: string) {
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
     <template v-if="!isPhone">
       <KestrelUiButton v-if="showHistory" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
-      <KestrelUiButton type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="emit('undo')" />
-      <KestrelUiButton type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="emit('redo')" />
+      <KestrelUiButton v-if="canWrite" type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="emit('undo')" />
+      <KestrelUiButton v-if="canWrite" type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="emit('redo')" />
       <KestrelUiButton v-if="canDuplicate" type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :title="t('editor.duplicate')" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
     </template>
+    <KestrelUiButton v-else-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
     <KestrelUiActionMenu
       v-else-if="overflowItems.length"
       :items="overflowItems"
@@ -91,7 +98,7 @@ function onOverflowSelect(value: string) {
       @select="onOverflowSelect"
     ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
 
-    <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+    <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
     <KestrelUiButton v-if="canDelete" variant="danger" size="sm" icon="trash" :loading="deleting" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
     <template v-if="canWrite">
       <KestrelUiButton

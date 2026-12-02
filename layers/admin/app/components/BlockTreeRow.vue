@@ -9,6 +9,7 @@ const props = defineProps<{
   index: number
   total: number
   disabled?: boolean
+  readonly?: boolean
   selected: boolean
   directError: boolean
   nestedError: boolean
@@ -38,8 +39,9 @@ const rowMenu = computed<MenuItem[]>(() => [
 </script>
 
 <template>
-  <div class="block-tree__row">
+  <div class="block-tree__row" :class="{ 'block-tree__row--readonly': readonly }">
     <div
+      v-if="!readonly"
       class="block-tree__handle"
       :class="{ 'block-tree__handle--disabled': disabled || total < 2 }"
       :style="{ touchAction: 'none' }"
@@ -79,7 +81,7 @@ const rowMenu = computed<MenuItem[]>(() => [
         :title="t('blocks.invalid')"
       ></span>
     </KestrelUiButton>
-    <div class="block-tree__actions">
+    <div v-if="!readonly" class="block-tree__actions">
       <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="15" /></KestrelUiButton>
       <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="15" /></KestrelUiButton>
       <KestrelUiActionMenu
@@ -211,9 +213,9 @@ const rowMenu = computed<MenuItem[]>(() => [
       pointer-events: auto;
     }
 
-    &__row:hover .block-tree__node-label,
-    &__row:focus-within .block-tree__node-label,
-    &__node--selected > .block-tree__row .block-tree__node-label {
+    &__row:not(.block-tree__row--readonly):hover .block-tree__node-label,
+    &__row:not(.block-tree__row--readonly):focus-within .block-tree__node-label,
+    &__node--selected > .block-tree__row:not(.block-tree__row--readonly) .block-tree__node-label {
       padding-right: 6rem;
     }
 

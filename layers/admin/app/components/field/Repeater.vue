@@ -27,6 +27,7 @@ const renderedSubFields = computed(() => localizedSubFields(subFields.value, pro
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
 const { hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
 const { t } = useT()
+const viewOnly = useViewOnly()
 
 const scope = inject(fieldScopeKey, null) ?? props.fieldKey
 if (scope) provide(fieldScopeKey, scope)
@@ -170,7 +171,7 @@ function insertRowAt(at: number) {
 
     <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="onDragLeave">
       <template v-for="(row, i) in rows" :key="keys[i]">
-        <div class="ui-repeater__insert-zone">
+        <div v-if="!viewOnly" class="ui-repeater__insert-zone">
           <KestrelUiButton
             variant="icon"
             class="ui-repeater__insert"
@@ -194,6 +195,7 @@ function insertRowAt(at: number) {
             :index="i"
             :total="rows.length"
             :disabled="disabled"
+            :readonly="viewOnly"
             @dragstart="onDragStart(i, $event)"
             @move="(dir) => moveRow(i, i + dir)"
             @duplicate="duplicateRowAt(i)"
@@ -220,7 +222,7 @@ function insertRowAt(at: number) {
         </div>
       </template>
 
-      <div class="ui-repeater__insert-zone">
+      <div v-if="!viewOnly" class="ui-repeater__insert-zone">
         <KestrelUiButton
           variant="icon"
           class="ui-repeater__insert"
@@ -233,7 +235,7 @@ function insertRowAt(at: number) {
       </div>
     </div>
 
-    <KestrelUiButton ref="addEl" variant="bare" class="ui-repeater__add" :disabled="disabled" @click="addRow">{{ t('field.repeater.add') }}</KestrelUiButton>
+    <KestrelUiButton v-if="!viewOnly" ref="addEl" variant="bare" class="ui-repeater__add" :disabled="disabled" @click="addRow">{{ t('field.repeater.add') }}</KestrelUiButton>
 
     <p v-if="error" :id="errId" class="ui-repeater__error" role="alert">{{ error }}</p>
     <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
