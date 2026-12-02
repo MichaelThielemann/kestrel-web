@@ -340,6 +340,7 @@ calls them before it has read a schema at all.
 | `roles` | yes | — `{ roles, anonymous, anonymousFields?, fields? }` for `authz-roles`; the field grants of the resources `anonymous` may read are derived, `anonymousFields` replaces the grant of each resource it names (an empty list removes it), `fields` is passed through (see §4, "What a visitor without a session receives") |
 | `bootstrap` | yes | — `{ username, passwordHash, roles? }`, `roles` defaulting to `["admin"]` |
 | `collectionsUi` | no | — your `shared/collections-ui.ts` map; the `revisions` module's `statusField`/`liveStatuses` are derived from the workflows in it |
+| `fieldTypes` | no | — your `shared/field-types.ts` map of custom field types; it resolves each custom field of `model` to its storage type and adds the value schema of the field to the validated schemas. Pass the same map to `definePreset()` |
 | `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash") |
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
@@ -1914,10 +1915,11 @@ from your `app/blocks/*.vue` files on every build that must run before a product
 `presetSchemas({ features, collections })` (from `#kestrel/pipelines`, see §3) builds the whole
 `validate-jsonschema` config: `"<name>.body"` for every collection in `collections` that has a `body`
 field (`collections` defaults to just `pages`), `"settings.navigation"` always, plus `"redirects.rules"`
-when the `redirects` feature is on. `pages.body` is the generated file; any other
-collection's `<name>.body` resolves to your own `schemas/<name>.body.json` — the block-scanning module only
-generates `pages.body.json`, so a second blocks-bearing collection needs a hand-written JSON Schema file at
-that path. `redirects.rules` and the default `settings.navigation` ship with kestrel-web, so you keep no
+when the `redirects` feature is on. `pages.body` is the generated file. So is the `<name>.body` of a mounted
+collection (`mount: true`), unless the project has its own `schemas/<name>.body.json`: that file takes the place
+of the generated block schema, and a block added later is missing from it. A collection that is not mounted needs
+that hand-written JSON Schema file at that path, because the block-scanning module only generates
+`pages.body.json`. `redirects.rules` and the default `settings.navigation` ship with kestrel-web, so you keep no
 file for them. At build time `layers/core` inlines all of these schemas into the server bundle
 (`#kestrel/schemas`) and swaps them into the `validate-jsonschema` config before boot: a built `.output`
 carries its schemas and can be copied to another machine. In dev the module points the config at the

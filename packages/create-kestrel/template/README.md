@@ -15,7 +15,7 @@ scaffolding. The hash of that password is in `.env` as `KESTREL_ADMIN_PASSWORD_H
 git-ignored and never leaves the machine. Create further users under **System → Users**, and give a second
 person the `admin` role before the site goes live: the only administrator who loses a password or a second-factor
 device blocks user management, System and Restore, and only a second administrator (or an edit of the database, described in the deployment guide,
-<https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/deployment.md>) gets them back.
+[`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md)) gets them back.
 
 The public site at `/` answers `404 Page not found` until you create and publish a page with the slug `home` under
 **Pages**. That is how a new project starts, not a setup error.
@@ -66,18 +66,27 @@ allowing everything. Check that `/robots.txt` answers 200. With `robots: false` 
 `kestrel.config.ts`, the file at that path is your own: take `robots\.txt` or `sitemap\.xml` out of the
 location, or nginx answers 404 for it (or keeps serving the one an earlier start exported) instead of passing
 the request on to the Node server, which serves your `public/robots.txt` or `public/sitemap.xml`. §7 of the
-deployment guide, <https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/deployment.md>, has the
+deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md), has the
 details, including a site below the host's root.
 
-## Checking the project
+## Before you commit
+
+Run both checks:
 
 ```bash
 __CHECK_COMMAND__
+__TYPECHECK_COMMAND__
 ```
 
-runs `kestrel check`: it loads the project the way the server does, in a scratch copy, and reports every
+`check` runs `kestrel check`: it loads the project the way the server does, in a scratch copy, and reports every
 boot problem (a broken pipeline, a module config the schema refuses, a preset override the layer rejects)
 without starting anything. It runs `nuxt prepare` in that copy first, so it takes a few seconds.
+`typecheck` runs `nuxt typecheck` over the app and the shared files.
+
+A block under `app/blocks/` declares its props with the runtime form of `defineProps`, with a field
+factory per prop (`defineProps({ heading: textField({ … }) })`). The type form `defineProps<{ … }>()` carries
+no schema, and the build refuses it.
+
 `__KESTREL_COMMAND__ explain <pipeline>` shows the steps, triggers and event listeners of one pipeline,
 and `__KESTREL_COMMAND__ manifest` prints what the booted project describes. Run `kestrel` only through
 the installed `@michaelthielemann/kestrel-cli` like this, never by its bare name through `npx`: the
@@ -101,6 +110,10 @@ under `./data/`, which is git-ignored.
 
 ## Documentation
 
-- Consuming the layer, end to end: <https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/consuming-kestrel-web.md>
-- Architecture of the layer: <https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/architecture.md>
+- Consuming the layer, end to end: [`consuming-kestrel-web.md`](node_modules/@michaelthielemann/kestrel-web/docs/consuming-kestrel-web.md)
+- Architecture of the layer: [`architecture.md`](node_modules/@michaelthielemann/kestrel-web/docs/architecture.md)
 - The Kestrel backend: <https://github.com/MichaelThielemann/kestrel>
+
+The `docs/` folder of the installed layer matches the version you run. The same files are online at
+`https://github.com/MichaelThielemann/kestrel-web/tree/v<version>/docs`, where `<version>` is the
+`@michaelthielemann/kestrel-web` version in your lockfile.

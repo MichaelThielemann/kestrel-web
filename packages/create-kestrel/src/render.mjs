@@ -55,6 +55,7 @@ export function templateValues(answers, versions) {
     DEV_COMMAND: `${RUN_PREFIXES[answers.packageManager]} dev`,
     BUILD_COMMAND: `${RUN_PREFIXES[answers.packageManager]} build`,
     CHECK_COMMAND: `${RUN_PREFIXES[answers.packageManager]} check`,
+    TYPECHECK_COMMAND: `${RUN_PREFIXES[answers.packageManager]} typecheck`,
     KESTREL_COMMAND: `${EXEC_PREFIXES[answers.packageManager]} kestrel`,
     KESTREL_WEB_VERSION: versions.kestrelWeb,
     KESTREL_VERSION: versions.kestrel,

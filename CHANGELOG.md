@@ -296,6 +296,9 @@
 
 ### Changed
 
+- The README of a new project links the guides in `node_modules/@michaelthielemann/kestrel-web/docs/` instead of the main
+  branch, names the online location of the version in the lockfile, and has a section "Before you commit" that runs
+  `check` and `typecheck` and states how a block declares its props.
 - The README's status note recommends committing the lockfile and installing with `--frozen-lockfile` instead of
   pinning exact versions: the layer depends on the engine with `^` ranges, so only the lockfile holds both fixed.
 - The styles of every admin component, page and layout are bound to the admin root (`.admin`/`.admin-portal`), as the

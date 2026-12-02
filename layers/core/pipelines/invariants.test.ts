@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import { customFieldTypes } from "../field-types";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { definePreset, featureOrder, staticPipelineNames } from "./index";
-import type { Feature } from "./index";
+import type { CollectionModel, Feature, PresetPipelineChanges } from "./index";
 import { DEFAULT_COLLECTIONS, collectionPipelines, isGenericCollection, pipelinesByName } from "./collections";
 
 const allFeaturesRecord = {
@@ -513,5 +514,59 @@ describe("docs/consuming-kestrel-web.md", () => {
     expect(start).toBeGreaterThan(-1);
     const bullet = doc.slice(start, doc.indexOf("Anything the builder doesn't expose", start));
     expect(bullet).toMatch(/replication-sqlite[^.]*only[^.]*`replication` feature/);
+  });
+});
+
+describe("the option table of presetModuleConfig() in docs/consuming-kestrel-web.md", () => {
+  it("lists exactly the keys of PresetModuleConfigOptions", () => {
+    const doc = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
+    const heading = "### `presetModuleConfig()` options\n";
+    const afterHeading = doc.slice(doc.indexOf(heading) + heading.length);
+    const section = afterHeading.slice(0, afterHeading.search(/\n#{1,6} /));
+    const documented = [...section.matchAll(/^\|\s*`([a-zA-Z]+)`\s*\|/gm)].map((match) => match[1]);
+
+    const source = readFileSync(fileURLToPath(new URL("./config.ts", import.meta.url)), "utf-8");
+    const body = source.slice(source.indexOf("export interface PresetModuleConfigOptions {"));
+    const declared = [...body.slice(0, body.indexOf("\n}\n")).matchAll(/^ {2}([a-zA-Z]+)\??:/gm)].map((match) => match[1]);
+
+    expect(declared.length).toBeGreaterThan(0);
+    expect([...documented].sort()).toEqual([...declared].sort());
+  });
+});
+
+describe("the pipeline changes in docs/consuming-kestrel-web.md", () => {
+  const doc = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
+
+  function literalAt(key: string, firstEntry: string): unknown {
+    const start = doc.indexOf(key + firstEntry);
+    expect(start, key + firstEntry).toBeGreaterThan(-1);
+    const open = start + key.length;
+    let depth = 0;
+    for (let index = open; index < doc.length; index += 1) {
+      if (doc[index] === "{" || doc[index] === "[") depth += 1;
+      if (doc[index] === "}" || doc[index] === "]") depth -= 1;
+      if (depth === 0) {
+        const literal: unknown = runInNewContext(`(${doc.slice(open, index + 1)})`);
+        return literal;
+      }
+    }
+    throw new Error(`the literal after ${key} does not close`);
+  }
+
+  it("composes with definePreset when the exclude example of the guide is passed", () => {
+    const exclude = literalAt("exclude: ", '["listNews"');
+    expect(exclude).toEqual(["listNews", "readNews"]);
+    const collections: Record<string, CollectionModel> = { ...DEFAULT_COLLECTIONS, news: { kind: "multi", fields: { title: { type: "text" } } } };
+    const changes = { exclude: boundaryCast<PresetPipelineChanges["exclude"]>(exclude, "json") };
+    const preset = definePreset({ modules: allModules, features: featureOrder, collections, ...changes });
+    expect(preset.pipelines.map((pipeline) => pipeline.name)).not.toContain("listNews");
+  });
+
+  it("composes with definePreset when the override example of the guide is passed", () => {
+    const overrides = boundaryCast<PresetPipelineChanges["overrides"]>(literalAt("  overrides: ", "{\n    createPage"), "json");
+    expect(Object.keys(overrides ?? {})).toEqual(["createPage"]);
+    const overridden = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS, overrides });
+    const createPage = overridden.pipelines.find((pipeline) => pipeline.name === "createPage");
+    expect(createPage?.steps).toEqual(overrides?.createPage);
   });
 });

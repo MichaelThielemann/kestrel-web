@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { featureOrder } from "#kestrel/pipelines";
+import { layerBucket } from "../../layers/core/pipelines/ratelimit-buckets";
 import { expectedVersions, serialize } from "../../scripts/create-kestrel-versions.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, normalizeFeatures } from "./src/features.mjs";
 import { renderTemplate } from "./src/render.mjs";
@@ -209,6 +210,24 @@ describe("projectFiles", () => {
     expect(manifest.scripts.check).toBe("kestrel check");
     expect(manifest.engines.node).toBe(">=22.18.0");
     expect(text(files({ packageManager: "npm" }), "README.md")).toContain("npm run check");
+  });
+
+  it("builds on the same checks the README names, with the prefix of the chosen package manager", () => {
+    const prefixes = { pnpm: "pnpm", npm: "npm run", yarn: "yarn", bun: "bun run" } as const;
+    for (const [packageManager, prefix] of Object.entries(prefixes) as [keyof typeof prefixes, string][]) {
+      const readme = text(files({ packageManager }), "README.md");
+      const section = readme.slice(readme.indexOf("## Before you commit"), readme.indexOf("## Where to change what"));
+      expect(section, packageManager).toContain(`${prefix} check\n`);
+      expect(section, packageManager).toContain(`${prefix} typecheck\n`);
+    }
+  });
+
+  it("links the shipped docs of the installed layer in the README, never the main branch", () => {
+    for (const packageManager of ["pnpm", "npm", "yarn", "bun"] as const) {
+      const readme = text(files({ packageManager }), "README.md");
+      expect(readme, packageManager).not.toContain("blob/main/docs");
+      expect(readme, packageManager).toContain("node_modules/@michaelthielemann/kestrel-web/docs/consuming-kestrel-web.md");
+    }
   });
 
   it("tells in the README that the site answers 404 until a page with the slug home is published", () => {
@@ -538,6 +557,21 @@ describe("the README", () => {
     expect(readme).toMatch(/\.env[^.]{0,80}(owner|0600)/i);
     expect(readme).toContain("minimumReleaseAge");
     expect(readme).toContain("packageManager");
+  });
+
+  it("lists the preselected features as the ones the prompt preselects, and the others as switchable", () => {
+    const names = (text: string): string[] => [...text.matchAll(/`([a-zA-Z]+)`/g)].map((match) => match[1] ?? "");
+    const paragraph = readme.slice(readme.indexOf("Preselected features:"), readme.indexOf("The feature list recommends"));
+    const [preselected = "", switchable = ""] = paragraph.split("The rest of what the preset knows can be switched on:");
+    expect([...names(preselected)].sort()).toEqual([...DEFAULT_FEATURES].sort());
+    expect([...names(switchable)].sort()).toEqual(ALL_FEATURES.filter((feature) => !DEFAULT_FEATURES.includes(feature)).sort());
+  });
+
+  it("states the sign-in limit per address the layer applies", () => {
+    const bucket = layerBucket("login", "username");
+    const sentence = readme.slice(readme.indexOf("`ratelimit` limits"));
+    expect(bucket).toMatchObject({ limit: 20, windowSeconds: 60 });
+    expect(sentence).toContain(`${String(bucket?.limit)} per minute`);
   });
 
   it("names every supply-chain key the template sets, including the trust check's age limit", () => {
