@@ -20,10 +20,18 @@ project adds the check to its own script. The server itself does not use it: `.o
 
 Run the build, and with it the check, without `NODE_ENV=production` and without the runtime secrets
 (`KESTREL_ADMIN_PASSWORD_HASH`, `KESTREL_BLOBSTORE`, the `KESTREL_S3_*` variables): `nuxt build` fixes
-`NODE_ENV` to `production` inside the bundle by itself. The check evaluates `kestrel.config.ts` with the
-variables of the build environment, so it verifies the structure of the configuration; the variables a
-production start requires show up only when the server starts. Install with the dev dependencies
-(no `--prod`, no `--omit=dev`) before the build, or the `kestrel` command is missing.
+`NODE_ENV` to `production` inside the bundle by itself. The check loads the project the way the server does, in a
+scratch copy: it boots the modules from `kestrel.config.ts` with the variables of the build environment, so it
+verifies the configuration and the modules' own settings; the variables a production start requires show up only
+when the server starts.
+
+The install needs the dev dependencies, or the `kestrel` command is missing. A CI system or platform builder that
+exports `NODE_ENV=production` for the whole job does both wrong at once: the package manager skips the dev
+dependencies, so the build stops with `kestrel: command not found`, and where the dev dependencies are present,
+the check demands the production secrets. Unset `NODE_ENV` for the install and build steps, or set it only in the
+runtime environment (the `ENV` line of the final image in §6, not the build stage). Where the builder cannot do
+that, install with the dev dependencies explicitly (`pnpm install --prod=false`, `npm ci --include=dev`) and run
+the build as `NODE_ENV=development pnpm build`; `nuxt build` still produces a production bundle.
 
 Ship `.output` only. It has no dependency on `node_modules`, the sources or the working directory:
 the JSON Schemas (`pages.body`, `settings.navigation`, `redirects.rules`) are inlined into the server
