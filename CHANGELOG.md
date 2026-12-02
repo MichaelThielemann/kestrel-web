@@ -4,6 +4,10 @@
 
 ### Added
 
+- A field has a localized help text, `hint`: `textField({ hint: { en, de } })` and the other field factories take it,
+  and `fieldOverrides.<field>.hint` sets it for a collection field. The admin shows it below the input and ties it to
+  the input with `aria-describedby`; the slug and mounts fields show their own explanation behind it. A field
+  component of your own receives it as the new optional `hint` prop of `FieldComponentProps`.
 - `docs/consuming-kestrel-web.md` has a section "7.5 Importing content" for moving the pages and media of an older
   site into a kestrel-web site with a script: the order of the calls, what the system assigns, how links and
   references behave on save, resuming an interrupted run, writing the settings, the redirect limits and how the
@@ -301,6 +305,11 @@
 
 ### Changed
 
+- The German admin addresses every editor with Sie, calls collections "Sammlungen" and shows "Einzeleintrag" instead
+  of "Singleton" on the overview; the English overview shows "Single entry". Every text stays overridable per project
+  with `defineAdminI18n()`.
+- A request the server answered with a 400, 409 or 422 shows its message without the HTTP status and the error id.
+  Failures of every other kind keep the reference, as does a refusal whose answer carries no message.
 - The README of a new project points to the new "Accessibility" section of the consuming guide, which says what a layout
   of your own and your blocks have to provide: skip link, one `main`, labelled navigation and one `h1` per page.
 - The `build` script of a new project is `kestrel check && nuxt build`: a configuration the server would refuse to
@@ -409,6 +418,8 @@
 
 ### Deprecated
 
+- `options.hint` of a field made with a factory or `field()` is deprecated in favour of the top-level `hint`, which
+  carries the same value. The copy in `options` is removed in kestrel-web 4.
 - `installAdminClient()` and `isProtectedStyle()`, auto-imported from the admin layer's utilities, are deprecated and are
   removed in kestrel-web 4. The first does nothing now; the admin no longer calls either.
 - Passing a consumer's own pipeline name to `has()` and `route()` is deprecated in favour of `hasPipeline()` and

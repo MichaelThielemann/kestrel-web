@@ -689,6 +689,10 @@
           "en": "Title",
           "de": "Titel"
         },
+        "hint": {
+          "en": "Shown in the browser tab and in search results.",
+          "de": "Erscheint im Browser-Tab und in den Suchergebnissen."
+        },
         "type": "text"
       },
       "body": {

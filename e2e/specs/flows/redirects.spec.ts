@@ -16,7 +16,8 @@ test("a redirect source under a path the server answers itself is refused at its
   const reason = "„Von“ kann auf den reservierten Pfad /admin passen, den der Server selbst beantwortet.";
   await expect(page.locator(".ui-repeater__row").first().locator(".ui-field__error")).toHaveText(reason);
   await expect(from).toHaveAccessibleDescription(reason);
-  await expect(page.locator(".editor__error")).toContainText(`Speichern fehlgeschlagen — Zeile 1: ${reason.slice(0, -1)} (HTTP 400`);
+  await expect(page.locator(".editor__error")).toContainText(`Speichern fehlgeschlagen — Zeile 1: ${reason.slice(0, -1)}`);
+  await expect(page.locator(".editor__error")).not.toContainText("HTTP 400");
   await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(reason.slice(0, -1))).toBeVisible();
   await expect(page.locator(".editor__error")).not.toContainText("can match the reserved path");
   await expect(from).toHaveValue("/admin/x");

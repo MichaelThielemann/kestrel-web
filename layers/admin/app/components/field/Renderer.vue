@@ -16,6 +16,7 @@ const component = computed(() => registered.value ?? storage.value ?? (FieldUnsu
 const fallback = computed(() => registered.value === undefined && storage.value !== undefined)
 
 const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? humanizeFieldName(props.name))
+const hint = computed(() => resolveLocalized(props.field.hint, lang.value) || undefined)
 </script>
 
 <template>
@@ -26,6 +27,7 @@ const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? 
     :field="field"
     :name="label"
     :field-key="name"
+    :hint="hint"
     :locale="locale"
     :error="error"
     :row-errors="rowErrors"

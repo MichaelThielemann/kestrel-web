@@ -37,6 +37,12 @@ describe("serializeCollections golden fixture", () => {
     expect(pages?.fields.accent).toMatchObject({ type: "color", storageType: "text" });
   });
 
+  it("puts the hint of a field override on the field and not into its options", () => {
+    const blog = serializeCollections(describedTypes, playgroundUi, routingFor(describedTypes), playgroundCustomTypes).find((collection) => collection.name === "blog");
+    expect(blog?.fields.title?.hint).toEqual({ en: "Shown in the browser tab and in search results.", de: "Erscheint im Browser-Tab und in den Suchergebnissen." });
+    expect(blog?.fields.title?.options?.hint).toBeUndefined();
+  });
+
   it("leaves the storage type alone when no custom type is declared for the field", () => {
     const pages = serializeCollections(describedTypes, playgroundUi, routingFor(describedTypes)).find((collection) => collection.name === "pages");
     expect(pages?.fields.accent).toMatchObject({ type: "text" });

@@ -15,6 +15,8 @@ export interface BaseFieldOptions {
   required?: boolean;
   unique?: boolean;
   label?: Localized;
+  /** Help text shown at the field. It is also copied to `options.hint`, which is deprecated and goes away in the next major release. */
+  hint?: Localized;
   default?: unknown;
   condition?: Condition;
 }
@@ -26,6 +28,7 @@ const BASE_KEYS = new Set(["required", "unique", "label", "default", "condition"
 function serialize(type: string, opts: BaseFieldOptions, extra?: Partial<SerializedField>): SerializedField {
   const field: SerializedField = { type, required: !!opts.required, unique: !!opts.unique, ...extra };
   if (opts.label !== undefined) field.label = opts.label;
+  if (opts.hint !== undefined) field.hint = opts.hint;
   if (opts.default !== undefined) field.default = opts.default;
   if (opts.condition !== undefined) field.condition = opts.condition;
   const options: Record<string, unknown> = { ...(extra?.options ?? {}) };

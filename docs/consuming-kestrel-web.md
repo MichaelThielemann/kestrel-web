@@ -721,6 +721,9 @@ field component supports a repeater inside a repeater generically, at any depth,
   raw values); give them display labels with `fieldOverrides.<field>.options.choices` — a `{ value,
   label }` per value, matched by `value`. Every model value needs a matching choice, and every choice's
   `value` must be one of the model's `options` — either mismatch throws.
+- **Field hint**: `fieldOverrides.<field>.hint` is a localized help text shown at the field in the editor, and
+  `textField({ hint })` and the other field factories take the same key for a block's fields. The built-in slug and
+  mounts fields show their own explanation behind it.
 - **Slug source**: `fieldOverrides.<field>.options.from` names the field a `slug`-typed field is generated
   from — checked for every field of type `slug` in your model, not only one literally named `slug`; the
   named field must exist on the same collection, or serialization throws.

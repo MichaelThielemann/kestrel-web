@@ -206,9 +206,22 @@ describe('failureText', () => {
       .toBe(t('error.withReference', { message: 'Save failed', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))
   })
 
-  it('appends the HTTP status and the error id to the message of an answered request', () => {
-    expect(failureText(t, 'conflict', { status: 409, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"conflict","reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+  it('appends the HTTP status and the error id to the message of an answered failure', () => {
+    expect(failureText(t, 'conflict', { status: 500, requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.withReference:{"message":"conflict","reference":"HTTP 500 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+    expect(failureText(t, 'gone', { status: 404, requestId: 'a1b2c3d4e5f6' }))
+      .toBe('error.withReference:{"message":"gone","reference":"HTTP 404 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+  })
+
+  it.each([400, 409, 422])('reads an answered %i as its message alone, without the HTTP status and the error id', (status) => {
+    expect(failureText(t, 'username is taken', { status, requestId: 'a1b2c3d4e5f6', runId: 'run-3', reached: true })).toBe('username is taken')
+    expect(failureText(t, 'Username is taken.', { status, requestId: 'a1b2c3d4e5f6' })).toBe('Username is taken.')
+  })
+
+  it('keeps the reference of a refusal that carries no message, and of one that no server answered', () => {
+    expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' })).toBe('HTTP 409 · error.id:{"id":"a1b2c3d4e5f6"}')
+    expect(failureText(t, 'Request failed', { status: 409, requestId: 'a1b2c3d4e5f6', reached: false }))
+      .toBe('error.unreached:{"reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
   })
 
   it('says that a request without an answer did not reach the server, with the status and the id', () => {
@@ -221,7 +234,7 @@ describe('failureText', () => {
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
     expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe('error.withReference:{"message":"boom","reference":"HTTP 500 · error.id:{\\"id\\":\\"run-3\\"}"}')
     expect(failureText(t, 'boom', {})).toBe('boom')
-    expect(failureText(t, 'boom', { status: 400 })).toBe('error.withReference:{"message":"boom","reference":"HTTP 400"}')
+    expect(failureText(t, 'boom', { status: 404 })).toBe('error.withReference:{"message":"boom","reference":"HTTP 404"}')
   })
 })
 
@@ -297,9 +310,15 @@ describe('apiErrorText', () => {
   const reference = (status: number, id: string) => `HTTP ${status} · ${t('error.id', { id })}`
 
   it('names what failed, the message of the answer, the HTTP status and the error id', () => {
+    const err = new ApiError(500, 'authn/multi: current password is wrong', 'INTERNAL', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
+    expect(apiErrorText(t, err, 'account.password.failed'))
+      .toBe(t('error.withReference', { message: t('error.detail', { lead: 'account.password.failed', detail: 'current password is wrong' }), reference: reference(500, '3f9a2c7b1e04') }))
+  })
+
+  it('names what failed and the message of an answered refusal, without the HTTP status and the error id', () => {
     const err = new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
     expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(t('error.withReference', { message: t('error.detail', { lead: 'account.password.failed', detail: 'current password is wrong' }), reference: reference(400, '3f9a2c7b1e04') }))
+      .toBe(t('error.detail', { lead: 'account.password.failed', detail: 'current password is wrong' }))
   })
 
   it('takes the lead in front of the reference when the answer carries no message', () => {

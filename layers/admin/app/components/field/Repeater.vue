@@ -25,7 +25,7 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
 const required = computed(() => !!props.field.required)
 const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
-const { errId, describedby, ariaInvalid } = useFieldA11y(props)
+const { hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
 const { t } = useT()
 
 const scope = inject(fieldScopeKey, null) ?? props.fieldKey
@@ -166,6 +166,7 @@ function insertRowAt(at: number) {
     <legend class="ui-repeater__legend">
       {{ name }}<span v-if="required" aria-hidden="true">*</span>
     </legend>
+    <p v-if="hint" :id="hintId" class="ui-repeater__hint">{{ hint }}</p>
 
     <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="onDragLeave">
       <template v-for="(row, i) in rows" :key="keys[i]">
@@ -260,6 +261,12 @@ function insertRowAt(at: number) {
       margin-bottom: var(--space-1);
     }
 
+    &__hint {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      margin-bottom: var(--space-1);
+    }
+
     &__rows {
       display: flex;
       flex-direction: column;
@@ -346,6 +353,7 @@ function insertRowAt(at: number) {
         align-self: center;
       }
 
+      .ui-repeater__hint,
       .ui-repeater__error,
       .ui-repeater__live {
         flex-basis: 100%;

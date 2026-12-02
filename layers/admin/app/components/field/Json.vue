@@ -62,7 +62,7 @@ const shownError = computed(() => localError.value ?? props.error ?? null)
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :error="shownError" :required="c.required">
+  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :required="c.required">
     <template #default="f">
       <UiTextarea
         :model-value="raw"

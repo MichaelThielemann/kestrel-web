@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { joinHints } from '../../utils/field-hint'
 import { useMountTargets } from '../../composables/useMountTargets'
 
 const props = defineProps<FieldComponentProps>()
@@ -54,7 +55,7 @@ function moves(name: string): string {
 </script>
 
 <template>
-  <KestrelUiFieldset :label="name" :hint="t('field.mounts.hint')" :error="error" class="field-mounts">
+  <KestrelUiFieldset :label="name" :hint="joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
       <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="moves(collection)">
         <template #default="f">

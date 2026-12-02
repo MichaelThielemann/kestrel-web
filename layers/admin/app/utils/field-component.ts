@@ -16,6 +16,8 @@ export interface FieldComponentProps {
   /** The field's key in the record; `name` is the resolved label. */
   fieldKey?: string
   locale: string
+  /** The help text of the field, already resolved to the current language. */
+  hint?: string
   error?: string | null
   rowErrors?: RowErrorMap
   disabled?: boolean

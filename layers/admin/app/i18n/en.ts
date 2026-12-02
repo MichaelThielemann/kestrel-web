@@ -45,7 +45,7 @@ export const en = {
   'dash.empty.title': 'No collections yet',
   'dash.empty.desc': 'Define a collection to start managing content.',
   'dash.empty.unavailable.title': 'Nothing available',
-  'dash.mode.singleton': 'Singleton',
+  'dash.mode.singleton': 'Single entry',
   'dash.mode.collection': 'Collection',
   'dash.deliveryStaleFailedOne': '{n} page could not be re-rendered',
   'dash.deliveryStaleFailed': '{n} pages could not be re-rendered',

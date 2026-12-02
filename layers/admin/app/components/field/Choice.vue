@@ -41,12 +41,12 @@ const multi = computed<string[]>({
 </script>
 
 <template>
-  <UiField v-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :error="error" :required="required">
+  <UiField v-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else :id="id" :label="name" :error="error" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="cfg.buttons"

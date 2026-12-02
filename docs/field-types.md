@@ -135,9 +135,11 @@ refuses the name.
 }
 ```
 
-`serialize()` puts `required`, `unique`, `label`, `default` and `condition` at the top level of the
+`serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
-becomes `options: { maxLength: 80 }`. `mediaField`/`relationField` additionally set `single` and
+becomes `options: { maxLength: 80 }`. `hint` is a localized help text (`textField({ hint: { en: "…", de: "…" } })`) that the admin shows at the field; it is
+also copied into `options.hint` until the next major release, so a field type of your own that reads `options.hint`
+keeps working, but should read the `hint` prop. `mediaField`/`relationField` additionally set `single` and
 `relation`; `repeaterField` unwraps its nested declarations back into plain `SerializedField`s under
 `options.fields`.
 
@@ -202,9 +204,10 @@ after the field first rendered:
 | `registerFieldComponent(type, component)` | `utils/field-registry.ts` | maps a type name to a component |
 | `registerFieldEmpty(type, make)` | `utils/field-empty.ts` | the value a new, empty field of that type starts at, copied for every new field, so it must be a JSON value (a function throws, a class instance loses its prototype); `empty` in the declaration registers this for you |
 
-A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `error?`, `rowErrors?`,
-`disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `fieldKey` is the field's key in the
-record, set by the renderer. A component whose template has several root nodes does not inherit the passed
+A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `hint?`, `error?`, `rowErrors?`,
+`disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `hint` is the already-resolved help text
+of the field, which the component shows below the input and ties to it with `aria-describedby`; `fieldKey` is the
+field's key in the record, set by the renderer. A component whose template has several root nodes does not inherit the passed
 `field-key` attribute and Vue warns about it in development; declare the prop or set `inheritAttrs: false`.
 
 ### The media field

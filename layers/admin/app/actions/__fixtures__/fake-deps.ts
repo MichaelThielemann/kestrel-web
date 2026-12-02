@@ -31,8 +31,9 @@ export function fakeDeps(responses: Array<unknown | Error> = [], capabilities: C
   return { deps, calls, toast, t }
 }
 
-/** The text `failureText` builds under the fake `t` of `fakeDeps` for a failure with this status and error id. */
+/** The text `failureText` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 400, 409 or 422 reads as the message alone. */
 export function referencedFailure(message: string, status: number, id?: string): string {
+  if (message && [400, 409, 422].includes(status)) return message
   const reference = [status > 0 ? `HTTP ${status}` : '', id ? `error.id:${JSON.stringify({ id })}` : ''].filter(Boolean).join(' · ')
   return `error.withReference:${JSON.stringify({ message, reference })}`
 }

@@ -44,7 +44,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"

@@ -4,6 +4,7 @@ import { slugify } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { RESERVED_PAGE_SEGMENTS } from '#kestrel-core/mount-path'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { joinHints } from '../../utils/field-hint'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import { pathPreviewKey } from '../../composables/usePathPreview'
 import { pathReasonText } from '../../utils/path-reasons'
@@ -49,7 +50,7 @@ const followedLabel = computed(() => {
   if (!from) return ''
   return resolveLocalized(form?.fields.value[from]?.label, lang.value) ?? humanizeFieldName(from)
 })
-const hint = computed(() => {
+const builtinHint = computed(() => {
   if (!model.value) return t('pageSettings.slugHomeHint')
   return auto.value ? t('field.slug.following', { field: followedLabel.value }) : undefined
 })
@@ -99,7 +100,7 @@ function onFocus(event: FocusEvent) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="displayError">
+  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError">
     <template #default="f">
       <div class="field-slug">
         <span class="field-slug__prefix">{{ prefix }}</span>

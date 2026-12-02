@@ -14,7 +14,7 @@ const lang = computed(() => contentLang(props.field, props.locale))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :error="error" :required="c.required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required">
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"

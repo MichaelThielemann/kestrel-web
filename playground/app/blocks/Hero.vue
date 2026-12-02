@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const props = defineProps({
-  heading: textField({ required: true, label: { en: 'Heading', de: 'Überschrift' } }),
+  heading: textField({ required: true, label: { en: 'Heading', de: 'Überschrift' }, hint: { en: 'The first line visitors read.', de: 'Die erste Zeile, die Besucher lesen.' } }),
   image: mediaField({ accept: 'image', label: { en: 'Image', de: 'Bild' } }),
   cta: linkField({ label: 'Call to action' }),
   accent: field('color', { label: { en: 'Accent colour', de: 'Akzentfarbe' }, default: '#2266cc' }),

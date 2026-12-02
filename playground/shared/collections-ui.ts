@@ -54,6 +54,7 @@ export default defineCollectionsUi({
     fieldLabels: { title: { en: "Title", de: "Titel" }, slug: "Slug", status: "Status", body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
     editorOwned: ["body", "seo"],
     fieldOverrides: {
+      title: { hint: { en: "Shown in the browser tab and in search results.", de: "Erscheint im Browser-Tab und in den Suchergebnissen." } },
       slug: { required: false, options: { from: "title" } },
       status: {
         options: {

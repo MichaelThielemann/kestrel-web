@@ -34,7 +34,7 @@ const hasSettings = computed(() => hasExtras(model.value))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <div class="ui-link__row">
         <div v-if="currentType === 'external'" class="ui-link__text-wrap">

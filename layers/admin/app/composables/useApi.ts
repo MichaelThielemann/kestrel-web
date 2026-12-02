@@ -145,6 +145,12 @@ function hintKey(trace: FailureTrace): string {
   return trace.status === 408 ? 'error.notReceived' : 'error.unreached'
 }
 
+const ANSWERED_REFUSALS: ReadonlySet<number> = new Set([400, 409, 422])
+
+function isAnsweredRefusal(trace: FailureTrace): boolean {
+  return trace.reached !== false && ANSWERED_REFUSALS.has(trace.status ?? 0)
+}
+
 function failureReference(t: Translate, trace: FailureTrace): string {
   const status = trace.status ?? 0
   const id = trace.requestId ?? trace.runId
@@ -158,7 +164,8 @@ function failureReference(t: Translate, trace: FailureTrace): string {
 const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '')
 
 /**
- * A failure message with the HTTP status and the error id of its request. When no server answered the request,
+ * A failure message with the HTTP status and the error id of its request, except for an answered 400, 409 or 422,
+ * which reads as its message alone. When no server answered the request,
  * the message is followed by the note that the request did not reach the server or was refused in front of it,
  * after a timeout or a 504 that the server may still have processed it, and after a 408 that its body did not
  * arrive in time. A request kestrel refused because the session expired reads, without the message, the HTTP status
@@ -167,6 +174,7 @@ const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '
  */
 export function failureText(t: Translate, message: string, trace: FailureTrace): string {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort')
+  if (isAnsweredRefusal(trace) && message) return message
   const reference = failureReference(t, trace)
   if (trace.reached === false) {
     const hint = t(hintKey(trace), { reference })

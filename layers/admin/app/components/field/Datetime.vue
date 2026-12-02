@@ -4,6 +4,7 @@ import UiField from '../ui/Field.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { joinHints } from '../../utils/field-hint'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
@@ -27,7 +28,7 @@ const zoneName = zone.state === 'set' ? zone.name : null
 const zoneUnknown = zone.state === 'unknown'
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
-const hint = computed(() => (zoneUnknown ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
+const notice = computed(() => (zoneUnknown ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
 
 const single = computed<string | null>({
   get: () => (zoneUnknown ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
@@ -36,7 +37,7 @@ const single = computed<string | null>({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="error" :required="required">
     <template #default="f">
       <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneUnknown" v-bind="f" />
       <UiDatePicker

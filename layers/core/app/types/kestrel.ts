@@ -58,6 +58,7 @@ interface BaseFieldDef {
   default?: unknown
   unique?: boolean
   label?: Localized
+  hint?: Localized
   condition?: Condition
 
   localized?: boolean
@@ -120,6 +121,7 @@ export interface SerializedField {
   required: boolean
   unique: boolean
   label?: Localized
+  hint?: Localized
   localized?: boolean
   single?: boolean
   options?: Record<string, unknown>

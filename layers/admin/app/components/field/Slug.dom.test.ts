@@ -44,6 +44,24 @@ describe('field/Slug reserved segments', () => {
   })
 })
 
+describe('field/Slug hint', () => {
+  it('puts the hint of the project in front of the built-in explanation', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: null, hint: 'Short and lower case.' },
+    })
+    const hint = wrapper.get('.ui-field__hint')
+    expect(hint.text()).toBe(`Short and lower case. ${en['pageSettings.slugHomeHint']}`)
+    expect(wrapper.get('input').attributes('aria-describedby')).toContain(hint.attributes('id'))
+  })
+
+  it('shows the hint of the project alone once the built-in explanation has nothing to add', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: 'about-us', hint: 'Short and lower case.' },
+    })
+    expect(wrapper.get('.ui-field__hint').text()).toBe('Short and lower case.')
+  })
+})
+
 describe('field/Slug language codes', () => {
   const unregisterAll: (() => void)[] = []
   afterEach(() => {
