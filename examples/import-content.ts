@@ -298,7 +298,7 @@ async function importPages(client: Client, mediaIds: Record<string, string>, cou
   return pageIds;
 }
 
-async function writeLinkedBodies(client: Client, mediaIds: Record<string, string>, pageIds: Record<string, string>, counts: Counts): Promise<void> {
+async function writeLinkedBodies(client: Client, mediaIds: Record<string, string>, pageIds: Record<string, string>, counts: Counts, overwriteExisting: boolean): Promise<void> {
   for (const page of LEGACY_PAGES) {
     const id = pageIds[page.legacyId];
     if (id === undefined) throw new Error(`page ${page.legacyId} has no id`);
@@ -307,6 +307,10 @@ async function writeLinkedBodies(client: Client, mediaIds: Record<string, string
       const wanted = bodyOf(page, locale, mediaIds, pageIds);
       const stored = await client.record("GET", `/admin/pages/${id}?locale=${locale}`);
       if (stableJson(stored.body) === stableJson(wanted)) continue;
+      const written = stableJson(stored.body) === stableJson(bodyOf(page, locale, mediaIds, null));
+      if (!written && !overwriteExisting) {
+        throw new Error(`the page ${page.legacyId} (${locale}) at its path holds a body this import did not write; set overwriteExisting to replace it`);
+      }
       await client.call("PATCH", `/pages/${id}`, { locale, body: wanted });
       counts.bodies += 1;
     }
@@ -349,13 +353,29 @@ async function addNavigation(client: Client, pageIds: Record<string, string>, co
   }
 }
 
-async function publishAll(client: Client): Promise<boolean> {
+async function failedRenders(client: Client, pageIds: Record<string, string>): Promise<string[]> {
+  const failures: string[] = [];
+  for (const id of Object.values(pageIds)) {
+    for (const entry of listOf(await client.call("GET", `/admin/publish-status/pages/${id}`), `publish status of ${id}`)) {
+      if (entry.state === "error" || entry.staleFailed === true) {
+        failures.push(`${String(entry.path ?? id)} (${String(entry.locale)}): ${String(entry.error ?? entry.staleError ?? "render failed")}`);
+      }
+    }
+  }
+  return failures;
+}
+
+async function publishAll(client: Client, pageIds: Record<string, string>): Promise<boolean> {
   const answer = await client.request("POST", "/admin/publish-all/pages");
   if (answer.status === 404) return false;
   if (answer.status >= 400) throw new Error(`POST /admin/publish-all/pages answered ${answer.status}: ${answer.text.slice(0, 400)}`);
   let quiet = 0;
   await until("the publish queue to settle", async () => {
     const status = await client.record("GET", "/admin/publish-status/pages");
+    if (typeof status.failed === "number" && status.failed > 0) {
+      const failures = await failedRenders(client, pageIds);
+      if (failures.length > 0) throw new Error(`a page could not be rendered: ${failures.join("; ")}`);
+    }
     quiet = status.stale === 0 && status.rendering === 0 ? quiet + 1 : 0;
     return quiet >= 3;
   }, PUBLISH_DEADLINE_MS);
@@ -370,6 +390,8 @@ export interface ImportOptions {
   password: string;
   /** A current one-time code or a recovery code, for an account with a second factor. */
   code?: string;
+  /** Replaces the body of a page that already exists at its path even when this import did not write it. Without it such a page stops the import. */
+  overwriteExisting?: boolean;
   /** Receives one line per phase. */
   log?: (message: string) => void;
 }
@@ -408,11 +430,11 @@ export async function importContent(options: ImportOptions): Promise<ImportRepor
   log(`media: ${Object.keys(media).length}`);
   const pages = await importPages(client, media, counts);
   log(`pages: ${counts.pages} created, ${counts.translations} translations added`);
-  await writeLinkedBodies(client, media, pages, counts);
+  await writeLinkedBodies(client, media, pages, counts, options.overwriteExisting === true);
   log(`bodies rewritten: ${counts.bodies}`);
   await addNavigation(client, pages, counts);
   log(`navigation extended: ${counts.navigation}`);
-  const published = await publishAll(client);
+  const published = await publishAll(client, pages);
   log(published ? "published" : "no static delivery, nothing to publish");
 
   return { media, pages, createdPages: counts.pages, addedTranslations: counts.translations, rewrittenBodies: counts.bodies, extendedNavigations: counts.navigation, published };

@@ -2473,7 +2473,7 @@ to your model.
 
 `POST /api/login` with `{ username, password }` answers `{ token, identity }`; every later request sends
 `Authorization: Bearer <token>`. A session lasts 24 hours unless `sessionTtlSeconds` says otherwise (§3, option
-`session`), and the script signs in once, so a longer import signs in again. For an account with a second factor
+`session`), and the script signs in once and does not sign in again, so an import that runs longer than the session fails with 401. For an account with a second factor
 the login body also carries `code`, a current one-time code or a recovery code. A code is accepted once, so a second
 run in the same 30-second step needs the next code. The login limit (§3, option `ratelimit`) counts every request to
 `POST /api/login`; a script that signs in once stays far below it. The account needs the write permissions of the
@@ -2496,8 +2496,9 @@ script waits and repeats the request.
    references").
 5. **Settings.** Add the navigation entries once the pages exist.
 6. **Publish.** With the `delivery` feature, `POST /api/admin/publish-all/pages` answers `{ marked }` and renders in
-   the background; `GET /api/admin/publish-status/pages` reports `stale` and `rendering`, and the script waits until
-   both stay at 0. Without `delivery` the route does not exist and a page is live once its `status` is `published`.
+   the background; `GET /api/admin/publish-status/pages` reports `stale`, `rendering` and `failed`, and the script waits
+   until `stale` and `rendering` stay at 0. When a page of the import fails to render, it stops and names the page, its language and the
+   error, which `GET /api/admin/publish-status/pages/:id` reports per language. Without `delivery` the route does not exist and a page is live once its `status` is `published`.
 
 ### What the system assigns
 
@@ -2531,7 +2532,9 @@ each source page (`/` + parent's slug + `/` + own slug), reuses the id found the
 A `POST` for a path that is taken answers 409 and names the page that holds it, so a script that skips the lookup
 stops instead of duplicating. A translation is missing when `_translations` of `GET /api/admin/pages/:id` says so,
 and a body is rewritten only if it differs from what the script would write. An interruption leaves at most pages
-without their final bodies, which the second pass writes on the next run.
+without their final bodies, which the second pass writes on the next run. A page that already sits at a computed
+path is taken over, not duplicated, and the script replaces its body only when that body is one the script wrote
+itself; any other body stops the import, unless `overwriteExisting` is set.
 
 Media needs no lookup: uploading the same file again, with the same name and bytes into the same folder, answers the
 item that exists with its original `id`. The same name with other bytes answers 409. The cost is that every file is

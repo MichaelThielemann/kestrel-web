@@ -94,3 +94,27 @@ test("the example import creates media, a page with a subpage, a translation and
   expect(await pageIdsAt(adminApi, IMPORTED_PATHS)).toEqual([]);
   expect(await importedMediaIds(adminApi)).toEqual([]);
 });
+
+test("the example import stops at a page it did not write and replaces its body only when told to", async ({ adminApi }) => {
+  test.setTimeout(240_000);
+  const settingsBefore = await readSettings(adminApi);
+  const options = { baseUrl: BASE_URL, username: ADMIN.username, password: ADMIN.password };
+
+  try {
+    await adminApi.call("POST", "/pages", { locale: "de", slug: "handbuch", title: "Eigene Seite", status: "published", body: [{ id: "x1", type: "prose", props: { body: "<p>Nicht vom Import.</p>" } }] });
+    await expect(importContent(options)).rejects.toThrow("holds a body this import did not write");
+
+    const [id] = await pageIdsAt(adminApi, ["/handbuch"]);
+    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Nicht vom Import.");
+
+    const report = await importContent({ ...options, overwriteExisting: true });
+    expect(report.rewrittenBodies).toBe(2);
+    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Alles zum Einstieg");
+  } finally {
+    await removeImport(adminApi, settingsBefore);
+  }
+
+  expect(await readSettings(adminApi)).toEqual(settingsBefore);
+  expect(await pageIdsAt(adminApi, IMPORTED_PATHS)).toEqual([]);
+  expect(await importedMediaIds(adminApi)).toEqual([]);
+});
