@@ -266,8 +266,6 @@
 
 ### Changed
 
-- The admin's live-region composable `useAnnouncer` is called `useLiveAnnouncer`, so it no longer shares its name with
-  the one Nuxt ships. The admin imports it explicitly where it uses it.
 - The styles of every admin component, page and layout are bound to the admin root (`.admin`/`.admin-portal`), as the
   kit's already were, so a global class of your project such as `.list` or `.record` no longer outranks the admin rule
   of the same name by stylesheet order. The admin's rules weigh one class more than before. The development server no

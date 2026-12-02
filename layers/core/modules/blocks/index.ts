@@ -2,11 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addTemplate, defineNuxtModule, updateTemplates, useLogger } from "@nuxt/kit";
-import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { blockSchema } from "../../block-schema";
 import { stampBlockFieldTypes } from "../../field-types";
 import type { FieldTypes } from "../../field-types";
 import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types-entry";
+import { registerKestrelAlias } from "../shared/alias";
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
 import { rawHtmlWarnings } from "./raw-html";
@@ -36,16 +36,6 @@ const CONFIG_TYPES = fileURLToPath(new URL("../../types/kestrel-config.d.ts", im
 
 interface ModuleOptions {
   blockImagesDir?: string;
-}
-
-type ViteConfig = { resolve?: { alias?: Record<string, string> | readonly { find: string | RegExp; replacement: string }[] } };
-
-function registerViteAlias(vite: ViteConfig, id: string, dst: string): void {
-  vite.resolve ??= {};
-  const existing = vite.resolve.alias ?? {};
-  vite.resolve.alias = Array.isArray(existing)
-    ? [{ find: id, replacement: dst }, ...boundaryCast<readonly { find: string | RegExp; replacement: string }[]>(existing, "host")]
-    : { [id]: dst, ...existing };
 }
 
 function writeIfChanged(path: string, contents: string): void {
@@ -98,7 +88,7 @@ export default defineNuxtModule<ModuleOptions>({
     const template = addTemplate({ filename: TEMPLATE, write: true, getContents: generate });
 
     const sizesTemplate = addTemplate({ filename: SIZES_TEMPLATE, write: true, getContents: () => renderImageSizesModule(scan().catalog.sizes) });
-    nuxt.options.alias[SIZES_VIRTUAL_ID] = sizesTemplate.dst;
+    registerKestrelAlias(nuxt, SIZES_VIRTUAL_ID, sizesTemplate.dst);
 
     const generateImages = (): string => renderBlockImagesModule(stampBlockFieldTypes(extractBlocks(collectBlockSfcs(roots), undefined, undefined, imagesDir), fieldTypes));
     const imagesTemplate = addTemplate({ filename: IMAGES_TEMPLATE, write: true, getContents: generateImages });
@@ -109,15 +99,11 @@ export default defineNuxtModule<ModuleOptions>({
     });
     const layoutsTemplate = addTemplate({ filename: LAYOUTS_TEMPLATE, write: true, getContents: () => renderLayoutRegistry(layoutNames) });
 
-    nuxt.hook("vite:extendConfig", (config) => {
-      registerViteAlias(config, VIRTUAL_ID, template.dst);
-      registerViteAlias(config, IMAGES_VIRTUAL_ID, imagesTemplate.dst);
-      registerViteAlias(config, SIZES_VIRTUAL_ID, sizesTemplate.dst);
-      registerViteAlias(config, LAYOUTS_VIRTUAL_ID, layoutsTemplate.dst);
-    });
+    registerKestrelAlias(nuxt, VIRTUAL_ID, template.dst, { nuxt: false });
+    registerKestrelAlias(nuxt, IMAGES_VIRTUAL_ID, imagesTemplate.dst, { nuxt: false, nitro: false });
+    registerKestrelAlias(nuxt, LAYOUTS_VIRTUAL_ID, layoutsTemplate.dst, { nuxt: false });
 
     nuxt.hook("nitro:config", (config) => {
-      config.alias = { [VIRTUAL_ID]: template.dst, [SIZES_VIRTUAL_ID]: sizesTemplate.dst, [LAYOUTS_VIRTUAL_ID]: layoutsTemplate.dst, ...(config.alias ?? {}) };
       config.typescript ??= {};
       config.typescript.tsConfig ??= {};
       config.typescript.tsConfig.include = [...(config.typescript.tsConfig.include ?? []), TYPES, SIZES_TYPES];

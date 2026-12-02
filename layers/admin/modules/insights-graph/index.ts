@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { addTemplate, defineNuxtModule } from "@nuxt/kit";
-import { boundaryCast } from "#kestrel/cast";
 import { packageInstalled } from "#kestrel-core/modules/optional-modules/installed";
+import { registerKestrelAlias } from "#kestrel-core/modules/shared/alias";
 
 const VIRTUAL_ID = "#kestrel-insights-canvas";
 const CANVAS = fileURLToPath(new URL("../../app/components/InsightsGraphCanvas.vue", import.meta.url));
@@ -62,10 +62,7 @@ declare module "@dagrejs/dagre" {
 }
 `;
 
-type ViteConfig = {
-  resolve?: { alias?: Record<string, string> | readonly { find: string | RegExp; replacement: string }[] };
-  optimizeDeps?: { include?: string[] };
-};
+type ViteConfig = { optimizeDeps?: { include?: string[] } };
 
 export default defineNuxtModule({
   meta: { name: "kestrel-insights-graph" },
@@ -74,7 +71,7 @@ export default defineNuxtModule({
     const available = GRAPH_PACKAGES.every((name) => packageInstalled(name, from));
     const dst = available ? CANVAS : UNAVAILABLE;
 
-    nuxt.options.alias[VIRTUAL_ID] = dst;
+    registerKestrelAlias(nuxt, VIRTUAL_ID, dst, { nitro: false });
 
     const canvasTypes = addTemplate({ filename: CANVAS_TYPES, write: true, getContents: () => CANVAS_DECLARATION });
     nuxt.hook("prepare:types", ({ references }) => {
@@ -89,11 +86,6 @@ export default defineNuxtModule({
     }
 
     nuxt.hook("vite:extendConfig", (config: ViteConfig) => {
-      config.resolve ??= {};
-      const existing = config.resolve.alias ?? {};
-      config.resolve.alias = Array.isArray(existing)
-        ? [{ find: VIRTUAL_ID, replacement: dst }, ...boundaryCast<readonly { find: string | RegExp; replacement: string }[]>(existing, "host")]
-        : { [VIRTUAL_ID]: dst, ...existing };
       const prebundle = GRAPH_PACKAGES.filter((name) => packageInstalled(name, [nuxt.options.rootDir]));
       if (!available || prebundle.length === 0) return;
       config.optimizeDeps ??= {};
