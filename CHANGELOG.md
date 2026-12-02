@@ -376,6 +376,8 @@
 
 ### Fixed
 
+- The insights module page shows the same notice as the other gated admin pages when the account has no insights
+  capability, instead of a red load error, and sends no manifest request.
 - The recovery codes shown after a sign-in no longer appear inside the admin frame with its sidebar, and leaving
   the page before "I have stored these codes" is ticked (navigation, back button, closing the tab) asks first, because
   the codes are shown only once.

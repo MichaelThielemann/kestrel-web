@@ -7,9 +7,11 @@ definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
 const route = useRoute()
 const { t } = useT()
+const capabilities = useCapabilities()
+const hasManifestCapability = computed(() => capabilities.has('insightsManifest'))
 const { manifest, moduleByName, availability, error, loadManifest } = useInsights()
 
-await loadManifest()
+if (hasManifestCapability.value) await loadManifest()
 
 const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
@@ -23,12 +25,16 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
 <template>
   <section class="insights-module">
-    <NuxtLink to="/admin/insights" class="insights-module__back">
+    <NuxtLink :to="hasManifestCapability ? '/admin/insights' : '/admin'" class="insights-module__back">
       <KestrelUiIcon name="arrow-left" size="1rem" />
-      {{ t('insights.back') }}
+      {{ hasManifestCapability ? t('insights.back') : t('nav.dashboard') }}
     </NuxtLink>
 
-    <KestrelUiAlert v-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
+    <template v-if="!hasManifestCapability">
+      <h1 class="insights-module__title">{{ t('insights.title') }}</h1>
+      <p class="insights-module__missing">{{ t('capability.unavailable') }}</p>
+    </template>
+    <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
     <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
     <KestrelUiAlert v-else-if="availability === 'error'" variant="error">{{ error }}</KestrelUiAlert>
 
@@ -180,6 +186,10 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     font-size: var(--text-base);
     font-weight: var(--weight-medium);
     margin: 0 0 var(--space-2);
+  }
+
+  &__missing {
+    color: var(--color-text-muted);
   }
 
   &__muted {
