@@ -160,4 +160,41 @@ describe('the site page', () => {
     expect(wrapper.find('article.site-page').exists()).toBe(true)
     expect(useNuxtData('site:/about').data.value).toMatchObject({ id: 'p1' })
   })
+
+  it('leaves nothing behind when the route changed before its cancelled request could be asked again', async () => {
+    let calls = 0
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const document = (title: string) => ({ id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title, status: 'published', body: [], _locale: 'de', _translations: { de: true } })
+    let answer = document('Old')
+    unregisterAll.push(registerEndpoint('/api/site/about', {
+      method: 'GET',
+      handler: async () => {
+        calls += 1
+        if (calls === 1) await gate
+        return answer
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+
+    const first = mountSuspended(SitePage, { route: '/about' })
+    await vi.waitFor(() => expect(calls).toBe(1))
+    clearNuxtData('site:/about')
+    await useRouter().push('/elsewhere')
+    const gated = calls
+    release()
+    await first
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const settled = calls
+    expect(settled).toBe(gated)
+    expect(useNuxtData('site:/about').data.value).toBeUndefined()
+
+    answer = document('New')
+    const wrapper = await mountSuspended(SitePage, { route: '/about' })
+    expect(calls).toBeGreaterThan(settled)
+    expect(useNuxtData('site:/about').data.value).toMatchObject({ title: 'New' })
+    wrapper.unmount()
+  })
 })
