@@ -7,7 +7,7 @@ const code = ref('')
 
 <template>
   <form class="login-factor" @submit.prevent="emit('submit', code.trim())">
-    <h1 class="login__title">{{ t('secondFactor.enrollmentTitle') }}</h1>
+    <h1 class="login__title" tabindex="-1">{{ t('secondFactor.enrollmentTitle') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.enrollmentHint') }}</p>
     <KestrelUiAlert v-if="props.error" variant="error">{{ props.error }}</KestrelUiAlert>
     <KestrelUiField :label="t('secondFactor.enrollmentCode')">

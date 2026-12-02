@@ -7,7 +7,7 @@ const kept = ref(false)
 
 <template>
   <section class="login-factor" aria-labelledby="recovery-title">
-    <h1 id="recovery-title" class="login__title">{{ t('secondFactor.recoveryTitle') }}</h1>
+    <h1 id="recovery-title" class="login__title" tabindex="-1">{{ t('secondFactor.recoveryTitle') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.recoveryHint') }}</p>
     <ul class="login-recovery">
       <li v-for="code in props.codes" :key="code"><code>{{ code }}</code></li>

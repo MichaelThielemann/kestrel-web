@@ -66,7 +66,7 @@ test("the first sign-in sets the factor up, and every later one asks for a code"
   await page.getByRole("button", { name: "Konto" }).click();
   await page.getByRole("menuitem", { name: "Abmelden" }).click();
   await fillCredentials(page, ADMIN.username, ADMIN.password);
-  await expect(page.getByRole("heading", { level: 1, name: "Code eingeben" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Code eingeben" })).toBeFocused();
   await page.getByLabel("Code", { exact: true }).fill("000000" === totpNow(secret, 1) ? "111111" : "000000");
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.getByText("Der Code ist falsch oder wurde schon verwendet.")).toBeVisible();

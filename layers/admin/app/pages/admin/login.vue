@@ -15,6 +15,12 @@ const error = ref<string | null>(null)
 const loading = ref(false)
 const retrying = ref(false)
 const stage = ref<Stage>({ kind: 'credentials' })
+const root = ref<HTMLElement | null>(null)
+
+watch(() => stage.value.kind, async () => {
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('.login__title')?.focus()
+})
 
 async function finish() {
   await useSchema().load()
@@ -76,11 +82,11 @@ async function retry() {
       <KestrelUiBrand />
       <span class="login__brand-word">kestrel</span>
     </div>
-    <h1 class="login__title">{{ t('login.signIn') }}</h1>
+    <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert variant="error">{{ t('login.backendUnreachable') }}</KestrelUiAlert>
     <KestrelUiButton variant="primary" :loading="retrying" @click="retry">{{ t('common.retry') }}</KestrelUiButton>
   </div>
-  <div v-else-if="stage.kind !== 'credentials'" class="login">
+  <div v-else-if="stage.kind !== 'credentials'" ref="root" class="login">
     <div class="login__brand">
       <KestrelUiBrand />
       <span class="login__brand-word">kestrel</span>
@@ -90,12 +96,12 @@ async function retry() {
     <KestrelLoginSecondFactorSetup v-else-if="stage.kind === 'setup'" :setup="stage.setup" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
     <KestrelLoginRecoveryCodes v-else :codes="stage.codes" @done="finish" />
   </div>
-  <form v-else class="login" @submit.prevent="signIn()">
+  <form v-else ref="root" class="login" @submit.prevent="signIn()">
     <div class="login__brand">
       <KestrelUiBrand />
       <span class="login__brand-word">kestrel</span>
     </div>
-    <h1 class="login__title">{{ t('login.signIn') }}</h1>
+    <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <KestrelUiField :label="t('login.username')">
       <template #default="f">
@@ -128,6 +134,7 @@ async function retry() {
   gap: var(--space-4);
   max-width: 22rem;
   margin-inline: auto;
+  padding-inline: var(--space-1);
   overflow-y: auto;
 
   &__brand {
@@ -140,6 +147,11 @@ async function retry() {
   &__title {
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
   }
 }
 </style>

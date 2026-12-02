@@ -371,6 +371,9 @@
 
 ### Fixed
 
+- The sign-in page moves focus to the heading of the new step when it changes to the second factor, the setup, the
+  enrollment code or the recovery codes, and back to the sign-in form on cancel, so screen reader and keyboard users
+  notice the change.
 - Duplicating a block no longer gives the copy, or its child blocks, the alias of the original, so the alias search does
   not list two blocks of the same name; a message names the aliases left out. A block pasted from the clipboard keeps its
   alias unless the page already has it, in which case the paste message names the alias that was left out. New messages:
