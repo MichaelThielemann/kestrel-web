@@ -50,8 +50,11 @@ podman and network access for the first image build; Playwright's flags pass thr
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it
   started, requires a 2xx and waits until the Save button is disabled again. `submitSave(page)` returns
   the answer without judging it, for a save that is meant to fail.
-- `e2e/specs/fresh/` — specs that read the seeded state unchanged: accessibility (axe, WCAG 2.2 AA),
-  the editor preview, Insights and the static export.
+- `e2e/specs/fresh/` — specs that read the seeded state unchanged: accessibility of the admin (axe, WCAG 2.2 AA)
+  and of the public site (`site-accessibility.spec.ts`: axe on the home page, a German page, an English page and
+  the 404 page in the light and the dark scheme, the skip link as first tab stop with and without focus,
+  `main#site-main`, `html[lang]` and `aria-current="page"` in the navigation), the editor preview, Insights and the
+  static export. `e2e/support/axe.ts` holds the shared `violations()` helper and the `WCAG_22_AA` tags.
 - `e2e/specs/flows/` — specs that change content: sign-in and rights, pages and subpages, path
   conflicts and renames, collection mounts, media. The `flows` project runs after `fresh`.
 - `e2e/specs/visual/` — the screenshot comparisons, a project of their own that no other project

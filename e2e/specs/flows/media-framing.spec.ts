@@ -1,20 +1,14 @@
-import { AxeBuilder } from "@axe-core/playwright";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Locator } from "@playwright/test";
 import { idOf, isRecord, until, type Api } from "../../support/api.ts";
+import { violations } from "../../support/axe.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
 import { withExifOrientation } from "../../support/webp.ts";
 
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const COVER_SIZES = ["teaser", "avatar"];
 
 test.use({ storageState: ADMIN_STATE });
-
-async function violations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-  return results.violations.map((violation) => `${violation.id} (${violation.impact ?? "unknown"}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
-}
 
 async function renderedPaths(api: Api, id: string): Promise<Record<string, string>> {
   const item = await api.call("GET", `/media/${id}`);
