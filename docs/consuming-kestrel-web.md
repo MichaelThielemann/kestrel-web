@@ -852,6 +852,21 @@ For pipeline shapes and trigger config beyond what `definePreset` covers, see th
 That alias is resolved once, at Nuxt startup — adding or deleting `pipelines/index.ts` while the dev
 server is running needs a restart to switch between the consumer file and the default.
 
+### Checking step results in development
+
+The backend can check what every step leaves in `result` against the output the pipeline's steps declare up to that
+step, and fail the run when they differ. The layer boots without that check. Start the dev server with
+`KESTREL_VALIDATE_OUTPUT=1` to switch it on:
+
+```sh
+KESTREL_VALIDATE_OUTPUT=1 pnpm dev
+```
+
+The variable only acts under `nuxt dev`; a production build ignores it. With the check on, a step whose result does
+not match the declared output ends the request with a `500` and the code `INTERNAL`, for the preset's steps as well as
+for your own, so use it while you write a step of your own or a pipeline override, not as a default setting. Any other
+value, or none, leaves the check off.
+
 ### Adding an endpoint of your own
 
 An endpoint of your own is a module that provides the step, a pipeline that calls it and an HTTP trigger. The

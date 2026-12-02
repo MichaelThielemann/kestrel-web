@@ -4,6 +4,11 @@
 
 ### Added
 
+- `KESTREL_VALIDATE_OUTPUT=1` switches on the backend's output validation in the dev server: after every step that
+  writes `result`, the backend checks the result against the output the pipeline's steps declare up to that step, and
+  a mismatch ends the request with a `500` `INTERNAL`. It is off by default and has no effect outside `nuxt dev`.
+  `LayerBootInputSource` takes an optional `validateOutput` (default `false`), which `layerBootInput` passes on to the
+  boot input. `docs/consuming-kestrel-web.md` §4 describes the switch.
 - `runtimeConfig.kestrel.serverRoutePrefixes` (`NUXT_KESTREL_SERVER_ROUTE_PREFIXES`) lists the paths of your own
   server routes that end in a file extension, such as `/feed.xml`; the public layer's `asset-404` middleware lets them
   through to the router. The value is a comma or whitespace separated list, and an entry matches the path itself and

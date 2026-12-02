@@ -165,4 +165,11 @@ describe("layerBootInput", () => {
     expect(result.config.modules[1]).toEqual({ use: "@michaelthielemann/kestrel-content-default" });
     expect(config.modules[0]?.config).toEqual({ schemas: { page: "./schemas/page.json" } });
   });
+
+  it("validates step output only when the source asks for it", () => {
+    const source = { config: { modules: [] }, modules: [], pipelines: [], bundledSchemas: { mode: "bundled" as const, schemas: {} } };
+    expect(layerBootInput(source).validateOutput).toBe(false);
+    expect(layerBootInput({ ...source, validateOutput: false }).validateOutput).toBe(false);
+    expect(layerBootInput({ ...source, validateOutput: true }).validateOutput).toBe(true);
+  });
 });

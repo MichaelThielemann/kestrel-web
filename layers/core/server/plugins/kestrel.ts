@@ -82,7 +82,7 @@ export function getKestrel(): Promise<Kestrel> {
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas }), logger: consoleLogger });
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: import.meta.dev && process.env.KESTREL_VALIDATE_OUTPUT === "1" }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
