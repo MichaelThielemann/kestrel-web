@@ -33,7 +33,7 @@ Every layer has one named entry; relative paths never cross a layer.
 | --- | --- | --- |
 | `#kestrel-core/*` | `layers/core` (the layer root, so `app/utils/*`, `app/types/api` and `pipelines/__fixtures__/*` are reachable) | `layers/admin`, `layers/public`, tests |
 | `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only; the lint rule limits the alias inside this repo, while the imports from it that the consumer guide documents are versioned |
-| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
+| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-block-tags`, `consumer-site-i18n`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
 
 `layers/public` has no alias: nothing imports the public layer. The aliases are registered in
 `layers/core/nuxt.config.ts` (Nuxt, Vite and Nitro resolvers), `layers/admin/nuxt.config.ts` and
@@ -302,7 +302,9 @@ through two aliases instead, `#kestrel/consumer-modules` and `#kestrel/consumer-
 exists at the app root, else to a default in `layers/core` — `presetModules(config.modules)` (see
 **Module registry**) for modules, `preset.pipelines` unchanged for pipelines. The same module resolves
 `#kestrel/consumer-block-tags` to the optional `shared/block-tags.ts` (block tag labels for the admin
-picker), `#kestrel/consumer-admin-i18n` to the optional `shared/admin-i18n.ts` and `#kestrel/field-types`
+picker), `#kestrel/consumer-admin-i18n` to the optional `shared/admin-i18n.ts`, `#kestrel/consumer-site-i18n` to the optional
+`shared/site-i18n.ts` (the public site's frame texts, resolved per text by `layers/public/app/utils/site-texts.ts`
+and read through `useSiteTexts()`) and `#kestrel/field-types`
 to the optional `shared/field-types.ts` (consumer-declared field types, see `docs/field-types.md`),
 each to an empty map when the file is absent. All of them stay statically imported either way, so Nitro and Vite bundle them
 without dynamic loading and without "import is undefined" warnings. `http: null` — Kestrel serves through

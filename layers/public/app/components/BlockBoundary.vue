@@ -6,6 +6,7 @@ const props = defineProps<{
   nodeProps: Record<string, unknown> | undefined
   editable?: boolean
   label: string
+  labelLang?: string
   type: string
 }>()
 
@@ -22,6 +23,6 @@ watch(() => props.nodeProps, () => { failure.value = null }, { deep: true })
 </script>
 
 <template>
-  <p v-if="failure && editable" class="block-marker__error" role="alert">{{ label }} {{ failure }}</p>
+  <p v-if="failure && editable" class="block-marker__error" role="alert"><span :lang="labelLang">{{ label }}</span> {{ failure }}</p>
   <slot v-else-if="!failure" />
 </template>

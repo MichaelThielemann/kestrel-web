@@ -5,14 +5,6 @@ import { defaultLocale, prefixPrimary, locales } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
 import { linkHrefOf } from '../composables/useLinkHref'
 
-interface Chrome { skip: string; navigation: string; language: string }
-
-const FALLBACK_CHROME: Chrome = { skip: 'Skip to content', navigation: 'Main navigation', language: 'Language' }
-const CHROME: Record<string, Chrome> = {
-  en: FALLBACK_CHROME,
-  de: { skip: 'Zum Inhalt springen', navigation: 'Hauptnavigation', language: 'Sprache' },
-}
-
 useSiteBodyClass()
 
 const route = useRoute()
@@ -20,7 +12,7 @@ const locale = useSiteLocale()
 const { data: settings } = await useSiteSettings(locale)
 const pageLinks = useSiteLocaleLinks()
 
-const chrome = computed(() => CHROME[locale.value] ?? FALLBACK_CHROME)
+const texts = useSiteTexts(locale)
 const homePath = computed(() => localePath('/', locale.value, defaultLocale, prefixPrimary))
 
 const localeLinks = computed(() =>
@@ -43,14 +35,14 @@ const localeName = (code: string): string => {
 
 <template>
   <div class="site">
-    <a class="site__skip" href="#site-main">{{ chrome.skip }}</a>
+    <a class="site__skip" href="#site-main" :lang="texts.lang('skipLink')">{{ texts.text('skipLink') }}</a>
 
     <header class="site__header">
       <p class="site__title">
         <NuxtLink :to="homePath">{{ settings.title || 'Kestrel' }}</NuxtLink>
       </p>
 
-      <nav v-if="settings.navigation.length" class="site__nav" :aria-label="chrome.navigation">
+      <nav v-if="settings.navigation.length" class="site__nav" :aria-label="texts.text('navigationLabel')" :lang="texts.lang('navigationLabel')">
         <ul class="site__nav-list">
           <li v-for="(item, itemIndex) in settings.navigation" :key="`${item.label}-${itemIndex}`" class="site__nav-item">
             <NuxtLink
@@ -81,7 +73,7 @@ const localeName = (code: string): string => {
         </ul>
       </nav>
 
-      <nav v-if="localeLinks.length > 1" class="site__locales" :aria-label="chrome.language">
+      <nav v-if="localeLinks.length > 1" class="site__locales" :aria-label="texts.text('languageLabel')" :lang="texts.lang('languageLabel')">
         <template v-for="link in localeLinks" :key="link.locale">
           <span v-if="link.current" :lang="link.locale" aria-current="true">{{ localeName(link.locale) }}</span>
           <NuxtLink v-else :to="link.path" :lang="link.locale" :hreflang="link.locale">{{ localeName(link.locale) }}</NuxtLink>

@@ -114,7 +114,7 @@ describe.skipIf(!ENABLED)("a scaffolded project", () => {
     expect(model.collections.map((collection: { name: string }) => collection.name)).toContain("pages");
 
     const site = await fetch(`${BASE_URL}/`);
-    expect(site.status).toBeLessThan(500);
+    expect(site.status).toBe(404);
 
     stopServer();
   }, TEST_TIMEOUT_MS);

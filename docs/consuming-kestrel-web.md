@@ -1943,6 +1943,40 @@ The admin renders the page inside an iframe on `/_preview/<key>?embed=1`, which 
 iframe fills the preview pane and the page scrolls inside it, so a layout may keep its usual
 `min-height: 100vh`; the embed class only neutralises the default body margin.
 
+### The site's own frame texts
+
+The default layout, the error page and the preview carry a few texts of their own: the skip link and the labels
+of the navigation and the language switch, the error page's headings, hint and buttons, and the preview's banner
+and notices. They exist in German and English. For any other language, a project sets them in an optional file
+`shared/site-i18n.ts`; `#kestrel/consumer-site-i18n` resolves to it when it exists and to an empty map when it does
+not, like `shared/admin-i18n.ts` does for the admin:
+
+```ts
+// shared/site-i18n.ts
+import { defineSiteI18n } from "#kestrel-core/app/utils/site-i18n";
+
+export default defineSiteI18n({
+  fr: {
+    skipLink: "Aller au contenu",
+    navigationLabel: "Navigation principale",
+    languageLabel: "Langue",
+    notFound: "Page introuvable",
+    home: "Retour à l'accueil",
+  },
+});
+```
+
+The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbidden`, `unavailable`, `error`, `home`,
+`retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
+`previewUnknownBlock` (with `{type}` for the block type) and `previewBlockError`; a key that does not exist is a
+type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
+of that language, then the same for the default language and finally for English. A language you set only a few
+texts for therefore shows those and the default language's text for the rest. A text that comes from another
+language than the page's carries that language as its `lang` attribute, so a screen reader pronounces it right; the
+error page's `<html lang>` is the language of its heading. Without the file, a site whose default language is
+neither German nor English shows the English texts, and a page in a language with no texts of its own shows the
+default language's. A project that replaces `layouts/default.vue` or `error.vue` keeps its own texts.
+
 ### Reading the current page from a layout or block
 
 Layouts and components can read the currently rendered page via `useSitePage()`

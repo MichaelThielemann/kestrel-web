@@ -1,0 +1,81 @@
+import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
+
+type Catalog = Record<SiteTextKey, string>
+
+export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
+  de: {
+    skipLink: 'Zum Inhalt springen',
+    navigationLabel: 'Hauptnavigation',
+    languageLabel: 'Sprache',
+    notFound: 'Seite nicht gefunden',
+    forbidden: 'Zugriff nicht erlaubt',
+    unavailable: 'Website vorübergehend nicht erreichbar',
+    error: 'Es ist ein Fehler aufgetreten',
+    home: 'Zur Startseite',
+    retryHint: 'Bitte versuchen Sie es später erneut.',
+    reload: 'Seite neu laden',
+    reference: 'Support-Referenz',
+    previewBanner: 'Vorschau — ungespeicherte Änderungen, nicht veröffentlicht',
+    previewMissingTitle: 'Keine Vorschau verfügbar',
+    previewMissingBody: 'Dieser Vorschau-Tab hat keine Daten mehr. Öffne die Vorschau erneut aus dem Editor.',
+    previewUnknownBlock: 'Unbekannter Blocktyp „{type}“.',
+    previewBlockError: 'Block konnte nicht gerendert werden:',
+  },
+  en: {
+    skipLink: 'Skip to content',
+    navigationLabel: 'Main navigation',
+    languageLabel: 'Language',
+    notFound: 'Page not found',
+    forbidden: 'Access denied',
+    unavailable: 'Site temporarily unavailable',
+    error: 'Something went wrong',
+    home: 'Back to homepage',
+    retryHint: 'Please try again later.',
+    reload: 'Reload page',
+    reference: 'Support reference',
+    previewBanner: 'Preview — unsaved changes, not published',
+    previewMissingTitle: 'No preview available',
+    previewMissingBody: 'This preview tab has no data. Reopen the preview from the editor.',
+    previewUnknownBlock: 'Unknown block type "{type}".',
+    previewBlockError: 'Block could not be rendered:',
+  },
+}
+
+/** A frame text and the language it is written in, which differs from the page's when a fallback supplied it. */
+export interface ResolvedSiteText {
+  text: string
+  lang: string
+}
+
+function languageCandidates(locale: string, defaultLocale: string): string[] {
+  const base = (tag: string): string => tag.split('-')[0] ?? tag
+  return [...new Set([locale, base(locale), defaultLocale, base(defaultLocale), 'en'])]
+}
+
+/**
+ * The text of `key` for a page in `locale`: the project's override for the page language, else the built-in text of it,
+ * then the same for the base language of a regional tag, for `defaultLocale` and finally for English.
+ */
+export function resolveSiteText(
+  key: SiteTextKey,
+  locale: string,
+  defaultLocale: string,
+  overrides: Readonly<Record<string, Partial<Record<string, string>>>>,
+): ResolvedSiteText {
+  for (const lang of languageCandidates(locale, defaultLocale)) {
+    const text = Object.hasOwn(overrides, lang) ? overrides[lang]?.[key] : undefined
+    const builtIn = Object.hasOwn(BUILT_IN_SITE_TEXTS, lang) ? BUILT_IN_SITE_TEXTS[lang]?.[key] : undefined
+    const found = text ?? builtIn
+    if (found !== undefined) return { text: found, lang }
+  }
+  return { text: BUILT_IN_SITE_TEXTS.en![key], lang: 'en' }
+}
+
+/** The `lang` attribute a text needs on its element: its own language when it differs from the page's, else none. */
+export function siteTextLang(resolved: ResolvedSiteText, pageLang: string): string | undefined {
+  return resolved.lang.toLowerCase() === pageLang.toLowerCase() ? undefined : resolved.lang
+}
+
+export function fillSiteText(text: string, values: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => (Object.hasOwn(values, name) ? values[name]! : match))
+}

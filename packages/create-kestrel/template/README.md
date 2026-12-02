@@ -17,6 +17,9 @@ person the `admin` role before the site goes live: the only administrator who lo
 device blocks user management, System and Restore, and only a second administrator (or an edit of the database, described in the deployment guide,
 <https://github.com/MichaelThielemann/kestrel-web/blob/main/docs/deployment.md>) gets them back.
 
+The public site at `/` answers `404 Page not found` until you create and publish a page with the slug `home` under
+**Pages**. That is how a new project starts, not a setup error.
+
 `__BUILD_COMMAND__` produces a self-contained `.output`. `.env` is a development convenience — on a
 server, set `KESTREL_ADMIN_PASSWORD_HASH`, `KESTREL_BLOBSTORE` and the `KESTREL_S3_*` variables in the
 process environment instead. See `.env.example` for the full list.

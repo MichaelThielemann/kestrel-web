@@ -4,6 +4,16 @@
 
 ### Added
 
+- A project can set the texts of the public site's frame for any language in `shared/site-i18n.ts`
+  (`defineSiteI18n()`, resolved as `#kestrel/consumer-site-i18n`): the default layout's skip link and navigation and
+  language labels, the error page's texts and the preview's banner and notices. Each text falls back on its own,
+  from the page's language to the default language and to English, and a text that comes from another language than
+  the page's carries its own `lang` attribute. The layout used to fall back on English alone for a language it had no
+  texts for and now falls back on the default language; the error page and the preview share that rule. A
+  language without a built-in text and without an entry still shows English when it is the default language. Nothing
+  changes for a project with `de` and `en` only. See "The site's own frame texts" in the consuming guide.
+- The README `create-kestrel` writes says that `/` answers `404 Page not found` until a page with the slug `home` is
+  created and published, so a new project's first request is not mistaken for a setup error.
 - `useCapabilities()` offers `hasPipeline(name)` and `pipelineRoute(name, params?)` for a consumer's own pipelines. They
   resolve exactly like `has()` and `route()`, and `pipelineRoute()` throws `MissingCapabilityError` for a capability the
   caller does not have.

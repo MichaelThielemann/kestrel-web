@@ -2,6 +2,7 @@
 import type { LayoutKey } from '#app'
 import { defaultLocale } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
+import { fillSiteText } from '../../utils/site-texts'
 import { previewBannerOf } from '../../utils/site-model-defaults'
 import { resolvePageLayout } from '../../utils/page-layout'
 import type { PublicPageDocument } from '#kestrel-core/app/types/api'
@@ -18,27 +19,10 @@ const snapshot = ref<PreviewSnapshot | null>(null)
 const content = ref<HTMLElement | null>(null)
 const selectedId = ref<string | null>(null)
 
-const COPY: Record<string, { banner: string; missingTitle: string; missingBody: string; unknownLabel: (type: string) => string; errorLabel: string }> = {
-  de: {
-    banner: 'Vorschau — ungespeicherte Änderungen, nicht veröffentlicht',
-    missingTitle: 'Keine Vorschau verfügbar',
-    missingBody: 'Dieser Vorschau-Tab hat keine Daten mehr. Öffne die Vorschau erneut aus dem Editor.',
-    unknownLabel: (type) => `Unbekannter Blocktyp „${type}“.`,
-    errorLabel: 'Block konnte nicht gerendert werden:',
-  },
-  en: {
-    banner: 'Preview — unsaved changes, not published',
-    missingTitle: 'No preview available',
-    missingBody: 'This preview tab has no data. Reopen the preview from the editor.',
-    unknownLabel: (type) => `Unknown block type "${type}".`,
-    errorLabel: 'Block could not be rendered:',
-  },
-}
-const copy = computed(() => {
-  const candidates = [snapshot.value?.locale, defaultLocale, 'en']
-  const known = candidates.find((candidate) => candidate !== undefined && candidate in COPY)
-  return COPY[known ?? 'en']!
-})
+const previewLocale = computed(() => snapshot.value?.locale ?? defaultLocale)
+const texts = useSiteTexts(previewLocale)
+const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
+const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
 const page = computed<PublicPageDocument | null>(() => {
   const doc = snapshot.value?.document
@@ -106,7 +90,6 @@ watch(
   { deep: true },
 )
 
-const previewLocale = computed(() => snapshot.value?.locale ?? defaultLocale)
 const { data: siteSettings } = await useSiteSettings(previewLocale)
 useHead(() => {
   const seo = page.value?.seo ?? {}
@@ -126,26 +109,28 @@ useHead(() => {
 <template>
   <NuxtLayout :name="pageLayout" fallback="default">
     <div v-if="page && collectionView" class="preview-page">
-      <p v-if="showBanner" class="preview-page__banner" role="status">{{ copy.banner }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
       <component :is="collectionView" :document="page" :collection="collection" />
     </div>
     <article v-else-if="page" class="site-page preview-page">
-      <p v-if="showBanner" class="preview-page__banner" role="status">{{ copy.banner }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
       <div ref="content">
         <KestrelBlockRenderer
           :nodes="page.body ?? []"
           :editable="isEmbed"
           :selected-id="selectedId"
-          :unknown-label="copy.unknownLabel"
-          :error-label="copy.errorLabel"
+          :unknown-label="unknownLabel"
+          :error-label="texts.text('previewBlockError')"
+          :unknown-lang="texts.lang('previewUnknownBlock')"
+          :error-lang="texts.lang('previewBlockError')"
           @select="onSelect"
         />
       </div>
     </article>
     <div v-else class="preview-page preview-page__empty">
-      <p v-if="showBanner" class="preview-page__banner" role="status">{{ copy.banner }}</p>
-      <h1>{{ copy.missingTitle }}</h1>
-      <p>{{ copy.missingBody }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <h1 :lang="texts.lang('previewMissingTitle')">{{ texts.text('previewMissingTitle') }}</h1>
+      <p :lang="texts.lang('previewMissingBody')">{{ texts.text('previewMissingBody') }}</p>
     </div>
   </NuxtLayout>
 </template>

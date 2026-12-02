@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defaultLocale, prefixPrimary } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
+import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
 import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure, type SiteErrorLike } from './utils/error-page'
 
 const props = defineProps<{ error: SiteErrorLike }>()
@@ -9,42 +10,21 @@ const route = useRoute()
 const isAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 const locale = computed(() => splitSitePath(route.path).locale)
 
-interface ErrorCopy { notFound: string; forbidden: string; unavailable: string; error: string; home: string; retryHint: string; reload: string; reference: string }
-
-const COPY: Record<string, ErrorCopy> = {
-  de: {
-    notFound: 'Seite nicht gefunden',
-    forbidden: 'Zugriff nicht erlaubt',
-    unavailable: 'Website vorübergehend nicht erreichbar',
-    error: 'Es ist ein Fehler aufgetreten',
-    home: 'Zur Startseite',
-    retryHint: 'Bitte versuchen Sie es später erneut.',
-    reload: 'Seite neu laden',
-    reference: 'Support-Referenz',
-  },
-  en: {
-    notFound: 'Page not found',
-    forbidden: 'Access denied',
-    unavailable: 'Site temporarily unavailable',
-    error: 'Something went wrong',
-    home: 'Back to homepage',
-    retryHint: 'Please try again later.',
-    reload: 'Reload page',
-    reference: 'Support reference',
-  },
+const pageLocale = computed(() => (isAdmin.value ? defaultLocale : locale.value))
+const texts = useSiteTexts(pageLocale)
+const headingKey = computed(() => errorHeadingKey(props.error.statusCode))
+const heading = computed(() => texts.resolve(headingKey.value))
+const documentLang = computed(() => heading.value.lang)
+const elementLang = (key: SiteTextKey): string | undefined => {
+  const lang = texts.resolve(key).lang
+  return lang === documentLang.value ? undefined : lang
 }
-const copyLocale = computed(() => {
-  const candidates = isAdmin.value ? [defaultLocale, 'en'] : [locale.value, defaultLocale, 'en']
-  return candidates.find((candidate) => candidate in COPY) ?? 'en'
-})
-const copy = computed(() => COPY[copyLocale.value]!)
-const heading = computed(() => copy.value[errorHeadingKey(props.error.statusCode)])
 const serverFailure = computed(() => isServerFailure(props.error.statusCode))
 const reference = computed(() => (serverFailure.value ? errorReference(props.error) : null))
 const diagnostic = computed(() => errorDiagnostic(props.error, import.meta.dev))
 const homePath = computed(() => (isAdmin.value ? '/admin' : localePath('/', locale.value, defaultLocale, prefixPrimary)))
 
-useHead(() => ({ htmlAttrs: { lang: copyLocale.value }, title: heading.value }))
+useHead(() => ({ htmlAttrs: { lang: documentLang.value }, title: heading.value.text }))
 useSiteBodyClass(() => !isAdmin.value)
 
 function reload(): void {
@@ -59,14 +39,14 @@ function goHome(): void {
 <template>
   <div class="site site-error">
     <main id="site-main" class="site__main site-error__main">
-      <h1>{{ heading }}</h1>
+      <h1>{{ heading.text }}</h1>
       <p v-if="diagnostic" class="site-error__diagnostic">{{ diagnostic }}</p>
-      <p v-if="serverFailure" class="site-error__hint">{{ copy.retryHint }}</p>
+      <p v-if="serverFailure" class="site-error__hint" :lang="elementLang('retryHint')">{{ texts.text('retryHint') }}</p>
       <div class="site-error__actions">
-        <a class="site-error__link" :href="homePath" @click.prevent="goHome">{{ copy.home }}</a>
-        <button v-if="serverFailure" type="button" class="site-error__link site-error__link--secondary" @click="reload">{{ copy.reload }}</button>
+        <a class="site-error__link" :href="homePath" :lang="elementLang('home')" @click.prevent="goHome">{{ texts.text('home') }}</a>
+        <button v-if="serverFailure" type="button" class="site-error__link site-error__link--secondary" :lang="elementLang('reload')" @click="reload">{{ texts.text('reload') }}</button>
       </div>
-      <p v-if="reference" class="site-error__reference">{{ copy.reference }}: <code>{{ reference }}</code></p>
+      <p v-if="reference" class="site-error__reference" :lang="elementLang('reference')">{{ texts.text('reference') }}: <code>{{ reference }}</code></p>
     </main>
   </div>
 </template>

@@ -202,6 +202,11 @@ describe("projectFiles", () => {
     expect(text(files({ packageManager: "npm" }), "README.md")).toContain("npm run check");
   });
 
+  it("tells in the README that the site answers 404 until a page with the slug home is published", () => {
+    const readme = text(files({}), "README.md");
+    expect(readme).toContain("answers `404 Page not found` until you create and publish a page with the slug `home`");
+  });
+
   it("adds the three insights packages only with the insights feature", () => {
     const withInsights = JSON.parse(text(files({}), "package.json")).dependencies;
     expect(Object.keys(withInsights)).toContain("@michaelthielemann/kestrel-insights");

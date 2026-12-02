@@ -13,6 +13,8 @@ const props = defineProps<{
 
   unknownLabel?: (type: string) => string
   errorLabel?: string
+  unknownLang?: string
+  errorLang?: string
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
@@ -50,7 +52,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
-    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''">
+    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
           <BlockRenderer
@@ -59,12 +61,14 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
             :selected-id="selectedId"
             :unknown-label="unknownLabel"
             :error-label="errorLabel"
+            :unknown-lang="unknownLang"
+            :error-lang="errorLang"
             @select="emit('select', $event)"
           />
         </template>
       </component>
     </BlockBoundary>
-    <p v-else-if="unknownLabel" class="block-marker__unknown">{{ unknownLabel(node.type) }}</p>
+    <p v-else-if="unknownLabel" class="block-marker__unknown" :lang="unknownLang">{{ unknownLabel(node.type) }}</p>
   </div>
 </template>
 
