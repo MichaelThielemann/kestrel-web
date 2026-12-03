@@ -82,17 +82,27 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     outline-offset: -1px;
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:has(.block-marker:hover)) {
       outline-color: color-mix(in srgb, var(--kestrel-selection) 45%, transparent);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--kestrel-selection);
-      outline-offset: -2px;
+      outline: none;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        z-index: 1;
+        outline: 2px dashed var(--color-focus, #2563eb);
+        outline-offset: 0;
+        pointer-events: none;
+      }
     }
   }
   &--selected,
-  &--selected:hover {
+  &--selected:hover,
+  &--selected:focus-visible {
     outline: 2px solid var(--kestrel-selection);
     outline-offset: -2px;
   }

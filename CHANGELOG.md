@@ -517,6 +517,8 @@
 
 ### Fixed
 
+- In the page preview, a block with the keyboard focus draws a dashed inner ring apart from the solid selection outline, and only the innermost hovered block shows the hover outline.
+
 - Highlighted entries of the kit menu and the account menu draw a keyboard focus ring, and "Change password" has its own lock icon.
 
 - The account menu opens above the navigation rail on a phone with the rail open instead of behind it.
