@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useAttrs, watch } from 'vue'
 import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
@@ -46,22 +46,30 @@ function focus(options?: FocusOptions): void {
 
 const blocked = computed(() => props.loading && !props.disabled)
 
-const buttonAttrs = computed(() => ({
-  ...Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'onClick' && !(blocked.value && name.startsWith('onClick')))),
-  ...(blocked.value ? { 'aria-disabled': true } : {}),
-}))
-
-const isClickHandler = (value: unknown): value is (event: MouseEvent) => void => typeof value === 'function'
-
-function onClick(event: MouseEvent): void {
-  if (blocked.value) {
-    event.preventDefault()
-    event.stopPropagation()
-    return
-  }
-  const handler = attrs.onClick
-  for (const fn of Array.isArray(handler) ? handler : [handler]) if (isClickHandler(fn)) fn(event)
+const buttonAttrs = (): Record<string, unknown> => {
+  if (!blocked.value) return attrs
+  const kept = Object.entries(attrs).filter(([name]) => !/^onClick.*Capture/.test(name))
+  return { ...Object.fromEntries(kept), 'aria-disabled': true }
 }
+
+function swallowWhileBlocked(event: Event): void {
+  if (!blocked.value) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+
+let guarded: HTMLElement | null = null
+function guard(node: HTMLElement | null): void {
+  guarded?.removeEventListener('click', swallowWhileBlocked, true)
+  guarded = node
+  guarded?.addEventListener('click', swallowWhileBlocked, true)
+}
+const stopGuard = watch(() => focusTarget(), guard, { flush: 'post', immediate: false })
+onMounted(() => guard(focusTarget()))
+onUnmounted(() => {
+  stopGuard()
+  guard(null)
+})
 
 defineExpose({ focus })
 </script>
@@ -100,11 +108,10 @@ defineExpose({ focus })
     v-else
     ref="el"
     :type="type"
-    v-bind="buttonAttrs"
+    v-bind="buttonAttrs()"
     :class="[classes, { 'ui-button--disabled': disabled && !loading }]"
     :disabled="disabled"
     :aria-busy="loading || undefined"
-    @click="onClick"
   >
     <KestrelUiSpinner v-if="loading" class="ui-button__spinner" />
     <KestrelUiIcon v-else-if="icon" :name="icon" class="ui-button__icon" />
@@ -228,8 +235,25 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   }
 
   :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true'] {
-    opacity: 0.6;
     cursor: progress;
+
+    > * {
+      opacity: 0.6;
+    }
+  }
+  .ui-button--primary[aria-busy='true'] {
+    background: color-mix(in srgb, var(--color-primary) 60%, transparent);
+  }
+  .ui-button--danger[aria-busy='true'] {
+    background: color-mix(in srgb, var(--color-danger-solid) 60%, transparent);
+  }
+  :is(.ui-button--primary, .ui-button--danger)[aria-busy='true']:focus-visible {
+    outline-color: var(--color-focus);
+    outline-offset: 2px;
+  }
+  .ui-button--secondary[aria-busy='true'] {
+    background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+    border-color: color-mix(in srgb, var(--color-control-border, var(--color-border-strong)) 60%, transparent);
   }
 }
 

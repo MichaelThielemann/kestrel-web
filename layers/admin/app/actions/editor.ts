@@ -179,6 +179,7 @@ function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean }>(): 
 
 export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
   name: 'deleteRecord',
+  exclusive: true,
   steps: [
     dialogConfirm<DeleteRecordInput, DeleteReport>((ctx) => ctx.input.confirmed),
     opsBusy<DeleteRecordInput, DeleteReport>(true),
@@ -258,6 +259,7 @@ export const switchSystemTab = defineAction<SwitchTabInput, undefined>({
 
 export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutcome>({
   name: 'duplicateRecord',
+  exclusive: true,
   steps: [
     defineUiStep<DuplicateRecordInput, DuplicateOutcome>('guard.unsaved', (ctx) => {
       const { deps, confirm } = ctx.input

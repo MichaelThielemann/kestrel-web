@@ -40,6 +40,7 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<{ ops: { busy: () => boolean, setBusy: (on: boolean) => void } }>({
       name: 'guarded',
+      exclusive: true,
       steps: [
         defineStep('busy-on', (ctx) => { ctx.input.ops.setBusy(true) }),
         defineStep('work', async () => { calls.push('work'); await new Promise<void>((resolve) => { release = resolve }) }),
@@ -66,8 +67,13 @@ describe('runAction', () => {
     await third
   })
 
+  it('does not discard a start of an action that is not exclusive, even while busy', async () => {
+    const action = defineAction<unknown>({ name: 'open', steps: [defineStep('s', () => {})] })
+    expect(await runAction(action, { ops: { busy: () => true } })).toEqual({ ok: true })
+  })
+
   it('starts normally when the input has no busy port or the port is idle', async () => {
-    const action = defineAction<unknown>({ name: 'plain', steps: [defineStep('s', () => {})] })
+    const action = defineAction<unknown>({ name: 'plain', exclusive: true, steps: [defineStep('s', () => {})] })
     expect(await runAction(action, undefined)).toEqual({ ok: true })
     expect(await runAction(action, { ops: {} })).toEqual({ ok: true })
     expect(await runAction(action, { ops: { busy: () => false } })).toEqual({ ok: true })

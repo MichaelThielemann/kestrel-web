@@ -344,7 +344,7 @@
 
 ### Changed
 
-- A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. The focus return after loading is gone. `runAction` discards a start while the `ops.busy()` of its input is true.
+- A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. A loading button no longer matches `:disabled`, so a selector or test that relies on it must read `aria-busy` or `aria-disabled`. The focus return after loading is gone, and the busy look dims the content, not the button, so the focus ring stays at full strength. An action defined with `exclusive: true` is discarded by `runAction` while the `ops.busy()` of its input is true.
 
 - The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button
   inside a block reads "Block hinzufügen: {slot}" instead of "Zu {slot} hinzufügen".

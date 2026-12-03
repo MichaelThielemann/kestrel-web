@@ -42,15 +42,17 @@ describe('disabled button styles', () => {
     for (const rule of disabledRules) expect(rule).toContain(':not([aria-busy=true])')
   })
 
-  it.each(['.ui-button', '.ui-button--icon', '.ui-button--bare'])('dims a busy %s button to 60 % opacity with a progress cursor', (selector) => {
-    const busyRules = rulesFor(button, '[aria-busy=true]').filter((rule) => rule.startsWith(`${ROOT_PREFIX}:is(`))
+  it.each(['.ui-button', '.ui-button--icon', '.ui-button--bare'])('dims the content of a busy %s button to 60 % opacity, not the button, and shows a progress cursor', (selector) => {
+    const busyRules = rulesFor(button, '[aria-busy=true]').filter((rule) => rule.startsWith(`${ROOT_PREFIX}:is(`) && !rule.includes('> *'))
     expect(busyRules.length).toBeGreaterThan(0)
     const matching = busyRules.filter((rule) => {
       const members = /^:where\(\.admin, \.admin-portal\) :is\(([^)]*)\)/.exec(rule)?.[1]?.split(',').map((member) => member.trim()) ?? []
       return members.includes(selector)
     })
-    expect(matching.join('\n')).toContain('opacity: 0.6')
     expect(matching.join('\n')).toContain('cursor: progress')
+    expect(matching.join('\n')).not.toContain('opacity')
+    const content = rulesFor(button, '[aria-busy=true] > *').join('\n')
+    expect(content).toContain('opacity: 0.6')
   })
 
   it('gives a disabled danger-ghost button the dedicated icon colour so it differs from the active danger colour', () => {

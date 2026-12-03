@@ -77,6 +77,7 @@ export const readRevision = defineAction<ReadRevisionInput, RevisionDetail>({
 
 export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport | null>({
   name: 'restoreRevision',
+  exclusive: true,
   steps: [
     dialogConfirm<RestoreRevisionInput, RestoreReport | null>((ctx) => ctx.input.confirmed),
     opsBusy<RestoreRevisionInput, RestoreReport | null>(true),

@@ -171,6 +171,7 @@ export interface EventsRetryOneInput extends WithDeps {
 
 export const publishAll = defineAction<PublishAllInput, PublishAllReport>({
   name: 'publishAll',
+  exclusive: true,
   steps: [
     opsBusy<PublishAllInput, PublishAllReport>(true),
     defineUiStep<PublishAllInput, PublishAllReport>('api.request', async (ctx) => {
@@ -193,6 +194,7 @@ export const publishAll = defineAction<PublishAllInput, PublishAllReport>({
 
 export const retryStale = defineAction<RetryStaleInput, RetryStaleReport>({
   name: 'retryStale',
+  exclusive: true,
   steps: [
     opsBusy<RetryStaleInput, RetryStaleReport>(true),
     apiRequest<RetryStaleInput, RetryStaleReport, RetryStaleReport>('api.request', {
@@ -212,6 +214,7 @@ export const retryStale = defineAction<RetryStaleInput, RetryStaleReport>({
 
 export const exportMedia = defineAction<ExportMediaInput, MediaExportReport>({
   name: 'exportMedia',
+  exclusive: true,
   steps: [
     opsBusy<ExportMediaInput, MediaExportReport>(true),
     apiRequest<ExportMediaInput, MediaExportReport, MediaExportReport>('api.request', {
@@ -238,6 +241,7 @@ export const exportMedia = defineAction<ExportMediaInput, MediaExportReport>({
 
 export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapshotResult>({
   name: 'replicationSnapshot',
+  exclusive: true,
   steps: [
     opsBusy<SnapshotInput, ReplicationSnapshotResult>(true),
     apiRequest<SnapshotInput, ReplicationSnapshotResult, ReplicationSnapshotResult>('api.request', {
@@ -259,6 +263,7 @@ export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapsh
 
 export const replicationRestore = defineAction<RestoreInput, ReplicationRestoreResult>({
   name: 'replicationRestore',
+  exclusive: true,
   steps: [
     dialogConfirm<RestoreInput, ReplicationRestoreResult>((ctx) => ctx.input.confirmed && ctx.input.point !== null),
     opsBusy<RestoreInput, ReplicationRestoreResult>(true),
@@ -278,6 +283,7 @@ export const replicationRestore = defineAction<RestoreInput, ReplicationRestoreR
 
 export const migrationsDryRun = defineAction<MigrationsDryRunInput, MigrationsDryRunResult>({
   name: 'migrationsDryRun',
+  exclusive: true,
   steps: [
     opsBusy<MigrationsDryRunInput, MigrationsDryRunResult>(true),
     apiRequest<MigrationsDryRunInput, MigrationsDryRunResult, MigrationsDryRunResult>('api.request', {
@@ -294,6 +300,7 @@ export const migrationsDryRun = defineAction<MigrationsDryRunInput, MigrationsDr
 
 export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsApplyResult>({
   name: 'migrationsApply',
+  exclusive: true,
   steps: [
     dialogConfirm<MigrationsApplyInput, MigrationsApplyResult>((ctx) => ctx.input.confirmed),
     opsBusy<MigrationsApplyInput, MigrationsApplyResult>(true),
@@ -469,6 +476,7 @@ export const userDelete = defineAction<UserDeleteInput, UserDeleteOutcome>({
 
 export const referencesRebuild = defineAction<ReferencesRebuildInput, RebuildReport>({
   name: 'referencesRebuild',
+  exclusive: true,
   steps: [
     opsBusy<ReferencesRebuildInput, RebuildReport>(true),
     apiRequest<ReferencesRebuildInput, RebuildReport, RebuildReport>('api.request', {
@@ -489,6 +497,7 @@ export const referencesRebuild = defineAction<ReferencesRebuildInput, RebuildRep
 
 export const linksRebuild = defineAction<LinksRebuildInput, RebuildReport>({
   name: 'linksRebuild',
+  exclusive: true,
   steps: [
     opsBusy<LinksRebuildInput, RebuildReport>(true),
     apiRequest<LinksRebuildInput, RebuildReport, RebuildReport>('api.request', {
@@ -526,6 +535,7 @@ export const previewPrune = defineAction<PreviewPruneInput, PrunePreview>({
 
 export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
   name: 'prune',
+  exclusive: true,
   steps: [
     dialogConfirm<ImagesPruneInput, ImagesPruneResult>((ctx) => ctx.input.confirmed && ctx.input.sizes.length > 0),
     opsBusy<ImagesPruneInput, ImagesPruneResult>(true),
@@ -549,6 +559,7 @@ export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
 
 export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetryFailedResult>({
   name: 'imagesRetryFailed',
+  exclusive: true,
   steps: [
     dialogConfirm<ImagesRetryFailedInput, ImagesRetryFailedResult>((ctx) => ctx.input.confirmed && ctx.input.variants > 0),
     opsBusy<ImagesRetryFailedInput, ImagesRetryFailedResult>(true),
@@ -572,6 +583,7 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
 
 export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileReport>({
   name: 'mediaReconcile',
+  exclusive: true,
   steps: [
     opsBusy<MediaReconcileInput, MediaReconcileReport>(true),
     apiRequest<MediaReconcileInput, MediaReconcileReport, MediaReconcileReport>('api.request', {
@@ -592,6 +604,7 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
 
 export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, MediaReconcileReport>({
   name: 'mediaReconcileDelete',
+  exclusive: true,
   steps: [
     dialogConfirm<MediaReconcileDeleteInput, MediaReconcileReport>((ctx) => ctx.input.confirmed && ctx.input.orphans > 0),
     opsBusy<MediaReconcileDeleteInput, MediaReconcileReport>(true),
@@ -614,6 +627,7 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
 
 export const repairPublicMedia = defineAction<RepairPublicMediaInput, MediaRepairPublicReport>({
   name: 'repairPublicMedia',
+  exclusive: true,
   steps: [
     opsBusy<RepairPublicMediaInput, MediaRepairPublicReport>(true),
     apiRequest<RepairPublicMediaInput, MediaRepairPublicReport, MediaRepairPublicReport>('api.request', {
@@ -661,6 +675,7 @@ const syncAfterRegister: ActionStep<ImagesRegisterInput, ImagesJob> = apiRequest
 
 export const imagesRegisterAndSync = defineAction<ImagesRegisterInput, ImagesJob>({
   name: 'imagesRegisterAndSync',
+  exclusive: true,
   steps: [
     opsBusy<ImagesRegisterInput, ImagesJob>(true),
     registerSizes,
@@ -672,6 +687,7 @@ export const imagesRegisterAndSync = defineAction<ImagesRegisterInput, ImagesJob
 
 export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResult>({
   name: 'eventsRetryAll',
+  exclusive: true,
   steps: [
     dialogConfirm<EventsRetryAllInput, EventsRetryResult>((ctx) => ctx.input.count > 0),
     opsBusy<EventsRetryAllInput, EventsRetryResult>(true),
@@ -693,6 +709,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
 
 export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResult>({
   name: 'eventsRetryOne',
+  exclusive: true,
   steps: [
     opsBusy<EventsRetryOneInput, EventsRetryResult>(true),
     apiRequest<EventsRetryOneInput, EventsRetryResult, EventsRetryResult>('api.request', {

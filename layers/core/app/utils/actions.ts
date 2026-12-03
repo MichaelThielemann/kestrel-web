@@ -12,6 +12,8 @@ export type ActionStep<I, R = unknown> = {
 
 export interface ActionDefinition<I, R = unknown> {
   name: string
+  /** A start while `input.ops.busy()` is true is discarded: no step runs, the answer is `{ ok: false, meta: { busy: true } }`. */
+  exclusive?: boolean
   steps: readonly ActionStep<I, R>[]
   always?: readonly ActionStep<I, R>[]
 }
@@ -143,12 +145,9 @@ export interface RunActionOptions {
   rethrow?: boolean
 }
 
-/**
- * Runs the steps of `action`. A start while `input.ops.busy()` reports a running operation is discarded
- * without running any step and answers `{ ok: false, meta: { busy: true } }`.
- */
+/** Runs the steps of `action`; an `exclusive` action discards a start while its `input.ops.busy()` is true. */
 export async function runAction<I, R>(action: ActionDefinition<I, R>, input: I, options?: RunActionOptions): Promise<ActionResult<R>> {
-  if (inputIsBusy(input)) return { ok: false, error: `action "${action.name}" is already running`, meta: { action: action.name, busy: true } }
+  if (action.exclusive && inputIsBusy(input)) return { ok: false, error: `action "${action.name}" is already running`, meta: { action: action.name, busy: true } }
   const rethrow = options?.rethrow ?? import.meta.dev
   const ctx = createContext<I, R>(input)
   const main = await runMain(action, ctx)
