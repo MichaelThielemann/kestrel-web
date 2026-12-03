@@ -738,7 +738,7 @@ describe('copyTranslation', () => {
     const result = await runAction(copyTranslation, { deps, form, fields, homeSlug: 'home', source: 'de', confirmed: true })
 
     expect(result).toEqual({ ok: false, error: 'not found' })
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('localeBar.copyFailed:{"locale":"DE"}', 'not found'), 404))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('localeBar.copyFailed:{"locale":"DE"}', 'error.status.404'), 404))
   })
 
   it('names what failed when the source request got no answer', async () => {

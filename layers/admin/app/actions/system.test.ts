@@ -1077,8 +1077,8 @@ describe('mediaReconcile', () => {
     const result = await runAction(mediaReconcile, { deps, ops })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure(ledFailure('media.reconcile.failed', 'not allowed'), 403))
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.reconcile.failed', 'not allowed'), 403))
+    expect(errors).toContain(referencedFailure(ledFailure('media.reconcile.failed', 'error.status.403'), 403))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.reconcile.failed', 'error.status.403'), 403))
     expect(busyLog).toEqual([true, false])
   })
 })

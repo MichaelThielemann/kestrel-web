@@ -343,7 +343,18 @@ describe('apiErrorText', () => {
 
   it('shows the translated text of a host server refusal, without its status and error id, instead of the text the fetch error was built with', () => {
     const fetchError = { status: 403, data: { error: true, statusCode: 403, statusMessage: 'Forbidden' }, message: '[PATCH] "/api/pages/p1": 403 Forbidden', options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) }, response: { headers: new Headers() } }
-    expect(apiErrorText(t, fetchError, 'editor.saveFailed')).toBe('editor.saveFailed')
+    expect(apiErrorText(t, fetchError, 'editor.saveFailed')).toBe(t('error.detail', { lead: 'editor.saveFailed', detail: 'error.status.403' }))
+  })
+
+  it.each([[401, 'error.status.401'], [403, 'error.status.403'], [404, 'error.status.404'], [413, 'error.status.413'], [415, 'error.status.415'], [429, 'error.status.429']])('puts the sentence of the catalog for a %i in place of the English text of the server', (status, key) => {
+    expect(answeredMessage(t, { status, message: 'forbidden: nope', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: key }))
+  })
+
+  it('keeps the server text of a 409 and of a validation answer, but not a bare status phrase', () => {
+    expect(answeredMessage(t, { status: 409, message: 'slug already used', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'slug already used' }))
+    expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'title too long' }))
+    expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toBe('lead')
+    expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toBe('lead')
   })
 })
 

@@ -174,7 +174,7 @@ describe('formMapErrors', () => {
 
   it('takes the translated text for a host server answer that carries no message of its own', () => {
     expect(runMapErrors({ status: 403, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toBe(referencedFailure('editor.saveFailed', 403, 'a1b2c3d4e5f6'))
+      .toBe(ledFailure('editor.saveFailed', 'error.status.403'))
   })
 
   it('maps a DANGLING_REF body like a validation error', () => {

@@ -209,7 +209,7 @@ describe('labelRevision', () => {
     const result = await runAction(labelRevision, { deps, ...scope, revisionId: 'r1', label: 'x', ops })
 
     expect(result.ok).toBe(false)
-    expect(errors).toEqual([null, referencedFailure(ledFailure('revisions.labelFailed', 'gone'), 404)])
+    expect(errors).toEqual([null, referencedFailure(ledFailure('revisions.labelFailed', 'error.status.404'), 404)])
     expect(toast.success).not.toHaveBeenCalled()
   })
 

@@ -191,6 +191,17 @@ export function failureText(t: Translate, message: string, trace: FailureTrace, 
   return t('error.withReference', { message: lead, reference })
 }
 
+const STATUS_KEYS: Readonly<Record<number, CatalogKey>> = {
+  401: 'error.status.401',
+  403: 'error.status.403',
+  404: 'error.status.404',
+  413: 'error.status.413',
+  415: 'error.status.415',
+  429: 'error.status.429',
+}
+
+const BARE_STATUS_PHRASE = /^(?:bad request|unauthorized|forbidden|not found|conflict|unprocessable (?:entity|content)|payload too large|unsupported media type|too many requests)\.?$/i
+
 const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
   'scope-timeout': 'error.reason.scopeTimeout',
 }
@@ -205,14 +216,20 @@ export function serverDetail(message: string): string {
 /**
  * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
  * shows it, or by the catalog's wording of a `details.reason` it knows; `lead` alone when the answer carries no
- * message, when the answer is a 5xx whose message is the server's own English text, or when no server answered the request.
+ * message, when the answer is a 5xx or a bare status phrase, or when no server answered the request. An answer with a
+ * status of 401, 403, 404, 413, 415 or 429 and no known reason reads as the catalog's sentence for that status
+ * in place of the English text of the server.
  */
 export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return withDetail(t, lead, t(key))
-  return withDetail(t, lead, err.message && (err.status ?? 0) < 500 ? serverDetail(err.message) : '')
+  const status = err.status ?? 0
+  if (Object.hasOwn(STATUS_KEYS, status)) return withDetail(t, lead, t(STATUS_KEYS[status]!))
+  if (status >= 500 || !err.message) return withDetail(t, lead, '')
+  const detail = serverDetail(err.message)
+  return withDetail(t, lead, BARE_STATUS_PHRASE.test(detail) ? '' : detail)
 }
 
 /** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone, with a closing colon turned into a period, without a detail. */
