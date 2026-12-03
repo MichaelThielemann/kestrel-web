@@ -434,8 +434,10 @@ Points that matter:
 
 - **Response headers.** The admin layer sends `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`,
   `X-Content-Type-Options: nosniff` and a `Permissions-Policy` that turns off camera, microphone, geolocation,
-  payment and USB on every route under `/admin`; the public site is left to you. The three `add_header` lines
-  after HSTS give the whole site the same values, and `proxy_hide_header` keeps the answer from carrying each
+  payment and USB on every route under `/admin`; the public site is left to you. The server also sends
+  `X-Content-Type-Options: nosniff` on everything it answers, `/_nuxt` and `/api/ready` included, and never sends
+  `X-Powered-By`. The three `add_header` lines after HSTS stay needed for what nginx or a CDN serves without the
+  process, such as a static export, `/_nuxt` from disk or `/media`, and give the whole site the same values, and `proxy_hide_header` keeps the answer from carrying each
   of them twice on `/admin`. The framing header stays with the layer because only `/admin` must not be
   embedded: the editor's preview frames the public site from the same origin, and whether other sites may
   frame your pages is your decision. With `NUXT_KESTREL_HSTS_MAX_AGE` (§2) the process itself sends
