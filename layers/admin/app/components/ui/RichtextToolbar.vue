@@ -11,7 +11,7 @@ import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext
 import { richtextLinkHref, parseRichtextLinkHref } from '#kestrel-core/app/utils/richtext-links'
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
-import { isAllowedLinkHref } from '../../utils/richtext-link-url'
+import { isAllowedLinkHref } from '../../utils/richtext/link-url'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean; config?: RichtextConfig }>()

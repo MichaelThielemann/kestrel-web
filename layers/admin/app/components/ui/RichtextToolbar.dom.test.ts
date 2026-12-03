@@ -135,3 +135,14 @@ describe('ui/Richtext link dialog', () => {
     expect(editor.getHTML()).toContain(`href="${address}"`)
   })
 })
+
+describe('ui/Richtext link extension', () => {
+  it('applies the same address rule to links that arrive by paste or command', async () => {
+    const { editor } = await mountEditor('<p>words</p>', { formats: ['link'] })
+    editor.commands.selectAll()
+    expect(editor.chain().setLink({ href: 'legacy:page:7' }).run()).toBe(false)
+    expect(editor.getHTML()).toBe('<p>words</p>')
+    expect(editor.chain().setLink({ href: 'kestrel:pages:abc' }).run()).toBe(true)
+    expect(editor.getHTML()).toContain('href="kestrel:pages:abc"')
+  })
+})

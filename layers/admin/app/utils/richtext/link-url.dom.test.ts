@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countDroppedLinks, isAllowedLinkHref } from './richtext-link-url'
+import { countDroppedLinks, isAllowedLinkHref } from './link-url'
 
 describe('isAllowedLinkHref', () => {
   it.each(['https://example.test', 'http://example.test', 'mailto:a@example.test', 'tel:+4930', 'kestrel:pages:abc', '/about', 'about', '#top', '?q=1'])('accepts %s', (href) => {

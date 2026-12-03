@@ -2,7 +2,7 @@ import { createDocument, getSchema } from '@tiptap/vue-3'
 import type { Node as ProseNode, Schema } from '@tiptap/pm/model'
 import { resolveRichtextConfig } from './richtext-options'
 import { buildRichtextExtensions } from './richtext-extensions'
-import { countDroppedLinks } from './richtext-link-url'
+import { countDroppedLinks } from './richtext/link-url'
 
 /** What a field's editor would change when it opens stored content. `formats` are i18n keys of the offered formats the field does not allow. */
 export interface RichtextLoss {

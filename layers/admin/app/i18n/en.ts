@@ -752,7 +752,7 @@ export const en = {
   'richtext.loss.formats': 'If you edit this text and save it, the following formatting is removed: {formats}. The words stay.',
   'richtext.loss.formatsEdited': 'Formatting is removed when you save: {formats}. The words stay.',
   'richtext.loss.alignment': 'This text contains alignment. It stays stored, but has no effect on the website.',
-  'richtext.loss.links': 'Some links in this text have an address that cannot be kept (for example one starting with javascript: or an internal scheme). When you save, these links are removed and their words stay.',
+  'richtext.loss.links': 'Some links in this text have an address that cannot be kept. When you save, these links are removed and their words stay.',
 
   'mediaToolbar.searchPlaceholder': 'Search all folders…',
   'mediaToolbar.searchAriaLabel': 'Search media in all folders',

@@ -6,6 +6,7 @@ import { TextAlign } from '@tiptap/extension-text-align'
 import type { Extensions } from '@tiptap/vue-3'
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { RICHTEXT_LINK_SCHEME } from '#kestrel-core/app/utils/richtext-links'
+import { isAllowedLinkHref } from './richtext/link-url'
 import { RichtextSpanClass, RichtextBlockClass } from './richtext-preserve-class'
 import type { RichtextConfig } from './richtext-options'
 
@@ -29,7 +30,7 @@ export function buildRichtextExtensions(config: RichtextConfig): Extensions {
       blockquote: on('blockquote') ? {} : false,
       codeBlock: on('codeBlock') ? {} : false,
       horizontalRule: on('horizontalRule') ? {} : false,
-      link: on('link') ? { openOnClick: false, protocols: [RICHTEXT_LINK_SCHEME], HTMLAttributes: { target: null, rel: null } } : false,
+      link: on('link') ? { openOnClick: false, protocols: [RICHTEXT_LINK_SCHEME], isAllowedUri: (url) => isAllowedLinkHref(url), HTMLAttributes: { target: null, rel: null } } : false,
     }),
     ...(on('highlight') ? [Highlight] : []),
     ...(on('subscript') ? [Subscript] : []),
