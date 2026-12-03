@@ -158,10 +158,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 
-    <aside class="editor3__preview" :aria-label="t('preview.ariaLabel')">
-
-      <KestrelBlockPreview :content="canvasNodes" :selected-id="selectedId" @select="tree.select" />
-    </aside>
+    <KestrelBlocksPreviewPane :content="canvasNodes" :selected-id="selectedId" @select="tree.select" />
 
     <section ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
 

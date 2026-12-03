@@ -239,6 +239,8 @@ export const en = {
 
   'preview.ariaLabel': 'Live preview',
   'preview.label': 'Preview',
+  'preview.show': 'Show preview',
+  'preview.hide': 'Hide preview',
   'preview.deviceLabel': 'Preview size',
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',

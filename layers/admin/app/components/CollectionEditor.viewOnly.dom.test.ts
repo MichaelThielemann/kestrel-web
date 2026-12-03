@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -46,6 +46,22 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
+
+function stubMatchMedia(matches: boolean) {
+  const base: MediaQueryList = {
+    matches,
+    media: '',
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }
+  window.matchMedia = (media: string) => ({ ...base, media })
+}
+
+beforeEach(() => stubMatchMedia(false))
 
 const unregisterAll: (() => void)[] = []
 

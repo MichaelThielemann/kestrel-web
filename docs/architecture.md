@@ -2779,6 +2779,11 @@ never leak into the admin bundle. The snapshot channel (`layers/core/app/utils/p
 `BlockPreview` also publishes a snapshot synchronously before the iframe's first load so
 `readPreviewSnapshot` on mount already has data.
 
+On a phone (`useIsPhone`, 640 px) `BlocksPreviewPane.vue` wraps the preview and starts it collapsed behind a disclosure button with
+`aria-expanded`; the iframe is not mounted while it is collapsed. The choice is remembered per browser under
+`kestrel.pageEditor.preview` by `usePagePreviewPreference()`, built on `useStoredToggle`. The pane keeps its place between the
+block tree and the fields at every width.
+
 `BlockPreview`'s `buildPreviewSnapshot` builds `PreviewDocument` from `ctx.values` generically:
 `id`/`slug`/`title`/`body`/`seo`/`layout` stay explicit (editor-owned or, for `body`, sourced from the
 live block tree rather than raw form state), and `buildPreviewDocument` (`preview-channel.ts`) then

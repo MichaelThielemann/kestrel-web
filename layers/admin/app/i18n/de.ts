@@ -241,6 +241,8 @@ export const de: Record<CatalogKey, string> = {
 
   'preview.ariaLabel': 'Live-Vorschau',
   'preview.label': 'Vorschau',
+  'preview.show': 'Vorschau anzeigen',
+  'preview.hide': 'Vorschau ausblenden',
   'preview.deviceLabel': 'Vorschau-Größe',
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',

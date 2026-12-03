@@ -344,6 +344,7 @@
 
 ### Changed
 
+- On a phone (640 px and narrower) the page editor starts with the preview collapsed behind a "Show preview" / "Vorschau anzeigen" button between the block tree and the fields. The button carries `aria-expanded`, and the choice is remembered in this browser under `kestrel.pageEditor.preview`. Wider viewports show the preview as before.
 - The server no longer sends `X-Powered-By: Nuxt`, and every answer it serves, including `/_nuxt/*` and `/api/ready`, carries
   `X-Content-Type-Options: nosniff`. The server plugin `layers/core/server/plugins/response-headers.ts` sets both. A server route of your own that returns script or CSS
   without a correct `Content-Type` is now blocked by the browser.
