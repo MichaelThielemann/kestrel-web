@@ -1261,7 +1261,7 @@ Kit inventory:
 - `Textarea.vue` — multi-line text input.
 - `TextInput.vue` — single-line input with optional leading icon and password reveal.
 - `Toasts.vue` — the toast host with its polite/assertive live regions. `useToast().push(type, message,
-  { timeout, action: { label, run } })` adds a button that runs the action and dismisses the toast; a
+  { timeout, action: { label, run } })` (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a
   bare number as the third argument is still the timeout. A toast's timeout pauses while the pointer
   rests on it or focus is inside it, the timer is cleared on dismiss and when the host unmounts, and
   over the limit of four the oldest toast without an action goes first. The live region speaks a toast

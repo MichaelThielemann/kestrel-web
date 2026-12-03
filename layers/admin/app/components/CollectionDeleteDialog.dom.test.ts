@@ -178,6 +178,8 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain('refused')
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toContain(en['list.deleteRefusedTitle'])
+    expect(document.body.textContent).not.toContain(en['list.deleteSummary'])
     expect(document.body.querySelector('.ui-dialog__footer')?.textContent).toContain(en['list.close'])
     expect(document.body.querySelector('.ui-dialog__footer')?.textContent).not.toContain(en['common.delete'])
 

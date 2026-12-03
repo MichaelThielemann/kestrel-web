@@ -4,6 +4,7 @@
 
 ### Added
 
+- `useToast()` has a `warning` tone (`warning()`, `push('warning', …)`); the toast host announces it like an error.
 - The admin reads why a path was refused from the structured fields kestrel sends with a path field error
   (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and
   repeater-row problems from `details.problems` of the field's schema check. Answers without these fields, from a

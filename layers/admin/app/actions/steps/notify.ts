@@ -72,13 +72,13 @@ export function lastFailureRefused(report: EachReport<unknown>): boolean {
 }
 
 /** Toasts the failure of `item` as `lead`, see `lastFailureText`. */
-export function toastItemFailure(deps: ToastDeps, item: EachItemResult<unknown>, lead: ItemLead, note?: string): void {
-  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, lead, item.id)), item, note)
+export function toastItemFailure(deps: ToastDeps, item: EachItemResult<unknown>, lead: ItemLead): void {
+  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, lead, item.id)), item)
 }
 
 /**
- * Toasts the last failed item of the report that `skip` does not exclude, for a run that partly succeeded, with the
- * number of records that went through; a run where nothing succeeded reports through the inline error instead.
+ * Toasts, for a run that partly succeeded, how many records went through, followed by the last failed item of the
+ * report that `skip` does not exclude; a run where nothing succeeded reports through the inline error instead.
  */
 export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => ItemLead, skip?: (item: EachItemResult<unknown>) => boolean): ActionStep<I, EachReport<unknown>> {
   return defineUiStep<I, EachReport<unknown>>('toast.partialFailure', (ctx) => {
@@ -86,8 +86,10 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     if (!report || report.failed === 0) return
     const last = [...report.results].reverse().find((item) => !item.ok && !skip?.(item))
     if (!last) return
-    const note = ctx.input.deps.t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
-    toastItemFailure(ctx.input.deps, last, lead(ctx.input), note)
+    const { t } = ctx.input.deps
+    const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
+    const failure = failureText(t, answeredMessage(t, last, itemLead(t, lead(ctx.input), last.id)), last)
+    toastOutcome(ctx.input.deps, `${outcome} ${failure}`, last)
   })
 }
 

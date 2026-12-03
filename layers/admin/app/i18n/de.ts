@@ -1146,7 +1146,8 @@ export const de: Record<CatalogKey, string> = {
   'mediaViewer.descriptionLabel': 'Beschreibung',
   'mediaViewer.notTranslated': 'Nicht übersetzt',
 
-  'refs.referencedBy': 'Referenziert von {n} Eintrag/Einträgen:',
+  'refs.referencedBy_one': 'Referenziert von einem Eintrag:',
+  'refs.referencedBy_other': 'Referenziert von {n} Einträgen:',
   'refs.referencedByMore': '+ {n} weitere',
   'refs.conflictAfterPrecheck': 'Inzwischen referenziert von — nicht gelöscht:',
 

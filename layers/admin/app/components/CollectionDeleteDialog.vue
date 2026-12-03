@@ -31,6 +31,7 @@ const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.colle
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
 const closeOnly = computed(() => refused.value || declined.value)
 const title = computed(() => {
+  if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
@@ -70,6 +71,7 @@ onUnmounted(() => {
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
+    <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
     <template v-else>
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
@@ -78,7 +80,7 @@ onUnmounted(() => {
       <p v-if="report && !canDeleteTranslationOnly">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
-        <p class="collection-delete__refs">{{ t('refs.referencedBy', { n: uniquePages(report.references).length }) }}</p>
+        <p class="collection-delete__refs">{{ t(uniquePages(report.references).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(report.references).length }) }}</p>
         <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
       </KestrelUiAlert>
 
@@ -87,7 +89,7 @@ onUnmounted(() => {
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
           {{ t('list.deleteRefsUnverified') }}
         </KestrelUiAlert>
-        <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
       </template>
     </template>
     <template #footer>

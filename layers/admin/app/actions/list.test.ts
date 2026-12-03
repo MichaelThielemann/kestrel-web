@@ -275,7 +275,7 @@ describe('bulkDelete', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('list.deletePartial:{"done":2,"total":3}'))
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /))
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledTimes(1)
   })

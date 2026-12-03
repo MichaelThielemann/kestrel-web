@@ -1144,7 +1144,8 @@ export const en = {
   'mediaViewer.descriptionLabel': 'Description',
   'mediaViewer.notTranslated': 'Not translated',
 
-  'refs.referencedBy': 'Referenced by {n} entry/entries:',
+  'refs.referencedBy_one': 'Referenced by one entry:',
+  'refs.referencedBy_other': 'Referenced by {n} entries:',
   'refs.referencedByMore': '+ {n} more',
   'refs.conflictAfterPrecheck': 'Referenced in the meantime — not deleted:',
 

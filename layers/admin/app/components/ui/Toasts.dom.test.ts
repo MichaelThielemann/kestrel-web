@@ -21,6 +21,16 @@ describe('Toasts', () => {
     wrapper.unmount()
   })
 
+  it('renders a warning toast with the warning variant, in the assertive live region', async () => {
+    useToast().warning('You do not have permission for this.')
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+    expect(document.body.querySelector('.ui-toast--warning')?.textContent).toContain('You do not have permission for this.')
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('You do not have permission for this.')
+    expect(document.body.querySelector('[role="status"]')?.textContent).not.toContain('You do not have permission for this.')
+    wrapper.unmount()
+  })
+
   it('tells the polite live region that a toast carries an action', async () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
     useToast().push('success', '2 items moved to the trash', { timeout: 8000, action: { label: 'Undo', run: () => {} } })

@@ -16,6 +16,14 @@ describe('toast store', () => {
     expect(toasts.items).toEqual([])
   })
 
+  it('pushes a warning toast through the shorthand and push', () => {
+    const toasts = createToastStore()
+    toasts.warning('Not allowed')
+    toasts.push('warning', 'Also not allowed')
+
+    expect(toasts.items.map((t) => [t.type, t.message])).toEqual([['warning', 'Not allowed'], ['warning', 'Also not allowed']])
+  })
+
   it('carries an action and runs it once, dismissing the toast', () => {
     const toasts = createToastStore()
     const run = vi.fn()
