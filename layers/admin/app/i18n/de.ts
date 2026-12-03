@@ -748,11 +748,13 @@ export const de: Record<CatalogKey, string> = {
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link-URL',
   'richtext.apply': 'Übernehmen',
+  'richtext.linkSchemeRefused': 'Diese Adresse kann nicht als Link verwendet werden. Verwenden Sie eine Adresse, die mit https://, http://, mailto: oder tel: beginnt, oder einen Pfad auf dieser Website.',
   'richtext.removeLink': 'Link entfernen',
   'richtext.loss.title': 'Hinweis zur Formatierung dieses Textes',
   'richtext.loss.formats': 'Wenn Sie diesen Text ändern und speichern, entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
   'richtext.loss.formatsEdited': 'Beim Speichern entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
   'richtext.loss.alignment': 'Dieser Text enthält Ausrichtungen. Sie bleiben gespeichert, wirken auf der Website aber nicht.',
+  'richtext.loss.links': 'Einige Links in diesem Text haben eine Adresse, die nicht gespeichert werden kann. Beim Speichern entfallen diese Links, die Wörter bleiben erhalten.',
 
   'mediaToolbar.searchPlaceholder': 'In allen Ordnern suchen…',
   'mediaToolbar.searchAriaLabel': 'Medien in allen Ordnern durchsuchen',

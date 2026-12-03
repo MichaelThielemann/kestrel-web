@@ -114,3 +114,15 @@ describe('ui/Richtext opening stored content', () => {
     expect(emitted?.at(-1)).toEqual(['<blockquote><p>quoted</p></blockquote><p>after</p>'])
   })
 })
+
+describe('ui/Richtext warning about links a save would drop', () => {
+  it('names links with an address the sanitizer refuses, and stays quiet for allowed ones', async () => {
+    const refused = await mountEditor('<p><a href="legacy:page:7">old</a> and <a href="https://example.test/">new</a></p>')
+    await vi.waitFor(() => expect(notice(refused.wrapper).exists()).toBe(true))
+    expect(notice(refused.wrapper).text()).toContain('cannot be kept')
+
+    const allowed = await mountEditor('<p><a href="https://example.test/">a</a> <a href="/about">b</a> <a href="mailto:a@example.test">c</a> <a href="kestrel:pages:abc">d</a></p>')
+    await nextTick()
+    expect(notice(allowed.wrapper).exists()).toBe(false)
+  })
+})

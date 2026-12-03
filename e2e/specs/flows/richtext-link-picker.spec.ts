@@ -193,3 +193,30 @@ test("both link panels with Link entfernen stay free of horizontal overflow at t
   await expect(page.getByRole("button", { name: "Link entfernen" })).toBeVisible();
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
+
+test("the link panel refuses an address the sanitizer would drop, in words, and keeps the text unlinked", async ({ page, adminApi, seed }) => {
+  await openLinkedBlock(page, adminApi, seed.about);
+  const editor = page.locator(".ProseMirror");
+  await editor.getByText("freier Text").dblclick();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  const field = page.getByRole("textbox", { name: "Link-URL" });
+  await field.fill("legacy:page:7");
+  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "kann nicht als Link verwendet werden" })).toBeVisible();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(editor.locator('a[href^="legacy"]')).toHaveCount(0);
+  await field.fill("https://ok.example/");
+  await expect(page.getByRole("alert").filter({ hasText: "kann nicht als Link" })).toHaveCount(0);
+});
+
+test("a stored link with a refused address is announced before the save drops it", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "alter-link", title: "Alter Link", status: "draft", body: [{ id: "l1", type: "prose", props: { body: "<p>Siehe <a>alte Seite</a>.</p>" } }] }));
+  await page.route(new RegExp(`/api/admin/pages/${id}\\?`), async (route) => {
+    const response = await route.fetch();
+    const text = await response.text();
+    await route.fulfill({ response, body: text.replace("<a>alte Seite</a>", '<a href=\\"legacy:page:7\\">alte Seite</a>') });
+  });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeBlock(page, "Fließtext").click();
+  await expect(page.locator(".ui-richtext__loss")).toContainText("Einige Links in diesem Text haben eine Adresse");
+});

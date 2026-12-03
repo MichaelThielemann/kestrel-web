@@ -4,6 +4,9 @@
 
 ### Added
 
+- The rich-text link dialog refuses an address whose scheme the sanitizer would drop (anything outside `http`, `https`,
+  `mailto`, `tel`, `kestrel` and addresses without a scheme) with a sentence at the field, and the notice above an
+  editor lists stored links a save would drop, so an address no longer disappears without a word.
 - `defineBlock({ slotLabels })` names a block's slots for editors, per language. The block tree shows the label in the slot head,
   the add button and the block picker details; without one, a slot shows its humanized name and an unlabelled
   `default` slot reads "Content" / "Inhalt".

@@ -108,3 +108,30 @@ describe('ui/Richtext alignment', () => {
     expect(editor.getHTML()).toBe('<p>x</p>')
   })
 })
+
+describe('ui/Richtext link dialog', () => {
+  async function typeAddress(address: string) {
+    const { wrapper, editor } = await mountEditor('<p>words</p>', { formats: ['link'] })
+    editor.commands.selectAll()
+    await wrapper.get('.ui-rt-toolbar button[aria-label="Link"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.ui-rt-toolbar__link input').exists()).toBe(true))
+    await wrapper.get('.ui-rt-toolbar__link input').setValue(address)
+    await wrapper.get('.ui-rt-toolbar__link input').trigger('keydown.enter')
+    return { wrapper, editor }
+  }
+
+  it.each(['javascript:alert(1)', 'legacy:page:7', 'data:text/html,x', 'ftp://example.test/'])('refuses %s with a readable text and keeps the dialog open', async (address) => {
+    const { wrapper, editor } = await typeAddress(address)
+    const error = wrapper.get('.ui-rt-toolbar__link-error')
+    expect(error.text()).toContain('cannot be used as a link')
+    expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-describedby')).toBe(error.attributes('id'))
+    expect(editor.getHTML()).toBe('<p>words</p>')
+  })
+
+  it.each(['https://example.test/', 'http://example.test/', 'mailto:a@example.test', 'tel:+4930123', '/about', 'kestrel:pages:abc'])('accepts %s', async (address) => {
+    const { wrapper, editor } = await typeAddress(address)
+    expect(wrapper.find('.ui-rt-toolbar__link-error').exists()).toBe(false)
+    expect(editor.getHTML()).toContain(`href="${address}"`)
+  })
+})

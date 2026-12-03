@@ -746,11 +746,13 @@ export const en = {
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link URL',
   'richtext.apply': 'Apply',
+  'richtext.linkSchemeRefused': 'This address cannot be used as a link. Use an address starting with https://, http://, mailto: or tel:, or a path on this website.',
   'richtext.removeLink': 'Remove link',
   'richtext.loss.title': 'About the formatting of this text',
   'richtext.loss.formats': 'If you edit this text and save it, the following formatting is removed: {formats}. The words stay.',
   'richtext.loss.formatsEdited': 'Formatting is removed when you save: {formats}. The words stay.',
   'richtext.loss.alignment': 'This text contains alignment. It stays stored, but has no effect on the website.',
+  'richtext.loss.links': 'Some links in this text have an address that cannot be kept (for example one starting with javascript: or an internal scheme). When you save, these links are removed and their words stay.',
 
   'mediaToolbar.searchPlaceholder': 'Search all folders…',
   'mediaToolbar.searchAriaLabel': 'Search media in all folders',

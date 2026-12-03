@@ -11,6 +11,7 @@ import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext
 import { richtextLinkHref, parseRichtextLinkHref } from '#kestrel-core/app/utils/richtext-links'
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
+import { isAllowedLinkHref } from '../../utils/richtext-link-url'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean; config?: RichtextConfig }>()
@@ -90,6 +91,8 @@ function onBlock(v: string | null | undefined) {
 
 const linkOpen = ref(false)
 const linkUrl = ref('')
+const linkRefused = ref(false)
+const linkErrorId = useId()
 const linkInternalOpen = ref(false)
 const pickCollection = ref<string | null>(null)
 const pickRecordId = ref<string | null>(null)
@@ -130,15 +133,21 @@ function toggleLink() {
   if (props.editor!.isActive('link') && parseRichtextLinkHref(href)) { openInternalPanel(); return }
   linkInternalOpen.value = false
   linkUrl.value = href ?? ''
+  linkRefused.value = false
   linkOpen.value = true
   focusPanel(() => linkPanel.value, 'input')
 }
 function applyLink() {
   const e = props.editor!
   const href = linkUrl.value.trim()
+  if (href && !isAllowedLinkHref(href)) {
+    linkRefused.value = true
+    return
+  }
   if (href) e.chain().focus().extendMarkRange('link').setLink({ href }).run()
   linkOpen.value = false
   linkUrl.value = ''
+  linkRefused.value = false
 }
 
 function toggleInternalLink() {
@@ -160,6 +169,7 @@ function removeLink() {
   linkOpen.value = false
   linkInternalOpen.value = false
   linkUrl.value = ''
+  linkRefused.value = false
   pickCollection.value = null
   pickRecordId.value = null
 }
@@ -243,9 +253,19 @@ function closePanelOnEscape(event: KeyboardEvent) {
     </div>
 
     <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
-      <UiTextInput v-model="linkUrl" type="url" :placeholder="t('richtext.urlPlaceholder')" :aria-label="t('richtext.linkUrl')" @keydown.enter.prevent="applyLink" />
+      <UiTextInput
+        v-model="linkUrl"
+        type="url"
+        :placeholder="t('richtext.urlPlaceholder')"
+        :aria-label="t('richtext.linkUrl')"
+        :aria-invalid="linkRefused || undefined"
+        :aria-describedby="linkRefused ? linkErrorId : undefined"
+        @update:model-value="linkRefused = false"
+        @keydown.enter.prevent="applyLink"
+      />
       <UiButton type="button" size="sm" variant="primary" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
       <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+      <p v-if="linkRefused" :id="linkErrorId" class="ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
     </div>
 
     <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" @keydown.esc="closePanelOnEscape">
@@ -292,6 +312,13 @@ function closePanelOnEscape(event: KeyboardEvent) {
         flex: 1 1 100%;
         min-inline-size: 0;
       }
+    }
+
+    &__link-error {
+      flex: 1 1 100%;
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-danger);
     }
 
     &__group .ui-button.rt-on:not(.ui-button--disabled) {

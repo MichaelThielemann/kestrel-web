@@ -107,6 +107,7 @@ watchEffect(() => {
       <template #title>{{ t('richtext.loss.title') }}</template>
       <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
       <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
+      <p v-if="loss.links">{{ t('richtext.loss.links') }}</p>
     </UiAlert>
     <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
