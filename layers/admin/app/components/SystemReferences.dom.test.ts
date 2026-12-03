@@ -141,7 +141,7 @@ describe('SystemReferences', () => {
     expect(text).not.toContain('#Singleton')
     expect(text).not.toMatch(/\bbody\b|\bhome\b/)
     expect(text).not.toMatch(/\b(404|429|503)\b|ENOTFOUND/)
-    expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages „gone-1“'))
+    expect(text).toContain(en['refs.targetGone'].replace('{collection}', 'Pages').replace('{name}', 'gone-1'))
     expect(text).toContain(en['refs.targetGoneUnnamed'].replace('{collection}', 'Pages'))
     expect(text).toContain(en['references.links.problem.notFound'])
     expect(text).toContain(en['references.links.problem.server'])

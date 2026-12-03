@@ -75,7 +75,7 @@ const recordText = (type: string, id: string): string => displayOf({ type, id, f
 
 function targetText(target: string, id: string): string {
   const collection = collectionLabel(collectionOf(target), target, lang.value)
-  return isTechnicalId(id) ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { what: `${collection} „${id}“` })
+  return isTechnicalId(id) ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { collection, name: id })
 }
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
