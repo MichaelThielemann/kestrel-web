@@ -56,6 +56,8 @@ function onOverflow(row: Record<string, unknown>, value: string) {
   else if (value === 'delete') emit('delete', [String(row.id)])
 }
 
+const secondaryColumns = computed(() => props.columns.filter((c) => c.key !== 'title'))
+
 const colLabel = (col: ListColumn) => columnLabel(col, t)
 
 function untranslated(row: Record<string, unknown>): boolean {
@@ -89,7 +91,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 </script>
 
 <template>
-  <KestrelUiTable>
+  <KestrelUiTable class="list-table">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox
@@ -104,7 +106,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
       <th class="ui-table__col--actions" scope="col">
         <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
       </th>
-      <th v-for="c in columns" :key="c.key" scope="col" :aria-sort="c.sortable ? ariaSort(c.key) : undefined">
+      <th v-for="c in columns" :key="c.key" scope="col" :class="`list-table__col--${c.key}`" :aria-sort="c.sortable ? ariaSort(c.key) : undefined">
         <KestrelUiTableSort v-if="c.sortable" :field="c.key" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
         <span v-else>{{ colLabel(c) }}</span>
       </th>
@@ -132,10 +134,13 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             </template>
           </div>
         </td>
-        <td v-for="c in columns" :key="c.key">
+        <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
           <template v-if="c.key === 'title'">
             <span :title="untranslated(row) ? t('list.missingTranslation') : undefined">{{ rowTitle(row) }}</span>
             <span v-if="fallbackLocale(row)" class="list__badge" :title="t('list.missingTranslation')">{{ fallbackLocale(row) }}</span>
+            <span v-if="secondaryColumns.length" class="list-table__sub">
+              <span v-for="c in secondaryColumns" :key="c.key" :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
+            </span>
           </template>
           <template v-else>{{ cellText(c, row) }}</template>
         </td>
@@ -148,6 +153,32 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .list-table__sub {
+    display: none;
+  }
+
+  @media (max-width: 48rem) {
+    .list-table__col--path,
+    .list-table__col--slug,
+    .list-table__col--status,
+    .list-table__col--updatedAt {
+      display: none;
+    }
+
+    .list-table__sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-3);
+      margin-top: var(--space-1);
+      color: var(--color-text-muted);
+      font-size: var(--text-xs, 0.75rem);
+    }
+
+    .list-table__sub > span {
+      overflow-wrap: break-word;
+    }
+  }
+
   .list__badge {
     display: inline-block;
     margin-inline-start: var(--space-2);

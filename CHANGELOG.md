@@ -505,6 +505,8 @@
 
 ### Fixed
 
+- The content list at narrow screens shows the path, status and change date as a second line under the title instead of
+  separate columns, so the table no longer scrolls sideways and the status stays whole.
 - The media viewer marks the preview link of a file that is no image with the external-link icon, shows the hint under
   the alt text only for images, and scales the preview of an SVG file to the preview area.
 - The footer of the media picker wraps at narrow widths: the selection count takes its own line and the confirm button

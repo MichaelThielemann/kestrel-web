@@ -304,6 +304,19 @@ describe('CollectionList duplicate', () => {
     withoutRead.unmount()
   })
 
+  it('repeats the secondary columns as a second line under the title for narrow screens', async () => {
+    serve()
+    schema.collections[0]!.capabilities = { ...readable }
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+    const table = wrapper.find('table.list-table')
+    expect(table.find('th.list-table__col--updatedAt').exists()).toBe(true)
+    const sub = table.find('td.list-table__col--title .list-table__sub')
+    expect(sub.exists()).toBe(true)
+    expect(sub.find('.list-table__sub-updatedAt').text()).not.toBe('')
+    expect(sub.attributes('aria-hidden')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('creates the copy of a row with the suffix on its title and opens it', async () => {
     serve()
     schema.collections[0]!.capabilities = { ...readable, create: { method: 'POST', path: '/widgets' } }
