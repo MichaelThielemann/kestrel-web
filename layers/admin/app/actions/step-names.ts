@@ -36,6 +36,7 @@ export const uiStepNames = [
   'form.outcome',
   'toast.success',
   'toast.error',
+  'toast.partialFailure',
   'toast.summary',
   'ops.busy:on',
   'ops.busy:off',

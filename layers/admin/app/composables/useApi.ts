@@ -1,9 +1,10 @@
-import type { ApiErrorBody, ApiErrorDetails } from '#kestrel-admin/types/api'
+import type { ApiErrorBody, ApiErrorDetails, ReferenceTo } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { isStaticDelivery } from '#kestrel-core/app/utils/static-delivery'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
+import { referencedBy } from '../utils/references'
 import { headerOf, REQUEST_ID_HEADER, requestIdOfFetchError, setRequestId } from '../utils/request-id'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 
@@ -202,6 +203,8 @@ const STATUS_KEYS: Readonly<Record<number, CatalogKey>> = {
 
 const BARE_STATUS_PHRASE = /^(?:bad request|unauthorized|forbidden|not found|conflict|unprocessable (?:entity|content)|payload too large|unsupported media type|too many requests)\.?$/i
 
+const uniqueReferrers = (refs: readonly ReferenceTo[]): number => new Set(refs.map((r) => `${r.type}/${r.id}`)).size
+
 const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
   'scope-timeout': 'error.reason.scopeTimeout',
 }
@@ -216,7 +219,7 @@ export function serverDetail(message: string): string {
 /**
  * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
  * shows it, or by the catalog's wording of a `details.reason` it knows; `lead` alone when the answer carries no
- * message, when the answer is a 5xx or a bare status phrase, or when no server answered the request. An answer with a
+ * message, when the answer is a 5xx or a bare status phrase, or when no server answered the request. A 409 that names the records referring to the target reads as the number of those records. An answer with a
  * status of 401, 403, 404, 413, 415 or 429 and no known reason reads as the catalog's sentence for that status
  * in place of the English text of the server.
  */
@@ -226,6 +229,10 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return withDetail(t, lead, t(key))
   const status = err.status ?? 0
+  if (status === 409 && err.message) {
+    const referrers = uniqueReferrers(referencedBy(err.details, err.message))
+    if (referrers > 0) return withDetail(t, lead, t('error.referenced', { n: referrers }))
+  }
   if (Object.hasOwn(STATUS_KEYS, status)) return withDetail(t, lead, t(STATUS_KEYS[status]!))
   if (status >= 500 || !err.message) return withDetail(t, lead, '')
   const detail = serverDetail(err.message)

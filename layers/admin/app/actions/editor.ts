@@ -10,7 +10,7 @@ import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeli
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
-import { opsBusy, toastFailure, toastFailureText, toastItemFailure, toastSuccess } from './steps/notify'
+import { opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, SaveOutcome, Translate, WithDeps } from './types'
 
@@ -37,6 +37,8 @@ export interface DeleteRecordInput extends WithDeps {
   ids: readonly string[]
   confirmed: boolean
   hasDelivery?: boolean
+  /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
+  names?: ItemNames
   ops: BusyPort
   navigate: NavigatePort
   bypassGuard: () => void
@@ -180,15 +182,13 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
       items: (ctx) => ctx.input.ids,
       call: (ctx, id) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id }) }),
       policy: 'continue',
-      onItemError: (ctx, item) => {
-        toastItemFailure(ctx.input.deps, item, 'editor.deleteFailed')
-      },
       onDone: (ctx, report) => {
         ctx.result = report
       },
     }),
     deleteDeliveryToast<DeleteRecordInput>(),
-    guardAnySucceeded<DeleteRecordInput>('editor.deleteFailed'),
+    guardAnySucceeded<DeleteRecordInput>('editor.deleteFailed', (input) => input.names),
+    toastPartialFailure<DeleteRecordInput>('editor.deleteFailed', (input) => input.names),
     guardBypass<DeleteRecordInput, DeleteReport>(),
     routeNavigate<DeleteRecordInput, DeleteReport>((ctx) => ({ kind: 'path', to: ctx.input.to })),
     toastSuccess<DeleteRecordInput, DeleteReport>(() => ({ key: 'toast.deleted' })),

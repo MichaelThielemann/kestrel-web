@@ -5,7 +5,7 @@ import { referencedBy } from '../utils/references'
 import { previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { lastFailureText, opsBusy, opsError, toastItemFailure, toastSummary, toastSuccess } from './steps/notify'
+import { lastFailureText, opsBusy, opsError, toastItemFailure, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
 import { listRefresh } from './steps/route'
 import type { BusyPort, EachReport, RefreshPort, WithDeps } from './types'
 
@@ -33,6 +33,8 @@ export interface BulkDeleteInput extends WithDeps {
   collection: string
   ids: readonly string[]
   confirmed: boolean
+  /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
+  names?: ItemNames
   ops: BusyPort
   refresh: RefreshPort
   /** Called with the id of a record the server refused to delete, and the records that refer to it, instead of an error toast. */
@@ -87,13 +89,13 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
             return
           }
         }
-        toastItemFailure(ctx.input.deps, item, 'editor.deleteFailed')
       },
       onDone: (ctx, report) => {
         ctx.result = report
       },
     }),
-    guardAnySucceeded<BulkDeleteInput>('editor.deleteFailed'),
+    guardAnySucceeded<BulkDeleteInput>('editor.deleteFailed', (input) => input.names),
+    toastPartialFailure<BulkDeleteInput>('editor.deleteFailed', (input) => input.names, (item) => item.code === 'CONFLICT' && referencedBy(item.details, item.message ?? '').length > 0),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
     toastSuccess<BulkDeleteInput, EachReport<unknown>>(() => ({ key: 'toast.deleted' })),
   ],

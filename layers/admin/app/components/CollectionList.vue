@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { stringOrEmpty } from '../utils/list-cell'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 
@@ -75,7 +76,10 @@ const liveLabel = computed(() => {
 })
 
 const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
-  useListBatchActions(collection, refresh, workflow)
+  useListBatchActions(collection, refresh, workflow, (id) => {
+    const row = rows.value.find((r) => String(r.id) === id)
+    return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || undefined
+  })
 
 const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
 const rowsBusy = computed(() => opsBusy.value || duplicating.value)

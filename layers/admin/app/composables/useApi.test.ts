@@ -350,6 +350,11 @@ describe('apiErrorText', () => {
     expect(answeredMessage(t, { status, message: 'forbidden: nope', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: key }))
   })
 
+  it('counts the records that refer to the target of a 409 instead of quoting their ids', () => {
+    expect(answeredMessage(t, { status: 409, message: 'pages/p1 is referenced by pages/p2 (body), pages/p2 (seo)', reached: true }, 'lead'))
+      .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced', { n: 1 }) }))
+  })
+
   it('keeps the server text of a 409 and of a validation answer, but not a bare status phrase', () => {
     expect(answeredMessage(t, { status: 409, message: 'slug already used', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'slug already used' }))
     expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'title too long' }))

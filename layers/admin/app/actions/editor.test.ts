@@ -572,10 +572,29 @@ describe('deleteRecord', () => {
     const result = await runAction(deleteRecord, input)
 
     expect(result).toEqual({ ok: false, error: 'pages/p1 is referenced by pages/p2 (body)' })
-    const shown = referencedFailure(ledFailure('editor.deleteFailed:{"id":"p1"}', 'pages/p1 is referenced by pages/p2 (body)'), 409)
-    expect(toast.error).toHaveBeenCalledWith(shown)
+    const shown = referencedFailure(ledFailure('editor.deleteFailed:{"id":"p1"}', 'error.referenced:{"n":1}'), 409)
+    expect(toast.error).not.toHaveBeenCalled()
     expect(ops.setError).toHaveBeenCalledWith(shown)
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('names the record by its title, never by its id, in the inline failure', async () => {
+    const { deps, toast } = fakeDeps([apiError(403, 'forbidden')])
+    const { input, ops } = deleteInput(deps, ['p1'])
+
+    await runAction(deleteRecord, { ...input, names: () => 'Start' })
+
+    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailed:{"id":"Start"}', 'error.status.403'))
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('reads a record without a title as a nameless failure', async () => {
+    const { deps } = fakeDeps([apiError(403, 'forbidden')])
+    const { input, ops } = deleteInput(deps, ['p1'])
+
+    await runAction(deleteRecord, { ...input, names: () => undefined })
+
+    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailedUnnamed:{"id":""}', 'error.status.403'))
   })
 
   it('says inline that a lone delete without an answer did not reach the server, with its error id', async () => {

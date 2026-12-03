@@ -2,7 +2,7 @@ import { ref, type ComputedRef } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
-import { toastUnexpected } from '../actions/steps/notify'
+import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 
 /** A record the server refused to delete, with the records that refer to it. */
@@ -12,6 +12,7 @@ export function useListBatchActions(
   collection: ComputedRef<string>,
   refetch: () => void | Promise<void>,
   workflow: ComputedRef<Workflow | undefined>,
+  names?: ItemNames,
 ) {
   const deps = useActionDeps()
   const { schema } = useSchema()
@@ -45,7 +46,7 @@ export function useListBatchActions(
   async function confirmDelete() {
     deleteConflicts.value = []
     const r = await runAction(bulkDelete, {
-      deps, collection: collection.value, ids: deleteIds.value, confirmed: true, ops, refresh: refetch,
+      deps, collection: collection.value, ids: deleteIds.value, confirmed: true, names, ops, refresh: refetch,
       onConflict: (id, refs) => { deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
     })
     toastUnexpected(deps, r)

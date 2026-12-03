@@ -31,15 +31,44 @@ export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text
  * The last failure of `report` as `leadKey`, translated with the item's `id`, followed by the message of its answer
  * and the HTTP status and the error id of its request, see `answeredMessage` and `failureText`; null when it has none.
  */
-export function lastFailureText(t: Translate, report: EachReport<unknown>, leadKey: string): string | null {
+export function lastFailureText(t: Translate, report: EachReport<unknown>, leadKey: string, names?: ItemNames): string | null {
   const last = [...report.results].reverse().find((item) => !item.ok)
   if (!last) return null
-  return failureText(t, answeredMessage(t, last, t(leadKey, { id: last.id })), last)
+  return failureText(t, answeredMessage(t, last, itemLead(t, leadKey, last.id, names)), last)
 }
 
+/** The name an item is shown under, or undefined when it has none. */
+export type ItemNames = (id: string) => string | undefined
+
+/**
+ * `leadKey` translated with the item's name as `id`. With `names`, an item without a name reads as the unnamed variant of the lead
+ * instead of showing its id; without `names` the item's own `id` is the name.
+ */
+export function itemLead(t: Translate, leadKey: string, id: string, names?: ItemNames): string {
+  if (!names) return t(leadKey, { id })
+  const name = names(id)
+  if (name) return t(leadKey, { id: name })
+  return t(UNNAMED_LEADS[leadKey] ?? leadKey, { id: '' })
+}
+
+const UNNAMED_LEADS: Readonly<Record<string, string>> = { 'editor.deleteFailed': 'editor.deleteFailedUnnamed' }
+
 /** Toasts the failure of `item` as `leadKey`, translated with the item's `id`, see `lastFailureText`. */
-export function toastItemFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, item: EachItemResult<unknown>, leadKey: string): void {
-  toastFailure(deps, answeredMessage(deps.t, item, deps.t(leadKey, { id: item.id })), item)
+export function toastItemFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, item: EachItemResult<unknown>, leadKey: string, names?: ItemNames): void {
+  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, leadKey, item.id, names)), item)
+}
+
+/**
+ * Toasts the last failed item of the report that `skip` does not exclude, for a run that partly succeeded; a run
+ * where nothing succeeded reports through the inline error instead.
+ */
+export function toastPartialFailure<I extends WithDeps>(leadKey: string, names: (input: I) => ItemNames | undefined, skip?: (item: EachItemResult<unknown>) => boolean): ActionStep<I, EachReport<unknown>> {
+  return defineUiStep<I, EachReport<unknown>>('toast.partialFailure', (ctx) => {
+    const report = ctx.result
+    if (!report || report.failed === 0) return
+    const last = [...report.results].reverse().find((item) => !item.ok && !skip?.(item))
+    if (last) toastItemFailure(ctx.input.deps, last, leadKey, names(ctx.input))
+  })
 }
 
 /** `text` followed by `note` as a sentence of its own. */

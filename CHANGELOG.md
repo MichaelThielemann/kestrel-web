@@ -500,6 +500,9 @@
 
 ### Fixed
 
+- A failed delete in the editor and in the list names the record by its title instead of its ID, shows the failure once
+  (inline when nothing was deleted, as a toast when only some records were), and reads a record that other records
+  refer to as the number of those records instead of quoting their IDs and field names.
 - An error of the admin that the server answered with a 401, 403, 404, 413, 415 or 429 and that carries no known
   reason reads as a sentence of the interface in the editor's language ("You do not have permission for this.")
   instead of the English text of the server, and a bare status phrase such as "Bad Request" is left out.

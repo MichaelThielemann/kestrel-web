@@ -160,6 +160,7 @@ async function confirmDelete() {
     ids: [id],
     confirmed: true,
     hasDelivery: editorRef.value?.hasDelivery ?? false,
+    names: () => recordName.value || undefined,
     ops: deleteOps,
     navigate,
     bypassGuard,

@@ -190,6 +190,18 @@ describe('bulkDelete', () => {
     expect(order).toEqual(['refresh', 'toast'])
   })
 
+  it('toasts a partial failure once, by the record name and not by its id', async () => {
+    const { deps, toast } = fakeDeps([null, apiError(403, 'forbidden')])
+    const ops = fakeOps()
+
+    const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['a', 'b'], confirmed: true, names: (id) => (id === 'b' ? 'About' : undefined), ops, refresh: vi.fn() })
+
+    expect(result.ok).toBe(true)
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('About'))
+    expect(toast.error).toHaveBeenCalledWith(expect.not.stringContaining('\\"b\\"'))
+  })
+
   it('fails and skips the refresh when the only id is referenced', async () => {
     const { deps, toast } = fakeDeps([apiError(409, 'pages/x is referenced by pages/y (body)')])
     const ops = fakeOps()
@@ -202,7 +214,7 @@ describe('bulkDelete', () => {
     expect(result).toEqual({ ok: false, error: 'pages/x is referenced by pages/y (body)' })
     expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'y', field: 'body' }])
     expect(toast.error).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'pages/x is referenced by pages/y (body)'), 409))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'error.referenced:{"n":1}'), 409))
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
   })
