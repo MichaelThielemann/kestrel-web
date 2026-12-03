@@ -113,7 +113,7 @@ export const en = {
   'session.signInNewTab': 'Open sign-in in a new tab',
   'error.status.401': 'You are not signed in.',
   'error.status.403': 'You do not have permission for this.',
-  'error.status.404': 'It no longer exists.',
+  'error.status.404': 'It could not be found.',
   'error.status.413': 'The request is too large.',
   'error.status.415': 'This file type is not accepted.',
   'error.status.429': 'Too many requests, try again shortly.',

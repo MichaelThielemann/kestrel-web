@@ -100,8 +100,11 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 | `validation.minItems_one` / `_other`, `validation.maxItems_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
 
 `{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
-A rejection whose `details.reason` is `scope-timeout` shows `error.reason.scopeTimeout` after the lead of the
-action; any other reason, and any answer without one, shows the message of the answer as before.
+After the lead of the action, a failure shows the first of these that applies: the catalog text of a known
+`details.reason` (`error.reason.scopeTimeout` for `scope-timeout`); the sentence `error.status.<code>` for an answer
+with the status 401, 403, 404, 413, 415 or 429 (the six keys `error.status.401`, `error.status.403`,
+`error.status.404`, `error.status.413`, `error.status.415`, `error.status.429`); the message of the answer for a 400, 409
+or 422. A 5xx answer and a message that is only a status phrase, such as "Bad Request", leave the lead alone.
 
 ## Choosing the language
 

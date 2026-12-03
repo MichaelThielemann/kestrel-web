@@ -115,7 +115,7 @@ export const de: Record<CatalogKey, string> = {
   'session.signInNewTab': 'Anmeldung in neuem Tab öffnen',
   'error.status.401': 'Sie sind nicht angemeldet.',
   'error.status.403': 'Dafür fehlt Ihnen die Berechtigung.',
-  'error.status.404': 'Der Eintrag existiert nicht mehr.',
+  'error.status.404': 'Es wurde nicht gefunden.',
   'error.status.413': 'Die Anfrage ist zu groß.',
   'error.status.415': 'Dieser Dateityp wird nicht angenommen.',
   'error.status.429': 'Zu viele Anfragen, bitte gleich noch einmal versuchen.',
