@@ -3,6 +3,7 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { LAYOUT_FIELD } from '#kestrel/collections-ui'
 import { resolveLocalized } from './localized'
+import { humanizeFieldName } from './humanize'
 import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { DEFAULT_HOME_SLUG } from './edit-form'
 
@@ -16,7 +17,7 @@ export interface ContentLocales {
   prefixPrimary: boolean
 }
 
-export const blockTagLabel = (tag: string, lang: string): string => resolveLocalized(blockTags[tag], lang) ?? tag
+export const blockTagLabel = (tag: string, lang: string): string => resolveLocalized(blockTags[tag], lang) ?? humanizeFieldName(tag)
 
 export const collections = (schema: AdminSchema | null): AdminCollection[] => schema?.collections ?? []
 

@@ -91,8 +91,9 @@ describe('blockTagLabel', () => {
     expect(blockTagLabel('cta', 'en')).toBe('Call to action')
   })
 
-  it('falls back to the tag name when it is not declared', () => {
-    expect(blockTagLabel('unknown-tag', 'de')).toBe('unknown-tag')
+  it('falls back to the humanized tag name when it is not declared', () => {
+    expect(blockTagLabel('unknown-tag', 'de')).toBe('Unknown tag')
+    expect(blockTagLabel('media', 'en')).toBe('Media')
   })
 })
 

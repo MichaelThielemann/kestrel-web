@@ -23,6 +23,20 @@ function routingFor(types: Readonly<Record<string, { kind: "single" | "multi"; m
   return Object.fromEntries(Object.entries(types).map(([name, model]) => [name, { routed: isRoutedCollection(name, model), published: isRoutedCollection(name, model) }]));
 }
 
+describe("serializeCollections labels for collections without a UI entry", () => {
+  it("labels the standard collections in both admin languages and leaves others by name", () => {
+    const types: Record<string, ContentType> = {
+      redirects: { kind: "single", fields: { rules: { type: "json" } } },
+      settings: { kind: "single", fields: { title: { type: "text" } } },
+      talks: { kind: "multi", fields: { title: { type: "text" } } },
+    };
+    const byName = Object.fromEntries(serializeCollections(types, {}, {}).map((c) => [c.name, c.label]));
+    expect(byName.redirects).toEqual({ singular: { en: "Redirects", de: "Weiterleitungen" }, plural: { en: "Redirects", de: "Weiterleitungen" } });
+    expect(byName.settings?.plural).toEqual({ en: "Settings", de: "Einstellungen" });
+    expect(byName.talks).toEqual({ singular: "talks", plural: "talks" });
+  });
+});
+
 describe("serializeCollections golden fixture", () => {
   it("matches today's frozen playground output", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);

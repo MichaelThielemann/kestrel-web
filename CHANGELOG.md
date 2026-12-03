@@ -512,6 +512,10 @@
 
 ### Fixed
 
+- A block category without a declared label shows its humanized name in the block picker instead of the raw tag, the
+  collapsed and expanded sidebar carry the full collection name as a tooltip, and the `redirects` and `settings`
+  collections without a UI entry are labelled in German and English instead of by their name.
+
 - The Insights texts read "1 module", "1 boot warning", "1 variable", "1 step" and "1 error code" (German "1 Modul",
   "1 Boot-Warnung", "1 Variable", "1 Step", "1 Fehlercode") and the plural for any other number, instead of
   "module(s)" and "Modul(e)".

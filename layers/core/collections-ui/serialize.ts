@@ -253,7 +253,7 @@ export function serializeCollection(
   routing: Readonly<Record<string, CollectionRouting>>,
   customTypes: CustomFieldTypes = {},
 ): SerializedCollection {
-  const u = uiMap[name] ?? { label: { singular: name, plural: name }, icon: "file-text" };
+  const u = uiMap[name] ?? { label: UNDECLARED_LABELS[name] ?? { singular: name, plural: name }, icon: "file-text" };
   const { routed, published } = routing[name] ?? NOT_ROUTED_OR_PUBLISHED;
   validateReservedFields(name, def, u, routed, published);
   validateUiFields(name, def, u);
@@ -295,6 +295,11 @@ export function serializeCollection(
     actions: [],
   };
 }
+
+const UNDECLARED_LABELS: Readonly<Record<string, CollectionUi["label"]>> = {
+  settings: { singular: { en: "Settings", de: "Einstellungen" }, plural: { en: "Settings", de: "Einstellungen" } },
+  redirects: { singular: { en: "Redirects", de: "Weiterleitungen" }, plural: { en: "Redirects", de: "Weiterleitungen" } },
+};
 
 export function serializeCollections(
   contentTypes: Record<string, ContentType>,

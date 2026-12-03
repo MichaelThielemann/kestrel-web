@@ -4,12 +4,10 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { isNavItemActive } from '#kestrel-admin/utils/nav-active'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
-import { useRailCollapsed } from '#kestrel-admin/composables/useRailCollapsed'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const { collections } = useCollections()
-const { collapsed } = useRailCollapsed()
 const route = useRoute()
 const capabilities = useCapabilities()
 </script>
@@ -22,7 +20,7 @@ const capabilities = useCapabilities()
       :to="`/admin/${c.name}`"
       class="admin-nav__link rail__item"
       :class="{ 'router-link-active': isNavItemActive(route.path, `/admin/${c.name}`) }"
-      :title="collapsed ? (resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name)) : undefined"
+      :title="resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name)"
     >
       <KestrelUiIcon :name="c.icon ?? 'file-text'" class="rail__icon" size="1.25rem" />
       <span class="rail__label">{{ resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name) }}</span>
@@ -33,7 +31,7 @@ const capabilities = useCapabilities()
       to="/admin/media"
       class="admin-nav__link rail__item"
       :class="{ 'router-link-active': isNavItemActive(route.path, '/admin/media') }"
-      :title="collapsed ? t('media.title') : undefined"
+      :title="t('media.title')"
     >
       <KestrelUiIcon name="image" class="rail__icon" size="1.25rem" />
       <span class="rail__label">{{ t('media.title') }}</span>
