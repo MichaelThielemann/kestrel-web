@@ -36,9 +36,9 @@ const triggerLabel = computed(() => {
       </div>
 
       <footer class="insights-graph-node__meta">
-        <span v-if="data.module?.steps.length">{{ t('insights.graph.steps', { count: data.module.steps.length }) }}</span>
+        <span v-if="data.module?.steps.length">{{ t(data.module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: data.module.steps.length }) }}</span>
         <span v-if="data.counts.config">{{ t('insights.graph.config', { count: data.counts.config }) }}</span>
-        <span v-if="data.counts.errors" :title="t('insights.graph.errorsHint')">{{ t('insights.graph.errors', { count: data.counts.errors }) }}</span>
+        <span v-if="data.counts.errors" :title="t('insights.graph.errorsHint')">{{ t(data.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: data.counts.errors }) }}</span>
         <span v-if="data.module?.eventHook" class="insights-graph-node__badge">{{ t('insights.graph.eventHook') }}</span>
       </footer>
     </template>

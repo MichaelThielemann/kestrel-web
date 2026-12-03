@@ -29,7 +29,7 @@ function onTabSelect(id: string) {
   <section class="insights">
     <header class="insights__head">
       <h1 class="insights__title">{{ t('insights.title') }}</h1>
-      <p v-if="manifest" class="insights__meta">{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t('insights.moduleCount', { count: manifest.modules.length }) }} · {{ t('insights.pipelineCount', { count: manifest.pipelines.length }) }}</p>
+      <p v-if="manifest" class="insights__meta">{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t(manifest.modules.length === 1 ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: manifest.modules.length }) }} · {{ t(manifest.pipelines.length === 1 ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: manifest.pipelines.length }) }}</p>
     </header>
 
     <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />

@@ -96,7 +96,7 @@ const textAlternative = computed(() =>
           <p><strong>{{ t('insights.graph.provides') }}:</strong> {{ selectedNode.module.provides.join(', ') || '—' }}</p>
           <p><strong>{{ t('insights.graph.requires') }}:</strong> {{ selectedNode.module.requires.join(', ') || '—' }}</p>
           <p><strong>{{ t('insights.graph.optional') }}:</strong> {{ selectedNode.module.optional.join(', ') || '—' }}</p>
-          <p>{{ t('insights.graph.steps', { count: selectedNode.module.steps.length }) }}</p>
+          <p>{{ t(selectedNode.module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: selectedNode.module.steps.length }) }}</p>
           <KestrelUiButton size="sm" :to="moduleRoute(selectedNode.module.name)">{{ t('insights.graph.openModule') }}</KestrelUiButton>
         </template>
         <template v-else-if="selectedNode?.trigger">

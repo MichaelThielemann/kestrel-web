@@ -26,4 +26,14 @@ describe('InsightsBootWarnings', () => {
     expect(wrapper.text()).toContain('widget')
     expect(wrapper.text()).toContain('thing')
   })
+
+  it('counts one warning in the singular and several in the plural', async () => {
+    const one: InsightsBootWarning[] = [{ code: 'unemitted-event', message: 'a' }]
+    const single = await mountSuspended(InsightsBootWarnings, { props: { warnings: one } })
+    expect(single.get('.insights-warnings__summary-label').text()).toBe('1 boot warning')
+    single.unmount()
+
+    const many = await mountSuspended(InsightsBootWarnings, { props: { warnings: [...one, ...one] } })
+    expect(many.get('.insights-warnings__summary-label').text()).toBe('2 boot warnings')
+  })
 })

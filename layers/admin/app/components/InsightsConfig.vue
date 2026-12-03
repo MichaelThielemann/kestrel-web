@@ -38,7 +38,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
   <section class="insights-config-tab">
     <div class="insights-config-tab__bar">
       <KestrelUiTextInput v-model="filter" class="insights-config-tab__filter" :placeholder="t('insights.configFilterPlaceholder')" :aria-label="t('insights.configFilterLabel')" icon="search" slim />
-      <p class="insights-config-tab__count" role="status">{{ t('insights.configCount', { shown, total }) }}</p>
+      <p class="insights-config-tab__count" role="status">{{ t(total === 1 ? 'insights.configCount_one' : 'insights.configCount_other', { shown, total }) }}</p>
     </div>
 
     <div class="u-scroll insights-config-tab__body">
@@ -60,7 +60,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
           aria-controls="insights-config-without"
           @click="showModulesWithoutConfig = !showModulesWithoutConfig"
         >
-          {{ t('insights.modulesWithoutConfig', { count: modulesWithoutConfig.length }) }}
+          {{ t(modulesWithoutConfig.length === 1 ? 'insights.modulesWithoutConfig_one' : 'insights.modulesWithoutConfig_other', { count: modulesWithoutConfig.length }) }}
         </KestrelUiButton>
         <div v-show="showModulesWithoutConfig" id="insights-config-without" class="insights-chips insights-config-tab__rest-list">
           <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-chip" :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>

@@ -505,6 +505,9 @@
 
 ### Fixed
 
+- The Insights texts read "1 module", "1 boot warning", "1 variable", "1 step" and "1 error code" (German "1 Modul",
+  "1 Boot-Warnung", "1 Variable", "1 Step", "1 Fehlercode") and the plural for any other number, instead of
+  "module(s)" and "Modul(e)".
 - Long JSON values in the Insights configuration table break only after a comma, colon, slash or dot instead of one
   character per line or in the middle of a name, and keep a minimum width so the table scrolls sideways at narrow
   screens.

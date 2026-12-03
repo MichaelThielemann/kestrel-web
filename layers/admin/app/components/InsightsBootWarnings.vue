@@ -15,7 +15,7 @@ function keyOf(warning: InsightsBootWarning): string {
     <summary class="insights-warnings__summary">
       <span class="insights-warnings__summary-label">
         <KestrelUiIcon name="triangle-alert" :size="16" />
-        {{ t('insights.bootWarnings.title', { count: props.warnings.length }) }}
+        {{ t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }) }}
       </span>
     </summary>
     <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>

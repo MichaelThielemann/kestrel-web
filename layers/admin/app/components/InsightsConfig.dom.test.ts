@@ -93,4 +93,19 @@ describe('InsightsConfig', () => {
     expect(wrapper.get('#insights-config-without').attributes('style')).not.toContain('display: none')
     expect(list.text()).toContain('events/inmemory')
   })
+
+  it('counts the modules without config and the variables in the singular and the plural', async () => {
+    const one = await mountSuspended(InsightsConfig, { props: { manifest } })
+    expect(one.get('.insights-config-tab__rest button').text()).toBe('1 module without config')
+    one.unmount()
+
+    const two = { ...manifest, modules: [...manifest.modules, moduleWith('events/other', [])] }
+    const many = await mountSuspended(InsightsConfig, { props: { manifest: two } })
+    expect(many.get('.insights-config-tab__rest button').text()).toBe('2 modules without config')
+    many.unmount()
+
+    const single = { ...manifest, modules: [manifest.modules[0]!] }
+    const counted = await mountSuspended(InsightsConfig, { props: { manifest: single } })
+    expect(counted.get('.insights-config-tab__count').text()).toBe('1 of 1 variable')
+  })
 })
