@@ -130,11 +130,25 @@ async function runMain<I, R>(action: ActionDefinition<I, R>, ctx: ActionContext<
   return { result: ctx.result !== undefined ? { ok: true, result: ctx.result } : { ok: true } }
 }
 
+const isProbe = (value: unknown): value is () => unknown => typeof value === 'function'
+
+function inputIsBusy(input: unknown): boolean {
+  if (typeof input !== 'object' || input === null || !('ops' in input)) return false
+  const ops = input.ops
+  if (typeof ops !== 'object' || ops === null || !('busy' in ops) || !isProbe(ops.busy)) return false
+  return ops.busy() === true
+}
+
 export interface RunActionOptions {
   rethrow?: boolean
 }
 
+/**
+ * Runs the steps of `action`. A start while `input.ops.busy()` reports a running operation is discarded
+ * without running any step and answers `{ ok: false, meta: { busy: true } }`.
+ */
 export async function runAction<I, R>(action: ActionDefinition<I, R>, input: I, options?: RunActionOptions): Promise<ActionResult<R>> {
+  if (inputIsBusy(input)) return { ok: false, error: `action "${action.name}" is already running`, meta: { action: action.name, busy: true } }
   const rethrow = options?.rethrow ?? import.meta.dev
   const ctx = createContext<I, R>(input)
   const main = await runMain(action, ctx)

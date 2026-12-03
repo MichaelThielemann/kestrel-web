@@ -344,6 +344,8 @@
 
 ### Changed
 
+- A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. The focus return after loading is gone. `runAction` discards a start while the `ops.busy()` of its input is true.
+
 - The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button
   inside a block reads "Block hinzufügen: {slot}" instead of "Zu {slot} hinzufügen".
 - `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useAttrs, watch } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
@@ -44,23 +44,24 @@ function focus(options?: FocusOptions): void {
   focusTarget()?.focus(options)
 }
 
-let hadFocus = false
-const stopFocusWatch = watch(() => props.loading, async (loading) => {
-  if (!import.meta.client) return
-  if (loading) {
-    const target = focusTarget()
-    hadFocus = target !== null && document.activeElement === target
+const blocked = computed(() => props.loading && !props.disabled)
+
+const buttonAttrs = computed(() => ({
+  ...Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'onClick' && !(blocked.value && name.startsWith('onClick')))),
+  ...(blocked.value ? { 'aria-disabled': true } : {}),
+}))
+
+const isClickHandler = (value: unknown): value is (event: MouseEvent) => void => typeof value === 'function'
+
+function onClick(event: MouseEvent): void {
+  if (blocked.value) {
+    event.preventDefault()
+    event.stopPropagation()
     return
   }
-  const restore = hadFocus
-  hadFocus = false
-  if (!restore) return
-  await nextTick()
-  const target = focusTarget()
-  const focusLost = document.activeElement === null || document.activeElement === document.body
-  if (target?.isConnected && focusLost && !target.matches(':disabled')) target.focus()
-}, { flush: 'pre' })
-onUnmounted(stopFocusWatch)
+  const handler = attrs.onClick
+  for (const fn of Array.isArray(handler) ? handler : [handler]) if (isClickHandler(fn)) fn(event)
+}
 
 defineExpose({ focus })
 </script>
@@ -99,10 +100,11 @@ defineExpose({ focus })
     v-else
     ref="el"
     :type="type"
-    v-bind="$attrs"
+    v-bind="buttonAttrs"
     :class="[classes, { 'ui-button--disabled': disabled && !loading }]"
-    :disabled="disabled || loading"
+    :disabled="disabled"
     :aria-busy="loading || undefined"
+    @click="onClick"
   >
     <KestrelUiSpinner v-if="loading" class="ui-button__spinner" />
     <KestrelUiIcon v-else-if="icon" :name="icon" class="ui-button__icon" />
@@ -167,7 +169,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       background: var(--color-primary);
       color: var(--color-on-primary);
 
-      &:hover:not(:disabled, .ui-button--disabled) {
+      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         background: var(--color-primary-hover);
       }
     }
@@ -176,7 +178,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       color: var(--color-text);
       border-color: var(--color-control-border, var(--color-border-strong));
 
-      &:hover:not(:disabled, .ui-button--disabled) {
+      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         background: var(--color-surface-2);
         border-color: var(--color-border-strong);
       }
@@ -185,7 +187,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       background: transparent;
       color: var(--color-text);
 
-      &:hover:not(:disabled, .ui-button--disabled) {
+      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         background: var(--color-hover);
       }
     }
@@ -193,7 +195,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       background: var(--color-danger-solid);
       color: var(--color-on-danger);
 
-      &:hover:not(:disabled, .ui-button--disabled) {
+      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         filter: brightness(0.93);
       }
     }
@@ -201,7 +203,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       background: transparent;
       color: var(--color-danger);
 
-      &:hover:not(:disabled, .ui-button--disabled) {
+      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         background: var(--color-danger-soft, var(--color-hover));
       }
     }
@@ -225,7 +227,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     }
   }
 
-  :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true']:disabled {
+  :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true'] {
     opacity: 0.6;
     cursor: progress;
   }
@@ -258,7 +260,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   min-inline-size: 2.5rem;
   min-block-size: 2.5rem;
 }
-#{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled)) {
+#{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
   color: var(--color-text);
 }
 #{$root} :where(.ui-button--icon:is(.ui-button--disabled, :disabled:not([aria-busy='true']))) {

@@ -1301,9 +1301,10 @@ shows the `not-allowed` cursor. A disabled `to` button renders a plain `<a>` wit
 `aria-disabled="true"`, `tabindex="-1"` and `role="link"` that attributes of the caller cannot override; it swallows
 the click, so neither navigation nor any click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs. A `loading` button of any variant, disabled or not, keeps its active colours and is reduced
-to 60 % opacity with a progress cursor. A button that holds the focus when it starts loading is natively disabled for
-the duration, which drops the focus to the page; when loading ends, the button takes the focus back unless the user has
-moved it elsewhere in the meantime.
+to 60 % opacity with a progress cursor. A loading button that is not `disabled` stays natively enabled and carries
+`aria-disabled="true"` and `aria-busy="true"`, so it keeps the focus; it swallows the click (and with it Enter, Space and
+the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
+`.capture` forms) runs and no form is submitted. `runAction` discards a start while `input.ops.busy()` is true.
 
 ### Admin CSS isolation
 The admin styles share a document with the consumer's own global CSS: Nuxt merges every layer's and the

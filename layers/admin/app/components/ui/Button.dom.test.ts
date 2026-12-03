@@ -10,12 +10,6 @@ function focusable(vm: unknown): Focusable {
   return boundaryCast<Focusable>(vm, 'host')
 }
 
-function dropFocusLikeBrowser(button: HTMLButtonElement): void {
-  button.disabled = false
-  button.blur()
-  button.disabled = true
-}
-
 describe('KestrelUiButton', () => {
   it('lets the label wrap only with the wrap prop', async () => {
     const plain = await mountSuspended(Button, { slots: { default: () => 'Go' } })
@@ -65,50 +59,83 @@ describe('KestrelUiButton', () => {
     expect(document.activeElement).toBe(wrapper.get('a').element)
   })
 
-  describe('focus around the loading state', () => {
-    async function loadingCycle(moveFocusTo?: HTMLElement) {
+  describe('loading state', () => {
+    function click(el: Element): MouseEvent {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+      el.dispatchEvent(event)
+      return event
+    }
+
+    it('keeps the focus on the button while it loads and after', async () => {
       const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
       const button = wrapper.get('button').element
       button.focus()
-      expect(document.activeElement).toBe(button)
       await wrapper.setProps({ loading: true })
-            dropFocusLikeBrowser(button)
-      moveFocusTo?.focus()
+      expect(document.activeElement).toBe(button)
       await wrapper.setProps({ loading: false })
-      await nextTick()
-      return { wrapper, button }
-    }
-
-    it('takes the focus back when loading ends and the page holds it', async () => {
-      const { wrapper, button } = await loadingCycle()
       expect(document.activeElement).toBe(button)
       wrapper.unmount()
     })
 
-    it('leaves a focus the user moved elsewhere where it is', async () => {
-      const other = document.createElement('input')
-      document.body.appendChild(other)
-      const { wrapper, button } = await loadingCycle(other)
-      expect(document.activeElement).toBe(other)
-      expect(document.activeElement).not.toBe(button)
-      wrapper.unmount()
-      other.remove()
+    it('is aria-disabled and busy, not natively disabled, while it loads', async () => {
+      const wrapper = await mountSuspended(Button, { props: { loading: true }, slots: { default: () => 'Save' } })
+      const button = wrapper.get('button')
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('aria-busy')).toBe('true')
+      expect(button.attributes('disabled')).toBeUndefined()
     })
 
-    it('does not take the focus when it did not hold it as loading began', async () => {
-      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
-      await wrapper.setProps({ loading: true })
+    it('swallows a click, so Enter and Space, which produce one, reach no listener', async () => {
+      const onClick = vi.fn()
+      const parent = vi.fn()
+      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { onClick }, slots: { default: () => 'Save' }, attachTo: document.body })
+      document.body.addEventListener('click', parent)
+      const event = click(wrapper.get('button').element)
+      document.body.removeEventListener('click', parent)
+      expect(event.defaultPrevented).toBe(true)
+      expect(onClick).not.toHaveBeenCalled()
+      expect(parent).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it.each(['onClickOnce', 'onClickCapture'])('does not run a %s listener while it loads', async (name) => {
+      const handler = vi.fn()
+      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { [name]: handler }, slots: { default: () => 'Save' }, attachTo: document.body })
+      click(wrapper.get('button').element)
+      expect(handler).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('runs every click listener again once loading ends', async () => {
+      const first = vi.fn()
+      const second = vi.fn()
+      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { onClick: [first, second] }, slots: { default: () => 'Save' }, attachTo: document.body })
       await wrapper.setProps({ loading: false })
-      await nextTick()
-      expect(document.activeElement).not.toBe(wrapper.get('button').element)
+      click(wrapper.get('button').element)
+      expect(first).toHaveBeenCalledTimes(1)
+      expect(second).toHaveBeenCalledTimes(1)
       wrapper.unmount()
     })
 
-    it('stays natively disabled while it loads', async () => {
-      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
-      await wrapper.setProps({ loading: true })
+    it('does not submit its form while it loads, but does when idle', async () => {
+      const onSubmit = vi.fn((event: Event) => event.preventDefault())
+      const Host = defineComponent({
+        props: { loading: Boolean },
+        setup: (props) => () => h('form', { onSubmit }, [h(Button, { type: 'submit', loading: props.loading }, () => 'Save')]),
+      })
+      const wrapper = await mountSuspended(Host, { props: { loading: true }, attachTo: document.body })
+      click(wrapper.get('button').element)
+      expect(onSubmit).not.toHaveBeenCalled()
+      await wrapper.setProps({ loading: false })
+      click(wrapper.get('button').element)
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('stays natively disabled when it is disabled as well', async () => {
+      const wrapper = await mountSuspended(Button, { props: { loading: true, disabled: true }, slots: { default: () => 'Save' } })
       expect(wrapper.get('button').attributes('disabled')).toBeDefined()
-      wrapper.unmount()
+      expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
     })
   })
 
@@ -121,12 +148,11 @@ describe('KestrelUiButton', () => {
     expect(large.classes()).toContain('ui-button--icon-lg')
   })
 
-  it('shows the kit spinner instead of the icon while loading, and is busy and disabled', async () => {
+  it('shows the kit spinner instead of the icon while loading, and is busy', async () => {
     const wrapper = await mountSuspended(Button, { props: { loading: true, icon: 'x' }, slots: { default: () => 'Save' } })
 
     const button = wrapper.get('button')
     expect(button.attributes('aria-busy')).toBe('true')
-    expect(button.attributes('disabled')).toBeDefined()
     expect(wrapper.find('.ui-spinner').exists()).toBe(true)
     expect(wrapper.find('svg[data-icon="x"]').exists()).toBe(false)
   })

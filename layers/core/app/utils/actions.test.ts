@@ -34,6 +34,45 @@ describe('defineAction', () => {
 })
 
 describe('runAction', () => {
+  it('discards a second start while the busy port reports a running action', async () => {
+    let busy = false
+    let release: () => void = () => {}
+    const calls: string[] = []
+    const action = defineAction<{ ops: { busy: () => boolean, setBusy: (on: boolean) => void } }>({
+      name: 'guarded',
+      steps: [
+        defineStep('busy-on', (ctx) => { ctx.input.ops.setBusy(true) }),
+        defineStep('work', async () => { calls.push('work'); await new Promise<void>((resolve) => { release = resolve }) }),
+      ],
+      always: [defineStep('busy-off', (ctx) => { calls.push('off'); ctx.input.ops.setBusy(false) })],
+    })
+    const input = { ops: { busy: () => busy, setBusy: (on: boolean) => { busy = on } } }
+
+    const first = runAction(action, input)
+    await Promise.resolve()
+    const second = await runAction(action, input)
+
+    expect(second).toEqual({ ok: false, error: 'action "guarded" is already running', meta: { action: 'guarded', busy: true } })
+    expect(calls).toEqual(['work'])
+    expect(busy).toBe(true)
+    release()
+    expect(await first).toEqual({ ok: true })
+    expect(calls).toEqual(['work', 'off'])
+    release = () => {}
+    const third = runAction(action, input)
+    await Promise.resolve()
+    expect(calls).toEqual(['work', 'off', 'work'])
+    release()
+    await third
+  })
+
+  it('starts normally when the input has no busy port or the port is idle', async () => {
+    const action = defineAction<unknown>({ name: 'plain', steps: [defineStep('s', () => {})] })
+    expect(await runAction(action, undefined)).toEqual({ ok: true })
+    expect(await runAction(action, { ops: {} })).toEqual({ ok: true })
+    expect(await runAction(action, { ops: { busy: () => false } })).toEqual({ ok: true })
+  })
+
   it('runs steps strictly in order', async () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
