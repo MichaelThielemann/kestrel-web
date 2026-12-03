@@ -183,6 +183,7 @@ describe('ChangePasswordDialog', () => {
       return found
     })
     expect(field.querySelector('.ui-field__error')?.textContent).toBe(en['account.password.currentWrong'])
+    expect(field.querySelector('.ui-field__error')?.getAttribute('role')).toBe('alert')
     expect(inputs[0]!.getAttribute('aria-invalid')).toBe('true')
     expect(inputs[0]!.getAttribute('aria-describedby')).toBe(field.querySelector('.ui-field__error')?.id)
     await vi.waitFor(() => expect(document.activeElement).toBe(inputs[0]))
