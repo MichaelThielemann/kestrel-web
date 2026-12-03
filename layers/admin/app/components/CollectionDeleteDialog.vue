@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
   report: BatchDeleteReport | null
   busy?: boolean
   error?: string | null
+  errorTone?: 'warning' | null
   translation?: TranslationScope
   canDeleteAll?: boolean
   sessionExpired?: boolean
@@ -27,6 +28,8 @@ const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'up
 const { t } = useT()
 const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
+const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
+const closeOnly = computed(() => refused.value || declined.value)
 const title = computed(() => {
   if (!refused.value) return t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
@@ -84,12 +87,12 @@ onUnmounted(() => {
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
           {{ t('list.deleteRefsUnverified') }}
         </KestrelUiAlert>
-        <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
       </template>
     </template>
     <template #footer>
-      <KestrelUiButton :variant="refused ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ refused ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
-      <template v-if="refused" />
+      <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
+      <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
         <KestrelUiButton variant="danger" :disabled="blocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
@@ -105,7 +108,7 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .collection-delete__warn {
-  margin-top: var(--space-3);
+  margin-block: var(--space-3) var(--space-2);
 
   p { margin: 0; }
 }

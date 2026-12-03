@@ -75,7 +75,7 @@ const liveLabel = computed(() => {
   return choice ? (resolveLocalized(choice.label, lang.value) ?? String(live)) : t('tree.live')
 })
 
-const { busy: opsBusy, error: opsError, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
+const { busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow, (id) => {
     const row = rows.value.find((r) => String(r.id) === id)
     return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || undefined
@@ -229,6 +229,7 @@ await fetchRows()
       :report="deleteReport"
       :busy="opsBusy"
       :error="opsError"
+      :error-tone="opsErrorTone"
       :collection="collection"
       :conflicts="deleteConflicts"
       :outcome="deleteOutcome"

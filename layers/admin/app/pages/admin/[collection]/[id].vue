@@ -5,6 +5,7 @@ import { findCollection } from '#kestrel-admin/utils/collections'
 import { localePath } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { BatchDeleteReport } from '#kestrel-admin/utils/collection-ops'
+import type { DeleteConflict } from '../../../composables/useListBatchActions'
 import { deleteRecord, deleteTranslation, discardRecord, leaveEditor, previewDeleteRecord } from '#kestrel-admin/actions/editor'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
@@ -66,13 +67,15 @@ const bypassGuard = () => { skipGuard.value = true }
 
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
+const deleteErrorTone = ref<'warning' | null>(null)
+const deleteConflicts = ref<DeleteConflict[]>([])
 const deleteSessionExpired = ref(false)
 const deleteOpen = ref(false)
 const deleteReport = ref<BatchDeleteReport | null>(null)
 const deleteOps = {
   setBusy: (on: boolean) => { deleting.value = on },
   busy: () => deleting.value,
-  setError: (message: string | null) => { deleteError.value = message },
+  setError: (message: string | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
   setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
 }
 
@@ -146,6 +149,7 @@ async function toList() {
 
 async function onDelete() {
   deleteError.value = null
+  deleteConflicts.value = []
   deleteSessionExpired.value = false
   const r = await runAction(previewDeleteRecord, { deps, collection, ids: [id], capability: def.value?.capabilities.referrers })
   toastUnexpected(deps, r)
@@ -161,6 +165,7 @@ async function confirmDelete() {
     confirmed: true,
     hasDelivery: editorRef.value?.hasDelivery ?? false,
     names: () => recordName.value || undefined,
+    onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
     ops: deleteOps,
     navigate,
     bypassGuard,
@@ -237,6 +242,9 @@ async function confirmDeleteTranslation() {
       :report="deleteReport"
       :busy="deleting"
       :error="deleteError"
+      :error-tone="deleteErrorTone"
+      :collection="collection"
+      :conflicts="deleteConflicts"
       :translation="translationScope"
       :can-delete-all="canDeleteWhole"
       :session-expired="deleteSessionExpired"

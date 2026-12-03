@@ -15,6 +15,13 @@ export function parseReferencedBy(message: string): ReferenceTo[] {
   return entries
 }
 
+/** The records that refer to the target of a refused request, as the answer's structured `details.referrers` names them. */
+export function referrersOf(details: ApiErrorDetails | undefined): ReferenceTo[] {
+  const referrers = details?.referrers
+  if (!Array.isArray(referrers)) return []
+  return referrers.map((r) => ({ type: r.type, id: r.id, field: r.field ?? '' }))
+}
+
 export function referencedBy(details: ApiErrorDetails | undefined, message: string): ReferenceTo[] {
   const referrers = details?.referrers
   if (Array.isArray(referrers) && referrers.length > 0) {

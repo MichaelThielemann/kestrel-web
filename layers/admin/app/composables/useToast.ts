@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export type ToastType = 'success' | 'error' | 'info'
+export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
 /** A button inside the toast; running it dismisses the toast. */
 export interface ToastAction { label: string; run: () => void }
@@ -104,6 +104,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     clear,
     success: (m: string, t?: number) => push('success', m, t),
     error: (m: string, t?: number) => push('error', m, t),
+    warning: (m: string, t?: number) => push('warning', m, t),
     info: (m: string, t?: number) => push('info', m, t),
   }
 }

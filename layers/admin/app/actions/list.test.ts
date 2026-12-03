@@ -88,6 +88,18 @@ describe('bulkSetStatus', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
+  it('summarises failures that share a reason in one toast, as a warning for a refusal', async () => {
+    const { deps, toast } = fakeDeps([apiError(403, 'forbidden'), apiError(403, 'forbidden'), apiError(403, 'forbidden')])
+    const warning = vi.fn()
+    deps.toast.warning = warning
+
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, ops: fakeOps(), refresh: vi.fn() })
+
+    expect(warning).toHaveBeenCalledTimes(1)
+    expect(warning).toHaveBeenCalledWith(ledFailure('list.statusFailedMany:{"n":3}', 'error.status.403'))
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('names the document by its title, or reads as nameless without one', async () => {
     const named = fakeDeps([apiError(403, 'forbidden')])
     await runAction(bulkSetStatus, { deps: named.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => 'About', ops: fakeOps(), refresh: vi.fn() })
@@ -95,7 +107,7 @@ describe('bulkSetStatus', () => {
 
     const nameless = fakeDeps([apiError(403, 'forbidden')])
     await runAction(bulkSetStatus, { deps: nameless.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(nameless.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailedUnnamed:{"id":""}', 'error.status.403'))
+    expect(nameless.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailedUnnamed', 'error.status.403'))
   })
 
   it('writes the field and values of a custom workflow', async () => {
@@ -213,7 +225,7 @@ describe('bulkDelete', () => {
   })
 
   it('fails and skips the refresh when the only id is referenced', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'pages/x is referenced by pages/y (body)')])
+    const { deps, toast } = fakeDeps([apiError(409, 'pages/x is referenced by pages/y (body)', { referrers: [{ type: 'pages', id: 'y', field: 'body' }] })])
     const ops = fakeOps()
     const refresh = vi.fn()
 
@@ -224,7 +236,7 @@ describe('bulkDelete', () => {
     expect(result).toEqual({ ok: false, error: 'pages/x is referenced by pages/y (body)' })
     expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'y', field: 'body' }])
     expect(toast.error).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'error.referenced:{"n":1}'), 409))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'error.referenced_one:{"n":1}'), 409), 'warning')
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
   })
@@ -242,7 +254,7 @@ describe('bulkDelete', () => {
   })
 
   it('reports the referrers of every refused record by its id', async () => {
-    const { deps } = fakeDeps([apiError(409, 'pages/x is referenced by pages/a (body)'), apiError(409, 'pages/y is referenced by pages/b (body)')])
+    const { deps } = fakeDeps([apiError(409, 'pages/x is referenced by pages/a (body)', { referrers: [{ type: 'pages', id: 'a', field: 'body' }] }), apiError(409, 'pages/y is referenced by pages/b (body)', { referrers: [{ type: 'pages', id: 'b', field: 'body' }] })])
     const onConflict = vi.fn()
 
     await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x', 'y'], confirmed: true, ops: fakeOps(), refresh: vi.fn(), onConflict })
@@ -263,7 +275,8 @@ describe('bulkDelete', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('list.deletePartial:{"done":2,"total":3}'))
+    expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 })

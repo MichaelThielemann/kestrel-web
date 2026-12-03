@@ -1,8 +1,9 @@
-import type { EventRelayStatus } from '#kestrel-admin/types/api'
+import type { EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText } from '../composables/useApi'
-import { previewDeleteAction } from './shared'
+import { deleteLead, isReferenced, previewDeleteAction } from './shared'
+import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
@@ -10,7 +11,7 @@ import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeli
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
-import { opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import { hasReportedFailure, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, SaveOutcome, Translate, WithDeps } from './types'
 
@@ -39,6 +40,8 @@ export interface DeleteRecordInput extends WithDeps {
   hasDelivery?: boolean
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
+  /** Called with the id of a record the server refused to delete, and the records that refer to it, in place of an error. */
+  onReferenced?: (id: string, refs: ReferenceTo[]) => void
   ops: BusyPort
   navigate: NavigatePort
   bypassGuard: () => void
@@ -173,6 +176,7 @@ function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean }>(): 
   })
 }
 
+
 export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
   name: 'deleteRecord',
   steps: [
@@ -182,16 +186,22 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
       items: (ctx) => ctx.input.ids,
       call: (ctx, id) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id }) }),
       policy: 'continue',
+      onItemError: (ctx, item) => {
+        if (item.code === 'CONFLICT') {
+          const refs = referrersOf(item.details)
+          if (refs.length > 0) ctx.input.onReferenced?.(item.id, refs)
+        }
+      },
       onDone: (ctx, report) => {
         ctx.result = report
       },
     }),
     deleteDeliveryToast<DeleteRecordInput>(),
-    guardAnySucceeded<DeleteRecordInput>('editor.deleteFailed', (input) => input.names),
-    toastPartialFailure<DeleteRecordInput>('editor.deleteFailed', (input) => input.names),
+    guardAnySucceeded<DeleteRecordInput>(deleteLead),
+    toastPartialFailure<DeleteRecordInput>(deleteLead, isReferenced),
     guardBypass<DeleteRecordInput, DeleteReport>(),
     routeNavigate<DeleteRecordInput, DeleteReport>((ctx) => ({ kind: 'path', to: ctx.input.to })),
-    toastSuccess<DeleteRecordInput, DeleteReport>(() => ({ key: 'toast.deleted' })),
+    toastSuccess<DeleteRecordInput, DeleteReport>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: 'toast.deleted' })),
   ],
   always: [opsBusy<DeleteRecordInput, DeleteReport>(false)],
 })

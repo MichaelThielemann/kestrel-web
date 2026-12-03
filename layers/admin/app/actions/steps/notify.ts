@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, retryableMessage, type FailureTrace } from '../../composables/useApi'
+import { answeredMessage, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../composables/useApi'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
@@ -27,47 +27,95 @@ export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text
   else deps.toast.error(text)
 }
 
-/**
- * The last failure of `report` as `leadKey`, translated with the item's `id`, followed by the message of its answer
- * and the HTTP status and the error id of its request, see `answeredMessage` and `failureText`; null when it has none.
- */
-export function lastFailureText(t: Translate, report: EachReport<unknown>, leadKey: string, names?: ItemNames): string | null {
-  const last = [...report.results].reverse().find((item) => !item.ok)
-  if (!last) return null
-  return failureText(t, answeredMessage(t, last, itemLead(t, leadKey, last.id, names)), last)
+type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
+
+function toastOutcome(deps: ToastDeps, text: string, trace: FailureTrace): void {
+  if (isAnsweredRefusal(trace) && deps.toast.warning) deps.toast.warning(text)
+  else toastFailureText(deps, text, trace)
 }
 
 /** The name an item is shown under, or undefined when it has none. */
 export type ItemNames = (id: string) => string | undefined
 
-/**
- * `leadKey` translated with the item's name as `id`. With `names`, an item without a name reads as the unnamed variant of the lead
- * instead of showing its id; without `names` the item's own `id` is the name.
- */
-export function itemLead(t: Translate, leadKey: string, id: string, names?: ItemNames): string {
-  if (!names) return t(leadKey, { id })
-  const name = names(id)
-  if (name) return t(leadKey, { id: name })
-  return t(UNNAMED_LEADS[leadKey] ?? leadKey, { id: '' })
+/** A lead that names its item: `key` with the item's name as `id`, or `unnamedKey` for an item without a name. */
+export interface NamedLead { key: string, unnamedKey: string, names: ItemNames }
+
+/** A lead key that takes the item's own `id`, or a `NamedLead`. */
+export type ItemLead = string | NamedLead
+
+/** The `NamedLead` of `names`, or the plain `key` when there are no names and the item's own `id` is its name. */
+export function namedLead(key: string, unnamedKey: string, names?: ItemNames): ItemLead {
+  return names ? { key, unnamedKey, names } : key
 }
 
-const UNNAMED_LEADS: Readonly<Record<string, string>> = { 'editor.deleteFailed': 'editor.deleteFailedUnnamed', 'list.statusFailed': 'list.statusFailedUnnamed' }
-
-/** Toasts the failure of `item` as `leadKey`, translated with the item's `id`, see `lastFailureText`. */
-export function toastItemFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, item: EachItemResult<unknown>, leadKey: string, names?: ItemNames): void {
-  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, leadKey, item.id, names)), item)
+/** `lead` translated for the item `id`. */
+export function itemLead(t: Translate, lead: ItemLead, id: string): string {
+  if (typeof lead === 'string') return t(lead, { id })
+  const name = lead.names(id)
+  return name ? t(lead.key, { id: name }) : t(lead.unnamedKey)
 }
 
 /**
- * Toasts the last failed item of the report that `skip` does not exclude, for a run that partly succeeded; a run
- * where nothing succeeded reports through the inline error instead.
+ * The last failure of `report` as `lead`, followed by the message of its answer and the error id of its request, see
+ * `answeredMessage` and `failureText`; null when it has none.
  */
-export function toastPartialFailure<I extends WithDeps>(leadKey: string, names: (input: I) => ItemNames | undefined, skip?: (item: EachItemResult<unknown>) => boolean): ActionStep<I, EachReport<unknown>> {
+export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead): string | null {
+  const last = [...report.results].reverse().find((item) => !item.ok)
+  if (!last) return null
+  return failureText(t, answeredMessage(t, last, itemLead(t, lead, last.id)), last)
+}
+
+/** Whether the inline error of a failed run is an expected refusal the editor cannot retry, so it shows as a warning. */
+export function lastFailureRefused(report: EachReport<unknown>): boolean {
+  const last = [...report.results].reverse().find((item) => !item.ok)
+  return last !== undefined && isAnsweredRefusal(last)
+}
+
+/** Toasts the failure of `item` as `lead`, see `lastFailureText`. */
+export function toastItemFailure(deps: ToastDeps, item: EachItemResult<unknown>, lead: ItemLead, note?: string): void {
+  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, lead, item.id)), item, note)
+}
+
+/**
+ * Toasts the last failed item of the report that `skip` does not exclude, for a run that partly succeeded, with the
+ * number of records that went through; a run where nothing succeeded reports through the inline error instead.
+ */
+export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => ItemLead, skip?: (item: EachItemResult<unknown>) => boolean): ActionStep<I, EachReport<unknown>> {
   return defineUiStep<I, EachReport<unknown>>('toast.partialFailure', (ctx) => {
     const report = ctx.result
     if (!report || report.failed === 0) return
     const last = [...report.results].reverse().find((item) => !item.ok && !skip?.(item))
-    if (last) toastItemFailure(ctx.input.deps, last, leadKey, names(ctx.input))
+    if (!last) return
+    const note = ctx.input.deps.t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
+    toastItemFailure(ctx.input.deps, last, lead(ctx.input), note)
+  })
+}
+
+/** Whether `report` has a failed item that `skip` does not exclude, which `toastPartialFailure` reports. */
+export function hasReportedFailure(report: EachReport<unknown> | undefined, skip?: (item: EachItemResult<unknown>) => boolean): boolean {
+  return report !== undefined && report.results.some((item) => !item.ok && !skip?.(item))
+}
+
+/**
+ * Toasts the failed items of the report once per distinct reason: a single item as `lead`, several with the same reason
+ * as `manyKey` with their count `n`, so that a run over many records does not stack one toast per record.
+ */
+export function toastFailureSummary<I extends WithDeps>(lead: (input: I) => ItemLead, manyKey: string): ActionStep<I, EachReport<unknown>> {
+  return defineUiStep<I, EachReport<unknown>>('toast.failureSummary', (ctx) => {
+    const report = ctx.result
+    if (!report || report.failed === 0) return
+    const { t } = ctx.input.deps
+    const groups = new Map<string, EachItemResult<unknown>[]>()
+    for (const item of report.results) {
+      if (item.ok) continue
+      const reason = answeredMessage(t, item, '')
+      groups.set(reason, [...(groups.get(reason) ?? []), item])
+    }
+    for (const items of groups.values()) {
+      const first = items[0]!
+      if (items.length === 1) toastItemFailure(ctx.input.deps, first, lead(ctx.input))
+      else toastFailure(ctx.input.deps, answeredMessage(t, first, t(manyKey, { n: items.length })), first)
+    }
   })
 }
 
@@ -78,8 +126,8 @@ export function withNote(text: string, note: string | undefined): string {
 }
 
 /** Toasts `message` with the HTTP status and the error id of the failed request, see `failureText`, and `note` after them. */
-export function toastFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, message: string, trace: FailureTrace, note?: string): void {
-  toastFailureText(deps, withNote(failureText(deps.t, message, trace), note), trace)
+export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string): void {
+  toastOutcome(deps, withNote(failureText(deps.t, message, trace), note), trace)
 }
 
 export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {

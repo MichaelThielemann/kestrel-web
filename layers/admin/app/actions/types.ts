@@ -24,6 +24,8 @@ export interface ToastPort {
   /** `timeout` in milliseconds overrides how long the toast stays. */
   error: (message: string, timeout?: number) => unknown
   info: (message: string, timeout?: number) => unknown
+  /** A refusal the editor can resolve; a port without it shows such a refusal as an error. */
+  warning?: (message: string, timeout?: number) => unknown
   /** Takes down a toast by what `info` answered; a port without it leaves the toast to its timeout. */
   dismiss?: (id: number) => void
 }

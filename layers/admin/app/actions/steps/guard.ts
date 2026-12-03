@@ -1,7 +1,7 @@
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { defineUiStep } from '../define'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, Translate, WithDeps } from '../types'
-import { lastFailureText, type ItemNames } from './notify'
+import { lastFailureRefused, lastFailureText, type ItemLead } from './notify'
 
 export function guardUnsaved<I extends { t: Translate, confirm: ConfirmPort }, R = unknown>(messageKey = 'editor.discardConfirm'): ActionStep<I, R> {
   return defineUiStep<I, R>('guard.unsaved', (ctx) => {
@@ -41,11 +41,13 @@ export function dialogConfirm<I, R = unknown>(pick: (ctx: ActionContext<I, R>) =
   })
 }
 
-export function guardAnySucceeded<I extends WithDeps & { ops: BusyPort }>(leadKey: string, names?: (input: I) => ItemNames | undefined): ActionStep<I, EachReport<unknown>> {
+export function guardAnySucceeded<I extends WithDeps & { ops: BusyPort }>(lead: (input: I) => ItemLead): ActionStep<I, EachReport<unknown>> {
   return defineUiStep<I, EachReport<unknown>>('guard.anySucceeded', (ctx) => {
     const report = ctx.result
     if (!report || report.succeeded > 0 || report.failed === 0) return
-    ctx.input.ops.setError?.(lastFailureText(ctx.input.deps.t, report, leadKey, names?.(ctx.input)))
+    const text = lastFailureText(ctx.input.deps.t, report, lead(ctx.input))
+    if (lastFailureRefused(report)) ctx.input.ops.setError?.(text, 'warning')
+    else ctx.input.ops.setError?.(text)
     ctx.input.ops.setSessionExpired?.(report.results.some((item) => !item.ok && item.code === 'UNAUTHENTICATED'))
     ctx.fail(report.lastMessage || 'guard.anySucceeded')
   })

@@ -43,12 +43,12 @@ onUnmounted(() => toasts.clear())
     <div class="admin-portal">
       <div class="ui-toasts__live" aria-live="polite" role="status">
         <template v-for="toast in toasts.items" :key="`p-${toast.id}`">
-          <div v-if="toast.type !== 'error'">{{ spoken(toast) }}</div>
+          <div v-if="toast.type !== 'error' && toast.type !== 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
       <div class="ui-toasts__live" aria-live="assertive" role="alert">
         <template v-for="toast in toasts.items" :key="`a-${toast.id}`">
-          <div v-if="toast.type === 'error'">{{ spoken(toast) }}</div>
+          <div v-if="toast.type === 'error' || toast.type === 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
       <div class="ui-toasts" role="region" :aria-label="t('toast.region')" @focusin="onRegionFocusIn">
@@ -110,6 +110,7 @@ onUnmounted(() => toasts.clear())
 
     &--success { border-inline-start-color: var(--color-success); }
     &--error { border-inline-start-color: var(--color-danger); }
+    &--warning { border-inline-start-color: var(--color-warning); }
     &--info { border-inline-start-color: var(--color-primary); }
 
     &__msg { flex: 1 1 auto; min-width: 0; }

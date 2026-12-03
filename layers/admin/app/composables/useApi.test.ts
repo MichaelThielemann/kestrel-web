@@ -351,8 +351,10 @@ describe('apiErrorText', () => {
   })
 
   it('counts the records that refer to the target of a 409 instead of quoting their ids', () => {
-    expect(answeredMessage(t, { status: 409, message: 'pages/p1 is referenced by pages/p2 (body), pages/p2 (seo)', reached: true }, 'lead'))
-      .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced', { n: 1 }) }))
+    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p2', field: 'seo' }] } }, 'lead'))
+      .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced_one', { n: 1 }) }))
+    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p3', field: 'body' }] } }, 'lead'))
+      .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced_other', { n: 2 }) }))
   })
 
   it('keeps the server text of a 409 and of a validation answer, but not a bare status phrase', () => {

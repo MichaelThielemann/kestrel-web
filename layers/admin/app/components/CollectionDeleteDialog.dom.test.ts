@@ -169,4 +169,20 @@ describe('CollectionDeleteDialog', () => {
 
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe('2 of 3 deleted')
   })
+
+  it('shows a refusal as a warning and offers only to close, but keeps delete for any other failure', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), error: 'refused', errorTone: 'warning' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain('refused')
+    expect(document.body.querySelector('.ui-dialog__footer')?.textContent).toContain(en['list.close'])
+    expect(document.body.querySelector('.ui-dialog__footer')?.textContent).not.toContain(en['common.delete'])
+
+    await wrapper.setProps({ errorTone: null })
+    expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain('refused')
+    expect(document.body.querySelector('.ui-dialog__footer')?.textContent).toContain(en['common.delete'])
+  })
 })

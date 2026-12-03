@@ -1,11 +1,11 @@
 import { defineAction, type ActionContext } from '#kestrel-core/app/utils/actions'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import { referencedBy } from '../utils/references'
-import { previewDeleteAction } from './shared'
+import { referrersOf } from '../utils/references'
+import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { opsBusy, toastItemFailure, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
+import { hasReportedFailure, namedLead, opsBusy, toastFailureSummary, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
 import { listRefresh } from './steps/route'
 import type { BusyPort, EachReport, RefreshPort, WithDeps } from './types'
 
@@ -43,6 +43,8 @@ export interface BulkDeleteInput extends WithDeps {
   onConflict?: (id: string, refs: ReferenceTo[]) => void
 }
 
+const statusLead = (input: { names?: ItemNames }) => namedLead('list.statusFailed', 'list.statusFailedUnnamed', input.names)
+
 export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>({
   name: 'bulkSetStatus',
   steps: [
@@ -55,13 +57,11 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
         body: statusBody(ctx.input),
       }),
       policy: 'continue',
-      onItemError: (ctx, item) => {
-        toastItemFailure(ctx.input.deps, item, 'list.statusFailed', ctx.input.names)
-      },
       onDone: (ctx, report) => {
         ctx.result = report
       },
     }),
+    toastFailureSummary<BulkStatusInput>(statusLead, 'list.statusFailedMany'),
     toastSummary<BulkStatusInput, EachReport<unknown>>((ctx) => ({
       report: eachReport(ctx, 'toastSummary'),
       successKey: ctx.input.live ? 'toast.published' : 'toast.unpublished',
@@ -84,21 +84,18 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
       policy: 'continue',
       onItemError: (ctx, item) => {
         if (item.code === 'CONFLICT') {
-          const refs = referencedBy(item.details, item.message ?? '')
-          if (refs.length > 0) {
-            ctx.input.onConflict?.(item.id, refs)
-            return
-          }
+          const refs = referrersOf(item.details)
+          if (refs.length > 0) ctx.input.onConflict?.(item.id, refs)
         }
       },
       onDone: (ctx, report) => {
         ctx.result = report
       },
     }),
-    guardAnySucceeded<BulkDeleteInput>('editor.deleteFailed', (input) => input.names),
-    toastPartialFailure<BulkDeleteInput>('editor.deleteFailed', (input) => input.names, (item) => item.code === 'CONFLICT' && referencedBy(item.details, item.message ?? '').length > 0),
+    guardAnySucceeded<BulkDeleteInput>(deleteLead),
+    toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
-    toastSuccess<BulkDeleteInput, EachReport<unknown>>(() => ({ key: 'toast.deleted' })),
+    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: 'toast.deleted' })),
   ],
   always: [opsBusy<BulkDeleteInput, EachReport<unknown>>(false)],
 })

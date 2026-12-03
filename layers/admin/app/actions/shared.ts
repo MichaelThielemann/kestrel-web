@@ -3,7 +3,9 @@ import type { Capability } from '#kestrel-admin/types/kestrel'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
-import type { WithDeps } from './types'
+import { referrersOf } from '../utils/references'
+import { namedLead, type ItemNames } from './steps/notify'
+import type { EachItemResult, WithDeps } from './types'
 
 export interface PreviewDeleteInput extends WithDeps {
   collection: string
@@ -28,3 +30,9 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
     ],
   })
 }
+
+/** The lead of a failed delete, which names the record by its title. */
+export const deleteLead = (input: { names?: ItemNames }) => namedLead('editor.deleteFailed', 'editor.deleteFailedUnnamed', input.names)
+
+/** Whether the server refused to delete the record because other records refer to it; the refused view reports that. */
+export const isReferenced = (item: EachItemResult<unknown>): boolean => item.code === 'CONFLICT' && referrersOf(item.details).length > 0

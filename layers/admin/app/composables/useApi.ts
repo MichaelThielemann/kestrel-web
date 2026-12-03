@@ -4,7 +4,7 @@ import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { isStaticDelivery } from '#kestrel-core/app/utils/static-delivery'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
-import { referencedBy } from '../utils/references'
+import { referrersOf } from '../utils/references'
 import { headerOf, REQUEST_ID_HEADER, requestIdOfFetchError, setRequestId } from '../utils/request-id'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 
@@ -146,7 +146,8 @@ function hintKey(trace: FailureTrace): string {
   return trace.status === 408 ? 'error.notReceived' : 'error.unreached'
 }
 
-function isAnsweredRefusal(trace: FailureTrace): boolean {
+/** Whether kestrel or the host server refused the request with a 4xx answer, an expected case that needs no error id. */
+export function isAnsweredRefusal(trace: FailureTrace): boolean {
   const status = trace.status ?? 0
   return trace.reached !== false && status >= 400 && status < 500
 }
@@ -229,9 +230,9 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return withDetail(t, lead, t(key))
   const status = err.status ?? 0
-  if (status === 409 && err.message) {
-    const referrers = uniqueReferrers(referencedBy(err.details, err.message))
-    if (referrers > 0) return withDetail(t, lead, t('error.referenced', { n: referrers }))
+  if (status === 409) {
+    const referrers = uniqueReferrers(referrersOf(err.details))
+    if (referrers > 0) return withDetail(t, lead, t(referrers === 1 ? 'error.referenced_one' : 'error.referenced_other', { n: referrers }))
   }
   if (Object.hasOwn(STATUS_KEYS, status)) return withDetail(t, lead, t(STATUS_KEYS[status]!))
   if (status >= 500 || !err.message) return withDetail(t, lead, '')

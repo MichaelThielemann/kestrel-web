@@ -572,9 +572,21 @@ describe('deleteRecord', () => {
     const result = await runAction(deleteRecord, input)
 
     expect(result).toEqual({ ok: false, error: 'pages/p1 is referenced by pages/p2 (body)' })
-    const shown = referencedFailure(ledFailure('editor.deleteFailed:{"id":"p1"}', 'error.referenced:{"n":1}'), 409)
+    const shown = referencedFailure(ledFailure('editor.deleteFailed:{"id":"p1"}', 'pages/p1 is referenced by pages/p2 (body)'), 409)
     expect(toast.error).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(shown)
+    expect(ops.setError).toHaveBeenCalledWith(shown, 'warning')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('hands a refusal that names the referring records to the refused view, without an error text or a toast', async () => {
+    const { deps, toast } = fakeDeps([apiError(409, 'pages/p1 is referenced by pages/p2 (body)', { referrers: [{ type: 'pages', id: 'p2', field: 'body' }] })])
+    const { input, navigate } = deleteInput(deps, ['p1'])
+    const onReferenced = vi.fn()
+
+    await runAction(deleteRecord, { ...input, onReferenced })
+
+    expect(onReferenced).toHaveBeenCalledWith('p1', [{ type: 'pages', id: 'p2', field: 'body' }])
+    expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 
@@ -584,7 +596,7 @@ describe('deleteRecord', () => {
 
     await runAction(deleteRecord, { ...input, names: () => 'Start' })
 
-    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailed:{"id":"Start"}', 'error.status.403'))
+    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailed:{"id":"Start"}', 'error.status.403'), 'warning')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -594,7 +606,7 @@ describe('deleteRecord', () => {
 
     await runAction(deleteRecord, { ...input, names: () => undefined })
 
-    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailedUnnamed:{"id":""}', 'error.status.403'))
+    expect(ops.setError).toHaveBeenCalledWith(ledFailure('editor.deleteFailedUnnamed', 'error.status.403'), 'warning')
   })
 
   it('says inline that a lone delete without an answer did not reach the server, with its error id', async () => {
@@ -615,7 +627,8 @@ describe('deleteRecord', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('list.deletePartial:{"done":2,"total":3}'))
+    expect(toast.success).not.toHaveBeenCalled()
     expect(navigate).toHaveBeenCalled()
   })
 

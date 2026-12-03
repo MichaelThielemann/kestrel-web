@@ -37,6 +37,7 @@ export const uiStepNames = [
   'toast.success',
   'toast.error',
   'toast.partialFailure',
+  'toast.failureSummary',
   'toast.summary',
   'ops.busy:on',
   'ops.busy:off',

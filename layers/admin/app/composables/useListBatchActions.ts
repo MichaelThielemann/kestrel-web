@@ -19,10 +19,11 @@ export function useListBatchActions(
 
   const busy = ref(false)
   const error = ref<string | null>(null)
+  const errorTone = ref<'warning' | null>(null)
   const ops = {
     setBusy: (on: boolean) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message: string | null) => { error.value = message },
+    setError: (message: string | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
   }
 
   const deleteOpen = ref(false)
@@ -61,5 +62,5 @@ export function useListBatchActions(
     toastUnexpected(deps, r)
   }
 
-  return { busy, error, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
+  return { busy, error, errorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
 }
