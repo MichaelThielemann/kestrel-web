@@ -31,7 +31,8 @@ const { target: portalTarget } = useAdminPortal()
 #{$root} {
   .ui-popover {
     min-width: 16rem;
-    max-width: 24rem;
+    max-width: min(24rem, calc(100vw - 2 * var(--space-4)), var(--reka-popover-content-available-width, 100vw));
+    overflow-wrap: anywhere;
     padding: var(--space-3);
     background: var(--color-surface);
     border: 1px solid var(--color-border);

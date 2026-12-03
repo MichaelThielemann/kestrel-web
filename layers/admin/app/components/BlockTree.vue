@@ -162,7 +162,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <span class="block-tree__slot-label">{{ slotLabelOf(block.type, name) }}</span>
+            <span class="block-tree__slot-label" :title="slotLabelOf(block.type, name)">{{ slotLabelOf(block.type, name) }}</span>
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"
@@ -369,7 +369,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     }
     &__add-btn {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: var(--space-2);
       width: 100%;
       padding: var(--space-1) var(--space-2);
@@ -393,6 +393,10 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       &:focus-visible {
         outline: 2px solid var(--color-focus);
         outline-offset: -2px;
+      }
+      > svg {
+        flex-shrink: 0;
+        margin-top: 0.1875rem;
       }
       &:disabled {
         opacity: 0.5;
