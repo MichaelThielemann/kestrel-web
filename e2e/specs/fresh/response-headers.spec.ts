@@ -37,7 +37,7 @@ for (const path of ["/admin", "/admin/", "/admin/login", "/admin/pages", "/Admin
 for (const path of ["/", "/en", "/_preview/anything"]) {
   test(`${path} does not carry the admin headers`, async ({ visitor }) => {
     const response = await visitor.get(path);
-    for (const name of Object.keys(ADMIN_HEADERS)) expect(response.headers()[name], name).toBeUndefined();
+    for (const name of Object.keys(ADMIN_HEADERS).filter((header) => header !== "x-content-type-options")) expect(response.headers()[name], name).toBeUndefined();
     expect(response.headers()["content-security-policy"]).toBeUndefined();
     expect(response.headers()["content-security-policy-report-only"]).toBeUndefined();
   });
@@ -61,3 +61,14 @@ for (const path of ["/", "/admin/login", "/api/ready", "/missing-page"]) {
     expect((await visitor.get(path)).headers()["strict-transport-security"]).toBeUndefined();
   });
 }
+
+test("every kind of answer is marked nosniff and none names the framework", async ({ visitor }) => {
+  const page = await visitor.get("/");
+  const asset = /(?:src|href)="(\/_nuxt\/[^"]+\.(?:js|css))"/.exec(await page.text())?.[1];
+  expect(asset).toBeDefined();
+  for (const path of ["/", "/en", "/admin/login", asset ?? "", "/api/ready", "/missing-page"]) {
+    const headers = (await visitor.get(path)).headers();
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+});
