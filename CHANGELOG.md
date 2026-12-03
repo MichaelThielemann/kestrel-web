@@ -501,6 +501,8 @@
 
 ### Fixed
 
+- The footer of the media picker wraps at narrow widths: the selection count takes its own line and the confirm button
+  keeps its whole label instead of being cut off.
 - The admin names a content item "Entry" (German "Eintrag") everywhere, where it called it a record, a document or a
   data set, and the last part of an address "URL segment" ("Adressteil") where it said slug, and the whole address "Address" ("Adresse"); the quarantine notice speaks of the collection's
   definition instead of its schema. The block tree adds to the default slot as "Add block" instead of naming the slot,

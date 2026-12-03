@@ -8,14 +8,19 @@ const { t } = useT()
   <div class="media-pick-bar">
     <KestrelUiAlert v-if="refusal" variant="warning">{{ refusal }}</KestrelUiAlert>
     <div class="media-pick-bar__actions">
-      <span>{{ count === 1 ? t('media.pick.count') : t('media.pick.countPlural', { n: count }) }}</span>
-      <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>
-      <KestrelUiButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      <span class="media-pick-bar__count">{{ count === 1 ? t('media.pick.count') : t('media.pick.countPlural', { n: count }) }}</span>
+      <div class="media-pick-bar__buttons">
+        <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>
+        <KestrelUiButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      </div>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .media-pick-bar { display: flex; flex-direction: column; gap: var(--space-3); border-top: 1px solid var(--color-border); padding-top: var(--space-3); }
-.media-pick-bar__actions { display: flex; align-items: center; gap: var(--space-3); justify-content: flex-end; }
+.media-pick-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); justify-content: flex-end; }
+.media-pick-bar__count { flex: 1 1 10rem; min-width: 0; }
+.media-pick-bar__buttons { display: flex; flex: none; align-items: center; gap: var(--space-3); }
+.media-pick-bar__buttons :deep(.btn), .media-pick-bar__buttons :deep(button) { white-space: nowrap; }
 </style>
