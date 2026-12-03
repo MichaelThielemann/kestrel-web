@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { humanizeFieldName } from '../utils/humanize'
 import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
-import { referrerPath } from '../utils/referrer-label'
+import { collectionLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
 
-const { t } = useT()
+const { t, lang } = useT()
 const deps = useActionDeps()
 const hasReferences = computed(() => deps.capabilities.has('brokenReferences'))
 const hasLinks = computed(() => deps.capabilities.has('brokenLinks'))
@@ -51,10 +50,31 @@ async function rebuildLinks() {
 
 const { collections } = useCollections()
 
+const records = computed(() => [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, field: '' })))
+const { labelOf } = useReferrerLabels(records)
+const collectionOf = (type: string) => collections.value.find((c) => c.name === type)
+
 function fromLink(type: string, id: string, locale: string | null) {
-  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
-  const single = collections.value.find((c) => c.name === type)?.mode === 'single'
-  return `${single ? `/admin/${type}` : referrerPath({ type, id, field: '' })}${query}`
+  return referrerHref({ type, id, field: '' }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
+}
+
+function recordText(type: string, id: string): string {
+  const title = labelOf({ type, id, field: '' })
+  const collection = collectionLabel(collectionOf(type), type, lang.value)
+  return collectionOf(type)?.mode === 'single' || title === collection ? title : `${collection} · ${title}`
+}
+
+function targetText(target: string, id: string): string {
+  const collection = collectionLabel(collectionOf(target), target, lang.value)
+  return t('refs.targetGone', { what: isTechnicalId(id) ? collection : `${collection} „${id}“` })
+}
+
+function linkProblem(link: BrokenLink): string {
+  const status = link.status ?? 0
+  if (status === 404 || status === 410) return t('references.links.problem.notFound')
+  if (status === 401 || status === 403) return t('references.links.problem.denied')
+  if (status >= 500) return t('references.links.problem.server')
+  return t('references.links.problem.unreachable')
 }
 </script>
 
@@ -68,7 +88,7 @@ function fromLink(type: string, id: string, locale: string | null) {
         </div>
         <KestrelUiAlert v-if="refsError" variant="error">{{ refsError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false">
+        <div v-else class="refs__table"><KestrelUiTable :sticky="false">
           <template #head>
             <th>{{ t('refs.colReferrer') }}</th>
             <th>{{ t('refs.colField') }}</th>
@@ -76,12 +96,12 @@ function fromLink(type: string, id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
-              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ humanizeFieldName(r.fromType) }} #{{ r.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
               <td>{{ r.field }}</td>
-              <td class="refs__target">{{ r.toTarget }}/{{ r.toId }}</td>
+              <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
             </tr>
           </template>
-        </KestrelUiTable>
+        </KestrelUiTable></div>
       </section>
 
       <section v-if="hasLinks" class="refs__section">
@@ -91,7 +111,7 @@ function fromLink(type: string, id: string, locale: string | null) {
         </div>
         <KestrelUiAlert v-if="linksError" variant="error">{{ linksError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false">
+        <div v-else class="refs__table"><KestrelUiTable :sticky="false">
           <template #head>
             <th>{{ t('refs.colReferrer') }}</th>
             <th>{{ t('references.links.colUrl') }}</th>
@@ -99,12 +119,12 @@ function fromLink(type: string, id: string, locale: string | null) {
           </template>
           <template #body>
             <tr v-for="(l, i) in links" :key="i">
-              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ humanizeFieldName(l.fromType) }} #{{ l.fromId }}</NuxtLink></td>
+              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
               <td class="refs__target">{{ l.url }}</td>
-              <td>{{ l.status ?? l.error ?? '—' }}</td>
+              <td>{{ linkProblem(l) }}</td>
             </tr>
           </template>
-        </KestrelUiTable>
+        </KestrelUiTable></div>
       </section>
     </div>
   </section>
@@ -146,12 +166,14 @@ function fromLink(type: string, id: string, locale: string | null) {
       font-size: var(--text-lg);
       font-weight: var(--weight-bold);
     }
+    &__table { overflow-x: auto; }
     &__link {
       color: var(--color-primary-text);
       text-decoration: none;
     }
     &__target {
       color: var(--color-text-muted);
+      overflow-wrap: anywhere;
     }
   }
 }

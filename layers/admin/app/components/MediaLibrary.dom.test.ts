@@ -1453,7 +1453,7 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
     expect(warning?.textContent).toContain('teaser.png')
     const link = warning?.querySelector('a')
     expect(link?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(link?.textContent?.trim()).toBe('pages/p1')
+    expect(link?.textContent?.trim()).toBe('Pages')
     expect(deleteCalls).toBe(0)
   })
 })

@@ -101,7 +101,7 @@ describe('SystemReferences', () => {
     const wrapper = await mountSuspended(SystemReferences)
     const hrefs = wrapper.findAll('a.refs__link').map((a) => a.attributes('href'))
 
-    expect(wrapper.findAll('a.refs__link').map((a) => a.text().replace(/ #.*/, ''))).toEqual(['News', 'Settings', 'Pages', 'Legacy', 'News', 'Settings'])
+    expect(wrapper.findAll('a.refs__link').map((a) => a.text())).toEqual(['News', 'Settings', 'Pages', 'Legacy', 'News', 'Settings'])
     expect(hrefs).toEqual([
       '/admin/news/n1?locale=en',
       '/admin/settings',
@@ -110,6 +110,40 @@ describe('SystemReferences', () => {
       '/admin/news/n2?locale=en',
       '/admin/settings?locale=de',
     ])
+    wrapper.unmount()
+  })
+
+  it('shows no id and no HTTP code: the document by its name, the target and the problem in words', async () => {
+    const uuid = '1ee97b58-eb56-457a-aef5-5f1b1a35f36a'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, collections: [collection('news', 'multi', 'rail'), collection('settings', 'single', 'system')] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'news', fromId: uuid, field: 'body', locale: null, toTarget: 'pages', toId: 'gone-1' },
+        { fromType: 'settings', fromId: 'singleton', field: 'home', locale: null, toTarget: 'pages', toId: uuid },
+      ],
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/a', ok: false, status: 404, error: null },
+        { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/b', ok: false, status: 503, error: null },
+        { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/c', ok: false, status: null, error: 'getaddrinfo ENOTFOUND' },
+      ],
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+    const text = wrapper.text()
+
+    expect(text).not.toContain(uuid)
+    expect(text).not.toContain('#Singleton')
+    expect(text).not.toMatch(/\b(404|503)\b|ENOTFOUND/)
+    expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages „gone-1“'))
+    expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages'))
+    expect(text).toContain(en['references.links.problem.notFound'])
+    expect(text).toContain(en['references.links.problem.server'])
+    expect(text).toContain(en['references.links.problem.unreachable'])
     wrapper.unmount()
   })
 })
