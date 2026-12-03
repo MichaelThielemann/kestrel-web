@@ -517,6 +517,8 @@
 
 ### Fixed
 
+- The account menu opens above the navigation rail on a phone with the rail open instead of behind it.
+
 - A block category without a declared label shows its humanized name in the block picker instead of the raw tag, the
   collapsed and expanded sidebar carry the full collection name as a tooltip, and the `redirects` and `settings`
   collections without a UI entry are labelled in German and English instead of by their name.
