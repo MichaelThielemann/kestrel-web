@@ -127,7 +127,7 @@ describe('publishAll', () => {
     const result = await runAction(publishAll, { deps, ops })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('delivery.failed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('delivery.failed', 500))
     expect(busyLog).toEqual([true, false])
   })
 
@@ -147,7 +147,7 @@ describe('publishAll', () => {
 
     await runAction(publishAll, { deps, ops })
 
-    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.failed', 'HTTP 502 · error.id:{"id":"f0e1d2c3b4a5"}'), 0)
+    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.failed', 'error.id:{"id":"f0e1d2c3b4a5"}'), 0)
   })
 })
 
@@ -205,7 +205,7 @@ describe('exportMedia', () => {
     const result = await runAction(exportMedia, { deps, ops })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('delivery.exportFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('delivery.exportFailed', 500))
     expect(busyLog).toEqual([true, false])
   })
 
@@ -225,7 +225,7 @@ describe('exportMedia', () => {
 
     await runAction(exportMedia, { deps, ops })
 
-    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.exportFailed', 'HTTP 502 · error.id:{"id":"f0e1d2c3b4a5"}'), 0)
+    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.exportFailed', 'error.id:{"id":"f0e1d2c3b4a5"}'), 0)
   })
 })
 
@@ -276,7 +276,7 @@ describe('replicationSnapshot', () => {
 
     await runAction(replicationSnapshot, { deps, ops, onNotFound, refresh })
 
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('replication.snapshotFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('replication.snapshotFailed', 500))
     expect(onNotFound).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
   })
@@ -347,7 +347,7 @@ describe('replicationRestore', () => {
 
     await runAction(replicationRestore, { deps, confirmed: true, point: { generation: 'g1' }, ops, refresh })
 
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('replication.restoreFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('replication.restoreFailed', 500))
   })
 })
 
@@ -369,7 +369,7 @@ describe('migrationsDryRun', () => {
     const result = await runAction(migrationsDryRun, { deps, ops })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('migrations.dryRunFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('migrations.dryRunFailed', 500))
   })
 })
 
@@ -406,7 +406,7 @@ describe('migrationsApply', () => {
 
     await runAction(migrationsApply, { deps, confirmed: true, ops, refresh })
 
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('migrations.applyFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('migrations.applyFailed', 500))
     expect(refreshCalls.length).toBe(0)
   })
 })
@@ -493,7 +493,7 @@ describe('userCreate', () => {
     const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure(ledFailure('users.createFailed', 'boom'), 500))
+    expect(errors).toContain(referencedFailure('users.createFailed', 500))
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
@@ -571,7 +571,7 @@ describe('referencesRebuild', () => {
     const result = await runAction(referencesRebuild, { deps, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('refs.rebuildFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('refs.rebuildFailed', 500))
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })
@@ -600,7 +600,7 @@ describe('linksRebuild', () => {
     const result = await runAction(linksRebuild, { deps, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('references.links.rebuildFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('references.links.rebuildFailed', 500))
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })
@@ -644,7 +644,7 @@ describe('userToggle', () => {
     const result = await runAction(userToggle, { deps, userId: 'u1', active: true, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('users.toggleFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('users.toggleFailed', 500))
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })
@@ -1188,7 +1188,7 @@ describe('imagesRegisterAndSync', () => {
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(1)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('images.registerFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('images.registerFailed', 500))
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })
@@ -1229,7 +1229,7 @@ describe('eventsRetryAll', () => {
     const result = await runAction(eventsRetryAll, { deps, ops, refresh, count: 2 })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('events.retryFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('events.retryFailed', 500))
     expect(refreshCalls.length).toBe(0)
   })
 })
@@ -1268,7 +1268,7 @@ describe('eventsRetryOne', () => {
     const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1' })
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('events.retryFailed', 'boom'), 500))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('events.retryFailed', 500))
     expect(refreshCalls.length).toBe(0)
   })
 })

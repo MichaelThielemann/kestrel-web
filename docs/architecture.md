@@ -1083,10 +1083,10 @@ projects that start today, so it waits for the next major.
     "Stop" replaces "Cancel" only while another request is left to send after the one under way; during
     the last or only request, "Cancel" stays disabled. Items the server leaves alone (`skipped`) or whose request failed are
     listed in the dialog by name and reason, stay in the listing and stay selected; the rest leave. The
-    reason of a failed request says what failed ("Moving to the trash failed", "Deleting failed"), then the
-    server's detail, the HTTP status and the error id (`bulkFailureText()` in `utils/media-removal.ts`), and
+    reason of a failed request says what failed ("Moving to the trash failed", "Deleting failed"), then
+    the error id of an unexpected failure (`bulkFailureText()` in `utils/media-removal.ts`), and
     its row offers to copy the id; a reference check that failed says so in the dialog's warning with its
-    status and id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
+    id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
     `ProgressRow` with thumbnail, one-line name and "Used on" chips of the pages that use it, used files
     first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). When every selected
     file is in use, "Delete" is disabled and a notice says so; with only some in use, the button names the
@@ -1110,11 +1110,11 @@ projects that start today, so it waits for the next major.
     `pages/admin/media.vue` then renders `MediaTrash.vue` instead of the library. It lists one page of
     trashed items (`MediaTrashTable.vue`: name, folder, trashed on, when it is deleted for good) with the
     list selection (`useListSelection`) and the kit `BulkBar`: "Restore" runs at once and reports renamed
-    and skipped items in a toast, and failed ones by file name with the HTTP status and the error id of
+    and skipped items in a toast, and failed ones by file name with the error id of
     their request in an error toast that stays until it is dismissed, "Delete permanently" and "Empty trash" go through `MediaDeleteDialog.vue`,
     which keeps items still in use listed as kept, named by file name also when they are not on the page
     shown (looked up with `findTrashed()`); a failed "Empty trash" is reported under "Trash". A failed
-    delete for good or empty names what failed, the HTTP status and the error id like the library's
+    delete for good or empty names what failed and the error id like the library's
     dialog, and so does the view when its page of trashed items cannot be loaded. With
     `mediaReferrersMany`, the rows of items that pages still use say "In use – stays" in place of a date,
     since the purge keeps them, and a row past its date says it goes with the next cleanup. A trashed item
@@ -1660,7 +1660,7 @@ listed name is never registered.
 | `data.reload:media` | `actions/media.ts` | A reload that only fires when there is something to show: for `deleteItems` when it had files or folders, once after both batches; for `renameOrMove` after every success and after a failure only when something had moved already. |
 | `guard.filesDeleted` / `guard.foldersDeleted` | `actions/media.ts` | Fails `deleteItems`'s main sequence when the file batch, respectively the folder batch, reported any failure. |
 | `media.applyTargets` | `actions/media.ts` | Does the one write `renameOrMove` needs: a file rename, a folder rename, or a multi-target move. |
-| `upload.begin` / `upload.request` / `upload.settle` | `actions/media.ts` | Marks the queued item `'uploading'` (`progress` 0) and clears an earlier attempt's message and code; sends the multipart POST through the injected `useUploadTransport` transport with the caller's abort signal and a timeout from `uploadTimeoutMs()`, updating `progress` from its callback and switching to `'processing'` at 100% until the response arrives. A failure sets `'failed'`, the error code and a translated message: `media.upload.sessionExpired` for a 401, the refused content type or the file size and limit for a 415 or 413, the kestrel message without its `<module>/<name>:` prefix otherwise, and the HTTP status appended for an answer that did not come from kestrel; an abort sets `'cancelled'`. Then seeds `ctx.result` with the item. |
+| `upload.begin` / `upload.request` / `upload.settle` | `actions/media.ts` | Marks the queued item `'uploading'` (`progress` 0) and clears an earlier attempt's message and code; sends the multipart POST through the injected `useUploadTransport` transport with the caller's abort signal and a timeout from `uploadTimeoutMs()`, updating `progress` from its callback and switching to `'processing'` at 100% until the response arrives. A failure sets `'failed'`, the error code and a translated message: `media.upload.sessionExpired` for a 401, the refused content type or the file size and limit for a 415 or 413, the kestrel message without its `<module>/<name>:` prefix otherwise, and the note that the request did not reach the server for an answer that did not come from kestrel, without the error id, which the row shows on its copy button; an abort sets `'cancelled'`. Then seeds `ctx.result` with the item. |
 | `user.validate` | `actions/system.ts` | Field validation before the request; declared separately, under the same name, in `userCreate` (username + password) and `userUpdate` (username, plus the password only when one was typed). |
 | `user.patch` / `user.active` / `user.password` | `actions/system.ts` | The three halves of `userUpdate`: `PATCH /users/{id}` with only the changed fields, `POST /users/{id}/deactivate` or `/activate`, `PUT /users/{id}/password`. Each is a no-op when its part did not change, and each maps the failure through `utils/user-errors.ts` into the inline error. |
 | `user.delete` | `actions/system.ts` | `DELETE /users/{id}`, with the same error mapping. |

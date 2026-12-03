@@ -196,6 +196,10 @@ describe('MediaLibrary search', () => {
     await search(wrapper, 'logo')
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+    const message = wrapper.get('.ui-alert--error').text()
+    expect(message).toContain(en['media.loadError'].replace(/\.$/, ''))
+    expect(message).toMatch(/error ID [0-9a-f]{12}/)
+    expect(message).not.toMatch(/unavailable|HTTP 500/)
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.find('.media-toolbar__count').exists()).toBe(false)
     expect(wrapper.find('input[type="search"]').attributes('disabled')).toBeUndefined()

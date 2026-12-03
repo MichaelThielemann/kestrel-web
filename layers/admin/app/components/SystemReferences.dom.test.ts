@@ -69,8 +69,8 @@ describe('SystemReferences', () => {
     const text = wrapper.text()
 
     const id = (value: string | undefined) => en['error.id'].replace('{id}', value ?? '')
-    expect(text).toContain(`${en['refs.loadError'].replace(/\.$/, '')} (HTTP 500 · ${id(sent.references)})`)
-    expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unreached'].replace('{reference}', `HTTP 502 · ${id(sent.links)}`)}`)
+    expect(text).toContain(`${en['refs.loadError'].replace(/\.$/, '')} (${id(sent.references)})`)
+    expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unreached'].replace('{reference}', `${id(sent.links)}`)}`)
     wrapper.unmount()
   })
 

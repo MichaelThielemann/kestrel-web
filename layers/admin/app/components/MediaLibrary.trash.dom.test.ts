@@ -217,7 +217,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(`${en['media.remove.unverified'].replace(/\.$/, '')} (HTTP 502 · ${text('error.id', { id: sent })})`))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(`${en['media.remove.unverified'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`))
     expect(posted).toEqual([])
   })
 
@@ -240,7 +240,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))).toBeDefined())
     dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.remove.deleteFailed'].replace(/\.$/, '')} (HTTP 500 · ${text('error.id', { id: sent })})`))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.remove.deleteFailed'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`))
   })
 
   it('lists an item whose move failed and keeps it selected while the rest leaves', async () => {
@@ -258,7 +258,7 @@ describe('MediaLibrary with the trash', () => {
     expect(dialog()?.textContent).toContain('drafts')
     expect(dialog()?.textContent).toContain(en['media.remove.failed'])
     expect(sentIds.drafts).toMatch(/^[0-9a-f]{12}$/)
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.trashFailed'].replace(/\.$/, '')} (HTTP 500 · ${text('error.id', { id: sentIds.drafts ?? '' })})`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.trashFailed'].replace(/\.$/, '')} (${text('error.id', { id: sentIds.drafts ?? '' })})`)
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.get('[data-test="folder-drafts"]').attributes('aria-pressed')).toBe('true')
   })

@@ -1242,6 +1242,7 @@ export const en = {
 
   'media.deleteRecursive': 'Also delete the contents',
   'media.folderConflict': 'A folder with that name already exists.',
+  'media.fileConflict': 'A file with that name already exists in that folder.',
   'media.folderCreateFailed': 'Creating the folder failed.',
   'media.folderDeleteFailed': 'Deleting the folder {name} failed.',
   'media.renameFailed': 'Renaming failed.',

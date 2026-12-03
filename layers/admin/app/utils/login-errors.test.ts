@@ -18,7 +18,7 @@ describe('signInErrorMessage', () => {
 
   it('names the HTTP status and the error id of any other answer', () => {
     const failed = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(signInErrorMessage(t, failed)).toBe(t('error.withReference', { message: 'login.error', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))
+    expect(signInErrorMessage(t, failed)).toBe(t('error.withReference', { message: 'login.error', reference: `${id('a1b2c3d4e5f6')}` }))
   })
 
   it('says that a sign-in without an answer did not reach the server, with its error id', () => {
@@ -40,13 +40,13 @@ describe('reauthErrorMessage', () => {
 
   it('never reads a 400 a proxy wrote in front of the server as a wrong password', () => {
     const refused = new ApiError(400, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
-    const hint = t('error.unreached', { reference: `HTTP 400 · ${id('f0e1d2c3b4a5')}` })
+    const hint = t('error.unreached', { reference: `${id('f0e1d2c3b4a5')}` })
     expect(reauthErrorMessage(t, refused)).toBe(t('error.withHint', { message: 'reauth.failed', hint }))
   })
 
   it('names what failed, the status and the error id of any other answer', () => {
     const failed = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(reauthErrorMessage(t, failed)).toBe(t('error.withReference', { message: 'reauth.failed', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))
+    expect(reauthErrorMessage(t, failed)).toBe(t('error.withReference', { message: 'reauth.failed', reference: `${id('a1b2c3d4e5f6')}` }))
   })
 })
 

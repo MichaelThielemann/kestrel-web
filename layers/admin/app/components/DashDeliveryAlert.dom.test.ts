@@ -83,7 +83,8 @@ describe('DashDeliveryAlert', () => {
 
     const wrapper = await mountSuspended(DashDeliveryAlert)
     const alert = wrapper.get('[role="alert"]')
-    expect(alert.text()).toContain('boom')
+    expect(alert.text()).toMatch(/error ID [0-9a-f]{12}/)
+    expect(alert.text()).not.toContain('boom')
     wrapper.unmount()
   })
 })

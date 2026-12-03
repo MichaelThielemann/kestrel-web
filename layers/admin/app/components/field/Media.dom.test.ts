@@ -319,7 +319,7 @@ describe('field/Media confirm gate', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('names the HTTP status of a failed fresh check, keeping the value that was there', async () => {
+  it('names no HTTP status of a failed fresh check, keeping the value that was there', async () => {
     apiHandler.fn = (_path: string, options?: unknown) => (queryIds(options) === 'f2'
       ? Promise.reject(Object.assign(new Error('unavailable'), { statusCode: 503 }))
       : Promise.resolve({ items: [mediaItem({ id: 'f1' })], total: 1 }))
@@ -333,7 +333,7 @@ describe('field/Media confirm gate', () => {
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
 
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, ''))
-    expect(wrapper.get('[role="alert"]').text()).toContain('HTTP 503')
+    expect(wrapper.get('[role="alert"]').text()).not.toContain('HTTP 503')
     expect(wrapper.find('.field-media__filename').text()).toBe('a.jpg')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })

@@ -15,6 +15,7 @@ const canRename = computed(() => {
   const v = draft.value.trim()
   return !!v && v !== props.name && !invalid.value
 })
+const nameTaken = computed(() => props.error === t('media.fileConflict') || props.error === t('media.folderConflict'))
 function submit() { if (canRename.value && !props.busy) emit('rename', draft.value.trim()) }
 </script>
 
@@ -25,7 +26,7 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
         <KestrelUiTextInput v-model="draft" v-bind="f" @keydown.enter="submit" />
       </template>
     </KestrelUiField>
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" :variant="nameTaken ? 'warning' : 'error'">{{ error }}</KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>

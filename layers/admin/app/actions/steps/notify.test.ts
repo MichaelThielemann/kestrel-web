@@ -44,7 +44,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"HTTP 502 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}', 0)
+    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}', 0)
     expect(FAILURE_TOAST_MS).toBe(0)
   })
 
@@ -63,7 +63,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"HTTP 500 · error.id:{\\"id\\":\\"run-3\\"}"}', FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"run-3\\"}"}', FAILURE_TOAST_MS)
   })
 
   it('toast.error says that a request without an answer did not reach the server', async () => {
@@ -84,7 +84,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"editor.retryableIn:{\\"seconds\\":3}","reference":"HTTP 503 · error.id:{\\"id\\":\\"b1b2b3b4b5b6\\"}"}', FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"editor.retryableIn:{\\"seconds\\":3}","reference":"error.id:{\\"id\\":\\"b1b2b3b4b5b6\\"}"}', FAILURE_TOAST_MS)
   })
 
   it('toastFailure keeps the default lifetime for a failure without an id', () => {

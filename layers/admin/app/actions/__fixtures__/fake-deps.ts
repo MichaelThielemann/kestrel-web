@@ -1,7 +1,6 @@
 import { vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
-import { ANSWERED_REFUSAL_STATUSES } from '../../composables/useApi'
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiRoute, CapabilityResolver } from '../../utils/capabilities'
 import type { ActionDeps, ApiRequestOptions } from '../types'
@@ -32,11 +31,11 @@ export function fakeDeps(responses: Array<unknown | Error> = [], capabilities: C
   return { deps, calls, toast, t }
 }
 
-/** The text `failureText` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 400, 409 or 422 reads as the message alone. */
+/** The text `failureText` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 4xx reads as the message alone, anything else carries the error id. */
 export function referencedFailure(message: string, status: number, id?: string): string {
-  if (message && ANSWERED_REFUSAL_STATUSES.has(status)) return message
-  const reference = [status > 0 ? `HTTP ${status}` : '', id ? `error.id:${JSON.stringify({ id })}` : ''].filter(Boolean).join(' · ')
-  return `error.withReference:${JSON.stringify({ message, reference })}`
+  if (status >= 400 && status < 500) return message || 'error.refused'
+  if (!id) return message
+  return `error.withReference:${JSON.stringify({ message: message || 'error.requestFailed', reference: `error.id:${JSON.stringify({ id })}` })}`
 }
 
 /** The text `answeredMessage` builds under the fake `t` of `fakeDeps`: `lead` followed by the message of the answer. */

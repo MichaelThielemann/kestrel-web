@@ -1243,6 +1243,7 @@ export const de: Record<CatalogKey, string> = {
   'delivery.repairPublicFailed': 'Reparieren der Medienkopien fehlgeschlagen.',
 
   'media.deleteRecursive': 'Auch den Inhalt löschen',
+  'media.fileConflict': 'In diesem Ordner gibt es bereits eine Datei mit diesem Namen.',
   'media.folderConflict': 'Ein Ordner mit diesem Namen existiert bereits.',
   'media.folderCreateFailed': 'Der Ordner konnte nicht angelegt werden.',
   'media.folderDeleteFailed': 'Der Ordner {name} konnte nicht gelöscht werden.',

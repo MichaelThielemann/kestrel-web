@@ -162,12 +162,12 @@ describe('formMapErrors', () => {
   })
 
   it('names the HTTP status and the error id of a server error', () => {
-    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'boom'), 500, 'a1b2c3d4e5f6'))
+    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError).toBe(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6'))
     expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '', runId: 'run-1' }).formError).toBe(referencedFailure('editor.saveFailed', 500, 'run-1'))
   })
 
   it('says that saving failed and that the request did not reach the server', () => {
-    const hint = `error.unreached:${JSON.stringify({ reference: `HTTP 502 · error.id:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}` })}`
+    const hint = `error.unreached:${JSON.stringify({ reference: `error.id:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}` })}`
     expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formError)
       .toBe(`error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint })}`)
   })
@@ -347,7 +347,7 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('leaves another error of the collection as it is', () => {
     const state = runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', details: { reason: 'blank' } }, fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({})
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'boom'), 500))
+    expect(state.formError).toBe(referencedFailure('editor.saveFailed', 500))
   })
 })
 

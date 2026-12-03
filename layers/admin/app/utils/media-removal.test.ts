@@ -63,7 +63,7 @@ describe('restoreMessages', () => {
 
     expect(messages).toEqual([
       { type: 'info', message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
-      { type: 'error', message: referencedFailure(ledFailure('media.trash.restoreFailed:{"names":"b.jpg"}', 'boom'), 500) },
+      { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"b.jpg"}', 500) },
     ])
   })
 
@@ -73,7 +73,7 @@ describe('restoreMessages', () => {
     }), nameOf)
 
     expect(messages).toEqual([
-      { type: 'error', message: referencedFailure(ledFailure('media.trash.restoreFailed:{"names":"a.jpg, b.jpg"}', 'boom'), 500, 'aaaaaaaaaaaa'), timeout: FAILURE_TOAST_MS },
+      { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"a.jpg, b.jpg"}', 500, 'aaaaaaaaaaaa'), timeout: FAILURE_TOAST_MS },
       { type: 'error', message: noAnswerFailure('media.trash.restoreFailed:{"names":"c.jpg"}', 'cccccccccccc'), timeout: FAILURE_TOAST_MS },
     ])
   })
@@ -103,7 +103,7 @@ describe('reportProblems', () => {
     const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id), 'media.trash.trashFailed')
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: referencedFailure(ledFailure('media.trash.trashFailed', 'disk full'), 507, 'abcdefabcdef'), requestId: 'abcdefabcdef' },
+      { id: 'a', name: 'a.jpg', reason: referencedFailure('media.trash.trashFailed', 507, 'abcdefabcdef'), requestId: 'abcdefabcdef' },
       { id: 'docs', name: 'docs', reason: referencedFailure('media.trash.trashFailed', 500) },
     ])
   })

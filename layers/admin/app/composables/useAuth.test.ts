@@ -66,7 +66,7 @@ describe('logoutAndReset', () => {
 
     await logoutAndReset({ call: () => Promise.reject(refusal), reset: vi.fn(), navigate: vi.fn(), toast, t: echo })
 
-    expect(toast.error).toHaveBeenCalledWith(echo('error.withReference', { message: 'toast.logoutFailed', reference: `HTTP 500 · ${echo('error.id', { id: 'a1b2c3d4e5f6' })}` }), 0)
+    expect(toast.error).toHaveBeenCalledWith(echo('error.withReference', { message: 'toast.logoutFailed', reference: `${echo('error.id', { id: 'a1b2c3d4e5f6' })}` }), 0)
     errorSpy.mockRestore()
   })
 })
@@ -77,9 +77,9 @@ describe('sessionStateFor', () => {
     expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: null })
   })
 
-  it('carries a message with the HTTP status for a 500', () => {
+  it('carries the failure message, without the HTTP status, for a 500', () => {
     const error = Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', code: 'INTERNAL' } })
-    expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.sessionCheckFailed', detail: 'boom' }), reference: 'HTTP 500' }) })
+    expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: 'bootFailure.sessionCheckFailed' })
   })
 
   it('carries a message for a network failure with no status', () => {
@@ -87,7 +87,7 @@ describe('sessionStateFor', () => {
   })
   it('carries the translated note with the status and the id when the request did not reach the server', () => {
     const error = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
-    const hint = echo('error.unreached', { reference: `HTTP 502 · ${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
+    const hint = echo('error.unreached', { reference: `${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
     expect(sessionStateFor(error, echo).error).toBe(echo('error.withHint', { message: 'bootFailure.sessionCheckFailed', hint }))
   })
 })

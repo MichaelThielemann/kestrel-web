@@ -81,13 +81,13 @@ describe('loadSchemaInto', () => {
     expect(state.value.error).toBeNull()
   })
 
-  it('keeps any other failure visible, with its HTTP status, instead of falling back', async () => {
+  it('keeps any other failure visible, without its HTTP status or server text, instead of falling back', async () => {
     const state = fakeState()
     const { api } = fakeApi(apiError(503, 'database is busy'))
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     expect(state.value.schema).toBeNull()
-    expect(state.value.error).toBe(echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail: 'database is busy' }), reference: 'HTTP 503' }))
+    expect(state.value.error).toBe('bootFailure.schemaLoadError')
   })
 
   it('shows the translated note with the status and the error id when the request did not reach the server', async () => {
@@ -95,7 +95,7 @@ describe('loadSchemaInto', () => {
     const { api } = fakeApi(new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false }))
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
-    const hint = echo('error.unreached', { reference: `HTTP 502 · ${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
+    const hint = echo('error.unreached', { reference: `${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
     expect(state.value.error).toBe(echo('error.withHint', { message: 'bootFailure.schemaLoadError', hint }))
   })
 
@@ -107,7 +107,7 @@ describe('loadSchemaInto', () => {
 
       expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
       expect(state.value.forbidden).toBe(false)
-      const hint = echo('error.unreached', { reference: `HTTP ${status} · ${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
+      const hint = echo('error.unreached', { reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })
       expect(state.value.error).toBe(echo('error.withHint', { message: 'bootFailure.schemaLoadError', hint }))
     }
   })

@@ -83,7 +83,7 @@ describe('DashDeliveryStaleAlert', () => {
     }))
 
     const wrapper = await mountSuspended(DashDeliveryStaleAlert)
-    expect(wrapper.get('[role="alert"]').text()).toContain('boom')
+    expect(wrapper.get('[role="alert"]').text()).toMatch(/error ID [0-9a-f]{12}/)
     wrapper.unmount()
   })
 })

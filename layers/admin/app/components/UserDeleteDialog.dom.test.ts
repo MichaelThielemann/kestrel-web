@@ -116,7 +116,8 @@ describe('UserDeleteDialog', () => {
 
     clickDelete()
     const unknown = en['users.reassignUnknown'].replace(/\.$/, '')
-    await vi.waitFor(() => expect(document.body.textContent).toMatch(new RegExp(`${unknown} \\(HTTP 404 · error ID [0-9a-f]{12}\\)`)))
+    await vi.waitFor(() => expect(document.body.textContent).toContain(unknown))
+    expect(document.body.textContent).not.toMatch(/error ID|HTTP 404/)
   })
 
   it('offers no choice and no request for the signed-in user', async () => {

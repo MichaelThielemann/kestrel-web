@@ -124,6 +124,7 @@ function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknow
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
   if (err.retryable) return { err, message: retryableMessage(t, err.details) }
+  if (!folder && err.code === 'CONFLICT') return { err, message: t('media.fileConflict') }
   return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
 }
 
@@ -271,8 +272,10 @@ const UPSTREAM_MESSAGE_KEYS: Record<string, string> = {
   UNAVAILABLE: 'media.upload.unavailable',
 }
 
+const ID_ON_ROW = { id: false } as const
+
 function upstreamMessage(t: Translate, e: UploadTransportError): string {
-  const detail = failureText(t, '', e)
+  const detail = failureText(t, '', e, ID_ON_ROW)
   if (answerTimedOut(e)) return detail
   const cause = e.code === 'NETWORK' ? t('media.upload.network') : t(UPSTREAM_MESSAGE_KEYS[e.code] ?? 'media.uploadFailedReason')
   return t('media.upload.unreached', { cause, detail })
@@ -300,7 +303,7 @@ function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): str
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
-  return failureText(t, kestrelMessage(t, err, file, lang), err)
+  return failureText(t, kestrelMessage(t, err, file, lang), err, ID_ON_ROW)
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {

@@ -68,7 +68,7 @@ describe('createFolder', () => {
 
     await runAction(createFolder, { deps, path: 'a/b', ops, refresh: vi.fn(() => undefined) })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.folderCreateFailed', 'boom'), 500))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderCreateFailed', 500))
   })
 
   it('says that a folder request without an answer did not reach the server, with its error id', async () => {
@@ -94,7 +94,7 @@ describe('renameOrMove', () => {
     expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { filename: 'new.jpg' }, query: undefined }])
   })
 
-  it('surfaces a 409 message for a file rename after what failed', async () => {
+  it('names a taken file name in the words of the interface for a file rename', async () => {
     const { deps, toast } = fakeDeps([apiError(409, 'filename taken')])
     const ops = fakeOps()
 
@@ -103,8 +103,8 @@ describe('renameOrMove', () => {
     })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.renameFailed', 'filename taken'), 409))
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.renameFailed', 'filename taken'), 409))
+    expect(ops.setError).toHaveBeenCalledWith('media.fileConflict')
+    expect(toast.error).toHaveBeenCalledWith('media.fileConflict')
   })
 
   it('names the run id in a server error toast when the request id is unknown', async () => {
@@ -115,8 +115,8 @@ describe('renameOrMove', () => {
       deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.renameFailed', 'boom'), 500, 'run-7'), FAILURE_TOAST_MS)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.renameFailed', 'boom'), 500, 'run-7'))
+    expect(toast.error).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'), FAILURE_TOAST_MS)
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'))
   })
 
   it('renames a folder and maps a 409 through the shared mapper', async () => {
@@ -186,7 +186,7 @@ describe('renameOrMove', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
     expect(refresh).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.moveFailed', 'boom'), 500))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.moveFailed', 500))
   })
 
   it('reloads once after a move that failed on a later target, and says how many moved before', async () => {
@@ -205,7 +205,7 @@ describe('renameOrMove', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(2)
     expect(refresh).toHaveBeenCalledTimes(1)
-    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBefore:{"dest":"dst"}`)
+    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBefore:{"dest":"dst"}`)
   })
 
   it('counts the targets that moved before a failure when there are several', async () => {
@@ -220,7 +220,7 @@ describe('renameOrMove', () => {
       refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBeforePlural:{"n":2,"dest":"dst"}`)
+    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBeforePlural:{"n":2,"dest":"dst"}`)
   })
 
   it('toasts what moved after the failure, so the error id stays with the failure', async () => {
@@ -230,8 +230,8 @@ describe('renameOrMove', () => {
       deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
     })
 
-    expect(result).toEqual({ ok: false, error: ledFailure('media.moveFailed', 'boom') })
-    expect(toast.error).toHaveBeenCalledWith(`${referencedFailure(ledFailure('media.moveFailed', 'boom'), 500)}. media.movedBefore:{"dest":"dst"}`)
+    expect(result).toEqual({ ok: false, error: 'media.moveFailed' })
+    expect(toast.error).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBefore:{"dest":"dst"}`)
   })
 
   it('reloads after renaming an empty folder, which moved nothing', async () => {
@@ -271,7 +271,7 @@ describe('renameOrMove', () => {
     await runAction(renameOrMove, {
       deps: toastDeps, target: { kind: 'file-rename', id: 'f1', filename: 'x' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
     })
-    expect(toastToast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.renameFailed', 'boom'), 500))
+    expect(toastToast.error).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500))
   })
 })
 
@@ -425,7 +425,7 @@ describe('deleteItems', () => {
       deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'boom'), 500))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderDeleteFailed:{"name":"a"}', 500))
   })
 
   it('deletes folders after files and only sends recursive when asked', async () => {
@@ -602,8 +602,6 @@ describe('upload', () => {
     expect(item.totalKnown).toBe(true)
   })
 
-  const withStatus = (message: string, status: number) => `error.withReference:${JSON.stringify({ message, reference: `HTTP ${status}` })}`
-  const idRef = (id: string) => `error.id:${JSON.stringify({ id })}`
   const unreached = (cause: string, reference: string) =>
     `media.upload.unreached:${JSON.stringify({ cause, detail: `error.unreached:${JSON.stringify({ reference })}` })}`
 
@@ -627,7 +625,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('failed')
-    expect(item.message).toBe(withStatus(expected, status))
+    expect(item.message).toBe(expected)
   })
 
   it('names an expired session on a 401 and records its code', async () => {
@@ -651,7 +649,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('failed')
     expect(item.code).toBe('INTERNAL')
-    expect(item.message).toBe(withStatus('media.upload.failedDetail:{"detail":"disk full"}', 500))
+    expect(item.message).toBe('media.upload.failedDetail:{"detail":"disk full"}')
   })
 
   it('falls back to a generic message when kestrel sends none', async () => {
@@ -661,7 +659,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe(withStatus('media.uploadFailedReason', 500))
+    expect(item.message).toBe('media.uploadFailedReason')
   })
 
   it('names a lost connection without a status', async () => {
@@ -683,7 +681,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: `HTTP 408 · ${idRef('f0e1d2c3b4a5')}` })}` })}`)
+    expect(item.message).toBe(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`)
   })
 
   it.each([
@@ -698,7 +696,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('failed')
-    expect(item.message).toBe(unreached(key, `HTTP ${status}`))
+    expect(item.message).toBe(unreached(key, 'error.noAnswer'))
   })
 
   it('gives every request a timeout that grows with the file size', async () => {
@@ -720,8 +718,8 @@ describe('upload', () => {
   })
 
   it.each([
-    ['the browser gave up waiting', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), idRef('0a0b0c0d0e0f')],
-    ['a proxy gave up waiting', new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), `HTTP 504 · ${idRef('0a0b0c0d0e0f')}`],
+    ['the browser gave up waiting', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), 'error.noAnswer'],
+    ['a proxy gave up waiting', new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), 'error.noAnswer'],
     ['no id is known', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT'), 'error.noAnswer'],
   ])('says that the server may still have stored the file when %s', async (_title, error, reference) => {
     const { deps } = fakeDeps()
@@ -733,7 +731,7 @@ describe('upload', () => {
     expect(item.message).toBe(`error.lateAnswer:${JSON.stringify({ reference })}`)
   })
 
-  it('names the HTTP status and the error id of a kestrel refusal and keeps the id on the entry', async () => {
+  it('keeps the error id of a kestrel refusal on the entry and out of its message', async () => {
     const { deps } = fakeDeps()
     const refusal = new ApiError(415, 'type not allowed', 'UNSUPPORTED', false, 'run-5', undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     const { transport } = fakeTransport([refusal])
@@ -742,10 +740,10 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('a1b2c3d4e5f6')
-    expect(item.message).toBe(`error.withReference:${JSON.stringify({ message: 'media.upload.unsupported', reference: `HTTP 415 · ${idRef('a1b2c3d4e5f6')}` })}`)
+    expect(item.message).toBe('media.upload.unsupported')
   })
 
-  it('names the error id of an upload a proxy refused in front of the server', async () => {
+  it('leaves the error id of an upload a proxy refused in front of the server to the row', async () => {
     const { deps } = fakeDeps()
     const refusal = new UploadTransportError(413, 'Request Entity Too Large', 'PAYLOAD_TOO_LARGE', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5' })
     const { transport } = fakeTransport([refusal])
@@ -754,7 +752,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toBe(unreached('media.upload.rejectedTooLarge', `HTTP 413 · ${idRef('f0e1d2c3b4a5')}`))
+    expect(item.message).toBe(unreached('media.upload.rejectedTooLarge', 'error.noAnswer'))
   })
 
   it('forgets the error id of an earlier attempt when the upload starts again', async () => {
@@ -828,7 +826,7 @@ describe('setMediaMeta', () => {
     const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.metaSaveFailed', 'boom'), 500))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.metaSaveFailed', 500))
     expect(refresh).not.toHaveBeenCalled()
   })
 
@@ -863,7 +861,7 @@ describe('setMediaProvenance', () => {
     const result = await runAction(setMediaProvenance, { deps, id: 'f1', provenance: { origin: 'ai' }, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('media.provenanceSaveFailed', 'boom'), 500))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.provenanceSaveFailed', 500))
     expect(refresh).not.toHaveBeenCalled()
   })
 })

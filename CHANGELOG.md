@@ -500,6 +500,12 @@
 
 ### Fixed
 
+- Error texts in the admin no longer show the HTTP status. A refusal the server answered with a 4xx status reads as its
+  sentence alone, without an error ID. Any other failure keeps the error ID as the reference for support, and a 5xx
+  answer no longer adds the English text of the server to the sentence of the interface, so a media library that fails
+  to load reads as "The media library could not be loaded (error ID …)". A taken file name on a rename or move reads
+  as a sentence of the interface, and the upload row names the error ID once, on its copy button.
+
 - The username fields of the admin sign-in page and of the new-user and edit-user dialogs no longer let a phone
   capitalize, autocorrect or spell-check what is typed (`autocapitalize="none"`, `autocorrect="off"`,
   `spellcheck="false"`), so a lower-case name is sent as typed.

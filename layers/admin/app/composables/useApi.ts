@@ -145,45 +145,49 @@ function hintKey(trace: FailureTrace): string {
   return trace.status === 408 ? 'error.notReceived' : 'error.unreached'
 }
 
-/** The statuses of an answer that refuses what was sent; its message tells the editor all there is to know. */
-export const ANSWERED_REFUSAL_STATUSES: ReadonlySet<number> = new Set([400, 409, 422])
-
 function isAnsweredRefusal(trace: FailureTrace): boolean {
-  return trace.reached !== false && ANSWERED_REFUSAL_STATUSES.has(trace.status ?? 0)
+  const status = trace.status ?? 0
+  return trace.reached !== false && status >= 400 && status < 500
 }
 
-function failureReference(t: Translate, trace: FailureTrace): string {
-  const status = trace.status ?? 0
-  const id = trace.requestId ?? trace.runId
+function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
+  const id = showId ? (trace.requestId ?? trace.runId) : undefined
   const parts: string[] = []
-  if (status > 0) parts.push(`HTTP ${status}`)
-  else if (trace.reached === false && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
+  if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
   if (id) parts.push(t('error.id', { id }))
+  if (parts.length === 0 && trace.reached === false) parts.push(t('error.noAnswer'))
   return parts.join(' · ')
 }
 
 const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '')
 
+/** What `failureText` leaves out or adds. */
+export interface FailureTextOptions {
+  /** False when the error id is shown elsewhere, such as by a copy button next to the text. */
+  id?: boolean
+}
+
 /**
- * A failure message with the HTTP status and the error id of its request, except for an answered 400, 409 or 422,
- * which reads as its message alone, and with a generic sentence in front when there is no message. When no server answered the request,
- * the message is followed by the note that the request did not reach the server or was refused in front of it,
- * after a timeout or a 504 that the server may still have processed it, and after a 408 that its body did not
- * arrive in time. A request kestrel refused because the session expired reads, without the message, the HTTP status
- * or the error id, as the request to sign in again in another tab while unsaved changes keep the view open, and
- * only as the expired session once the admin client has left the view for the sign-in page.
+ * A failure message for an editor. An answered 4xx refusal reads as its message alone, with a generic sentence when
+ * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
+ * support reference of an unexpected error. When no server answered the request, the message is followed by the
+ * note that the request did not reach the server or was refused in front of it, after a timeout or a 504 that the
+ * server may still have processed it, and after a 408 that its body did not arrive in time. A request kestrel
+ * refused because the session expired reads, without the message or the error id, as the request to sign in again
+ * in another tab while unsaved changes keep the view open, and only as the expired session once the admin client
+ * has left the view for the sign-in page.
  */
-export function failureText(t: Translate, message: string, trace: FailureTrace): string {
+export function failureText(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort')
-  if (isAnsweredRefusal(trace) && message) return message
-  const reference = failureReference(t, trace)
+  if (isAnsweredRefusal(trace)) return message || t('error.refused')
+  const reference = failureReference(t, trace, options.id !== false)
   if (trace.reached === false) {
     const hint = t(hintKey(trace), { reference })
     const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
     return context ? t('error.withHint', { message: context, hint }) : hint
   }
-  if (!reference) return message
-  const lead = message ? withoutFinalPeriod(message) : withoutFinalPeriod(t(isAnsweredRefusal(trace) ? 'error.refused' : 'error.requestFailed'))
+  if (!reference) return message || t('error.requestFailed')
+  const lead = message ? withoutFinalPeriod(message) : withoutFinalPeriod(t('error.requestFailed'))
   return t('error.withReference', { message: lead, reference })
 }
 
@@ -201,25 +205,25 @@ export function serverDetail(message: string): string {
 /**
  * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
  * shows it, or by the catalog's wording of a `details.reason` it knows; `lead` alone when the answer carries no
- * message or no server answered the request.
+ * message, when the answer is a 5xx whose message is the server's own English text, or when no server answered the request.
  */
-export function answeredMessage(t: Translate, err: { message?: string, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
+export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return withDetail(t, lead, t(key))
-  return withDetail(t, lead, err.message ? serverDetail(err.message) : '')
+  return withDetail(t, lead, err.message && (err.status ?? 0) < 500 ? serverDetail(err.message) : '')
 }
 
-/** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone without a detail. */
+/** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone, with a closing colon turned into a period, without a detail. */
 export function withDetail(t: Translate, lead: string, detail: string): string {
-  if (!detail) return lead
+  if (!detail) return lead.replace(/:$/, '.')
   return lead ? t('error.detail', { lead: lead.replace(/[.:]$/, ''), detail }) : detail
 }
 
 /**
  * The text an inline error display shows for anything a request threw: `lead` and the message of the answer as
- * `answeredMessage` joins them, with the HTTP status and the error id as `failureText` adds them.
+ * `answeredMessage` joins them, with the error id as `failureText` adds it.
  */
 export function apiErrorText(t: Translate, e: unknown, lead: string): string {
   const err = toApiError(e)

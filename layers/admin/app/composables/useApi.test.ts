@@ -164,19 +164,19 @@ describe('failureText', () => {
 
   it('keeps what failed in front of the note that the request did not reach the server', () => {
     expect(failureText(t, 'delivery.failed.', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.withHint', { message: 'delivery.failed', hint: t('error.unreached', { reference: `HTTP 502 · ${id('f0e1d2c3b4a5')}` }) }))
+      .toBe(t('error.withHint', { message: 'delivery.failed', hint: t('error.unreached', { reference: `${id('f0e1d2c3b4a5')}` }) }))
   })
 
   it('says that the server may still have processed a request whose answer did not come in time', () => {
     expect(failureText(t, '', { status: 504, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.lateAnswer', { reference: `HTTP 504 · ${id('f0e1d2c3b4a5')}` }))
+      .toBe(t('error.lateAnswer', { reference: `${id('f0e1d2c3b4a5')}` }))
     expect(failureText(t, '', { status: 0, code: 'TIMEOUT', requestId: '0a0b0c0d0e0f', reached: false }))
       .toBe(t('error.lateAnswer', { reference: id('0a0b0c0d0e0f') }))
   })
 
   it('says that the request body did not arrive in time on a 408, without claiming that the server never saw it', () => {
     expect(failureText(t, '', { status: 408, code: 'TIMEOUT', requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.notReceived', { reference: `HTTP 408 · ${id('f0e1d2c3b4a5')}` }))
+      .toBe(t('error.notReceived', { reference: `${id('f0e1d2c3b4a5')}` }))
   })
 
   it('asks to sign in again in another tab when unsaved changes keep the view open after an expired session', () => {
@@ -196,51 +196,50 @@ describe('failureText', () => {
       .toBe('error.sessionExpiredShort')
   })
 
-  it('keeps the status of a 401 that no kestrel answer carried', () => {
+  it('reads a 401 that no kestrel answer carried as its message alone', () => {
     expect(failureText(t, 'editor.deleteFailed', { status: 401, code: 'INTERNAL', requestId: 'a1b2c3d4e5f6' }))
-      .toBe(t('error.withReference', { message: 'editor.deleteFailed', reference: `HTTP 401 · ${id('a1b2c3d4e5f6')}` }))
+      .toBe('editor.deleteFailed')
   })
 
   it('drops a trailing period of the message in front of the reference', () => {
     expect(failureText(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe(t('error.withReference', { message: 'Save failed', reference: `HTTP 500 · ${id('a1b2c3d4e5f6')}` }))
+      .toBe(t('error.withReference', { message: 'Save failed', reference: `${id('a1b2c3d4e5f6')}` }))
   })
 
-  it('appends the HTTP status and the error id to the message of an answered failure', () => {
+  it('appends the error id to the message of an answered 5xx failure and leaves an answered 404 alone', () => {
     expect(failureText(t, 'conflict', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"conflict","reference":"HTTP 500 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
-    expect(failureText(t, 'gone', { status: 404, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"gone","reference":"HTTP 404 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+      .toBe('error.withReference:{"message":"conflict","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+    expect(failureText(t, 'gone', { status: 404, requestId: 'a1b2c3d4e5f6' })).toBe('gone')
   })
 
-  it.each([400, 409, 422])('reads an answered %i as its message alone, without the HTTP status and the error id', (status) => {
+  it.each([400, 403, 404, 409, 413, 415, 422])('reads an answered %i as its message alone, without the HTTP status and the error id', (status) => {
     expect(failureText(t, 'username is taken', { status, requestId: 'a1b2c3d4e5f6', runId: 'run-3', reached: true })).toBe('username is taken')
     expect(failureText(t, 'Username is taken.', { status, requestId: 'a1b2c3d4e5f6' })).toBe('Username is taken.')
   })
 
-  it('puts a generic sentence in front of the reference when there is no message', () => {
-    expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"error.refused","reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+  it('falls back to a generic sentence when there is no message', () => {
+    expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' })).toBe('error.refused')
     expect(failureText(t, '', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"error.requestFailed","reference":"HTTP 500 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+      .toBe('error.withReference:{"message":"error.requestFailed","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
   })
 
   it('keeps the reference of a refusal that no server answered', () => {
     expect(failureText(t, 'Request failed', { status: 409, requestId: 'a1b2c3d4e5f6', reached: false }))
-      .toBe('error.unreached:{"reference":"HTTP 409 · error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+      .toBe('error.unreached:{"reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
   })
 
-  it('says that a request without an answer did not reach the server, with the status and the id', () => {
+  it('says that a request without an answer did not reach the server, with the id', () => {
     expect(failureText(t, 'Request failed', { status: 0, requestId: '0a0b0c0d0e0f', reached: false }))
       .toBe('error.unreached:{"reference":"error.noAnswer · error.id:{\\"id\\":\\"0a0b0c0d0e0f\\"}"}')
     expect(failureText(t, 'Request failed', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe('error.unreached:{"reference":"HTTP 502 · error.id:{\\"id\\":\\"f0e1d2c3b4a5\\"}"}')
+      .toBe('error.unreached:{"reference":"error.id:{\\"id\\":\\"f0e1d2c3b4a5\\"}"}')
   })
 
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
-    expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe('error.withReference:{"message":"boom","reference":"HTTP 500 · error.id:{\\"id\\":\\"run-3\\"}"}')
+    expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"run-3\\"}"}')
     expect(failureText(t, 'boom', {})).toBe('boom')
-    expect(failureText(t, 'boom', { status: 404 })).toBe('error.withReference:{"message":"boom","reference":"HTTP 404"}')
+    expect(failureText(t, 'boom', { status: 404 })).toBe('boom')
+    expect(failureText(t, '', { status: 500 })).toBe('error.requestFailed')
   })
 })
 
@@ -313,12 +312,12 @@ describe('answeredMessage', () => {
 
 describe('apiErrorText', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
-  const reference = (status: number, id: string) => `HTTP ${status} · ${t('error.id', { id })}`
+  const reference = (id: string) => t('error.id', { id })
 
-  it('names what failed, the message of the answer, the HTTP status and the error id', () => {
+  it('names what failed and the error id of an unexpected failure, without the English text of the server', () => {
     const err = new ApiError(500, 'authn/multi: current password is wrong', 'INTERNAL', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
     expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(t('error.withReference', { message: t('error.detail', { lead: 'account.password.failed', detail: 'current password is wrong' }), reference: reference(500, '3f9a2c7b1e04') }))
+      .toBe(t('error.withReference', { message: 'account.password.failed', reference: reference('3f9a2c7b1e04') }))
   })
 
   it('names what failed and the message of an answered refusal, without the HTTP status and the error id', () => {
@@ -329,7 +328,7 @@ describe('apiErrorText', () => {
 
   it('takes the lead in front of the reference when the answer carries no message', () => {
     const err = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: 'list.loadError', reference: reference(500, 'a1b2c3d4e5f6') }))
+    expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: 'list.loadError', reference: reference('a1b2c3d4e5f6') }))
   })
 
   it('puts the lead in front of the message of an error that no request threw', () => {
@@ -339,12 +338,12 @@ describe('apiErrorText', () => {
   it('keeps the lead in front of the note with the status and the id when the request did not reach the server', () => {
     const err = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     expect(apiErrorText(t, err, 'list.loadError.'))
-      .toBe(t('error.withHint', { message: 'list.loadError', hint: t('error.unreached', { reference: reference(502, 'f0e1d2c3b4a5') }) }))
+      .toBe(t('error.withHint', { message: 'list.loadError', hint: t('error.unreached', { reference: reference('f0e1d2c3b4a5') }) }))
   })
 
-  it('shows the translated text of a host server answer instead of the text the fetch error was built with', () => {
+  it('shows the translated text of a host server refusal, without its status and error id, instead of the text the fetch error was built with', () => {
     const fetchError = { status: 403, data: { error: true, statusCode: 403, statusMessage: 'Forbidden' }, message: '[PATCH] "/api/pages/p1": 403 Forbidden', options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) }, response: { headers: new Headers() } }
-    expect(apiErrorText(t, fetchError, 'editor.saveFailed')).toBe(t('error.withReference', { message: 'editor.saveFailed', reference: reference(403, 'a1b2c3d4e5f6') }))
+    expect(apiErrorText(t, fetchError, 'editor.saveFailed')).toBe('editor.saveFailed')
   })
 })
 

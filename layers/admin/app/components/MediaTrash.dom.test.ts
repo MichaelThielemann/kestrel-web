@@ -290,7 +290,7 @@ describe('MediaTrash', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert').exists()).toBe(true))
     expect(sent).toMatch(/^[0-9a-f]{12}$/)
-    expect(wrapper.get('.ui-alert').text()).toBe(`${en['media.trash.loadError'].replace(/\.$/, '')} (HTTP 500 · ${text('error.id', { id: sent })})`)
+    expect(wrapper.get('.ui-alert').text()).toBe(`${en['media.trash.loadError'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`)
   })
 
   it('names what failed in a delete for good with the HTTP status and a copyable error id', async () => {
@@ -310,7 +310,7 @@ describe('MediaTrash', () => {
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
     const problems = dialog()?.querySelector('.media-remove__problems')
     expect(problems?.textContent).toContain('a.png')
-    expect(problems?.textContent).toContain(`${en['media.trash.purgeFailed'].replace(/\.$/, '')} (HTTP 500 · ${text('error.id', { id: sent })})`)
+    expect(problems?.textContent).toContain(`${en['media.trash.purgeFailed'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`)
     expect(problems?.querySelector(`button[aria-label="${text('error.idCopy', { id: sent })}"]`)).not.toBeNull()
   })
 
@@ -328,7 +328,7 @@ describe('MediaTrash', () => {
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.emptyFailed'].replace(/\.$/, '')} (HTTP 503 · ${text('error.id', { id: sent })})`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.emptyFailed'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`)
   })
 
   it('names the files, the HTTP status and the error id of a failed restore in a toast that stays', async () => {
@@ -346,7 +346,7 @@ describe('MediaTrash', () => {
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.restore'])?.trigger('click')
 
-    const expected = () => `${text('media.trash.restoreFailed', { names: 'a.png' })} (HTTP 500 · ${text('error.id', { id: sent })})`
+    const expected = () => `${text('media.trash.restoreFailed', { names: 'a.png' })} (${text('error.id', { id: sent })})`
     await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContain(expected()))
     vi.advanceTimersByTime(60_000)
     expect(useToast().items.map((item) => item.message)).toContain(expected())

@@ -879,8 +879,7 @@ describe('duplicateRecord', () => {
     await runAction(duplicateRecord, input)
 
     const text = String(toast.error.mock.calls[0]?.[0])
-    expect(text).toContain('error.withReference')
-    expect(text).toContain('HTTP 500')
+    expect(text).toBe('duplicate.failed')
     expect(text).not.toContain('ENOENT')
   })
 

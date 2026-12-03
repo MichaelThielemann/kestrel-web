@@ -84,7 +84,7 @@ describe('UserNewDialog', () => {
     submit()
 
     await vi.waitFor(() => expect(sentId).toMatch(/^[0-9a-f]{12}$/))
-    const expected = en['error.unreached'].replace('{reference}', `HTTP 502 · ${en['error.id'].replace('{id}', sentId!)}`)
+    const expected = en['error.unreached'].replace('{reference}', `${en['error.id'].replace('{id}', sentId!)}`)
     await vi.waitFor(() => expect(document.body.textContent).toContain(expected))
     expect(document.body.textContent).not.toContain('Bad Gateway')
     expect(document.body.textContent).not.toContain('Request failed')
