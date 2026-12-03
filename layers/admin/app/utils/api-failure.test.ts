@@ -105,6 +105,12 @@ describe('failureText', () => {
       .toBe('error.unreached:{"reference":"error.id:{\\"id\\":\\"f0e1d2c3b4a5\\"}"}')
   })
 
+  it('does not claim that nothing answered when a proxy answered, and leaves no empty reference behind', () => {
+    const real = (key: string, params?: Record<string, unknown>) => (key === 'error.unreached' ? `Nicht erreicht (${String(params?.reference)})` : key)
+    expect(failureText(real, '', { status: 413, reached: false }, { id: false })).toBe('Nicht erreicht')
+    expect(failureText(real, '', { status: 0, reached: false }, { id: false })).toBe('Nicht erreicht (error.noAnswer)')
+  })
+
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
     expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"run-3\\"}"}')
     expect(failureText(t, 'boom', {})).toBe('boom')

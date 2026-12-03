@@ -35,12 +35,14 @@ export function isAnsweredRefusal(trace: FailureTrace): boolean {
   return trace.reached !== false && status >= 400 && status < 500
 }
 
+const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace) && trace.status !== 408
+
 function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
   const id = showId ? (trace.requestId ?? trace.runId) : undefined
   const parts: string[] = []
   if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
   if (id) parts.push(t('error.id', { id }))
-  if (parts.length === 0 && trace.reached === false) parts.push(t('error.noAnswer'))
+  if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
   return parts.join(' · ')
 }
 
@@ -67,7 +69,7 @@ export function failureText(t: Translate, message: string, trace: FailureTrace, 
   if (isAnsweredRefusal(trace)) return message || t('error.refused')
   const reference = failureReference(t, trace, options.id !== false)
   if (trace.reached === false) {
-    const hint = t(hintKey(trace), { reference })
+    const hint = reference ? t(hintKey(trace), { reference }) : t(hintKey(trace), { reference }).replace(/\s*\(\)$/, '')
     const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
     return context ? t('error.withHint', { message: context, hint }) : hint
   }

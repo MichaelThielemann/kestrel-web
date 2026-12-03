@@ -177,7 +177,7 @@ test("an upload carries a request id that the server echoes and writes into its 
   await expect.poll(() => httpLogLine(requestId)).toMatchObject({ method: "POST", path: "/api/media", pipeline: "uploadMedia", status: response.status() });
 });
 
-test("an upload a proxy refuses in front of the server names the status and a copyable error id", async ({ page }) => {
+test("an upload a proxy refuses in front of the server says so and offers a copyable error id", async ({ page }) => {
   let requestId = "";
   await page.route("**/api/media", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
@@ -188,8 +188,9 @@ test("an upload a proxy refuses in front of the server names the status and a co
   await startUpload(page, "refused.png", gradientPng(120, 80, [200, 120, 30], [30, 120, 200]));
 
   await expect.poll(() => requestId).toMatch(/^[0-9a-f]{12}$/);
-  const message = page.getByText(`Datei zu groß für den Proxy. Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt (HTTP 413 · Fehler-ID ${requestId})`).first();
+  const message = page.getByText("Datei zu groß für den Proxy. Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt", { exact: true }).first();
   await expect(message).toBeVisible();
   await expect(page.getByRole("button", { name: `Fehler-ID ${requestId} kopieren` }).first()).toBeVisible();
   await expect(page.getByText("Request Entity Too Large")).toHaveCount(0);
+  await expect(page.getByText("keine Antwort")).toHaveCount(0);
 });

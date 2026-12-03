@@ -709,7 +709,7 @@ describe('upload', () => {
     [413, 'PAYLOAD_TOO_LARGE', 'media.upload.rejectedTooLarge'],
     [502, 'UNAVAILABLE', 'media.upload.unavailable'],
     [500, 'HTTP', 'media.uploadFailedReason'],
-  ])('says that a %i answer which did not come from kestrel was refused in front of the server, with its status', async (status, code, key) => {
+  ])('says that a %i answer which did not come from kestrel was refused in front of the server, without claiming that nothing answered', async (status, code, key) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([new UploadTransportError(status, 'Gateway', code)])
     const item = uploadItem()
@@ -717,7 +717,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('failed')
-    expect(item.message).toBe(unreached(key, 'error.noAnswer'))
+    expect(item.message).toBe(unreached(key, ''))
   })
 
   it('gives every request a timeout that grows with the file size', async () => {
@@ -773,7 +773,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toBe(unreached('media.upload.rejectedTooLarge', 'error.noAnswer'))
+    expect(item.message).toBe(unreached('media.upload.rejectedTooLarge', ''))
   })
 
   it('forgets the error id of an earlier attempt when the upload starts again', async () => {

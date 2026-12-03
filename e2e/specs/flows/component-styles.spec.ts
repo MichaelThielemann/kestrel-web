@@ -134,10 +134,11 @@ test("the insights variable table sizes its columns to the content, keeps short 
     element.append(probe);
     const forty = probe.getBoundingClientRect().width;
     probe.remove();
-    return { whiteSpace: computed.whiteSpace, overflowWrap: computed.overflowWrap, maxWidth: parseFloat(computed.maxWidth), forty, width: element.getBoundingClientRect().width };
+    return { whiteSpace: computed.whiteSpace, overflowWrap: computed.overflowWrap, wordBreak: computed.wordBreak, maxWidth: parseFloat(computed.maxWidth), forty, width: element.getBoundingClientRect().width };
   });
   expect(wrapping.whiteSpace).toBe("normal");
-  expect(wrapping.overflowWrap).toBe("anywhere");
+  expect(wrapping.overflowWrap).toBe("break-word");
+  expect(wrapping.wordBreak).toBe("normal");
   expect(wrapping.maxWidth).toBeCloseTo(wrapping.forty, 0);
   expect(wrapping.width).toBeLessThanOrEqual(wrapping.forty + 1);
 });
