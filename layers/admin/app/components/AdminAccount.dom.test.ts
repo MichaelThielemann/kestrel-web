@@ -101,4 +101,14 @@ describe('the account menu separators', () => {
     expect(children.slice(theme - 1, theme + 2)).toEqual(['item', 'sep', 'item'])
     wrapper.unmount()
   })
+
+  it('gives the password entry its own icon, not the one of the settings entry', async () => {
+    state.capabilities = changePassword
+    state.collections = [{ ...profile, label: { singular: 'Settings', plural: 'Settings' }, icon: 'settings' }]
+    const wrapper = await openMenu()
+    const icons = [...document.body.querySelectorAll('.rail-account__item .rail-account__item-icon')].map((icon) => icon.getAttribute('data-icon'))
+    expect(icons).toContain('lock')
+    expect(icons.filter((icon) => icon === 'settings')).toHaveLength(1)
+    wrapper.unmount()
+  })
 })

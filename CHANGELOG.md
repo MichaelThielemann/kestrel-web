@@ -517,6 +517,8 @@
 
 ### Fixed
 
+- Highlighted entries of the kit menu and the account menu draw a keyboard focus ring, and "Change password" has its own lock icon.
+
 - The account menu opens above the navigation rail on a phone with the rail open instead of behind it.
 
 - A block category without a declared label shows its humanized name in the block picker instead of the raw tag, the

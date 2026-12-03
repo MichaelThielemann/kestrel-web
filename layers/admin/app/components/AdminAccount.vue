@@ -86,7 +86,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
         <DropdownMenuSeparator class="rail-account__sep" />
 
         <DropdownMenuItem v-if="capabilities.has('changePassword')" class="rail-account__item" @select="changePasswordOpen = true">
-          <KestrelUiIcon name="settings" size="1rem" class="rail-account__item-icon" />
+          <KestrelUiIcon name="lock" size="1rem" class="rail-account__item-icon" />
           <span>{{ t('account.password.menu') }}</span>
         </DropdownMenuItem>
 
@@ -227,9 +227,9 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     cursor: pointer;
     user-select: none;
 
+    @include mixins.focus-ring;
     &[data-highlighted] {
       background: var(--color-hover);
-      outline: none;
     }
     &--danger {
       color: var(--color-danger);

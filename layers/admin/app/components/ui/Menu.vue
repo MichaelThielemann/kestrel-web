@@ -29,6 +29,7 @@ const { target: portalTarget } = useAdminPortal()
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -49,7 +50,8 @@ const { target: portalTarget } = useAdminPortal()
     font-size: var(--text-sm);
     cursor: pointer;
     user-select: none;
-    &[data-highlighted] { background: var(--color-hover); outline: none; }
+    @include mixins.focus-ring;
+    &[data-highlighted] { background: var(--color-hover); }
     &[data-disabled] { color: var(--color-text-muted); cursor: default; }
     &--danger { color: var(--color-danger); }
   }
