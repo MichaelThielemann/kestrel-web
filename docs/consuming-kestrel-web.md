@@ -558,6 +558,11 @@ and still starts, and `kestrel check` reports it (§7); the next major version r
 check asks for each `<collection>.body` schema and each inline `json` field schema carrying `x-kestrel-ref`;
 it reads no other schema file, so a schema file of your own that marks references belongs in the entry too. A validator config of your own goes in as `referenceSchemas({ …, schemas })`.
 
+With mounted collections, the `settings.mounts` schema of both entries carries `"x-kestrel-ref": "pages"` on each property, as
+`presetSchemas()` and `referenceSchemas()` produce it. That mark indexes the mount pages as references: deleting a page a
+collection is mounted under is refused with the settings named as referrer. A hand-written schema without the mark makes
+`definePreset()` warn with `preset/mounts-unmarked`; the server still starts, and the next major version refuses it.
+
 Give a hand-written `delivery-static` entry its `siteUrl` from `NUXT_PUBLIC_SITE_URL`, as above: the pages
 build their canonical link, `og:url` and `og:image` from that variable, and the server warns at start when the
 entry's `siteUrl` differs from it (§8, "Site URL"). A hand-written entry reads `KESTREL_ROBOTS_POLICY` only

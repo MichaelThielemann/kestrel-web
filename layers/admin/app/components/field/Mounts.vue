@@ -60,7 +60,7 @@ function moves(name: string): string {
 </script>
 
 <template>
-  <KestrelUiFieldset :label="name" :hint="joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
+  <KestrelUiFieldset :label="t('field.mounts.label')" :hint="joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
       <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="moves(collection)">
         <template #default="f">

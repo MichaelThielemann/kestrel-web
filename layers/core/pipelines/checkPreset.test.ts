@@ -827,14 +827,27 @@ describe("settings.mounts page references", () => {
   }
 
   it("collects a settings.mounts schema whose mounted collection carries no page reference mark, naming the collection", () => {
-    const { problems } = checkPreset(withMounts(unmarkedMounts));
-    const found = problems.find((problem) => problem.code === "preset/mounts-unmarked");
-    expect(found?.message).toContain('"blog"');
-    expect(found?.message).toContain("x-kestrel-ref");
+    const { problems, warnings } = checkPreset(withMounts(unmarkedMounts));
+    expect(problems.map((problem) => problem.code)).not.toContain("preset/mounts-unmarked");
+    const found = warnings.filter((warning) => warning.code === "preset/mounts-unmarked");
+    expect(found.map((warning) => warning.message)).toEqual([
+      expect.stringContaining('in validate-jsonschema config lacks "x-kestrel-ref": "pages" on "blog"'),
+      expect.stringContaining("in references-default config"),
+    ]);
+    expect(() => definePreset(withMounts(unmarkedMounts))).not.toThrow();
+  });
+
+  it("warns once for the references-default entry alone when only its settings.mounts schema lacks the mark", () => {
+    const options = withMounts(markedMounts);
+    const stale = { ...options, modules: options.modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-references-default" ? { use: entry.use, config: { targets, schemas: { "pages.body": "/srv/app/.nuxt/kestrel/pages.body.json", "settings.mounts": unmarkedMounts } } } : entry)) };
+    const found = checkPreset(stale).warnings.filter((warning) => warning.code === "preset/mounts-unmarked");
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toContain("in references-default config");
   });
 
   it("accepts a settings.mounts schema that marks every mounted collection as a page reference", () => {
-    expect(checkPreset(withMounts(markedMounts)).problems.map((problem) => problem.code)).not.toContain("preset/mounts-unmarked");
+    const { problems, warnings } = checkPreset(withMounts(markedMounts));
+    expect([...problems, ...warnings].map((item) => item.code)).not.toContain("preset/mounts-unmarked");
   });
 
   it("marks every mounted collection in the schema the preset derives", () => {

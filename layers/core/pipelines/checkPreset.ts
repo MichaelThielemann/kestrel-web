@@ -833,14 +833,17 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
-  const validateForMounts = options.modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
-  if (enabledFeatures.has("references") && validateForMounts !== undefined) {
-    const unmarked = unmarkedMountPages(collections, schemasOf(effectiveModuleConfig(validateForMounts)) ?? {});
-    if (unmarked.length > 0) {
-      sink.report({
+  if (enabledFeatures.has("references")) {
+    for (const [use, label] of [[VALIDATE_JSONSCHEMA_MODULE, "validate-jsonschema"], [REFERENCES_MODULE, "references-default"]] as const) {
+      const entry = options.modules.find((candidate) => candidate.use === use);
+      if (entry === undefined) continue;
+      const unmarked = unmarkedMountPages(collections, schemasOf(effectiveModuleConfig(entry)) ?? {});
+      if (unmarked.length === 0) continue;
+      sink.warn({
         code: "preset/mounts-unmarked",
-        message: `preset: schema "settings.mounts" in validate-jsonschema config lacks "x-kestrel-ref": "pages" on ${unmarked.map((name) => `"${name}"`).join(", ")}`
-          + " – the mount pages would not be indexed as references, and deleting one would be refused without naming the settings; use presetSchemas()",
+        message: `preset: schema "settings.mounts" in ${label} config lacks "x-kestrel-ref": "pages" on ${unmarked.map((name) => `"${name}"`).join(", ")}`
+          + " – the mount pages are not indexed as references, and deleting one is refused without naming the settings;"
+          + " use presetSchemas() and referenceSchemas(), or add \"x-kestrel-ref\": \"pages\" to each property",
       });
     }
   }

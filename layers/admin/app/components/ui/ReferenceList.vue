@@ -6,6 +6,7 @@ export interface ReferenceListItem {
   key: string
   label: string
   to: string
+  icon?: string
 }
 
 const props = defineProps<{
@@ -26,7 +27,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <NuxtLink :to="item.to" class="ui-reference-list__chip" :title="item.label">
-        <KestrelUiIcon name="file-text" :size="14" class="ui-reference-list__icon" />
+        <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
       </NuxtLink>
     </li>

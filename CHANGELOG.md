@@ -350,9 +350,12 @@
 - `settings.mounts` is indexed as a reference to the mounted pages: `presetSchemas()` marks every mounted collection's
   entry with `x-kestrel-ref: "pages"`. Deleting a page a collection is mounted under was already refused; the
   refusal now names the settings as referrer instead of the server's English text with the page id, and the
-  confirmation before the delete lists the mount and says the delete will be refused. `checkPreset()` reports a
-  hand-written `settings.mounts` schema in the validate-jsonschema config that lacks the mark. The first start after
-  the update rebuilds the reference index before the module is ready, which takes longer on a large site.
+  confirmation before the delete lists the mount and says the delete will be refused. With the `references`
+  feature, `definePreset()` warns with `preset/mounts-unmarked` when a hand-written `settings.mounts` schema in the
+  validate-jsonschema or references-default entry lacks the mark; the server logs it and still starts, `kestrel check`
+  reports it as a warning and `checkPreset()` returns it in `warnings`. The next major version turns the warning
+  into an error. On a site with mounted collections, the first start after the update rebuilds the reference index
+  before the module is ready, which takes longer on a large site.
 - A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. A loading button no longer matches `:disabled`, so a selector or test that relies on it must read `aria-busy` or `aria-disabled`. The focus return after loading is gone, and the busy look dims the content, not the button, so the focus ring stays at full strength. An action defined with `exclusive: true` is discarded by `runAction` while the `ops.busy()` of its input is true.
 
 - The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button
@@ -934,6 +937,13 @@
   its own text provides its own `app/error.vue`. The preview page falls back the same way for its banner and notices.
 
 ### Upgrading
+
+- Mounted collections: build the `validate-jsonschema` and `references-default` entries with `presetSchemas()` and
+  `referenceSchemas()`, or add `"x-kestrel-ref": "pages"` to each property of a hand-written `settings.mounts` schema, to
+  clear `preset/mounts-unmarked`. The first start after the update rebuilds the reference index; allow a longer readiness
+  timeout for it on a large site. With several instances, the references-default of the previous release empties the
+  index before it refills it, so a delete guard on an instance still running that release can miss references until
+  the rebuild has finished; roll the instances over one after another and wait for each to be ready.
 
 - Set `runtimeConfig.public.kestrelTimeZone` in `nuxt.config.ts` to the zone your editors enter dates in, such as
   `"Europe/Berlin"`, and render date fields with `formatFieldDate`. Without it, the admin keeps reading and writing

@@ -31,7 +31,7 @@ const { t } = useT()
 const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
-const closeOnly = computed(() => refused.value || declined.value)
+const closeOnly = computed(() => refused.value || declined.value || allMounted.value)
 const title = computed(() => {
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return t('common.delete')
@@ -39,8 +39,18 @@ const title = computed(() => {
 })
 
 const mountRefs = computed(() => (props.report?.references ?? []).filter(isMountReferrer))
-const onlyMounts = computed(() => mountRefs.value.length > 0 && mountRefs.value.length === props.report?.references.length)
-const refusedByMount = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
+const plainRefs = computed(() => (props.report?.references ?? []).filter((r) => !isMountReferrer(r)))
+const mountedCount = computed(() => props.report?.mountedCount ?? 0)
+const plainCount = computed(() => props.report?.plainCount ?? 0)
+const allMounted = computed(() => !props.translation && mountedCount.value > 0 && mountedCount.value === props.report?.count)
+const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountReferrer)).length)
+const someMountRefusal = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
+const refusedText = computed(() => {
+  const n = props.conflicts?.length ?? 0
+  if (mountOnlyRefusals.value === n) return n === 1 ? t('list.deleteRefusedMounted') : t('list.deleteRefusedMountedPlural', { n })
+  const generic = n === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n })
+  return someMountRefusal.value ? `${generic} ${t('list.deleteRefusedMountedSome')}` : generic
+})
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
@@ -73,8 +83,7 @@ onUnmounted(() => {
   <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
     <template v-if="refused && collection && conflicts">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
-        {{ conflicts.length === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n: conflicts.length }) }}
-        <template v-if="refusedByMount"> {{ t('list.deleteRefusedMounted') }}</template>
+        {{ refusedText }}
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
@@ -84,12 +93,17 @@ onUnmounted(() => {
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
       </template>
-      <p v-if="report && !canDeleteTranslationOnly">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
+      <p v-if="report && !canDeleteTranslationOnly && !allMounted">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
-        <p>{{ onlyMounts ? t('list.deleteMountedWarn') : t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
-        <p v-if="mountRefs.length > 0 && !onlyMounts">{{ t('list.deleteMountedWarn') }}</p>
-        <p class="collection-delete__refs">{{ t(uniquePages(report.references).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(report.references).length }) }}</p>
-        <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
+        <template v-if="plainCount > 0">
+          <p>{{ t('list.deleteReferrersWarn', { n: plainCount }) }}</p>
+          <p class="collection-delete__refs">{{ t(uniquePages(plainRefs).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(plainRefs).length }) }}</p>
+          <KestrelReferrerList :refs="plainRefs" :limit="REF_PREVIEW" />
+        </template>
+        <template v-if="mountedCount > 0">
+          <p :class="{ 'collection-delete__refs': plainCount > 0 }">{{ mountedCount === 1 ? t('list.deleteMountedWarn') : t('list.deleteMountedWarnPlural', { n: mountedCount }) }}</p>
+          <KestrelReferrerList :refs="mountRefs" />
+        </template>
       </KestrelUiAlert>
 
       <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
@@ -121,6 +135,8 @@ onUnmounted(() => {
   margin-block: var(--space-3) var(--space-2);
 
   p { margin: 0; }
+  p + p { margin-block-start: var(--space-2); }
+  .collection-delete__refs { margin-block: var(--space-2) var(--space-1); }
+  p + .ui-reference-list { margin-block-start: var(--space-2); }
 }
-.collection-delete__refs { margin: var(--space-2) 0 var(--space-1); }
 </style>
