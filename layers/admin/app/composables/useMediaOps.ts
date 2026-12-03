@@ -5,10 +5,11 @@ import type { BusyPort } from '../actions/types'
 export function useMediaOps() {
   const busy = ref(false)
   const error = ref<string | null>(null)
+  const errorTone = ref<'warning' | null>(null)
   const port: BusyPort = {
     setBusy: (on) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message) => { error.value = message },
+    setError: (message, tone) => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
   }
-  return { busy, error, port }
+  return { busy, error, errorTone, port }
 }

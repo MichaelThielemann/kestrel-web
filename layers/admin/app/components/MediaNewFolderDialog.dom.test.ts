@@ -57,4 +57,13 @@ describe('MediaNewFolderDialog', () => {
     expect(dialog().textContent).toContain(en['media.folderNameInvalid'])
     expect(suggestion()).toBeNull()
   })
+
+  it('shows a taken name as a warning and any other failure as an error', async () => {
+    const wrapper = await mountSuspended(MediaNewFolderDialog, { props: { open: true, error: 'taken', tone: 'warning' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    expect(dialog().querySelector('.ui-alert--warning')?.textContent).toContain('taken')
+    await wrapper.setProps({ tone: null })
+    expect(dialog().querySelector('.ui-alert--error')?.textContent).toContain('taken')
+  })
 })

@@ -74,9 +74,13 @@ export interface UploadInput extends WithDeps {
   signal?: AbortSignal
 }
 
+const isNameTaken = (err: { code: string, details?: ApiErrorDetails }): boolean => err.code === 'CONFLICT' && err.details?.field === 'location'
+const warning = (on: boolean): [] | ['warning'] => (on ? ['warning'] : [])
+const isFolderNameTaken = (err: { code: string, message: string }): boolean => err.code === 'CONFLICT' && !/\b(?:into itself|not empty)\b/.test(err.message)
+
 function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean }, lead: string): string {
   if (err.code === 'NOT_FOUND') return t('media.folderNotFound')
-  if (err.code === 'CONFLICT') return t('media.folderConflict')
+  if (isFolderNameTaken(err)) return t('media.folderConflict')
   return answeredMessage(t, err, lead)
 }
 
@@ -90,7 +94,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const message = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(failureText(t, message, err))
+        ctx.input.ops.setError?.(failureText(t, message, err), ...warning(isFolderNameTaken(err)))
         ctx.fail(message)
       },
     }),
@@ -124,7 +128,7 @@ function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknow
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
   if (err.retryable) return { err, message: retryableMessage(t, err.details) }
-  if (!folder && err.code === 'CONFLICT') return { err, message: t('media.fileConflict') }
+  if (!folder && isNameTaken(err)) return { err, message: t('media.fileConflict') }
   return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
 }
 
@@ -168,7 +172,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.requestId = err.requestId
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
-    ops.setError?.(withNote(failureText(deps.t, message, err), result.note))
+    ops.setError?.(withNote(failureText(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isFolderNameTaken(err) : isNameTaken(err)))
     ctx.fail(message)
   }
 })
@@ -295,7 +299,7 @@ function unsupportedMessage(t: Translate, message: string, file: File): string {
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string {
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
-  const detail = humanizeByteCounts(serverDetail(e.message), lang)
+  const detail = e.status >= 500 ? '' : humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }
 

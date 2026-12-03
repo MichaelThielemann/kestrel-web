@@ -4,6 +4,7 @@ import { computed, defineComponent, h, nextTick, provide } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { ApiError } from '../../composables/useApi'
 import { notifyMediaChanged, notifyMediaFramed, notifyMediaRemoved } from '../../composables/useMediaChanges'
 import { blockImageSizesKey } from '../../utils/media-crop'
 import FieldMedia from './Media.vue'
@@ -319,9 +320,9 @@ describe('field/Media confirm gate', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('names no HTTP status of a failed fresh check, keeping the value that was there', async () => {
+  it('names the error id but no HTTP status of a failed fresh check, keeping the value that was there', async () => {
     apiHandler.fn = (_path: string, options?: unknown) => (queryIds(options) === 'f2'
-      ? Promise.reject(Object.assign(new Error('unavailable'), { statusCode: 503 }))
+      ? Promise.reject(new ApiError(503, 'unavailable', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }))
       : Promise.resolve({ items: [mediaItem({ id: 'f1' })], total: 1 }))
 
     const wrapper = await mountSuspended(FieldMedia, {
@@ -334,6 +335,7 @@ describe('field/Media confirm gate', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, ''))
     expect(wrapper.get('[role="alert"]').text()).not.toContain('HTTP 503')
+    expect(wrapper.get('[role="alert"]').text()).toContain('a1b2c3d4e5f6')
     expect(wrapper.find('.field-media__filename').text()).toBe('a.jpg')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })

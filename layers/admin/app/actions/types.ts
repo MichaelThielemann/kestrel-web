@@ -54,7 +54,8 @@ export interface WithDeps { deps: ActionDeps }
 export interface BusyPort {
   setBusy: (on: boolean) => void
   busy: () => boolean
-  setError?: (message: string | null) => void
+  /** `tone: 'warning'` marks a refusal the editor can resolve by changing the input, such as a taken name. */
+  setError?: (message: string | null, tone?: 'warning') => void
   /** Marks the operation as refused because the session expired, see `guardAnySucceeded`. */
   setSessionExpired?: (on: boolean) => void
 }

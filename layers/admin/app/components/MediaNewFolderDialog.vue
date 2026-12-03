@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { isValidFolderName, suggestFolderName } from '../utils/library'
 
-const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null }>()
+const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null; tone?: 'warning' | null }>()
 const emit = defineEmits<{ create: [string]; 'update:open': [boolean]; 'edit-name': [] }>()
 
 const { t } = useT()
@@ -15,7 +15,6 @@ const invalid = computed(() => !!name.value.trim() && !isValidFolderName(name.va
 const suggestion = computed(() => (invalid.value ? suggestFolderName(name.value) : null))
 const suggestionId = useId()
 const nameInput = ref<{ $el: HTMLElement } | null>(null)
-const nameTaken = computed(() => props.error === t('media.folderConflict'))
 const canCreate = computed(() => !!name.value.trim() && !invalid.value)
 
 function onOpenAutoFocus(e: Event) {
@@ -52,7 +51,7 @@ function onCreate() {
     <div v-if="suggestion" class="folder-suggestion">
       <KestrelUiButton :id="suggestionId" size="sm" wrap data-test="folder-suggestion" @click="applySuggestion">{{ t('media.folderNameSuggestion', { name: suggestion }) }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" :variant="nameTaken ? 'warning' : 'error'">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" class="folder-alert" :variant="tone ?? 'error'">{{ error }}</KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !canCreate" @click="onCreate">{{ t('common.create') }}</KestrelUiButton>
@@ -61,6 +60,7 @@ function onCreate() {
 </template>
 
 <style scoped>
+.folder-alert,
 .folder-suggestion {
   margin-block-start: var(--space-2);
 }

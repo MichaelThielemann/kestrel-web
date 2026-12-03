@@ -21,7 +21,7 @@ const mediaCaps = useMediaCapabilities()
 const trashCount = useMediaTrashCount()
 
 const mediaRefresh: RefreshPort = async () => { await Promise.all([lib.fetchLibrary(), mode === 'library' ? trashCount.refresh() : undefined]) }
-const { busy: opsBusy, error: opError, port: opsPort } = useMediaOps()
+const { busy: opsBusy, error: opError, errorTone: opErrorTone, port: opsPort } = useMediaOps()
 
 const mediaLibraryRef = ref<HTMLElement | null>(null)
 const itemsRef = ref<HTMLElement | null>(null)
@@ -193,19 +193,19 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelUiAlert v-if="limitError" variant="error">{{ limitError }}</KestrelUiAlert>
     <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
     <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
-    <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
+    <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
       @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed"
     />
-    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" variant="error">{{ opError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" :variant="opErrorTone ?? 'error'">{{ opError }}</KestrelUiAlert>
     <KestrelMediaDeleteDialog
       :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
       @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
     />
     <KestrelMediaRenameDialog
-      :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError"
-      @rename="onConfirmRename" @update:open="(v) => { if (!v) closeRename() }"
+      :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
+      @rename="onConfirmRename" @edit-name="intake.clearFolderError" @update:open="(v) => { if (!v) closeRename() }"
     />
     <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true">{{ t('media.dropToUpload') }}</div>
   </section>

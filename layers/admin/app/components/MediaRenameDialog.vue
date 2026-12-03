@@ -2,8 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { isValidFolderName } from '../utils/library'
 
-const props = defineProps<{ open: boolean; name: string; kind?: 'file' | 'folder'; busy?: boolean; error?: string | null }>()
-const emit = defineEmits<{ rename: [string]; 'update:open': [boolean] }>()
+const props = defineProps<{ open: boolean; name: string; kind?: 'file' | 'folder'; busy?: boolean; error?: string | null; tone?: 'warning' | null }>()
+const emit = defineEmits<{ rename: [string]; 'update:open': [boolean]; 'edit-name': [] }>()
 
 const draft = ref(props.name)
 watch(() => props.open, (o) => { if (o) draft.value = props.name })
@@ -15,7 +15,7 @@ const canRename = computed(() => {
   const v = draft.value.trim()
   return !!v && v !== props.name && !invalid.value
 })
-const nameTaken = computed(() => props.error === t('media.fileConflict') || props.error === t('media.folderConflict'))
+watch(draft, () => { if (props.error) emit('edit-name') })
 function submit() { if (canRename.value && !props.busy) emit('rename', draft.value.trim()) }
 </script>
 
@@ -26,10 +26,16 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
         <KestrelUiTextInput v-model="draft" v-bind="f" @keydown.enter="submit" />
       </template>
     </KestrelUiField>
-    <KestrelUiAlert v-if="error" :variant="nameTaken ? 'warning' : 'error'">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" class="media-rename__alert" :variant="tone ?? 'error'">{{ error }}</KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
+
+<style scoped>
+.media-rename__alert {
+  margin-block-start: var(--space-2);
+}
+</style>

@@ -59,7 +59,7 @@ describe('createFolder', () => {
 
     await runAction(createFolder, { deps, path: 'a/b', ops, refresh: vi.fn(() => undefined) })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409), 'warning')
   })
 
   it('names what failed in front of an unmapped 500 message', async () => {
@@ -95,7 +95,7 @@ describe('renameOrMove', () => {
   })
 
   it('names a taken file name in the words of the interface for a file rename', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'filename taken')])
+    const { deps, toast } = fakeDeps([apiError(409, 'media/default: new.jpg already exists', { field: 'location' })])
     const ops = fakeOps()
 
     const result = await runAction(renameOrMove, {
@@ -103,8 +103,19 @@ describe('renameOrMove', () => {
     })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith('media.fileConflict')
+    expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
     expect(toast.error).toHaveBeenCalledWith('media.fileConflict')
+  })
+
+  it('does not call a move into the folder itself a taken name', async () => {
+    const { deps } = fakeDeps([apiError(409, 'media/default: cannot move a into itself')])
+    const ops = fakeOps()
+
+    await runAction(renameOrMove, {
+      deps, target: { kind: 'folder-rename', path: 'a', name: 'a2' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
+    })
+
+    expect(ops.setError).toHaveBeenCalledWith(expect.not.stringContaining('folderConflict'))
   })
 
   it('names the run id in a server error toast when the request id is unknown', async () => {
@@ -129,7 +140,7 @@ describe('renameOrMove', () => {
 
     expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/folders/a/b' }, body: { path: 'a/renamed' }, query: undefined }])
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409))
+    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409), 'warning')
   })
 
   it('moves two files with one PATCH each', async () => {
@@ -617,7 +628,7 @@ describe('upload', () => {
     ['names only the refused type, without the module or the server sentence', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1), 'media.uploadUnsupported:{"detail":"application/octet-stream"}'],
     ['falls back to the type the browser reports', 415, 'type not allowed', sizedItem(1, 'image/tiff'), 'media.uploadUnsupported:{"detail":"image/tiff"}'],
     ['says the type is not allowed when no type is known', 415, 'type not allowed', sizedItem(1), 'media.upload.unsupported'],
-    ['drops the module prefix from any other kestrel message', 500, 'media/default: storage is read-only', sizedItem(1), 'media.upload.failedDetail:{"detail":"storage is read-only"}'],
+    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), 'media.upload.failedDetail:{"detail":"storage is read-only"}'],
   ])('%s', async (_title, status, message, item, expected) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(status, message)])
@@ -642,7 +653,7 @@ describe('upload', () => {
 
   it('wraps any other kestrel error in a translated message', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(500, 'disk full')])
+    const { transport } = fakeTransport([apiError(422, 'disk full')])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -650,6 +661,16 @@ describe('upload', () => {
     expect(item.status).toBe('failed')
     expect(item.code).toBe('INTERNAL')
     expect(item.message).toBe('media.upload.failedDetail:{"detail":"disk full"}')
+  })
+
+  it('leaves the English text of a 5xx answer out of the message', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(500, 'media/default: storage is read-only')])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.message).toBe('media.uploadFailedReason')
   })
 
   it('falls back to a generic message when kestrel sends none', async () => {
