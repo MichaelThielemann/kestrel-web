@@ -6,8 +6,7 @@
 
 - `defineBlock({ slotLabels })` names a block's slots for editors, per language. The block tree shows the label in the slot head,
   the add button and the block picker details; without one, a slot shows its humanized name and an unlabelled
-  `default` slot shows none.
-
+  `default` slot reads "Content" / "Inhalt".
 - `useToast()` has a `warning` tone (`warning()`, `push('warning', …)`); the toast host announces it like an error.
 - The admin reads why a path was refused from the structured fields kestrel sends with a path field error
   (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and
@@ -345,6 +344,8 @@
 
 ### Changed
 
+- The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button
+  inside a block reads "Block hinzufügen: {slot}" instead of "Zu {slot} hinzufügen".
 - `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep
   path `#kestrel-admin/composables/useApi` moved to `#kestrel-core/app/composables/useApi`; the auto-import is unchanged.
 - The layers import the composables and utils they use from a layer explicitly instead of relying on Nuxt's auto-import, so a

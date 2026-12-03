@@ -64,7 +64,9 @@ function sizeLabel(size: { width: number; height?: number }): string {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    max-width: min(20rem, 80vw);
     font-size: var(--text-sm);
+    overflow-wrap: anywhere;
   }
   .block-picker-details__desc {
     color: var(--color-text);

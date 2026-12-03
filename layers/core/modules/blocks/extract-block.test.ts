@@ -17,7 +17,9 @@ describe("extractBlockDef", () => {
   it("carries slot labels and rejects a label for an undeclared slot", () => {
     const block = extractBlockDef(sfc("defineBlock({ slots: ['left', 'right'], slotLabels: { left: { en: 'Left', de: 'Links' } } })"), "Columns.vue");
     expect(block?.slotLabels).toEqual({ left: { en: "Left", de: "Links" } });
-    expect(() => extractBlockDef(sfc("defineBlock({ slots: ['left'], slotLabels: { middle: 'M' } })"), "Columns.vue")).toThrow(/Columns\.vue: slotLabels names "middle" which is not in slots/);
+    expect(() => extractBlockDef(sfc("defineBlock({ slots: ['left'], slotLabels: { middle: 'M' } })"), "Columns.vue")).toThrow('Columns.vue: defineBlock\'s slotLabels names "middle", which is not in slots (left)');
+    expect(() => extractBlockDef(sfc("defineBlock({ slots: ['left'], slotLabels: ['Left'] })"), "Columns.vue")).toThrow(/"slotLabels" must be a literal object/);
+    expect(() => extractBlockDef(sfc("defineBlock({ slots: ['left'], slotLabels: 'Left' })"), "Columns.vue")).toThrow(/"slotLabels" must be a literal object/);
   });
 
   it("reads field factories and block metadata", () => {

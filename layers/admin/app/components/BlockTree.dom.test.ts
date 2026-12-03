@@ -58,7 +58,7 @@ describe('BlockTree', () => {
     expect(plain.find('.block-tree__add-btn').text()).toBe(en['blocks.add'])
   })
 
-  it('shows the declared slot label in the slot head and the add button, and no head for an unlabelled default slot', async () => {
+  it('shows the declared slot label in the slot head and the add button, and names an unlabelled default slot Content', async () => {
     const ctx = createCtx()
     ctx.byName = {
       ...ctx.byName,
@@ -66,11 +66,12 @@ describe('BlockTree', () => {
     }
     const blocks: BlockRow[] = [{ id: 'k1', type: 'columns', props: {}, slots: {} }]
     const wrapper = await mountSuspended(BlockTree, { props: { blocks, selectedId: null, ctx, root: true } })
-    expect(wrapper.findAll('.block-tree__slot-label').map((w) => w.text())).toEqual(['Left column', 'Right'])
+    expect(wrapper.findAll('.block-tree__slot-label').map((w) => w.text())).toEqual(['Left column', 'Right', 'Content'])
     const adds = wrapper.findAll('.block-tree__add-btn').map((w) => w.text())
     expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Left column' }))
     expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Right' }))
-    expect(adds.filter((text) => text === en['blocks.add'])).toHaveLength(2)
+    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Content' }))
+    expect(adds.filter((text) => text === en['blocks.add'])).toHaveLength(1)
   })
 
   it('renders a node per block, labelled from the block definition', async () => {

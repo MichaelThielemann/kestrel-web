@@ -38,7 +38,7 @@ const props = withDefaults(
 const { t, lang } = useT()
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
-const slotLabelOf = (type: string, name: string): string | null => slotLabel(props.ctx.byName[type], name, lang.value)
+const slotLabelOf = (type: string, name: string): string => slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
 const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
 
 const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])
@@ -162,7 +162,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <span v-if="slotLabelOf(block.type, name)" class="block-tree__slot-label">{{ slotLabelOf(block.type, name) }}</span>
+            <span class="block-tree__slot-label">{{ slotLabelOf(block.type, name) }}</span>
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"
@@ -354,7 +354,10 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       gap: 2px;
     }
     &__slot-label {
+      overflow: hidden;
       padding: 0 var(--space-2);
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: var(--text-xs);
       font-weight: var(--weight-medium);
       color: var(--color-text-muted);
@@ -378,6 +381,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       font-size: var(--text-sm);
       text-align: left;
       cursor: pointer;
+      min-width: 0;
       transition:
         background-color var(--motion-fast) var(--ease-standard),
         color var(--motion-fast) var(--ease-standard);

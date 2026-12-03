@@ -1822,8 +1822,12 @@ Every factory also takes `required`, `unique`, `label` (a string or a `{ locale:
 that type once in `shared/field-types.ts` and it validates here and on a collection field alike:
 [`docs/field-types.md`](field-types.md).
 
-`defineBlock({ label, slots, icon, image })` is optional; without it the block gets no label, no slots
-and no icon. `image` is a picker thumbnail shown in the "Add block" dialog in place of the icon. The
+`defineBlock({ label, slots, slotLabels, icon, image })` is optional; without it the block gets no label,
+no slots and no icon. `slotLabels` names each slot for editors, as a string or a `{ locale: string }` map
+like `label`: `slots: ["left", "right"], slotLabels: { left: { en: "Left column", de: "Linke Spalte" } }`.
+A slot without a label shows its humanized key in English ("Right"), so a German admin needs a label per
+slot; the `default` slot reads "Content" / "Inhalt" unless labelled. A label for a slot missing from
+`slots` fails the build. `image` is a picker thumbnail shown in the "Add block" dialog in place of the icon. The
 easiest way to give a block a picker image: drop `Hero.webp` (or `.jpg`, `.jpeg`, `.png` — checked in
 that order) next to `Hero.vue` and skip `image` entirely — it is picked up automatically. Prefer webp or
 jpg for a smaller bundle. Set `image` explicitly only to override this — a literal path relative to the

@@ -207,10 +207,16 @@ export function extractBlockDef(
   if (meta.label !== undefined) block.label = boundaryCast<SerializedBlock["label"]>(meta.label, "json");
   if (meta.description !== undefined) block.description = boundaryCast<SerializedBlock["description"]>(meta.description, "json");
   if (Array.isArray(meta.slots) && meta.slots.length) block.slots = boundaryCast<string[]>(meta.slots, "json");
-  if (meta.slotLabels !== undefined && meta.slotLabels !== null && typeof meta.slotLabels === "object") {
+  if (meta.slotLabels !== undefined) {
+    if (meta.slotLabels === null || typeof meta.slotLabels !== "object" || Array.isArray(meta.slotLabels)) {
+      throw new Error(`${fileBase}: defineBlock's "slotLabels" must be a literal object of slot names to labels`);
+    }
     const labels = boundaryCast<NonNullable<SerializedBlock["slotLabels"]>>(meta.slotLabels, "json");
-    const unknown = Object.keys(labels).filter((slot) => !(block.slots ?? []).includes(slot));
-    if (unknown.length) throw new Error(`${fileBase}: slotLabels names ${quoteNames(unknown)} which ${unknown.length === 1 ? "is" : "are"} not in slots`);
+    const declared = block.slots ?? [];
+    const unknown = Object.keys(labels).filter((slot) => !declared.includes(slot));
+    if (unknown.length) {
+      throw new Error(`${fileBase}: defineBlock's slotLabels names ${quoteNames(unknown)}, which ${unknown.length === 1 ? "is" : "are"} not in slots (${declared.join(", ")})`);
+    }
     if (Object.keys(labels).length) block.slotLabels = labels;
   }
   if (typeof meta.icon === "string") block.icon = meta.icon;
