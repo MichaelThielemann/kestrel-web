@@ -41,6 +41,7 @@
     "lint": "nuxt prepare playground && eslint . && knip --no-config-hints",
     "pretest": "tsx scripts/generate-api-types.ts --check && tsx scripts/generate-error-fixtures.ts --check && node scripts/kestrel-engine-range.mjs --check",
     "test": "vitest run",
+    "zap": "node scripts/zap-scan.mjs",
     "build:packages": "pnpm -r --filter './packages/*' build",
     "generate:api-types": "tsx scripts/generate-api-types.ts",
     "generate:error-fixtures": "tsx scripts/generate-error-fixtures.ts",

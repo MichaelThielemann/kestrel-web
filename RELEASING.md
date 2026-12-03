@@ -25,14 +25,22 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    the project's other `@michaelthielemann/*` packages from the registry, so the `kestrel` version this layer
    needs has to be published first: release `kestrel`, then `kestrel-web`. The `scaffold` workflow runs the
    same test every night and on demand (`workflow_dispatch`).
-4. Bump `version` in `package.json` and `packages/renderer-nuxt/package.json`, turn `CHANGELOG.md`'s
+4. `pnpm zap` (or `node scripts/zap-scan.mjs --out <dir>`) builds the playground for production and scans it with OWASP
+   ZAP: the public site without a session, and the admin and its API signed in as the seeded administrator (a spider, the
+   AJAX spider and the passive scan, plus the admin API requested route by route). The ZAP image is pinned by digest and
+   run with Podman or Docker on host networking; only `127.0.0.1` is scanned. Add `--active` for a scan that also
+   attacks. The directory gets `summary.json` with every alert, plus the full JSON and HTML report of each scan. Every
+   alert of risk Low or higher is fixed or recorded, with its reason, as an accepted risk before the release; none is
+   silenced to get a clean run. Run it again whenever anything but documentation, changelog and version numbers
+   changed since the last scan.
+5. Bump `version` in `package.json` and `packages/renderer-nuxt/package.json`, turn `CHANGELOG.md`'s
    `## Unreleased` heading into the new version, and make sure `docs/` describes the released state —
    the docs carry no history, so anything that changed has to be rewritten there, not appended.
    `packages/create-kestrel` has its own version: bump it whenever the scaffolder or its template
    changed, and run `node scripts/create-kestrel-versions.mjs` so the ranges it writes into a
    scaffolded `package.json` follow the layer version of this release.
-5. Commit, tag `v<version>`, push the commit and the tag.
-6. The `release` workflow runs on the tag in five jobs:
+6. Commit, tag `v<version>`, push the commit and the tag.
+7. The `release` workflow runs on the tag in five jobs:
    - `gate` (read-only token and `actions: read`, no id token) waits with `node scripts/wait-for-ci.mjs` until every
      `ci` workflow run of the tagged commit (pushes and manual runs; pull request runs do not count) has finished
      and fails when one did not succeed, when none appears within ten minutes or when one is still running after
