@@ -160,6 +160,27 @@ describe('CollectionDeleteDialog', () => {
     expect(body.textContent).not.toContain(en['common.delete'] + '?')
   })
 
+  it('says a mounted collection blocks the delete instead of promising a broken link, in the preview and in the refusal', async () => {
+    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
+    const preview = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount] }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => preview.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteMountedWarn'])
+    expect(document.body.textContent).not.toContain(en['list.deleteReferrersWarn'].replace('{n}', '1'))
+    expect(document.body.textContent).toContain(en['refs.mountsField'])
+    preview.unmount()
+
+    const refused = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 0, total: 1 }, conflicts: [{ id: 'a', refs: [mount] }] },
+      attachTo: document.body,
+    })
+    onTestFinished(() => refused.unmount())
+    expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefusedMounted'])
+    expect(document.body.textContent).toContain(en['refs.mountsField'])
+  })
+
   it('counts what was deleted in the title when only some records were refused', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 2, total: 3 }, conflicts: [{ id: 'a', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }] },

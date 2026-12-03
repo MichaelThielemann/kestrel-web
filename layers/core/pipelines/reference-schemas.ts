@@ -101,3 +101,20 @@ export function requiredReferenceSchemaKeys(
     })
     .map(([key]) => key);
 }
+
+function mountPropertyMarked(property: unknown): boolean {
+  return typeof property === "object" && property !== null && Reflect.get(property, REF_KEYWORD) === "pages";
+}
+
+/**
+ * The mounted collections whose entry in an inline `settings.mounts` schema lacks `x-kestrel-ref: "pages"`. Such a
+ * schema leaves the mount pages out of the reference index, so deleting one is refused with the server's own text
+ * instead of naming the settings as referrer. A schema read from a file, or none, is not judged.
+ */
+export function unmarkedMountPages(collections: Record<string, CollectionModel>, schemas: SchemaMap): string[] {
+  const schema = schemas[`settings.${MOUNTS_FIELD}`];
+  if (typeof schema !== "object") return [];
+  const properties: unknown = Reflect.get(schema, "properties");
+  const declared = typeof properties === "object" && properties !== null ? properties : {};
+  return mountedCollections(collections).filter((name) => !mountPropertyMarked(Reflect.get(declared, name)));
+}

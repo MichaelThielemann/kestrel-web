@@ -1,7 +1,7 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, relayPipelinesFor } from "./index";
+import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, presetSchemas, relayPipelinesFor } from "./index";
 import type { PresetOptions } from "./index";
 
 function options(raw: unknown): PresetOptions {
@@ -799,5 +799,46 @@ describe("checkPreset: module configs that do not parse or leave keys out", () =
     const delayed = { use: deliveryStatic, config: { dependencies: { indexesDelayMs: 5000 } } };
     expect(codes([...baseModules, ...delivery, delayed], ["delivery"])).toContain("preset/index-export-delays");
     expect(codes([...withoutBus, { use: queue }, ...delivery, { use: deliveryStatic, config: { dependencies: { render: "events" } } }], ["delivery", "eventsQueue"])).not.toContain("preset/render-mode-needs-events");
+  });
+});
+
+describe("settings.mounts page references", () => {
+  const collections = {
+    settings: { kind: "single" as const, fields: { title: { type: "text" } } },
+    pages: { kind: "multi" as const, fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "finished", "published"] }, body: { type: "json" } } },
+    blog: { kind: "multi" as const, mount: true, fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "finished", "published"] } } },
+  };
+  const targets = { pages: { content: "pages" }, media: { media: true } };
+  const unmarkedMounts = { type: "object", properties: { blog: { type: ["string", "null"] } }, additionalProperties: false };
+  const markedMounts = { type: "object", properties: { blog: { type: ["string", "null"], "x-kestrel-ref": "pages" } }, additionalProperties: false };
+
+  function withMounts(mounts: unknown): PresetOptions {
+    const schemas = { "pages.body": "/srv/app/.nuxt/kestrel/pages.body.json", "settings.mounts": mounts };
+    return {
+      modules: [
+        ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
+        { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas } },
+        { use: "@michaelthielemann/kestrel-references-default", config: { targets, schemas } },
+      ],
+      features: ["references"],
+      collections,
+      unlimitedLogin: true,
+    };
+  }
+
+  it("collects a settings.mounts schema whose mounted collection carries no page reference mark, naming the collection", () => {
+    const { problems } = checkPreset(withMounts(unmarkedMounts));
+    const found = problems.find((problem) => problem.code === "preset/mounts-unmarked");
+    expect(found?.message).toContain('"blog"');
+    expect(found?.message).toContain("x-kestrel-ref");
+  });
+
+  it("accepts a settings.mounts schema that marks every mounted collection as a page reference", () => {
+    expect(checkPreset(withMounts(markedMounts)).problems.map((problem) => problem.code)).not.toContain("preset/mounts-unmarked");
+  });
+
+  it("marks every mounted collection in the schema the preset derives", () => {
+    const schemas = presetSchemas({ features: ["references"], collections });
+    expect(schemas["settings.mounts"]).toMatchObject({ properties: { blog: { "x-kestrel-ref": "pages" } } });
   });
 });

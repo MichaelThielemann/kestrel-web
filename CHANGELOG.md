@@ -347,6 +347,12 @@
 - The server no longer sends `X-Powered-By: Nuxt`, and every answer it serves, including `/_nuxt/*` and `/api/ready`, carries
   `X-Content-Type-Options: nosniff`. The server plugin `layers/core/server/plugins/response-headers.ts` sets both. A server route of your own that returns script or CSS
   without a correct `Content-Type` is now blocked by the browser.
+- `settings.mounts` is indexed as a reference to the mounted pages: `presetSchemas()` marks every mounted collection's
+  entry with `x-kestrel-ref: "pages"`. Deleting a page a collection is mounted under was already refused; the
+  refusal now names the settings as referrer instead of the server's English text with the page id, and the
+  confirmation before the delete lists the mount and says the delete will be refused. `checkPreset()` reports a
+  hand-written `settings.mounts` schema in the validate-jsonschema config that lacks the mark. The first start after
+  the update rebuilds the reference index before the module is ready, which takes longer on a large site.
 - A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. A loading button no longer matches `:disabled`, so a selector or test that relies on it must read `aria-busy` or `aria-disabled`. The focus return after loading is gone, and the busy look dims the content, not the button, so the focus ring stays at full strength. An action defined with `exclusive: true` is discarded by `runAction` while the `ops.busy()` of its input is true.
 
 - The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button

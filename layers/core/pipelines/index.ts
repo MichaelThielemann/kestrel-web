@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipelineDefiner } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../module-registry";
+import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { fieldTypeSchemas } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS } from "../mount-path";
@@ -117,7 +118,7 @@ export function presetSchemas({
   if (mounted.length > 0) {
     schemas[`settings.${MOUNTS_FIELD}`] = {
       type: "object",
-      properties: Object.fromEntries(mounted.map((name) => [name, { type: ["string", "null"] }])),
+      properties: Object.fromEntries(mounted.map((name) => [name, { type: ["string", "null"], [REF_KEYWORD]: "pages" }])),
       additionalProperties: false,
     };
   }

@@ -221,6 +221,8 @@ export const de: Record<CatalogKey, string> = {
   'list.deleteSomeTitle': '{done} von {total} gelöscht',
   'list.deleteRefused': 'Ein Eintrag wurde nicht gelöscht, weil andere Einträge darauf verweisen.',
   'list.deleteRefusedPlural': '{n} Einträge wurden nicht gelöscht, weil andere Einträge darauf verweisen.',
+  'list.deleteMountedWarn': 'Unter dieser Seite ist eine Sammlung eingebunden. Löschen wird abgelehnt, bis die Sammlung in den Einstellungen unter eine andere Seite oder auf die oberste Ebene verschoben ist.',
+  'list.deleteRefusedMounted': 'Unter dieser Seite ist eine Sammlung eingebunden. Verschieben Sie sie zuerst in den Einstellungen unter eine andere Seite oder auf die oberste Ebene.',
   'list.close': 'Schließen',
   'list.deleteReferrersWarn': 'Auf {n} davon verweisen andere Einträge, die dann einen defekten Verweis behalten.',
   'list.deleteRefsUnverified': 'Verweise konnten nicht geprüft werden — einige Einträge könnten mit einem defekten Verweis zurückbleiben. Fahren Sie nur mit Vorsicht fort.',
@@ -1158,6 +1160,7 @@ export const de: Record<CatalogKey, string> = {
   'refs.referencedBy_one': 'Referenziert von einem Eintrag:',
   'refs.referencedBy_other': 'Referenziert von {n} Einträgen:',
   'refs.referencedByMore': '+ {n} weitere',
+  'refs.mountsField': 'Eingebundene Sammlungen',
   'refs.conflictAfterPrecheck': 'Inzwischen referenziert von — nicht gelöscht:',
 
   'nav.system': 'System',

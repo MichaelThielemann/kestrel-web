@@ -219,6 +219,8 @@ export const en = {
   'list.deleteSomeTitle': '{done} of {total} deleted',
   'list.deleteRefused': 'One entry was not deleted because other entries refer to it.',
   'list.deleteRefusedPlural': '{n} entries were not deleted because other entries refer to them.',
+  'list.deleteMountedWarn': 'A collection is mounted under this page. Deleting it is refused until the collection is moved to another page or to the top level in the settings.',
+  'list.deleteRefusedMounted': 'A collection is mounted under this page. Move it to another page or to the top level in the settings first.',
   'list.close': 'Close',
   'list.deleteReferrersWarn': '{n} of these are referenced by other entries, which will be left with a broken link.',
   'list.deleteRefsUnverified': 'References could not be verified — some entries may be left with a broken link. Proceed with caution.',
@@ -1156,6 +1158,7 @@ export const en = {
   'refs.referencedBy_one': 'Referenced by one entry:',
   'refs.referencedBy_other': 'Referenced by {n} entries:',
   'refs.referencedByMore': '+ {n} more',
+  'refs.mountsField': 'Mounted collections',
   'refs.conflictAfterPrecheck': 'Referenced in the meantime — not deleted:',
 
   'nav.system': 'System',

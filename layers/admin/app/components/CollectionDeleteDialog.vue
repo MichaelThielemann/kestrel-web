@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { uniquePages } from '../utils/media-removal'
+import { isMountReferrer } from '../utils/referrer-label'
 import { useT } from '#kestrel-admin/composables/useT'
 
 export interface TranslationScope {
@@ -37,6 +38,10 @@ const title = computed(() => {
   return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
 
+const mountRefs = computed(() => (props.report?.references ?? []).filter(isMountReferrer))
+const onlyMounts = computed(() => mountRefs.value.length > 0 && mountRefs.value.length === props.report?.references.length)
+const refusedByMount = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
+
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
 const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others] : []))
@@ -69,6 +74,7 @@ onUnmounted(() => {
     <template v-if="refused && collection && conflicts">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
         {{ conflicts.length === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n: conflicts.length }) }}
+        <template v-if="refusedByMount"> {{ t('list.deleteRefusedMounted') }}</template>
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
@@ -80,7 +86,8 @@ onUnmounted(() => {
       </template>
       <p v-if="report && !canDeleteTranslationOnly">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
-        <p>{{ t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
+        <p>{{ onlyMounts ? t('list.deleteMountedWarn') : t('list.deleteReferrersWarn', { n: report.referencedCount }) }}</p>
+        <p v-if="mountRefs.length > 0 && !onlyMounts">{{ t('list.deleteMountedWarn') }}</p>
         <p class="collection-delete__refs">{{ t(uniquePages(report.references).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(report.references).length }) }}</p>
         <KestrelReferrerList :refs="report.references" :limit="REF_PREVIEW" />
       </KestrelUiAlert>

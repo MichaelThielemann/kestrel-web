@@ -1,6 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminCollection, SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
+import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { recordTitle } from './record-title'
@@ -24,6 +25,11 @@ export function referrerLabel(
   if (collection.single || !doc) return collection.label
   const title = doc && fields ? recordTitle(fields, doc) : ''
   return title || collection.untitled
+}
+
+/** Whether a reference is the mount of a collection under a page, kept in the settings. */
+export function isMountReferrer(ref: ReferenceTo): boolean {
+  return ref.type === 'settings' && (ref.field === MOUNTS_FIELD || ref.field.startsWith(`${MOUNTS_FIELD}.`))
 }
 
 export function referrerPath(ref: ReferenceTo): string {

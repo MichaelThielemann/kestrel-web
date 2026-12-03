@@ -36,7 +36,7 @@ import audit, { AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "
 import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
-import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf } from "./reference-schemas";
+import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 
 export type { CollectionModel } from "./collections";
@@ -829,6 +829,18 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         message: `preset: feature "references" needs ${missing.length === 1 ? "schema" : "schemas"} ${missing.map((key) => `"${key}"`).join(", ")} in references-default config, as validate-jsonschema has them`
           + " – without them a file or page used only inside a content block or a field marked with x-kestrel-ref is not indexed and can be deleted;"
           + " set schemas: referenceSchemas({ features, collections, collectionsUi, fieldTypes }) on the entry, with the options validate-jsonschema's presetSchemas() gets, or build the list with presetModuleConfig()",
+      });
+    }
+  }
+
+  const validateForMounts = options.modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
+  if (enabledFeatures.has("references") && validateForMounts !== undefined) {
+    const unmarked = unmarkedMountPages(collections, schemasOf(effectiveModuleConfig(validateForMounts)) ?? {});
+    if (unmarked.length > 0) {
+      sink.report({
+        code: "preset/mounts-unmarked",
+        message: `preset: schema "settings.mounts" in validate-jsonschema config lacks "x-kestrel-ref": "pages" on ${unmarked.map((name) => `"${name}"`).join(", ")}`
+          + " – the mount pages would not be indexed as references, and deleting one would be refused without naming the settings; use presetSchemas()",
       });
     }
   }

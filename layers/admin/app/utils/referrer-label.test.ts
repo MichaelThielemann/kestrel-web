@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { fieldPathLabel, isTechnicalId, referrerHref, referrerLabel, referrerPath, referrerKey } from './referrer-label'
+import { fieldPathLabel, isMountReferrer, isTechnicalId, referrerHref, referrerLabel, referrerPath, referrerKey } from './referrer-label'
 
 const pageFields: Record<string, SerializedField> = {
   title: { type: 'text', required: false, unique: false, localized: false },
@@ -74,5 +74,14 @@ describe('referrer labels', () => {
       expect(fieldPathLabel('legacyField', context)).toBe('Inhalt')
       expect(fieldPathLabel('body', { ...context, fields: undefined })).toBe('Inhalt')
     })
+  })
+})
+
+describe('isMountReferrer', () => {
+  it('is true for the mounts of the settings and for nothing else', () => {
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'mounts' })).toBe(true)
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'mounts.blog' })).toBe(true)
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'navigation' })).toBe(false)
+    expect(isMountReferrer({ type: 'pages', id: 'p1', field: 'mounts' })).toBe(false)
   })
 })
