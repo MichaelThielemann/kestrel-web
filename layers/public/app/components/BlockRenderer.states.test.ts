@@ -12,7 +12,8 @@ const bodies = (selector: string): string =>
 describe('block preview marker states', () => {
   it('draws the keyboard focus apart from the selection', () => {
     const focus = bodies('.block-marker--editable:focus-visible::after')
-    expect(focus).toContain('var(--color-focus')
+    expect(focus).toContain('var(--_focus)')
+    expect(bodies('.block-marker')).toContain('--_focus: var(--color-focus, #2563eb)')
     expect(focus).toContain('dashed')
     expect(bodies('.block-marker--selected')).toContain('2px solid var(--kestrel-selection)')
   })
@@ -22,7 +23,13 @@ describe('block preview marker states', () => {
   })
 
   it('hovers only the innermost block', () => {
-    expect(bodies('.block-marker--editable:hover:not(:has(.block-marker:hover))')).toContain('outline-color')
+    expect(bodies('.block-marker--editable:not(.block-marker--selected):hover:not(:has(.block-marker:hover))')).toContain('outline-color')
     expect(bodies('.block-marker--editable:hover')).toBe('')
+  })
+
+  it('never lets a hover rule of an editable block reach a selected one', () => {
+    const hoverSelectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => (m[1] ?? '').split(',').map((part) => part.trim())).filter((selector) => selector.includes('--editable') && selector.includes(':hover'))
+    expect(hoverSelectors.length).toBeGreaterThan(0)
+    expect(hoverSelectors.filter((selector) => !selector.includes(':not(.block-marker--selected)'))).toEqual([])
   })
 })

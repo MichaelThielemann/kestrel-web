@@ -1347,8 +1347,8 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
 `kestrel.environments.json` in the project root describes, through `@michaelthielemann/kestrel-ops` and, for
 an app on a platform, a target package such as `@michaelthielemann/kestrel-target-cloudfoundry`:
 
+```bash
 pnpm add -D @michaelthielemann/kestrel-ops@6 @michaelthielemann/kestrel-target-cloudfoundry@6
-pnpm add -D @michaelthielemann/kestrel-ops @michaelthielemann/kestrel-target-cloudfoundry
 kestrel status --env prod
 kestrel backup create --env prod
 kestrel backup list --env prod

@@ -75,14 +75,20 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
 <style lang="scss">
 .block-marker {
   --kestrel-selection: var(--color-primary, #4f46e5);
+  --_focus: var(--color-focus, #2563eb);
   position: relative;
+
+  @media (prefers-color-scheme: dark) {
+    --_focus: var(--color-focus, #60a5fa);
+  }
 
   &--editable {
     outline: 1px solid transparent;
     outline-offset: -1px;
     cursor: pointer;
+    isolation: isolate;
 
-    &:hover:not(:has(.block-marker:hover)) {
+    &:not(.block-marker--selected):hover:not(:has(.block-marker:hover)) {
       outline-color: color-mix(in srgb, var(--kestrel-selection) 45%, transparent);
     }
 
@@ -93,8 +99,8 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
         content: '';
         position: absolute;
         inset: 4px;
-        z-index: 1;
-        outline: 2px dashed var(--color-focus, #2563eb);
+        z-index: 2147483647;
+        outline: 2px dashed var(--_focus);
         outline-offset: 0;
         pointer-events: none;
       }
