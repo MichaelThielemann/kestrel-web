@@ -44,7 +44,7 @@ export interface DeletePrecheck {
   forbidden: boolean
   /** The site tracks references; `false` means nothing needed checking. */
   tracked: boolean
-  /** Why a lookup request failed, with its HTTP status and error id; null when none failed. */
+  /** Why a lookup request failed, worded by `failureText`; null when none failed. */
   failure: string | null
 }
 

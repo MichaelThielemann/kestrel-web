@@ -27,7 +27,7 @@ export interface RemovalDialogState {
   entries: RemovalEntry[]
   /** The site tracks references, but whether these files are in use could not be checked. */
   unverified: boolean
-  /** Why the check failed, with the HTTP status and the error id of its request; null when no request failed. */
+  /** Why the check failed, worded by `failureText`; null when no request failed. */
   checkFailure: string | null
   nonEmptyFolders: boolean
   /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
@@ -95,7 +95,7 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
   })
 }
 
-/** The text of a failed bulk request: `lead` and the message of the answer, with the HTTP status and the error id, see `failureText`. */
+/** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureText`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string): string {
   return failureText(t, answeredMessage(t, failure, lead), failure)
 }
@@ -109,7 +109,7 @@ export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: st
   }
 }
 
-/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure with the HTTP status and the error id of its request. */
+/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure worded by `failureText`. */
 export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: (id: string) => string): Pick<RemovalDialogState, 'failures' | 'skipped'> {
   const failures: RemovalProblem[] = []
   const skipped: RemovalProblem[] = []
@@ -154,7 +154,7 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
   })
 }
 
-/** What a restore did, in words: how many came back, which were skipped and why, which failed, with the HTTP status and the error id of their request unless the server answered with a 400, 409 or 422, and which came back under a new name. Says nothing about success when nothing came back. A failure whose message names an error id stays until it is dismissed. */
+/** What a restore did, in words: how many came back, which were skipped and why, which failed, with the message of the answer and, unless the server answered with a 400, 409 or 422, the error id of their request, and which came back under a new name. Says nothing about success when nothing came back. A failure whose message names an error id stays until it is dismissed. */
 export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string): RunMessage[] {
   const skipped = skippedProblems(t, report, nameOf)
   const messages: RunMessage[] = []

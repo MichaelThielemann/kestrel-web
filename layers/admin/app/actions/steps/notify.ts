@@ -127,7 +127,7 @@ export function withNote(text: string, note: string | undefined): string {
   return `${text}${/[.!?]$/.test(text) ? ' ' : '. '}${note}`
 }
 
-/** Toasts `message` with the HTTP status and the error id of the failed request, see `failureText`, and `note` after them. */
+/** Toasts `message` as `failureText` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
 export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string): void {
   toastOutcome(deps, withNote(failureText(deps.t, message, trace), note), trace)
 }

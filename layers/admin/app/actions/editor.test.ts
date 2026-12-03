@@ -935,8 +935,10 @@ describe('duplicateRecord', () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  it('says that the record is gone as a plain notice without status code or error id, and tells the caller', async () => {
+  it('says that the record is gone as a plain warning without status code or error id, and tells the caller', async () => {
     const { deps, calls, toast } = fakeDeps([apiError(404, 'pages/p1 not found')])
+    const warning = vi.fn()
+    deps.toast.warning = warning
     const onGone = vi.fn()
     const { input, navigate } = duplicateInput(deps, { onGone })
 
@@ -944,7 +946,8 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(toast.info).toHaveBeenCalledWith('duplicate.gone')
+    expect(warning).toHaveBeenCalledExactlyOnceWith('duplicate.gone')
+    expect(toast.info).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(onGone).toHaveBeenCalledTimes(1)
     expect(navigate).not.toHaveBeenCalled()
@@ -952,6 +955,8 @@ describe('duplicateRecord', () => {
 
   it('shows a refused permission as its sentence alone, without status code or error id', async () => {
     const { deps, calls, toast } = fakeDeps([apiError(403, 'no permission')])
+    const warning = vi.fn()
+    deps.toast.warning = warning
     const onGone = vi.fn()
     const { input } = duplicateInput(deps, { onGone })
 
@@ -959,7 +964,8 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(toast.error).toHaveBeenCalledWith('duplicate.forbidden')
+    expect(warning).toHaveBeenCalledExactlyOnceWith('duplicate.forbidden')
+    expect(toast.error).not.toHaveBeenCalled()
     expect(onGone).not.toHaveBeenCalled()
   })
 

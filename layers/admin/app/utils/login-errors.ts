@@ -4,7 +4,7 @@ import { apiErrorText, failureText } from './api-failure'
 
 /**
  * The message the sign-in form shows for a failed sign-in step: wrong credentials or code, too many attempts, or
- * else the generic note with the HTTP status and the error id, see `failureText`. `code` is the second-factor code
+ * else the generic note with the error id of the request, see `failureText`. `code` is the second-factor code
  * that was sent, if any.
  */
 export function signInErrorMessage(t: Translate, e: unknown, code?: string): string {
@@ -16,7 +16,7 @@ export function signInErrorMessage(t: Translate, e: unknown, code?: string): str
 
 /**
  * The message the password confirmation shows for a failed request: a wrong password when kestrel refused it with
- * a 400, else what failed with the HTTP status and the error id, see `apiErrorText`.
+ * a 400, else what failed with the error id of the request, see `apiErrorText`.
  */
 export function reauthErrorMessage(t: Translate, e: unknown): string {
   const err = toApiError(e)
