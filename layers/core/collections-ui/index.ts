@@ -189,8 +189,8 @@ export function presetCollectionsUi({
                   choices: [
                     { value: "301", label: { en: "301 – permanent", de: "301 – dauerhaft" } },
                     { value: "302", label: { en: "302 – temporary", de: "302 – vorübergehend" } },
-                    { value: "307", label: { en: "307 – temporary, keeps method", de: "307 – vorübergehend, Methode bleibt" } },
-                    { value: "308", label: { en: "308 – permanent, keeps method", de: "308 – dauerhaft, Methode bleibt" } },
+                    { value: "307", label: { en: "307 – temporary, with form data", de: "307 – vorübergehend, mit Formulardaten" } },
+                    { value: "308", label: { en: "308 – permanent, with form data", de: "308 – dauerhaft, mit Formulardaten" } },
                   ],
                   display: "select",
                 },

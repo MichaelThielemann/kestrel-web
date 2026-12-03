@@ -371,8 +371,8 @@
   is to start whatever the registry holds under that name when the CLI is not installed locally, and no longer claim who owns
   the name. Rule logic and severities are unchanged.
 - The status choice of a redirect rule in the redirect editor reads "301 – permanent", "302 – temporary",
-  "307 – temporary, keeps method" and "308 – permanent, keeps method" (German: dauerhaft, vorübergehend, Methode
-  bleibt) instead of the bare code, with one hint above the rules that browsers remember permanent redirects. The status column is as wide
+  "307 – temporary, with form data" and "308 – permanent, with form data" (German: dauerhaft, vorübergehend, mit
+  Formulardaten) instead of the bare code, with one hint above the rules that browsers remember permanent redirects. The status column is as wide
   as the other two. The stored values and the default 301 are unchanged; labels, hint and column widths are part of the
   schema the admin receives.
 - The German admin addresses every editor with Sie, calls collections "Sammlungen" and shows "Einzeleintrag" instead

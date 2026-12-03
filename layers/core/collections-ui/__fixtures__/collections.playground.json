@@ -396,15 +396,15 @@
                   {
                     "value": "307",
                     "label": {
-                      "en": "307 – temporary, keeps method",
-                      "de": "307 – vorübergehend, Methode bleibt"
+                      "en": "307 – temporary, with form data",
+                      "de": "307 – vorübergehend, mit Formulardaten"
                     }
                   },
                   {
                     "value": "308",
                     "label": {
-                      "en": "308 – permanent, keeps method",
-                      "de": "308 – dauerhaft, Methode bleibt"
+                      "en": "308 – permanent, with form data",
+                      "de": "308 – dauerhaft, mit Formulardaten"
                     }
                   }
                 ],
