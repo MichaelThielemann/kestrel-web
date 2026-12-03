@@ -531,6 +531,7 @@ export const en = {
   'media.clear': 'Clear',
   'media.upload.skipped': 'Will be skipped',
   'media.uploadFailedReason': 'Upload failed',
+  'media.upload.serverFailed': 'The server could not store the file.',
   'media.useSelected': 'Use selected',
   'media.pick.processing': 'Still processing – available in a moment',
   'media.pick.refused': 'Still processing, not added yet: {names}. Deselect or try again in a moment.',

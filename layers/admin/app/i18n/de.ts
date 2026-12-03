@@ -533,6 +533,7 @@ export const de: Record<CatalogKey, string> = {
   'media.clear': 'Leeren',
   'media.upload.skipped': 'Wird übersprungen',
   'media.uploadFailedReason': 'Upload fehlgeschlagen',
+  'media.upload.serverFailed': 'Der Server konnte die Datei nicht speichern.',
   'media.useSelected': 'Auswahl verwenden',
   'media.pick.processing': 'Wird noch verarbeitet – gleich verfügbar',
   'media.pick.refused': 'Wird noch verarbeitet, noch nicht übernommen: {names}. Auswahl aufheben oder gleich noch einmal versuchen.',

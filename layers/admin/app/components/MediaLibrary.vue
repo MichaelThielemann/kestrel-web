@@ -205,7 +205,7 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     <KestrelMediaRenameDialog
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
-      @rename="onConfirmRename" @edit-name="intake.clearFolderError" @update:open="(v) => { if (!v) closeRename() }"
+      @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"
     />
     <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true">{{ t('media.dropToUpload') }}</div>
   </section>

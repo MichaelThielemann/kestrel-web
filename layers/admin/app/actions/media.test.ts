@@ -104,18 +104,18 @@ describe('renameOrMove', () => {
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
-    expect(toast.error).toHaveBeenCalledWith('media.fileConflict')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('does not call a move into the folder itself a taken name', async () => {
-    const { deps } = fakeDeps([apiError(409, 'media/default: cannot move a into itself')])
+  it('names a file at the target of a folder rename as a taken file name, not as a taken folder', async () => {
+    const { deps } = fakeDeps([apiError(409, 'media/default: a/b.png already exists', { field: 'location' })])
     const ops = fakeOps()
 
     await runAction(renameOrMove, {
-      deps, target: { kind: 'folder-rename', path: 'a', name: 'a2' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
+      deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(expect.not.stringContaining('folderConflict'))
+    expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
   })
 
   it('names the run id in a server error toast when the request id is unknown', async () => {
@@ -670,7 +670,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe('media.uploadFailedReason')
+    expect(item.message).toBe('media.upload.serverFailed')
   })
 
   it('falls back to a generic message when kestrel sends none', async () => {
@@ -680,7 +680,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe('media.uploadFailedReason')
+    expect(item.message).toBe('media.upload.serverFailed')
   })
 
   it('names a lost connection without a status', async () => {
@@ -752,7 +752,7 @@ describe('upload', () => {
     expect(item.message).toBe(`error.lateAnswer:${JSON.stringify({ reference })}`)
   })
 
-  it('keeps the error id of a kestrel refusal on the entry and out of its message', async () => {
+  it('keeps no error id on the entry of a kestrel refusal', async () => {
     const { deps } = fakeDeps()
     const refusal = new ApiError(415, 'type not allowed', 'UNSUPPORTED', false, 'run-5', undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     const { transport } = fakeTransport([refusal])
@@ -760,7 +760,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.requestId).toBe('a1b2c3d4e5f6')
+    expect(item.requestId).toBeUndefined()
     expect(item.message).toBe('media.upload.unsupported')
   })
 

@@ -45,6 +45,8 @@ export interface RenameOrMoveResult {
   reached?: boolean
   /** What had been moved before the failure, as a sentence naming the destination. */
   note?: string
+  /** The failure is a refusal the editor resolves by changing the input; the inline error already shows it. */
+  warned?: boolean
 }
 
 export interface DeleteItemsInput extends WithDeps {
@@ -76,11 +78,13 @@ export interface UploadInput extends WithDeps {
 
 const isNameTaken = (err: { code: string, details?: ApiErrorDetails }): boolean => err.code === 'CONFLICT' && err.details?.field === 'location'
 const warning = (on: boolean): [] | ['warning'] => (on ? ['warning'] : [])
-const isFolderNameTaken = (err: { code: string, message: string }): boolean => err.code === 'CONFLICT' && !/\b(?:into itself|not empty)\b/.test(err.message)
+const isRefusal = (err: { status: number, reached: boolean }): boolean => err.reached && err.status >= 400 && err.status < 500
+const isConflict = (err: { code: string }): boolean => err.code === 'CONFLICT'
 
-function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean }, lead: string): string {
+function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
   if (err.code === 'NOT_FOUND') return t('media.folderNotFound')
-  if (isFolderNameTaken(err)) return t('media.folderConflict')
+  if (isNameTaken(err)) return t('media.fileConflict')
+  if (isConflict(err)) return t('media.folderConflict')
   return answeredMessage(t, err, lead)
 }
 
@@ -94,7 +98,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const message = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(failureText(t, message, err), ...warning(isFolderNameTaken(err)))
+        ctx.input.ops.setError?.(failureText(t, message, err), ...warning(isConflict(err)))
         ctx.fail(message)
       },
     }),
@@ -172,7 +176,8 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.requestId = err.requestId
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
-    ops.setError?.(withNote(failureText(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isFolderNameTaken(err) : isNameTaken(err)))
+    result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
+    ops.setError?.(withNote(failureText(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)))
     ctx.fail(message)
   }
 })
@@ -187,7 +192,7 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
     reloadWhen<RenameOrMoveInput, RenameOrMoveResult>('data.reload:media', (ctx) => !!ctx.result && (!ctx.result.failed || ctx.result.moved > 0)),
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
-      (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message
+      (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message && !ctx.result.warned
         ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, note: ctx.result.note }
         : null)),
   ],
@@ -299,7 +304,8 @@ function unsupportedMessage(t: Translate, message: string, file: File): string {
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string {
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
-  const detail = e.status >= 500 ? '' : humanizeByteCounts(serverDetail(e.message), lang)
+  if (e.status >= 500) return t('media.upload.serverFailed')
+  const detail = humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }
 
@@ -357,7 +363,8 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
       return
     }
     item.status = 'failed'
-    if (item.code !== 'UNAUTHENTICATED') item.requestId = toApiError(e).requestId
+    const failure = toApiError(e)
+    if (item.code !== 'UNAUTHENTICATED' && !isRefusal(failure)) item.requestId = failure.requestId
     item.message = uploadMessage(deps.t, e, item.file, deps.lang?.())
   }
 })
