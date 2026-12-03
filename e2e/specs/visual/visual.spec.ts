@@ -41,3 +41,16 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+test.describe("at 390 px, scrolled to the page fields", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the page editor form looks as recorded", async ({ page, seed }) => {
+    await page.goto(`/admin/pages/${seed.about}?locale=de`);
+    await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Über uns");
+    await settle(page);
+    await page.getByText("Seiten-Felder", { exact: true }).evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await settle(page);
+    await expect(page).toHaveScreenshot("editor-phone-fields.png", { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//)] });
+  });
+});
