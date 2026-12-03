@@ -340,6 +340,8 @@
 
 ### Changed
 
+- `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep
+  path `#kestrel-admin/composables/useApi` moved to `#kestrel-core/app/composables/useApi`; the auto-import is unchanged.
 - `User`, `MediaFolder`, `MediaFolderRenameResponse`, `RebuildReport`, `RetryStaleReport`, `MediaExportReport`,
   `ImagesPruneResult`, `ImagesRetryFailedResult` and the `Insights` trigger and statistics types are derived from the
   generated API types instead of written by hand. Their shape is unchanged; a type test per type compares it with the

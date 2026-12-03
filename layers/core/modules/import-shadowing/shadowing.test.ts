@@ -76,13 +76,13 @@ describe("findShadowing", () => {
     expect(findShadowing([first, second], roots)).toEqual([]);
   });
 
-  it("stays silent about a name that one layer defines and another only uses", () => {
-    const api: ImportEntry = { name: "useApi", from: "/pkg/layers/admin/app/composables/useApi.ts", priority: -1 };
+  it("stays silent about a name that only one layer exports", () => {
+    const api: ImportEntry = { name: "useApi", from: "/pkg/layers/core/app/composables/useApi.ts", priority: -2 };
     expect(findShadowing([api], roots)).toEqual([]);
   });
 
-  it("does not exempt the names the public layer may take from the admin layer", () => {
-    const api: ImportEntry = { name: "useApi", from: "/pkg/layers/admin/app/composables/useApi.ts", priority: -1 };
+  it("reports a project auto-import that replaces a core layer export", () => {
+    const api: ImportEntry = { name: "useApi", from: "/pkg/layers/core/app/composables/useApi.ts", priority: -2 };
     const app: ImportEntry = { name: "useApi", from: "/project/app/composables/useApi.ts", priority: 0 };
     expect(findShadowing([api, app], roots)).toEqual([{ name: "useApi", layerSources: [api.from], source: app.from, kind: "app" }]);
   });

@@ -111,7 +111,6 @@ export default withNuxt(
       '**/__fixtures__/**',
       'layers/admin/app/utils/capabilities.ts',
       'layers/admin/app/composables/useAdminApi.ts',
-      'layers/admin/app/composables/useApi.ts',
       'layers/admin/app/composables/useAuth.ts',
       'layers/admin/app/composables/useSchema.ts',
       'layers/admin/app/composables/useUploadTransport.ts',
