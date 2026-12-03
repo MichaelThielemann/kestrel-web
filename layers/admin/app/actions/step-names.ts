@@ -40,7 +40,6 @@ export const uiStepNames = [
   'toast.summary',
   'ops.busy:on',
   'ops.busy:off',
-  'ops.error',
   'route.navigate',
   'list.refresh',
   'data.reload',

@@ -197,6 +197,7 @@ export const de: Record<CatalogKey, string> = {
   'list.results': '{total} Ergebnisse',
   'list.loadError': 'Diese Sammlung konnte nicht geladen werden.',
   'list.statusFailed': 'Der Status von {id} konnte nicht geändert werden.',
+  'list.statusFailedUnnamed': 'Der Status konnte nicht geändert werden.',
   'list.quarantined': 'In Quarantäne',
   'list.quarantinedOne': '{n} Datensatz in Quarantäne',
   'list.quarantinedCount': '{n} Datensätze in Quarantäne',

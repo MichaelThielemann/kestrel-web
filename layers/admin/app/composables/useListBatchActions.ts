@@ -57,7 +57,7 @@ export function useListBatchActions(
   async function setStatus(ids: string[], live: boolean, locale?: string) {
     const current = workflow.value
     if (!current) return
-    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, locale, ops, refresh: refetch })
+    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, locale, names, ops, refresh: refetch })
     toastUnexpected(deps, r)
   }
 

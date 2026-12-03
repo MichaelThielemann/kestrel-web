@@ -3,7 +3,7 @@ import { defineAction, runAction } from '#kestrel-core/app/utils/actions'
 import type { BusyPort, EachReport, WithDeps } from '../types'
 import { fakeDeps as sharedFakeDeps } from '../__fixtures__/fake-deps'
 import { dialogConfirm } from './guard'
-import { FAILURE_TOAST_MS, opsBusy, opsError, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
+import { FAILURE_TOAST_MS, opsBusy, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
 
 function fakeDeps(responses: Array<unknown | Error> = []) {
   const { deps, toast, t } = sharedFakeDeps(responses)
@@ -117,15 +117,6 @@ describe('notify steps', () => {
     expect(ops.setBusy).toHaveBeenCalledTimes(2)
     expect(ops.setError).toHaveBeenCalledTimes(1)
     expect(ops.setError).toHaveBeenCalledWith(null)
-  })
-
-  it('ops.error skips a null pick', async () => {
-    const ops: BusyPort = { setBusy: vi.fn(), busy: () => false, setError: vi.fn() }
-    const action = defineAction<{ ops: BusyPort }>({ name: 'n', steps: [opsError<{ ops: BusyPort }>(() => null)] })
-
-    await runAction(action, { ops })
-
-    expect(ops.setError).not.toHaveBeenCalled()
   })
 
   it('a rejected guard does not clear a concurrent run\'s busy flag', async () => {

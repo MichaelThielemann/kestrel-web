@@ -51,7 +51,7 @@ export function itemLead(t: Translate, leadKey: string, id: string, names?: Item
   return t(UNNAMED_LEADS[leadKey] ?? leadKey, { id: '' })
 }
 
-const UNNAMED_LEADS: Readonly<Record<string, string>> = { 'editor.deleteFailed': 'editor.deleteFailedUnnamed' }
+const UNNAMED_LEADS: Readonly<Record<string, string>> = { 'editor.deleteFailed': 'editor.deleteFailedUnnamed', 'list.statusFailed': 'list.statusFailedUnnamed' }
 
 /** Toasts the failure of `item` as `leadKey`, translated with the item's `id`, see `lastFailureText`. */
 export function toastItemFailure(deps: { t: Translate, toast: Pick<ToastPort, 'error'> }, item: EachItemResult<unknown>, leadKey: string, names?: ItemNames): void {
@@ -121,14 +121,6 @@ export function opsBusy<I extends { ops: BusyPort }, R = unknown>(on: boolean): 
       return
     }
     if (ctx.input.ops.busy()) ctx.input.ops.setBusy(false)
-  })
-}
-
-export function opsError<I extends { ops: BusyPort }, R = unknown>(pick: (ctx: ActionContext<I, R>) => string | null): ActionStep<I, R> {
-  return defineUiStep<I, R>('ops.error', (ctx) => {
-    const message = pick(ctx)
-    if (message === null) return
-    ctx.input.ops.setError?.(message)
   })
 }
 

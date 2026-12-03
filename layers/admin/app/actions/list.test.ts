@@ -71,7 +71,7 @@ describe('bulkSetStatus', () => {
     const shown = referencedFailure(ledFailure('list.statusFailed:{"id":"b"}', 'slug must be unique'), 400)
     expect(toast.error).toHaveBeenCalledWith(shown)
     expect(toast.success).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(shown)
+    expect(ops.setError).not.toHaveBeenCalledWith(shown)
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
@@ -84,8 +84,18 @@ describe('bulkSetStatus', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.error).toHaveBeenCalledTimes(3)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('list.statusFailed:{"id":"c"}', 'third'), 400))
+    expect(toast.error).toHaveBeenLastCalledWith(referencedFailure(ledFailure('list.statusFailed:{"id":"c"}', 'third'), 400))
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the document by its title, or reads as nameless without one', async () => {
+    const named = fakeDeps([apiError(403, 'forbidden')])
+    await runAction(bulkSetStatus, { deps: named.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => 'About', ops: fakeOps(), refresh: vi.fn() })
+    expect(named.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailed:{"id":"About"}', 'error.status.403'))
+
+    const nameless = fakeDeps([apiError(403, 'forbidden')])
+    await runAction(bulkSetStatus, { deps: nameless.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
+    expect(nameless.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailedUnnamed:{"id":""}', 'error.status.403'))
   })
 
   it('writes the field and values of a custom workflow', async () => {

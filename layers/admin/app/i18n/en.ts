@@ -195,6 +195,7 @@ export const en = {
   'list.results': '{total} results',
   'list.loadError': "Couldn't load this collection.",
   'list.statusFailed': 'Changing the status of {id} failed.',
+  'list.statusFailedUnnamed': 'Changing the status failed.',
   'list.quarantined': 'Quarantined',
   'list.quarantinedOne': '{n} quarantined record',
   'list.quarantinedCount': '{n} quarantined records',
