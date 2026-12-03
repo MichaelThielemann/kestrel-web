@@ -16,6 +16,7 @@ const capabilities = useCapabilities()
 const mediaUrl = computed(() => props.file?.path ?? null)
 
 const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? false)
+const isSvg = computed(() => props.file?.contentType === 'image/svg+xml')
 const canCrop = computed(() => props.canSave && capabilities.has('setMediaFraming') && canFrame(props.file))
 const cropOpen = ref(false)
 watch(() => props.open, (o) => { if (!o) cropOpen.value = false })
@@ -137,8 +138,8 @@ function save() {
   <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" @update:open="onOpenChange">
     <div v-if="file" class="media-viewer">
       <div class="media-viewer__preview">
-        <img v-if="isImage && mediaUrl" :src="mediaUrl" :alt="file.alt ?? file.filename">
-        <a v-else-if="mediaUrl" class="media-viewer__ext" :href="mediaUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('mediaViewer.openPreview', { type: ext, name: file.filename })">{{ ext }}</a>
+        <img v-if="isImage && mediaUrl" :src="mediaUrl" :alt="file.alt ?? file.filename" :class="{ 'media-viewer__img--vector': isSvg }">
+        <a v-else-if="mediaUrl" class="media-viewer__ext" :href="mediaUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('mediaViewer.openPreview', { type: ext, name: file.filename })"><span>{{ ext }}</span><KestrelUiIcon name="external-link" :size="20" aria-hidden="true" /></a>
         <span v-else class="media-viewer__ext" aria-hidden="true"><KestrelUiIcon name="file-text" :size="32" /></span>
         <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
       </div>
@@ -163,7 +164,7 @@ function save() {
             />
           </div>
           <KestrelUiAlert v-if="metaError" variant="error">{{ metaError }}</KestrelUiAlert>
-          <KestrelUiField :label="t('mediaViewer.alt')" :hint="t('mediaViewer.altHint')">
+          <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
             <template #default="f">
               <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
             </template>
@@ -243,7 +244,9 @@ function save() {
   border-radius: var(--radius-md);
 }
 .media-viewer__preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.media-viewer__preview .media-viewer__img--vector { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--space-3); box-sizing: border-box; }
 .media-viewer__crop { position: absolute; right: var(--space-2); bottom: var(--space-2); }
+a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--space-2); }
 .media-viewer__ext { padding: var(--space-7); font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--color-text-muted); }
 .media-viewer__details {
   display: flex;

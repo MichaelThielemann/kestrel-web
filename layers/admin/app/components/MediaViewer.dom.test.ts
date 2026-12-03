@@ -187,3 +187,36 @@ describe('MediaViewer type', () => {
     top.unmount()
   })
 })
+
+describe('MediaViewer preview and hints', () => {
+  beforeEach(() => { document.body.innerHTML = '' })
+
+  it('marks the preview link of a non-image file as opening a new tab with the kit icon', async () => {
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file, canSave: true, canDelete: false }, attachTo: document.body })
+
+    const link = document.body.querySelector('a.media-viewer__ext')
+    expect(link?.getAttribute('target')).toBe('_blank')
+    expect(link?.querySelector('svg')).toBeTruthy()
+    expect(link?.getAttribute('aria-label')).toContain('report.pdf')
+
+    wrapper.unmount()
+  })
+
+  it('shows the alt text hint for an image only', async () => {
+    const pdf = await mountSuspended(MediaViewer, { props: { open: true, file, canSave: true, canDelete: false }, attachTo: document.body })
+    expect(document.body.textContent).not.toContain(en['mediaViewer.altHint'])
+    pdf.unmount()
+
+    const image = { ...file, filename: 'photo.png', contentType: 'image/png', path: '/media/f1/photo.png' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: image, canSave: true, canDelete: false }, attachTo: document.body })
+    expect(document.body.textContent).toContain(en['mediaViewer.altHint'])
+    wrapper.unmount()
+  })
+
+  it('lets a vector preview fill the preview area', async () => {
+    const svg = { ...file, filename: 'icon', contentType: 'image/svg+xml', path: '/media/f1/icon' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: svg, canSave: true, canDelete: false }, attachTo: document.body })
+    expect(document.body.querySelector('.media-viewer__preview img')?.classList.contains('media-viewer__img--vector')).toBe(true)
+    wrapper.unmount()
+  })
+})

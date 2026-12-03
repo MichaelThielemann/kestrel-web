@@ -505,6 +505,8 @@
 
 ### Fixed
 
+- The media viewer marks the preview link of a file that is no image with the external-link icon, shows the hint under
+  the alt text only for images, and scales the preview of an SVG file to the preview area.
 - The footer of the media picker wraps at narrow widths: the selection count takes its own line and the confirm button
   keeps its whole label instead of being cut off.
 - The admin names a content item "Entry" (German "Eintrag") everywhere, where it called it a record, a document or a
