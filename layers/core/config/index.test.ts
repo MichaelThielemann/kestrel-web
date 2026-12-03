@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminPasswordHash, deviceKeys, envBlobstore, envRobots, envStepLog, envStorageMigrations, kestrelDataDir, requiredEnv } from "./index";
+import { adminPasswordHash, deviceKeys, envBlobstore, envRecovery, envRobots, envStepLog, envStorageMigrations, kestrelDataDir, requiredEnv } from "./index";
 
 const DEVELOPMENT_ADMIN_PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -22,6 +22,8 @@ const MANAGED = [
   "KESTREL_STORAGE_MIGRATIONS",
   "KESTREL_MIGRATIONS",
   "KESTREL_BLOBS_DIR",
+  "KESTREL_RECOVERY_USERNAME",
+  "KESTREL_RECOVERY_PASSWORD_HASH",
 ];
 
 const S3_ENV: [string, string][] = [
@@ -320,5 +322,32 @@ describe("envStorageMigrations", () => {
   it("refuses any other value", () => {
     vi.stubEnv("KESTREL_STORAGE_MIGRATIONS", "Apply");
     expect(() => envStorageMigrations()).toThrow('kestrel.config: KESTREL_STORAGE_MIGRATIONS must be "check" or "apply", not "Apply"');
+  });
+});
+
+describe("envRecovery", () => {
+  it("is undefined while neither variable is set, also in production", () => {
+    expect(envRecovery()).toBeUndefined();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "");
+    expect(envRecovery()).toBeUndefined();
+  });
+
+  it("pairs the two variables", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", DEVELOPMENT_ADMIN_PASSWORD_HASH);
+    expect(envRecovery()).toEqual({ username: "owner", passwordHash: DEVELOPMENT_ADMIN_PASSWORD_HASH });
+  });
+
+  it("refuses one variable without the other, naming the missing one", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    expect(() => envRecovery()).toThrow("kestrel.config: KESTREL_RECOVERY_PASSWORD_HASH must be set together with KESTREL_RECOVERY_USERNAME");
+    expect(() => envRecovery({ KESTREL_RECOVERY_PASSWORD_HASH: DEVELOPMENT_ADMIN_PASSWORD_HASH })).toThrow("kestrel.config: KESTREL_RECOVERY_USERNAME must be set together with KESTREL_RECOVERY_PASSWORD_HASH");
+  });
+
+  it("reads a given environment map instead of process.env", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", DEVELOPMENT_ADMIN_PASSWORD_HASH);
+    expect(envRecovery({})).toBeUndefined();
   });
 });

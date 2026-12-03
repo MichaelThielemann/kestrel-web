@@ -55,6 +55,8 @@ beforeEach(() => {
   vi.stubEnv("KESTREL_STORAGE_MIGRATIONS", undefined);
   vi.stubEnv("KESTREL_MIGRATIONS", undefined);
   vi.stubEnv("KESTREL_DATABASE_FILE", undefined);
+  vi.stubEnv("KESTREL_RECOVERY_USERNAME", undefined);
+  vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", undefined);
 });
 
 afterEach(() => {
@@ -505,6 +507,48 @@ describe("database file", () => {
     expect(fieldOf(configFor(presetModuleConfig(playgroundOptions()), "persistence-sqlite"), "file")).toBe(resolve("state/site.db"));
     vi.stubEnv("KESTREL_DATABASE_FILE", "");
     expect(fieldOf(configFor(presetModuleConfig(playgroundOptions()), "persistence-sqlite"), "file")).toBe(DATABASE_FILE);
+  });
+});
+
+describe("emergency access after a lockout", () => {
+  const withMfa = (): PresetModuleConfigOptions => ({ ...playgroundOptions(), features: [...features, "mfa"], mfa: { secretKey: "cd".repeat(32) } });
+
+  it("gives neither module a recovery while the variables are unset", () => {
+    const modules = presetModuleConfig(withMfa());
+    expect(fieldOf(configFor(modules, "authn-multi"), "recovery")).toBeUndefined();
+    expect(fieldOf(configFor(modules, "mfa-totp"), "recovery")).toBeUndefined();
+  });
+
+  it("feeds both modules from KESTREL_RECOVERY_USERNAME and KESTREL_RECOVERY_PASSWORD_HASH", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", PASSWORD_HASH);
+    const modules = presetModuleConfig(withMfa());
+    expect(fieldOf(configFor(modules, "authn-multi"), "recovery")).toEqual({ username: "owner", passwordHash: PASSWORD_HASH });
+    expect(fieldOf(configFor(modules, "mfa-totp"), "recovery")).toEqual({ username: "owner", passwordHash: PASSWORD_HASH });
+    expect(fieldOf(configFor(modules, "authn-multi"), "bootstrap")).toEqual({ username: "admin", passwordHash: PASSWORD_HASH, roles: ["admin"] });
+  });
+
+  it("gives authn-multi alone the recovery without the mfa feature", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", PASSWORD_HASH);
+    const modules = presetModuleConfig(playgroundOptions());
+    expect(fieldOf(configFor(modules, "authn-multi"), "recovery")).toEqual({ username: "owner", passwordHash: PASSWORD_HASH });
+    expect(configFor(modules, "mfa-totp")).toBeUndefined();
+  });
+
+  it("takes the recovery option over the variables, and null turns it off", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", PASSWORD_HASH);
+    const given = presetModuleConfig({ ...withMfa(), recovery: { username: "editor", passwordHash: PASSWORD_HASH } });
+    expect(fieldOf(configFor(given, "mfa-totp"), "recovery")).toEqual({ username: "editor", passwordHash: PASSWORD_HASH });
+    const off = presetModuleConfig({ ...withMfa(), recovery: null });
+    expect(fieldOf(configFor(off, "authn-multi"), "recovery")).toBeUndefined();
+    expect(fieldOf(configFor(off, "mfa-totp"), "recovery")).toBeUndefined();
+  });
+
+  it("refuses one variable without the other while the config loads", () => {
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    expect(() => presetModuleConfig(withMfa())).toThrow("kestrel.config: KESTREL_RECOVERY_PASSWORD_HASH must be set together with KESTREL_RECOVERY_USERNAME");
   });
 });
 

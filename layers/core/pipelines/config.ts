@@ -6,7 +6,7 @@ import { MEDIA_PUBLIC_PATH, MOUNT_PATH, MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS, en
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { BLOCK_ALIASES_FIELD, BODY_FIELD } from "../collections-ui/serialize";
-import { deviceKeys, envRobots, envStorageMigrations, mfaKey, type EnvMap, type SigningKeys } from "../config";
+import { deviceKeys, envRecovery, envRobots, envStorageMigrations, mfaKey, type EnvMap, type Recovery, type SigningKeys } from "../config";
 import { resolveStorageTypes } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { isGenericCollection } from "./collections";
@@ -159,6 +159,13 @@ export interface PresetModuleConfigOptions {
   features: readonly Feature[];
   roles: PresetRoles;
   bootstrap: PresetBootstrap;
+  /**
+   * Emergency access after a lockout, given to authn-multi and, with the `mfa` feature, to mfa-totp: at the next start
+   * the existing account named `username` gets `passwordHash` as its password, its sessions end and its second factor
+   * is removed, once per value. Default `envRecovery()`, which reads `KESTREL_RECOVERY_USERNAME` and
+   * `KESTREL_RECOVERY_PASSWORD_HASH`; `null` turns it off whatever the environment says.
+   */
+  recovery?: Recovery | null;
   collectionsUi?: Record<string, WorkflowUi & { editor?: "fields" | "blocks"; hiddenBlocks?: boolean; fieldOverrides?: Record<string, { type?: string }> }>;
   fieldTypes?: FieldTypes;
   media?: PresetMediaPolicy;
@@ -544,6 +551,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const features = requireOption(options.features, "features");
   const roles = requireOption(options.roles, "roles");
   const bootstrap = requireOption(options.bootstrap, "bootstrap");
+  const recovery = options.recovery === undefined ? envRecovery() : options.recovery;
+  const recoveryConfig = recovery === undefined || recovery === null ? {} : { recovery: { username: recovery.username, passwordHash: recovery.passwordHash } };
   const declaredTypes = requireOption(model.types, "model.types");
   const fieldTypes = options.fieldTypes ?? {};
   const types: Record<string, CollectionModel> = withDerivedBlockAliases(resolveStorageTypes(declaredTypes, fieldTypes, "presetModuleConfig"), options.collectionsUi);
@@ -601,6 +610,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     secureCookie: session.secureCookie,
     bootstrap: { username: bootstrap.username, passwordHash: bootstrap.passwordHash, roles: bootstrap.roles ?? ["admin"] },
     storageMigrations,
+    ...recoveryConfig,
   }, { ...options.session }));
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: withMediaListing(roles.roles),
@@ -713,6 +723,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ...mfaKeys,
       ...(mfa.issuer === undefined ? {} : { issuer: mfa.issuer }),
       ...(mfa.enforce === undefined ? {} : { enforce: mfa.enforce }),
+      ...recoveryConfig,
     }, { ...mfa }));
   }
   if (enabled.has("insights")) modules.push({ use: "@michaelthielemann/kestrel-insights", config: {} });

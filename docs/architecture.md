@@ -414,8 +414,8 @@ check — nothing can drift. `authz-roles` gets `roles` and `anonymous` as given
 derived from the model and the features (see **Public reads and field grants**).
 
 `layers/core/config/` (`#kestrel/config`) is the environment half, deliberately free of preset types:
-`kestrelDataDir()`, `requiredEnv(name)`, `adminPasswordHash()`, `envBlobstore(dataDir)` and
-`envStorageMigrations()`; all but `adminPasswordHash()` also take an environment map in place of `process.env`,
+`kestrelDataDir()`, `requiredEnv(name)`, `adminPasswordHash()`, `envBlobstore(dataDir)`,
+`envStorageMigrations()` and `envRecovery()`; all but `adminPasswordHash()` also take an environment map in place of `process.env`,
 which the upgrade plugin's `ops` hook passes for a deployed environment. Production
 without `KESTREL_ADMIN_PASSWORD_HASH`, or an S3 blobstore without its variables, throws while the config
 loads, naming the variable. `playground/kestrel.config.ts` uses `kestrelDataDir()` with a literal

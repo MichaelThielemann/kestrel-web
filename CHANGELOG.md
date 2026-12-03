@@ -603,6 +603,14 @@
 - The rich-text link dialog refuses an address whose scheme the sanitizer would drop (anything outside `http`, `https`,
   `mailto`, `tel`, `kestrel` and addresses without a scheme) with a sentence at the field, and the notice above an
   editor lists stored links a save would drop, so an address no longer disappears without a word.
+- `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` give a locked-out administrator back at the next
+  start: `presetModuleConfig()` passes the pair as `recovery` to `authn-multi` and, with the `mfa` feature, to
+  `mfa-totp`, which set the new password, end the account's sessions and remove its second factor, once per pair.
+  The option `recovery` (`{ username, passwordHash }`, or `null` to turn it off) replaces the variables, and
+  `envRecovery()` from `#kestrel/config` reads them for a hand-written module list. One variable without the other
+  stops the config from loading; a malformed hash stops the start with the module's config error for
+  `recovery.passwordHash`. The deployment guide's "Locked-out administrator" gives the Cloud Foundry steps
+  and replaces the recovery script that edited the database next to the running server.
 - `defineBlock({ slotLabels })` names a block's slots for editors, per language. The block tree shows the label in the slot head,
   the add button and the block picker details; without one, a slot shows its humanized name and an unlabelled
   `default` slot reads "Content" / "Inhalt".

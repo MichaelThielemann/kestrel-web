@@ -1,94 +1,126 @@
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { boot } from "@michaelthielemann/kestrel";
+import { join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { boot, effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
-import { silentLogger } from "@michaelthielemann/kestrel/logger";
-import audit from "@michaelthielemann/kestrel-audit-persistence";
+import type { Logger } from "@michaelthielemann/kestrel/logger";
 import authnMulti from "@michaelthielemann/kestrel-authn-multi";
 import { hashPassword, verifyPassword } from "@michaelthielemann/kestrel-authn-multi/impl";
 import mfa from "@michaelthielemann/kestrel-mfa-totp";
+import { base32Decode, totp } from "@michaelthielemann/kestrel-mfa-totp/impl";
 import persistence from "@michaelthielemann/kestrel-persistence-sqlite";
+import { presetModuleConfig, type ModuleEntry } from "../pipelines/config";
+import { contentModel, features } from "../../../playground/shared/model";
+import fieldTypes from "../../../playground/shared/field-types";
 
 const GUIDE = readFileSync(new URL("../../../docs/deployment.md", import.meta.url), "utf8");
-const SCRIPT = /```js\n(import \{ randomUUID \}[\s\S]*?)```/.exec(GUIDE)?.[1] ?? "";
 const OLD_PASSWORD = "the owner's long password";
 const NEW_PASSWORD = "a replacement password";
 const MFA_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const STEP_MS = 30_000;
 
 let directory = "";
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "kestrel-web-recovery-"));
-  writeFileSync(join(directory, "recover.mjs"), SCRIPT);
+  vi.stubEnv("KESTREL_RECOVERY_USERNAME", undefined);
+  vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", undefined);
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(directory, { recursive: true, force: true });
 });
 
-function runScript(file: string, args: string[], env: Record<string, string>) {
-  const inherited = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[0] !== "FACTOR" && entry[0] !== "NEW_PASSWORD_HASH"));
-  return spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", join(directory, "recover.mjs"), file, ...args], { env: { ...inherited, ...env }, encoding: "utf8" });
+function recordingLogger(): Logger & { warnings: string[] } {
+  const warnings: string[] = [];
+  return { warnings, step() {}, info() {}, warn: (message) => void warnings.push(message), error() {} };
 }
 
-describe("the recovery script of the deployment guide", () => {
-  it("resets the password and the factor of the only administrator while the instance runs", async () => {
-    const file = join(directory, "kestrel.db");
-    const kestrel = await boot({
-      config: {
-        modules: [
-          { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file } },
-          { use: "@michaelthielemann/kestrel-authn-multi", config: { bootstrap: { username: "owner", passwordHash: hashPassword(OLD_PASSWORD), roles: ["admin"] } } },
-          { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: MFA_KEY, enforce: "none" } },
-          { use: "@michaelthielemann/kestrel-audit-persistence", config: {} },
-        ],
-        triggers: [],
-        http: null,
-      },
-      modules: [persistence, authnMulti, mfa, audit],
-      pipelines: [
-        definePipeline({ name: "login", steps: ["authn.login", "mfa.check"] }),
-        definePipeline({ name: "setup", steps: ["mfa.startSetup"] }),
-        definePipeline({ name: "whoami", steps: ["authn.requireUser", "authn.loadIdentity"] }),
+function configOf(modules: readonly ModuleEntry[], use: string): Record<string, unknown> {
+  const entry = modules.find((candidate) => candidate.use === `@michaelthielemann/kestrel-${use}`);
+  if (entry === undefined) throw new Error(`no ${use} entry`);
+  return boundaryCast<Record<string, unknown>>(effectiveModuleConfig(entry), "host");
+}
+
+async function bootFromPreset(bootstrapHash: string, logger: Logger = recordingLogger()) {
+  const presetModules = presetModuleConfig({
+    dataDir: directory,
+    blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(directory, "blobs") } },
+    model: contentModel,
+    features: [...features, "mfa"],
+    fieldTypes,
+    roles: { roles: { admin: ["*"] }, anonymous: [] },
+    bootstrap: { username: "owner", passwordHash: bootstrapHash },
+    mfa: { secretKey: MFA_KEY },
+  });
+  const kestrel = await boot({
+    config: {
+      modules: [
+        { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file: join(directory, "kestrel.db") } },
+        { use: "@michaelthielemann/kestrel-authn-multi", config: configOf(presetModules, "authn-multi") },
+        { use: "@michaelthielemann/kestrel-mfa-totp", config: configOf(presetModules, "mfa-totp") },
       ],
-      logger: silentLogger,
-    });
-    const post = (pipeline: string, body: Record<string, unknown>, headers: Record<string, string> = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: `POST /${pipeline}` }, ip: "198.51.100.7", headers, body });
-    try {
-      const session = await post("login", { username: "owner", password: OLD_PASSWORD });
-      const token = boundaryCast<{ token: string }>(session.result, "json").token;
-      expect((await post("setup", { username: "owner", password: OLD_PASSWORD })).status).toBe(200);
-      expect((await post("whoami", {}, { authorization: `Bearer ${token}` })).status).toBe(200);
+      triggers: [],
+      http: null,
+    },
+    modules: [persistence, authnMulti, mfa],
+    pipelines: [
+      definePipeline({ name: "login", steps: ["authn.login", "mfa.check"] }),
+      definePipeline({ name: "setup", steps: ["mfa.startSetup"] }),
+      definePipeline({ name: "whoami", steps: ["authn.requireUser", "authn.loadIdentity"] }),
+    ],
+    logger,
+  });
+  const post = (pipeline: string, body: Record<string, unknown>, headers: Record<string, string> = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: `POST /${pipeline}` }, ip: "198.51.100.7", headers, body });
+  return { kestrel, post };
+}
 
-      const listing = runScript(file, [], {});
-      expect(listing.status).toBe(0);
-      const id = listing.stdout.split(" ")[0] ?? "";
+type Post = Awaited<ReturnType<typeof bootFromPreset>>["post"];
 
-      const run = runScript(file, [id], { FACTOR: "delete", NEW_PASSWORD_HASH: hashPassword(NEW_PASSWORD, { format: "scrypt" }) });
-      expect(run.stderr).toBe("");
-      expect(run.status).toBe(0);
+async function enroll(post: Post, password: string): Promise<{ token: string; code: (offset: number) => string }> {
+  const started = await post("setup", { username: "owner", password });
+  expect(started.status).toBe(200);
+  const secret = base32Decode(boundaryCast<{ secret: string }>(started.result, "json").secret);
+  const code = (offset: number) => totp(secret, Math.floor(Date.now() / STEP_MS) + offset);
+  const confirmed = await post("login", { username: "owner", password, code: code(0) });
+  expect(confirmed.status).toBe(200);
+  return { token: boundaryCast<{ token: string }>(confirmed.result, "json").token, code };
+}
 
-      expect((await post("whoami", {}, { authorization: `Bearer ${token}` })).status).toBe(401);
-      expect((await post("login", { username: "owner", password: OLD_PASSWORD })).status).toBe(401);
-      expect((await post("login", { username: "owner", password: NEW_PASSWORD })).status).toBe(200);
+describe("emergency access from KESTREL_RECOVERY_USERNAME and KESTREL_RECOVERY_PASSWORD_HASH", () => {
+  it("gives the locked-out administrator a new password and a new second factor at the next start, once per value", async () => {
+    const bootstrapHash = hashPassword(OLD_PASSWORD);
+    const before = await bootFromPreset(bootstrapHash);
+    const lost = await enroll(before.post, OLD_PASSWORD);
+    await before.kestrel.stop();
 
-      const db = new DatabaseSync(file, { readOnly: true });
-      try {
-        expect(db.prepare('SELECT COUNT(*) AS n FROM mfa_factors WHERE "userId" = ?').get(id)).toMatchObject({ n: 0 });
-        const entries = db.prepare('SELECT "event", "identityId", "params" FROM audit_entries WHERE "event" LIKE \'user.%\' ORDER BY "event"').all();
-        expect(entries.map((entry) => entry.event)).toEqual(["user.passwordSet", "user.secondFactorReset"]);
-        expect(entries.every((entry) => entry.identityId === null && entry.params === JSON.stringify({ id, via: "database" }))).toBe(true);
-      } finally {
-        db.close();
-      }
-    } finally {
-      await kestrel.stop();
-    }
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", hashPassword(NEW_PASSWORD));
+    const logger = recordingLogger();
+    const recovered = await bootFromPreset(bootstrapHash, logger);
+    expect(logger.warnings.filter((line) => line.includes("recovery is set"))).toHaveLength(2);
+    expect((await recovered.post("whoami", {}, { authorization: `Bearer ${lost.token}` })).status).toBe(401);
+    expect((await recovered.post("login", { username: "owner", password: OLD_PASSWORD })).status).toBe(401);
+    expect((await recovered.post("login", { username: "owner", password: NEW_PASSWORD })).code).toBe("SECOND_FACTOR_SETUP_REQUIRED");
+    const renewed = await enroll(recovered.post, NEW_PASSWORD);
+    await recovered.kestrel.stop();
+
+    const again = await bootFromPreset(bootstrapHash);
+    expect((await again.post("whoami", {}, { authorization: `Bearer ${renewed.token}` })).status).toBe(200);
+    expect((await again.post("login", { username: "owner", password: NEW_PASSWORD })).code).toBe("SECOND_FACTOR_REQUIRED");
+    await again.kestrel.stop();
+
+    vi.stubEnv("KESTREL_RECOVERY_USERNAME", undefined);
+    vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", undefined);
+    const quiet = recordingLogger();
+    const removed = await bootFromPreset(bootstrapHash, quiet);
+    expect(quiet.warnings.filter((line) => line.includes("recovery"))).toEqual([]);
+    expect((await removed.post("whoami", {}, { authorization: `Bearer ${renewed.token}` })).status).toBe(200);
+    await removed.kestrel.stop();
   });
 
   it("makes a hash that kestrel verifies from the one-liner in the guide, reading the password from stdin", async () => {

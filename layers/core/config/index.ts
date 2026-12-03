@@ -48,6 +48,27 @@ export function mfaKey(): string {
   return DEVELOPMENT_MFA_KEY;
 }
 
+/** The account `recovery` gives back at the next start, and the new password hash it sets. */
+export interface Recovery {
+  username: string;
+  passwordHash: string;
+}
+
+/**
+ * The emergency access after a lockout from `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` in
+ * `env` (`process.env` by default): both set gives `{ username, passwordHash }`, neither gives `undefined`. One
+ * without the other throws naming the missing variable. The hash is not checked here; the module refuses a malformed one
+ * when it loads its config.
+ */
+export function envRecovery(env: EnvMap = process.env): Recovery | undefined {
+  const username = envValue("KESTREL_RECOVERY_USERNAME", env);
+  const passwordHash = envValue("KESTREL_RECOVERY_PASSWORD_HASH", env);
+  if (username === undefined && passwordHash === undefined) return undefined;
+  if (username === undefined) throw new Error("kestrel.config: KESTREL_RECOVERY_USERNAME must be set together with KESTREL_RECOVERY_PASSWORD_HASH");
+  if (passwordHash === undefined) throw new Error("kestrel.config: KESTREL_RECOVERY_PASSWORD_HASH must be set together with KESTREL_RECOVERY_USERNAME");
+  return { username, passwordHash };
+}
+
 /** A signing key and the keys it replaced. */
 export interface SigningKeys {
   secretKey: string;

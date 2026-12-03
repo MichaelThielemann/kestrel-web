@@ -390,6 +390,7 @@ calls them before it has read a schema at all.
 | `sitemap` | no | `true` — `false` writes no `sitemap.xml` |
 | `robots` | no | `{}` — `{ policy?: "allow" \| "disallow", extra?: string[] }` for `robots.txt`; without `policy`, the one `KESTREL_ROBOTS_POLICY` names, otherwise `allow` in a production build and `disallow` under `nuxt dev`, with a warning at boot. `extra` lines follow the policy verbatim. `false` leaves `robots.txt` to you. `envRobots()` from `#kestrel/config` reads the policy from `KESTREL_ROBOTS_POLICY` |
 | `migrations` | with the `migrations` feature | — `{ migrations, mode? }`, the `#kestrel/migrations` list (§10); the feature without it throws |
+| `recovery` | no | `envRecovery()` — `{ username, passwordHash }` or `null`: emergency access after a lockout, given to `authn-multi` and, with the `mfa` feature, to `mfa-totp`. At the next start the existing account named `username` gets `passwordHash` as its password, its sessions end and its second factor is removed, once per value; `null` turns it off whatever the environment says. The deployment guide's "Locked-out administrator" gives the steps |
 | `mfa` | no | `{}` — `{ secretKey?, previousSecretKeys?, issuer?, enforce? }`, used only with the `mfa` feature: `secretKey` seals every second factor's secret (32 bytes as 64 hex digits; default `mfaKey()` from `#kestrel/config`, which reads `KESTREL_MFA_KEY` and requires it in production), `previousSecretKeys` lists keys it replaced, whose factors keep working, `issuer` is the name an authenticator app shows, `enforce` (`"all"` default, `"none"`, `{ permissions }`) who must set a factor up |
 | `session` | no | `{ identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true }`; the minimum applies when a password is set (bootstrap excluded), so an account whose existing password is shorter still logs in and meets the minimum at its next change |
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
@@ -607,6 +608,12 @@ for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-de
 `envStorageMigrations()` from `#kestrel/config`, and for `KESTREL_DATABASE_FILE`, which the literal `file`
 above ignores.
 
+A hand-written list reads `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` only where its
+`authn-multi` and `mfa-totp` entries take the same `recovery` from `envRecovery()` of `#kestrel/config`:
+`const recovery = envRecovery();` above the list and `...(recovery === undefined ? {} : { recovery })` in the
+`config` of both entries. Without it the variables have no effect, and the emergency access of the deployment guide
+("Locked-out administrator") does not work.
+
 ### `#kestrel/config` — the environment plumbing
 
 A second alias, independent of the preset, for what every deployment needs anyway:
@@ -617,6 +624,7 @@ A second alias, independent of the preset, for what every deployment needs anywa
 | `requiredEnv(name, env?)` | The variable's value, or throws `kestrel.config: <name> must be set in this environment`. |
 | `adminPasswordHash()` | In production `KESTREL_ADMIN_PASSWORD_HASH`, required. Otherwise that variable when set, else the built-in development hash of `change-me`, with one `console.warn`. |
 | `envBlobstore(dataDir, env?)` | Picks the blobstore module from `KESTREL_BLOBSTORE`; see the list below the table for the exact variables each choice reads. |
+| `envRecovery(env?)` | `{ username, passwordHash }` from `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH`, `undefined` while neither is set; one without the other throws naming the missing variable. The hash is not checked there; the module refuses a malformed one at boot, naming `recovery.passwordHash`. `presetModuleConfig()` uses it as the default of its `recovery` option. |
 | `envStorageMigrations(env?)` | `check` or `apply` from `KESTREL_STORAGE_MIGRATIONS`; unset or empty means `check`, any other value throws. `presetModuleConfig()` passes it to media-default, images-default and authn-multi as `storageMigrations`. |
 
 `env` is a map of variable names to values, `process.env` when it is left out; the helpers read nothing

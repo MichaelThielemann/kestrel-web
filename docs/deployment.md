@@ -98,6 +98,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `KESTREL_DEVICE_KEY` | in production without `mfa` | the key that signs the device cookies of known devices (64 hex digits); `deviceKeys()` uses the `mfa` feature's keys without it, and otherwise a random key per process, with one `console.warn` under `NODE_ENV=production`, so a restart forgets every known device until its next sign-in |
 | `KESTREL_MFA_KEY` | in production, with the `mfa` feature | the key that seals the second factors' secrets (64 hex digits); `mfaKey()` throws without it under `NODE_ENV=production` and otherwise falls back to a development key with one `console.warn` |
 | `KESTREL_ADMIN_PASSWORD_HASH` | in production | the bootstrap user's password hash; `adminPasswordHash()` throws without it under `NODE_ENV=production` and otherwise falls back to the hash of `change-me` with one `console.warn` |
+| `KESTREL_RECOVERY_USERNAME`, `KESTREL_RECOVERY_PASSWORD_HASH` | no, both or neither | emergency access for a locked-out account: read by `envRecovery()` and given by `presetModuleConfig()` to authn-multi and, with the `mfa` feature, to mfa-totp; the next start sets the hash as the account's password, ends its sessions and removes its second factor, once per pair, with a warning at every start while they are set. Set them only for the recovery and remove them right after (§7, "Locked-out administrator") |
 | `KESTREL_BLOBSTORE` | in production | `s3` or `filesystem`; `envBlobstore()` throws in production when it is neither |
 | `KESTREL_S3_BUCKET`, `KESTREL_S3_ENDPOINT`, `KESTREL_S3_REGION`, `KESTREL_S3_ACCESS_KEY_ID`, `KESTREL_S3_SECRET_ACCESS_KEY` | with `KESTREL_BLOBSTORE=s3` | the S3 blobstore, `forcePathStyle: true`; each missing one throws naming itself |
 | `KESTREL_S3_ALLOW_INSECURE_ENDPOINT` | no | `true` lets `KESTREL_S3_ENDPOINT` be plain `http://` outside loopback (`localhost`, `127.0.0.0/8`, `[::1]`), with a warning at every boot; otherwise such an endpoint stops the boot, since credentials, objects and replica snapshots would cross the network unencrypted |
@@ -618,7 +619,7 @@ Points that matter:
 - **Administrator accounts.** Keep at least two accounts that hold the `users.manage` permission, which
   the `admin` role of a scaffolded site carries. An administrator who loses the device and the recovery codes, or forgets the
   password, is reset by the other one under **System → Users**; with a single administrator, user
-  management, System and Restore stay blocked until someone edits the database as described below.
+  management, System and Restore stay blocked until the account is recovered at a restart, as described below.
   Editors keep working and publishing meanwhile. Create the second account right after the first sign-in.
 - **Known devices.** Ten wrong passwords for an account within five minutes
   block it for every browser that has not signed in to it before, for up to 15 minutes at a time. A browser
@@ -710,116 +711,70 @@ is up, nothing more.
 
 ### Locked-out administrator
 
-When the only administrator has lost the device and the recovery codes, is locked, or has forgotten the
-password, nobody can reset the account through the admin: a reset refuses the caller's own account, and
-the bootstrap user from `KESTREL_ADMIN_PASSWORD_HASH` is created only while the user table is empty. With the
-SQLite database a second process can fix the account while the server keeps running. The server reads
-accounts and factors from the file on every request, so the change applies at once and needs no restart,
-and the `replication` feature ships the second writer's changes like any other. The process needs the Node.js
-that runs the server (22.18 or later) and the path of the database file, `<dataDir>/kestrel.db` (§3).
+When the only administrator has forgotten the password, or lost the device and the recovery codes of the second
+factor, nobody can help through the admin: a reset refuses the caller's own account, and the bootstrap user from
+`KESTREL_ADMIN_PASSWORD_HASH` is created only while the user table is empty. Two variables give the account back at
+the next start, without a route and without touching the database:
 
-This procedure has run against a local instance. It has not run on Cloud Foundry yet, where the process
-would start in the container through `cf ssh <app>`.
+| variable | value |
+|---|---|
+| `KESTREL_RECOVERY_USERNAME` | the account's name, exactly as stored (letter case included) |
+| `KESTREL_RECOVERY_PASSWORD_HASH` | the hash of its new password |
 
-1. Make the new password hash outside the host, so the password never reaches the shell of the server and
-   stays out of the shell history of both machines. The password must still meet `minPasswordLength` of
-   `authn-multi` (default 12): the script does not check it, so a shorter password would be accepted here
-   and then break the minimum that the product enforces everywhere else. In a Bash shell, `read` types the
-   password without echo and `printf` is built in, so it appears in no process list either:
+With both set, the start gives the account the new password, ends all its sessions and, with the `mfa` feature,
+removes its second factor, so it sets up a new one at its next sign-in. Its roles stay as they are and no account
+is created: a name no account has changes nothing. Each pair applies once; a restart with the same pair leaves a
+password or a second factor set since alone, so a forgotten variable does not undo the new factor. While the variables
+are set, every start reports the boot warning `recovery-set`, listed with the other boot warnings and logged. The start that applies them logs a warning per change that names the
+account and its id; there is no audit entry for it. One variable without the other stops the config from loading, naming the
+missing one; a hash that is not a password hash stops the start with the module's config error `recovery.passwordHash: invalid_format`.
 
-   `read -rs PW && printf '%s' "$PW" | node -e 'const c = require("node:crypto"); const s = c.randomBytes(16); console.log("scrypt$" + s.toString("hex") + "$" + c.scryptSync(require("node:fs").readFileSync(0, "utf8"), s, 64).toString("hex"))'; unset PW`
+Make the hash on your own machine, so the password never reaches the server. It must meet `minPasswordLength`
+(default 12); the hash does not carry the length, so nothing checks it later. In a Bash shell, `read` takes the
+password without echo and `printf` is built in, so it appears in no process list or shell history:
 
-   The hash is not a secret, but keep it as private as the database. Skip the step when only the factor is
-   lost.
-2. Save the script below as `recover.mjs` on the host, for example with a heredoc in the shell, and list the
-   accounts with `node recover.mjs <database file>` to find the account's id.
-3. Run it for that account. `FACTOR` is one of `delete` (removes the factor; the account sets up a new one at
-   its next sign-in), `clear` (empties the factor and its lock but keeps its row; only a `mfa` setup with
-   `requireEnrollmentCode` needs it, which the preset does not set) and `unlock` (lifts the lock after wrong codes, keeps the factor).
-   `delete` and `clear` also end the account's sessions, in case the lost device was stolen, and answer an
-   account without a second factor with an error and no change. `NEW_PASSWORD_HASH` sets the password and ends
-   the sessions too. Either variable alone is fine.
+`read -rs PW && printf '%s' "$PW" | node -e 'const c = require("node:crypto"); const s = c.randomBytes(16); console.log("scrypt$" + s.toString("hex") + "$" + c.scryptSync(require("node:fs").readFileSync(0, "utf8"), s, 64).toString("hex"))'; unset PW`
 
-   `FACTOR=delete NEW_PASSWORD_HASH='scrypt$…' node recover.mjs <database file> <user id>`
+The hash is not the password, but keep it as private as the database.
 
-Each change and its audit entry are written in one short transaction. The entry (`user.secondFactorReset`,
-`user.secondFactorUnlocked` or `user.passwordSet`, with `via: "database"` and the account's id in `params`, no
-actor) joins the `audit_entries` of §11, "Security events"; the script skips it, with a note, when the database has
-no `audit_entries` collection. `node:sqlite` prints an `ExperimentalWarning`; it is not an error.
+**On Cloud Foundry**, with the app `mysite` and the account `admin`:
 
-```js
-import { randomUUID } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
+1. Make the hash as above.
+2. Set both variables. The single quotes keep the shell from reading the `$` signs of the hash:
 
-const [file, userId] = process.argv.slice(2);
-const { FACTOR: factor, NEW_PASSWORD_HASH: hash } = process.env;
-if (!file) throw new Error("usage: [FACTOR=delete|clear|unlock] [NEW_PASSWORD_HASH=scrypt$...] node recover.mjs <database file> [<user id>]");
-if (factor !== undefined && !["delete", "clear", "unlock"].includes(factor)) throw new Error("FACTOR must be delete, clear or unlock");
-if (hash !== undefined && !/^scrypt\$[0-9a-f]+\$[0-9a-f]+$/.test(hash)) throw new Error("NEW_PASSWORD_HASH must look like scrypt$<salt>$<hash>");
+   ```sh
+   cf set-env mysite KESTREL_RECOVERY_USERNAME admin
+   cf set-env mysite KESTREL_RECOVERY_PASSWORD_HASH 'scrypt$…'
+   ```
 
-const db = new DatabaseSync(file);
-db.exec("PRAGMA busy_timeout = 10000");
+3. Restart the app: `cf restart mysite`. A restage is not needed; the variables are read when the server starts.
+   With the `replication` feature the start rebuilds the database from the replica first and ships the change
+   like any other write.
+4. Check the log: `cf logs mysite --recent | grep recovery` shows `recovery set a new password for account "admin"`
+   and, with the `mfa` feature, `recovery removed the second factor of account "admin"`. `recovery names no
+   account` means the name does not match a stored account; correct `KESTREL_RECOVERY_USERNAME` and restart.
+5. Sign in under `/admin` with the new password, set up the new second factor and keep its recovery codes.
+6. Remove both variables:
 
-if (userId === undefined) {
-  for (const row of db.prepare('SELECT "id", "username", "active", "roles" FROM authn_users ORDER BY "username"').all()) console.log(row.id, row.username, row.active ? "active" : "inactive", row.roles);
-  process.exit(0);
-}
-if (!factor && !hash) throw new Error("nothing to do: set FACTOR and/or NEW_PASSWORD_HASH");
-if (!db.prepare('SELECT 1 FROM authn_users WHERE "id" = ?').get(userId)) throw new Error(`no account with id ${userId}`);
+   ```sh
+   cf unset-env mysite KESTREL_RECOVERY_USERNAME
+   cf unset-env mysite KESTREL_RECOVERY_PASSWORD_HASH
+   ```
 
-const audited = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_entries'").get() !== undefined;
-if (!audited) console.log("no audit_entries collection: the changes are not recorded");
+7. Restart again, `cf restart mysite`, and check that the log no longer shows `recovery is set`.
 
-function endSessions() {
-  db.prepare('DELETE FROM authn_sessions WHERE "userId" = ?').run(userId);
-}
+Do not put the variables into the manifest: `kestrel update` and the next `cf push` would apply them to every later
+start, and the warning would never go away. Never stop the app to edit the database instead: the file lives on the
+container's disk and goes with it.
 
-function change(event, work) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    if (work() === 0) throw new Error("the account has no second factor");
-    if (audited) {
-      db.prepare('INSERT INTO audit_entries ("id", "eventId", "event", "at", "identityId", "ip", "params") VALUES (?, NULL, ?, ?, NULL, NULL, ?)').run(randomUUID(), event, Date.now(), JSON.stringify({ id: userId, via: "database" }));
-    }
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-  console.log(`done: ${event}`);
-}
+On a host with a fixed disk the steps are the same: set the two variables where the server's environment lives
+(the `EnvironmentFile` of §5, the container's environment of §6), restart, sign in, remove them, restart. There,
+with the server stopped, `kestrel user set-password <name>` from the project root also sets a password, without the
+variables; it leaves the second factor as it is.
 
-if (factor === "delete") {
-  change("user.secondFactorReset", () => {
-    const { changes } = db.prepare('DELETE FROM mfa_factors WHERE "userId" = ?').run(userId);
-    endSessions();
-    return changes;
-  });
-}
-if (factor === "clear") {
-  change("user.secondFactorReset", () => {
-    const { changes } = db.prepare(`UPDATE mfa_factors SET "secret" = '', "confirmed" = 0, "lastStep" = 0, "recovery" = '[]', "failures" = 0, "locks" = 0, "lockedUntil" = 0, "enrollment" = NULL, "rev" = "rev" + 1 WHERE "userId" = ?`).run(userId);
-    endSessions();
-    return changes;
-  });
-}
-if (factor === "unlock") {
-  change("user.secondFactorUnlocked", () => db.prepare('UPDATE mfa_factors SET "failures" = 0, "locks" = 0, "lockedUntil" = 0, "rev" = "rev" + 1 WHERE "userId" = ?').run(userId).changes);
-}
-if (hash) {
-  change("user.passwordSet", () => {
-    const { changes } = db.prepare('UPDATE authn_users SET "passwordHash" = ? WHERE "id" = ?').run(hash, userId);
-    endSessions();
-    return changes;
-  });
-}
-```
+These steps have run against a local start. They have not run on Cloud Foundry yet.
 
-On a host with a fixed disk, stopping the server first works too, with the same statements in any SQLite shell:
-`DELETE FROM mfa_factors WHERE "userId" = '<id>';`, `UPDATE mfa_factors SET "failures" = 0, "locks" = 0,
-"lockedUntil" = 0, "rev" = "rev" + 1 WHERE "userId" = '<id>';`, and for the password `UPDATE authn_users SET
-"passwordHash" = '<hash>' WHERE "id" = '<id>';` followed by `DELETE FROM authn_sessions WHERE "userId" = '<id>';`.
-On Cloud Foundry, do not stop the app: the file lives on the container's disk and goes with it.
+Keep at least two administrator accounts so that none of this is needed (§7, "Administrator accounts").
 
 ## 7.5 Scaling public traffic
 
