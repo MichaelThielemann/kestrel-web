@@ -1975,7 +1975,9 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
   on the field; everything else lands in `options`. An object/array `default` is handed to Vue as a
   factory (cloned per instance) while the field keeps the literal.
 - **`defineBlock(meta)`** (`layers/core/app/utils/define-block.ts`, auto-imported) is a runtime no-op
-  returning its argument; only the build-time extractor reads it.
+  returning its argument; only the build-time extractor reads it. `slotLabels` gives each slot an editor-facing
+  name (`{ left: { en: "Left column", de: "Linke Spalte" } }`); a slot without one shows its humanized name, an
+  unlabelled `default` slot shows none, and a label for a slot missing from `slots` fails the build.
 - **Extraction** (`modules/blocks/extract-block.ts`): the SFC's `<script setup>` is parsed with
   `@babel/parser`; the first top-level `defineProps(…)` / `defineBlock(…)` argument object (also found
   inside `withDefaults(…)`, and behind `as` / `satisfies` / `!` / parentheses) is sliced from the source
@@ -2055,7 +2057,7 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
 - **Details popover**: each `BlockPicker.vue` item (`BlockPickerItem.vue`) carries an (i) button —
   always visible in the list view, shown on hover/focus in the grid and large views — that opens a
   `KestrelUiPopover` (`BlockPickerDetails.vue`) built from the pure `blockDetails(block, lang)` helper
-  (`layers/admin/app/utils/block-details.ts`): the resolved description, slot names (or "No slots"), a
+  (`layers/admin/app/utils/block-details.ts`): the resolved description, slot labels (or "No slots"), a
   compact fields table (label, type, required), declared `imageSizes` (name + dimensions) and the
   `source` path. The info button sits next to the pick button as a sibling, not nested inside it, so
   opening details never triggers a pick.

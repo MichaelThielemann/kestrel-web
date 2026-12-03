@@ -52,10 +52,25 @@ async function firePointer(el: Element, type: string, init: { pointerId: number;
 
 describe('BlockTree', () => {
   it('names the add button after a named slot, and plainly for the default slot', async () => {
-    const named = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), parentId: 'c1', slotName: 'items' } })
-    expect(named.find('.block-tree__add-btn').text()).toBe(interpolate(en['blocks.addInto'], { slot: 'items' }))
+    const named = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), parentId: 'c1', slotName: 'items', slotTitle: 'Linke Spalte' } })
+    expect(named.find('.block-tree__add-btn').text()).toBe(interpolate(en['blocks.addInto'], { slot: 'Linke Spalte' }))
     const plain = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, slotName: 'default' } })
     expect(plain.find('.block-tree__add-btn').text()).toBe(en['blocks.add'])
+  })
+
+  it('shows the declared slot label in the slot head and the add button, and no head for an unlabelled default slot', async () => {
+    const ctx = createCtx()
+    ctx.byName = {
+      ...ctx.byName,
+      columns: { name: 'columns', label: 'Columns', slots: ['left', 'right', 'default'], slotLabels: { left: { en: 'Left column', de: 'Linke Spalte' } }, fields: {} },
+    }
+    const blocks: BlockRow[] = [{ id: 'k1', type: 'columns', props: {}, slots: {} }]
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks, selectedId: null, ctx, root: true } })
+    expect(wrapper.findAll('.block-tree__slot-label').map((w) => w.text())).toEqual(['Left column', 'Right'])
+    const adds = wrapper.findAll('.block-tree__add-btn').map((w) => w.text())
+    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Left column' }))
+    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Right' }))
+    expect(adds.filter((text) => text === en['blocks.add'])).toHaveLength(2)
   })
 
   it('renders a node per block, labelled from the block definition', async () => {

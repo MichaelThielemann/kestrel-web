@@ -5,6 +5,8 @@ export interface BlockMeta {
   label?: Localized;
   description?: Localized;
   slots?: string[];
+  /** Editor-facing name per slot, by slot name. A slot without an entry shows its humanized name; `default` shows none. */
+  slotLabels?: Record<string, Localized>;
   icon?: string;
   image?: string;
   imageSizes?: Omit<ImageSizeDecl, "label">[];

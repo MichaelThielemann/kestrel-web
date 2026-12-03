@@ -21,6 +21,11 @@ describe('blockDetails', () => {
     expect(blockDetails(withoutSlots, 'en').slots).toEqual([])
   })
 
+  it('resolves a label per slot and leaves an unlabelled default slot null', () => {
+    const block: SerializedBlock = { name: 'columns', slots: ['left', 'right', 'default'], slotLabels: { left: { en: 'Left', de: 'Links' } }, fields: {} }
+    expect(blockDetails(block, 'de').slotLabels).toEqual({ left: 'Links', right: 'Right', default: null })
+  })
+
   it('maps fields to a compact shape with a resolved label, type and required flag', () => {
     const block: SerializedBlock = {
       name: 'hero',

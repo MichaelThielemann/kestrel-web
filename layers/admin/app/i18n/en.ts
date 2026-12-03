@@ -478,6 +478,7 @@ export const en = {
   'blocks.pasteFromClipboardPlural': 'Paste from clipboard ({n} blocks)',
   'blocks.pickerDetailsFor': 'Details for {type}',
   'blocks.pickerDetailsSlots': 'Slots',
+  'blocks.slotDefault': 'Content',
   'blocks.pickerDetailsNoSlots': 'No slots',
   'blocks.pickerDetailsFields': 'Fields',
   'blocks.pickerDetailsFieldName': 'Field',

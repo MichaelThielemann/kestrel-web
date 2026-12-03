@@ -4,6 +4,10 @@
 
 ### Added
 
+- `defineBlock({ slotLabels })` names a block's slots for editors, per language. The block tree shows the label in the slot head,
+  the add button and the block picker details; without one, a slot shows its humanized name and an unlabelled
+  `default` slot shows none.
+
 - `useToast()` has a `warning` tone (`warning()`, `push('warning', …)`); the toast host announces it like an error.
 - The admin reads why a path was refused from the structured fields kestrel sends with a path field error
   (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and

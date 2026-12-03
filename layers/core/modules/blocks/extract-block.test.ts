@@ -14,6 +14,12 @@ describe("blockNameFromFile", () => {
 });
 
 describe("extractBlockDef", () => {
+  it("carries slot labels and rejects a label for an undeclared slot", () => {
+    const block = extractBlockDef(sfc("defineBlock({ slots: ['left', 'right'], slotLabels: { left: { en: 'Left', de: 'Links' } } })"), "Columns.vue");
+    expect(block?.slotLabels).toEqual({ left: { en: "Left", de: "Links" } });
+    expect(() => extractBlockDef(sfc("defineBlock({ slots: ['left'], slotLabels: { middle: 'M' } })"), "Columns.vue")).toThrow(/Columns\.vue: slotLabels names "middle" which is not in slots/);
+  });
+
   it("reads field factories and block metadata", () => {
     const block = extractBlockDef(
       sfc(`const props = defineProps({

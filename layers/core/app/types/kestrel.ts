@@ -184,6 +184,7 @@ export interface SerializedBlock {
   label?: Localized
   description?: Localized
   slots?: string[]
+  slotLabels?: Record<string, Localized>
   icon?: string
   image?: string
   imageFile?: string

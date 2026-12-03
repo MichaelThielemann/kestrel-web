@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { blockExcerpt, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
 import BlockPicker from './BlockPicker.vue'
@@ -23,6 +24,7 @@ const props = withDefaults(
 
     parentId?: string | null
     slotName?: string | null
+    slotTitle?: string | null
 
     root?: boolean
 
@@ -36,6 +38,7 @@ const props = withDefaults(
 const { t, lang } = useT()
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
+const slotLabelOf = (type: string, name: string): string | null => slotLabel(props.ctx.byName[type], name, lang.value)
 const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
 
 const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])
@@ -56,6 +59,7 @@ watch(() => props.focusRequest, (request) => {
 }, { flush: 'post' })
 
 const picking = ref(false)
+const addLabel = computed(() => (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')))
 
 function onRowMenu(id: string, action: string): void {
   if (action === 'duplicate') props.ctx.ops.duplicate(id)
@@ -158,7 +162,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <span class="block-tree__slot-label">{{ humanizeFieldName(name) }}</span>
+            <span v-if="slotLabelOf(block.type, name)" class="block-tree__slot-label">{{ slotLabelOf(block.type, name) }}</span>
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"
@@ -169,6 +173,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
               :readonly="readonly"
               :parent-id="block.id"
               :slot-name="name"
+              :slot-title="slotLabelOf(block.type, name)"
             />
           </div>
         </div>
@@ -188,7 +193,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
         @click="openPicker"
       >
         <KestrelUiIcon name="plus" :size="15" />
-        <span>{{ slotName && slotName !== 'default' ? t('blocks.addInto', { slot: slotName }) : t('blocks.add') }}</span>
+        <span>{{ addLabel }}</span>
       </KestrelUiButton>
 
       <BlockPicker

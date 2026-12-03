@@ -7,7 +7,7 @@ const props = defineProps({
     choices: [{ value: '1-1', label: '1 : 1' }, { value: '2-1', label: '2 : 1' }, { value: '1-2', label: '1 : 2' }],
   }),
 })
-defineBlock({ label: { en: 'Columns', de: 'Spalten' }, slots: ['left', 'right'], icon: 'columns', tags: ['layout'] })
+defineBlock({ label: { en: 'Columns', de: 'Spalten' }, slots: ['left', 'right'], slotLabels: { left: { en: 'Left column', de: 'Linke Spalte' }, right: { en: 'Right column', de: 'Rechte Spalte' } }, icon: 'columns', tags: ['layout'] })
 
 const TRACKS: Record<string, string> = { '1-1': '1fr 1fr', '2-1': '2fr 1fr', '1-2': '1fr 2fr' }
 const tracks = computed(() => TRACKS[props.ratio ?? '1-1'] ?? TRACKS['1-1'])

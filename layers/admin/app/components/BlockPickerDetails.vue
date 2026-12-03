@@ -23,7 +23,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
       <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsSlots') }}</h3>
       <p v-if="!details.slots.length" class="block-picker-details__empty">{{ t('blocks.pickerDetailsNoSlots') }}</p>
       <ul v-else class="block-picker-details__slots">
-        <li v-for="slot in details.slots" :key="slot">{{ slot }}</li>
+        <li v-for="slot in details.slots" :key="slot">{{ details.slotLabels[slot] ?? t('blocks.slotDefault') }}</li>
       </ul>
     </section>
 
