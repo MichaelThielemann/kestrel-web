@@ -160,7 +160,7 @@ describe('CollectionDeleteDialog', () => {
     expect(body.textContent).not.toContain(en['common.delete'] + '?')
   })
 
-  it('offers only to close, without the undo warning or a count line, when a mount blocks every page', async () => {
+  it('keeps the delete button and the undo warning and says the delete will be refused when a mount blocks the page', async () => {
     const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount], mountedCount: 1 }) },
@@ -169,10 +169,29 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
     expect(text).toContain(en['list.deleteMountedWarn'])
-    expect(text).not.toContain(en['list.deleteSummary'])
+    expect(text).toContain(en['list.deleteSummary'])
     expect(text).not.toContain(en['refs.referencedBy_one'])
     expect(text).toContain(en['field.mounts.label'])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
+    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+  })
+
+  it('names how many pages of a batch a mount blocks', async () => {
+    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
+    const one = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount], mountedCount: 1 }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => one.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteMountedWarnOne'])
+    expect(document.body.textContent).toContain(en['list.deleteSummaryPlural'].replace('{n}', '2'))
+    one.unmount()
+
+    const many = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, referencedCount: 2, referenced: [{ id: 'a', referrers: 1 }, { id: 'b', referrers: 1 }], references: [mount], mountedCount: 2 }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => many.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteMountedWarnPlural'].replace('{n}', '2'))
   })
 
   it('keeps the delete button and names both kinds of referrers when a mount blocks only some pages', async () => {
@@ -183,7 +202,7 @@ describe('CollectionDeleteDialog', () => {
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
-    expect(text).toContain(en['list.deleteMountedWarn'])
+    expect(text).toContain(en['list.deleteMountedWarnOne'])
     expect(text).toContain(en['list.deleteReferrersWarn'].replace('{n}', '1'))
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
   })

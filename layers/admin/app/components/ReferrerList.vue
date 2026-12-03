@@ -18,7 +18,7 @@ const { t } = useT()
 const mounted = computed(() => new Set(props.refs.filter(isMountReferrer).map(referrerKey)))
 const nameOf = (r: ReferenceTo) => (mounted.value.has(referrerKey(r)) ? `${displayOf(r)} · ${t('field.mounts.label')}` : displayOf(r))
 const items = computed(() => labelled.value
-  .map((r) => ({ key: referrerKey(r), label: nameOf(r), to: referrerHref(r, collections.value), ...(mounted.value.has(referrerKey(r)) ? { icon: 'settings' } : {}) }))
+  .map((r) => ({ key: referrerKey(r), label: nameOf(r), to: referrerHref(r, collections.value), ...(r.type === 'settings' ? { icon: 'settings' } : {}) }))
   .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key)))
 </script>
 

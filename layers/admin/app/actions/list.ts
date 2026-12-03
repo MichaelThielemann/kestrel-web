@@ -5,7 +5,7 @@ import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { hasReportedFailure, namedLead, opsBusy, toastFailureSummary, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
+import { namedLead, opsBusy, toastFailureSummary, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
 import { listRefresh } from './steps/route'
 import type { BusyPort, EachReport, RefreshPort, WithDeps } from './types'
 
@@ -95,7 +95,7 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
     guardAnySucceeded<BulkDeleteInput>(deleteLead),
     toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
-    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: 'toast.deleted' })),
+    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: 'toast.deleted' })),
   ],
   always: [opsBusy<BulkDeleteInput, EachReport<unknown>>(false)],
 })
