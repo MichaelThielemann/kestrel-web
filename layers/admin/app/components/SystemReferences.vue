@@ -2,7 +2,7 @@
 import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
-import { collectionLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
+import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
@@ -58,6 +58,10 @@ function fromLink(type: string, id: string, locale: string | null) {
   return referrerHref({ type, id, field: '' }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
 }
 
+function fieldText(type: string, path: string): string {
+  return fieldPathLabel(path, collectionOf(type)?.fields, lang.value, t('refs.fieldContent'))
+}
+
 function recordText(type: string, id: string): string {
   const title = labelOf({ type, id, field: '' })
   const collection = collectionLabel(collectionOf(type), type, lang.value)
@@ -97,7 +101,7 @@ function linkProblem(link: BrokenLink): string {
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
               <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
-              <td>{{ r.field }}</td>
+              <td>{{ fieldText(r.fromType, r.field) }}</td>
               <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
             </tr>
           </template>

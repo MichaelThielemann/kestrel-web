@@ -138,6 +138,7 @@ describe('SystemReferences', () => {
 
     expect(text).not.toContain(uuid)
     expect(text).not.toContain('#Singleton')
+    expect(text).not.toMatch(/\bbody\b|\bhome\b/)
     expect(text).not.toMatch(/\b(404|503)\b|ENOTFOUND/)
     expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages „gone-1“'))
     expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages'))

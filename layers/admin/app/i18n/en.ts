@@ -1135,6 +1135,7 @@ export const en = {
   'references.links.empty.title': 'No broken links',
   'references.links.empty.desc': 'Every external link checked successfully.',
   'references.links.colUrl': 'URL',
+  'refs.fieldContent': 'Content',
   'refs.targetGone': '{what}, no longer exists',
   'references.links.problem.notFound': 'The page was not found',
   'references.links.problem.denied': 'Access to the page is refused',

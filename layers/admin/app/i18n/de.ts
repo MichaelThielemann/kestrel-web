@@ -1137,6 +1137,7 @@ export const de: Record<CatalogKey, string> = {
   'references.links.empty.title': 'Keine fehlerhaften Links',
   'references.links.empty.desc': 'Alle externen Links wurden erfolgreich geprüft.',
   'references.links.colUrl': 'URL',
+  'refs.fieldContent': 'Inhalt',
   'refs.targetGone': '{what}, existiert nicht mehr',
   'references.links.problem.notFound': 'Die Seite wurde nicht gefunden',
   'references.links.problem.denied': 'Der Zugriff auf die Seite wird verweigert',

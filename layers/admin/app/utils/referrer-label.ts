@@ -41,3 +41,16 @@ const TECHNICAL_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export function isTechnicalId(value: string): boolean {
   return TECHNICAL_ID.test(value)
 }
+
+/**
+ * The name an editor reads for the field of a record a path such as `body`, `body[2].text` or `seo.title` points at:
+ * the label of the top-level field, then the spelled-out names of the segments below it without their positions, in
+ * order, joined by `›`. A field the collection does not have reads as `fallback`, never as its key.
+ */
+export function fieldPathLabel(path: string, fields: Record<string, SerializedField> | undefined, lang: string, fallback: string): string {
+  const [head, ...rest] = path.split(/[.[\]]+/).filter((segment) => segment !== '')
+  const field = head === undefined ? undefined : fields?.[head]
+  if (head === undefined || field === undefined) return fallback
+  const top = resolveLocalized(field.label, lang) ?? humanizeFieldName(head)
+  return [top, ...rest.filter((segment) => !/^\d+$/.test(segment)).map(humanizeFieldName)].join(' › ')
+}
