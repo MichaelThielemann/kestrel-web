@@ -219,7 +219,7 @@ export const de: Record<CatalogKey, string> = {
   'session.idle.remaining_one': 'Sie werden in etwa {minutes} Minute abgemeldet.',
   'session.idle.remaining_other': 'Sie werden in etwa {minutes} Minuten abgemeldet.',
   'session.idle.countdown': 'Abmeldung in',
-  'session.idle.extend': 'Anmeldung verlängern',
+  'session.idle.extend': 'Angemeldet bleiben',
   'session.idle.signOut': 'Abmelden',
   'session.idle.discardConfirm': 'Ungespeicherte Änderungen verwerfen und abmelden? Danach sind sie auf dieser Seite nicht mehr da.',
   'session.idle.expiredTitle': 'Anmeldung abgelaufen',
