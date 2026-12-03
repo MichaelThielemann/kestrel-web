@@ -91,7 +91,7 @@ export interface ApiErrorBody { error: string; code: string; retryable: boolean;
 export interface Identity { id: string; claims: { username: string; roles: string[] } }
 export interface LoginResponse { token: string; identity: Identity }
 
-export interface User { id: string; username: string; roles: string[]; active: boolean; createdAt: number }
+export type User = ResponseOf<'getUser', 200>
 
 export type UserDeleteResponse = ResponseOf<'deleteUser', 200>
 export type UserReassignTarget = NonNullable<UserDeleteResponse['reassignTo']>
@@ -205,9 +205,9 @@ export type MediaFramingRatio = MediaFraming['ratios'][number]
 
 export type MediaItem = MediaItemResponse
 
-export interface MediaFolder { folder: string; count: number }
+export type MediaFolder = ResponseOf<'listMediaFolders', 200>[number]
 
-export interface MediaFolderRenameResponse { folder: string; moved: number }
+export type MediaFolderRenameResponse = ResponseOf<'renameMediaFolder', 200>
 
 export interface MediaFolderDeleteResponse { ok: boolean; removed: number }
 
@@ -252,7 +252,7 @@ export interface BrokenLink {
   checkedAt: number
 }
 
-export interface RebuildReport { documents: number; entries: number }
+export type RebuildReport = ResponseOf<'rebuildReferences', 200>
 
 export type PathPreview = ResponseOf<'previewPagePath', 200> & { reasonDetail?: PathReasonDetail | null }
 
@@ -284,7 +284,7 @@ export interface PublishAllReport { marked: number }
 /** The static delivery's re-render backlog: `stale` outputs wait, `failed` gave up after every attempt, `unknown` were rendered before their dependencies were recorded. */
 export type StaleStatus = ResponseOf<'pagesStaleStatus', 200>
 
-export interface RetryStaleReport { retried: number }
+export type RetryStaleReport = ResponseOf<'retryStalePages', 200>
 
 export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
 
@@ -299,7 +299,7 @@ export type ReplicationSnapshotResult = ResponseOf<'replicationSnapshot', 200>
 
 export type ReplicationRestoreResult = ResponseOf<'replicationRestore', 200>
 
-export interface MediaExportReport { written: number; skipped: number; missing: number; conflicts: number; variants: { written: number; skipped: number } }
+export type MediaExportReport = ResponseOf<'exportMedia', 200>
 
 type ImagesStatusResponse = ResponseOf<'imagesStatus', 200>
 
@@ -316,9 +316,9 @@ export interface ImagesStatus {
   failed?: { variants: number; recent: ImagesFailedVariant[] }
 }
 
-export interface ImagesPruneResult { sizes: number; variants: number }
+export type ImagesPruneResult = ResponseOf<'pruneImages', 200>
 
-export interface ImagesRetryFailedResult { variants: number; media: number; job: ImagesJob | null }
+export type ImagesRetryFailedResult = ResponseOf<'retryFailedImages', 200>
 
 export interface MediaReconcileReport { blobsWithoutRow: string[]; rowsWithoutBlob: string[] }
 
@@ -379,9 +379,9 @@ export type InsightsPipelineStep = InsightsManifestBody['pipelines'][number]['st
 
 export interface InsightsPipeline { name: string; steps: InsightsPipelineStep[] }
 
-export interface InsightsHttpTrigger { method: string; path: string; pipeline: string }
-export interface InsightsEventTrigger { event: string; pipeline: string }
-export interface InsightsCronTrigger { expression: string; pipeline: string }
+export type InsightsHttpTrigger = InsightsManifestBody['triggers']['http'][number]
+export type InsightsEventTrigger = InsightsManifestBody['triggers']['events'][number]
+export type InsightsCronTrigger = InsightsManifestBody['triggers']['crons'][number]
 
 export type InsightsBootWarning = InsightsManifestBody['warnings'][number]
 
@@ -396,22 +396,14 @@ export interface InsightsManifest {
   warnings: InsightsBootWarning[]
 }
 
-export interface InsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; lastAt: number | null }
-export interface InsightsStepStats { pipeline: string; step: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number }
-export interface InsightsEventStats { name: string; count: number; lastAt: number | null }
-export interface InsightsRatelimitBucket { key: string; remaining: number; resetAt: number }
+type InsightsStatsBody = ResponseOf<'insightsStats', 200>
 
-export interface InsightsRecentFailure {
-  at: number
-  runId: string
-  pipeline: string
-  trigger: { kind: string; name: string }
-  status: number
-  ms: number
-  code?: string
-  step?: string
-  message?: string
-}
+export type InsightsPipelineStats = InsightsStatsBody['pipelines'][number]
+export type InsightsStepStats = InsightsStatsBody['steps'][number]
+export type InsightsEventStats = InsightsStatsBody['events'][number]
+export type InsightsRatelimitBucket = InsightsStatsBody['ratelimit'][number]
+
+export type InsightsRecentFailure = NonNullable<InsightsStatsBody['recentFailures']>[number]
 
 export interface InsightsStats {
   generatedAt: number

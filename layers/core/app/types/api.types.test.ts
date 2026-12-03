@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AnonymousOf, DeadEvent, EventDeliveryStatus, EventRelayStatus, MediaItem, PublishStatusEntry, RedirectHit, ReplicationSnapshotResult, ReplicationStatus, RevisionRestoreResponse, StaleStatus } from './api'
+import type { AnonymousOf, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStepStats, MediaExportReport, MediaFolder, MediaFolderRenameResponse, MediaItem, PublishStatusEntry, RebuildReport, RedirectHit, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, StaleStatus, User } from './api'
 
 interface ExpectedMediaItem {
   alt: string | null
@@ -120,6 +120,63 @@ interface ExpectedExportOutcome {
   skipped: boolean
 }
 
+interface ExpectedUser { id: string; username: string; roles: string[]; active: boolean; createdAt: number }
+
+interface ExpectedMediaFolder { folder: string; count: number }
+
+interface ExpectedMediaFolderRenameResponse { folder: string; moved: number }
+
+interface ExpectedRebuildReport { documents: number; entries: number }
+
+interface ExpectedRetryStaleReport { retried: number }
+
+interface ExpectedMediaExportReport { written: number; skipped: number; missing: number; conflicts: number; variants: { written: number; skipped: number } }
+
+interface ExpectedImagesPruneResult { sizes: number; variants: number }
+
+interface ExpectedImagesJob {
+  cursor: string
+  done: number
+  error: string | null
+  failed: number
+  finishedAt: number | null
+  id: string
+  startedAt: number
+  state: 'running' | 'paused' | 'done' | 'error'
+  total: number
+  updatedAt: number
+}
+
+interface ExpectedImagesRetryFailedResult { variants: number; media: number; job: ImagesJob | null }
+
+interface ExpectedInsightsHttpTrigger { method: string; path: string; pipeline: string }
+
+interface ExpectedInsightsEventTrigger { event: string; pipeline: string }
+
+interface ExpectedInsightsCronTrigger { expression: string; pipeline: string }
+
+interface ExpectedInsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; lastAt: number | null }
+
+interface ExpectedInsightsStepStats { pipeline: string; step: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number }
+
+interface ExpectedInsightsEventStats { name: string; count: number; lastAt: number | null }
+
+interface ExpectedInsightsRatelimitBucket { key: string; remaining: number; resetAt: number }
+
+interface ExpectedInsightsRecentFailure {
+  at: number
+  runId: string
+  pipeline: string
+  trigger: { kind: string; name: string }
+  status: number
+  ms: number
+  code?: string
+  step?: string
+  message?: string
+}
+
+interface ExpectedEventsRetryResult { retried: number }
+
 describe('the public API types keep exactly their published shape', () => {
   it('MediaItem', () => {
     expectTypeOf<MediaItem>().toEqualTypeOf<ExpectedMediaItem>()
@@ -165,6 +222,78 @@ describe('the public API types keep exactly their published shape', () => {
 
   it('RedirectHit narrows status to the codes a redirect rule can compile to', () => {
     expectTypeOf<RedirectHit>().toEqualTypeOf<{ status: 301 | 302 | 307 | 308, to: string }>()
+  })
+
+  it('User, a user account', () => {
+    expectTypeOf<User>().toEqualTypeOf<ExpectedUser>()
+  })
+
+  it('MediaFolder, a folder and the files in it', () => {
+    expectTypeOf<MediaFolder>().toEqualTypeOf<ExpectedMediaFolder>()
+  })
+
+  it('MediaFolderRenameResponse', () => {
+    expectTypeOf<MediaFolderRenameResponse>().toEqualTypeOf<ExpectedMediaFolderRenameResponse>()
+  })
+
+  it('RebuildReport, the result of rebuilding the reference or link index', () => {
+    expectTypeOf<RebuildReport>().toEqualTypeOf<ExpectedRebuildReport>()
+  })
+
+  it('RetryStaleReport', () => {
+    expectTypeOf<RetryStaleReport>().toEqualTypeOf<ExpectedRetryStaleReport>()
+  })
+
+  it('MediaExportReport', () => {
+    expectTypeOf<MediaExportReport>().toEqualTypeOf<ExpectedMediaExportReport>()
+  })
+
+  it('ImagesPruneResult', () => {
+    expectTypeOf<ImagesPruneResult>().toEqualTypeOf<ExpectedImagesPruneResult>()
+  })
+
+  it('ImagesJob, the background job of the image variants that ImagesRetryFailedResult carries', () => {
+    expectTypeOf<ImagesJob>().toEqualTypeOf<ExpectedImagesJob>()
+  })
+
+  it('ImagesRetryFailedResult', () => {
+    expectTypeOf<ImagesRetryFailedResult>().toEqualTypeOf<ExpectedImagesRetryFailedResult>()
+  })
+
+  it('InsightsHttpTrigger', () => {
+    expectTypeOf<InsightsHttpTrigger>().toEqualTypeOf<ExpectedInsightsHttpTrigger>()
+  })
+
+  it('InsightsEventTrigger', () => {
+    expectTypeOf<InsightsEventTrigger>().toEqualTypeOf<ExpectedInsightsEventTrigger>()
+  })
+
+  it('InsightsCronTrigger', () => {
+    expectTypeOf<InsightsCronTrigger>().toEqualTypeOf<ExpectedInsightsCronTrigger>()
+  })
+
+  it('InsightsPipelineStats', () => {
+    expectTypeOf<InsightsPipelineStats>().toEqualTypeOf<ExpectedInsightsPipelineStats>()
+  })
+
+  it('InsightsStepStats', () => {
+    expectTypeOf<InsightsStepStats>().toEqualTypeOf<ExpectedInsightsStepStats>()
+  })
+
+  it('InsightsEventStats', () => {
+    expectTypeOf<InsightsEventStats>().toEqualTypeOf<ExpectedInsightsEventStats>()
+  })
+
+  it('InsightsRatelimitBucket', () => {
+    expectTypeOf<InsightsRatelimitBucket>().toEqualTypeOf<ExpectedInsightsRatelimitBucket>()
+  })
+
+  it('InsightsRecentFailure', () => {
+    expectTypeOf<InsightsRecentFailure>().toEqualTypeOf<ExpectedInsightsRecentFailure>()
+  })
+
+  it('EventsRetryResult', () => {
+    expectTypeOf<EventsRetryResult>().toEqualTypeOf<ExpectedEventsRetryResult>()
   })
 
   it('AnonymousOf reads the anonymous answer of an operation that documents one, and refuses any other', () => {

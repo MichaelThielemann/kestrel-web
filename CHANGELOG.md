@@ -340,6 +340,10 @@
 
 ### Changed
 
+- `User`, `MediaFolder`, `MediaFolderRenameResponse`, `RebuildReport`, `RetryStaleReport`, `MediaExportReport`,
+  `ImagesPruneResult`, `ImagesRetryFailedResult` and the `Insights` trigger and statistics types are derived from the
+  generated API types instead of written by hand. Their shape is unchanged; a type test per type compares it with the
+  shape it had.
 - The slug field reads the path preview reason `taken` that `kestrel-site-default` gives without the holder's type and
   title, as well as the older `taken by <type> "<title>"`; both show the same sentence. The server still removes a
   holder's title from older backends' messages for callers who may not read that collection.
