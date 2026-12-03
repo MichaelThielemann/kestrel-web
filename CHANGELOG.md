@@ -501,6 +501,10 @@
 
 ### Fixed
 
+- The admin names a content item "Entry" (German "Eintrag") everywhere, where it called it a record, a document or a
+  data set, and an address "Address" ("Adresse") where it said slug; the quarantine notice speaks of the collection's
+  definition instead of its schema. The block tree adds to the default slot as "Add block" instead of naming the slot,
+  and the version history shows the status by its label instead of the stored value.
 - The report of broken references and links names the document by its collection and title instead of its ID, a single
   document by its collection alone (no `#Singleton`), the field by the label the editor shows (down to the block and
   its field), the missing target and the problem of a link in words in place of a raw pair such as `pages/gone-1` or an

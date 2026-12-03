@@ -6,6 +6,7 @@ import type { BlockChangeKind } from '../utils/revision-block-diff'
 import { diffRevision } from '../utils/revision-diff'
 import { revisionAuthorName } from '../utils/revision-author'
 import { fieldNames } from '../utils/revision-restore'
+import { statusLabel, type StatusChoice } from '../utils/workflow-status'
 
 const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
   added: 'revisions.diffBlockAdded',
@@ -29,6 +30,7 @@ const props = defineProps<{
   fieldKeys: readonly string[]
   blocksField: string
   fieldLabels: Record<string, string>
+  statusChoices: readonly StatusChoice[]
   droppedFields: readonly string[]
   missingFields: readonly string[]
 }>()
@@ -85,7 +87,7 @@ function onLabel(): void {
         <dd>{{ t('revisions.branchN', { n: branch }) }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template></dd>
         <dt>{{ t('revisions.status') }}</dt>
         <dd>
-          {{ summary.status ?? '—' }}
+          {{ summary.status ? statusLabel(statusChoices, summary.status, lang) : '—' }}
           <span v-if="summary.live" class="history-details__live">{{ t('revisions.liveMarker') }}</span>
         </dd>
         <dt>{{ t('revisions.size') }}</dt>

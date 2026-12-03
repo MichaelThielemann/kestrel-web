@@ -22,4 +22,16 @@ describe('german admin wording', () => {
   it('calls the single-entry mode Single entry in English', () => {
     expect(en['dash.mode.singleton']).toBe('Single entry')
   })
+
+  const withoutPlaceholders = (text: string) => text.replace(/\{[^}]*\}/g, '')
+
+  it('calls a content item Eintrag and an address Adresse, never Datensatz, Dokument, Slug or Posts', () => {
+    const offenders = entries(de).filter(([, text]) => /\b(Datensatz|Datensätze\w*|Dokumente?\w*|Slug|Posts?)\b/.test(withoutPlaceholders(text))).map(([key]) => key)
+    expect(offenders).toEqual([])
+  })
+
+  it('calls a content item entry and an address address in English, never record, document or slug', () => {
+    const offenders = entries(en).filter(([, text]) => /\b(records?|documents?|slug|posts?)\b/i.test(withoutPlaceholders(text))).map(([key]) => key)
+    expect(offenders).toEqual([])
+  })
 })

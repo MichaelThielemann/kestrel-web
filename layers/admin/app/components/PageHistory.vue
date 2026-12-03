@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePageHistory } from '../composables/usePageHistory'
+import { statusChoices } from '../utils/workflow-status'
 import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
 
 const props = defineProps<{
@@ -31,6 +32,11 @@ const history = usePageHistory({
 })
 
 const report = computed(() => history.detail.value?.restore)
+const { collections } = useCollections()
+const choices = computed(() => {
+  const def = collections.value.find((c) => c.name === props.collection)
+  return def ? statusChoices(def) : []
+})
 const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fieldLabels))
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))
 const showGap = computed(() => hasRestoreGap(report.value))
@@ -106,6 +112,7 @@ async function onLabel(label: string | null): Promise<void> {
           :is-head="selectedRow?.head ?? false"
           :branch="selectedRow?.branch ?? 1"
           :can-label="canLabel"
+          :status-choices="choices"
           :can-restore="canRestore"
           :dirty="dirty"
           :values="values"

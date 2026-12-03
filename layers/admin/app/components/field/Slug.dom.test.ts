@@ -165,7 +165,7 @@ describe('field/Slug full path preview', () => {
       ...previewing({ path: '/ueber-uns/team', exposesParentSlug: { type: 'pages', id: 'p1', label: 'About us' } }),
     })
     const notes = wrapper.get('.field-slug__notes')
-    expect(notes.text()).toBe('This address shows the slug of "About us", which is not published in this language.')
+    expect(notes.text()).toBe('This address includes the address of "About us", which is not published in this language.')
     expect(wrapper.get('input').attributes('aria-describedby')).toContain(notes.attributes('id'))
   })
 

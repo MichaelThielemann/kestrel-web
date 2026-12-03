@@ -29,6 +29,7 @@ const baseProps = {
   isHead: false,
   branch: 1,
   canLabel: true,
+  statusChoices: [],
   dirty: false,
   values: {},
   fieldKeys: [],
@@ -39,6 +40,12 @@ const baseProps = {
 }
 
 describe('PageHistoryDetails', () => {
+  it('shows the status by its label in the language of the admin, not as the stored value', async () => {
+    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false, statusChoices: [{ value: 'draft', label: { en: 'Draft', de: 'Entwurf' } }] } })
+    expect(wrapper.text()).toContain('Draft')
+    expect(wrapper.text()).not.toContain('draft')
+  })
+
   it('offers a restore action with the restoreRevision capability', async () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: true } })
 

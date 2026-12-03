@@ -42,12 +42,12 @@ describe('field/Mounts', () => {
     return wrapper
   }
 
-  it('offers the top level and every page but the home page with its path, and shows where the documents appear and the save limit', async () => {
+  it('offers the top level and every page but the home page with its path, and shows where the entries appear and the save limit', async () => {
     const wrapper = await mounted({ blog: 'p1' })
     expect(wrapper.findAll('option').map((option) => option.text())).toEqual(['Top level (no page)', 'Journal (/journal)'])
     expect(wrapper.get('label').text()).toBe('Blog')
     expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses: /journal/…')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('A change moves 24 addresses (documents × languages); one save may move at most 1000.'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('A change moves 24 addresses (entries × languages); one save may move at most 1000.'))
     wrapper.unmount()
   })
 

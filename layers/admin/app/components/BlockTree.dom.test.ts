@@ -51,6 +51,13 @@ async function firePointer(el: Element, type: string, init: { pointerId: number;
 }
 
 describe('BlockTree', () => {
+  it('names the add button after a named slot, and plainly for the default slot', async () => {
+    const named = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), parentId: 'c1', slotName: 'items' } })
+    expect(named.find('.block-tree__add-btn').text()).toBe(interpolate(en['blocks.addInto'], { slot: 'items' }))
+    const plain = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, slotName: 'default' } })
+    expect(plain.find('.block-tree__add-btn').text()).toBe(en['blocks.add'])
+  })
+
   it('renders a node per block, labelled from the block definition', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })

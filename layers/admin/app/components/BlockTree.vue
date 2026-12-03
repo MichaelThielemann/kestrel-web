@@ -186,7 +186,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
         @click="openPicker"
       >
         <KestrelUiIcon name="plus" :size="15" />
-        <span>{{ slotName ? t('blocks.addInto', { slot: slotName }) : t('blocks.add') }}</span>
+        <span>{{ slotName && slotName !== 'default' ? t('blocks.addInto', { slot: slotName }) : t('blocks.add') }}</span>
       </KestrelUiButton>
 
       <BlockPicker
