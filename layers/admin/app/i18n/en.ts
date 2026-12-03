@@ -314,7 +314,7 @@ export const en = {
   'editorStatus.delivery.retryQueue': ' Retry under System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Re-render under System → {tab}.',
   'editorStatus.delivery.stale': 'This page will be re-rendered shortly because content it shows changed.',
-  'editorStatus.delivery.staleFailed': 'Re-rendering this page failed: {error}',
+  'editorStatus.delivery.staleFailed': 'Re-rendering this page failed.',
   'editorStatus.word.waiting': 'Waiting',
   'editorStatus.word.staleFailed': 'Re-render failed',
 

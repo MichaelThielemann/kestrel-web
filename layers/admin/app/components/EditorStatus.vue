@@ -70,7 +70,10 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
       : { tone: 'neutral', word: t('editorStatus.word.unknown'), detail: t('editorStatus.live.unknown') }
   }
   if (entry.state !== 'draft' && entry.staleFailed)
-    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed', { error: entry.staleError ?? '' }) }
+  {
+    const reference = deliveryReference(entry.staleError)
+    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), ...(reference === undefined ? {} : { reference }) }
+  }
   if (entry.state === 'error') {
     const note = renderProblemsNote(entry)
     const reference = note === undefined ? deliveryReference(entry.error) : undefined

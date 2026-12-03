@@ -501,6 +501,9 @@
 
 ### Fixed
 
+- The editor status of a page whose re-render failed no longer quotes the stored error text in its tooltip, which was the
+  server's English text in every admin language; it names the run or request id the error carries as the support
+  reference, as a failed publish does.
 - A failed delete or bulk status change in the editor and in the list names the record by its title in quotes instead of its
   ID, and shows the failure once: inline in the delete dialog when nothing was deleted (as a warning, with only "Close",
   when the server refused it with a 4xx answer), as a toast when only some records were, with how many went through.

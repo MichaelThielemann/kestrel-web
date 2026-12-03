@@ -70,11 +70,11 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     })
   })
 
-  it('says the re-render failed and names the error', async () => {
+  it('says the re-render failed without quoting the stored error', async () => {
     expect(await liveLamp(entry({ staleFailed: true, staleError: 'render timed out' }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.staleFailed'],
-      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed'].replace('{error}', 'render timed out')}`,
+      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed']}`,
     })
   })
 
@@ -154,7 +154,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     wrapper.unmount()
   })
 
-  describe('the tooltip of a refused publish', () => {
+  describe('the tooltip of a refused publish or a failed re-render', () => {
     async function tooltipOf(delivery: DeliveryEntry): Promise<string> {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] }, attachTo: document.body })
       await wrapper.find('.editor-status-live').trigger('focus')
@@ -177,6 +177,13 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       expect(text).toContain(en['editorStatus.live.error'])
       expect(text).toContain(en['editorStatus.live.reference'].replace('{id}', '66d8c99e-3469-43c5-a883-c9749681133c'))
       expect(text).not.toContain('responded 502')
+    })
+
+    it('shows the run id a failed re-render names as the support reference, and not its error text', async () => {
+      const text = await tooltipOf(entry({ staleFailed: true, staleError: 'renderer/nuxt: render timed out (run 3f9a2c7b1e04)' }))
+      expect(text).toContain(en['editorStatus.delivery.staleFailed'])
+      expect(text).toContain(en['editorStatus.live.reference'].replace('{id}', '3f9a2c7b1e04'))
+      expect(text).not.toContain('render timed out')
     })
 
     it('shows no reference line for a failure without an id', async () => {

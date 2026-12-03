@@ -316,7 +316,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.delivery.retryQueue': ' Wiederholen unter System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Neu rendern unter System → {tab}.',
   'editorStatus.delivery.stale': 'Diese Seite wird in Kürze neu gerendert, weil sich angezeigte Inhalte geändert haben.',
-  'editorStatus.delivery.staleFailed': 'Das Neu-Rendern dieser Seite ist fehlgeschlagen: {error}',
+  'editorStatus.delivery.staleFailed': 'Das Neu-Rendern dieser Seite ist fehlgeschlagen.',
   'editorStatus.word.waiting': 'Wartet',
   'editorStatus.word.staleFailed': 'Neu-Rendern fehlgeschlagen',
 
