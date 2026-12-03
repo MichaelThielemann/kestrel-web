@@ -7,6 +7,7 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const AUTO_IMPORTED = [
   'layers/admin/app/composables',
   'layers/admin/app/utils',
+  'layers/core/app/composables',
   'layers/core/app/utils',
   'layers/core/server/utils',
   'layers/public/app/composables',
@@ -59,7 +60,7 @@ function unreferencedExports(): string[] {
 }
 
 const UNREFERENCED = [
-  'layers/admin/app/composables/useApi.ts: withRunId',
+  'layers/admin/app/utils/api-failure.ts: withRunId',
   'layers/admin/app/composables/useMediaLibrary.ts: SortField',
   'layers/admin/app/composables/useMediaUpload.ts: UploadStatus',
   'layers/admin/app/composables/useT.ts: AdminLang',

@@ -1,5 +1,6 @@
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { toApiError, type FailureTrace } from '../composables/useApi'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import type { FailureTrace } from '../utils/api-failure'
 import type { ApiRoute } from '../utils/capabilities'
 import { defineUiStep } from './define'
 import { inBlocks } from './mediaPrecheck'

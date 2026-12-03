@@ -8,7 +8,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
-import { apiErrorText } from './useApi'
+import { apiErrorText } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
 
 /** The number of items in the media trash, for the library's entry to it; `null` while unknown or without access. */

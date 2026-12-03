@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../composables/useApi'
+import { answeredMessage, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 

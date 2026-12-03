@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import { apiErrorCode } from './useApi'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 
 export const REAUTH_REQUIRED = 'REAUTH_REQUIRED'
 

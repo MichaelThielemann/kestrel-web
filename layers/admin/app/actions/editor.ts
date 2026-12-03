@@ -1,7 +1,7 @@
 import type { EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText } from '../composables/useApi'
+import { answeredMessage, failureText } from '../utils/api-failure'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'

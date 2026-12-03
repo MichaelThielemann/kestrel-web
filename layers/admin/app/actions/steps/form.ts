@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../composables/useApi'
+import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../utils/api-failure'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'

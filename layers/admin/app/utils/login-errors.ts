@@ -1,5 +1,6 @@
 import type { Translate } from '../actions/types'
-import { apiErrorCode, apiErrorText, failureText, toApiError } from '../composables/useApi'
+import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText, failureText } from './api-failure'
 
 /**
  * The message the sign-in form shows for a failed sign-in step: wrong credentials or code, too many attempts, or

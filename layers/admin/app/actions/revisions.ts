@@ -1,6 +1,6 @@
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, withDetail } from '../composables/useApi'
+import { answeredMessage, failureText, withDetail } from '../utils/api-failure'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'

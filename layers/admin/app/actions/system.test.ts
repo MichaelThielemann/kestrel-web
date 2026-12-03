@@ -2,7 +2,7 @@ import type { ApiErrorDetails, AdminSchema } from '#kestrel-admin/types/api'
 import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { humanizeSize } from '../utils/library'
-import { ApiError } from '../composables/useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import {
   eventsRetryAll,
   eventsRetryOne,

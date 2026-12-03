@@ -1,6 +1,6 @@
 import { computed, onUnmounted, ref } from 'vue'
 import type { MediaItem, MediaVariant, MediaVariantCounts } from '#kestrel-admin/types/api'
-import { apiErrorStatus } from './useApi'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 
 export interface VariantWatchEntry { variants: readonly MediaVariant[]; variantCounts: MediaVariantCounts; available?: boolean }
 

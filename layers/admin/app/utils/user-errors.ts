@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
-import { answeredMessage } from '../composables/useApi'
+import { answeredMessage } from './api-failure'
 
 export type UserOperation = 'update' | 'delete' | 'reassign' | 'deactivate' | 'activate' | 'password' | 'resetFactor' | 'issueEnrollmentCode'
 

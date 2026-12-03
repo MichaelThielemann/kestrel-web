@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
-import { apiErrorText } from './useApi'
+import { apiErrorText } from '../utils/api-failure'
 
 /** One row of the page tree as it renders: the node, its depth, its place among its siblings and its sorted children's ids. */
 export interface PageTreeRow {

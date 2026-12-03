@@ -7,8 +7,6 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ADMIN_AUTO_IMPORT_DIRS = ["layers/admin/app/composables", "layers/admin/app/utils"];
 const PUBLIC_DIR = "layers/public/app";
 
-const ALLOWED_CROSSINGS = new Set(["useApi", "apiErrorStatus", "apiErrorMessage", "apiErrorRequestId"]);
-
 const EXPORT_PATTERN = /export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|export\s+const\s+([A-Za-z_$][\w$]*)\s*[:=]|export\s+class\s+([A-Za-z_$][\w$]*)/g;
 
 function walk(dir: string): string[] {
@@ -29,7 +27,7 @@ function adminAutoImportNames(): Set<string> {
       const source = readFileSync(file, "utf-8");
       for (const match of source.matchAll(EXPORT_PATTERN)) {
         const name = match[1] ?? match[2] ?? match[3];
-        if (name !== undefined && !ALLOWED_CROSSINGS.has(name)) names.add(name);
+        if (name !== undefined) names.add(name);
       }
     }
   }
@@ -73,7 +71,7 @@ describe("public layer does not call an admin-only auto-import", () => {
     expect(publicFiles().length).toBeGreaterThan(20);
   });
 
-  it("every public file calls only names it imports, declares, or that are allowed to cross layers", () => {
+  it("every public file calls only names it imports or declares itself", () => {
     const offenders = publicFiles().flatMap((file) => {
       const script = scriptContentOf(file);
       const bound = locallyBoundNames(script);

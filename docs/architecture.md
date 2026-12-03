@@ -228,7 +228,7 @@ API client, a hand-built `{ method, path }` route object (including one built by
 route and overriding `path`), a raw `/api` URL outside `apiUrl()`, importing `useApi` under any name,
 and calling `useApi()`, `$fetch`, `useFetch()`, `fetch()`, `globalThis.$fetch` (directly or through
 `.create()`) or `new XMLHttpRequest()` directly — everything goes through
-`useAdminApi()`/`useUploadTransport()` with a route from `useCapabilities()`. `useApi.ts`,
+`useAdminApi()`/`useUploadTransport()` with a route from `useCapabilities()`. `useApi.ts` (in `layers/core`),
 `useAdminApi.ts`, `useAuth.ts`, `useSchema.ts`, `useUploadTransport.ts`, `utils/capabilities.ts`,
 `utils/admin-client.ts` and `utils/reauth.ts` are exempt, since they are the routing primitives
 everything else is built on (`useAuth`/`useSchema` call `useApi()` directly rather than
@@ -868,7 +868,7 @@ projects that start today, so it waits for the next major.
   the next poll. The badge is hidden from assistive technology; the link's accessible name is "System", then the
   count in words (`nav.systemDead`), and nothing announces on its own (no live region). With the rail collapsed
   the badge sits on the corner of the icon.
-- `app/composables/useApi.ts` — the HTTP client for JSON requests; errors become
+- `layers/core/app/composables/useApi.ts` — the HTTP client for JSON requests, shared by the admin and the public layer; errors become
   `ApiError { status, code, retryable, message, runId, step?, details? }`. `retryable` is `true` for a `503`
   (with a `Retry-After` header) or `429`; the UI offers a retry and names the `Retry-After` seconds when
   present (`editor.retryable`).

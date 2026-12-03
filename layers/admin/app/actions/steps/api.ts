@@ -2,7 +2,7 @@ import type { Document, EventRelayStatus, ReferenceTo } from '#kestrel-admin/typ
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { routeFrom } from '../../utils/capabilities'
-import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '../../composables/useApi'
+import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '#kestrel-core/app/utils/api-error'
 import { defineUiStep } from '../define'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'

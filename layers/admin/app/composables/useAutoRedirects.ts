@@ -2,7 +2,8 @@ import { ref } from 'vue'
 import type { AutoRedirect } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
-import { answeredMessage, apiErrorText, toApiError } from './useApi'
+import { answeredMessage, apiErrorText } from '../utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 
 /** The automatic redirects `redirects-default` keeps for moved documents, and removing one of them. */
 export function useAutoRedirects(deps: ActionDeps) {

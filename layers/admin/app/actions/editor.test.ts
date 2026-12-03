@@ -8,7 +8,7 @@ import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplic
 import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
-import { ApiError } from '../composables/useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
 

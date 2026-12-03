@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defineAction, runAction, type ActionContext } from '#kestrel-core/app/utils/actions'
-import { ApiError } from '../../composables/useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
 import type { RowErrorMap } from '../../utils/row-errors'

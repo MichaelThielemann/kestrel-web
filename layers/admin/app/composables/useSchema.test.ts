@@ -4,7 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
 import type { ApiClient } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
-import { ApiError } from './useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { loadSchemaInto, refreshSchemaInto, type SchemaOutcome, type SchemaState } from './useSchema'
 
 const schema: AdminSchema = {

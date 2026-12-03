@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError } from '../composables/useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { isWrongCurrentPassword, isWrongPassword, reauthErrorMessage, signInErrorMessage } from './login-errors'
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)

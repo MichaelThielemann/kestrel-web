@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from './useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { createReauthQueue, retryAfterReauth } from './useReauth'
 
 const reauthRequired = () => new ApiError(403, 'confirm your password to continue', 'REAUTH_REQUIRED')

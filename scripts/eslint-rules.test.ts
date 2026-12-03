@@ -264,7 +264,7 @@ const status = await api('/admin/events/delivery')
   });
 
   it("kestrel/admin-api-routes: bans importing useApi under a renamed local binding", async () => {
-    const messages = await lintVirtual("import { useApi as client } from './useApi';\n", "layers/admin/app/composables/probe.ts");
+    const messages = await lintVirtual("import { useApi as client } from '#kestrel-core/app/composables/useApi';\n", "layers/admin/app/composables/probe.ts");
     expectMessage(messages, "no-restricted-syntax", "Do not import useApi");
   });
 

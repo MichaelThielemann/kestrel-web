@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from './useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { UploadTransportError, useUploadTransport } from './useUploadTransport'
 
 type Handler = (() => void) | null

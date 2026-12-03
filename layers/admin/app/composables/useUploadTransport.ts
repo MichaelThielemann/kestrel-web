@@ -1,8 +1,8 @@
 import { boundaryCast } from '#kestrel/cast'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiUrl } from '../utils/capabilities'
-import { newRequestId, REQUEST_ID_HEADER } from '../utils/request-id'
-import { answeredByServer, ApiError, toApiError } from './useApi'
+import { newRequestId, REQUEST_ID_HEADER } from '#kestrel-core/app/utils/request-id'
+import { answeredByServer, ApiError, toApiError } from '#kestrel-core/app/utils/api-error'
 
 export interface UploadProgress { loaded: number; total: number; percent: number }
 

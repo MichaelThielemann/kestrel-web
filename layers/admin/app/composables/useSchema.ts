@@ -2,7 +2,9 @@ import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { ApiClient, ApiRequestOptions, Translate } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
-import { apiErrorText, toApiError, useApi } from './useApi'
+import { apiErrorText } from '../utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useApi } from '#kestrel-core/app/composables/useApi'
 
 export type SchemaOutcome = 'ok' | 'unauthenticated' | 'forbidden' | 'failed'
 

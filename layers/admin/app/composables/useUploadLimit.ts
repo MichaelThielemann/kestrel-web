@@ -1,5 +1,5 @@
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
-import { apiErrorText } from './useApi'
+import { apiErrorText } from '../utils/api-failure'
 import { useAdminApi } from './useAdminApi'
 
 export interface UploadLimitState {

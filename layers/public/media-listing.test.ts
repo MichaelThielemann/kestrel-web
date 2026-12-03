@@ -186,7 +186,7 @@ describe("static reference scan: the public layer, the app plugins and the site 
     const reached = closure.map((file) => relative(ROOT, file));
     expect(reached).toContain("layers/public/app/composables/useMediaItem.ts");
     expect(reached).toContain("layers/public/app/components/Image.vue");
-    expect(reached).toContain("layers/admin/app/composables/useApi.ts");
+    expect(reached).toContain("layers/core/app/composables/useApi.ts");
     expect(reached).toContain("layers/admin/app/plugins/field-types.ts");
     expect(reached).toContain("layers/core/app/plugins/actions-debug.client.ts");
     expect(reached).toContain("playground/app/blocks/Image.vue");

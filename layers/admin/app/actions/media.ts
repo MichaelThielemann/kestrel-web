@@ -1,6 +1,7 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, type ApiError, apiErrorCode, failureText, retryableMessage, serverDetail, toApiError } from '../composables/useApi'
+import { answeredMessage, answerTimedOut, failureText, retryableMessage, serverDetail } from '../utils/api-failure'
+import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { UploadTransportError, type UploadProgress, type UploadTransport } from '../composables/useUploadTransport'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'

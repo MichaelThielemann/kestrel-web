@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PathsRebuildReport } from '#kestrel-admin/types/api'
-import { answeredMessage, toApiError } from '../composables/useApi'
+import { answeredMessage } from '../utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { toastFailure } from '../actions/steps/notify'
 
 interface DocRef { type: string; id: string }

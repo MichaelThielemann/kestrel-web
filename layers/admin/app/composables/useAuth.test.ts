@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from './useApi'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { logoutAndReset, sessionStateFor } from './useAuth'
 
 const echo = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
