@@ -118,12 +118,14 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
     }
 
     &__value--wrap {
+      min-width: 14rem;
+
       .insights-value__text {
         display: inline-block;
         max-width: 40ch;
         overflow: visible;
         white-space: normal;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         text-overflow: clip;
       }
     }

@@ -505,6 +505,9 @@
 
 ### Fixed
 
+- Long JSON values in the Insights configuration table break only after a comma, colon, slash or dot instead of one
+  character per line or in the middle of a name, and keep a minimum width so the table scrolls sideways at narrow
+  screens.
 - The content list at narrow screens shows the path, status and change date as a second line under the title instead of
   separate columns, so the table no longer scrolls sideways and the status stays whole.
 - The media viewer marks the preview link of a file that is no image with the external-link icon, shows the hint under

@@ -54,4 +54,15 @@ describe('InsightsConfigValue', () => {
 
     expect(wrapper.get('.insights-value__text').text()).toBe('"inherited"')
   })
+
+  it('offers a line break only after a comma, colon, slash or dot, and keeps the copied text whole', async () => {
+    const value = { 'authn.confirmPassword': true, mode: 'a/b' }
+    const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ type: 'object', value }) } })
+
+    const text = wrapper.get('.insights-value__text')
+    expect(text.text()).toBe(JSON.stringify(value))
+    expect(text.attributes('title')).toBe(JSON.stringify(value))
+    expect(text.findAll('wbr').length).toBeGreaterThan(2)
+    expect(text.html()).toContain('authn.<wbr>confirmPassword')
+  })
 })

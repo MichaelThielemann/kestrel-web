@@ -12,6 +12,7 @@ const toast = useToast()
 
 const redacted = computed(() => isConfigRedacted(props.variable))
 const text = computed(() => (props.field === 'default' ? configDefaultText(props.variable) : configValueText(props.variable)))
+const parts = computed(() => (text.value ?? '').split(/(?<=[,:/.])/))
 const copyable = computed(() => text.value !== null && text.value.length >= COPY_MIN_LENGTH)
 
 async function copy(value: string): Promise<void> {
@@ -41,7 +42,7 @@ function onCopy(): void {
   </span>
   <span v-else-if="text === null" class="insights-value insights-value--none">—</span>
   <span v-else class="insights-value">
-    <span class="insights-value__text" :title="text">{{ text }}</span>
+    <span class="insights-value__text" :title="text"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr v-if="i < parts.length - 1"></template></span>
     <KestrelUiButton
       v-if="copyable"
       variant="icon"
