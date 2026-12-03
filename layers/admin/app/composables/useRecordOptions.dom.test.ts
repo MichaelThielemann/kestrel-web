@@ -8,6 +8,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { useSchema } from './useSchema'
 import type { FieldOption } from '../utils/field-component'
 import { useRecordOptions } from './useRecordOptions'
+import { useAdminLang } from '#kestrel-admin/composables/useAdminLang'
 
 interface UnwrappedRecordOptions {
   options: FieldOption[]

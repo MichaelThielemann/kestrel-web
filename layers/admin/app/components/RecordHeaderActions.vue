@@ -2,6 +2,8 @@
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   showHistory: boolean

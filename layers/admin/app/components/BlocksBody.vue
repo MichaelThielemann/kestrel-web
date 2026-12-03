@@ -5,6 +5,13 @@ import type { BlockTreeCtx } from '../utils/block-tree'
 import { collectAliasedBlocks, errorBearingIds, firstMatchingId } from '../utils/block-tree'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
+import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
+import { useBlockClipboard } from '#kestrel-admin/composables/useBlockClipboard'
+import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
+import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
+import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const { t } = useT()
 const ctx = useEditorFormContext()

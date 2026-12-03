@@ -1,5 +1,6 @@
 import type { ComputedRef } from 'vue'
 import { contentLocales } from '#kestrel-admin/utils/collections'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 export interface UseContentLocales {
   locales: ComputedRef<string[]>

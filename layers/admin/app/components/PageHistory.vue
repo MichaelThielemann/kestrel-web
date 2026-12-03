@@ -2,6 +2,8 @@
 import { usePageHistory } from '../composables/usePageHistory'
 import { statusChoices } from '../utils/workflow-status'
 import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   open: boolean

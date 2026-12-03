@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { UndoNotice } from '../composables/useMediaUndo'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ notice: UndoNotice | null }>()
 const emit = defineEmits<{ dismiss: [] }>()

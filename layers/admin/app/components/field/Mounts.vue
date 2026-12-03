@@ -4,6 +4,11 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { useMountTargets } from '../../composables/useMountTargets'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<Record<string, string | null> | null>()

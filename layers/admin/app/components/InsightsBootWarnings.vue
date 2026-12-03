@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
 import { contextFields } from '#kestrel-admin/utils/boot-warning-fields'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ warnings: readonly InsightsBootWarning[] }>()
 const { t } = useT()

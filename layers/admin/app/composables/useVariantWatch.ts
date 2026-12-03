@@ -1,6 +1,10 @@
 import { computed, onUnmounted, ref } from 'vue'
 import type { MediaItem, MediaVariant, MediaVariantCounts } from '#kestrel-admin/types/api'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 
 export interface VariantWatchEntry { variants: readonly MediaVariant[]; variantCounts: MediaVariantCounts; available?: boolean }
 

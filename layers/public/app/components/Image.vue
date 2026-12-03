@@ -3,6 +3,9 @@ import { getCurrentInstance, mergeProps, useId } from 'vue'
 import { imageSizes } from '#kestrel/image-sizes'
 import type { ImageMedia } from '../utils/public-shapes'
 import type { ImageArtEntry } from '../utils/image-variants'
+import { artBoxCss, focusObjectPosition, pickArtSources, pickImageSources } from '../utils/image-variants'
+import { useMediaItem } from '../composables/useMediaItem'
+import { useSiteLocale } from '../composables/useSite'
 
 defineOptions({ inheritAttrs: false })
 

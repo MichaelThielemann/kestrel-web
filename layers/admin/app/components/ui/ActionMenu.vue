@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui'
 import type { MenuItem } from './Menu.vue'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 defineProps<{ items: MenuItem[]; label: string; disabled?: boolean; busy?: boolean; triggerClass?: string; triggerTabindex?: number }>()
 const emit = defineEmits<{ select: [string] }>()

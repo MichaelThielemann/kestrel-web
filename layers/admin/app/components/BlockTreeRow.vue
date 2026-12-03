@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   label: string

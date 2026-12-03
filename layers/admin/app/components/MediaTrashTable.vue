@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { MediaTrashItem } from '#kestrel-admin/types/api'
 import { displayFolderPath } from '../utils/library'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   items: MediaTrashItem[]

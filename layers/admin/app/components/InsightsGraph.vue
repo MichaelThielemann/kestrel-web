@@ -2,6 +2,8 @@
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { buildGraph } from '#kestrel-admin/utils/insights-graph'
 import { moduleRoute } from '#kestrel-admin/utils/insights-format'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
 

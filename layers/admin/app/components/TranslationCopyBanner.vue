@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useT } from '#kestrel-admin/composables/useT'
+
 const props = defineProps<{ locale: string; sources: string[]; defaultSource: string }>()
 const emit = defineEmits<{ copy: [source: string] }>()
 const { t } = useT()

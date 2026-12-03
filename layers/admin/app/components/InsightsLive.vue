@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { formatMs, formatUptime } from '#kestrel-admin/utils/insights-format'
+import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()

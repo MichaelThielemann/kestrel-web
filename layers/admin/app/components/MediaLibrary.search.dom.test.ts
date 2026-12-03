@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },

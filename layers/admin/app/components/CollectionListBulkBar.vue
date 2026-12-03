@@ -1,5 +1,7 @@
 <script setup lang="ts">
 
+import { useT } from '#kestrel-admin/composables/useT'
+
 defineProps<{ count: number; hasWorkflow: boolean; canUpdate: boolean; canDelete: boolean; busy: boolean }>()
 const emit = defineEmits<{ setStatus: [live: boolean]; delete: []; clear: [] }>()
 

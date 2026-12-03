@@ -2,6 +2,13 @@
 import type { DeadEvent, EventsQueueStatus } from '#kestrel-admin/types/api'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { eventsRetryAll, eventsRetryOne } from '#kestrel-admin/actions/system'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const deps = useActionDeps()

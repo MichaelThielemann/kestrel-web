@@ -4,6 +4,10 @@ import { imageSizes } from '#kestrel/blocks'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { imagesRegisterAndSync, imagesRetryFailed, mediaReconcile, mediaReconcileDelete, previewPrune, prune, type PrunePreview } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const deps = useActionDeps()

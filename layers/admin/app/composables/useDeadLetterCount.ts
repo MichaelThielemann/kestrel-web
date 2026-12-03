@@ -1,5 +1,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { EventDeliveryStatus } from '#kestrel-admin/types/api'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
 const POLL_MS = 30_000
 

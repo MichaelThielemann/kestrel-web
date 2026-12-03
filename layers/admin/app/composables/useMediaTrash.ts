@@ -10,6 +10,13 @@ import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
 import { apiErrorText } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useListSelection } from '#kestrel-admin/composables/useListSelection'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 /** The number of items in the media trash, for the library's entry to it; `null` while unknown or without access. */
 export function useMediaTrashCount() {

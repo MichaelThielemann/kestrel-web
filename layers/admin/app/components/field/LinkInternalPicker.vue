@@ -4,6 +4,8 @@ import UiSelect from '../ui/Select.vue'
 import UiCombobox from '../ui/Combobox.vue'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { resolveLocalized } from '../../utils/localized'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 

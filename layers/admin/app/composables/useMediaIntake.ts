@@ -6,6 +6,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { DropResult } from './useMediaDnd'
+import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseMediaIntakeOptions {
   deps: ActionDeps

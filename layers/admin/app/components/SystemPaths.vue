@@ -3,6 +3,8 @@ import type { PathsRebuildReport } from '#kestrel-admin/types/api'
 import { answeredMessage } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { toastFailure } from '../actions/steps/notify'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 interface DocRef { type: string; id: string }
 

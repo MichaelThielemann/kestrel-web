@@ -3,6 +3,7 @@ import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
 import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()

@@ -12,6 +12,12 @@ import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
 import { useEditDraft } from './useEditDraft'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 export interface UseEditFormOptions {
   collection: string

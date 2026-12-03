@@ -10,6 +10,8 @@ import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()

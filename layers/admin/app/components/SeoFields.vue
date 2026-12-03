@@ -2,6 +2,10 @@
 import { computed, toRef } from 'vue'
 import { localePath } from '#kestrel-admin/utils/kestrel'
 import type { PageSeo } from '#kestrel-admin/types/api'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSiteDescription } from '#kestrel-admin/composables/useSiteDescription'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
   value: PageSeo

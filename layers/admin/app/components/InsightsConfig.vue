@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { InsightsConfigVariable, InsightsManifest } from '#kestrel-admin/types/api'
 import { configVariableMatches, moduleRoute, sortedModules } from '#kestrel-admin/utils/insights-format'
+import { useT } from '#kestrel-admin/composables/useT'
 
 interface ConfigGroup {
   name: string

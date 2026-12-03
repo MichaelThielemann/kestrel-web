@@ -5,6 +5,7 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockPickerView } from '../utils/block-picker-view'
 import BlockPickerDetails from './BlockPickerDetails.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   type: SerializedBlock

@@ -3,6 +3,11 @@ import { publishAll, retryStale } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { staleLines, staleProgressText } from '../utils/stale-messages'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useStaleStatus } from '#kestrel-admin/composables/useStaleStatus'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const deps = useActionDeps()

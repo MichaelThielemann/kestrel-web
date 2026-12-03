@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSanitizedHtml } from '../composables/useSanitizedHtml'
+
 const props = defineProps<{
   html: string | null | undefined
 }>()

@@ -5,6 +5,7 @@ import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiPopover from '../ui/Popover.vue'
 import type { LinkType } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const TYPE_KEYS: Record<LinkType, string> = {
   internal: 'field.link.type_internal',

@@ -7,6 +7,9 @@ import { statusLabel as labelOf } from '../utils/workflow-status'
 import type { StatusChoice } from '../utils/workflow-status'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   rows: Record<string, unknown>[]

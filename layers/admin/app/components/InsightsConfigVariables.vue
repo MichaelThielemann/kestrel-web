@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { configSourceLabel, effectiveConfigStatus } from '../utils/insights-format'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()

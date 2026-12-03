@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ state: 'pending' | 'failed'; stalled?: boolean; done?: number; total?: number }>()
 const { t } = useT()

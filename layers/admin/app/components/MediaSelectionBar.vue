@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ label: string; pageCount: number; allSelected: boolean; canDelete: boolean; trash?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ selectAll: []; clear: []; delete: [] }>()

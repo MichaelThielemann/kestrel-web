@@ -2,6 +2,11 @@
 
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { ListPage } from '#kestrel-admin/types/api'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 interface ListRowsOptions {
   collection: ComputedRef<string>

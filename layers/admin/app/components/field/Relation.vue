@@ -10,6 +10,9 @@ import { descendantsOf, usePageTree } from '../../composables/usePageTree'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()

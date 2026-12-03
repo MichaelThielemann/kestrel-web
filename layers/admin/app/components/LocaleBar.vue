@@ -1,5 +1,9 @@
 <script setup lang="ts">
 
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
+
 const props = defineProps<{
   collection: string
   id: string

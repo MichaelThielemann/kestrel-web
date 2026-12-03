@@ -1,6 +1,8 @@
 <script setup lang="ts">
 
 import type { EditorExpose } from '../utils/editor-expose'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
 defineProps<{ collection: string; title: string; localeParam?: string }>()
 

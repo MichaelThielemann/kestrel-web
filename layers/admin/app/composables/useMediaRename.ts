@@ -3,6 +3,7 @@ import { renameOrMove, type RenameOrMoveTarget } from '#kestrel-admin/actions/me
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { LibraryItem } from '../utils/library'
+import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseMediaRenameOptions {
   deps: ActionDeps

@@ -7,6 +7,7 @@ import UiAlert from './Alert.vue'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
   defineProps<{

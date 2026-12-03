@@ -3,6 +3,9 @@ import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { focusLost } from '../composables/useMediaKeyboard'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
 import { countMessage } from '../utils/media-removal'
+import { useMediaTrash } from '#kestrel-admin/composables/useMediaTrash'
+import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const route = useRoute()

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
 import { splitPathInput, joinFolder, displayFolderPath } from '../utils/library'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ folder: string; folders: string[] }>()
 const emit = defineEmits<{ navigate: [string] }>()

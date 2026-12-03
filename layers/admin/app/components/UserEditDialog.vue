@@ -3,6 +3,15 @@ import { computed, ref, toRef, watch } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import { userUpdate } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useAssignableRoles } from '#kestrel-admin/composables/useAssignableRoles'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
+import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useUserEditForm } from '#kestrel-admin/composables/useUserEditForm'
 
 const props = withDefaults(defineProps<{ user: User | null, self?: boolean }>(), { self: false })
 const emit = defineEmits<{ 'update:user': [User | null], saved: [] }>()

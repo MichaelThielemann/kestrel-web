@@ -6,6 +6,7 @@ import UiTextInput from '../ui/TextInput.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<number | null>()

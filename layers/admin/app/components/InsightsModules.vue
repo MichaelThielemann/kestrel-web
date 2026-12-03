@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { moduleConfigSummary, moduleRoute, sortedModules } from '#kestrel-admin/utils/insights-format'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
 const { t } = useT()

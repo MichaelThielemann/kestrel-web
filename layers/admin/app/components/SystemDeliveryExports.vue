@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
 import { codeSegments, exportFormat, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy }>()
 

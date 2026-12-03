@@ -5,6 +5,13 @@ import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
 import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
+import { failureText } from '#kestrel-admin/utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem] }>()

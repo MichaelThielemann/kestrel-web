@@ -2,6 +2,9 @@ import { computed } from 'vue'
 import type { LibraryItem } from '../utils/library'
 import { toOpItem, type OpItem } from '../utils/ops'
 import type { MediaSelection, MediaSelectionMode } from './useMediaSelection'
+import type { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
+import { useMediaContextMenu } from '#kestrel-admin/composables/useMediaContextMenu'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UseMediaLibraryMenusOptions {
   mode: MediaSelectionMode

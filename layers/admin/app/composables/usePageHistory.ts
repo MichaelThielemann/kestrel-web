@@ -3,6 +3,8 @@ import { labelRevision, loadRevisions, readRevision, restoreRevision, type Resto
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
 import { layoutRevisions } from '../utils/revision-lanes'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 
 export const HISTORY_PAGE_SIZE = 50
 

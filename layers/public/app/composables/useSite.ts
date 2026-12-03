@@ -4,6 +4,8 @@ import type { PublicPageDocument, SettingsDocument } from '#kestrel-core/app/typ
 import type { SiteSettings } from '../utils/site-settings'
 import { reportRequestProblem } from '../utils/render-problems'
 import { emptySiteSettings, toSiteSettings } from '../utils/site-settings'
+import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { useApi } from '#kestrel-core/app/composables/useApi'
 
 export interface SiteLocaleLink {
   locale: string

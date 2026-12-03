@@ -9,6 +9,8 @@ import { blockImageSizesKey } from '../utils/media-crop'
 import { fieldScopeKey } from '../utils/editor-form-context'
 import { localizedSubFields } from '../utils/field-lang'
 import { blockScopeKey } from '../composables/useEditFormValidation'
+import { asFieldDef } from '#kestrel-admin/utils/edit-form'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   block: BlockRow

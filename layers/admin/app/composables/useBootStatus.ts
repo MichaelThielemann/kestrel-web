@@ -1,5 +1,6 @@
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
 import { useAdminApi } from './useAdminApi'
+import { apiErrorCode, apiErrorMessage } from '#kestrel-core/app/utils/api-error'
 
 export function useBootStatus() {
   const failed = useState<boolean>('kestrel-boot-failed', () => false)

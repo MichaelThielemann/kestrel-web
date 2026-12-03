@@ -10,6 +10,14 @@ import { deleteRecord, deleteTranslation, discardRecord, leaveEditor, previewDel
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { boundaryCast } from '#kestrel/cast'
+import { confirmDiscard, useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
+import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: (route) => route.fullPath })
 

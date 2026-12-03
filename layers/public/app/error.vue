@@ -4,6 +4,9 @@ import { localePath } from '#kestrel-core/app/utils/locale-path'
 import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
 import { focusMain } from './utils/focus-main'
 import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure, type SiteErrorLike } from './utils/error-page'
+import { splitSitePath } from './composables/useSite'
+import { useSiteBodyClass } from './composables/useSiteBodyClass'
+import { useSiteTexts } from './composables/useSiteTexts'
 
 const props = defineProps<{ error: SiteErrorLike }>()
 

@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, type UploadVariantPhase } from '../utils/upload-state'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; variants?: UploadVariantPhase }>()
 const emit = defineEmits<{ retry: [id: string] }>()

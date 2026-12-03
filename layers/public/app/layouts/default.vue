@@ -4,6 +4,9 @@ import type { NavigationItem } from '#kestrel-core/app/types/site-model'
 import { defaultLocale, prefixPrimary, locales } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
 import { linkHrefOf } from '../composables/useLinkHref'
+import { useSiteBodyClass } from '../composables/useSiteBodyClass'
+import { useSiteLocale, useSiteLocaleLinks, useSiteSettings } from '../composables/useSite'
+import { useSiteTexts } from '../composables/useSiteTexts'
 
 useSiteBodyClass()
 

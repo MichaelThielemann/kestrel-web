@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
 import type { GraphNode } from '#kestrel-admin/utils/insights-graph'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ data: GraphNode; selected: boolean }>()
 

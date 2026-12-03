@@ -13,6 +13,7 @@ import { blockTagLabel } from '../utils/collections'
 import { parseBlockPickerView } from '../utils/block-picker-view'
 import { resolveLocalized } from '../utils/localized'
 import BlockPickerItem from './BlockPickerItem.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   open: boolean

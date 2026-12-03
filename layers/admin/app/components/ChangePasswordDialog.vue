@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { isWrongCurrentPassword } from '../utils/login-errors'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
+import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const open = defineModel<boolean>('open', { default: false })
 

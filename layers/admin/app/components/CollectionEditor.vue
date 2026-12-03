@@ -6,6 +6,13 @@ import { editorFormContextKey } from '../utils/editor-form-context'
 import { pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
+import { asFieldDef } from '#kestrel-admin/utils/edit-form'
+import { recordTitle } from '#kestrel-admin/utils/record-title'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useEditForm } from '#kestrel-admin/composables/useEditForm'
+import { useT } from '#kestrel-admin/composables/useT'
+import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]

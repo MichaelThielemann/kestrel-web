@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { isNavItemActive } from '#kestrel-admin/utils/nav-active'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useRailCollapsed } from '#kestrel-admin/composables/useRailCollapsed'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const { collections } = useCollections()

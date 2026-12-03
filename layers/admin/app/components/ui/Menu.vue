@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem } from 'reka-ui'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
 defineProps<{ items: MenuItem[] }>()

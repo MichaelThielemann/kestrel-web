@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiButton from '../ui/Button.vue'
 import UiIcon from '../ui/Icon.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{
   index: number

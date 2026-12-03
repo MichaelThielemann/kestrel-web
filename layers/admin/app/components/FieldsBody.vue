@@ -1,5 +1,7 @@
 <script setup lang="ts">
 
+import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
+
 const ctx = useEditorFormContext()
 </script>
 

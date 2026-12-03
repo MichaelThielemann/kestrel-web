@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useT } from '#kestrel-admin/composables/useT'
+import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{ open: boolean; title: string; description?: string; size?: 'md' | 'lg' | 'xl' | 'screen'; nested?: boolean; persistent?: boolean }>()
 const emit = defineEmits<{

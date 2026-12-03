@@ -8,6 +8,7 @@ import { validationText } from '../utils/validation-text'
 import { asFieldDef, blocksOf } from '../utils/edit-form'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
 const BLOCK_SCOPE_PREFIX = 'blocks:'
 

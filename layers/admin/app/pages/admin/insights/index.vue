@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId } from '#kestrel-admin/utils/insights-tabs'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 

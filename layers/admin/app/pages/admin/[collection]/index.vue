@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({
   layout: 'admin',

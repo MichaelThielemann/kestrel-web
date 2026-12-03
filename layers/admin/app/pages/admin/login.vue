@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { SecondFactorSetup } from '../../composables/useAuth'
 import { signInErrorMessage } from '../../utils/login-errors'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { safeRedirect } from '#kestrel-admin/utils/safe-redirect'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
 definePageMeta({ layout: 'admin' })
 

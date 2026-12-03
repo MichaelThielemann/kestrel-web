@@ -4,6 +4,9 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
 import type { BatchDeleteReport } from '../utils/collection-ops'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 /** A record the server refused to delete, with the records that refer to it. */
 export interface DeleteConflict { id: string; refs: ReferenceTo[] }

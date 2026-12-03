@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { blockDetails } from '../utils/block-details'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ type: SerializedBlock; lang: string }>()
 

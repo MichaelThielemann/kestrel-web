@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onUnmounted } from 'vue'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const toasts = useToast()
 const { t } = useT()

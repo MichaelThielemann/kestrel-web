@@ -3,6 +3,11 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import type { Localized } from '#kestrel-admin/types/kestrel'
 import type { ListPage, BrokenReference, BrokenLink, User } from '#kestrel-admin/types/api'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 

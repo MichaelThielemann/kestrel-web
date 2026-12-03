@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { fieldNames, type RestoreConsequence } from '../utils/revision-restore'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   consequences: readonly RestoreConsequence[]

@@ -2,6 +2,11 @@ import { ref, watch, type Ref } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { findCollection } from '../utils/collections'
 import { collectionLabel, referrerKey, referrerLabel } from '../utils/referrer-label'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 interface Loaded { label: string, withCollection: boolean, doc: Record<string, unknown> | null }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface ReferenceListItem {
   key: string

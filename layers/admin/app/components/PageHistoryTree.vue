@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RevisionLayout, RevisionRow } from '../utils/revision-lanes'
 import { revisionAuthorName } from '../utils/revision-author'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   layout: RevisionLayout

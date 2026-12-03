@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { staleCountText } from '../utils/stale-messages'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const api = useAdminApi()

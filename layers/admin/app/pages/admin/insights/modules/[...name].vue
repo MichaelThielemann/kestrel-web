@@ -2,6 +2,9 @@
 import { pipelinesUsingModule, stepsOfModule, triggersOf } from '#kestrel-admin/utils/insights-format'
 import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { InsightsPipelineStep } from '#kestrel-admin/types/api'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 

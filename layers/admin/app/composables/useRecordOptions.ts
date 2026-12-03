@@ -3,6 +3,12 @@ import type { Ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import type { FieldOption } from '../utils/field-component'
 import { statusHint } from '../utils/workflow-status'
+import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const MAX_LISTED = 2000
 const SORT = '-updatedAt'

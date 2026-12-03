@@ -5,6 +5,7 @@ import UiTextarea from '../ui/Textarea.vue'
 import { fieldConstraints, tryParseJson } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()

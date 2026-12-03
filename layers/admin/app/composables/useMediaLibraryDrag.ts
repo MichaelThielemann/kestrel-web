@@ -7,6 +7,7 @@ import { effectiveTargets, toOpItem, type OpItem } from '../utils/ops'
 import type { MediaTarget } from '../utils/media-capabilities'
 import { useMediaDnd, type DropResult } from './useMediaDnd'
 import type { MediaSelection } from './useMediaSelection'
+import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseMediaLibraryDragOptions {
   deps: ActionDeps

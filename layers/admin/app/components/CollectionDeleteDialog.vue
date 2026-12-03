@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { uniquePages } from '../utils/media-removal'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface TranslationScope {
   locale: string

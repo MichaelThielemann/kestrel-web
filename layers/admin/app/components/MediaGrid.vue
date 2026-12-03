@@ -5,6 +5,8 @@ import { itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
 import { variantChip } from '../utils/variant-state'
 import type { MenuItem } from '../utils/ops'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   items: LibraryItem[]

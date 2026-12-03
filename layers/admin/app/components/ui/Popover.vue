@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent, PopoverArrow } from 'reka-ui'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end' }>(), {
   side: 'bottom',

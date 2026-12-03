@@ -1,6 +1,7 @@
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
 import { apiErrorText } from '../utils/api-failure'
 import { useAdminApi } from './useAdminApi'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UploadLimitState {
   maxUploadBytes: number | null

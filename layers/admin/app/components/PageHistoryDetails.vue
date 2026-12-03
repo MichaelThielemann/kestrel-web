@@ -7,6 +7,9 @@ import { diffRevision } from '../utils/revision-diff'
 import { revisionAuthorName } from '../utils/revision-author'
 import { fieldNames } from '../utils/revision-restore'
 import { statusLabel, type StatusChoice } from '../utils/workflow-status'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
   added: 'revisions.diffBlockAdded',

@@ -1,9 +1,13 @@
 import { computed, reactive, ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useEditFormValidation } from './useEditFormValidation'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+
+vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [] }))
+vi.mock('#kestrel/block-images', () => ({ blockImages: {} }))
 
 const fieldsDef: Record<string, SerializedField> = {
   title: { type: 'text', required: true, unique: false },

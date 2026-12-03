@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 
 function isRoleList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string')

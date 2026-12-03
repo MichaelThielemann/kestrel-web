@@ -5,6 +5,10 @@ import { switchSystemTab } from '#kestrel-admin/actions/editor'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { isSystemFeatureTab, useSystemTabs } from '../../composables/useSystemTabs'
+import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 

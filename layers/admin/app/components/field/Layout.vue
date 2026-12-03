@@ -5,6 +5,7 @@ import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '../../utils/localized'
 import type { RowErrorMap } from '../../utils/row-errors'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   layout?: LayoutNode[]

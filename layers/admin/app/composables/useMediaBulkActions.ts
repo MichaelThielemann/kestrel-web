@@ -11,6 +11,9 @@ import { countMessage, deleteProblems, goneIds, hasProblems, removalState, repor
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UseMediaBulkActionsOptions {
   deps: () => ActionDeps

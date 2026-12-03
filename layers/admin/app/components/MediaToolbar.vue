@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import { parseMediaTypeFilter, type MediaTypeFilter } from '../utils/library'
+import { useT } from '#kestrel-admin/composables/useT'
 
 type View = 'grid' | 'table'
 

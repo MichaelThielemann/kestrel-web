@@ -10,6 +10,7 @@ import { hasExtras, useLinkField } from '../../composables/useLinkField'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
 import { fieldIs, type LinkType, type LinkValue } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const ALL: LinkType[] = ['external', 'email', 'tel', 'internal']
 

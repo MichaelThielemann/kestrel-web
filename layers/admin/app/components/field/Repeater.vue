@@ -10,6 +10,8 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
 import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, type RowErrorMap } from '../../utils/row-errors'
 import { fieldIs, type FieldDef, type LayoutNode } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<Record<string, unknown>[] | null>()
 

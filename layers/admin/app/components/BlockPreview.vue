@@ -4,6 +4,17 @@ import type { BlockNode, PageSeo } from '#kestrel-admin/types/api'
 import { editorFormContextKey } from '../utils/editor-form-context'
 import { PRESETS, matchPreset, fitScale, resolveDim, clampDim, DIM_MIN, WIDTH_MAX, type ViewportPreset } from '../utils/preview-viewport'
 import { boundaryCast } from '#kestrel/cast'
+import {
+  buildPreviewDocument,
+  previewKey,
+  previewTabPath,
+  publishPreview,
+} from '#kestrel-core/app/utils/preview-channel'
+import { HEIGHT_MAX } from '#kestrel-admin/utils/preview-viewport'
+import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/preview-messages'
+import { usePreviewViewport } from '#kestrel-admin/composables/usePreviewViewport'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const props = defineProps<{ content: BlockNode[]; selectedId?: string | null }>()
 const emit = defineEmits<{ select: [id: string | null] }>()

@@ -3,6 +3,11 @@ import { findCollection } from '#kestrel-admin/utils/collections'
 import { duplicateRecord } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import { randomId } from '../utils/random-id'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UseDuplicateRecordOptions {
   /** The language of the records shown; the copy is made and opened in it. */

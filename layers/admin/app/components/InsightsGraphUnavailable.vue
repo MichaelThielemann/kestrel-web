@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GraphEdge, GraphNode } from '#kestrel-admin/utils/insights-graph'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ nodes: GraphNode[]; edges: GraphEdge[] }>()
 defineEmits<{ select: [id: string | null] }>()

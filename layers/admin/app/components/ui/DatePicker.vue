@@ -10,6 +10,8 @@ import {
 } from 'reka-ui'
 import type { DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()

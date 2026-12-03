@@ -1,6 +1,7 @@
 import { onUnmounted, watch } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { useVariantWatch } from './useVariantWatch'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 
 /** Follows the given media items while their variants render and calls `settled` with an item's id once none is pending any more, so a holder can read the item again. An answer without variant counts (no `images` feature, or a field grant that cuts them) is not followed. */
 export function useMediaSettle(items: () => readonly (MediaItem | null)[], settled: (id: string) => void) {

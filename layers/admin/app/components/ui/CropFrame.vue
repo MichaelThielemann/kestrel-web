@@ -5,6 +5,7 @@ import { usePanZoom } from '../../composables/usePanZoom'
 import type { MediaRect } from '../../types/api'
 import { focusBox } from '../../utils/crop-overlay'
 import { snapLabelKey } from '../../utils/crop-snap'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
   defineProps<{

@@ -2,6 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import SitePage from './[...slug].vue'
 import { errorReference } from '../utils/error-page'
+import { useSiteLocaleLinks, useSitePage } from '../composables/useSite'
 
 describe('the site page', () => {
   const unregisterAll: (() => void)[] = []

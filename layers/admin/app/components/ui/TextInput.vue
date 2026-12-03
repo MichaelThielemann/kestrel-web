@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, useAttrs } from 'vue'
 import type { IconName } from '../../utils/icons'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineOptions({ inheritAttrs: false })
 

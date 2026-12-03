@@ -3,6 +3,11 @@ import type { StaleStatus } from '#kestrel-admin/types/api'
 import { staleAnnouncement } from '../utils/stale-messages'
 import { exportAnnouncement, exportFormat, exportsRecordedSince, type IndexFiles } from '../utils/export-messages'
 import { INDEX_EXPORT_DELAYS } from '#kestrel-core/pipelines/index-delays'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const POLL_MS = 2000
 const EXPORT_WAIT_MS = 60_000

@@ -5,6 +5,7 @@ import { useCropHelpPreference } from '../composables/useCropHelpPreference'
 import { useCropSnapPreference } from '../composables/useCropSnapPreference'
 import type { FocusMiss, StatusLine } from '../utils/crop-advice'
 import { displayCrop, smallerSizes, type CropSize, type FramingDraft } from '../utils/media-crop'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{
   src: string

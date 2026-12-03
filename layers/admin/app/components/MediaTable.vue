@@ -6,6 +6,8 @@ import { dimensionsLabel } from '../utils/media-crop'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { MenuItem } from '../utils/ops'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()

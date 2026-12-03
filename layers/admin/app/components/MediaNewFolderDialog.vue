@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { isValidFolderName, suggestFolderName } from '../utils/library'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null; tone?: 'warning' | null }>()
 const emit = defineEmits<{ create: [string]; 'update:open': [boolean]; 'edit-name': [] }>()

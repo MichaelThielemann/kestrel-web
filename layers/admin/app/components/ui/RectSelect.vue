@@ -6,6 +6,7 @@ import {
   DEFAULT_RECT, RECT_HANDLES, moveRect, nudgeRect, rectFromPoints, resizeRect, setRectField,
   type RectField, type RectHandle,
 } from '../../utils/rect-select'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ src: string, alt: string, label: string, disabled?: boolean }>(), { disabled: false })
 

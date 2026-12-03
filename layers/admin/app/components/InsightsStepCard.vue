@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { InsightsStep } from '#kestrel-admin/types/api'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ step: InsightsStep }>()
 const { t } = useT()

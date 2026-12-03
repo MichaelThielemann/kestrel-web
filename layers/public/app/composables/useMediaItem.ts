@@ -2,6 +2,8 @@ import type { Ref } from 'vue'
 import type { NuxtApp } from '#app'
 import { reportRequestProblem } from '../utils/render-problems'
 import { toPublicMedia, type MediaAnswer, type PublicMediaItem } from '../utils/public-shapes'
+import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { useApi } from '#kestrel-core/app/composables/useApi'
 
 function onMediaError(nuxtApp: NuxtApp, path: string, mediaId: string, e: unknown): null {
   if (apiErrorStatus(e) === 404) return null

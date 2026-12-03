@@ -3,6 +3,7 @@ import { VueFlow, useVueFlow, Position } from '@vue-flow/core'
 import type { Edge, Node } from '@vue-flow/core'
 import type { GraphEdge, GraphNode } from '#kestrel-admin/utils/insights-graph'
 import { layoutGraph } from '#kestrel-admin/utils/insights-layout'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
 const props = defineProps<{ nodes: GraphNode[]; edges: GraphEdge[] }>()
 const emit = defineEmits<{ select: [id: string | null] }>()

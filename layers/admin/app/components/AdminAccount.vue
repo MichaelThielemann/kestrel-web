@@ -7,6 +7,12 @@ import {
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { langLabel } from '#kestrel-admin/i18n/lang'
 import { boundaryCast } from '#kestrel/cast'
+import { ADMIN_LANGS, useT } from '#kestrel-admin/composables/useT'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useTheme } from '#kestrel-admin/composables/useTheme'
 
 const { t, lang } = useT()
 const { logout, username } = useAuth()

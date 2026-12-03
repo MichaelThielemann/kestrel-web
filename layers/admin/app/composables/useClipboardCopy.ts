@@ -1,4 +1,6 @@
 import type { CatalogKey } from '../i18n/define'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 /**
  * A `copy(text)` that writes to the clipboard and reports the outcome as a toast with the catalogue

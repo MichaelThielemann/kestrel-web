@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
+
 defineProps<{ stale: boolean, savedAt: number }>()
 const emit = defineEmits<{ restore: []; discard: [] }>()
 

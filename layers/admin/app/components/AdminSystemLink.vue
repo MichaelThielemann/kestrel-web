@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { isNavItemActive } from '#kestrel-admin/utils/nav-active'
+import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
+import { useT } from '#kestrel-admin/composables/useT'
+
 const props = defineProps<{ collapsed: boolean }>()
 const { t } = useT()
 const route = useRoute()

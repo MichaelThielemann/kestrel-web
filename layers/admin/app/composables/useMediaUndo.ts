@@ -4,6 +4,10 @@ import { restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import { restoreMessages, type RunMessage } from '../utils/media-removal'
 import { notifyMediaChanged } from './useMediaChanges'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 /** How long the undo toast stays while neither hovered nor focused. */
 export const UNDO_TIMEOUT_MS = 8000

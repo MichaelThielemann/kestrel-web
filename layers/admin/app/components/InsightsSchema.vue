@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { JsonSchema } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ schema: JsonSchema; depth?: number }>(), { depth: 0 })
 const { t } = useT()

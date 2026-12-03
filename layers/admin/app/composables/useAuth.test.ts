@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { logoutAndReset, sessionStateFor } from './useAuth'
 
+vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+
 const echo = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
 function fakeLogoutDeps() {

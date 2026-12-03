@@ -7,6 +7,9 @@ import type { BusyPort } from '#kestrel-admin/actions/types'
 import { focusMiss, type FocusMiss } from '../utils/crop-advice'
 import { coverSizesOf, measuresOriginal, rebaseDraft, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
 import { notifyMediaFramed } from './useMediaChanges'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 function draftOf(item: MediaItem | null): FramingDraft {
   const framing = item?.framing

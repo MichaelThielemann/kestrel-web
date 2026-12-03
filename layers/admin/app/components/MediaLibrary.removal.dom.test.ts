@@ -8,6 +8,8 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem, MediaTrashItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
 import MediaTrash from './MediaTrash.vue'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const trashCapabilities: AdminSchema['capabilities'] = {
   listMediaFolders: { method: 'GET', path: '/media/folders' },

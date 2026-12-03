@@ -1,6 +1,7 @@
 import { en } from '../i18n/en'
 import { adminCatalogs, adminLangs } from '../i18n/catalogs'
 import { interpolate, translate } from '../i18n/translate'
+import { useAdminLang } from '#kestrel-admin/composables/useAdminLang'
 
 export type { AdminI18n, Catalog, CatalogKey, CatalogOverrides } from '../i18n/define'
 

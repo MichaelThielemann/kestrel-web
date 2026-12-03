@@ -2,7 +2,7 @@ import { defineComponent, h } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PreviewPage from './[key].vue'
-import { previewStorageKey } from '../../utils/preview-channel'
+import { previewStorageKey } from '#kestrel-core/app/utils/preview-channel'
 
 const Blog = defineComponent({
   props: { document: { type: Object, required: true }, collection: { type: String, required: true } },

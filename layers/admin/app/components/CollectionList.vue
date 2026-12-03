@@ -4,6 +4,16 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { stringOrEmpty } from '../utils/list-cell'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
+import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
+import { useListRows } from '#kestrel-admin/composables/useListRows'
+import { useListSearch } from '#kestrel-admin/composables/useListSearch'
+import { useListSelection } from '#kestrel-admin/composables/useListSelection'
+import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
+import { useSettledText } from '#kestrel-admin/composables/useSettledText'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ schema: SerializedCollection; locale?: string }>()
 

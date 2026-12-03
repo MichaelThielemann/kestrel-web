@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useT } from '#kestrel-admin/composables/useT'
+
 defineProps<{ count: number; blocked: boolean; busy?: boolean; confirming: boolean; refusal: string }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const { t } = useT()

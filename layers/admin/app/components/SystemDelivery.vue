@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { exportMedia, repairPublicMedia } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const deps = useActionDeps()

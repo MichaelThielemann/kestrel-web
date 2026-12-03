@@ -6,6 +6,8 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
 import BlockPicker from './BlockPicker.vue'
+import { useBlockPointerDrag } from '#kestrel-admin/composables/useBlockPointerDrag'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
   defineProps<{

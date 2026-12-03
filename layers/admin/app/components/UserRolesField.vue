@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { AssignableRolesStatus } from '../composables/useAssignableRoles'
+import { useT } from '#kestrel-admin/composables/useT'
 
 interface UserRoleOption { label: string, value: string, badge?: string }
 

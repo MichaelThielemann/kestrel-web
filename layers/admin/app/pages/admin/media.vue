@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
+
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 const { t } = useT()
 const capabilities = useCapabilities()

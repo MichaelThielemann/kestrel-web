@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FieldComponentProps } from '../../utils/field-component'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<FieldComponentProps>()
 defineModel<unknown>()

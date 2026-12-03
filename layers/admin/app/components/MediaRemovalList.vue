@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RemovalRow } from '../utils/media-removal-view'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ rows: RemovalRow[] }>()
 const { t } = useT()

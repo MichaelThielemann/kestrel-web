@@ -7,6 +7,7 @@ import { contentLang } from '../../utils/field-lang'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const form = inject(editorFormContextKey, null)

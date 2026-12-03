@@ -8,6 +8,9 @@ import {
 } from 'reka-ui'
 import type { FieldOption } from '../../utils/field-component'
 import { reorder } from '../../utils/reorder'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useDragReorder } from '#kestrel-admin/composables/useDragReorder'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
   defineProps<{

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
+import { useT } from '#kestrel-admin/composables/useT'
+
 withDefaults(defineProps<{ id: string; variant?: 'icon' | 'ghost'; size?: 'sm' | 'md' }>(), { variant: 'icon', size: 'md' })
 
 const { t } = useT()

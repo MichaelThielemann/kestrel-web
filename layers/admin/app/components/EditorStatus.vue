@@ -4,6 +4,7 @@ import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/st
 import { deliveryReference } from '../utils/delivery-reference'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   dirty: boolean

@@ -8,6 +8,10 @@ import type { MediaSelection } from './useMediaSelection'
 import type { VariantWatchEntry } from './useVariantWatch'
 import { failureText } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 /** Looks files up in the library by id, in blocks, and asks again for the ids an answer left out until an answer adds none, so a server that answers fewer ids per request than it was sent never makes a file look gone. Answers the files found; an id missing from the answer is not in the library. */
 export async function lookUpMedia(api: ApiClient, route: ApiRoute, ids: readonly string[], locale?: string): Promise<MediaItem[]> {

@@ -3,6 +3,9 @@ import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { initialValues } from '../utils/edit-form'
 import type { EditorExpose } from '../utils/editor-expose'
 import type { RestoreBaseline } from '../utils/revision-restore'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 /** What the history dialog compares a version with to tell what restoring it changes: the saved record and its collection's settings. */
 export function useRestoreBaseline(collection: string, editor: Ref<EditorExpose | null>): ComputedRef<RestoreBaseline> {

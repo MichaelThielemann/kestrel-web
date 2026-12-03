@@ -5,6 +5,7 @@ import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorText } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export type SchemaOutcome = 'ok' | 'unauthenticated' | 'forbidden' | 'failed'
 

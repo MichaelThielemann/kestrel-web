@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalView } from '../utils/media-removal-view'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: string | null; undo?: HeldUndo | null }>()
 const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()

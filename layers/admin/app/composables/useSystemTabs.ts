@@ -1,4 +1,6 @@
 import { computed } from 'vue'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
 
 export const SYSTEM_FEATURE_TAB_IDS = ['users', 'references', 'delivery', 'paths', 'replication', 'migrations', 'events', 'images'] as const
 export type SystemFeatureTabId = typeof SYSTEM_FEATURE_TAB_IDS[number]

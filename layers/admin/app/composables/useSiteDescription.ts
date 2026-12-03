@@ -1,5 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { SettingsDocument } from '#kestrel-core/app/types/api'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
 export type SiteDescriptionStatus = 'loading' | 'ready' | 'failed'
 

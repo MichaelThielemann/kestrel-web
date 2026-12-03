@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { findCollection } from '#kestrel-admin/utils/collections'
 import type { PageFieldsBindings } from '../utils/editor-form-context'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<PageFieldsBindings>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()

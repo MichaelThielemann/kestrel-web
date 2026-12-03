@@ -5,6 +5,8 @@ import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; pick?: boolean; showFolder?: boolean }>()
 const { t } = useT()

@@ -5,6 +5,8 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import MediaPicker from './MediaPicker.vue'
 import MediaUploadDialog from './MediaUploadDialog.vue'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const LAST_FOLDER_KEY = 'kestrel-media-last-folder'
 

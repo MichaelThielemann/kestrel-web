@@ -8,6 +8,7 @@ import { joinHints } from '../../utils/field-hint'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()

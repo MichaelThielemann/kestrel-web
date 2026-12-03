@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
+import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ collection: string; conflicts: DeleteConflict[] }>()
 const { t } = useT()

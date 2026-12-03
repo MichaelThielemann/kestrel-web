@@ -5,6 +5,7 @@ import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import FieldUnsupported from './Unsupported.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<unknown>()

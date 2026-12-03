@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number }>(), {
   side: 'top',

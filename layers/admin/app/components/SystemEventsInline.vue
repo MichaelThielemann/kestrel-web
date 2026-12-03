@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { EventDeliveryStatus } from '#kestrel-admin/types/api'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const api = useAdminApi()

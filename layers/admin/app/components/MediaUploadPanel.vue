@@ -4,6 +4,8 @@ import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { UploadSummary } from '../utils/upload-queue'
 import { uploadRunView, uploadVariantPhase } from '../utils/upload-state'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   items: readonly UploadItem[]

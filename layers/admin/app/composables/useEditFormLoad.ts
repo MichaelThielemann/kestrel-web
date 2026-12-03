@@ -5,6 +5,7 @@ import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/ut
 import { initialValues, mergeInFlightEdits, slugFromWire, snapshotValues, stripLinkResolution } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 
 export interface UseEditFormLoadOptions {
   deps: ActionDeps

@@ -9,6 +9,12 @@ import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/co
 import { lookUpMedia } from '#kestrel-admin/composables/useMediaPick'
 import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
 import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
+import { failureText } from '#kestrel-admin/utils/api-failure'
+import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()

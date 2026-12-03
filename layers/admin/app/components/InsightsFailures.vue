@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { InsightsRecentFailure } from '#kestrel-admin/types/api'
+import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ failures: readonly InsightsRecentFailure[] }>()
 

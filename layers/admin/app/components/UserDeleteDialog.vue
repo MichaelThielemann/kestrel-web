@@ -3,6 +3,9 @@ import { computed, ref, watch } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import { userDelete } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ user: User | null, users?: User[], self?: boolean }>(), { users: () => [], self: false })
 const emit = defineEmits<{ 'update:user': [User | null], deleted: [] }>()

@@ -1,4 +1,9 @@
 import type { InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
+import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
 
 export type InsightsAvailability = 'unknown' | 'ok' | 'notFound' | 'forbidden' | 'error'
 

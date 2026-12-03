@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ErrorPage from './error.vue'
 import PreviewPage from './pages/_preview/[key].vue'
+import { useSiteLocale } from './composables/useSite'
 
 vi.mock('~~/shared/model', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

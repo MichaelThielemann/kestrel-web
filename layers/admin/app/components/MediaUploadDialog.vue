@@ -5,6 +5,8 @@ import type { FolderRename, PendingUpload } from '../utils/dnd'
 import { displayFolderPath } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useAutoRedirects } from '../composables/useAutoRedirects'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const deps = useActionDeps()

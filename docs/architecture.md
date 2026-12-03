@@ -2767,7 +2767,7 @@ notion of that field's name or type.
 `BlockPreview.vue` (`layers/admin`) shows the editor's live preview as an `<iframe :src="/_preview/<key>?embed=1">`
 instead of rendering `KestrelBlockRenderer` in the admin DOM — the iframe runs `_preview/[key].vue`
 through the public layer's own layout and CSS, so header/menu/footer and site styles render for real and
-never leak into the admin bundle. The snapshot channel (`app/utils/preview-channel.ts` —
+never leak into the admin bundle. The snapshot channel (`layers/core/app/utils/preview-channel.ts` —
 `sessionStorage` + `BroadcastChannel`) keeps the iframe's content in sync with unsaved editor changes;
 `BlockPreview` also publishes a snapshot synchronously before the iframe's first load so
 `readPreviewSnapshot` on mount already has data.

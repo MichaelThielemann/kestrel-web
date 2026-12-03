@@ -2,6 +2,8 @@
 import { computed, nextTick, ref } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, uploadVariantPhase } from '../utils/upload-state'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   item: UploadItem

@@ -4,6 +4,7 @@ import type { MediaRect } from '#kestrel-admin/types/api'
 import { useCropHelpPreference } from '../composables/useCropHelpPreference'
 import { FOCUS_MISSES, missesByKind, type FocusMiss, type StatusLine } from '../utils/crop-advice'
 import type { FramingDraft } from '../utils/media-crop'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{
   src: string

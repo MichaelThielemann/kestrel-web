@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { uniquePages } from '../utils/media-removal'
 import { referrerHref, referrerKey } from '../utils/referrer-label'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 
 const LABELLED = 20
 

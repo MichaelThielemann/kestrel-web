@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { getLastMediaFolder } from '#kestrel-admin/composables/useMediaLibrary'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean; multiple?: boolean; accept?: 'image' | 'any'; initialFolder?: string; initialSelected?: string[] }>()
 const emit = defineEmits<{ confirm: [string[]]; 'update:open': [boolean] }>()

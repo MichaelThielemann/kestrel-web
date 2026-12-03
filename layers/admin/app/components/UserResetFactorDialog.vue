@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { User } from '#kestrel-admin/types/api'
 import { userErrorMessage } from '../utils/user-errors'
+import { failureText } from '#kestrel-admin/utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
+import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ user: User | null; enrolled: boolean }>()
 const emit = defineEmits<{ 'update:user': [User | null], reset: [] }>()

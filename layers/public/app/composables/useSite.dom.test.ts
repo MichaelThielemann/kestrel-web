@@ -3,6 +3,7 @@ import { getQuery } from 'h3'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { usePreviewSiteLocale, useSiteLocale, useSiteSettings } from './useSite'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 
 describe('useSiteSettings', () => {
   const unregisterAll: (() => void)[] = []

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MediaItem } from '#kestrel-core/app/types/api'
 import { toPublicMedia, type PublicMediaItem } from '../utils/public-shapes'
 import { useMediaItem } from './useMediaItem'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 
 function item(over: Partial<MediaItem> = {}): MediaItem {
   return {

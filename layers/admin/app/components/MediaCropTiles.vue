@@ -4,6 +4,8 @@ import type { PixelCrop } from '@michaelthielemann/kestrel-images-default/framin
 import type { MediaFramingRatio, MediaRect } from '#kestrel-admin/types/api'
 import type { FocusMiss } from '../utils/crop-advice'
 import { CROP_NARROW_QUERY, FOCUS_TILE, displayCrop, tileId, type FramingDraft } from '../utils/media-crop'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{
   idPrefix: string

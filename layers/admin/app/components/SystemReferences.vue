@@ -3,6 +3,14 @@ import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
+import { failureText } from '#kestrel-admin/utils/api-failure'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const deps = useActionDeps()

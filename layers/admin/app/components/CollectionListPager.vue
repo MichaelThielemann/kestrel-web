@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PER_PAGE_OPTIONS } from '#kestrel-admin/utils/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ page: number; totalPages: number; total: number; perPage: number }>()
 const emit = defineEmits<{ 'update:page': [page: number]; 'update:perPage': [perPage: number] }>()

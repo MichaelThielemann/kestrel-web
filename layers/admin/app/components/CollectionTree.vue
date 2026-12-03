@@ -5,6 +5,10 @@ import { usePageTreeTitles } from '../composables/usePageTreeTitles'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { pathIn } from '../utils/list-cell'
 import { normalizeSearch, searchMatches } from '../utils/list-search'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSettledText } from '#kestrel-admin/composables/useSettledText'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
 const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()

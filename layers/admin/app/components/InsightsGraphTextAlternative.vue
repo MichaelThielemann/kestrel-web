@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useT } from '#kestrel-admin/composables/useT'
+
 defineProps<{
   modules: { id: string; label: string; incoming: string[]; outgoing: string[] }[]
 }>()

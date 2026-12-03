@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { configDefaultText, configValueText, isConfigRedacted } from '#kestrel-admin/utils/insights-format'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const COPY_MIN_LENGTH = 24
 

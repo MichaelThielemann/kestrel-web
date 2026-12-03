@@ -6,6 +6,8 @@ import { layoutSelectOptions } from '#kestrel-core/app/utils/layouts'
 import { splitLayoutAfter } from '../utils/layout-split'
 import { pathPreviewKey } from '../composables/usePathPreview'
 import type { RowErrorMap } from '../utils/row-errors'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
   fields: Record<string, FieldDef>

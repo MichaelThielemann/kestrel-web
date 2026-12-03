@@ -4,6 +4,7 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import UiAlert from '../ui/Alert.vue'
 import { hasDatetimeField } from '../../utils/kestrel/datetime-value'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ fields: Record<string, FieldDef> }>()
 const { t } = useT()

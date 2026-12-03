@@ -1,7 +1,9 @@
 import { computed, ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { uploadFailed } from './useMediaUpload'
 import { nextLimitState, type UploadLimitState } from './useUploadLimit'
+
+vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 
 describe('uploadFailed', () => {
   it('fires for every failed item, with or without a message', () => {

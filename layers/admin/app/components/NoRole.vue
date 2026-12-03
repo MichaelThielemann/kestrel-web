@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useT } from '#kestrel-admin/composables/useT'
+
 const { t } = useT()
 const { username, logout } = useAuth()
 const busy = ref(false)

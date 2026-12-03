@@ -5,6 +5,8 @@ import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import { nextBooleanValue } from '../../utils/boolean-field'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<boolean>()

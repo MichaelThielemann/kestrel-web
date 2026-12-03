@@ -8,6 +8,8 @@ import { setRequestId } from '#kestrel-core/app/utils/request-id'
 import { refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 /** The header that marks a request as no activity for the server's idle limit. */
 export const BACKGROUND_HEADER = 'x-kestrel-background'

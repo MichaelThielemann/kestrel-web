@@ -1,5 +1,7 @@
 import { computed } from 'vue'
 import { canDeleteTargets, canMoveTargets, canRenameTarget, type MediaTarget } from '../utils/media-capabilities'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 /** Media pipelines gated one by one, so a role missing just one of them keeps the rest of the library usable. With the media trash composed on the site, deleting means moving to the trash: `canDeleteFile` and `canDeleteFolder` follow `trashMedia` and `trashMediaFolder`, and a role that may not reach them gets no delete at all rather than the final one. */
 export function useMediaCapabilities() {

@@ -1,4 +1,5 @@
 import { collections } from '#kestrel-admin/utils/collections'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 export function useCollections() {
   const { schema } = useSchema()

@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { isWrongPassword, reauthErrorMessage } from '../utils/login-errors'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useReauth } from '#kestrel-admin/composables/useReauth'
+import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
+import { useT } from '#kestrel-admin/composables/useT'
 const { t } = useT()
 const reauth = useReauth()
 const api = useAdminApi()

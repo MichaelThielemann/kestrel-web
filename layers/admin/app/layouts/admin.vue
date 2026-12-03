@@ -1,6 +1,18 @@
 <script setup lang="ts">
 
 import '#kestrel-admin/assets/scss/main.scss'
+import { isNavItemActive } from '#kestrel-admin/utils/nav-active'
+import { useAdminBodyClass } from '#kestrel-admin/composables/useAdminBodyClass'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { useBootStatus } from '#kestrel-admin/composables/useBootStatus'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useRailCollapsed } from '#kestrel-admin/composables/useRailCollapsed'
+import { useRailOverlay } from '#kestrel-admin/composables/useRailOverlay'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useSystemTabs } from '#kestrel-admin/composables/useSystemTabs'
+import { useT } from '#kestrel-admin/composables/useT'
+import { useTheme } from '#kestrel-admin/composables/useTheme'
 
 useAdminBodyClass()
 const { authenticated } = useAuth()

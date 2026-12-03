@@ -5,6 +5,8 @@ import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/t
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
 import { useMediaSettle } from './useMediaSettle'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 
 export interface UseMediaViewerStateOptions {
   deps: ActionDeps

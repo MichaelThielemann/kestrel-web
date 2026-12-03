@@ -3,6 +3,8 @@ import type { InsightsManifest, InsightsPipelineStep } from '#kestrel-admin/type
 import { formatMs, pipelineStatsByName, triggersOf } from '#kestrel-admin/utils/insights-format'
 import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { StepSegment } from '#kestrel-admin/utils/insights-graph'
+import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()

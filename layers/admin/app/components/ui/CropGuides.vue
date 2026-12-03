@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { snapLabelKey, type SnapGuide } from '../../utils/crop-snap'
+import { useT } from '#kestrel-admin/composables/useT'
 
 withDefaults(defineProps<{ snapped?: readonly SnapGuide[] }>(), { snapped: () => [] })
 const { t } = useT()
