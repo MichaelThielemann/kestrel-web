@@ -342,6 +342,10 @@
 
 - `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep
   path `#kestrel-admin/composables/useApi` moved to `#kestrel-core/app/composables/useApi`; the auto-import is unchanged.
+- The layers import the composables and utils they use from a layer explicitly instead of relying on Nuxt's auto-import, so a
+  project composable with the same name no longer replaces the one a layer calls. The preview snapshot helpers
+  (`previewKey`, `publishPreview`, `buildPreviewDocument`, `parsePreviewMessage` and their siblings) moved from the public
+  to the core layer; their auto-imports are unchanged.
 - `User`, `MediaFolder`, `MediaFolderRenameResponse`, `RebuildReport`, `RetryStaleReport`, `MediaExportReport`,
   `ImagesPruneResult`, `ImagesRetryFailedResult` and the `Insights` trigger and statistics types are derived from the
   generated API types instead of written by hand. Their shape is unchanged; a type test per type compares it with the

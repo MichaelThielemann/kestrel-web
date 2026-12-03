@@ -52,8 +52,12 @@ it shows exactly the cut the server renders; and
 type-only import included: those types come from the generated OpenAPI document instead (see "Generated
 API types" below). Backend runtime imports live in `layers/core/server`, `layers/core/pipelines`,
 `layers/core/config`, `layers/core/module-registry`, `layers/core/modules`, `layers/core/schemas` and
-`packages/renderer-nuxt`. Nuxt auto-imports (`runAction`, composables) are not imports and stay
-available across layers.
+`packages/renderer-nuxt`. Files in `layers/admin/app` and `layers/public/app` import the composables, utils and
+values they use from a layer explicitly (`#kestrel-core/app/...`, `#kestrel-admin/...`, a relative path inside their own
+layer) instead of relying on Nuxt's auto-import, so a project export of the same name cannot replace what a layer
+calls; `kestrel/explicit-layer-imports` enforces it and `node scripts/explicit-layer-imports.mjs` adds the missing
+imports (`--check` only lists them; it needs `pnpm exec nuxt prepare playground` first). Auto-imports stay available to
+a project's own code.
 
 ## Generated API types
 `layers/core/app/types/openapi.generated.ts` is derived, not hand-written: `pnpm generate:api-types`

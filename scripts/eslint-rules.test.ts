@@ -183,6 +183,46 @@ const raw = "<b>x</b>"
     expectMessage(messages, "vue/no-restricted-syntax", 'Use KestrelUiButton instead of :role="\'button\'"');
   });
 
+  it("kestrel/explicit-layer-imports: reports a layer composable that is used without an import", async () => {
+    const messages = await lintVirtual("export const labels = useT();\n", "layers/admin/app/probe.ts");
+    expectMessage(messages, "kestrel/explicit-layer-imports", "`useT` is used through auto-import; import it from `#kestrel-admin/composables/useT`.");
+  });
+
+  it("kestrel/explicit-layer-imports: names the core layer and a relative path for a public file's own layer", async () => {
+    const core = await lintVirtual("export const status = apiErrorStatus(error);\n", "layers/public/app/probe.ts");
+    expectMessage(core, "kestrel/explicit-layer-imports", "import it from `#kestrel-core/app/utils/api-error`");
+    const own = await lintVirtual("export const site = useSiteLocale();\n", "layers/public/app/components/probe.ts");
+    expectMessage(own, "kestrel/explicit-layer-imports", "import it from `../composables/useSite`");
+  });
+
+  it("kestrel/explicit-layer-imports: reports a name a public file could only take from the admin layer", async () => {
+    const messages = await lintVirtual("export const labels = useT();\n", "layers/public/app/probe.ts");
+    expectMessage(messages, "kestrel/explicit-layer-imports", "from a layer this file may not import from");
+  });
+
+  it("kestrel/explicit-layer-imports: reports a typeof use of an auto-imported value", async () => {
+    const messages = await lintVirtual("export type Labels = ReturnType<typeof useT>;\n", "layers/admin/app/probe.ts");
+    expectMessage(messages, "kestrel/explicit-layer-imports", "`useT` is used through auto-import");
+  });
+
+  it("kestrel/explicit-layer-imports: reports a name used only in a template", async () => {
+    const code = '<script setup lang="ts">\nconst id = "x";\n</script>\n<template>\n  <p :title="id">{{ apiErrorText(id) }}</p>\n</template>\n';
+    const messages = await lintVirtual(code, "layers/admin/app/components/Probe.vue");
+    expectMessage(messages, "kestrel/explicit-layer-imports", "`apiErrorText` is used through auto-import");
+  });
+
+  it("kestrel/explicit-layer-imports: stays silent for an import, a local binding, a property, a template alias, a prop and other layers", async () => {
+    const imported = await lintVirtual("import { useT } from '#kestrel-admin/composables/useT';\nexport const labels = useT();\n", "layers/admin/app/probe.ts");
+    const local = await lintVirtual("export function f(useT: () => number) {\n  return useT();\n}\n", "layers/admin/app/probe.ts");
+    const property = await lintVirtual("export const labels = { useT: 1 }.useT;\n", "layers/admin/app/probe.ts");
+    const slot = await lintVirtual('<script setup lang="ts">\nimport { apiErrorText } from "#kestrel-core/app/utils/api-error";\nconst rows = [1];\n</script>\n<template>\n  <p v-for="useT in rows" :key="useT">{{ apiErrorText(useT) }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
+    const core = await lintVirtual("export const labels = useT();\n", "layers/core/app/probe.ts");
+    const inline = await lintVirtual('<script setup lang="ts">\ndefineProps<{ field: string }>();\n</script>\n<template>\n  <p>{{ field }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
+    const named = await lintVirtual('<script setup lang="ts">\ninterface Shape { field: string }\ndefineProps<Shape>();\n</script>\n<template>\n  <p>{{ field }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
+    const runtime = await lintVirtual('<script setup lang="ts">\ndefineProps({ field: String });\n</script>\n<template>\n  <p>{{ field }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
+    for (const messages of [imported, local, property, slot, core, inline, named, runtime]) expect(messages.some((m) => m.ruleId === "kestrel/explicit-layer-imports")).toBe(false);
+  });
+
   describe("type-aware rules (start a TypeScript project service each)", { timeout: 60_000 }, () => {
     it("kestrel/type-aware fires on layers/*/app/**", async () => {
       const messages = await lintFixtureFile("layers/public/app/__lint_fixtures__/type-aware.ts");

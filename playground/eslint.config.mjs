@@ -1,6 +1,7 @@
 // @ts-check
 import { fileURLToPath } from 'node:url'
 import withNuxt from './.nuxt/eslint.config.mjs'
+import { explicitLayerImportsPlugin } from '../scripts/explicit-layer-imports-rule.mjs'
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 
@@ -120,6 +121,13 @@ export default withNuxt(
     rules: {
       'no-restricted-syntax': ['error', ...LAYER_BOUNDARY_SELECTORS, ...ADMIN_ROUTE_SELECTORS, ...ADMIN_FETCH_SELECTORS, ...ADMIN_MOUNT_PATH_SELECTOR],
     },
+  },
+  {
+    name: 'kestrel/explicit-layer-imports',
+    files: ['layers/admin/app/**/*.{ts,vue}', 'layers/public/app/**/*.{ts,vue}'],
+    ignores: ['**/__fixtures__/**'],
+    plugins: { kestrel: explicitLayerImportsPlugin(repoRoot) },
+    rules: { 'kestrel/explicit-layer-imports': 'error' },
   },
   {
     name: 'kestrel/ui-kit-first',
