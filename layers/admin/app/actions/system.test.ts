@@ -1093,6 +1093,14 @@ describe('mediaReconcileDelete', () => {
     expect(calls.length).toBe(0)
   })
 
+  it('toasts the plural form for several deleted files', async () => {
+    const { deps, toast } = fakeDeps([{ blobsWithoutRow: ['media/a.png', 'media/b.png'], rowsWithoutBlob: [] }])
+
+    await runAction(mediaReconcileDelete, { deps, orphans: 2, confirmed: true, ops: fakeOps().ops })
+
+    expect(toast.success).toHaveBeenCalledWith('media.reconcile.deleteDone_other:{"count":2}')
+  })
+
   it('fails the dialog guard without orphans', async () => {
     const { deps, calls } = fakeDeps([])
 
@@ -1110,7 +1118,7 @@ describe('mediaReconcileDelete', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/media/reconcile/delete' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('media.reconcile.deleteDone:{"count":1}')
+    expect(toast.success).toHaveBeenCalledWith('media.reconcile.deleteDone_one:{"count":1}')
     expect(busyLog).toEqual([true, false])
   })
 })

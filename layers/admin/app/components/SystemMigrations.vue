@@ -84,7 +84,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
         <template #title>{{ t('migrations.dryRunDoneTitle') }}</template>
         <ul class="migrations__dry-run-list">
           <li v-for="change in dryRunResult.changes" :key="change.id">
-            {{ t('migrations.dryRunChange', { id: change.id, documents: change.documents }) }}
+            {{ t(change.documents === 1 ? 'migrations.dryRunChange_one' : 'migrations.dryRunChange_other', { id: change.id, documents: change.documents }) }}
           </li>
         </ul>
         <p v-if="dryRunResult.changes.length === 0">{{ t('migrations.dryRunEmpty') }}</p>

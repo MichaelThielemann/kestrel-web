@@ -598,7 +598,7 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaDelete') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('media.reconcile.deleteDone', { count: value.blobsWithoutRow.length }))
+        ctx.input.deps.toast.success(ctx.input.deps.t(value.blobsWithoutRow.length === 1 ? 'media.reconcile.deleteDone_one' : 'media.reconcile.deleteDone_other', { count: value.blobsWithoutRow.length }))
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))

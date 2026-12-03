@@ -502,7 +502,7 @@
 ### Fixed
 
 - The admin names a content item "Entry" (German "Eintrag") everywhere, where it called it a record, a document or a
-  data set, and an address "Address" ("Adresse") where it said slug; the quarantine notice speaks of the collection's
+  data set, and the last part of an address "URL segment" ("Adressteil") where it said slug, and the whole address "Address" ("Adresse"); the quarantine notice speaks of the collection's
   definition instead of its schema. The block tree adds to the default slot as "Add block" instead of naming the slot,
   and the version history shows the status by its label instead of the stored value.
 - The report of broken references and links names the document by its collection and title instead of its ID, a single

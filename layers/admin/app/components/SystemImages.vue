@@ -267,13 +267,13 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <p v-if="!orphanBlobs.length && !missingBlobs.length" class="images__desc">{{ t('media.reconcile.clean') }}</p>
           <template v-else>
             <div v-if="orphanBlobs.length" class="images__reconcile-group">
-              <p class="images__desc">{{ t('media.reconcile.blobsWithoutRow', { count: orphanBlobs.length }) }}</p>
+              <p class="images__desc">{{ t(orphanBlobs.length === 1 ? 'media.reconcile.blobsWithoutRow_one' : 'media.reconcile.blobsWithoutRow_other', { count: orphanBlobs.length }) }}</p>
               <ul class="images__keys">
                 <li v-for="key in orphanBlobs" :key="key">{{ key }}</li>
               </ul>
             </div>
             <div v-if="missingBlobs.length" class="images__reconcile-group">
-              <p class="images__desc">{{ t('media.reconcile.rowsWithoutBlob', { count: missingBlobs.length }) }}</p>
+              <p class="images__desc">{{ t(missingBlobs.length === 1 ? 'media.reconcile.rowsWithoutBlob_one' : 'media.reconcile.rowsWithoutBlob_other', { count: missingBlobs.length }) }}</p>
               <ul class="images__keys">
                 <li v-for="key in missingBlobs" :key="key">{{ key }}</li>
               </ul>
@@ -286,7 +286,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     </template>
 
     <KestrelUiDialog :open="reconcileConfirmOpen" :title="t('media.reconcile.delete')" @update:open="(v) => { reconcileConfirmOpen = v }">
-      <p>{{ t('media.reconcile.deleteConfirm', { count: orphanBlobs.length }) }}</p>
+      <p>{{ t(orphanBlobs.length === 1 ? 'media.reconcile.deleteConfirm_one' : 'media.reconcile.deleteConfirm_other', { count: orphanBlobs.length }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="reconcileBusy" @click="reconcileConfirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger" :loading="reconcileBusy" @click="onConfirmReconcileDelete">{{ t('media.reconcile.delete') }}</KestrelUiButton>
