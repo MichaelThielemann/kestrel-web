@@ -763,6 +763,13 @@ The hash is not the password, but keep it as private as the database.
 
 7. Restart again, `cf restart mysite`, and check that the log no longer shows `recovery is set`.
 
+**Risks.** Anyone who can change the app's environment (`cf set-env`, the manifest, the space's developer role) can
+take over any account this way, administrators included, so give that access only to those who may administer
+the site. Set both variables, never a password-free variant: the second factor is only removed together with a
+new password, and a factor removed alone would leave the old password valid on its own. Until the account has set
+up its new second factor, anyone who knows the new password can set one up without an enrollment code, so sign in
+right after the restart (step 5) and remove the variables (step 6) at once.
+
 Do not put the variables into the manifest: `kestrel update` and the next `cf push` would apply them to every later
 start, and the warning would never go away. Never stop the app to edit the database instead: the file lives on the
 container's disk and goes with it.
