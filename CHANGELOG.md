@@ -330,10 +330,11 @@
   `KestrelUiCheckboxGroup` may carry a `badge` text; Edit user marks a role the account holds that the project no
   longer configures with it. The keys `users.roleAdmin`, `users.roleEditor`,
   `users.roleName` and `users.roleAdd` stay in the catalogue but no dialog uses them.
-- The build warns when a composable or util of the project, or one that a module registers, has the name of an export
-  of the kestrel-web layers: Nuxt's auto-import prefers it, so the layers' own call sites would run it instead (a
-  project `useAuth` breaks the sign-in page, for example). The warning names the auto-import and both sources, once per
-  name, and never stops the build. The guide lists the names it reserves.
+- The build warns when a composable or util of the project, or one that a module registers, has the name of a helper the
+  guide offers for your own calls (`useSitePage`, `defineBlock`, the field factories and the others it lists): Nuxt's
+  auto-import prefers it, so your own call sites would run it instead of the helper. The layers import their helpers
+  explicitly and are not affected. The warning names the auto-import and both sources, once per name, and never stops
+  the build.
 - The error page of a server failure (status 500 and above) adds a hint to try again later and a button that reloads the
   page. When the failing request had an id, the error carries it in `data.requestId` and the page shows it small as a
   support reference.
@@ -343,7 +344,7 @@
 - `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep
   path `#kestrel-admin/composables/useApi` moved to `#kestrel-core/app/composables/useApi`; the auto-import is unchanged.
 - The layers import the composables and utils they use from a layer explicitly instead of relying on Nuxt's auto-import, so a
-  project composable with the same name no longer replaces the one a layer calls. The preview snapshot helpers
+  project composable with the same name no longer replaces the one a layer calls, whatever its name. The preview snapshot helpers
   (`previewKey`, `publishPreview`, `buildPreviewDocument`, `parsePreviewMessage` and their siblings) moved from the public
   to the core layer; their auto-imports are unchanged.
 - `User`, `MediaFolder`, `MediaFolderRenameResponse`, `RebuildReport`, `RetryStaleReport`, `MediaExportReport`,

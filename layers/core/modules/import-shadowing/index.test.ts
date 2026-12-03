@@ -40,10 +40,10 @@ function fakeNuxt() {
   };
 }
 
-const layerToast: ImportEntry = { name: "useToast", from: `${CORE_LAYER}/app/composables/useToast.ts`, priority: -1 };
-const layerQuery: ImportEntry = { name: "useMediaQuery", from: `${CORE_LAYER}/app/composables/useMediaQuery.ts`, priority: -1 };
-const appToast: ImportEntry = { name: "useToast", from: "/project/app/composables/useToast.ts", priority: 0 };
-const presetQuery: ImportEntry = { name: "useMediaQuery", from: "@vueuse/core" };
+const layerSitePage: ImportEntry = { name: "useSitePage", from: `${CORE_LAYER}/app/composables/useSitePage.ts`, priority: -1 };
+const layerLinkHref: ImportEntry = { name: "useLinkHref", from: `${CORE_LAYER}/app/composables/useLinkHref.ts`, priority: -1 };
+const appSitePage: ImportEntry = { name: "useSitePage", from: "/project/app/composables/useSitePage.ts", priority: 0 };
+const presetLinkHref: ImportEntry = { name: "useLinkHref", from: "@scope/links" };
 
 beforeEach(() => warn.mockClear());
 
@@ -63,14 +63,14 @@ describe("kestrel-import-shadowing", () => {
     await host.call("modules:done");
     await host.call("imports:context", { getImports: () => Promise.resolve([]) });
 
-    await host.call("imports:extend", [layerToast, appToast]);
+    await host.call("imports:extend", [layerSitePage, appSitePage]);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain("app/composables/useToast.ts");
+    expect(warn.mock.calls[0]?.[0]).toContain("app/composables/useSitePage.ts");
 
-    await host.call("imports:extend", [layerToast, appToast]);
+    await host.call("imports:extend", [layerSitePage, appSitePage]);
     expect(warn).toHaveBeenCalledTimes(1);
 
-    await host.call("imports:extend", [layerToast, appToast, { name: "useToast", from: "@scope/ui" }]);
+    await host.call("imports:extend", [layerSitePage, appSitePage, { name: "useSitePage", from: "@scope/ui" }]);
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
@@ -78,11 +78,11 @@ describe("kestrel-import-shadowing", () => {
     const host = fakeNuxt();
     await importShadowing({}, host.nuxt);
     await host.call("modules:done");
-    await host.call("imports:context", { getImports: () => Promise.resolve([presetQuery]) });
-    await host.call("imports:extend", [layerQuery]);
+    await host.call("imports:context", { getImports: () => Promise.resolve([presetLinkHref]) });
+    await host.call("imports:extend", [layerLinkHref]);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain('"useMediaQuery"');
-    expect(warn.mock.calls[0]?.[0]).toContain("@vueuse/core");
+    expect(warn.mock.calls[0]?.[0]).toContain('"useLinkHref"');
+    expect(warn.mock.calls[0]?.[0]).toContain("@scope/links");
   });
 
   it("stays silent when nothing collides and when the preset context cannot be read", async () => {
@@ -90,7 +90,7 @@ describe("kestrel-import-shadowing", () => {
     await importShadowing({}, host.nuxt);
     await host.call("modules:done");
     await host.call("imports:context", { getImports: () => Promise.reject(new Error("context failed")) });
-    await host.call("imports:extend", [layerToast, layerQuery]);
+    await host.call("imports:extend", [layerSitePage, layerLinkHref]);
     expect(warn).not.toHaveBeenCalled();
   });
 });

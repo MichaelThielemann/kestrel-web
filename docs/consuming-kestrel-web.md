@@ -4067,14 +4067,16 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   order. Name your classes with a prefix of your own.
 - **Do not name a component `Kestrel*`.** The admin registers its kit under that prefix with an elevated
   priority, so a same-named app component no longer replaces it, but the namespace is reserved.
-- **Do not give a composable or util of your project, or one a module registers, the name of a layer export.**
-  Nuxt's auto-import prefers an export of the project or of a module over one of the layers, so the layers' own
-  call sites, which use their composables without an import, would run yours instead. `useAuth` in your `app/composables`
-  would take over the login page's session check, for example. The build warns once per name with both sources; it
-  does not stop. Reserved are the names this guide offers for your own calls: `useApi`, `useCapabilities`,
-  `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`, `useSanitizedHtml`,
-  `useMediaItem`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`, `untranslatedPagesOf`,
-  `previewBannerOf`, `defineBlock` and the field factories `textField` to `repeaterField`.
+- **Do not give a composable or util of your project, or one a module registers, the name of a helper this guide offers.**
+  Nuxt's auto-import prefers an export of the project or of a module over one of the layers, so your own calls of such
+  a helper would run your function instead. The layers import their helpers explicitly and keep calling their own.
+  `useSitePage` in your `app/composables` would take over your calls of `useSitePage()`, for example. The build warns
+  once per name with both sources; it does not stop. Reported are the helpers this guide offers for your own calls:
+  `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`,
+  `useSanitizedHtml`, `useMediaItem`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
+  `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`, `slugField`, `numberField`,
+  `booleanField`, `datetimeField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
+  `repeaterField`.
 
 The reliable way to opt out of all of this is to put your own reset in a named cascade layer:
 

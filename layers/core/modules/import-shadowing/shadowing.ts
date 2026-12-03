@@ -24,6 +24,40 @@ export interface ShadowingFinding {
   kind: "app" | "module";
 }
 
+/**
+ * The helpers the consuming guide offers for a project's own calls. A project export of the same name replaces the
+ * helper where the project calls it, so only these names are reported.
+ */
+export const PUBLIC_HELPERS: ReadonlySet<string> = new Set([
+  "useApi",
+  "useCapabilities",
+  "useSitePage",
+  "useSiteLocale",
+  "useSiteLocaleLinks",
+  "useLinkHref",
+  "linkHrefOf",
+  "useSanitizedHtml",
+  "useMediaItem",
+  "resolveRichtextLinks",
+  "stripBrokenPageLinks",
+  "formatFieldDate",
+  "untranslatedPagesOf",
+  "previewBannerOf",
+  "defineBlock",
+  "textField",
+  "richtextField",
+  "slugField",
+  "numberField",
+  "booleanField",
+  "datetimeField",
+  "choiceField",
+  "linkField",
+  "mediaField",
+  "relationField",
+  "jsonField",
+  "repeaterField",
+]);
+
 function inside(path: string, root: string): boolean {
   return path === root || path.startsWith(root.endsWith(sep) ? root : `${root}${sep}`);
 }
@@ -44,17 +78,19 @@ function nameOf(entry: ImportEntry): string {
 }
 
 /**
- * Finds every name that a kestrel-web layer exports and that another source exports as well, so that the other
- * export replaces the layer's one at the layer's own call sites. Type-only entries, doubles inside the layers and
- * sources that rank below the layer's export are not reported. One finding per name and replacing source.
+ * Finds every helper that a kestrel-web layer exports and that another source exports as well, so that the other
+ * export replaces the layer's one at the project's own call sites. Only the names in `helpers` are looked at.
+ * Type-only entries, doubles inside the layers and sources that rank below the layer's export are not reported.
+ * One finding per name and replacing source.
  */
-export function findShadowing(imports: readonly ImportEntry[], roots: ImportRoots): ShadowingFinding[] {
+export function findShadowing(imports: readonly ImportEntry[], roots: ImportRoots, helpers: ReadonlySet<string> = PUBLIC_HELPERS): ShadowingFinding[] {
   const layerByName = new Map<string, ImportEntry[]>();
   const others: { entry: ImportEntry; kind: "app" | "module" }[] = [];
   for (const entry of imports) {
     if (entry.type === true) continue;
     const kind = classifySource(entry.from, roots);
     if (kind === "layer") {
+      if (!helpers.has(nameOf(entry))) continue;
       const known = layerByName.get(nameOf(entry));
       if (known === undefined) layerByName.set(nameOf(entry), [entry]);
       else known.push(entry);
@@ -92,7 +128,7 @@ function shown(path: string, rootDir: string): string {
 export function shadowingMessage(finding: ShadowingFinding, rootDir: string): string {
   const layer = finding.layerSources.map((source) => shown(source, rootDir)).join(", ");
   const source = shown(finding.source, rootDir);
-  const head = `Auto-import "${finding.name}" from ${source} replaces the kestrel-web export in ${layer}; the layers call it without an import and break.`;
-  if (finding.kind === "app") return `${head} Rename it in your project.`;
+  const head = `Auto-import "${finding.name}" from ${source} replaces the kestrel-web helper in ${layer} at your own call sites; the layers keep using their own.`;
+  if (finding.kind === "app") return `${head} Rename it in your project to call the helper.`;
   return `${head} The name comes from a module, so renaming a project file does not help.`;
 }
