@@ -3,6 +3,8 @@ import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { findCollection } from '../utils/collections'
 import { collectionLabel, referrerKey, referrerLabel } from '../utils/referrer-label'
 
+interface Loaded { label: string, withCollection: boolean, doc: Record<string, unknown> | null }
+
 /** The names the records of `refs` are shown under: the collection's name until the title has loaded, and for a single document throughout. */
 export function useReferrerLabels(refs: Ref<ReferenceTo[]>) {
   const api = useAdminApi()
@@ -10,13 +12,13 @@ export function useReferrerLabels(refs: Ref<ReferenceTo[]>) {
   const { schema } = useSchema()
   const { collections } = useCollections()
   const { t, lang } = useT()
-  const labels = ref<Record<string, string>>({})
+  const loaded = ref<Record<string, Loaded>>({})
 
   const collectionOf = (r: ReferenceTo) => collections.value.find((c) => c.name === r.type)
-  const nameOf = (r: ReferenceTo) => ({ single: collectionOf(r)?.mode === 'single', label: collectionLabel(collectionOf(r), r.type, lang.value), untitled: t('list.untitled') })
+  const collectionName = (r: ReferenceTo) => collectionLabel(collectionOf(r), r.type, lang.value)
 
   watch(refs, async (list) => {
-    const missing = list.filter((r) => !(referrerKey(r) in labels.value))
+    const missing = list.filter((r) => !(referrerKey(r) in loaded.value))
     await Promise.all(missing.map(async (r) => {
       const single = collectionOf(r)?.mode === 'single'
       const doc = !single && capabilities.hasVerb(r.type, 'readAny')
@@ -25,10 +27,15 @@ export function useReferrerLabels(refs: Ref<ReferenceTo[]>) {
             return null
           })
         : null
-      labels.value = { ...labels.value, [referrerKey(r)]: referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, nameOf(r)) }
+      const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, { single, label: collectionName(r), untitled: t('list.untitled') })
+      loaded.value = { ...loaded.value, [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc } }
     }))
   }, { immediate: true })
 
-  const labelOf = (r: ReferenceTo) => labels.value[referrerKey(r)] ?? nameOf(r).label
-  return { labelOf }
+  const labelOf = (r: ReferenceTo) => loaded.value[referrerKey(r)]?.label ?? collectionName(r)
+
+  const displayOf = (r: ReferenceTo) => (loaded.value[referrerKey(r)]?.withCollection === true ? `${collectionName(r)} · ${labelOf(r)}` : labelOf(r))
+
+  const docOf = (r: ReferenceTo) => loaded.value[referrerKey(r)]?.doc ?? null
+  return { labelOf, displayOf, docOf }
 }

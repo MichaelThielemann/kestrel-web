@@ -1136,6 +1136,8 @@ export const en = {
   'references.links.empty.desc': 'Every external link checked successfully.',
   'references.links.colUrl': 'URL',
   'refs.fieldContent': 'Content',
+  'refs.targetGoneUnnamed': 'An entry ({collection}) that no longer exists',
+  'references.links.problem.limited': 'The page is rate-limited, try again later',
   'refs.targetGone': '{what}, no longer exists',
   'references.links.problem.notFound': 'The page was not found',
   'references.links.problem.denied': 'Access to the page is refused',

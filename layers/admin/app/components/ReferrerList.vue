@@ -10,9 +10,9 @@ const props = defineProps<{ refs: ReferenceTo[]; limit?: number; label?: string 
 const pages = computed(() => uniquePages(props.refs).sort((a, b) => referrerKey(a).localeCompare(referrerKey(b))))
 const labelled = computed(() => (props.limit === undefined ? pages.value : pages.value.slice(0, LABELLED)))
 const { collections } = useCollections()
-const { labelOf } = useReferrerLabels(labelled)
+const { displayOf } = useReferrerLabels(labelled)
 const items = computed(() => labelled.value
-  .map((r) => ({ key: referrerKey(r), label: labelOf(r), to: referrerHref(r, collections.value) }))
+  .map((r) => ({ key: referrerKey(r), label: displayOf(r), to: referrerHref(r, collections.value) }))
   .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key)))
 </script>
 

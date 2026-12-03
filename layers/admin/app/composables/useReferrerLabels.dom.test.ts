@@ -88,4 +88,15 @@ describe('useReferrerLabels', () => {
     const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
     await vi.waitFor(() => expect(api.labelOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('About us'))
   })
+
+  it('names a loaded record as collection and title, or collection and untitled', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    apiHandler.fn = () => Promise.resolve({ title: 'About us' })
+    const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
+    await vi.waitFor(() => expect(api.displayOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('Pages · About us'))
+
+    apiHandler.fn = () => Promise.resolve({ title: '' })
+    const { api: other } = await mountProbe([{ type: 'pages', field: 'body', id: 'p2' }])
+    await vi.waitFor(() => expect(other.displayOf({ type: 'pages', field: 'body', id: 'p2' })).toBe('Pages · Untitled'))
+  })
 })

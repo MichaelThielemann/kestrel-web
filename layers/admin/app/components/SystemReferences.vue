@@ -51,32 +51,40 @@ async function rebuildLinks() {
 const { collections } = useCollections()
 
 const records = computed(() => [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, field: '' })))
-const { labelOf } = useReferrerLabels(records)
+const { displayOf, docOf } = useReferrerLabels(records)
+const { blocks } = useBlocks()
+const blocksByName = computed(() => Object.fromEntries(blocks.value.map((block) => [block.name, block])))
 const collectionOf = (type: string) => collections.value.find((c) => c.name === type)
 
 function fromLink(type: string, id: string, locale: string | null) {
   return referrerHref({ type, id, field: '' }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
 }
 
-function fieldText(type: string, path: string): string {
-  return fieldPathLabel(path, collectionOf(type)?.fields, lang.value, t('refs.fieldContent'))
+function fieldText(r: { fromType: string, fromId: string, field: string }): string {
+  return fieldPathLabel(r.field, {
+    fields: collectionOf(r.fromType)?.fields,
+    doc: docOf({ type: r.fromType, id: r.fromId, field: '' }),
+    blocks: blocksByName.value,
+    lang: lang.value,
+    t,
+    fallback: t('refs.fieldContent'),
+  })
 }
 
-function recordText(type: string, id: string): string {
-  const title = labelOf({ type, id, field: '' })
-  const collection = collectionLabel(collectionOf(type), type, lang.value)
-  return collectionOf(type)?.mode === 'single' || title === collection ? title : `${collection} · ${title}`
-}
+const recordText = (type: string, id: string): string => displayOf({ type, id, field: '' })
 
 function targetText(target: string, id: string): string {
   const collection = collectionLabel(collectionOf(target), target, lang.value)
-  return t('refs.targetGone', { what: isTechnicalId(id) ? collection : `${collection} „${id}“` })
+  return isTechnicalId(id) ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { what: `${collection} „${id}“` })
 }
+
+const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
 function linkProblem(link: BrokenLink): string {
   const status = link.status ?? 0
   if (status === 404 || status === 410) return t('references.links.problem.notFound')
   if (status === 401 || status === 403) return t('references.links.problem.denied')
+  if (status === 429) return t('references.links.problem.limited')
   if (status >= 500) return t('references.links.problem.server')
   return t('references.links.problem.unreachable')
 }
@@ -101,7 +109,7 @@ function linkProblem(link: BrokenLink): string {
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
               <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
-              <td>{{ fieldText(r.fromType, r.field) }}</td>
+              <td>{{ fieldText(r) }}</td>
               <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
             </tr>
           </template>
@@ -124,7 +132,7 @@ function linkProblem(link: BrokenLink): string {
           <template #body>
             <tr v-for="(l, i) in links" :key="i">
               <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
-              <td class="refs__target">{{ l.url }}</td>
+              <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
               <td>{{ linkProblem(l) }}</td>
             </tr>
           </template>
@@ -171,13 +179,13 @@ function linkProblem(link: BrokenLink): string {
       font-weight: var(--weight-bold);
     }
     &__table { overflow-x: auto; }
+    &__table .ui-table { min-width: 40rem; }
     &__link {
       color: var(--color-primary-text);
       text-decoration: none;
     }
     &__target {
       color: var(--color-text-muted);
-      overflow-wrap: anywhere;
     }
   }
 }

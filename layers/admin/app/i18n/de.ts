@@ -1138,6 +1138,8 @@ export const de: Record<CatalogKey, string> = {
   'references.links.empty.desc': 'Alle externen Links wurden erfolgreich geprüft.',
   'references.links.colUrl': 'URL',
   'refs.fieldContent': 'Inhalt',
+  'refs.targetGoneUnnamed': 'Ein Eintrag („{collection}“), den es nicht mehr gibt',
+  'references.links.problem.limited': 'Die Seite ist vorübergehend gedrosselt, später erneut prüfen',
   'refs.targetGone': '{what}, existiert nicht mehr',
   'references.links.problem.notFound': 'Die Seite wurde nicht gefunden',
   'references.links.problem.denied': 'Der Zugriff auf die Seite wird verweigert',
@@ -1162,7 +1164,7 @@ export const de: Record<CatalogKey, string> = {
   'system.title': 'System',
   'system.tabsLabel': 'System-Bereiche',
   'system.tabs.users': 'Benutzer',
-  'system.tabs.references': 'Defekte Referenzen',
+  'system.tabs.references': 'Defekte Verweise',
 
   'pageSettings.slugAuto': 'wird aus dem Titel erzeugt',
   'pageSettings.slugHomeHint': 'Leer lassen für die Startseite.',

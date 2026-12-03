@@ -502,9 +502,11 @@
 ### Fixed
 
 - The report of broken references and links names the document by its collection and title instead of its ID, a single
-  document by its collection alone (no `#Singleton`), the missing target and the problem of a link in words in place of
-  a raw pair such as `pages/gone-1` or an HTTP code, and scrolls sideways on a phone. A record without a title reads as
-  "Untitled" in every list of referring records, and a collection without a label by its spelled-out name.
+  document by its collection alone (no `#Singleton`), the field by the label the editor shows (down to the block and
+  its field), the missing target and the problem of a link in words in place of a raw pair such as `pages/gone-1` or an
+  HTTP code, and scrolls sideways on a phone. A record without a title reads as "Untitled" in every list of referring
+  records, which show "Collection · Title", and a collection without a label by its spelled-out name. The system tab
+  reads "Defekte Verweise" in German, like its heading.
 - The editor status of a page whose re-render failed no longer quotes the stored error text in its tooltip, which was the
   server's English text in every admin language; it names the run or request id the error carries as the support
   reference, as a failed publish does.

@@ -129,6 +129,7 @@ describe('SystemReferences', () => {
         { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/a', ok: false, status: 404, error: null },
         { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/b', ok: false, status: 503, error: null },
         { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/c', ok: false, status: null, error: 'getaddrinfo ENOTFOUND' },
+        { fromType: 'news', fromId: uuid, field: 'body', locale: null, url: 'https://example.invalid/d', ok: false, status: 429, error: null },
       ],
     }))
     await useSchema().load()
@@ -139,12 +140,13 @@ describe('SystemReferences', () => {
     expect(text).not.toContain(uuid)
     expect(text).not.toContain('#Singleton')
     expect(text).not.toMatch(/\bbody\b|\bhome\b/)
-    expect(text).not.toMatch(/\b(404|503)\b|ENOTFOUND/)
+    expect(text).not.toMatch(/\b(404|429|503)\b|ENOTFOUND/)
     expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages „gone-1“'))
-    expect(text).toContain(en['refs.targetGone'].replace('{what}', 'Pages'))
+    expect(text).toContain(en['refs.targetGoneUnnamed'].replace('{collection}', 'Pages'))
     expect(text).toContain(en['references.links.problem.notFound'])
     expect(text).toContain(en['references.links.problem.server'])
     expect(text).toContain(en['references.links.problem.unreachable'])
+    expect(text).toContain(en['references.links.problem.limited'])
     wrapper.unmount()
   })
 })

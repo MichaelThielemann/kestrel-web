@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { fieldPathLabel, isTechnicalId, referrerHref, referrerLabel, referrerPath, referrerKey } from './referrer-label'
 
 const pageFields: Record<string, SerializedField> = {
@@ -35,6 +35,7 @@ describe('referrer labels', () => {
   it('tells a generated id from a readable name', () => {
     expect(isTechnicalId('1ee97b58-eb56-457a-aef5-5f1b1a35f36a')).toBe(true)
     expect(isTechnicalId('gone-1')).toBe(false)
+    expect(isTechnicalId('400638133393')).toBe(false)
   })
 
   it('links to the record of its own collection', () => {
@@ -42,15 +43,36 @@ describe('referrer labels', () => {
     expect(referrerKey(ref)).toBe('pages/p1')
   })
 
-  it('names the field of a record by its label, the way the editor does, and never by its key', () => {
+  describe('fieldPathLabel', () => {
+    const hero: SerializedBlock = { name: 'hero', label: { de: 'Titelbild', en: 'Hero' }, fields: { cta: { type: 'text', required: false, unique: false, localized: false, label: { de: 'Schaltfläche', en: 'Button' } } } }
     const fields: Record<string, SerializedField> = {
       body: { type: 'json', required: false, unique: false, localized: false, label: { de: 'Block-Struktur', en: 'Block structure' } },
       seo: { type: 'json', required: false, unique: false, localized: false },
+      items: { type: 'repeater', required: false, unique: false, localized: false, label: 'Items', options: { fields: { caption: { type: 'text', required: false, unique: false, localized: false, label: 'Caption text' } } } },
     }
-    expect(fieldPathLabel('body', fields, 'de', 'Inhalt')).toBe('Block-Struktur')
-    expect(fieldPathLabel('body[2].call_to_action', fields, 'en', 'Content')).toBe('Block structure › Call to action')
-    expect(fieldPathLabel('seo', fields, 'de', 'Inhalt')).toBe('Seo')
-    expect(fieldPathLabel('legacyField', fields, 'de', 'Inhalt')).toBe('Inhalt')
-    expect(fieldPathLabel('body', undefined, 'de', 'Inhalt')).toBe('Inhalt')
+    const context = { fields, doc: { body: [{ type: 'text' }, { type: 'hero' }] }, blocks: { hero }, lang: 'de', t: (key: string) => key, fallback: 'Inhalt' }
+
+    it('names a top-level field by its label', () => {
+      expect(fieldPathLabel('body', context)).toBe('Block-Struktur')
+    })
+
+    it('names the block at a position and its field by their labels, not by a lookup across all blocks', () => {
+      expect(fieldPathLabel('body[1].cta', context)).toBe('Block-Struktur › Titelbild › Schaltfläche')
+      expect(fieldPathLabel('body[1].props.cta', { ...context, doc: { body: [{ type: 'text' }, { type: 'hero' }] } })).toBe('Block-Struktur › Titelbild › Schaltfläche')
+      expect(fieldPathLabel('body[0].cta', context)).toBe('Block-Struktur › Cta')
+    })
+
+    it('names the inner field of a repeater by its label', () => {
+      expect(fieldPathLabel('items[0].caption', context)).toBe('Items › Caption text')
+    })
+
+    it('names the sub-keys of the SEO field by their catalog names', () => {
+      expect(fieldPathLabel('seo.title', context)).toBe('seo.sectionLabel › seo.metaTitle')
+    })
+
+    it('never names a field the collection does not have by its key', () => {
+      expect(fieldPathLabel('legacyField', context)).toBe('Inhalt')
+      expect(fieldPathLabel('body', { ...context, fields: undefined })).toBe('Inhalt')
+    })
   })
 })

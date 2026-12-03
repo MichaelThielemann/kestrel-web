@@ -1,5 +1,6 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
-import type { AdminCollection, SerializedField } from '#kestrel-admin/types/kestrel'
+import type { AdminCollection, SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import { boundaryCast } from '#kestrel/cast'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { recordTitle } from './record-title'
@@ -35,22 +36,72 @@ export function referrerHref(ref: ReferenceTo, collections: readonly Pick<AdminC
   return `${single ? `/admin/${ref.type}` : referrerPath(ref)}${query}`
 }
 
-const TECHNICAL_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{12,})$/i
+const TECHNICAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Whether `value` is a generated id such as a UUID, which an editor does not read. */
+/** Whether `value` is a generated id in the form of a UUID, which an editor does not read. */
 export function isTechnicalId(value: string): boolean {
   return TECHNICAL_ID.test(value)
 }
 
+
+const SEO_KEYS: Readonly<Record<string, string>> = { title: 'seo.metaTitle', description: 'seo.metaDescription', noindex: 'seo.noindexLabel' }
+
+/** What `fieldPathLabel` reads a path against. */
+export interface FieldPathContext {
+  /** The fields of the collection of the record the path belongs to. */
+  fields: Record<string, SerializedField> | undefined
+  /** The record itself, when it could be loaded; it tells which block sits at a position. */
+  doc: Record<string, unknown> | null | undefined
+  blocks: Readonly<Record<string, SerializedBlock>>
+  lang: string
+  t: (key: string) => string
+  /** What a field the collection does not have reads as. */
+  fallback: string
+}
+
+function segmentsOf(path: string): string[] {
+  return path.split(/[.[\]]+/).filter((segment) => segment !== '')
+}
+
+const isPosition = (segment: string): boolean => /^\d+$/.test(segment)
+const asRecord = (value: unknown): Record<string, unknown> | undefined => (typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : undefined)
+
+function nestedFields(field: SerializedField | undefined): Record<string, SerializedField> | undefined {
+  const inner = asRecord(asRecord(field?.options)?.fields)
+  return inner === undefined ? undefined : boundaryCast<Record<string, SerializedField>>(inner, 'json')
+}
+
 /**
- * The name an editor reads for the field of a record a path such as `body`, `body[2].text` or `seo.title` points at:
- * the label of the top-level field, then the spelled-out names of the segments below it without their positions, in
- * order, joined by `›`. A field the collection does not have reads as `fallback`, never as its key.
+ * The name an editor reads for the field of a record that a path such as `body`, `body[2].text` or `seo.title`
+ * points at, segment by segment: the label of the top-level field, then for a list of blocks the label of the block at
+ * that position and of its field, for a repeater the label of its inner field, for the SEO field its catalog names,
+ * each joined by `›`. A segment no definition knows reads spelled out, and a field the collection does not have reads
+ * as `fallback`, never as its key.
  */
-export function fieldPathLabel(path: string, fields: Record<string, SerializedField> | undefined, lang: string, fallback: string): string {
-  const [head, ...rest] = path.split(/[.[\]]+/).filter((segment) => segment !== '')
-  const field = head === undefined ? undefined : fields?.[head]
-  if (head === undefined || field === undefined) return fallback
-  const top = resolveLocalized(field.label, lang) ?? humanizeFieldName(head)
-  return [top, ...rest.filter((segment) => !/^\d+$/.test(segment)).map(humanizeFieldName)].join(' › ')
+export function fieldPathLabel(path: string, context: FieldPathContext): string {
+  const [head, ...rest] = segmentsOf(path)
+  const field = head === undefined ? undefined : context.fields?.[head]
+  if (head === undefined || field === undefined) return context.fallback
+  const parts = [resolveLocalized(field.label, context.lang) ?? (head === 'seo' ? context.t('seo.sectionLabel') : humanizeFieldName(head))]
+  let value: unknown = context.doc?.[head]
+  let block: SerializedBlock | undefined
+  let inner: Record<string, SerializedField> | undefined = nestedFields(field)
+  for (const segment of rest) {
+    if (isPosition(segment)) {
+      const item = Array.isArray(value) ? asRecord(value[Number(segment)]) : undefined
+      value = item
+      const type = typeof item?.type === 'string' ? item.type : undefined
+      block = type === undefined ? undefined : context.blocks[type]
+      if (block !== undefined) parts.push(resolveLocalized(block.label, context.lang) ?? humanizeFieldName(block.name))
+      continue
+    }
+    if (block !== undefined && segment === 'props') continue
+    const sub = block?.fields[segment] ?? inner?.[segment]
+    const seoKey = head === 'seo' ? SEO_KEYS[segment] : undefined
+    parts.push(resolveLocalized(sub?.label, context.lang) ?? (seoKey === undefined ? humanizeFieldName(segment) : context.t(seoKey)))
+    value = asRecord(value)?.[segment] ?? asRecord(asRecord(value)?.props)?.[segment]
+    inner = nestedFields(sub)
+    if (sub !== undefined) block = undefined
+  }
+  return parts.join(' › ')
 }
