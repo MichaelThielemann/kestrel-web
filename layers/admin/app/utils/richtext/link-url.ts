@@ -5,11 +5,13 @@ export function isAllowedLinkHref(href: string): boolean {
   return isAllowedHtmlUrl('a', 'href', href)
 }
 
-/** How many links of stored HTML a save would drop because their address has a scheme the sanitizer refuses. */
-export function countDroppedLinks(html: string): number {
-  if (typeof DOMParser === 'undefined') return 0
+/** The words of every link in stored HTML whose address has a scheme the sanitizer refuses, so a save would drop the address and keep the words. */
+export function droppedLinkTexts(html: string): string[] {
+  if (typeof DOMParser === 'undefined') return []
   const doc = new DOMParser().parseFromString(html, 'text/html')
-  let dropped = 0
-  for (const link of doc.querySelectorAll('a[href]')) if (!isAllowedLinkHref(link.getAttribute('href') ?? '')) dropped++
-  return dropped
+  const texts: string[] = []
+  for (const link of doc.querySelectorAll('a[href]')) {
+    if (!isAllowedLinkHref(link.getAttribute('href') ?? '')) texts.push((link.textContent ?? '').trim())
+  }
+  return texts
 }

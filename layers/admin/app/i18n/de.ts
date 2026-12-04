@@ -754,7 +754,10 @@ export const de: Record<CatalogKey, string> = {
   'richtext.loss.formats': 'Wenn Sie diesen Text ändern und speichern, entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
   'richtext.loss.formatsEdited': 'Beim Speichern entfällt folgende Formatierung: {formats}. Die Wörter bleiben erhalten.',
   'richtext.loss.alignment': 'Dieser Text enthält Ausrichtungen. Sie bleiben gespeichert, wirken auf der Website aber nicht.',
-  'richtext.loss.links': 'Einige Links in diesem Text haben eine Adresse, die nicht gespeichert werden kann. Beim Speichern entfallen diese Links, die Wörter bleiben erhalten.',
+  'richtext.loss.titleLinks': 'Hinweis zu den Links in diesem Text',
+  'richtext.loss.linkText': '„{text}“',
+  'richtext.loss.links_one': 'Dieser Link hat eine Adresse, die nicht gespeichert werden kann: {links}. Beim Speichern entfällt der Link, seine Wörter bleiben erhalten.',
+  'richtext.loss.links_other': 'Diese Links haben Adressen, die nicht gespeichert werden können: {links}. Beim Speichern entfallen die Links, ihre Wörter bleiben erhalten.',
 
   'mediaToolbar.searchPlaceholder': 'In allen Ordnern suchen…',
   'mediaToolbar.searchAriaLabel': 'Medien in allen Ordnern durchsuchen',

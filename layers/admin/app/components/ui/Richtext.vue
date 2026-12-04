@@ -80,6 +80,13 @@ const lossFormats = computed(() => (loss.value?.formats ?? []).map((key) => {
   const label = t(key)
   return key.startsWith('richtext.heading') ? label.replace(/ /g, '\u00a0') : label
 }).join(', '))
+const LOSS_LINKS_SHOWN = 5
+const lossLinks = computed(() => {
+  const texts = [...new Set((loss.value?.links ?? []).filter((text) => text !== ''))]
+  const shown = texts.slice(0, LOSS_LINKS_SHOWN).map((text) => t('richtext.loss.linkText', { text: text.length > 40 ? `${text.slice(0, 40)}…` : text }))
+  return `${shown.join(', ')}${texts.length > LOSS_LINKS_SHOWN ? ', …' : ''}`
+})
+const lossTitleKey = computed(() => (loss.value?.formats.length || loss.value?.alignment ? 'richtext.loss.title' : 'richtext.loss.titleLinks'))
 const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined)
 
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
@@ -104,10 +111,10 @@ watchEffect(() => {
 <template>
   <div class="ui-richtext">
     <UiAlert v-if="loss" :id="lossId" variant="warning" live="off" class="ui-richtext__loss">
-      <template #title>{{ t('richtext.loss.title') }}</template>
+      <template #title>{{ t(lossTitleKey) }}</template>
       <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
       <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
-      <p v-if="loss.links">{{ t('richtext.loss.links') }}</p>
+      <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
     </UiAlert>
     <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />

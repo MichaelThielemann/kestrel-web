@@ -265,7 +265,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
       />
       <UiButton type="button" size="sm" variant="primary" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
       <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
-      <p v-if="linkRefused" :id="linkErrorId" class="ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
+      <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
     </div>
 
     <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" @keydown.esc="closePanelOnEscape">
@@ -317,8 +317,6 @@ function closePanelOnEscape(event: KeyboardEvent) {
     &__link-error {
       flex: 1 1 100%;
       margin: 0;
-      font-size: var(--text-sm);
-      color: var(--color-danger);
     }
 
     &__group .ui-button.rt-on:not(.ui-button--disabled) {

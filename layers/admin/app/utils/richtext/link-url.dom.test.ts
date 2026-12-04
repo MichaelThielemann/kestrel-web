@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countDroppedLinks, isAllowedLinkHref } from './link-url'
+import { droppedLinkTexts, isAllowedLinkHref } from './link-url'
 
 describe('isAllowedLinkHref', () => {
   it.each(['https://example.test', 'http://example.test', 'mailto:a@example.test', 'tel:+4930', 'kestrel:pages:abc', '/about', 'about', '#top', '?q=1'])('accepts %s', (href) => {
@@ -11,8 +11,8 @@ describe('isAllowedLinkHref', () => {
   })
 })
 
-describe('countDroppedLinks', () => {
-  it('counts only links with a refused address', () => {
-    expect(countDroppedLinks('<p><a href="legacy:x:1">a</a><a href="https://example.test">b</a><a href="javascript:void(0)">c</a><a>d</a></p>')).toBe(2)
+describe('droppedLinkTexts', () => {
+  it('names only links with a refused address', () => {
+    expect(droppedLinkTexts('<p><a href="legacy:x:1">a</a><a href="https://example.test">b</a><a href="javascript:void(0)">c</a><a>d</a></p>')).toEqual(['a', 'c'])
   })
 })

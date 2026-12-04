@@ -2,14 +2,14 @@ import { createDocument, getSchema } from '@tiptap/vue-3'
 import type { Node as ProseNode, Schema } from '@tiptap/pm/model'
 import { resolveRichtextConfig } from './richtext-options'
 import { buildRichtextExtensions } from './richtext-extensions'
-import { countDroppedLinks } from './richtext/link-url'
+import { droppedLinkTexts } from './richtext/link-url'
 
 /** What a field's editor would change when it opens stored content. `formats` are i18n keys of the offered formats the field does not allow. */
 export interface RichtextLoss {
   formats: string[]
   alignment: boolean
-  /** Links whose address has a scheme the sanitizer refuses; a save drops their address and keeps the text. */
-  links: number
+  /** The words of links whose address has a scheme the sanitizer refuses; a save drops the address and keeps the words. */
+  links: string[]
 }
 
 const MARK_KEYS: Record<string, string> = {
@@ -62,6 +62,6 @@ export function detectRichtextLoss(schema: Schema, html: string | null | undefin
   const kept = usedFormats(createDocument(html, schema))
   const formats = [...offered.formats].filter((key) => !kept.formats.has(key))
   const alignment = kept.alignment
-  const links = countDroppedLinks(html)
-  return formats.length || alignment || links ? { formats, alignment, links } : null
+  const links = droppedLinkTexts(html)
+  return formats.length || alignment || links.length ? { formats, alignment, links } : null
 }
