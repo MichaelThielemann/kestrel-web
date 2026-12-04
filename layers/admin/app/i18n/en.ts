@@ -912,6 +912,7 @@ export const en = {
   'dateRange.nextMonth': 'Next month',
   'media.colUploaded': 'Uploaded',
   'media.truncated': 'Only the first files are shown — the library is too large to list completely.',
+  'media.folderFallbackName': 'folder',
   'media.folderNameInvalid': 'Use only a–z, A–Z, 0–9, dot, dash or underscore – no umlauts, accents or spaces.',
   'media.folderNameSuggestion': 'Use “{name}”',
   'media.deleteHint': 'Files referenced by a page cannot be deleted.',

@@ -47,6 +47,13 @@ describe('extractUploads with folder names from the file manager', () => {
     expect(selectEmptyFolders(uploads, dirs)).toEqual(['Leerer-Ordner'])
   })
 
+  it('names a folder whose own name leaves nothing with the given fallback', async () => {
+    const { dirs, renamed } = await extractUploads(drop(dir('日本', [file('a.png')])), 'base', 'Ordner')
+    expect(dirs).toEqual(['base/Ordner'])
+    expect(renamed).toEqual([{ from: '日本', to: 'Ordner' }])
+    expect((await extractUploads(drop(dir('日本', [])), '')).dirs).toEqual(['folder'])
+  })
+
   it('lets two folders with the same cleaned name share it', async () => {
     const { uploads, dirs } = await extractUploads(drop(dir('Fotos Sommer', [file('a.png')]), dir('Fotos-Sommer', [file('b.png')])), '')
     expect(uploads.map((u) => u.folder)).toEqual(['Fotos-Sommer', 'Fotos-Sommer'])

@@ -347,6 +347,9 @@
 
 ### Changed
 
+- A folder dragged into the media library whose own name leaves no usable character (for example `日本`) is now listed
+  under the localized name "Ordner" / "folder" (catalog key `media.folderFallbackName`) instead of always "folder", and
+  a name ending in `-` or `.` loses it (`Fotos-alt-` becomes `Fotos-alt`).
 - On a phone (640 px and narrower) the page editor starts with the preview collapsed behind a "Show preview" / "Vorschau anzeigen" button between the block tree and the fields. The button carries `aria-expanded`, and the choice is remembered in this browser under `kestrel.pageEditor.preview`. Wider viewports show the preview as before.
 - The server no longer sends `X-Powered-By: Nuxt`, and every answer it serves, including `/_nuxt/*` and `/api/ready`, carries
   `X-Content-Type-Options: nosniff`. The server plugin `layers/core/server/plugins/response-headers.ts` sets both. A server route of your own that returns script or CSS

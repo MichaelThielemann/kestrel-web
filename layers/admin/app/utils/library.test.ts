@@ -55,6 +55,20 @@ describe('safeFolderSegment', () => {
     expect(safeFolderSegment('')).toBe('folder')
   })
 
+  it('trims trailing dots and dashes', () => {
+    expect(safeFolderSegment('Fotos-alt-')).toBe('Fotos-alt')
+    expect(safeFolderSegment('Fotos alt ')).toBe('Fotos-alt')
+    expect(safeFolderSegment('Archiv...')).toBe('Archiv')
+    expect(safeFolderSegment('a.b-')).toBe('a.b')
+  })
+
+  it('uses the given name for a name that leaves nothing, and "folder" when that is not valid itself', () => {
+    expect(safeFolderSegment('日本', 'Ordner')).toBe('Ordner')
+    expect(safeFolderSegment('..', 'Ordner')).toBe('Ordner')
+    expect(safeFolderSegment('日本', 'Mein Ordner')).toBe('folder')
+    expect(safeFolderSegment('日本', '')).toBe('folder')
+  })
+
   it('always gives a valid folder name', () => {
     for (const name of ['Präsentation 2026', '..', '.', '///', '日本語', 'a b', '  ']) expect(isValidFolderName(safeFolderSegment(name))).toBe(true)
   })

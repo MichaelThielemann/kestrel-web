@@ -144,10 +144,11 @@ export function isValidFolderName(name: string): boolean {
   return FOLDER_SEGMENT.test(name) && name !== '.' && name !== '..'
 }
 
-/** A valid folder name segment for any name a file manager delivers: transliterated, other characters turned into dashes, never empty. */
-export function safeFolderSegment(name: string): string {
-  const cleaned = transliterate(name).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '')
-  return cleaned === '' ? 'folder' : cleaned
+/** A valid folder name segment for any name a file manager delivers: transliterated, other characters turned into dashes, no leading or trailing dot or dash. A name that leaves nothing becomes `emptyName` when that is a valid folder name, else `folder`. */
+export function safeFolderSegment(name: string, emptyName = 'folder'): string {
+  const cleaned = transliterate(name).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '').replace(/[.-]+$/, '')
+  if (cleaned !== '') return cleaned
+  return isValidFolderName(emptyName) ? emptyName : 'folder'
 }
 
 /** A valid folder name derived from an invalid one (umlauts spelled out, spaces as dashes), or null when none results or the name is valid already. */

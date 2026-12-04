@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { extractUploads, selectEmptyFolders, type FolderRename, type PendingUpload } from '../utils/dnd'
 import type { OpItem } from '../utils/ops'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const MEDIA_DRAG = 'application/x-kestrel-media'
 export interface DropResult { uploads: PendingUpload[]; folders: string[]; renamed: FolderRename[] }
@@ -20,6 +21,7 @@ export function useMediaDnd(opts: {
   draggedItems: () => OpItem[]
   onMove: (items: OpItem[], dest: string) => void
 }) {
+  const { t } = useT()
   const dragActive = ref(false)
   const dropFolder = ref<string | null>(null)
   let depth = 0
@@ -52,7 +54,7 @@ export function useMediaDnd(opts: {
       return
     }
     const base = dest ?? opts.currentFolder()
-    const { uploads, dirs, renamed } = await extractUploads(e.dataTransfer, base)
+    const { uploads, dirs, renamed } = await extractUploads(e.dataTransfer, base, t('media.folderFallbackName'))
     opts.onDrop({ uploads, folders: selectEmptyFolders(uploads, dirs), renamed })
   }
 

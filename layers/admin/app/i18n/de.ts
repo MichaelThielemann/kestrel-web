@@ -914,6 +914,7 @@ export const de: Record<CatalogKey, string> = {
   'dateRange.nextMonth': 'Nächster Monat',
   'media.colUploaded': 'Hochgeladen',
   'media.truncated': 'Es werden nur die ersten Dateien angezeigt — die Mediathek ist zu groß für eine vollständige Liste.',
+  'media.folderFallbackName': 'Ordner',
   'media.folderNameInvalid': 'Nur a–z, A–Z, 0–9, Punkt, Bindestrich und Unterstrich – keine Umlaute, kein ß, keine Leerzeichen.',
   'media.folderNameSuggestion': '„{name}“ verwenden',
   'media.deleteHint': 'Dateien, auf die eine Seite verweist, können nicht gelöscht werden.',

@@ -2,7 +2,7 @@ import { joinFolder, safeFolderSegment } from './library'
 
 export interface PendingUpload { file: File; folder: string }
 export interface FolderRename { from: string; to: string; merged?: boolean }
-export interface WalkResult { uploads: PendingUpload[]; dirs: string[]; renamed: FolderRename[]; origins: Record<string, string[]> }
+export interface WalkResult { uploads: PendingUpload[]; dirs: string[]; renamed: FolderRename[]; origins: Record<string, string[]>; emptyName?: string }
 
 export interface DirectoryReaderLike {
   readEntries(success: (entries: EntryLike[]) => void, error?: (e: unknown) => void): void
@@ -37,7 +37,7 @@ export async function walkEntry(entry: EntryLike, base: string, out: WalkResult)
   if (entry.isFile) {
     out.uploads.push({ file: await entryFile(entry), folder: base })
   } else if (entry.isDirectory && entry.createReader) {
-    const segment = safeFolderSegment(entry.name)
+    const segment = safeFolderSegment(entry.name, out.emptyName)
     if (segment !== entry.name && !out.renamed.some((r) => r.from === entry.name && r.to === segment)) out.renamed.push({ from: entry.name, to: segment })
     const dir = joinFolder(base, segment)
     const names = (out.origins[dir] ??= [])
@@ -53,8 +53,9 @@ interface DataTransferLike {
   files?: ArrayLike<File> | null
 }
 
-export async function extractUploads(dt: DataTransferLike, base: string): Promise<WalkResult> {
-  const out: WalkResult = { uploads: [], dirs: [], renamed: [], origins: {} }
+/** `emptyName` names a dropped folder whose own name leaves nothing usable. */
+export async function extractUploads(dt: DataTransferLike, base: string, emptyName?: string): Promise<WalkResult> {
+  const out: WalkResult = { uploads: [], dirs: [], renamed: [], origins: {}, emptyName }
 
   const entries = (dt.items ? Array.from(dt.items) : [])
     .map((it) => it.webkitGetAsEntry?.() ?? null)

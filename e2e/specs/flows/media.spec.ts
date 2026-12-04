@@ -194,3 +194,38 @@ test("an upload a proxy refuses in front of the server says so and offers a copy
   await expect(page.getByText("Request Entity Too Large")).toHaveCount(0);
   await expect(page.getByText("keine Antwort")).toHaveCount(0);
 });
+
+async function dropFolders(page: Page, names: string[]): Promise<void> {
+  await page.evaluate((folderNames) => {
+    const entries = folderNames.map((name) => ({
+      isFile: false,
+      isDirectory: true,
+      name,
+      createReader: () => ({
+        done: false,
+        readEntries(ok: (batch: unknown[]) => void) {
+          const file = { isFile: true, isDirectory: false, name: "bild.txt", file: (resolve: (f: File) => void) => { resolve(new File(["x"], "bild.txt", { type: "text/plain" })); } };
+          const first = !this.done;
+          this.done = true;
+          ok(first ? [file] : []);
+        },
+      }),
+    }));
+    let next = 0;
+    Object.defineProperty(DataTransferItem.prototype, "webkitGetAsEntry", { value: () => { const entry = entries[next % entries.length]; next += 1; return entry; } });
+    const transfer = new DataTransfer();
+    for (const name of folderNames) transfer.items.add(new File([""], name));
+    document.querySelector(".media-library")?.dispatchEvent(new DragEvent("drop", { dataTransfer: transfer, bubbles: true, cancelable: true }));
+  }, names);
+}
+
+test("a dropped folder whose name leaves nothing is listed under the localized fallback name", async ({ page }) => {
+  await page.goto("/admin/media");
+  await expect(page.getByRole("button", { name: "Hochladen" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await dropFolders(page, ["日本"]);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Ordnernamen an die erlaubten Zeichen angepasst");
+  await expect(dialog.locator(".media-upload__renamed li")).toContainText("Ordner");
+  await expect(dialog.locator(".media-upload__renamed li")).not.toContainText("folder");
+});
