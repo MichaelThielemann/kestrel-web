@@ -70,6 +70,13 @@ The `README.md` of the `@img/sharp-libvips-<platform>` package lists every libra
 authoritative list; it changes with the libvips version. When a built `.output`, or an image made from it, is passed
 on to others, the terms of these licences apply to the libraries in it.
 
+### Third-party notices
+
+The build writes `third-party-notices.txt` into the public output (`.output/public/`, and the output of a static
+export), with the licence texts the layer has to ship along with the admin's icons (Lucide, ISC; the icons derived from
+Feather under MIT). It is a plain file that the server answers at `/third-party-notices.txt`; leave it in place when
+you pass the output on, and keep your minifier's licence comment handling as it is, the file does not depend on it.
+
 ## 2. Environment
 
 Nitro's own variables:
