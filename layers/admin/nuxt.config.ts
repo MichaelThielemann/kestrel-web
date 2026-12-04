@@ -17,5 +17,5 @@ export default defineNuxtConfig({
       },
     },
   },
-  runtimeConfig: { public: { siteUrl: "" } },
+  runtimeConfig: { kestrel: { adminCsp: "enforce" }, public: { siteUrl: "" } },
 });

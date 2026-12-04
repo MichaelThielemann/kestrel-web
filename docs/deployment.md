@@ -467,7 +467,12 @@ Points that matter:
   sends its own as a second `Content-Security-Policy`. A browser enforces every policy it receives, so a policy of
   the app's or one a proxy adds must not limit scripts further; one with a `script-src` but without the nonce
   blocks the admin. The admin page answers with `Cache-Control: no-store`, so no cache keeps a page whose nonce
-  is known. The policy limits script injected into the admin page itself; the
+  is known. `NUXT_KESTREL_ADMIN_CSP` (`runtimeConfig.kestrel.adminCsp`) sets the mode: `enforce` (the default) as
+  described, `report-only` sends the same policy as `Content-Security-Policy-Report-Only` so the browser only
+  reports what it would block, and `off` sends no policy. Any other value is read as `enforce`, and the server
+  warns at the start when the mode is not `enforce`. Use `report-only` or `off` when a script of your own that sits
+  in the admin page, such as an inline script from `useHead({ script: [{ innerHTML }] })` in `app.vue` or a plugin,
+  has to run there. The policy limits script injected into the admin page itself; the
   preview under `/_preview` and the public pages share the admin's origin and carry no enforced policy from the
   layer. `NUXT_KESTREL_SITE_CSP_REPORT_ONLY` (§2) sends a policy of yours as `Content-Security-Policy-Report-Only` on
   those pages and the preview, so you learn what an enforced one would block before you set it: the inline `style`

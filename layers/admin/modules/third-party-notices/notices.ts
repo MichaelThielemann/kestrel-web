@@ -13,7 +13,7 @@ export function extractNotice(source: string): string | null {
 
 const SEPARATOR = "\n---\n\n";
 
-/** Writes the notices of the given source files, in order, to `<publicDir>/third-party-notices.txt`, after the text of a file of that name already there; returns whether a file was written. */
+/** Writes the notices of the given source files, in order, to `<publicDir>/third-party-notices.txt`, after the text of a file of that name already there; returns whether the file carries the notices. */
 export async function writeNotices(publicDir: string, sources: readonly string[]): Promise<boolean> {
   const notices: string[] = [];
   for (const source of sources) {

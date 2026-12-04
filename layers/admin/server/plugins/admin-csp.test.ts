@@ -37,6 +37,7 @@ function shell(): HtmlContext {
 }
 
 const baseURL = { value: "/" };
+const adminCsp = { value: undefined as unknown };
 
 async function loadHook(): Promise<RenderHtml> {
   const module = await import("./admin-csp");
@@ -75,8 +76,9 @@ describe("admin content security policy", () => {
     vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
     vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string | string[]) => event.headers.set(name, value));
     vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
-    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: baseURL.value } }));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: baseURL.value }, kestrel: { adminCsp: adminCsp.value } }));
     baseURL.value = "/";
+    adminCsp.value = "enforce";
   });
 
   afterEach(() => {
@@ -181,5 +183,83 @@ describe("admin content security policy", () => {
       expect(csp, path).toBeUndefined();
       expect(html, path).toEqual(shell());
     }
+  });
+});
+
+describe("admin content security policy mode", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
+    vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
+    vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string | string[]) => event.headers.set(name, value));
+    vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/" }, kestrel: { adminCsp: adminCsp.value } }));
+    adminCsp.value = "enforce";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("reads the mode, and falls back to enforce for anything else", async () => {
+    const { adminCspMode } = await import("./admin-csp");
+    expect(adminCspMode("enforce")).toBe("enforce");
+    expect(adminCspMode("report-only")).toBe("report-only");
+    expect(adminCspMode(" Off ")).toBe("off");
+    for (const value of [undefined, null, "", "enforced", "false", 0, "report_only"]) expect(adminCspMode(value), String(value)).toBe("enforce");
+  });
+
+  it("warns when the mode is not enforce or the value is not a mode, and stays quiet otherwise", async () => {
+    const { adminCspStartupWarning } = await import("./admin-csp");
+    expect(adminCspStartupWarning("enforce")).toBeUndefined();
+    expect(adminCspStartupWarning(undefined)).toBeUndefined();
+    expect(adminCspStartupWarning("")).toBeUndefined();
+    expect(adminCspStartupWarning("report-only")).toContain("report-only");
+    expect(adminCspStartupWarning("off")).toContain("off");
+    expect(adminCspStartupWarning("enforced")).toContain('"enforced"');
+  });
+
+  it("sends the same policy as report-only in report-only mode, with the nonce and no-store, and no enforcing header", async () => {
+    adminCsp.value = "report-only";
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const event: FakeEvent = { path: "/admin/login", headers: new Map(), context: {} };
+    const html = shell();
+    (await loadHook())(html, { event });
+    const policy = event.headers.get("content-security-policy-report-only");
+    expect(policy).toBe(adminPolicy(nonceOf(typeof policy === "string" ? policy : undefined)));
+    expect(event.headers.get("content-security-policy")).toBeUndefined();
+    expect(event.headers.get("cache-control")).toBe("no-store");
+    expect(html.head.join("")).toContain(`nonce="${nonceOf(typeof policy === "string" ? policy : undefined)}"`);
+  });
+
+  it("sends no policy, no nonce and no cache header in off mode, and says so at the start", async () => {
+    adminCsp.value = "off";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const event: FakeEvent = { path: "/admin/login", headers: new Map(), context: {} };
+    const html = shell();
+    const module = await import("./admin-csp");
+    if (!isPlugin(module.default)) throw new Error("the plugin does not export a function");
+    const hooks: string[] = [];
+    module.default({ hooks: { hook: (name) => { hooks.push(name); } } });
+    expect(hooks).toEqual([]);
+    expect(event.headers.size).toBe(0);
+    expect(html).toEqual(shell());
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("off");
+  });
+
+  it("enforces an unknown value and warns about it", async () => {
+    adminCsp.value = "enforced";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { csp } = render(await loadHook(), "/admin/login");
+    expect(csp).toBe(adminPolicy(nonceOf(csp)));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not warn when the policy is enforced", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await loadHook();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,25 @@ import { isAdminPath } from "#kestrel-core/admin-path";
 const NONCED_TAG = /<script(?=[\s>])[^>]*>|<link(?=\s)[^>]*\srel=["']?modulepreload\b[^>]*>/gi;
 const NONCE_ATTRIBUTE = /\snonce=("[^"]*"|'[^']*'|[^\s>]*)/gi;
 const OWN_POLICY = "kestrelAdminCsp";
+const MODES = ["enforce", "report-only", "off"] as const;
+
+export type AdminCspMode = (typeof MODES)[number];
+
+/** The mode for `runtimeConfig.kestrel.adminCsp`: `enforce`, `report-only` or `off`. Anything else, an empty value included, falls back to `enforce`. */
+export function adminCspMode(value: unknown): AdminCspMode {
+  const text = String(value ?? "").trim().toLowerCase();
+  return MODES.find((mode) => mode === text) ?? "enforce";
+}
+
+/** The warning for a start whose mode is not `enforce` or whose configured value is not a mode; `undefined` when the policy is enforced as configured. */
+export function adminCspStartupWarning(value: unknown): string | undefined {
+  const mode = adminCspMode(value);
+  const text = String(value ?? "").trim();
+  if (text !== "" && text.toLowerCase() !== mode) return `admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is "${text}", not one of ${MODES.join(", ")}; the policy is enforced`;
+  if (mode === "report-only") return "admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is report-only; the admin policy is reported to the browser console and enforces nothing";
+  if (mode === "off") return "admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is off; the admin page carries no Content-Security-Policy";
+  return undefined;
+}
 
 interface HtmlChunks {
   head: string[];
@@ -35,19 +54,25 @@ function headerValues(value: ReturnType<typeof getResponseHeader>): string[] {
   return (Array.isArray(value) ? value : [value]).map(String);
 }
 
-function setPolicy(event: H3Event, policy: string): void {
+function setPolicy(event: H3Event, header: string, policy: string): void {
   const previous: unknown = event.context[OWN_POLICY];
-  const others = headerValues(getResponseHeader(event, "content-security-policy")).filter((value) => value !== previous);
+  const others = headerValues(getResponseHeader(event, header)).filter((value) => value !== previous);
   event.context[OWN_POLICY] = policy;
-  setResponseHeader(event, "content-security-policy", others.length === 0 ? policy : [...others, policy]);
+  setResponseHeader(event, header, others.length === 0 ? policy : [...others, policy]);
 }
 
 export default defineNitroPlugin((nitro) => {
+  const configured: unknown = useRuntimeConfig().kestrel?.adminCsp;
+  const mode = adminCspMode(configured);
+  const warning = adminCspStartupWarning(configured);
+  if (warning !== undefined) console.warn(warning);
+  if (mode === "off") return;
+  const header = mode === "report-only" ? "content-security-policy-report-only" : "content-security-policy";
   nitro.hooks.hook("render:html", (html, { event }) => {
     if (!isAdminPath(getRequestURL(event).pathname, useRuntimeConfig(event).app.baseURL)) return;
     const nonce = randomBytes(16).toString("base64");
     nonceChunks(html, nonce);
-    setPolicy(event, adminContentSecurityPolicy(nonce));
+    setPolicy(event, header, adminContentSecurityPolicy(nonce));
     setResponseHeader(event, "cache-control", "no-store");
   });
 });
