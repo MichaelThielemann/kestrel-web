@@ -11,7 +11,9 @@ export function extractNotice(source: string): string | null {
   return block === undefined ? null : `${block.trim()}\n`;
 }
 
-/** Writes the notices of the given source files, in order, to `<publicDir>/third-party-notices.txt`; returns whether a file was written. */
+const SEPARATOR = "\n---\n\n";
+
+/** Writes the notices of the given source files, in order, to `<publicDir>/third-party-notices.txt`, after the text of a file of that name already there; returns whether a file was written. */
 export async function writeNotices(publicDir: string, sources: readonly string[]): Promise<boolean> {
   const notices: string[] = [];
   for (const source of sources) {
@@ -20,7 +22,11 @@ export async function writeNotices(publicDir: string, sources: readonly string[]
     if (notice !== null) notices.push(notice);
   }
   if (notices.length === 0) return false;
+  const own = notices.join(SEPARATOR);
+  const target = join(publicDir, NOTICES_FILE);
+  const existing = await readFile(target, "utf8").catch(() => "");
+  if (existing.includes(own)) return true;
   await mkdir(publicDir, { recursive: true });
-  await writeFile(join(publicDir, NOTICES_FILE), notices.join("\n---\n\n"));
+  await writeFile(target, existing.trim() === "" ? own : `${existing.trimEnd()}\n${SEPARATOR}${own}`);
   return true;
 }

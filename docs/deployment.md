@@ -72,10 +72,12 @@ on to others, the terms of these licences apply to the libraries in it.
 
 ### Third-party notices
 
-The build writes `third-party-notices.txt` into the public output (`.output/public/`, and the output of a static
-export), with the licence texts the layer has to ship along with the admin's icons (Lucide, ISC; the icons derived from
-Feather under MIT). It is a plain file that the server answers at `/third-party-notices.txt`; leave it in place when
-you pass the output on, and keep your minifier's licence comment handling as it is, the file does not depend on it.
+The build writes `third-party-notices.txt` into `.output/public/` with the licence texts the layer has to ship along
+with the admin's icons (Lucide, ISC; the icons derived from Feather under MIT). The server answers it at
+`/third-party-notices.txt`, like any other file of `public/`. A file of that name in your own `public/` is kept: the
+layer's text follows it after a separator line, so the one file carries both. The file does not depend on your
+minifier's licence comment handling. A setup that serves only the delivery export and not `.output/public` has to
+serve the file next to the export.
 
 ## 2. Environment
 

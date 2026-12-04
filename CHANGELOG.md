@@ -4,8 +4,10 @@
 
 ### Added
 
-- The build writes `third-party-notices.txt` into the public output (also a static export's), carrying the ISC and MIT
-  notices of the admin icons, so the licence text survives a minified bundle. `docs/deployment.md` describes it.
+- The build writes `third-party-notices.txt` into `.output/public`, carrying the ISC and MIT notices of the admin icons,
+  so the licence text survives a minified bundle; the server answers it at `/third-party-notices.txt`. A file of that
+  name in your own `public/` is kept and the layer's text is appended after it. A setup that serves only the delivery
+  export has to serve the file next to it. `docs/deployment.md` describes it.
 - The rich-text link dialog refuses an address whose scheme the sanitizer would drop (anything outside `http`, `https`,
   `mailto`, `tel`, `kestrel` and addresses without a scheme) with a sentence at the field, and the notice above an
   editor lists stored links a save would drop, so an address no longer disappears without a word.

@@ -1,11 +1,11 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { extractNotice, NOTICES_FILE, writeNotices } from "./notices";
 
-const ICONS = fileURLToPath(new URL("../../../admin/app/utils/icons.ts", import.meta.url));
+const ICONS = fileURLToPath(new URL("../../app/utils/icons.ts", import.meta.url));
 
 describe("extractNotice", () => {
   it("returns the text of the leading license block", () => {
@@ -35,6 +35,18 @@ describe("writeNotices", () => {
     expect(text).toContain("Lucide Icons and Contributors");
     expect(text).toContain("The MIT License (MIT)");
     expect(text).toContain("Cole Bemis");
+  });
+
+  it("appends the notices to a file of the same name that is already there, once", async () => {
+    const publicDir = join(dir, "public");
+    await mkdir(publicDir, { recursive: true });
+    await writeFile(join(publicDir, NOTICES_FILE), "Project notices\n");
+    await writeNotices(publicDir, [ICONS]);
+    const first = await readFile(join(publicDir, NOTICES_FILE), "utf8");
+    expect(first.startsWith("Project notices\n\n---\n\n")).toBe(true);
+    expect(first).toContain("Lucide Icons and Contributors");
+    await writeNotices(publicDir, [ICONS]);
+    expect(await readFile(join(publicDir, NOTICES_FILE), "utf8")).toBe(first);
   });
 
   it("writes nothing when no source carries a notice", async () => {
