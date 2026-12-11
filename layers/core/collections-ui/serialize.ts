@@ -2,6 +2,7 @@ import type { LayoutNode, SerializedField, SerializedCollection } from "../app/t
 import type { CustomFieldTypes } from "../field-types";
 import { duplicateLayoutFields, layoutFieldNames, layoutGaps, quoteNames } from "../field-layout";
 import { MOUNTS_FIELD } from "../mount-path";
+import { mediaAcceptProblem } from "../app/utils/media-accept";
 import { richtextOptionsProblem } from "../richtext-options";
 import type { CollectionUi } from "./index";
 import { resolveWorkflow, validateWorkflow } from "./workflow";
@@ -266,6 +267,8 @@ export function serializeCollection(
     const merged = mergeField(serializeField(name, key, f, def, contentTypes, u, customTypes[name]?.[key]), u.fieldOverrides?.[key]);
     const problem = merged.type === "richtext" ? richtextOptionsProblem(merged.options) : undefined;
     if (problem) throw new Error(`collections: "${name}" field "${key}" richtext ${problem}`);
+    const acceptProblem = merged.type === "media" ? mediaAcceptProblem(merged.options?.accept) : undefined;
+    if (acceptProblem) throw new Error(`collections: "${name}" field "${key}" ${acceptProblem}`);
     fields[key] = merged;
   }
   const workflow = resolveWorkflow(name, def, u);

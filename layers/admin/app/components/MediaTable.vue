@@ -2,6 +2,7 @@
 import { folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
+import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { dimensionsLabel } from '../utils/media-crop'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
@@ -22,6 +23,8 @@ const props = defineProps<{
   pick?: boolean
   variantOverride?: ReadonlyMap<string, VariantWatchEntry>
   storedIds?: ReadonlySet<string>
+  acceptPatterns?: readonly string[] | null
+  typeRefusedLabel?: string
   rovingKey?: string | null
   checkboxes?: boolean
   selecting?: boolean
@@ -48,8 +51,11 @@ function onFolder(item: LibraryItem, path: string, e: MouseEvent | KeyboardEvent
 function gatedFile(item: LibraryItem): boolean {
   return props.pick === true && item.type === 'file' && isPickGated(item.file.id, props.variantOverride?.get(item.file.id) ?? item.file, props.storedIds)
 }
+function refusedFile(item: LibraryItem): boolean {
+  return props.pick === true && item.type === 'file' && !matchesMediaAccept(item.file.contentType, props.acceptPatterns ?? null)
+}
 function blockedFile(item: LibraryItem): boolean {
-  return gatedFile(item) && !props.isSelected(item)
+  return (refusedFile(item) || gatedFile(item)) && !props.isSelected(item)
 }
 function onFile(item: LibraryItem, e: MouseEvent | KeyboardEvent) {
   if (blockedFile(item) || (e.detail > 1 && !props.pick)) return
@@ -118,7 +124,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             {{ item.file.filename }}
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
-            <span v-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
+            <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
+            <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>

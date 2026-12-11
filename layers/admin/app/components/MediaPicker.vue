@@ -2,8 +2,9 @@
 import { ref, watch } from 'vue'
 import { getLastMediaFolder } from '#kestrel-admin/composables/useMediaLibrary'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
-const props = defineProps<{ open: boolean; multiple?: boolean; accept?: 'image' | 'any'; initialFolder?: string; initialSelected?: string[] }>()
+const props = defineProps<{ open: boolean; multiple?: boolean; accept?: MediaAccept; initialFolder?: string; initialSelected?: string[] }>()
 const emit = defineEmits<{ confirm: [string[]]; 'update:open': [boolean] }>()
 const { t } = useT()
 

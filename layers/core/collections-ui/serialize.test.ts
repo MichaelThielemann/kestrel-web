@@ -172,6 +172,22 @@ describe("serializeCollections validation", () => {
     expect(() => serialize({ headings: [0] })).toThrow(/"headings" names 0/);
   });
 
+  it("serializes a media reference as an image field unless fieldOverrides names the media types it accepts", () => {
+    const mediaTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, poster: { type: "ref", to: "media" }, recording: { type: "ref", to: "media" } } } };
+    const ui: Record<string, CollectionUi> = {
+      talks: { label: { singular: "t", plural: "t" }, fieldOverrides: { recording: { options: { accept: ["video/mp4", "video/webm"] } } } },
+    };
+    const talks = serializeCollections(mediaTypes, ui, { talks: { routed: false, published: false } }).find((collection) => collection.name === "talks");
+    expect(talks?.fields.poster).toMatchObject({ type: "media", options: { accept: "image" } });
+    expect(talks?.fields.recording).toMatchObject({ type: "media", options: { accept: ["video/mp4", "video/webm"] } });
+  });
+
+  it("throws when a media override accepts something that is not a media type", () => {
+    const mediaTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, recording: { type: "ref", to: "media" } } } };
+    const ui: Record<string, CollectionUi> = { talks: { label: { singular: "t", plural: "t" }, fieldOverrides: { recording: { options: { accept: ["mp4"] } } } } };
+    expect(() => serializeCollections(mediaTypes, ui, { talks: { routed: false, published: false } })).toThrow(/collections: "talks" field "recording" accept entry "mp4"/);
+  });
+
   it("leaves a richtext field without overrides without options", () => {
     const richTypes: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, description: { type: "richtext" } } } };
     const ui: Record<string, CollectionUi> = { talks: { label: { singular: "t", plural: "t" } } };

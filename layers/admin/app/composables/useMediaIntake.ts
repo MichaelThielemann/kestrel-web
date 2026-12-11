@@ -19,6 +19,8 @@ export interface UseMediaIntakeOptions {
   canCreateFolder: () => boolean
   ensureUploadLimit: () => Promise<unknown>
   enqueueUploads: (pending: PendingUpload[], provenance: Provenance) => Promise<unknown>
+  /** Whether a picked or dropped file may be uploaded here; the others are left out and named in `refusedUploads`. Absent: every file. */
+  accepts?: (file: File) => boolean
 }
 
 /** What adds to the media library: the upload confirmation for picked or dropped files, new folders, and dropped folder trees. */
@@ -27,9 +29,14 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   const newFolderOpen = ref(false)
   const pendingUploads = ref<PendingUpload[]>([])
   const renamedFolders = ref<FolderRename[]>([])
+  const refusedUploads = ref<string[]>([])
 
-  function queueUploads(pending: PendingUpload[], renamed: FolderRename[] = []) {
-    if (opts.error.value || !pending.length || !opts.canUpload()) return
+  function queueUploads(offered: PendingUpload[], renamed: FolderRename[] = []) {
+    if (opts.error.value || !offered.length || !opts.canUpload()) return
+    const accepts = opts.accepts
+    const pending = accepts ? offered.filter((upload) => accepts(upload.file)) : offered
+    refusedUploads.value = offered.filter((upload) => !pending.includes(upload)).map((upload) => upload.file.name)
+    if (!pending.length) return
     void opts.ensureUploadLimit()
     pendingUploads.value = pending
     renamedFolders.value = renamed
@@ -83,5 +90,5 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     queueUploads(uploads, renamed)
   }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, refusedUploads, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }

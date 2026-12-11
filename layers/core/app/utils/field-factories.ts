@@ -1,5 +1,6 @@
 import type { PropType } from "vue";
 import { boundaryCast } from "./cast";
+import { mediaAcceptProblem, type MediaAccept } from "./media-accept";
 import type { Condition, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
 
 export const KESTREL_FIELD = Symbol.for("kestrel.field");
@@ -106,11 +107,14 @@ export interface LinkFieldOptions extends BaseFieldOptions {
 export const linkField = (opts: LinkFieldOptions = {}): FieldProp<LinkValue | null> => prop(serialize("link", opts), Object);
 
 export interface MediaFieldOptions extends BaseFieldOptions {
-  accept?: "image" | "any";
+  /** The files the field takes: `"any"` (default), `"image"`, or media types and `type/*` wildcards such as `["video/*"]`. */
+  accept?: MediaAccept;
 }
 export function mediaField(opts: MediaFieldOptions & { multiple: true }): FieldProp<string[] | null>;
 export function mediaField(opts?: MediaFieldOptions & { multiple?: false }): FieldProp<string | null>;
 export function mediaField(opts: MediaFieldOptions & { multiple?: boolean } = {}): FieldProp<string | string[] | null> {
+  const problem = mediaAcceptProblem(opts.accept);
+  if (problem !== undefined) throw new Error(`mediaField: ${problem}`);
   return prop(serialize("media", opts, { single: !opts.multiple }), opts.multiple ? Array : String);
 }
 

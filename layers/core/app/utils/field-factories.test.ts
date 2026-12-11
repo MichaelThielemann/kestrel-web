@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KESTREL_FIELD, choiceField, textField } from "./field-factories";
+import { KESTREL_FIELD, choiceField, mediaField, textField } from "./field-factories";
 
 const hint = { en: "Shown in the browser tab.", de: "Erscheint im Browser-Tab." };
 
@@ -26,5 +26,21 @@ describe("field factory hint", () => {
     const field = choiceField({ choices: [{ value: "a", label: "A" }], hint })[KESTREL_FIELD];
     expect(field.hint).toEqual(hint);
     expect(field.options?.choices).toEqual([{ value: "a", label: "A" }]);
+  });
+});
+
+describe("media field accept", () => {
+  it("serializes a list of media types into the options", () => {
+    expect(mediaField({ accept: ["video/*"] })[KESTREL_FIELD].options).toEqual({ accept: ["video/*"] });
+  });
+
+  it("keeps the image and any shorthands", () => {
+    expect(mediaField({ accept: "image" })[KESTREL_FIELD].options).toEqual({ accept: "image" });
+    expect(mediaField({ accept: "any", multiple: true })[KESTREL_FIELD].options).toEqual({ accept: "any", multiple: true });
+  });
+
+  it("throws, naming the entry, for something that is not a media type", () => {
+    expect(() => mediaField({ accept: ["video/*", ".mp4"] })).toThrow(/mediaField: accept entry "\.mp4"/);
+    expect(() => mediaField({ accept: [] })).toThrow(/at least one media type/);
   });
 });

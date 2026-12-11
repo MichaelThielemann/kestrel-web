@@ -1773,7 +1773,7 @@ needs a new major and is listed under Breaking.
 | `datetimeField` | `number` (ms epoch) | `precision` |
 | `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display` |
 | `linkField` | `LinkValue` | `types`, `collections` |
-| `mediaField` | media id `string` / `string[]` | `accept`, `multiple` |
+| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` |
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
 | `jsonField` | anything | — |
 | `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` |
@@ -2323,13 +2323,14 @@ use it. The media field's crop button is described in [`field-types.md`](field-t
 See `docs/architecture.md#image-variants` for the validation rules, the discovery/registration split and
 the `<KestrelImage>` prop and fallback rules in full.
 
-**Rendering a non-image file** (video, audio, PDF — anything a `mediaField({ accept: "any" })` holds):
+**Rendering a non-image file** (video, audio, PDF — anything a `mediaField({ accept: ["video/*"] })` or
+`mediaField({ accept: "any" })` holds):
 there is no size or variant to pick, so read the item itself with `useMediaItem()` and use its `path`
 directly, during server rendering:
 
 ```vue
 <script setup lang="ts">
-const props = defineProps({ video: mediaField({ accept: "any" }) });
+const props = defineProps({ video: mediaField({ accept: ["video/*"] }) });
 const { data: videoItem } = await useMediaItem(() => props.video, useSiteLocale());
 </script>
 

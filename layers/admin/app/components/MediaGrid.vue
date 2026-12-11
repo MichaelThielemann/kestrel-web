@@ -3,6 +3,7 @@ import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
+import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { variantChip } from '../utils/variant-state'
 import type { MenuItem } from '../utils/ops'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
@@ -21,6 +22,8 @@ const props = defineProps<{
   variantOverride?: ReadonlyMap<string, VariantWatchEntry>
   stalledIds?: ReadonlySet<string>
   storedIds?: ReadonlySet<string>
+  acceptPatterns?: readonly string[] | null
+  typeRefusedLabel?: string
   pick?: boolean
   rovingKey?: string | null
   checkboxes?: boolean
@@ -51,8 +54,11 @@ function onFolder(item: LibraryItem, path: string, e: MouseEvent) {
 function gatedFile(item: LibraryItem): boolean {
   return props.pick === true && item.type === 'file' && isPickGated(item.file.id, props.variantOverride?.get(item.file.id) ?? item.file, props.storedIds)
 }
+function refusedFile(item: LibraryItem): boolean {
+  return props.pick === true && item.type === 'file' && !matchesMediaAccept(item.file.contentType, props.acceptPatterns ?? null)
+}
 function blockedFile(item: LibraryItem): boolean {
-  return gatedFile(item) && !props.isSelected(item)
+  return (refusedFile(item) || gatedFile(item)) && !props.isSelected(item)
 }
 function onFile(item: LibraryItem, e: MouseEvent) {
   if (blockedFile(item) || (e.detail > 1 && !props.pick)) return
@@ -139,7 +145,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           @keydown.enter.prevent="onFileOpen(item)"
           @dragstart="(e: DragEvent) => emit('dragstart', item, e)"
           @dragend="emit('dragend')">
-          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :pick="pick" :show-folder="showFolder" />
+          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" />
         </KestrelUiButton>
         <span v-if="tileMenu?.length" class="media-grid__menu">
           <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm media-grid__menu-trigger"

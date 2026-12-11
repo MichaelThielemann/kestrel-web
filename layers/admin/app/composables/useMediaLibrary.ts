@@ -4,6 +4,8 @@ import type { ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { parentFolder, folderCounts, childFolders, type LibraryItem, type MediaTypeFilter } from '../utils/library'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { acceptTypeFilter } from '#kestrel-admin/utils/media-accept'
+import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -31,9 +33,10 @@ function rememberMediaFolder(path: string): void {
   } catch {}
 }
 
-export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'any'; initialFolder?: string } = {}) {
+export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept; initialFolder?: string } = {}) {
   const urlSync = opts.urlSync ?? true
   const accept = opts.accept ?? 'any'
+  const acceptPatterns = mediaAcceptPatterns(accept)
 
   const api = useAdminApi()
   const capabilities = useCapabilities()
@@ -49,7 +52,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
   const total = ref(0)
   const folderList = ref<MediaFolder[]>([])
 
-  const typeFilter = ref<MediaTypeFilter>(accept === 'image' ? 'image' : 'all')
+  const typeFilter = ref<MediaTypeFilter>(acceptTypeFilter(acceptPatterns))
 
   const search = ref('')
   const sort = ref<string>('-createdAt')
@@ -196,7 +199,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: 'image' | 'a
 
   return {
     folder, folders, files, search, sort, view, loading, error, searchActive, searchListed,
-    page, perPage, total, totalPages, typeFilter, accept,
+    page, perPage, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts,
     fetchLibrary, navigate, setSearch, setView, setSort, setPage, setPerPage, setTypeFilter,
   }

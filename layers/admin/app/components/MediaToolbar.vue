@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import { parseMediaTypeFilter, type MediaTypeFilter } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
+import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
 type View = 'grid' | 'table'
 
@@ -13,7 +14,7 @@ const props = defineProps<{
   canUpload: boolean
   canCreateFolder: boolean
   typeFilter?: MediaTypeFilter
-  accept?: 'image' | 'any'
+  accept?: MediaAccept
   resultCount?: number
   quietCount?: boolean
   searching?: boolean
@@ -69,6 +70,8 @@ const viewModel = computed<string | string[] | null>({
   set: (v) => { if (typeof v === 'string' && isView(v)) emit('update:view', v) },
 })
 
+const fileAccept = computed(() => mediaAcceptPatterns(props.accept)?.join(',') ?? undefined)
+
 const fileInput = ref<{ open: () => void } | null>(null)
 </script>
 
@@ -94,7 +97,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
       <template v-if="canUpload || canCreateFolder">
         <span class="media-toolbar__divider" aria-hidden="true"></span>
         <template v-if="canUpload">
-          <KestrelUiFileInput ref="fileInput" multiple @select="(files) => emit('upload', files)" />
+          <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
           <KestrelUiButton :disabled="disabled" @click="fileInput?.open()"><KestrelUiIcon name="upload" :size="16" /> {{ t('mediaToolbar.upload') }}</KestrelUiButton>
         </template>
         <KestrelUiButton v-if="canCreateFolder" :disabled="disabled" @click="emit('new-folder')"><KestrelUiIcon name="folder-plus" :size="16" /> {{ t('mediaToolbar.newFolder') }}</KestrelUiButton>

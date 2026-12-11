@@ -225,6 +225,34 @@ the list asking to choose again, with the error id of the failed request. When t
 of the chosen items fails, the field shows a warning with a "Reload" button instead of tiles it cannot name; the
 stored value stays, and the next change of the field or media event looks the items up again as well.
 
+#### Which files a media field takes
+
+`accept` limits the files a media field takes. It is `"any"` (the default), `"image"`, or a list of media types
+and `type/*` wildcards as in the HTML `accept` attribute:
+
+```ts
+poster: mediaField({ accept: "image" }),
+clip: mediaField({ accept: ["video/*"] }),
+recording: mediaField({ accept: ["video/mp4", "video/webm"] }),
+```
+
+A collection's `ref(media)` field is an `"image"` field; `fieldOverrides` sets another value:
+`fieldOverrides: { recording: { options: { accept: ["video/*"] } } }`. A list entry is a lower- or upper-case
+`type/subtype` or `type/*`; file extensions, `*/*` and parameters are not. `mediaField` and `serializeCollections`
+throw for an empty list or an entry of another shape, naming it. `"image"` is the same as `["image/*"]`, except
+that its picker offers only the images filter.
+
+The picker starts on the type filter all accepted types fall under (images, videos, other files), or on all
+files when they span several, and the editor may switch filters. A file of another type stays listed but greyed
+out and cannot be picked: the tile or row is `aria-disabled` and says which types the field takes ("Only videos
+here", "Only MP4, WEBM here"), and that text is part of its accessible name. An id the field already holds stays
+selected even when its type does not match, so the editor can remove it. Uploading from the picker offers only
+matching files in the file dialog, and of picked or dropped files it uploads the matching ones and names the
+others in a warning above the list; a file whose browser reports no type counts as not matching.
+
+The admin enforces `accept`; the content module stores what it is sent, and a request that bypasses the admin
+can still save an id of another type.
+
 An image tile also carries an "Adjust crop" icon button when the item is an image the server reports
 oriented dimensions for (or one browsers display, whose dimensions the editor measures), that the editor
 can show, and the role may run `setMediaFraming`. It opens the same crop editor as the

@@ -3,6 +3,8 @@ import { ref, computed, nextTick, onMounted } from 'vue'
 import type { RefreshPort } from '#kestrel-admin/actions/types'
 import { itemKey, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
+import { acceptLabel } from '../utils/media-accept'
+import { matchesMediaAccept, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import type { SelectMods } from '../composables/useMediaSelection'
 import { focusLost, gridCells, gridColumns } from '../composables/useMediaKeyboard'
 import { onMediaChanged } from '../composables/useMediaChanges'
@@ -27,7 +29,7 @@ import { useMediaViewerState } from '#kestrel-admin/composables/useMediaViewerSt
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: 'image' | 'any'; initialFolder?: string; initialSelected?: string[] }>()
+const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: MediaAccept; initialFolder?: string; initialSelected?: string[] }>()
 const emit = defineEmits<{ confirm: [string[]]; cancel: [] }>()
 
 const lib = useMediaLibrary({ urlSync: !props.pick, accept: props.accept, initialFolder: props.pick ? props.initialFolder : undefined })
@@ -48,10 +50,14 @@ const mediaUploads = useMediaLibraryUploads({ folder, view, listedIds, fetchLibr
 const { gridTileUploads, onDismissUpload: dismissUpload, previewFor, variantResults, stalledIds, limitError, track } = mediaUploads
 
 const mode = !props.pick ? 'library' : props.multiple ? 'pick-multi' : 'pick-single'
+const acceptPatterns = mode === 'library' ? null : lib.acceptPatterns
+const acceptText = computed(() => (acceptPatterns ? acceptLabel(t, acceptPatterns) : ''))
+const typeRefusedLabel = computed(() => (acceptPatterns ? t('media.pick.typeRefused', { types: acceptText.value }) : ''))
 const storedIds: ReadonlySet<string> = new Set(props.initialSelected ?? [])
 const selection = useMediaSelection({
   mode, items, initial: props.initialSelected,
-  isBlocked: (item) => mode !== 'library' && item.type === 'file' && isPickGated(item.file.id, variantResults.value.get(item.file.id) ?? item.file, storedIds),
+  isBlocked: (item) => mode !== 'library' && item.type === 'file'
+    && (!matchesMediaAccept(item.file.contentType, acceptPatterns) || isPickGated(item.file.id, variantResults.value.get(item.file.id) ?? item.file, storedIds)),
 })
 const canHoldSelection = (item: LibraryItem) => mode === 'library' || item.type === 'file'
 const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0)
@@ -127,8 +133,9 @@ const intake = useMediaIntake({
   deps, ops: opsPort, refresh: mediaRefresh, folder, error,
   canUpload: () => mediaCaps.canUpload.value, canCreateFolder: () => mediaCaps.canCreateFolder.value,
   ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
+  accepts: acceptPatterns ? (file) => matchesMediaAccept(file.type, acceptPatterns) : undefined,
 })
-const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders } = intake
+const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, refusedUploads } = intake
 
 const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
   deps, ops: opsPort, refresh: mediaRefresh, selection, currentFolder: () => folder.value,
@@ -179,6 +186,7 @@ defineExpose({ clearSelection: selection.clearListed })
       />
     </div>
     <KestrelUiLiveStatus :message="selectionStatus" />
+    <KestrelUiAlert v-if="refusedUploads.length" variant="warning" data-test="media-upload-refused">{{ t('media.pick.uploadRefused', { types: acceptText, names: refusedUploads.join(', ') }) }}</KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
@@ -186,10 +194,10 @@ defineExpose({ clearSelection: selection.clearListed })
         <p v-else-if="loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty" role="status">{{ t('media.loading') }}</p>
         <p v-else-if="!loading && !items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t(searchActive ? 'media.searchEmpty' : 'media.folderEmpty') }}</p>
         <KestrelMediaGrid v-else-if="view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick"
-          :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds"
+          :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection" :tile-menu="tileMenu"
           @navigate="lib.navigate" @select="onSelect" @open="onOpenItem" @dragstart="onItemDragStart" @dragend="onItemDragEnd" @dismiss-upload="onDismissUpload" @retry-upload="mediaUploads.retry" @tile-menu="onTileMenu" />
-        <KestrelMediaTable v-else :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :sort="sort" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick" :variant-override="variantResults" :stored-ids="storedIds"
+        <KestrelMediaTable v-else :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :sort="sort" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick" :variant-override="variantResults" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection"
           :all-selected="selection.allSelected.value" :some-selected="selection.someSelected.value" :tile-menu="tileMenu"
           @tile-menu="onTileMenu" @navigate="lib.navigate" @select="onSelect" @select-all="(on) => (on ? selection.selectAll() : selection.deselectAll())" @open="onOpenItem" @sort="lib.setSort" @dragstart="onItemDragStart" @dragend="onItemDragEnd" />
