@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from
 import { useLiveAnnouncer } from '../../composables/useLiveAnnouncer'
 import { usePanZoom } from '../../composables/usePanZoom'
 import type { MediaRect } from '../../types/api'
-import { focusBox } from '../../utils/crop-overlay'
+import { focusBox, imageInset } from '../../utils/crop-overlay'
 import { snapLabelKey } from '../../utils/crop-snap'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -29,6 +29,7 @@ const emit = defineEmits<{ pending: [boolean] }>()
 const { t } = useT()
 const keysId = `${useId()}-keys`
 const frame = ref<HTMLElement | null>(null)
+const stage = ref<HTMLElement | null>(null)
 
 const { crop, zoom, maxZoom, position, imageStyle, dragging, guides, settledSnap, zoomBy, zoomTo, setPosition, onKeydown, ZOOM_STEP } = usePanZoom(frame, {
   ratio: () => props.ratio,
@@ -40,13 +41,21 @@ const { crop, zoom, maxZoom, position, imageStyle, dragging, guides, settledSnap
   maxZoom: () => props.maxZoom,
   disabled: () => props.disabled,
   snap: () => props.snap,
-})
+}, stage)
 
 const frameStyle = computed(() => {
   const [w, h] = props.ratio.split(':').map(Number)
   const value = w && h ? w / h : 1
   return { '--ui-crop-frame-ratio': `${w ?? 1} / ${h ?? 1}`, '--ui-crop-frame-ratio-value': String(value) }
 })
+
+const maskStyle = computed(() => (crop.value ? { clipPath: imageInset(crop.value, props.width, props.height) } : undefined))
+
+function onStageMousedown(event: MouseEvent): void {
+  if (props.disabled || !(event.target instanceof Node) || frame.value?.contains(event.target)) return
+  event.preventDefault()
+  frame.value?.focus({ preventScroll: true })
+}
 
 const outline = computed(() => (props.focus && crop.value ? focusBox(props.focus, crop.value, props.width, props.height) : null))
 const outlineStyle = computed(() => {
@@ -108,7 +117,7 @@ defineExpose({ focus: () => frame.value?.focus() })
 
 <template>
   <div ref="root" class="ui-crop-frame" :class="{ 'ui-crop-frame--dragging': dragging }" :data-disabled="disabled || undefined">
-    <div class="ui-crop-frame__stage">
+    <div ref="stage" class="ui-crop-frame__stage" @mousedown="onStageMousedown">
       <div
         ref="frame"
         class="ui-crop-frame__frame"
@@ -121,7 +130,8 @@ defineExpose({ focus: () => frame.value?.focus() })
         @keydown="onKeydown"
       >
         <img :src="src" :alt="alt" class="ui-crop-frame__image" :style="imageStyle" draggable="false">
-        <span class="ui-crop-frame__mask" data-test="crop-mask" aria-hidden="true" />
+        <span class="ui-crop-frame__mask" data-test="crop-mask" :style="maskStyle" aria-hidden="true" />
+        <span class="ui-crop-frame__ring" aria-hidden="true" />
         <span v-if="outline" class="ui-crop-frame__focus" :class="{ 'ui-crop-frame__focus--point': outline.point }" :style="outlineStyle" aria-hidden="true" />
         <KestrelUiCropGuides :snapped="guides" />
       </div>
@@ -208,6 +218,8 @@ defineExpose({ focus: () => frame.value?.focus() })
   &__stage {
     @include crop-stage.stage;
     overflow: clip;
+    touch-action: none;
+    cursor: grab;
   }
 
   &__aside {
@@ -215,34 +227,35 @@ defineExpose({ focus: () => frame.value?.focus() })
   }
 
   &__frame {
-    @include mixins.focus-ring;
-    --ui-crop-frame-reach: 0.76;
+    --ui-crop-frame-reach: 0.86;
     --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(100cqh * var(--ui-crop-frame-reach) * var(--ui-crop-frame-ratio-value)));
     position: relative;
     width: var(--ui-crop-frame-width);
     aspect-ratio: var(--ui-crop-frame-ratio);
     background: var(--color-surface-2);
-    touch-action: none;
     user-select: none;
-    cursor: grab;
 
     &:focus-visible {
-      outline-offset: 2px;
+      outline: none;
     }
 
     @media (max-width: crop-stage.$narrow) {
+      --ui-crop-frame-reach: 0.9;
       --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(#{crop-stage.$narrow-stage-height} * var(--ui-crop-frame-ratio-value)));
       margin-inline: auto;
       margin-block: calc(var(--ui-crop-frame-width) / var(--ui-crop-frame-ratio-value) * 0.16);
     }
   }
 
-  &--dragging .ui-crop-frame__frame {
+  &--dragging .ui-crop-frame__stage {
     cursor: grabbing;
   }
 
-  &[data-disabled] .ui-crop-frame__frame {
+  &[data-disabled] .ui-crop-frame__stage {
     cursor: not-allowed;
+  }
+
+  &[data-disabled] .ui-crop-frame__frame {
     opacity: 0.6;
   }
 
@@ -261,6 +274,20 @@ defineExpose({ focus: () => frame.value?.focus() })
     border: 2px solid var(--color-on-overlay);
     box-shadow: 0 0 0 100vmax var(--color-scrim), inset 0 0 0 1px var(--color-overlay);
     pointer-events: none;
+  }
+
+  &__ring {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+
+  &__frame:focus-visible .ui-crop-frame__ring {
+    display: block;
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px var(--color-on-overlay);
   }
 
   &__focus {
@@ -302,6 +329,10 @@ defineExpose({ focus: () => frame.value?.focus() })
   @media (prefers-reduced-motion: no-preference) {
     &__mask {
       animation: ui-crop-frame-mask-in var(--motion-base) var(--ease-standard) both;
+    }
+
+    &:not(.ui-crop-frame--dragging) .ui-crop-frame__mask {
+      transition: clip-path var(--motion-fast) var(--ease-standard);
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__image {

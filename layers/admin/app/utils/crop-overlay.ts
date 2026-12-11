@@ -24,3 +24,13 @@ export function focusBox(focus: MediaRect, crop: PixelCrop, width: number, heigh
     point: focus.w === 0 && focus.h === 0,
   }
 }
+
+/** The `clip-path: inset(...)` that cuts a layer the size of `crop` down to the image `width` x `height` pixels it sits on; sides are percent of the layer, negative where the image reaches past the crop. */
+export function imageInset(crop: PixelCrop, width: number, height: number): string {
+  const side = (reach: number, extent: number) => `${percent(-reach / extent)}%`
+  const top = side(crop.top, crop.height)
+  const right = side(width - crop.left - crop.width, crop.width)
+  const bottom = side(height - crop.top - crop.height, crop.height)
+  const left = side(crop.left, crop.width)
+  return `inset(${top} ${right} ${bottom} ${left})`
+}

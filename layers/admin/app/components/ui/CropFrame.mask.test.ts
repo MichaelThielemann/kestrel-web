@@ -37,4 +37,28 @@ describe('KestrelUiCropFrame mask styles', () => {
     expect(withoutPreference).toContain('animation')
     expect(css.replace(withoutPreference, '')).not.toMatch(/\.ui-crop-frame__mask\s*\{[^}]*animation/)
   })
+
+  it('shows the surroundings: the window takes 86 percent of the stage on a desktop, 90 on a narrow screen', () => {
+    const css = compiledStyles()
+    expect(/\.ui-crop-frame__frame\s*\{[^}]*--ui-crop-frame-reach:\s*0\.86/.exec(css)).not.toBeNull()
+    const narrow = css.slice(css.indexOf('@media (max-width: 48rem)'))
+    expect(narrow).toContain('--ui-crop-frame-reach: 0.9')
+  })
+
+  it('takes a drag from the whole stage with a grab cursor and no browser panning', () => {
+    const css = compiledStyles()
+    const stage = [...css.matchAll(/\.ui-crop-frame__stage\s*\{([^}]*)\}/g)].map((m) => m[1] ?? '').join('\n')
+    expect(stage).toContain('cursor: grab')
+    expect(stage).toContain('touch-action: none')
+    expect(css).toMatch(/\.ui-crop-frame--dragging \.ui-crop-frame__stage\s*\{[^}]*cursor: grabbing/)
+  })
+
+  it('draws the keyboard focus ring above the mask on its own layer and not on the frame, whose outline the dimming would cover', () => {
+    const css = compiledStyles()
+    expect(css).toMatch(/\.ui-crop-frame__frame:focus-visible\s*\{[^}]*outline: none/)
+    const ring = /\.ui-crop-frame__frame:focus-visible \.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(ring).toContain('outline: 3px solid var(--color-focus)')
+    expect(ring).toContain('var(--color-on-overlay)')
+    expect(/\.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1]).toContain('pointer-events: none')
+  })
 })

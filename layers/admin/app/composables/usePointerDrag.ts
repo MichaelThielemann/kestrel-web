@@ -11,6 +11,8 @@ export interface PointerDragHandlers {
   pinch?: (scale: number, centre: PointerDragPoint, event: PointerEvent) => void
   end?: () => void
   disabled?: () => boolean
+  /** The element whose box the pointer positions are measured against; defaults to the target the pointers go down on. */
+  measure?: () => HTMLElement | null
   /** How far, in screen pixels, a single pointer must move from where it went down before `move` runs; 0 by default. */
   threshold?: number
 }
@@ -48,7 +50,7 @@ export function usePointerDrag(target: Ref<HTMLElement | null>, handlers: Pointe
   function onDown(event: PointerEvent): void {
     if (handlers.disabled?.() || event.button > 0) return
     if (pointers.size === 0) {
-      const rect = target.value?.getBoundingClientRect()
+      const rect = (handlers.measure?.() ?? target.value)?.getBoundingClientRect()
       box = rect && rect.width > 0 && rect.height > 0 ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : { left: 0, top: 0, width: 1, height: 1 }
       const point = relative(event)
       handlers.start?.(point, event)

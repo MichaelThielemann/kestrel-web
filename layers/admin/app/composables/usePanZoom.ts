@@ -37,7 +37,8 @@ function sameCrop(a: PixelCrop, b: PixelCrop): boolean {
   return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
 }
 
-export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions) {
+/** `surface`, when given, is the element a drag may start on in place of `frame`; positions are still measured against `frame`, and the wheel and trackpad pinch act on `frame` only. */
+export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions, surface?: Ref<HTMLElement | null>) {
   const centred = computed(() => centredCrop(opts.ratio(), opts.width(), opts.height()))
 
   const crop = computed<PixelCrop | null>(() => {
@@ -221,7 +222,8 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions)
     event.preventDefault()
   }
 
-  const { dragging } = usePointerDrag(frame, {
+  const { dragging } = usePointerDrag(surface ?? frame, {
+    measure: () => frame.value,
     start: () => {
       clearGuides()
       view = null
