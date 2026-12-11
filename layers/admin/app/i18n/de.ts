@@ -902,6 +902,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.frameLabel': 'Zuschnitt für {key}',
   'mediaCrop.smaller': 'Der Ausschnitt ist kleiner als {sizes}: Die Variante wird kleiner ausgeliefert.',
   'mediaCrop.saving': 'Ausschnitt wird gespeichert…',
+  'mediaCrop.generating': 'Varianten werden erzeugt…',
   'mediaCrop.saved': 'Ausschnitt gespeichert. Geänderte Varianten werden neu berechnet.',
   'mediaCrop.saveFailed': 'Der Ausschnitt konnte nicht gespeichert werden.',
   'mediaCrop.discardConfirm': 'Ungespeicherte Änderungen am Ausschnitt verwerfen?',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
+import { useCropRendering } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
 import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -21,7 +22,9 @@ const measured = computed(() => width.value > 0 && height.value > 0)
 const measuringStatus = ref<HTMLElement | null>(null)
 const ratio = computed(() => ratios.value.find((candidate) => candidate.key === selected.value) ?? null)
 const src = computed(() => (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? '')
-const locked = computed(() => busy.value || src.value === '')
+const rendering = useCropRendering(() => { if (props.open) emit('update:open', false) })
+const waiting = computed(() => busy.value || rendering.active.value)
+const locked = computed(() => waiting.value || src.value === '')
 const alt = computed(() => props.item?.alt ?? props.item?.filename ?? '')
 const description = computed(() => (usage.value === null ? t('mediaCrop.usageUnknown') : t('mediaCrop.usage', { n: usage.value })))
 const panelAttrs = computed(() => {
@@ -33,6 +36,7 @@ const panelAttrs = computed(() => {
 watch(() => props.open, (isOpen) => {
   if (!isOpen) return
   pending.value = false
+  rendering.reset()
   selected.value = initialTile(ratios.value, props.sizes)
   status.value = ''
 }, { immediate: true })
@@ -95,7 +99,8 @@ async function onSave(): Promise<void> {
   }
   status.value = ''
   emit('saved', saved)
-  emit('update:open', false)
+  if (rendering.follow(saved)) status.value = rendering.text.value
+  else emit('update:open', false)
 }
 </script>
 
@@ -149,8 +154,9 @@ async function onSave(): Promise<void> {
       <KestrelUiLiveStatus :message="status" />
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="onOpenChange(false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton ref="saveButton" variant="primary" :loading="busy" :disabled="busy || !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
+      <p v-if="waiting" class="media-crop__rendering" role="status" data-test="crop-rendering">{{ busy ? t('mediaCrop.generating') : rendering.text.value }}</p>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="onOpenChange(false)">{{ rendering.active.value ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="waiting || !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -168,6 +174,12 @@ async function onSave(): Promise<void> {
   min-height: 0;
 }
 .media-crop--single { grid-template-columns: minmax(0, 1fr); }
+.media-crop__rendering {
+  align-self: center;
+  margin: 0 auto 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
 .media-crop__panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

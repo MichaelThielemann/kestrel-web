@@ -900,6 +900,7 @@ export const en = {
   'mediaCrop.frameLabel': 'Crop for {key}',
   'mediaCrop.smaller': 'The crop is smaller than {sizes}: the variant is delivered smaller.',
   'mediaCrop.saving': 'Saving the crop…',
+  'mediaCrop.generating': 'Generating variants…',
   'mediaCrop.saved': 'Crop saved. Changed variants are rendered again.',
   'mediaCrop.saveFailed': "Couldn't save the crop.",
   'mediaCrop.discardConfirm': 'Discard the unsaved crop changes?',
