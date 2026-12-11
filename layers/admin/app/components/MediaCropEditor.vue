@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
-import { useCropRendering } from '../composables/useCropRendering'
+import { useCropRendering, type CropRenderingOutcome } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
 import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
 
 const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
 const { t } = useT()
+const toast = useToast()
 const idPrefix = `media-crop-${useId()}`
 const root = ref<HTMLElement | null>(null)
 const editor = useMediaCropEditor(toRef(props, 'item'), toRef(props, 'open'))
@@ -22,8 +24,13 @@ const measured = computed(() => width.value > 0 && height.value > 0)
 const measuringStatus = ref<HTMLElement | null>(null)
 const ratio = computed(() => ratios.value.find((candidate) => candidate.key === selected.value) ?? null)
 const src = computed(() => (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? '')
-const rendering = useCropRendering(() => { if (props.open) emit('update:open', false) })
-const waiting = computed(() => busy.value || rendering.active.value)
+const saving = ref(false)
+const rendering = useCropRendering(onRendered)
+const waiting = computed(() => saving.value || busy.value || rendering.active.value)
+const progress = computed(() => {
+  if (!waiting.value) return ''
+  return saving.value || busy.value ? t('mediaCrop.saving') : rendering.text.value
+})
 const locked = computed(() => waiting.value || src.value === '')
 const alt = computed(() => props.item?.alt ?? props.item?.filename ?? '')
 const description = computed(() => (usage.value === null ? t('mediaCrop.usageUnknown') : t('mediaCrop.usage', { n: usage.value })))
@@ -33,8 +40,19 @@ const panelAttrs = computed(() => {
   return { 'role': 'tabpanel', 'id': `${idPrefix}-panel-${id}`, 'aria-labelledby': `${idPrefix}-tab-${id}` }
 })
 
+function onRendered(outcome: CropRenderingOutcome): void {
+  if (outcome === 'ready') toast.success(t('mediaCrop.rendered'))
+  else if (outcome === 'failed') toast.error(t('mediaCrop.renderFailed'))
+  else toast.warning(t('mediaCrop.renderStalled'))
+  if (props.open) emit('update:open', false)
+}
+
 watch(() => props.open, (isOpen) => {
-  if (!isOpen) return
+  if (!isOpen) {
+    if (rendering.active.value) toast.success(t('mediaCrop.saved'))
+    rendering.reset()
+    return
+  }
   pending.value = false
   rendering.reset()
   selected.value = initialTile(ratios.value, props.sizes)
@@ -87,20 +105,31 @@ function onOpenChange(value: boolean): void {
   emit('update:open', false)
 }
 
+async function keepFocus(): Promise<void> {
+  await nextTick()
+  const active = document.activeElement
+  if (active === null || active === document.body || (active instanceof HTMLElement && active.matches(':disabled'))) initialTarget()?.focus()
+}
+
 async function onSave(): Promise<void> {
-  if (!dirty.value || busy.value) return
-  status.value = t('mediaCrop.saving')
-  const saved = await editor.save()
-  if (!saved) {
-    status.value = error.value
-    await nextTick()
-    saveButton.value?.focus()
-    return
+  if (!dirty.value || busy.value || saving.value) return
+  saving.value = true
+  void keepFocus()
+  try {
+    const saved = await editor.save()
+    if (!saved) {
+      status.value = error.value
+      await nextTick()
+      saveButton.value?.focus()
+      return
+    }
+    emit('saved', saved)
+    if (rendering.follow(saved)) return
+    toast.success(t('mediaCrop.saved'))
+    emit('update:open', false)
+  } finally {
+    saving.value = false
   }
-  status.value = ''
-  emit('saved', saved)
-  if (rendering.follow(saved)) status.value = rendering.text.value
-  else emit('update:open', false)
 }
 </script>
 
@@ -154,9 +183,9 @@ async function onSave(): Promise<void> {
       <KestrelUiLiveStatus :message="status" />
     </div>
     <template #footer>
-      <p v-if="waiting" class="media-crop__rendering" role="status" data-test="crop-rendering">{{ busy ? t('mediaCrop.generating') : rendering.text.value }}</p>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="onOpenChange(false)">{{ rendering.active.value ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="waiting || !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton variant="ghost" :disabled="saving || busy" @click="onOpenChange(false)">{{ rendering.active.value ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
+      <p class="media-crop__rendering" role="status" data-test="crop-rendering">{{ progress }}</p>
+      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -176,9 +205,13 @@ async function onSave(): Promise<void> {
 .media-crop--single { grid-template-columns: minmax(0, 1fr); }
 .media-crop__rendering {
   align-self: center;
-  margin: 0 auto 0 0;
+  min-width: 0;
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  text-align: end;
+
+  &:empty { margin-inline-end: calc(var(--space-2) * -1); }
 }
 .media-crop__panel {
   display: grid;

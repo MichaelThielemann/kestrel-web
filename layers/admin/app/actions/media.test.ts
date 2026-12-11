@@ -902,6 +902,15 @@ describe('setMediaFraming', () => {
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 
+  it('raises no toast when the caller words the outcome itself', async () => {
+    const { deps, toast } = fakeDeps([{ id: 'f1' }])
+
+    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops: fakeOps(), quiet: true })
+
+    expect(result.ok).toBe(true)
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   it('reports the error through the ops port and fails', async () => {
     const { deps, toast } = fakeDeps([apiError(400, 'crops["1:1"] does not have the ratio 1:1')])
     const ops = fakeOps()

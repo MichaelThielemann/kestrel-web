@@ -405,7 +405,8 @@ describe('MediaCropEditor', () => {
     await nextTick()
     button(en['common.save'])?.focus()
     button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(button(en['common.save'])?.hasAttribute('disabled')).toBe(true))
+    await vi.waitFor(() => expect(button(en['common.save'])?.getAttribute('aria-busy')).toBe('true'))
+    expect(document.activeElement).toBe(button(en['common.save']))
     button(en['common.save'])?.blur()
     fail(Object.assign(new Error('focus.x must be a number from 0 to 1'), { status: 400, name: 'ApiError', data: { error: 'focus.x must be a number from 0 to 1', code: 'VALIDATION' } }))
 

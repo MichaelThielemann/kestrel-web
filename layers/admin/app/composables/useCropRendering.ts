@@ -5,8 +5,10 @@ import { useVariantWatch } from './useVariantWatch'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { useT } from '#kestrel-admin/composables/useT'
 
-/** Follows the variants of a freshly framed image until they are rendered, reporting the progress text to show and calling `settled` once no variant is pending any more or the wait stalls. */
-export function useCropRendering(settled: () => void) {
+export type CropRenderingOutcome = 'ready' | 'failed' | 'stalled'
+
+/** Follows the variants of a freshly framed image until they are rendered, reporting the progress text to show and calling `settled` with how it ended once no variant is pending any more or the wait stalls. */
+export function useCropRendering(settled: (outcome: CropRenderingOutcome) => void) {
   const { t } = useT()
   const { has } = useFeatures()
   const watcher = useVariantWatch()
@@ -22,11 +24,11 @@ export function useCropRendering(settled: () => void) {
     return current && total > 0 ? t('media.upload.variantsProgress', { done: current.done, total }) : t('mediaCrop.generating')
   })
 
-  function finish(): void {
+  function finish(outcome: CropRenderingOutcome): void {
     if (id.value === null) return
     id.value = null
     answered.value = null
-    settled()
+    settled(outcome)
   }
 
   function follow(item: MediaItem): boolean {
@@ -34,11 +36,11 @@ export function useCropRendering(settled: () => void) {
     watcher.results.value.delete(item.id)
     id.value = item.id
     answered.value = item.variantCounts
-    watcher.track(item.id, { onReady: finish, onFailed: finish })
+    watcher.track(item.id, { onReady: () => finish('ready'), onFailed: () => finish('failed') })
     return true
   }
 
-  const stopStalled = watch(stalled, (isStalled) => { if (isStalled) finish() })
+  const stopStalled = watch(stalled, (isStalled) => { if (isStalled) finish('stalled') })
 
   function reset(): void {
     id.value = null

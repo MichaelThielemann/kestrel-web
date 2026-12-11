@@ -434,6 +434,8 @@ export interface SetMediaFramingInput extends WithDeps {
   id: string
   framing: { focus: MediaRect | null, crops: Record<string, MediaRect> }
   ops: BusyPort
+  /** Leaves the saved toast to the caller, which words the outcome itself. */
+  quiet?: boolean
 }
 
 /** Replaces an image's focus and manual crops; answers the item with its new framing, whose changed `cover` variants render again. */
@@ -450,7 +452,7 @@ export const setMediaFraming = defineAction<SetMediaFramingInput, MediaItem>({
         ctx.fail(err.message || 'mediaCrop.saveFailed')
       },
     }),
-    toastSuccess<SetMediaFramingInput, MediaItem>(() => ({ key: 'mediaCrop.saved' })),
+    toastSuccess<SetMediaFramingInput, MediaItem>((ctx) => (ctx.input.quiet ? null : { key: 'mediaCrop.saved' })),
   ],
   always: [opsBusy<SetMediaFramingInput, MediaItem>(false)],
 })
