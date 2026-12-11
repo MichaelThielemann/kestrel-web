@@ -121,6 +121,7 @@ defineExpose({ focus: () => frame.value?.focus() })
         @keydown="onKeydown"
       >
         <img :src="src" :alt="alt" class="ui-crop-frame__image" :style="imageStyle" draggable="false">
+        <span class="ui-crop-frame__mask" data-test="crop-mask" aria-hidden="true" />
         <span v-if="outline" class="ui-crop-frame__focus" :class="{ 'ui-crop-frame__focus--point': outline.point }" :style="outlineStyle" aria-hidden="true" />
         <KestrelUiCropGuides :snapped="guides" />
       </div>
@@ -197,11 +198,16 @@ defineExpose({ focus: () => frame.value?.focus() })
 @use '../../assets/scss/crop-stage';
 @use '../../assets/scss/scope' as *;
 
+@keyframes ui-crop-frame-mask-in {
+  from { opacity: 0; }
+}
+
 #{$root} .ui-crop-frame {
   @include crop-stage.layout;
 
   &__stage {
     @include crop-stage.stage;
+    overflow: clip;
   }
 
   &__aside {
@@ -210,11 +216,11 @@ defineExpose({ focus: () => frame.value?.focus() })
 
   &__frame {
     @include mixins.focus-ring;
+    --ui-crop-frame-reach: 0.76;
+    --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(100cqh * var(--ui-crop-frame-reach) * var(--ui-crop-frame-ratio-value)));
     position: relative;
-    width: min(100cqw, calc(100cqh * var(--ui-crop-frame-ratio-value)));
+    width: var(--ui-crop-frame-width);
     aspect-ratio: var(--ui-crop-frame-ratio);
-    overflow: hidden;
-    border-radius: var(--radius-md);
     background: var(--color-surface-2);
     touch-action: none;
     user-select: none;
@@ -225,8 +231,9 @@ defineExpose({ focus: () => frame.value?.focus() })
     }
 
     @media (max-width: crop-stage.$narrow) {
-      width: min(100cqw, calc(#{crop-stage.$narrow-stage-height} * var(--ui-crop-frame-ratio-value)));
+      --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(#{crop-stage.$narrow-stage-height} * var(--ui-crop-frame-ratio-value)));
       margin-inline: auto;
+      margin-block: calc(var(--ui-crop-frame-width) / var(--ui-crop-frame-ratio-value) * 0.16);
     }
   }
 
@@ -245,6 +252,14 @@ defineExpose({ focus: () => frame.value?.focus() })
     left: 0;
     max-width: none;
     height: auto;
+    pointer-events: none;
+  }
+
+  &__mask {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--color-on-overlay);
+    box-shadow: 0 0 0 100vmax var(--color-scrim), inset 0 0 0 1px var(--color-overlay);
     pointer-events: none;
   }
 
@@ -285,6 +300,10 @@ defineExpose({ focus: () => frame.value?.focus() })
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    &__mask {
+      animation: ui-crop-frame-mask-in var(--motion-base) var(--ease-standard) both;
+    }
+
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__image {
       transition: transform var(--motion-fast) var(--ease-standard), width var(--motion-fast) var(--ease-standard);
     }
