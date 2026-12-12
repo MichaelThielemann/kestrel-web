@@ -88,17 +88,32 @@ const occurrences = (text: string, part: string) => text.split(part).length - 1
 const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
 
 describe('PageHistory restore confirmation', () => {
-  it('names the blocks the restore shows again and those it hides', async () => {
+  it('names the one block the restore shows again and the one it hides, in the singular', async () => {
     const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
     const saved = { ...SAVED, body: [hero('h1', 'Welcome'), hero('h2', 'Old offer', true)] }
     serveHistory({ ...saved, body: [hero('h1', 'Welcome', true), hero('h2', 'Old offer')] })
     await openConfirm({ savedValues: saved })
 
     const lines = [...document.querySelectorAll('.page-history-consequences > li')]
-    const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksShown']))
-    const hidden = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksHidden']))
+    const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlockShown']))
+    const hidden = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlockHidden']))
     expect([...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Old offer'])
     expect([...(hidden?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Welcome'])
+  })
+
+  it('names several blocks in the plural, each with its full name', async () => {
+    const long = 'Summer party for every tenant of the quarter with a programme on Saturday and Sunday'
+    const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
+    const saved = { ...SAVED, body: [hero('h1', long, true), hero('h2', 'Old offer', true)] }
+    serveHistory({ ...saved, body: [hero('h1', long), hero('h2', 'Old offer')] })
+    await openConfirm({ savedValues: saved })
+
+    const lines = [...document.querySelectorAll('.page-history-consequences > li')]
+    expect(lines.some((line) => line.textContent?.startsWith(en['revisions.consequenceBlockShown']))).toBe(false)
+    const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksShown']))
+    const items = [...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])]
+    expect(items.map((item) => item.textContent)).toEqual([`Hero – ${long}`, 'Hero – Old offer'])
+    expect(items[0]?.getAttribute('title')).toBe(`Hero – ${long}`)
   })
 
   it('says what a draft version does to a live page: offline with its files, a moved parent and a field of every language', async () => {

@@ -437,6 +437,8 @@ export const de: Record<CatalogKey, string> = {
   'revisions.consequenceAllLocales': 'Das gilt für alle Sprachen.',
   'revisions.consequenceRedirect': 'Eine Weiterleitung von der bisherigen Adresse wird angelegt.',
   'revisions.consequenceShared': 'Diese Felder gelten für alle Sprachen: {fields}',
+  'revisions.consequenceBlockShown': 'Dieser Block wird eingeblendet:',
+  'revisions.consequenceBlockHidden': 'Dieser Block wird ausgeblendet:',
   'revisions.consequenceBlocksShown': 'Diese Blöcke werden eingeblendet:',
   'revisions.consequenceBlocksHidden': 'Diese Blöcke werden ausgeblendet:',
   'revisions.restored': 'Version wiederhergestellt',

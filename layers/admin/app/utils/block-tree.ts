@@ -389,9 +389,9 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, 
   return ''
 }
 
-/** How the block tree names a block: its type label, followed by its alias or excerpt when it has one. */
-export function blockDisplayName(block: BlockRow, def: SerializedBlock | undefined, lang: string): string {
+/** How the block tree names a block: its type label, followed by its alias or excerpt when it has one; `full` keeps the excerpt unshortened. */
+export function blockDisplayName(block: BlockRow, def: SerializedBlock | undefined, lang: string, full = false): string {
   const label = resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type)
-  const excerpt = blockExcerpt(block, def)
+  const excerpt = blockExcerpt(block, def, full)
   return excerpt ? `${label} – ${excerpt}` : label
 }

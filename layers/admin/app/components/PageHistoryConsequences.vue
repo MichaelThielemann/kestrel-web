@@ -42,15 +42,15 @@ function describe(consequence: RestoreConsequence): Part[] {
     case 'parent':
       return plain(consequence.allLocales ? `${t('revisions.consequenceParent')} ${t('revisions.consequenceAllLocales')}` : t('revisions.consequenceParent'))
     case 'shown':
-      return plain(t('revisions.consequenceBlocksShown'))
+      return plain(t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockShown' : 'revisions.consequenceBlocksShown'))
     case 'hidden':
-      return plain(t('revisions.consequenceBlocksHidden'))
+      return plain(t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockHidden' : 'revisions.consequenceBlocksHidden'))
   }
 }
 
 function blockName(node: BlockNode): string {
   const def = blockDefinitions.value.find((entry) => entry.name === node.type)
-  return blockDisplayName({ id: node.id ?? '', type: node.type, props: node.props ?? {} }, def, lang.value)
+  return blockDisplayName({ id: node.id ?? '', type: node.type, props: node.props ?? {} }, def, lang.value, true)
 }
 
 const blocksOf = (consequence: RestoreConsequence): string[] =>
@@ -67,7 +67,7 @@ const lines = computed(() => {
   <KestrelUiAlert v-if="lines.length" variant="warning">
     <template #title>{{ t('revisions.consequencesTitle') }}</template>
     <ul class="page-history-consequences">
-      <li v-for="line in lines" :key="line.key"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li></ul></li>
+      <li v-for="line in lines" :key="line.key"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index" :title="name">{{ name }}</li></ul></li>
     </ul>
   </KestrelUiAlert>
 </template>
@@ -87,6 +87,12 @@ const lines = computed(() => {
   list-style: none;
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
+}
+.page-history-consequences__blocks > li {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 .page-history-consequences__path {
   white-space: nowrap;

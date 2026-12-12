@@ -435,6 +435,8 @@ export const en = {
   'revisions.consequenceAllLocales': 'This applies to every language.',
   'revisions.consequenceRedirect': 'A redirect from the previous address is created.',
   'revisions.consequenceShared': 'These fields apply to every language: {fields}',
+  'revisions.consequenceBlockShown': 'This block is shown:',
+  'revisions.consequenceBlockHidden': 'This block is hidden:',
   'revisions.consequenceBlocksShown': 'These blocks are shown:',
   'revisions.consequenceBlocksHidden': 'These blocks are hidden:',
   'revisions.restored': 'Version restored',
