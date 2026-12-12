@@ -50,6 +50,32 @@ describe('BlockRenderer', () => {
     expect(marker(wrapper, 'banner').element.children).toHaveLength(0)
   })
 
+  it('skips a hidden block and everything inside it for a visitor and keeps a slot whose children are all hidden empty', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: {
+        nodes: [
+          { id: 'a', type: 'plain', props: { text: 'Shown' } },
+          { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true },
+          { id: 'c', type: 'shell', slots: { default: [{ id: 'd', type: 'plain', props: { text: 'Hidden inside' }, hidden: true }] } },
+          { id: 'e', type: 'shell', hidden: true, slots: { default: [{ id: 'f', type: 'plain', props: { text: 'Inside a hidden block' } }] } },
+        ],
+      },
+    })
+
+    expect(wrapper.findAll('.plain').map((block) => block.text())).toEqual(['Shown'])
+    expect(wrapper.findAll('.shell')).toHaveLength(1)
+    expect(wrapper.find('.shell').element.children).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('Hidden')
+  })
+
+  it('renders a hidden block in the editor canvas', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: [{ id: 'a', type: 'plain', props: { text: 'Shown' } }, { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }], editable: true },
+    })
+
+    expect(wrapper.findAll('.plain').map((block) => block.text())).toEqual(['Shown', 'Hidden'])
+  })
+
   it('treats a type named like an object member as unknown', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: { nodes: [{ id: 'd', type: 'constructor', props: {} }], editable: true, unknownLabel: (type: string) => `Unknown block type: ${type}` },

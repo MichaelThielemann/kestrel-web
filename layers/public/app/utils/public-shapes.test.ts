@@ -145,9 +145,34 @@ describe('toPublicPage', () => {
   it('leaves a null body as it is', () => {
     expect(toPublicPage({ ...signedInPage, body: null }).body).toBeNull()
   })
+
+  it('leaves the blocks an editor hid out of the body, with everything inside them, at any depth', () => {
+    const body = [
+      { id: 'a', type: 'text', props: { text: 'shown' } },
+      { id: 'b', type: 'text', props: { text: 'hidden' }, hidden: true as const },
+      {
+        id: 'c',
+        type: 'columns',
+        slots: {
+          left: [{ id: 'd', type: 'text', hidden: true as const }],
+          right: [{ id: 'e', type: 'text' }, { id: 'f', type: 'columns', hidden: true as const, slots: { left: [{ id: 'g', type: 'text' }] } }],
+        },
+      },
+    ]
+    expect(toPublicPage({ ...signedInPage, body }).body).toEqual([
+      { id: 'a', type: 'text', props: { text: 'shown' } },
+      { id: 'c', type: 'columns', slots: { left: [], right: [{ id: 'e', type: 'text' }] } },
+    ])
+    expect(body[1]).toHaveProperty('hidden', true)
+  })
 })
 
 describe('toPublicSiteResponse', () => {
+  it('strips hidden blocks from the page answer that goes into the payload', () => {
+    const shaped = toPublicSiteResponse({ ...signedInPage, body: [{ id: 'a', type: 'text', hidden: true }, { id: 'b', type: 'text' }] })
+    expect('body' in shaped ? shaped.body : undefined).toEqual([{ id: 'b', type: 'text' }])
+  })
+
   it('shapes a page answer and passes a redirect hit through', () => {
     expect(toPublicSiteResponse(signedInPage)).not.toHaveProperty('createdAt')
     const hit = { redirect: { to: '/new', status: 301 as const } }

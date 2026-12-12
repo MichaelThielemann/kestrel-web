@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { omitHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
 import BlockRenderer from './BlockRenderer.vue'
 import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
@@ -18,7 +19,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-if (import.meta.server) reportUnknownBlocks(useNuxtApp(), props.nodes, blockComponents, useRoute().path)
+const shown = computed(() => (props.editable ? props.nodes : omitHiddenBlocks(props.nodes)))
+
+if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComponents, useRoute().path)
 
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
@@ -40,7 +43,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
 
 <template>
   <div
-    v-for="(node, i) in nodes"
+    v-for="(node, i) in shown"
     :key="node.id ?? i"
     class="block-marker"
     :class="{

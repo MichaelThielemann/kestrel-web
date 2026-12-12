@@ -1,3 +1,4 @@
+import { omitHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
 import type { AnonymousOf, PageDocument, PublicPageDocument, PublicSiteResponse, SiteResponse } from '#kestrel-core/app/types/api'
 
 type AnonymousMediaItem = AnonymousOf<'getMedia'>
@@ -43,10 +44,10 @@ export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
   }
 }
 
-/** Reduces a page to what a caller without a session receives: everything but its timestamps. */
+/** Reduces a page to what a caller without a session receives: everything but its timestamps, and its body without the blocks an editor hid. */
 export function toPublicPage(page: PageDocument | PublicPageDocument): PublicPageDocument {
   const { createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = page
-  return rest
+  return Array.isArray(rest.body) ? { ...rest, body: omitHiddenBlocks(rest.body) } : rest
 }
 
 function isPageAnswer(response: SiteResponse | PublicSiteResponse): response is PageDocument | PublicPageDocument {
