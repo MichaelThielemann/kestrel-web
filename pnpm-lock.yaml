@@ -21,98 +21,98 @@ importers:
         specifier: ^3.12.3
         version: 3.12.4
       '@michaelthielemann/kestrel':
-        specifier: ^6.0.0
-        version: 6.0.1
+        specifier: ^6.1.0
+        version: 6.1.0
       '@michaelthielemann/kestrel-audit-persistence':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authn-multi':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authn-single':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authz-roles':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-backup-blobstore':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-blobstore-filesystem':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-blobstore-s3':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-content-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-contracts':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       '@michaelthielemann/kestrel-delivery-static':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-direct':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-inmemory':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-queue':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-h3':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel@6.0.1)(h3@1.15.11)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(h3@1.15.11)
       '@michaelthielemann/kestrel-images-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)(@types/node@26.6.6)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.6)
       '@michaelthielemann/kestrel-links-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-media-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-mfa-totp':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-migrations-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-persistence-sqlite':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-ratelimit-memory':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-redirects-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-references-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-renderer-nuxt':
         specifier: workspace:^
         version: link:packages/renderer-nuxt
       '@michaelthielemann/kestrel-replication-sqlite':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-revisions-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-sanitize-svg':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-site-default':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-upgrade':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-validate-jsonschema':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@nuxt/kit':
         specifier: ^4.6.4
         version: 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
@@ -178,11 +178,11 @@ importers:
         specifier: ^3.1.1
         version: 3.1.3
       '@michaelthielemann/kestrel-insights':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-openapi':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel@6.0.1)
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)
       '@nuxt/eslint':
         specifier: ^1.9.0
         version: 1.17.0(@nuxt/schema@4.6.4)(@typescript-eslint/utils@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.45)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(oxc-parser@0.160.0)(rolldown@1.2.19)(rollup@4.68.3)(srvx@1.0.8)(typescript@5.9.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -244,11 +244,11 @@ importers:
         version: 4.6.7
     devDependencies:
       '@michaelthielemann/kestrel':
-        specifier: ^6.0.0
-        version: 6.0.1
+        specifier: ^6.1.0
+        version: 6.1.0
       '@michaelthielemann/kestrel-contracts':
-        specifier: ^6.0.0
-        version: 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+        specifier: ^6.1.0
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       '@types/node':
         specifier: ^26.4.0
         version: 26.6.6
@@ -1073,227 +1073,227 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@michaelthielemann/kestrel-audit-persistence@6.0.1':
-    resolution: {integrity: sha512-ASNojtO9yg6AWOdt0Nk8wY51ZqZSVFew/pLEIkps1nPVDG4gWpA6p/k7rapQIGZMVxn8BcpfG+6VztHM+5tlwA==}
+  '@michaelthielemann/kestrel-audit-persistence@6.1.0':
+    resolution: {integrity: sha512-6pXl/8w/rfRCU5M5WnqigRhsF/2GNROZBOhefGcJ7Cu0RkZww+8hsdU94bebXvLJPXbBYnVdkrlr+atGpGgLEA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-authn-multi@6.0.1':
-    resolution: {integrity: sha512-/sMzHS3RgW6YOR0RozBGs6crD2F5XX+Un/+ugj3WO3LiQLyBesR2qJsfoy11+g5Vy/2hCxIUf++7NTwXGMB5+w==}
+  '@michaelthielemann/kestrel-authn-multi@6.1.0':
+    resolution: {integrity: sha512-DmF+SpisGENRiCCwDZzYYiluTtg7LRjDG1UoffJCUYFeHqgub/LagzYxBgL/MBKJcAlRYlbJyJdznDpae6QxLA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-authn-single@6.0.1':
-    resolution: {integrity: sha512-n4Oo+gcwfAUvz7CacibNExpd2gOIp5GPInO6A7EwU70iC2zMQ8l9nW4TzumhGUEQx3daQ+GSq9Q8llUEQ7WvUg==}
+  '@michaelthielemann/kestrel-authn-single@6.1.0':
+    resolution: {integrity: sha512-5ciZ/mAfjJhXE6Tt/4lESuthKIuZuGdnZ0NA0iGeXLDSgnTSxjENiZEpPWb8XZLcMtJH8mK9Qrvnmg8MBP5X4A==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-authz-roles@6.0.1':
-    resolution: {integrity: sha512-TyMVuUuCdL7cn/N1juVByUFPCunB9ayAcKESFP6RqkvTFKB7MeYesJsYKGM/cLZY4oh5pq7rj/zWM9Hidm1mMQ==}
+  '@michaelthielemann/kestrel-authz-roles@6.1.0':
+    resolution: {integrity: sha512-Vb8+Ou2Z/oQjyEqYE+kTWghn9DOPkhFeT1sWZ2yPCHcW1mVDPGsPV3ZhVI2NurLd9kZgY8F4t4SyXXWz2LWTHw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-backup-blobstore@6.0.1':
-    resolution: {integrity: sha512-4CkbMfTS1TxtYlJp6T8F7+5fyd/+BEfFWlV0Y9N6ezQhA1/Tam2nxU80VkHeGA7Ma6SxmqTW+IRcecFqx2K1/A==}
+  '@michaelthielemann/kestrel-backup-blobstore@6.1.0':
+    resolution: {integrity: sha512-8zWT5XSw4PdOSWI0oaw3g/x7Sbt7HGiUG0TfAbiNuPihb5erz3XIqZ3+5L0lwIGjjUbgEMUa/warUJH69xc8BA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-blobstore-filesystem@6.0.1':
-    resolution: {integrity: sha512-9pjQtYQCNEt5e4c6Ynfe4IGn7FkmCQjjkvVkNph8Pdt50WsKkot0HmuTGCiknTRWa8M9N0j4q7+nJ0eVhW3VXA==}
+  '@michaelthielemann/kestrel-blobstore-filesystem@6.1.0':
+    resolution: {integrity: sha512-BUzF0J/eV6TCPP0tOi2SfQvLogR0Oy/lS/DtRsod1WeOugcyweTJ8uL48bFP2keHj96drqSjEBReQXFhAGKfJg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-blobstore-s3@6.0.1':
-    resolution: {integrity: sha512-hAv+WUgOuSW07oVdPgk60FOBSngtYeqHE6X6aJEruWhxt05qGetewmmBkpcNXY0YvmqNSxh5cCkhHNrYTpR6ow==}
+  '@michaelthielemann/kestrel-blobstore-s3@6.1.0':
+    resolution: {integrity: sha512-P0yEE4+0LabL6pdtjZq5tjAmp1MCraxn4gbAu6obaA+RZtPnQCeuyz2ywrb3Xf9d73We2oWHWmhZGVIIPV/RxA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-content-default@6.0.1':
-    resolution: {integrity: sha512-NqH5WeI2nzesiyg7yn0bF1QmWIpgZ/IJLBjcSGXYzMxmkOMRUnwtQVTJnA7aDWOYAXrany3+RTFG8hf8lSv6iA==}
+  '@michaelthielemann/kestrel-content-default@6.1.0':
+    resolution: {integrity: sha512-X0qdrxWN51Lx3XuJjjazK1ZgQnp4HhLY7n3l3m7i5B05BKCN/WkRKBmo4GyJH7XJdES96o7V985oGwVHL2LctQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-contracts@6.0.1':
-    resolution: {integrity: sha512-XPaLLLI8dQW1E7IYuZMySkNHhA7tWYAmIAThpskcPfoQItPqg5lUXQHhZgdcDWiEMmJFQ6Lwdpci0Z9xqqL3HA==}
+  '@michaelthielemann/kestrel-contracts@6.1.0':
+    resolution: {integrity: sha512-m21r+J5rxmjeU5rqoyvVeu9xqHWDO5Frr1+o0u/zn/kmjIQ+uzZddYZ2lEwmSkKPFLvfbyHAPmiQf+JsvxzJdQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
       vitest: '>=4'
     peerDependenciesMeta:
       vitest:
         optional: true
 
-  '@michaelthielemann/kestrel-delivery-static@6.0.1':
-    resolution: {integrity: sha512-5Zv/Al+kId27EMJRSGPYIESYgve6LXPu4STvbae6ZLNk0OGjo6bToHXodlpOrAzbl5E5mmzlz+3J8C1qNdklDg==}
+  '@michaelthielemann/kestrel-delivery-static@6.1.0':
+    resolution: {integrity: sha512-O9rH7/3XSNf9c3klhXpbf5Jk8wrCNCIxpW/09Pio3FKRAijUW2kzhrh+37VER3Rs6Huh3gYMbrwNiHGd2jCgRw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-events-direct@6.0.1':
-    resolution: {integrity: sha512-5vyG8Tf7daV/D7qBC5NVb7EsnE12sz99f/LgJ28Re9rN3bkRALSdqQ98qhyyEgV7tcc48DP0QQTF/iscLSCArg==}
+  '@michaelthielemann/kestrel-events-direct@6.1.0':
+    resolution: {integrity: sha512-wiuQUVZBO2KRrX9nq8/NqPExr1sJUQJfS3A35JJFjo2YWLdU5vJUs459PqyK3ttgCJPJM8oVcUGKncjHcXFgKA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-events-inmemory@6.0.1':
-    resolution: {integrity: sha512-ISvO+F75rf6wkwWzRSXXr3RT9RmT3yOzQsSTIXDSTVkXBhXn8prQqwbgCVScdQyIXxVddU2hgrkA/8ZVxXlh6w==}
+  '@michaelthielemann/kestrel-events-inmemory@6.1.0':
+    resolution: {integrity: sha512-1gvuyvn0pRYsdzURXVgLiJ4rhGPP8CPRGMoeQ8L1UpexYEBQFQckMtajvRlleFpSABh9o/GM8qXN5JYvno3VWw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-events-queue@6.0.1':
-    resolution: {integrity: sha512-KPSXlgy6+cFgQf8LexgQoNn5Zu5vcBsT1rSHoPU2SgeBEuVDHkjEDXvesPbMZpXg5Vrv2yLuiMdcjS2x4Z1owg==}
+  '@michaelthielemann/kestrel-events-queue@6.1.0':
+    resolution: {integrity: sha512-cPXcxF3ebwJs5qXp+1/re2hRglSzzE5+ObxjbllNUDjcLC3gr3izNVINnqyDHK8uvWg2hXgt8Bje/dNqjCHGSQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-h3@6.0.1':
-    resolution: {integrity: sha512-cg8//mvLf2I+AsnADLmFWcMk2WL4iPpDJrMVo/Z2RYn+OMwrPKxuQaTcUPoKgH7YKrnZ5JjRoug+5ecmaOkYYA==}
+  '@michaelthielemann/kestrel-h3@6.1.0':
+    resolution: {integrity: sha512-2lhQGFJVfTeg8joZ1Yan/poyeTKprChx/ajXqUhldlpsI4OSO5YuR/nu3AF49/deU/r90xv85Eq4kA8dpKzAFg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
       h3: ^1.15.0
 
-  '@michaelthielemann/kestrel-images-default@6.0.1':
-    resolution: {integrity: sha512-ifQEqRRk1UKgBCSAkVYfhARFEqaLyGZSewCU468sv4m3sut3wA2mU6hQ0PY+RS2HItVfbyyS7JH8WtCfT1BLBg==}
+  '@michaelthielemann/kestrel-images-default@6.1.0':
+    resolution: {integrity: sha512-THM56Dg2vXuoe4OKsxeV42yI15udbx7/AbM4ruCjfCSmH8M0bPu3cNYkWUyg2tpSTQbPcd/8YqHhZF3EzTnBkQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-insights@6.0.1':
-    resolution: {integrity: sha512-joLAFzVp71avaRk7vqeYJbsbI5+RzEPvt3NdE7JG8U93SONVvH/yAK6UhjgTkgpKogqW0LAAP5d1KasV2LXuFw==}
+  '@michaelthielemann/kestrel-insights@6.1.0':
+    resolution: {integrity: sha512-nvvWXbVSSi6FRAYPJ5xdP0IxlWa8OTSkKi+ztSNBKaPQlSQ8R3bLq+qCaTVQLDLJGPwARFTvTwagFbU33fl7iQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-links-default@6.0.1':
-    resolution: {integrity: sha512-KVVrPRBVV5iAMEl52Lb1nJKGjYZZWV39CjX6kLgLsBpG0ikDGjQfpaa73M0z4p8INciC4ICa4LojwsdQh4pwug==}
+  '@michaelthielemann/kestrel-links-default@6.1.0':
+    resolution: {integrity: sha512-B2G5pqq7IjTAVxB2991/24f+6Zzt39Pn8FwNqn4Qfxth6FEKm6qBjIaDySTPPCD+/l5i2SWPOsyMZO8UMb1VwQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-media-default@6.0.1':
-    resolution: {integrity: sha512-WvpqHp3kqscDCZfWEcIsOVz+nFSQRaKNnyeF7BzABGrasO2eju1MGUr6gHfIok5g5kBdfczpdTrmC7S1EqcTtg==}
+  '@michaelthielemann/kestrel-media-default@6.1.0':
+    resolution: {integrity: sha512-JDuCsgsexMaK2wi90tPDQgI054Zqt0TmyapNNT1kYlk+YYPxlBRZkzrWOGqUBw+NFY4adpUZ7+B/gUz7/px3mg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-mfa-totp@6.0.1':
-    resolution: {integrity: sha512-I4414GAth6Ffg+woMC0IdxBJ48DD4dTOhwqyQG8WbZJOxmaWVup4aaKU3x9tUglpnCIf3USTyIkuxbaRvXyEIA==}
+  '@michaelthielemann/kestrel-mfa-totp@6.1.0':
+    resolution: {integrity: sha512-keOKo8ew/DE00vfm7kbfqGlGJfu2XdhLReTYmpk8w1sx92YTLFbiJym0OInaLcvQg+GnYGNnZQrlE5u/lDCbpw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-migrations-default@6.0.1':
-    resolution: {integrity: sha512-ikTXhjIJEhfu3UPvTnHQFltDrbVEAp6427MAj8dS50lq0BdxX/boyxWnhqYJnGPG/yBHvMKBK4hOiOT+DTBNQQ==}
+  '@michaelthielemann/kestrel-migrations-default@6.1.0':
+    resolution: {integrity: sha512-5WsIV2g9gBUmhjQ3yd0u670FcShR7dJqap624zGHdIE4Qx2RpzdwSa0GS4x+FmVbfw0xAInqrOgqUnld/0IJcA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-openapi@6.0.1':
-    resolution: {integrity: sha512-GK8PdajVwLZ6zKfqH4ikD0RVBX7b5x0iOjfP6MS05yLOvVl0yHTWuDfws1ykpUTNbrsCxqmoseaiksk0ygIvEw==}
+  '@michaelthielemann/kestrel-openapi@6.1.0':
+    resolution: {integrity: sha512-uDtgBRIz83Xq9va7fOa7jfewQdaq9cz/Vfu6hWl5AoWMPgbKlpE2pvHKQwX/KqIKUNpjnzhwEg+CKWKLN4cWtA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
 
-  '@michaelthielemann/kestrel-persistence-sqlite@6.0.1':
-    resolution: {integrity: sha512-gfgMHtM5dzZqrUaxXAtZ+gxaqm3vIeyJf3dUlNGvR+GN14FZHwKGeoUO1boaO/kHZr2HN4mTWV0SvklZmFfJTw==}
+  '@michaelthielemann/kestrel-persistence-sqlite@6.1.0':
+    resolution: {integrity: sha512-GUvzoAfU0RwO5Tb53rS1q86SdI8lKXsTu9QE26J7fEQ+gy+NywcOwss1mLASYEISjXUqtb929ld+PMz0ho5Wdw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-ratelimit-memory@6.0.1':
-    resolution: {integrity: sha512-V/NtY7eKZ4e3gd5QjWCdjUHJcWvRPONFdXNAF8WckIVT2LxC4whtodeSwDNJ5QVUu1Qld+Mtt1LXLm2ulNoQYg==}
+  '@michaelthielemann/kestrel-ratelimit-memory@6.1.0':
+    resolution: {integrity: sha512-nYkYnX2Lmcqeq6fOR8HRBg1Q+j1aHt1xvJBnTvXlr8GAfWGEkr9gZ5yZiL6Zw/NPG0/Ga41wx5uLcAEAjKZRMA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-redirects-default@6.0.1':
-    resolution: {integrity: sha512-rXL4vT2HxzM8oZHC6qNFDHUxUrm282tA53zzPvYqsi17LUW6HMAsA7yApl/hKIoy8QyXbH82faaJQWjJleEeXw==}
+  '@michaelthielemann/kestrel-redirects-default@6.1.0':
+    resolution: {integrity: sha512-D2tebgf43OvwA31zHAupHadtuCeEG9vvIE0rmZByqY7g1AnGrpRkrt9veu2fPGWk3Y6jpRugGVjogdZjlO52AQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-references-default@6.0.1':
-    resolution: {integrity: sha512-4iYKheuxCe2KYmG8wWYLBjZhAK1XaI7o4vrE80Ue1/hA/sRZPM9F7rZiaxBopgkyLaaO3MuzScOkiT4/yp0Y2w==}
+  '@michaelthielemann/kestrel-references-default@6.1.0':
+    resolution: {integrity: sha512-1bzru9lRtueIhzf+dM3Gi2hZmeYdULaVSCA7IbqxYH6e9SAYIqB71wfW3HmBdgoi/yvqRuU7KGv1DiWXuHPYZw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-replication-sqlite@6.0.1':
-    resolution: {integrity: sha512-4Gng6G86HvABkLPvj8fcb3Afl1YPHWLK/XeAOvwJl7NL1MnElVRWsIMfaj5ni2vcU8iarMsBimlhOBrjl+kGKQ==}
+  '@michaelthielemann/kestrel-replication-sqlite@6.1.0':
+    resolution: {integrity: sha512-CjY5cn6NuoeFMQo+ijTrNP+bNyVnxmRx5ZkAAZVy8AF5u8SHvK0ZjROyZO2LmcM91Mq1jPg/GFWzQjaE0+c5Jw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-revisions-default@6.0.1':
-    resolution: {integrity: sha512-3nTwBD4FzQhbMM507vKekx1vtKS+x0+3YcjT6alQ6i/OmvKehUDhP5ydOt+4BHS5li71k6ZKMddqrBBTSJVVRw==}
+  '@michaelthielemann/kestrel-revisions-default@6.1.0':
+    resolution: {integrity: sha512-LH06WrwAjNqzk+uQKY/LmfVYI4Y2Db/lfTWGnW9btF93Q1gSHf/qAvs7ACFrU5yHh2kkJkdmTdYln337AcE2qg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-sanitize-svg@6.0.1':
-    resolution: {integrity: sha512-Qib/bkVktkbTErTpk5P22tZBTTRUn7AvLWBepz3S0rWcExf37RJex3Fyryr0yldWlOfo0UbnHh+z22/nPlj7RQ==}
+  '@michaelthielemann/kestrel-sanitize-svg@6.1.0':
+    resolution: {integrity: sha512-4XZ0FzYQ+Dw6WgjnfD8j2GcK9ERX09glh4SZj8rQSVZs4EKLPWZN1RY9Q05gs3Do/r+00ilTuLPbHAL0QO5xVw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-site-default@6.0.1':
-    resolution: {integrity: sha512-TSnbBk2p8Oqzr2Of4uvjxbMIWQvDYGLLcVXduXexKKyC/KUevwazsP9Sf92dXED+MrvUj4WtiDaqWjPQSzty+Q==}
+  '@michaelthielemann/kestrel-site-default@6.1.0':
+    resolution: {integrity: sha512-JR99U1R0oKkdMGVdtVLfYuoFoUCmvMfIN1tej7NC24YktZeU8Goeka+yrRcZKfL1xr2t01pxnW8on0hiJJqIyA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-upgrade@6.0.1':
-    resolution: {integrity: sha512-DRH7aNSlRbYj9BrHpjtCkkOnSBA6DLTfOmyPr1p7aRfHQwLGUyIe/LFNV7g5k1xVJfv/7ALHh0r3muDU66y9zw==}
+  '@michaelthielemann/kestrel-upgrade@6.1.0':
+    resolution: {integrity: sha512-trr2TkNI4Zvjv5P6a77w0uwl5TARmsko7c3fo4JaPnzqls6osLFLfJzA08fA7SsQjXZB8SkmBgzaZXP8y031Qw==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel-validate-jsonschema@6.0.1':
-    resolution: {integrity: sha512-3q17RvKQmG1ruN2gYhr4yrqBm8guTMUflAXSkojXwLkMtI6tPfGso6ZDLkVXXxEFpksHfyfFt9JLrL1GKUpbrQ==}
+  '@michaelthielemann/kestrel-validate-jsonschema@6.1.0':
+    resolution: {integrity: sha512-qEHzauIYoDJR0SfRfJmFGXTT7XRs3z3QCQgc82Cg01+GkERAeeJ4U7Jx+kffHAnNG5WuVH3pHyXIIyhDyowXGA==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
-      '@michaelthielemann/kestrel': ^6.0.1
-      '@michaelthielemann/kestrel-contracts': ^6.0.1
+      '@michaelthielemann/kestrel': ^6.1.0
+      '@michaelthielemann/kestrel-contracts': ^6.1.0
 
-  '@michaelthielemann/kestrel@6.0.1':
-    resolution: {integrity: sha512-NSreRQzeqi2cqefNXPMoxJwQiVaCmdympHFxFRDqPLaIHKLi2a2AA237yB12FkwDkT9lZ9rh5uRa0Ibz7xcF5A==}
+  '@michaelthielemann/kestrel@6.1.0':
+    resolution: {integrity: sha512-ERVIf7dh9/NlPzxstMQqoNvUTKNnKMv9kZNaq1RtimrERlLHILuqXrZOXqi65FIc8iM4cy9/LHVv0gjj4nS4/Q==}
     engines: {node: '>=22.18.0'}
 
   '@mixmark-io/domino@2.2.0':
@@ -6744,200 +6744,201 @@ snapshots:
       - encoding
       - supports-color
 
-  '@michaelthielemann/kestrel-audit-persistence@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-audit-persistence@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authn-multi@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-authn-multi@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authn-single@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-authn-single@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authz-roles@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-authz-roles@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-backup-blobstore@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-backup-blobstore@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-blobstore-filesystem@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-blobstore-filesystem@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-blobstore-s3@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-blobstore-s3@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@aws-sdk/client-s3': 3.1169.0
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-content-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-content-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))':
+  '@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
+      '@michaelthielemann/kestrel': 6.1.0
     optionalDependencies:
       vitest: 4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
-  '@michaelthielemann/kestrel-delivery-static@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-delivery-static@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       turndown: 7.2.5
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-direct@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-events-direct@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-inmemory@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-events-inmemory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-queue@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-events-queue@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-h3@6.0.1(@michaelthielemann/kestrel@6.0.1)(h3@1.15.11)':
+  '@michaelthielemann/kestrel-h3@6.1.0(@michaelthielemann/kestrel@6.1.0)(h3@1.15.11)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
+      '@michaelthielemann/kestrel': 6.1.0
       h3: 1.15.11
 
-  '@michaelthielemann/kestrel-images-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)(@types/node@26.6.6)':
+  '@michaelthielemann/kestrel-images-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.6)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       sharp: 0.35.5(@types/node@26.6.6)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/node'
 
-  '@michaelthielemann/kestrel-insights@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-insights@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-links-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-links-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-media-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-media-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-mfa-totp@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-mfa-totp@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-migrations-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-migrations-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-openapi@6.0.1(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-openapi@6.1.0(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
+      '@michaelthielemann/kestrel': 6.1.0
 
-  '@michaelthielemann/kestrel-persistence-sqlite@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-persistence-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-ratelimit-memory@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-ratelimit-memory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-redirects-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-redirects-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-references-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-references-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-replication-sqlite@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-replication-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-revisions-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-revisions-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-sanitize-svg@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-sanitize-svg@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      postcss: 8.5.33
       sanitize-html: 2.18.2
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-site-default@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-site-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-upgrade@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-upgrade@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@babel/parser': 7.29.14
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-validate-jsonschema@6.0.1(@michaelthielemann/kestrel-contracts@6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.0.1)':
+  '@michaelthielemann/kestrel-validate-jsonschema@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
-      '@michaelthielemann/kestrel': 6.0.1
-      '@michaelthielemann/kestrel-contracts': 6.0.1(@michaelthielemann/kestrel@6.0.1)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel': 6.1.0
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       sanitize-html: 2.18.2
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel@6.0.1':
+  '@michaelthielemann/kestrel@6.1.0':
     dependencies:
       zod: 4.6.7
 

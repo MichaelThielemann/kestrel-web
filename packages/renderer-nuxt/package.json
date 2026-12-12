@@ -54,8 +54,8 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@michaelthielemann/kestrel": "^6.0.0",
-    "@michaelthielemann/kestrel-contracts": "^6.0.0",
+    "@michaelthielemann/kestrel": "^6.1.0",
+    "@michaelthielemann/kestrel-contracts": "^6.1.0",
     "@types/node": "^26.4.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
