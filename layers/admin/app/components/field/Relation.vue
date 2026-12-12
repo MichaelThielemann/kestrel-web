@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiCombobox from '../ui/Combobox.vue'
 import UiTextInput from '../ui/TextInput.vue'
@@ -7,6 +7,7 @@ import UiValueChips from '../ui/ValueChips.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { descendantsOf, usePageTree } from '../../composables/usePageTree'
+import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -49,6 +50,18 @@ const { options, selected, loading, error: loadFailed, onSearch } = useRecordOpt
 const { t } = useT()
 const viewOnly = useViewOnly()
 const selectedLabels = computed(() => selected.value.map((option) => option.label))
+
+const paths = props.fieldKey === PARENT_FIELD && !cfg.value.many && editing.value?.collection === cfg.value.collection ? inject(pathPreviewKey, null) : null
+const stopParentLabel = paths === null
+  ? undefined
+  : watch(selected, (options) => {
+      const first = options[0]
+      paths.parentLabel.value = first === undefined || first.placeholder === true ? undefined : first.label
+    }, { immediate: true })
+onUnmounted(() => {
+  stopParentLabel?.()
+  if (paths !== null) paths.parentLabel.value = undefined
+})
 </script>
 
 <template>

@@ -6,7 +6,7 @@ import { blocksOf, snapshotValues, toSubmitResult, type SubmitResult } from '../
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
-import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
+import type { ActionDeps, EditFormPort, PathContext, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import { runAction } from '#kestrel-core/app/utils/actions'
 
@@ -66,6 +66,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     revealErrorFn?.()
   }
 
+  let pathContext: PathContext | undefined
+
+  function registerPathContext(context: PathContext) {
+    pathContext = context
+  }
+
   function port(): EditFormPort {
     return {
       collection,
@@ -122,6 +128,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       trackDelivery,
       noteDeliveryToast,
       revealError,
+      pathContext: () => pathContext,
     }
   }
 
@@ -175,5 +182,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result.ok
   }
 
-  return { submit, setStatus, copyTranslation, revealError, registerRevealError }
+  return { submit, setStatus, copyTranslation, revealError, registerRevealError, registerPathContext }
 }

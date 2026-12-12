@@ -100,9 +100,9 @@ describe('field/Slug language codes', () => {
   })
 })
 
-function previewing(preview: Partial<PathPreview>, unreachable: string | null = null) {
+function previewing(preview: Partial<PathPreview>, unreachable: string | null = null, parentLabel?: string) {
   const full: PathPreview = { path: '', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null, ...preview }
-  return { global: { provide: { [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable) } } } }
+  return { global: { provide: { [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable), parentLabel: ref(parentLabel), settle: () => Promise.resolve(full) } } } }
 }
 
 describe('field/Slug full path preview', () => {
@@ -170,20 +170,38 @@ describe('field/Slug full path preview', () => {
   })
 
   it('names in the admin language why a live page would not be reachable', async () => {
-    const reason = 'a page above has no slug in this locale'
+    const reason = 'refused'
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      ...previewing({ path: '', reachable: false, reason }, reason),
+      ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason),
     })
     expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']))
   })
 
+  it('names the page above when the form knows it', async () => {
+    const reason = 'refused'
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason, 'About us'),
+    })
+    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlugNamed'].replace('{parent}', 'About us')))
+  })
+
+  it('tells a page above that is not stored from one without a slug', async () => {
+    const reason = 'refused'
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentMissing' } }, reason, 'About us'),
+    })
+    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentMissing']))
+  })
+
   it('translates the reason of a path whose first segment is a language code', async () => {
     await schemaWithLocales(['de', 'en'])
-    const reason = '"en" is a locale code and cannot start a path'
+    const reason = 'refused'
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en/foo' },
-      ...previewing({ path: '/en/foo', reachable: false, reason }, reason),
+      ...previewing({ path: '/en/foo', reachable: false, reason, reasonDetail: { code: 'locale', segment: 'en' } }, reason),
     })
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
     expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.locale'].replace('{slug}', 'en')))

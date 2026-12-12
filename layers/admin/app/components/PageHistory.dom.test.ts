@@ -169,7 +169,7 @@ describe('PageHistory restore confirmation', () => {
       handler: (event) => {
         setResponseStatus(event, 409)
         const message = '/old-team (de) is taken by pages "Other"'
-        return { error: `site: ${message}`, code: 'CONFLICT', retryable: false, details: { fields: [{ field: 'slug', message }], conflicts: [{ path: '/old-team', locale: 'de', type: 'pages', id: 'p2', label: 'Other' }] } }
+        return { error: `site: ${message}`, code: 'CONFLICT', retryable: false, details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/old-team', locale: 'de' }], conflicts: [{ path: '/old-team', locale: 'de', type: 'pages', id: 'p2', label: 'Other' }] } }
       },
     }))
     await openConfirm()

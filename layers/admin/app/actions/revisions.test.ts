@@ -101,7 +101,7 @@ describe('restoreRevision', () => {
 
   it('names a taken path in the admin language instead of calling the version empty', async () => {
     const message = '/ueber-uns (de) is taken by pages "About us"'
-    const details = { fields: [{ field: 'slug', message }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }] }
+    const details = { fields: [{ field: 'slug', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }] }
     const { deps } = fakeDeps([apiError(409, `pages: ${message}`, details)])
     const { ops, errors } = fakeOps()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
@@ -115,7 +115,7 @@ describe('restoreRevision', () => {
 
   it('names a taken path by its path only for a caller who cannot read the collection that holds it', async () => {
     const message = '/team (de) is taken by blog "Unreleased launch plan"'
-    const details = { fields: [{ field: 'slug', message }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan' }] }
+    const details = { fields: [{ field: 'slug', message, reason: 'taken', path: '/team', locale: 'de' }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan' }] }
     const withoutBlog = capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })
     const { deps } = fakeDeps([apiError(409, message, details)], withoutBlog)
     const { ops, errors } = fakeOps()
@@ -128,7 +128,7 @@ describe('restoreRevision', () => {
   it('keeps the other field messages of a conflict next to the translated path, each once', async () => {
     const taken = '/ueber-uns (de) is taken by pages "About us"'
     const details = {
-      fields: [{ field: 'slug', message: taken }, { field: 'parent', message: 'cannot be used as a parent' }],
+      fields: [{ field: 'slug', message: taken, reason: 'taken', path: '/ueber-uns', locale: 'de' }, { field: 'parent', message: 'cannot be used as a parent' }],
       conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }],
     }
     const { deps } = fakeDeps([apiError(409, `${taken}; cannot be used as a parent`, details)])

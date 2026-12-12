@@ -1,7 +1,6 @@
 import type { ApiErrorDetails, ApiFieldError, ApiPathConflict } from '#kestrel-admin/types/api'
 import type { ActionDeps } from './types'
-
-const LOCALE_CODE_PROBLEM = /^"(.+)" is a locale code and cannot start a path$/
+import { parentReasonText } from '../utils/path-reasons'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -21,37 +20,33 @@ function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
     : deps.t('editor.pathTaken', { path: conflict.path, locale })
 }
 
-function structuredProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
+function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[], parent: string | undefined): string | undefined {
   const { reason, path, locale } = field
+  if (reason === undefined) return undefined
   if (reason === 'locale' && field.segment !== undefined) return deps.t('field.slug.locale', { slug: field.segment })
   if (reason === 'reserved' && path !== undefined && field.reservedPath !== undefined) return deps.t('field.slug.reason.reserved', { path, reserved: field.reservedPath })
-  if (reason !== 'taken' || path === undefined || locale === undefined) return undefined
-  const conflict = conflicts.find((entry) => entry.path === path && entry.locale === locale)
-  return conflict === undefined ? deps.t('editor.pathTaken', { path, locale: locale.toUpperCase() }) : takenText(deps, conflict)
-}
-
-function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
-  const structured = structuredProblemText(deps, field, conflicts)
-  if (structured !== undefined) return structured
-  const conflict = conflicts.find((entry) => field.message.startsWith(`${entry.path} (`))
-  if (conflict !== undefined) return takenText(deps, conflict)
-  const slug = LOCALE_CODE_PROBLEM.exec(field.message)?.[1]
-  return slug === undefined ? undefined : deps.t('field.slug.locale', { slug })
+  if (reason === 'taken' && path !== undefined && locale !== undefined) {
+    const conflict = conflicts.find((entry) => entry.path === path && entry.locale === locale)
+    return conflict === undefined ? deps.t('editor.pathTaken', { path, locale: locale.toUpperCase() }) : takenText(deps, conflict)
+  }
+  if (reason === 'parentWithoutSlug' || reason === 'parentMissing') return parentReasonText(deps.t, reason, parent)
+  return deps.t('field.slug.reason.unknown')
 }
 
 /**
  * Words the path problems of a rejected write (a taken path, a reserved path, a locale code as a path) in the admin
  * language. A problem is recognised by the field error's `reason` with its `path`, `locale`, `segment` or
- * `reservedPath`; an answer without them is matched by the path and locale in `details.conflicts` and by the server's
- * wording of a locale code. The page that holds a path is named only for a caller who may read its collection.
+ * `reservedPath`, or `parentWithoutSlug` and `parentMissing` with the title of the page above when the form knows it;
+ * a reason this admin does not know, or one without its values, reads as an address that cannot be used. The page that
+ * holds a path is named only for a caller who may read its collection.
  */
-export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
+export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined, parent?: string): PathProblems {
   const conflicts = details?.conflicts ?? []
   if (details === undefined) return { details, text: '', texts: [], rest: [] }
   const texts: string[] = []
   const rest: ApiFieldError[] = []
   const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field, conflicts)
+    const text = pathProblemText(deps, field, conflicts, parent)
     if (text === undefined) {
       rest.push(field)
       return field

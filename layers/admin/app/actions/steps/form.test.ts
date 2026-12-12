@@ -204,7 +204,7 @@ describe('formMapErrors', () => {
       code: 'CONFLICT',
       retryable: false,
       message,
-      details: { fields: [{ field: 'slug', message }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us', moving: { type: 'pages', id: 'p1' } }] },
+      details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us', moving: { type: 'pages', id: 'p1' } }] },
     })
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
     expect(state.fieldErrors).toEqual({ slug: taken })
@@ -219,7 +219,7 @@ describe('formMapErrors', () => {
       code: 'VALIDATION',
       retryable: false,
       message,
-      details: { fields: [{ field: 'slug', message }] },
+      details: { fields: [{ field: 'slug', message, reason: 'locale', path: '/en', locale: 'de', segment: 'en' }] },
     })
     const text = 'field.slug.locale:{"slug":"en"}'
     expect(state.fieldErrors).toEqual({ slug: text })
@@ -235,7 +235,7 @@ describe('formMapErrors', () => {
       code: 'CONFLICT',
       retryable: false,
       message,
-      details: { fields: [{ field: 'slug', message }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan', moving: { type: 'pages', id: 'p1' } }] },
+      details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/team', locale: 'de' }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan', moving: { type: 'pages', id: 'p1' } }] },
     }, withoutBlog)
     const pathOnly = 'editor.pathTaken:{"path":"/team","locale":"DE"}'
     expect(state.fieldErrors).toEqual({ slug: pathOnly })
@@ -250,7 +250,7 @@ describe('formMapErrors', () => {
     const deps: ActionDeps = { api: fakeApiClient(), t: vi.fn((key: string) => key), toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
     void formMapErrors<Input>().run({
       input: { deps, form },
-      result: { record: null, events: null, failed: true, failure: { status: 409, code: 'CONFLICT', retryable: false, message, details: { fields: [{ field: 'parent', message }], conflicts: [{ path: '/team/kontakt', locale: 'de', type: 'pages', id: 'p9', label: 'Contact', moving: { type: 'pages', id: 'p3' } }] } } },
+      result: { record: null, events: null, failed: true, failure: { status: 409, code: 'CONFLICT', retryable: false, message, details: { fields: [{ field: 'parent', message, reason: 'taken', path: '/team/kontakt', locale: 'de' }], conflicts: [{ path: '/team/kontakt', locale: 'de', type: 'pages', id: 'p9', label: 'Contact', moving: { type: 'pages', id: 'p3' } }] } } },
       fail: () => { throw new Error('unexpected fail') },
       done: () => { throw new Error('unexpected done') },
     })

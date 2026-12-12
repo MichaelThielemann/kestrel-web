@@ -1,4 +1,4 @@
-import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../utils/api-failure'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -8,6 +8,8 @@ import { schemaRowErrorsOf } from '../../utils/row-errors'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
+import { PARENT_FIELD } from '../../composables/usePathPreview'
+import { parentProblemText } from '../../utils/path-reasons'
 import { localizedPathProblems } from '../path-problems'
 import type { EditFormPort, SaveFailure, SaveOutcome, Translate, WithDeps } from '../types'
 
@@ -153,8 +155,20 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
   })
 }
 
+const unexplained = (field: ApiFieldError): boolean => field.field === PARENT_FIELD && field.reason === undefined
+
+function withParentProblem(t: Translate, form: EditFormPort, details: ApiErrorDetails | undefined): Promise<ApiErrorDetails | undefined> | ApiErrorDetails | undefined {
+  const context = form.pathContext?.()
+  const fields = details?.fields
+  if (context === undefined || details === undefined || fields === undefined || !fields.some(unexplained)) return details
+  return context.settle().then((preview) => {
+    const text = parentProblemText(t, preview, context.parentLabel())
+    return text === undefined ? details : { ...details, fields: fields.map((field) => (unexplained(field) ? { ...field, message: text } : field)) }
+  })
+}
+
 export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
-  return defineUiStep<I, SaveOutcome>('form.mapErrors', (ctx) => {
+  return defineUiStep<I, SaveOutcome>('form.mapErrors', async (ctx) => {
     const { deps, form } = ctx.input
     const failure = saveOutcome(ctx, 'form.mapErrors').failure
     form.setSessionExpired(failure?.code === 'UNAUTHENTICATED')
@@ -167,7 +181,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (code === 'UNAUTHENTICATED') return
 
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
-      const problems = localizedPathProblems(deps, details)
+      const asked = withParentProblem(t, form, details)
+      const problems = localizedPathProblems(deps, asked instanceof Promise ? await asked : asked, form.pathContext?.()?.parentLabel())
       const shown = problems.text || answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, failure)) return
@@ -195,7 +210,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     if (code === 'CONFLICT') {
-      const problems = localizedPathProblems(deps, details)
+      const problems = localizedPathProblems(deps, details, form.pathContext?.()?.parentLabel())
       mapFieldDetails(t, deps.lang?.(), form, problems.details)
       setFormError(problems.text || answered('editor.saveConflict'))
       return

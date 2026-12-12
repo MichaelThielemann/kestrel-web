@@ -40,7 +40,7 @@ export interface ApiFieldError {
   reservedPath?: string
 }
 
-/** The code behind the `reason` text of a path preview; absent from older backends. */
+/** The code behind the `reason` text of a path preview: `taken`, `reserved`, `locale`, `parentWithoutSlug` or `parentMissing`; absent from older backends. */
 export interface PathReasonDetail {
   code: string
   /** The locale code that starts the path, for code `locale`. */

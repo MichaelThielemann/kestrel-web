@@ -3,7 +3,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
+import { PARENT_FIELD, pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
 import { asFieldDef } from '#kestrel-admin/utils/edit-form'
@@ -68,10 +68,11 @@ const pathPreview = usePathPreview(useActionDeps(), {
   id: props.id,
   locale: () => f.locale.value,
   slug: () => slug.value,
-  parent: () => ('parent' in f.fields.value ? (typeof f.values.parent === 'string' && f.values.parent !== '' ? f.values.parent : null) : undefined),
+  parent: () => (PARENT_FIELD in f.fields.value ? (typeof f.values[PARENT_FIELD] === 'string' && f.values[PARENT_FIELD] !== '' ? f.values[PARENT_FIELD] : null) : undefined),
   live: () => workflow.value !== undefined && status.value === workflow.value.live,
 })
 provide(pathPreviewKey, pathPreview)
+f.registerPathContext({ settle: pathPreview.settle, parentLabel: () => pathPreview.parentLabel.value })
 
 provide(viewOnlyKey, computed(() => !canWrite.value))
 

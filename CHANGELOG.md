@@ -77,8 +77,8 @@
 - `useToast()` has a `warning` tone (`warning()`, `push('warning', …)`); the toast host announces it like an error.
 - The admin reads why a path was refused from the structured fields kestrel sends with a path field error
   (`reason`, `path`, `locale`, `segment`, `reservedPath`) and from the path preview's `reasonDetail`, and block and
-  repeater-row problems from `details.problems` of the field's schema check. Answers without these fields, from a
-  kestrel that does not send them, are mapped from their text as before. An unknown property reported by the block
+  repeater-row problems from `details.problems` of the field's schema check; block and row problems of an answer
+  without them are still read from its text. An unknown property reported by the block
   schema check (`unexpected property "…"`) is recognised like one reported by the content model check. A refused
   path reads in the save banner as the sentence at the field, without the "Save failed" lead, for a taken path and
   a locale code alike, and the note to fix the highlighted fields no longer speaks of page fields.
@@ -657,6 +657,12 @@
 
 ### Fixed
 
+- The admin words a refused path from the codes kestrel sends instead of from the English text of its answer, so a
+  page above that has no slug in the language no longer shows the server sentence at the parent field. The slug note
+  and the parent field name the page above by its title when the form knows it (`parentWithoutSlug`) and say that it
+  does not exist when it is not stored (`parentMissing`); a code the admin does not know reads as "The address cannot
+  be used." and never as the server text. An answer without codes is no longer matched by its wording. A refused save
+  that blames the parent field with a bare message asks the path preview for the form's values and shows its code.
 - A single-choice field in a field row gets room for its longest choice, at most half the row, in the editor and in
   view-only alike, so a status such as "Veröffentlicht" is no longer cut short next to the slug. A longer label ends
   in an ellipsis and the select carries the full label as its title. A single choice in view-only now shows as a chip,
