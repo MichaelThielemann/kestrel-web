@@ -582,6 +582,8 @@
 
 ### Fixed
 
+- The amber dot of the editor status (unsaved, saving, waiting for delivery) uses the warning text colour, so it
+  keeps a contrast of 3:1 against the light page background.
 - After a focus or crop of an image on the edited page is saved, the page editor's preview reloads once the image's
   variants are rendered, so it no longer shows the old crop until a manual reload. Nothing reloads while variants are
   still pending, and saving the framing of an image the page does not use leaves the preview alone.

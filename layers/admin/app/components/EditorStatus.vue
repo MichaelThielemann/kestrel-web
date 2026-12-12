@@ -174,7 +174,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   }
 
   &[data-tone='amber'] {
-    --_tone: var(--color-warning);
+    --_tone: var(--color-warning-text);
   }
   &[data-tone='green'] {
     --_tone: var(--color-success);
