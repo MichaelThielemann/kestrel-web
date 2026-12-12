@@ -38,6 +38,11 @@ export function fitScale(availW: number, availH: number, w: Dim, h: Dim): number
   return Math.min(...ratios)
 }
 
+/** The page width that fills a pane of `availW` pixels: the pane width itself, but never narrower than `minWidth`, which is then scaled down to fit. */
+export function fillWidth(availW: number, minWidth: number): number {
+  return Math.max(minWidth, Math.floor(availW))
+}
+
 export function resolveDim(avail: number, dim: Dim, scale: number, fallback: number): number {
   if (dim !== 'auto') return dim
   return avail > 0 && scale > 0 ? Math.round(avail / scale) : fallback

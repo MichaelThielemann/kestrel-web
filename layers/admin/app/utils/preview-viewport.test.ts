@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampDim, fitScale, matchPreset, resolveDim, PRESETS } from './preview-viewport'
+import { clampDim, fillWidth, fitScale, matchPreset, resolveDim, PRESETS } from './preview-viewport'
 
 
 describe('fitScale', () => {
@@ -14,6 +14,17 @@ describe('fitScale', () => {
     expect(fitScale(768, 1024, 768, 1024)).toBe(1)
     expect(fitScale(384, 1024, 768, 1024)).toBeCloseTo(0.5)
     expect(fitScale(768, 512, 768, 1024)).toBeCloseTo(0.5)
+  })
+})
+
+describe('fillWidth', () => {
+  it('takes the whole pane when it is wider than the desktop width, in whole pixels', () => {
+    expect(fillWidth(2200.6, 1440)).toBe(2200)
+  })
+
+  it('keeps the desktop width in a narrower pane, so the page is scaled down instead of switching layout', () => {
+    expect(fillWidth(560, 1440)).toBe(1440)
+    expect(fillWidth(0, 1440)).toBe(1440)
   })
 })
 

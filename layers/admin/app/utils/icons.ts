@@ -54,7 +54,7 @@ export type IconName =
   | 'eraser' | 'undo' | 'redo' | 'link' | 'link-2'
   | 'external-link' | 'triangle-alert' | 'globe'
   | 'eye' | 'eye-off'
-  | 'monitor' | 'tablet' | 'smartphone' | 'rotate-cw' | 'rotate-ccw'
+  | 'monitor' | 'tablet' | 'smartphone' | 'move-horizontal' | 'rotate-cw' | 'rotate-ccw'
   | 'circle-check' | 'circle-x'
   | 'clock' | 'history' | 'user' | 'users' | 'star' | 'activity' | 'lock' | 'crop'
 
@@ -63,6 +63,7 @@ export const icons: Record<IconName, string> = {
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   'tablet': '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>',
   'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  'move-horizontal': '<path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/>',
   'rotate-cw': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',

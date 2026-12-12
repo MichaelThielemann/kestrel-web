@@ -2,7 +2,7 @@
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BlockNode, PageSeo } from '#kestrel-admin/types/api'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { PRESETS, matchPreset, fitScale, resolveDim, clampDim, DIM_MIN, WIDTH_MAX, type ViewportPreset } from '../utils/preview-viewport'
+import { DIM_MIN, WIDTH_MAX, HEIGHT_MAX } from '../utils/preview-viewport'
 import { boundaryCast } from '#kestrel/cast'
 import {
   buildPreviewDocument,
@@ -10,9 +10,8 @@ import {
   previewTabPath,
   publishPreview,
 } from '#kestrel-core/app/utils/preview-channel'
-import { HEIGHT_MAX } from '#kestrel-admin/utils/preview-viewport'
 import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/preview-messages'
-import { usePreviewViewport } from '#kestrel-admin/composables/usePreviewViewport'
+import { usePreviewFrame } from '#kestrel-admin/composables/usePreviewFrame'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { coalesceCalls } from '#kestrel-admin/utils/coalesce-calls'
@@ -65,35 +64,14 @@ function publishNow(): void {
 }
 watch(() => ctx?.values, () => { if (ctx) publisher.request() }, { deep: true })
 
-const DESKTOP_WIDTH = 1440
-const presets = PRESETS(DESKTOP_WIDTH)
-const { width, height } = usePreviewViewport(DESKTOP_WIDTH)
-const activePreset = computed(() => matchPreset(width.value, height.value, presets))
-
-function selectPreset(p: ViewportPreset) {
-  width.value = p.w
-  height.value = p.h
-}
-
-function onDimCommit(target: 'w' | 'h', e: Event) {
-  if (!(e.target instanceof HTMLInputElement)) return
-  const el = e.target
-  if (el.value === '') {
-    if (el.validity?.badInput) return
-    if (target === 'w') width.value = 'auto'
-    else height.value = 'auto'
-    return
-  }
-  const v = clampDim(Number(el.value), DIM_MIN, target === 'w' ? WIDTH_MAX : HEIGHT_MAX)
-  if (v === null) return
-  if (target === 'w') width.value = v
-  else height.value = v
-}
-
 const stage = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
-const availW = ref(0)
-const availH = ref(0)
+const frame = usePreviewFrame(stage, 1440)
+const { presets, width, height, fit, shownWidth, activePreset, scalePct, canvasStyle, viewportStyle } = frame
+
+function onDimCommit(target: 'w' | 'h', e: Event) {
+  if (e.target instanceof HTMLInputElement) frame.commitDim(target, e.target)
+}
 
 function reloadPreview() {
   publishNow()
@@ -117,49 +95,12 @@ watch(
   (id) => iframeEl.value?.contentWindow?.postMessage(selectedMessage(id ?? null), window.location.origin),
 )
 
-let ro: ResizeObserver | null = null
-const scale = computed(() => fitScale(availW.value, availH.value, width.value, height.value))
-const scalePct = computed(() => Math.round(scale.value * 100))
-const canvasW = computed(() => (width.value === 'auto' ? Math.max(DIM_MIN, Math.round(availW.value / (scale.value || 1))) : width.value))
-const canvasH = computed(() => resolveDim(availH.value, height.value, scale.value, availH.value))
-
-const canvasStyle = computed(() => ({
-  width: `${canvasW.value}px`,
-  height: `${canvasH.value}px`,
-  transform: `scale(${scale.value})`,
-  transformOrigin: 'top left',
-}))
-const viewportStyle = computed(() => ({
-  width: `${canvasW.value * scale.value}px`,
-  height: `${canvasH.value * scale.value}px`,
-}))
-
-function contentBox(el: HTMLElement) {
-  const cs = getComputedStyle(el)
-  return {
-    width: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
-    height: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
-  }
-}
 onMounted(() => {
   publishSnapshot()
   window.addEventListener('message', onWindowMessage)
-  const el = stage.value
-  if (!el || typeof ResizeObserver === 'undefined') return
-  ro = new ResizeObserver(() => {
-    const b = contentBox(el)
-    availW.value = b.width
-    availH.value = b.height
-  })
-  ro.observe(el)
-  const b = contentBox(el)
-  availW.value = b.width
-  availH.value = b.height
 })
 onUnmounted(() => {
   window.removeEventListener('message', onWindowMessage)
-  ro?.disconnect()
-  ro = null
   publisher.flush()
 })
 </script>
@@ -199,6 +140,19 @@ onUnmounted(() => {
         </template>
 
         <div class="block-preview__group" role="group" :aria-label="t('preview.deviceLabel')">
+          <KestrelUiTooltip>
+            <KestrelUiButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              icon="move-horizontal"
+              :aria-label="t('preview.fit')"
+              :aria-pressed="fit"
+              :class="{ 'block-preview__seg--active': fit }"
+              @click="frame.fitToWidth"
+            />
+            <template #content>{{ t('preview.fit') }} · {{ shownWidth }} × {{ t('preview.auto') }}</template>
+          </KestrelUiTooltip>
           <KestrelUiTooltip v-for="p in presets" :key="p.key">
             <KestrelUiButton
               type="button"
@@ -208,7 +162,7 @@ onUnmounted(() => {
               :aria-label="t(p.label)"
               :aria-pressed="activePreset === p.key"
               :class="{ 'block-preview__seg--active': activePreset === p.key }"
-              @click="selectPreset(p)"
+              @click="frame.selectPreset(p)"
             />
             <template #content>{{ t(p.label) }} · {{ p.w }} × {{ p.h === 'auto' ? t('preview.auto') : p.h }}</template>
           </KestrelUiTooltip>
@@ -225,10 +179,10 @@ onUnmounted(() => {
           <KestrelUiNumberInput
             slim
             class="block-preview__dim"
-            :model-value="width === 'auto' ? null : width"
+            :model-value="fit || width === 'auto' ? null : width"
             :min="DIM_MIN"
             :max="WIDTH_MAX"
-            :placeholder="width === 'auto' ? t('preview.auto') : undefined"
+            :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
             :aria-label="t('preview.width')"
             @change="onDimCommit('w', $event)"
           />
@@ -236,10 +190,10 @@ onUnmounted(() => {
           <KestrelUiNumberInput
             slim
             class="block-preview__dim"
-            :model-value="height === 'auto' ? null : height"
+            :model-value="fit || height === 'auto' ? null : height"
             :min="DIM_MIN"
             :max="HEIGHT_MAX"
-            :placeholder="height === 'auto' ? t('preview.auto') : undefined"
+            :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
             :aria-label="t('preview.height')"
             @change="onDimCommit('h', $event)"
           />

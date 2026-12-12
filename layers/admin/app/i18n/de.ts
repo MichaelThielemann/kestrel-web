@@ -244,6 +244,7 @@ export const de: Record<CatalogKey, string> = {
   'preview.show': 'Vorschau anzeigen',
   'preview.hide': 'Vorschau ausblenden',
   'preview.deviceLabel': 'Vorschau-Größe',
+  'preview.fit': 'An Breite anpassen',
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',
   'preview.device.mobile': 'Mobil',

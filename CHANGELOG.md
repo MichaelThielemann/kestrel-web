@@ -4,6 +4,11 @@
 
 ### Added
 
+- The page editor's preview fills the width of its pane by default, and a "Fit to width" / "An Breite anpassen" button
+  next to the device and size controls returns to that after a device or a size was picked. A pane wider than the
+  desktop width (1440 px) shows the page at the pane's own width instead of a centred 1440 px column; a narrower
+  pane shows the desktop width scaled down, as before. A stored preview size that is the desktop default fits too.
+
 - The crop editor shows the whole image around the crop window, dimmed by a mask clipped to the image, and after a
   save it says "Saving the crop…" and then "Generating variants (x of y)" next to the Save button until the variants
   are done.

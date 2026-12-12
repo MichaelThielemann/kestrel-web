@@ -242,6 +242,7 @@ export const en = {
   'preview.show': 'Show preview',
   'preview.hide': 'Hide preview',
   'preview.deviceLabel': 'Preview size',
+  'preview.fit': 'Fit to width',
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',
   'preview.device.mobile': 'Mobile',
