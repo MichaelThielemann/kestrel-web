@@ -1,7 +1,7 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
-import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
+import type { PipelineDefinition, PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPipelineOf, deriveTransferPipelines, type ExportRoute, type TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
@@ -18,13 +18,12 @@ export type { ExportRoute, TransferRoute } from "@michaelthielemann/kestrel-tran
 export const TRANSFER_MODULE = "@michaelthielemann/kestrel-transfer-default";
 /** The `events-queue` lane the import, check and export pipelines of the `transfer` feature run in. */
 export const TRANSFER_LANE = "transfer";
-/** The admin read of `settings` an export mirrors: the stored document, without the link resolution of `getSettings`. */
+/** The read of `settings` an export mirrors: `getSettings` without its link resolution, see {@link settingsExportSteps}. */
 export const TRANSFER_SETTINGS_READ = "getAnySettings";
+const SETTINGS_READ = "getSettings";
+const LINK_RESOLUTION = "site.resolveLinks:";
 /** The permissions of the `transfer` feature's routes. */
 export const TRANSFER_PERMISSIONS = ["transfer.export", "transfer.import"] as const;
-
-const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
-const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
 /** Emitted by the routes that open an upload for an import or start an export. */
 export const TRANSFER_STARTED_EVENT = "transfer.started";
 /** Emitted by the route that starts the import of a checked job. */
@@ -33,6 +32,9 @@ export const TRANSFER_CONFIRMED_EVENT = "transfer.confirmed";
 export const TRANSFER_CANCELLED_EVENT = "transfer.cancelled";
 /** The events of the transfer routes the `audit` feature records. */
 export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
+
+const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
+const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
 const AREA_COLLECTIONS = new Set(["media", "users"]);
 
@@ -106,6 +108,29 @@ export function presetTransferConfig(options: PresetTransferOptions): PresetTran
   routes.push(...MEDIA_ROUTES, ...(options.features.includes("images") ? [FRAMING_ROUTE] : []), ...USER_ROUTES);
   exports.push(...AREA_EXPORTS);
   return { routes, exports };
+}
+
+/**
+ * The steps of `getAnySettings`, the read a settings export mirrors: those of `getSettings` without its link
+ * resolution, so the export holds the stored document, and whatever a project adds to `getSettings` to narrow it
+ * narrows the export as well.
+ */
+export function settingsExportSteps<S extends string>(getSettings: readonly PipelineEntry<S>[]): PipelineEntry<S>[] {
+  return getSettings.filter((entry) => typeof entry !== "string" || !entry.startsWith(LINK_RESOLUTION));
+}
+
+/** The pipelines with `getAnySettings` built from `getSettings` by {@link settingsExportSteps}, and without it when there is no `getSettings`. */
+export function withSettingsExport(pipelines: Record<string, PresetEntry[]>): Record<string, PresetEntry[]> {
+  const read = pipelines[SETTINGS_READ];
+  if (!Object.hasOwn(pipelines, TRANSFER_SETTINGS_READ)) return pipelines;
+  if (read === undefined) return Object.fromEntries(Object.entries(pipelines).filter(([name]) => name !== TRANSFER_SETTINGS_READ));
+  return { ...pipelines, [TRANSFER_SETTINGS_READ]: settingsExportSteps(read) };
+}
+
+function withBootedSettingsExport(pipelines: readonly PipelineDefinition[], exports: readonly ExportRoute[]): readonly PipelineDefinition[] {
+  const read = pipelines.find((pipeline) => pipeline.name === SETTINGS_READ);
+  if (read === undefined || !exports.some((route) => route.read === TRANSFER_SETTINGS_READ)) return pipelines;
+  return pipelines.map((pipeline) => (pipeline.name === TRANSFER_SETTINGS_READ ? { name: TRANSFER_SETTINGS_READ, steps: settingsExportSteps(read.steps) } : pipeline));
 }
 
 /** What a hand-written `events-queue` entry needs for the `transfer` feature; see {@link transferQueueConfig}. */
@@ -188,17 +213,20 @@ export interface TransferWiring<E extends Entry> {
  * `deriveTransferPipelines` from `pipelines` (the final list: the preset's and the project's own), and the event
  * triggers that run them. Routes and exports the preset derived (not written in the entry's `config`) whose save or
  * read pipeline is not in `pipelines` are left out, of the entry and of its `transfer` lane; written ones are kept,
- * so the module's boot check names them. Without such an entry everything is returned as given.
+ * so the module's boot check names them. When an export reads `getAnySettings`, a booted `getAnySettings` is built
+ * anew from the booted `getSettings` ({@link settingsExportSteps}). Without such an entry everything is returned as given.
  */
 export function withTransferPipelines<E extends Entry>(wiring: TransferWiring<E>, definitions: readonly Pick<ModuleDefinition, "name">[]): TransferWiring<E> {
   const entry = wiring.modules.find((candidate) => candidate.use === TRANSFER_MODULE);
   if (entry === undefined) return wiring;
   const effective = effectiveModuleConfig(entry);
   const config = isRecord(effective) ? effective : {};
-  const booted = new Set(wiring.pipelines.map((pipeline) => pipeline.name));
+  const configured = listOf(config.exports, isExportRoute);
+  const pipelines = withBootedSettingsExport(wiring.pipelines, configured);
+  const booted = new Set(pipelines.map((pipeline) => pipeline.name));
   const routes = listOf(config.routes, isRoute).filter((route) => writes(entry, "routes") || booted.has(route.save));
-  const exports = listOf(config.exports, isExportRoute).filter((route) => writes(entry, "exports") || booted.has(route.read));
-  const derived = deriveTransferPipelines(wiring.pipelines, routes, { moduleOf: moduleOfStep(definitions) }, exports);
+  const exports = configured.filter((route) => writes(entry, "exports") || booted.has(route.read));
+  const derived = deriveTransferPipelines(pipelines, routes, { moduleOf: moduleOfStep(definitions) }, exports);
   const lane = transferQueueConfig({ routes, exports }).lanes[TRANSFER_LANE] ?? [];
   const modules = wiring.modules.map((candidate): E => {
     if (candidate === entry && candidate.defaults !== undefined) {
@@ -210,7 +238,7 @@ export function withTransferPipelines<E extends Entry>(wiring: TransferWiring<E>
     if (written || !isRecord(lanes) || !(TRANSFER_LANE in lanes)) return candidate;
     return { ...candidate, defaults: { ...candidate.defaults, values: { ...candidate.defaults.values, lanes: { ...lanes, [TRANSFER_LANE]: lane } } } };
   });
-  return { modules, triggers: [...wiring.triggers, ...derived.triggers], pipelines: [...wiring.pipelines, ...derived.pipelines] };
+  return { modules, triggers: [...wiring.triggers, ...derived.triggers], pipelines: [...pipelines, ...derived.pipelines] };
 }
 
 function strings(value: unknown): string[] {
@@ -227,6 +255,11 @@ function numberOf(modules: readonly { use: string; config?: unknown }[], use: ty
   const config = parsedConfigOf(modules, use);
   const value = config === undefined ? undefined : valueOf(config, key);
   return typeof value === "number" ? value : undefined;
+}
+
+function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
+  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
+  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
 }
 
 /**
@@ -261,11 +294,6 @@ export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly 
     const laned = new Set(isRecord(lanes) ? Object.values(lanes).flatMap(strings) : []);
     const unlaned = derived.pipelines.map((pipeline) => pipeline.name).filter((name) => !laned.has(name));
     if (unlaned.length > 0) {
-function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
-  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
-  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
-}
-
       sink.report({ code: "preset/transfer-lane", pipeline: unlaned[0], message: `preset: module "${EVENTS_QUEUE_MODULE}" runs ${unlaned.map((name) => `"${name}"`).join(", ")} in no lane – a long import would hold up the editors' events; merge transferQueueConfig() into the entry, or use presetModuleConfig()` });
     }
     const queueAttempts = numberOf(modules, EVENTS_QUEUE_MODULE, "maxAttempts");

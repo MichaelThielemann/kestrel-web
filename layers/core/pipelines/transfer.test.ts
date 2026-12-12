@@ -3,15 +3,25 @@ import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
-import { checkPreset, presetModuleConfig, presetTransferConfig, transferQueueConfig, withTransferRights } from "./index";
-import type { Feature, ModuleEntry } from "./index";
+import { checkPreset, definePreset, presetModuleConfig, presetTransferConfig, transferQueueConfig, withTransferRights } from "./index";
+import type { CollectionModel, Feature, ModuleEntry, PresetEntry } from "./index";
+import type { PresetStep } from "../module-registry";
+
+type ProjectStep = PresetStep | "project.narrow";
 import { withTransferPipelines } from "./transfer";
 
 const TRANSFER = "@michaelthielemann/kestrel-transfer-default";
 const QUEUE = "@michaelthielemann/kestrel-events-queue";
 const FEATURES: Feature[] = ["references", "redirects", "images", "eventsQueue", "transfer"];
 
-function modulesFor(features: readonly Feature[], extra: { eventsQueue?: { maxAttempts: number }; roles?: Record<string, string[]> } = {}): ModuleEntry[] {
+interface ModulesExtra {
+  eventsQueue?: { maxAttempts: number };
+  roles?: Record<string, string[]>;
+  overrides?: Partial<Record<string, Record<string, unknown>>>;
+  blockFields?: Record<string, string[]>;
+}
+
+function modulesFor(features: readonly Feature[], extra: ModulesExtra = {}): ModuleEntry[] {
   return presetModuleConfig({
     dataDir: "/tmp/kestrel-transfer-config",
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/tmp/kestrel-transfer-config/blobs" } },
@@ -21,6 +31,8 @@ function modulesFor(features: readonly Feature[], extra: { eventsQueue?: { maxAt
     roles: { roles: extra.roles ?? { admin: ["*"], editor: ["pages.*"] }, anonymous: ["pages.read", "blog.read", "media.read"] },
     bootstrap: { username: "admin", passwordHash: "x" },
     ...(extra.eventsQueue === undefined ? {} : { eventsQueue: extra.eventsQueue }),
+    ...(extra.overrides === undefined ? {} : { overrides: extra.overrides }),
+    ...(extra.blockFields === undefined ? {} : { transfer: { blockFields: extra.blockFields } }),
   });
 }
 
@@ -70,6 +82,11 @@ describe("presetTransferConfig", () => {
     expect(exports.map((route) => route.pipeline)).not.toContain("exportRedirects");
   });
 
+  it("passes the block fields of presetModuleConfig's transfer option on to the export routes", () => {
+    const exports = configOf(modulesFor(FEATURES, { blockFields: { pages: ["body"] } }), TRANSFER).exports;
+    expect(exports).toContainEqual({ pipeline: "exportPages", read: "listAllPages", area: "content", collection: "pages", blockFields: ["body"] });
+  });
+
   it("names the block fields a collection is given, and none otherwise", () => {
     const { exports } = presetTransferConfig({ features: FEATURES, collections: contentTypes, blockFields: { pages: ["body"], blog: [] } });
     expect(exports.find((route) => route.collection === "pages")?.blockFields).toEqual(["body"]);
@@ -101,6 +118,22 @@ describe("presetModuleConfig with the transfer feature", () => {
     expect(configOf(modules, "@michaelthielemann/kestrel-authz-roles").roles).toEqual({ admin: ["pages.*", "users.*", "transfer.export", "transfer.import"], editor: ["pages.*"] });
   });
 
+  it("raises the queue's attempts above the transfer module's, also when an override raises those", () => {
+    expect(configOf(modulesFor(FEATURES), QUEUE)).not.toHaveProperty("maxAttempts");
+    expect(configOf(modulesFor(FEATURES, { eventsQueue: { maxAttempts: 3 } }), QUEUE).maxAttempts).toBe(4);
+    const raised = modulesFor(FEATURES, { overrides: { [TRANSFER]: { maxAttempts: 6 } } });
+    expect(configOf(raised, QUEUE).maxAttempts).toBe(7);
+    expect(codes(FEATURES, raised).problems).toEqual([]);
+  });
+
+  it("reads the settings export through getSettings without its link resolution, narrowed as getSettings is", () => {
+    const getSettings: PresetEntry<ProjectStep>[] = ["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "site.resolveLinks:settings?home=home", "project.narrow"];
+    const preset = definePreset<Record<string, CollectionModel>, ProjectStep>({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { getSettings } });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "getAnySettings")?.steps).toEqual(["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "project.narrow"]);
+    const without = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, exclude: ["getSettings"] });
+    expect(without.pipelines.map((pipeline) => pipeline.name)).not.toContain("getAnySettings");
+  });
+
   it("composes without a problem or a warning", () => {
     expect(codes(FEATURES, modulesFor(FEATURES))).toEqual({ problems: [], warnings: [] });
   });
@@ -124,9 +157,17 @@ describe("checkPreset with the transfer feature", () => {
     expect(codes(FEATURES, modules).problems).toContain("preset/transfer-lane");
   });
 
-  it("refuses a queue that gives up no later than the transfer module", () => {
-    expect(codes(FEATURES, modulesFor(FEATURES, { eventsQueue: { maxAttempts: 3 } })).problems).toContain("preset/transfer-attempts");
-    expect(codes(FEATURES, modulesFor(FEATURES, { eventsQueue: { maxAttempts: 4 } })).problems).not.toContain("preset/transfer-attempts");
+  it("refuses a queue that an override makes give up no later than the transfer module", () => {
+    expect(codes(FEATURES, modulesFor(FEATURES, { overrides: { [QUEUE]: { maxAttempts: 3 } } })).problems).toContain("preset/transfer-attempts");
+    expect(codes(FEATURES, modulesFor(FEATURES, { overrides: { [QUEUE]: { maxAttempts: 4 } } })).problems).not.toContain("preset/transfer-attempts");
+  });
+
+  it("refuses a save or read pipeline with a step that reads the request, which an import or export run does not have", () => {
+    const createPage: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:pages.write", "ratelimit.check:login", { atomic: ["content.create:pages"] }];
+    const { problems } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { createPage } });
+    const refused = problems.filter((problem) => problem.code === "preset/transfer-request-bound");
+    expect(refused.map((problem) => problem.pipeline)).toEqual(["createPage"]);
+    expect(refused[0]?.message).toContain("ratelimit.check:login reads ip");
   });
 
   it("refuses a transfer prefix a public prefix overlaps", () => {
@@ -160,6 +201,17 @@ describe("withTransferPipelines", () => {
   ];
   const exports = [{ pipeline: "exportPages", read: "listAllPages", area: "content" as const, collection: "pages" }];
   const definitions = [{ name: "authz/roles" }, { name: "transfer/default" }];
+
+  it("builds a booted getAnySettings anew from the booted getSettings when an export reads it", () => {
+    const settings = [
+      definePipeline({ name: "getSettings", steps: ["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "site.resolveLinks:settings?home=home", "project.narrow"] }),
+      definePipeline({ name: "getAnySettings", steps: ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"] }),
+    ];
+    const settingsExport = [{ pipeline: "exportSettings", read: "getAnySettings", area: "content" as const, collection: "settings" }];
+    const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: [], exports: settingsExport } }], triggers: [], pipelines: settings }, definitions);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "getAnySettings")?.steps).toEqual(["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "project.narrow"]);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "exportSettings")?.steps).toContain("project.narrow");
+  });
 
   it("returns everything as given without a transfer module", () => {
     const wiring = { modules: [{ use: QUEUE, config: {} }], triggers: [], pipelines: save };

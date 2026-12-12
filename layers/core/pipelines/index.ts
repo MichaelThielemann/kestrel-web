@@ -31,7 +31,7 @@ export { presetAuthzPipelines } from "./authz-pipelines";
 export { hiddenBlockFields } from "./hidden-blocks";
 export type { HiddenBlockOptions, HiddenBlockUi } from "./hidden-blocks";
 export type { PresetAuthzPipelines } from "./authz-pipelines";
-export { presetTransferConfig, transferQueueConfig, withTransferRights, TRANSFER_LANE } from "./transfer";
+export { presetTransferConfig, settingsExportSteps, transferQueueConfig, withTransferRights, TRANSFER_LANE } from "./transfer";
 export type { ExportRoute, PresetTransferConfig, PresetTransferOptions, TransferQueueConfig, TransferRoute } from "./transfer";
 export type { FieldCutShape, FieldGrantModel, FieldGrants, PipelineChanges } from "./field-grants";
 export { defineFieldTypes } from "../field-types";

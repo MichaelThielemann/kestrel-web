@@ -23,7 +23,7 @@ import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
-import { presetTransferConfig, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
+import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
 import type { Feature } from "./index";
 
 export interface ModuleEntry {
@@ -103,6 +103,12 @@ export type PresetRobots =
       extra?: string[];
     }
   | false;
+
+/** The settings of the `transfer` feature in {@link presetModuleConfig}. */
+export interface PresetTransfer {
+  /** Per collection, the `json` fields that hold a block tree; an export or an import check with `omitHiddenBlocks` leaves their hidden blocks out. */
+  blockFields?: Readonly<Record<string, readonly string[]>>;
+}
 
 export interface PresetEventsQueue {
   pollMs?: number;
@@ -206,6 +212,8 @@ export interface PresetModuleConfigOptions {
   replication?: PresetReplication;
   session?: PresetSession;
   eventsQueue?: PresetEventsQueue;
+  /** The settings of the `transfer` feature. */
+  transfer?: PresetTransfer;
   /** The slug served at a locale's root; the same value `definePreset()` takes as `homeSlug`. Default `"home"`. */
   homeSlug?: string;
   /** Whether the default locale's public paths carry its prefix too, as `shared/model` declares it. Default `false`. */
@@ -497,6 +505,16 @@ function applyModuleOverrides(modules: ModuleEntry[], overrides: Partial<Record<
   });
 }
 
+function overriddenAttempts(override: Record<string, unknown> | undefined): number {
+  const attempts = override?.maxAttempts;
+  return typeof attempts === "number" ? attempts : TRANSFER_DEFAULT_MAX_ATTEMPTS;
+}
+
+function withQueueAttempts(queue: PresetEventsQueue | undefined, transferAttempts: number): PresetEventsQueue | undefined {
+  const least = transferQueueConfig({ routes: [], maxAttempts: transferAttempts }).maxAttempts;
+  return (queue?.maxAttempts ?? QUEUE_DEFAULT_MAX_ATTEMPTS) >= least ? queue : { ...queue, maxAttempts: least };
+}
+
 function renderDependencies(queued: boolean, queue: PresetEventsQueue | undefined): Record<string, unknown> {
   if (!queued) return { render: "background", rendererReadsDocument: true, maxAgeSeconds: DELIVERY_MAX_AGE_SECONDS, indexesDelayMs: INDEX_EXPORT_DELAYS.background };
   return {
@@ -601,12 +619,16 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
 
   const buildAssetsPath = options.buildAssetsPath === undefined ? envBuildAssetsPath() : requireBuildAssetsPath(options.buildAssetsPath);
   const enabled = new Set<Feature>([...features, "ratelimit"]);
-  const { publishInLane, ...queueConfig } = options.eventsQueue ?? {};
+  const transferred = enabled.has("transfer");
+  const transferAttempts = transferred ? overriddenAttempts(options.overrides?.[TRANSFER_MODULE]) : undefined;
+  const eventsQueue = transferAttempts === undefined ? options.eventsQueue : withQueueAttempts(options.eventsQueue, transferAttempts);
+  const { publishInLane, ...queueConfig } = eventsQueue ?? {};
   if (publishInLane === true && (!enabled.has("eventsQueue") || !enabled.has("delivery"))) {
     throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
   }
-  const transferred = enabled.has("transfer");
-  const transfer = transferred ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }) : undefined;
+  const transfer = transferred
+    ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), ...(options.transfer?.blockFields === undefined ? {} : { blockFields: options.transfer.blockFields }) })
+    : undefined;
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
@@ -700,7 +722,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
         full: options.llms?.full ?? true,
         headings: options.llms?.headings ?? llmsHeadings(types, options.collectionsUi),
       },
-      dependencies: renderDependencies(enabled.has("eventsQueue"), options.eventsQueue),
+      dependencies: renderDependencies(enabled.has("eventsQueue"), eventsQueue),
     }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, robots: options.robots, llms: options.llms }));
   }
 

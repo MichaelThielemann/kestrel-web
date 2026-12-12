@@ -666,9 +666,12 @@
   pipelines are derived at boot from the save and read pipelines the project ends up with, so a replaced pipeline
   is carried into the import. `presetTransferConfig()`, `transferQueueConfig()` and `withTransferRights()` in
   `#kestrel/pipelines` return the module's routes, the queue's `transfer` lane and the roles for a hand-written
-  module list, and `checkPreset()` reports a queue without that lane or with too few attempts. An export and an
-  import check take `omitHiddenBlocks`. With `references` the preset turns on `richtextLinks`. The feature adds
-  `getAnySettings`, which reads the settings as stored.
+  module list, and `checkPreset()` reports a queue without that lane or with too few attempts, and a save or read
+  pipeline with a step that reads the request. The preset raises the queue's `maxAttempts` above the module's. An
+  export and an import check take `omitHiddenBlocks`, for the block fields `presetModuleConfig({ transfer: {
+  blockFields } })` names. With `references` the preset turns on `richtextLinks`. The feature adds `getAnySettings`,
+  `getSettings` without its link resolution, which the settings export reads. The routes emit `transfer.started`,
+  `transfer.confirmed` and `transfer.cancelled`, which the `audit` feature records.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
   without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A

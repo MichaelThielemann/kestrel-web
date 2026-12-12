@@ -41,7 +41,7 @@ import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
 import presence, { presencePipelineNames } from "./features/presence";
 import transfer from "./features/transfer";
-import { checkTransfer, TRANSFER_MODULE } from "./transfer";
+import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
@@ -1136,6 +1136,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const excludeSet = new Set<string>(validExcludes);
   pipelines = Object.fromEntries(Object.entries(pipelines).filter(([name]) => !excludeSet.has(name)));
   triggers = triggers.filter((trigger) => !excludeSet.has(trigger.pipeline));
+  if (enabledFeatures.has("transfer")) pipelines = withSettingsExport(pipelines);
 
   for (const { key, pipeline } of uncheckedFieldSchemas(options.modules, collections, options.collectionsUi, composedPipelines, pipelines)) {
     sink.report({
