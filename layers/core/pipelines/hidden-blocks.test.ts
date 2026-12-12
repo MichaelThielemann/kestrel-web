@@ -107,6 +107,14 @@ describe("hiddenBlockVerdicts", () => {
     expect(verdicts(["getAnyHome"]).home).toMatchObject({ hideable: false, editorReadMissing: true, omitting: ["getHome"] });
   });
 
+  it("has checkPreset warn about a workflow single whose editor read is excluded, which every editor gets view only", () => {
+    const { warnings, problems } = check({ exclude: ["getAnyHome"] });
+    expect(problems).toEqual([]);
+    expect(warnings.map((warning) => warning.code)).toEqual(["preset/hidden-blocks-view-only"]);
+    expect(warnings[0]?.message).toContain('collection "home" runs without pipeline "getAnyHome"');
+    expect(check().warnings).toEqual([]);
+  });
+
   it("withholds it from a multi collection whose editor read is not booted", () => {
     expect(verdicts(["readAnyPage"]).pages).toMatchObject({ hideable: false, editorReadMissing: true });
   });

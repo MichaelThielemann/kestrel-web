@@ -89,7 +89,8 @@ export interface BlockReads {
   /** The reads that must leave hidden blocks out. */
   public: string[];
   /** The reads the editor loads from and saves back, which must keep them. */
-  editor: string[];  /** The read the editor form loads one document from. */
+  editor: string[];
+  /** The read the editor form loads one document from. */
   load: string | undefined;
 }
 
@@ -268,6 +269,14 @@ export function hiddenBlockFindings(
         code: "preset/hidden-blocks-editor-read",
         pipeline,
         message: `preset: pipeline "${pipeline}" is a read the editor loads collection "${name}" from, and it runs "${OMIT_HIDDEN_BLOCKS_STEP}" – saving the document would delete every hidden block; remove the step from this pipeline`,
+      });
+    }
+    const model = options.collections[name];
+    if (model?.kind === "single" && verdict.editorReadMissing && verdict.omitting.length > 0) {
+      const load = blockReads(name, model, options.collectionsUi).load ?? "getAny";
+      findings.warnings.push({
+        code: "preset/hidden-blocks-view-only",
+        message: `preset: collection "${name}" runs without pipeline "${load}", so the editor could only load it from ${quoted(verdict.omitting)}, which leaves hidden blocks out – the admin opens it view only for everyone, admins included; keep "${load}" in the preset`,
       });
     }
     if (verdict.sharedRead) {
