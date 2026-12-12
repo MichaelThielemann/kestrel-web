@@ -49,6 +49,7 @@ const slotProps = computed(() => ({
 
     &__legend {
       padding: 0;
+      margin-block-end: var(--space-1);
       font-size: var(--text-sm);
       font-weight: var(--weight-medium);
     }

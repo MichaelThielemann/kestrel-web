@@ -18,7 +18,10 @@ defineProps<{ labels: string[] }>()
   .ui-value-chips {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
     gap: var(--space-2);
+    min-block-size: var(--control-height);
     margin: 0;
     padding: 0;
     list-style: none;
