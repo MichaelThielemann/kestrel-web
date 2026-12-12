@@ -4,6 +4,12 @@
 
 ### Added
 
+- `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
+  without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
+  `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A
+  pipeline the `exclude` of the `pipelines` option removes is left out. `presetAuthzPipelines(features, changes?)` in
+  `#kestrel/pipelines` returns both lists, for a hand-written `authz-roles` entry and for an entry in `overrides`
+  that adds pipelines of the project's own.
 - A "Fit to width" / "An Breite anpassen" button next to the device and size controls of the page editor's preview
   makes the preview fill the width of its pane again after a device or a size was picked; it shows as pressed while
   the preview fits.
@@ -354,6 +360,8 @@
 
 ### Changed
 
+- kestrel-web requires kestrel 6.1: every `@michaelthielemann/kestrel*` dependency is `^6.1.0`, and so are the
+  ranges a project made with `create-kestrel` gets.
 - The editors show one undo/redo pair, in the header; the rich-text toolbar has no undo or redo buttons. Ctrl+Z,
   Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo inside the text field or rich-text field that has the focus and undo
   the whole record anywhere else, in every record and singleton editor, with or without blocks, but not while the
@@ -1024,6 +1032,12 @@
 
 ### Upgrading
 
+- Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
+  together with kestrel-web. A hand-written `kestrel-authz-roles` entry logs a `public-write` warning for `login` and
+  `missing-permission` warnings for `changePassword` and `confirmPassword` until its config spreads
+  `...presetAuthzPipelines(features, { exclude })`, with the `exclude` you give `definePreset()`. A pipeline of your
+  own goes after the derived entries. An `overrides` entry for `authz-roles` that sets either key replaces the derived
+  list, so build it from `presetAuthzPipelines()` too.
 - Mounted collections: build the `validate-jsonschema` and `references-default` entries with `presetSchemas()` and
   `referenceSchemas()`, or add `"x-kestrel-ref": "pages"` to each property of a hand-written `settings.mounts` schema, to
   clear `preset/mounts-unmarked`. The first start after the update rebuilds the reference index; allow a longer readiness
@@ -1047,10 +1061,9 @@
   `v-html`, so the build now warns about it. Replace its `<div class="block-prose" v-html="html" />` with
   `<KestrelRichtext class="block-prose" :html="raw" />` and drop the `useSanitizedHtml()` call; the page renders the
   same. Any other block, layout or collection view the build names should do the same.
-- With the `migrations` feature and `references`, every apply now rebuilds the reference index automatically.
-  `kestrel-references-default` 6.0.x empties the index before it refills it, so while that rebuild runs on a live site
-  the delete guards miss referrers and let a referenced page or file be deleted. Update `kestrel-references-default`
-  to the release whose rebuild keeps the index in place, or run migrations while nobody deletes content.
+- With the `migrations` feature and `references`, every apply now rebuilds the reference index automatically. The
+  rebuild of `kestrel-references-default` 6.1, which this release requires, keeps the index in place, so the delete
+  guards see every referrer while it runs.
 - A project that already defines its own pipeline named `rebuildIndexesAfterMigrations` must rename or remove it:
   boot refuses a pipeline defined twice (`[pipelines/rebuildIndexesAfterMigrations] defined twice`). A rebuild of its
   own on `migrations.applied` keeps booting but now runs next to the preset's, so remove it.

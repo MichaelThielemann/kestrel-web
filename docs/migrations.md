@@ -168,11 +168,8 @@ check and show as unknown types. The warnings leave the exit code at `0`; the ch
   your content takes longer.
 - While the index rebuilds run, and until the next check: `links.rebuild` writes every link unchecked,
   so **Broken links** is empty until the next `checkLinks` (daily at 03:00). `references.scan` restores
-  **Broken references** right after `references.rebuild`. `kestrel-references-default` 6.0.x empties the
-  reference index before it refills it: during the rebuild the delete guards of pages and media see an
-  incomplete index and let a referenced page or file be deleted, and a rebuild that fails leaves the
-  index incomplete until `POST /admin/references/rebuild` succeeds. Run migrations when nobody deletes
-  content.
+  **Broken references** right after `references.rebuild`. The rebuild replaces each document's entries
+  in place, so the delete guards of pages and media keep seeing the references while it runs.
 - **System → Migrations** (admins, visible only with the feature on) shows the ledger and the pending
   list, runs a **dry run** (counts documents per migration without writing) and **Apply**.
 - There is no `down`. Roll back through replication / point-in-time restore.

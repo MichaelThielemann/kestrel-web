@@ -63,8 +63,8 @@ of this repository, point `extends` at its path instead (as `playground/nuxt.con
 `extends: [".."]`).
 
 A kestrel-web release depends on one Kestrel major line — its `@michaelthielemann/kestrel*` dependencies are
-`^6.0.0`, which any 6.x satisfies — so the `@michaelthielemann/kestrel` you install directly has to come from
-that same major. See §11 before moving to a newer kestrel-web.
+`^6.1.0`, which any 6.x from 6.1.0 on satisfies — so the `@michaelthielemann/kestrel` you install directly has to
+come from that same major, at 6.1.0 or later. See §11 before moving to a newer kestrel-web.
 
 ## 2. Define your content model
 
@@ -450,6 +450,12 @@ rather than booting with something plausible.
 - **`authz-roles.anonymousFields`** — which fields of each answer a caller without a session receives,
   from the content model, the features and `roles.anonymous` (§4, "What a visitor without a session
   receives").
+- **`authz-roles.publicWrites` and `permissionlessPipelines`** — `presetAuthzPipelines(features, { exclude })`:
+  the write pipelines a caller without a session reaches on purpose (`login` and, with `mfa`,
+  `setupSecondFactor`), and the pipelines every signed-in account may run without an `authz.require` step (`me`,
+  `logout`, `changePassword`, `confirmPassword`). kestrel warns at boot about every other pipeline of either kind
+  (`public-write`, `missing-permission`). Set either key in `overrides` and it replaces the derived list, so build
+  it from `presetAuthzPipelines()` and append your own pipelines.
 - **The conventions** — `media/` for the media prefix, `site/` for delivery and redirects, the empty
   configs of the modules that take none.
 - **`persistence-sqlite.acquireTimeoutMs`** — left unset, so the module derives it itself: `busyTimeoutMs`
@@ -530,6 +536,8 @@ const modules = [
         redirectRules: ["from", "pattern", "target", "status"],
         indexFile: ["headers.cache-control", "headers.etag"],
       },
+      publicWrites: ["login"],
+      permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword"],
     },
   },
   { use: "@michaelthielemann/kestrel-content-default", config: contentModel },
@@ -859,7 +867,10 @@ export const pipelines = [...preset.pipelines, myJob];
 A pipeline of your own is not composed by the preset, so nothing is inserted into it: with `authz-roles`,
 `authn.requireUser` needs `authz.requireRole` right after it, or the server refuses to boot, and
 `authz.requireRole` only turns away an account without a role, so the pipeline also needs an
-`authz.require:<permission>` step for what it does.
+`authz.require:<permission>` step for what it does; without one, kestrel warns at boot with
+`missing-permission`. A pipeline every signed-in account may run on purpose goes into `permissionlessPipelines`,
+and a write pipeline open to callers without a session into `publicWrites`, both through the `overrides` of
+`authz-roles` on top of `presetAuthzPipelines()` (§3, "What the builder derives").
 
 The Nitro plugin imports `#kestrel/consumer-pipelines`, an alias `layers/core` resolves to your
 `pipelines/index.ts` when that file exists, else to a default that re-exports `preset.pipelines`
@@ -3277,7 +3288,7 @@ writes nothing) and an apply button (confirm, then run, then refresh) — see
 ## 11. Upgrading
 
 kestrel-web and the Kestrel backend move together: a kestrel-web release depends on one Kestrel major
-line (currently `^6.0.0`, which any 6.x satisfies), so bump `@michaelthielemann/kestrel` — and any
+line (currently `^6.1.0`, which any 6.x from 6.1.0 on satisfies), so bump `@michaelthielemann/kestrel` — and any
 `@michaelthielemann/kestrel-*` package you list yourself, such as `kestrel-insights` — in the same step as
 `@michaelthielemann/kestrel-web`. The Kestrel packages are released together, but the ranges do not force
 them onto one version: a partial update, such as the core alone, boots without a message as long as no step
