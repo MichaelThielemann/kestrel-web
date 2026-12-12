@@ -15,6 +15,7 @@ import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/pr
 import { usePreviewViewport } from '#kestrel-admin/composables/usePreviewViewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { coalesce } from '#kestrel-admin/utils/coalesce'
 
 const props = defineProps<{ content: BlockNode[]; selectedId?: string | null }>()
 const emit = defineEmits<{ select: [id: string | null] }>()
@@ -50,21 +51,19 @@ function publishSnapshot(): void {
 
 function openPreviewTab() {
   if (!ctx) return
-  publishSnapshot()
+  publishNow()
   const win = window.open(previewTabPath(previewKeyValue.value), '_blank')
   if (!win) toast.error(t('editor.previewFailed'))
 }
 
-let publishTimer: ReturnType<typeof setTimeout> | null = null
-function schedulePreviewPublish() {
-  if (!ctx) return
-  if (publishTimer) clearTimeout(publishTimer)
-  publishTimer = setTimeout(() => {
-    publishTimer = null
-    publishSnapshot()
-  }, 150)
+const PREVIEW_PUBLISH_WAIT_MS = 300
+const PREVIEW_PUBLISH_MAX_WAIT_MS = 1000
+const publisher = coalesce(publishSnapshot, { waitMs: PREVIEW_PUBLISH_WAIT_MS, maxWaitMs: PREVIEW_PUBLISH_MAX_WAIT_MS })
+function publishNow(): void {
+  publisher.cancel()
+  publishSnapshot()
 }
-watch(() => ctx?.values, schedulePreviewPublish, { deep: true })
+watch(() => ctx?.values, () => { if (ctx) publisher.request() }, { deep: true })
 
 const DESKTOP_WIDTH = 1440
 const presets = PRESETS(DESKTOP_WIDTH)
@@ -97,7 +96,7 @@ const availW = ref(0)
 const availH = ref(0)
 
 function reloadPreview() {
-  publishSnapshot()
+  publishNow()
   const iframe = iframeEl.value
   if (!iframe) return
   const target = iframeSrc.value
@@ -161,7 +160,7 @@ onUnmounted(() => {
   window.removeEventListener('message', onWindowMessage)
   ro?.disconnect()
   ro = null
-  if (publishTimer) clearTimeout(publishTimer)
+  publisher.flush()
 })
 </script>
 
