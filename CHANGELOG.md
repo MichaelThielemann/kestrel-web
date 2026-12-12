@@ -1038,6 +1038,9 @@
   `...presetAuthzPipelines(features, { exclude })`, with the `exclude` you give `definePreset()`. A pipeline of your
   own goes after the derived entries. An `overrides` entry for `authz-roles` that sets either key replaces the derived
   list, so build it from `presetAuthzPipelines()` too.
+- Expect two log warnings from kestrel 6.1 after the upgrade: one while a single account holds `users.manage`, which
+  ends once a second account has it, and, with the `audit` feature, one until you set `audit: { retentionDays }` to the
+  retention period your site keeps.
 - Mounted collections: build the `validate-jsonschema` and `references-default` entries with `presetSchemas()` and
   `referenceSchemas()`, or add `"x-kestrel-ref": "pages"` to each property of a hand-written `settings.mounts` schema, to
   clear `preset/mounts-unmarked`. The first start after the update rebuilds the reference index; allow a longer readiness
