@@ -20,6 +20,8 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     previewMissingBody: 'Dieser Vorschau-Tab hat keine Daten mehr. Öffne die Vorschau erneut aus dem Editor.',
     previewUnknownBlock: 'Unbekannter Blocktyp „{type}“.',
     previewBlockError: 'Block konnte nicht gerendert werden:',
+    previewHiddenBlock: 'Ausgeblendet',
+    previewHiddenBlocks: 'Ausgeblendete Blöcke werden nicht angezeigt ({count}).',
   },
   en: {
     skipLink: 'Skip to content',
@@ -38,6 +40,8 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     previewMissingBody: 'This preview tab has no data. Reopen the preview from the editor.',
     previewUnknownBlock: 'Unknown block type "{type}".',
     previewBlockError: 'Block could not be rendered:',
+    previewHiddenBlock: 'Hidden',
+    previewHiddenBlocks: 'Hidden blocks are not shown ({count}).',
   },
 }
 

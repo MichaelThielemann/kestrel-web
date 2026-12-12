@@ -2,7 +2,9 @@
 import type { LayoutKey } from '#app'
 import { defaultLocale } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
+import { countHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
 import { fillSiteText } from '../../utils/site-texts'
+import { withoutHiddenBlocks } from '../../utils/public-shapes'
 import { previewBannerOf } from '../../utils/site-model-defaults'
 import { resolvePageLayout } from '../../utils/page-layout'
 import type { PublicPageDocument } from '#kestrel-core/app/types/api'
@@ -35,11 +37,18 @@ watchEffect(() => {
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
-const page = computed<PublicPageDocument | null>(() => {
+const fullPage = computed<PublicPageDocument | null>(() => {
   const doc = snapshot.value?.document
   if (!doc) return null
   return previewPageDocument(doc)
 })
+const hiddenCount = computed(() => (Array.isArray(fullPage.value?.body) ? countHiddenBlocks(fullPage.value.body) : 0))
+const page = computed<PublicPageDocument | null>(() => {
+  const doc = fullPage.value
+  if (!doc || isEmbed.value || !Array.isArray(doc.body) || hiddenCount.value === 0) return doc
+  return { ...doc, body: withoutHiddenBlocks(doc.body) }
+})
+const hiddenNotice = computed(() => (isEmbed.value || hiddenCount.value === 0 ? '' : fillSiteText(texts.text('previewHiddenBlocks'), { count: String(hiddenCount.value) })))
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- resolvePageLayout may return a stale/unregistered name on purpose; NuxtLayout's fallback prop renders "default" when it isn't a real LayoutKey
 const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as LayoutKey)
 
@@ -122,10 +131,12 @@ useHead(() => {
   <NuxtLayout :name="pageLayout" fallback="default">
     <div v-if="page && collectionView" class="preview-page">
       <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang('previewHiddenBlocks')">{{ hiddenNotice }}</p>
       <component :is="collectionView" :document="page" :collection="collection" />
     </div>
     <article v-else-if="page" class="site-page preview-page">
       <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang('previewHiddenBlocks')">{{ hiddenNotice }}</p>
       <div ref="content">
         <KestrelBlockRenderer
           :nodes="page.body ?? []"
@@ -135,6 +146,8 @@ useHead(() => {
           :error-label="texts.text('previewBlockError')"
           :unknown-lang="texts.lang('previewUnknownBlock')"
           :error-lang="texts.lang('previewBlockError')"
+          :hidden-label="texts.text('previewHiddenBlock')"
+          :hidden-lang="texts.lang('previewHiddenBlock')"
           @select="onSelect"
         />
       </div>

@@ -76,6 +76,45 @@ describe('BlockRenderer', () => {
     expect(wrapper.findAll('.plain').map((block) => block.text())).toEqual(['Shown', 'Hidden'])
   })
 
+  it('marks a hidden block in the editor canvas with a label chip in real text, also while it is selected', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: {
+        nodes: [{ id: 'a', type: 'plain', props: { text: 'Shown' } }, { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }],
+        editable: true,
+        selectedId: 'b',
+        hiddenLabel: 'Ausgeblendet',
+        hiddenLang: 'de',
+      },
+    })
+
+    expect(marker(wrapper, 'plain').element.classList.contains('block-marker--hidden')).toBe(false)
+    const hidden = wrapper.findAll('.block-marker').find((candidate) => candidate.text().includes('Hidden'))
+    expect(hidden?.classes()).toEqual(expect.arrayContaining(['block-marker--hidden', 'block-marker--selected']))
+    const chip = hidden?.find('.block-marker__hidden')
+    expect(chip?.text()).toBe('Ausgeblendet')
+    expect(chip?.attributes('lang')).toBe('de')
+    expect(wrapper.findAll('.block-marker__hidden')).toHaveLength(1)
+  })
+
+  it('passes the hidden label down to the blocks inside a slot', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: {
+        nodes: [{ id: 'o', type: 'shell', slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' }, hidden: true }] } }],
+        editable: true,
+        hiddenLabel: 'Hidden',
+      },
+    })
+
+    expect(wrapper.get('.shell .block-marker--hidden .block-marker__hidden').text()).toBe('Hidden')
+  })
+
+  it('shows no chip and no marker to a visitor', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [{ id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }], hiddenLabel: 'Hidden' } })
+
+    expect(wrapper.find('.block-marker--hidden').exists()).toBe(false)
+    expect(wrapper.find('.block-marker__hidden').exists()).toBe(false)
+  })
+
   it('treats a type named like an object member as unknown', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: { nodes: [{ id: 'd', type: 'constructor', props: {} }], editable: true, unknownLabel: (type: string) => `Unknown block type: ${type}` },

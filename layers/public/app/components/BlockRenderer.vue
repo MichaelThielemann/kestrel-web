@@ -16,6 +16,8 @@ const props = defineProps<{
   errorLabel?: string
   unknownLang?: string
   errorLang?: string
+  hiddenLabel?: string
+  hiddenLang?: string
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
@@ -25,6 +27,7 @@ if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComp
 
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
+const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
 }
@@ -49,12 +52,14 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     :class="{
       'block-marker--editable': editable,
       'block-marker--selected': editable && !!node.id && node.id === selectedId,
+      'block-marker--hidden': isHidden(node),
     }"
     :data-type="node.type"
     v-bind="blockMarkerAttrs(!!editable, !!editable && !!node.id && node.id === selectedId)"
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
+    <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
@@ -66,6 +71,8 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
             :error-label="errorLabel"
             :unknown-lang="unknownLang"
             :error-lang="errorLang"
+            :hidden-label="hiddenLabel"
+            :hidden-lang="hiddenLang"
             @select="emit('select', $event)"
           />
         </template>
@@ -114,6 +121,43 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   &--selected:focus-visible {
     outline: 2px solid var(--kestrel-selection);
     outline-offset: -2px;
+  }
+  &--hidden {
+    --_hidden-line: #6b7280;
+    --_hidden-chip: #374151;
+    --_hidden-chip-text: #fff;
+
+    @media (prefers-color-scheme: dark) {
+      --_hidden-line: #9ca3af;
+      --_hidden-chip: #e5e7eb;
+      --_hidden-chip-text: #111827;
+    }
+
+    &:not(.block-marker--selected) {
+      outline: 2px dashed var(--_hidden-line);
+      outline-offset: -2px;
+    }
+
+    > :not(.block-marker__hidden) {
+      opacity: 0.5;
+    }
+  }
+  &--hidden &--hidden > :not(.block-marker__hidden) {
+    opacity: 1;
+  }
+  &--hidden &--hidden > &__hidden {
+    display: none;
+  }
+  &__hidden {
+    display: inline-block;
+    margin: var(--space-2, 0.5rem);
+    padding: 0.125rem var(--space-2, 0.5rem);
+    border-radius: 999px;
+    background: var(--_hidden-chip);
+    color: var(--_hidden-chip-text);
+    font-size: var(--text-sm, 0.875rem);
+    font-weight: 600;
+    line-height: 1.4;
   }
   &__error {
     --_danger: var(--color-danger, #b91c1c);

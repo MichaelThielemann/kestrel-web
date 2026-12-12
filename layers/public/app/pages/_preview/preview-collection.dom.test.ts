@@ -35,4 +35,38 @@ describe('the preview of a mounted collection\'s document', () => {
     await vi.waitFor(() => expect(wrapper.find('article.site-page').exists()).toBe(true))
     expect(wrapper.find('.blog-view').exists()).toBe(false)
   })
+
+  describe('hidden blocks', () => {
+    const body = [
+      { id: 'a', type: 'hero', props: { heading: 'Visible' } },
+      { id: 'b', type: 'hero', props: { heading: 'Secret' }, hidden: true, slots: { default: [{ id: 'c', type: 'hero', props: { heading: 'Inner' }, hidden: true }] } },
+      { id: 'd', type: 'hero', props: { heading: 'Draft' }, hidden: true },
+    ]
+
+    function snapshotWithHidden(): void {
+      const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body, seo: null, layout: null }
+      sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en' }))
+      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    }
+
+    it('shows the visitor view in the preview tab: hidden blocks left out and a banner with their number', async () => {
+      snapshotWithHidden()
+      const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/b1' })
+      await vi.waitFor(() => expect(wrapper.find('article.site-page').exists()).toBe(true))
+
+      expect(wrapper.findAll('.block-marker').map((marker) => marker.attributes('data-type'))).toEqual(['hero'])
+      expect(wrapper.text()).not.toContain('Secret')
+      expect(wrapper.findAll('.preview-page__banner').map((banner) => banner.text())).toContain('Hidden blocks are not shown (2).')
+    })
+
+    it('shows the hidden blocks marked and no banner in the editor canvas', async () => {
+      snapshotWithHidden()
+      const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/b1?embed=1' })
+      await vi.waitFor(() => expect(wrapper.find('article.site-page').exists()).toBe(true))
+
+      expect(wrapper.findAll('.block-marker--hidden')).toHaveLength(3)
+      expect(wrapper.get('.block-marker--hidden .block-marker__hidden').text()).toBe('Hidden')
+      expect(wrapper.text()).not.toContain('Hidden blocks are not shown')
+    })
+  })
 })
