@@ -1188,8 +1188,10 @@ Kit inventory:
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the
   cut through `cropForRatio` and `centredCrop` of `@michaelthielemann/kestrel-images-default/framing`, so the
-  frame holds exactly what the server renders, the cut centred on `focus` while no crop is set. Dragging pans,
-  the wheel and a two-finger pinch zoom around the pointer; the arrow keys pan by 1 % of the image (Shift
+  frame holds exactly what the server renders, the cut centred on `focus` while no crop is set. The frame takes
+  86 % of the stage (90 % below 48rem), so the image shows around it, dimmed by a mask clipped to the edges of
+  the image. Dragging pans and starts anywhere on the stage, not only on the frame; the wheel and a two-finger
+  pinch zoom around the pointer, measured against the frame; the arrow keys pan by 1 % of the image (Shift
   10 %), `+` and `-` zoom; a slider with zoom buttons and numeric left, top and zoom fields do the same
   without dragging. A typed number applies on Enter or when the field is left (or on a step with its
   arrows), not digit by digit. Zoom stops at the closest whole-pixel crop within the limit where the crop's
@@ -1204,7 +1206,10 @@ Kit inventory:
   `--color-overlay`, which keeps one of the two at 3:1 or more against any image. Alt held during the
   gesture, the keys, the slider and the number fields place the crop exactly. `CropGuides.vue` draws the
   thirds and the snapped guides. The pointer and wheel logic is `usePanZoom()` on top of
-  `usePointerDrag()`, whose `move` and `pinch` handlers receive the pointer event last; `focus()` is
+  `usePointerDrag()`, whose `move` and `pinch` handlers receive the pointer event last. `usePanZoom()` takes an
+  optional `surface` element a drag may start on in place of the frame, and `usePointerDrag()` an optional
+  `measure` handler naming the element the pointer positions are measured against. While `disabled` is set the
+  stage leaves the touch gestures to the browser (`touch-action: auto`), so a swipe scrolls; `focus()` is
   exposed.
 - `DatePicker.vue` / `DateRangePicker.vue` / `TimeInput.vue` — ISO date, date-range and time entry.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
@@ -2320,6 +2325,15 @@ one of `framing.ratios` carries, so a block that declares a `16:9` size before a
 editor as `sizes`, and a field outside a block passes none. A tile whose ratio disappears from a freshly loaded
 item falls back to the focus. The draft covers the focus and every crop, so switching tiles loses nothing,
 every preview follows the draft, and Save writes all of it in one `PUT`.
+
+After the save the editor stays open while the changed variants render (`useCropRendering()` follows them through
+`useVariantWatch()`) and closes once none is pending, or when the wait stalls. The footer reads Close, a status
+text and Save: the text says "Saving the crop…" during the request, then "Generating variants (x of y)", and
+stays empty otherwise. Save keeps focus and carries `aria-disabled` and `aria-busy` while the editor waits, and
+the stage is locked. The counter is plain text; the editor's live region announces only the phase changes (saving,
+generating) and a failed save, and the outcome is the toast raised when the editor closes: success, a warning when
+some variants failed, with the retry under System → Images or the hint to ask an administrator, and a warning
+when the wait stalls.
 
 Why the focus misses a ratio comes from `focusMiss` in `utils/crop-advice.ts`, which uses the server's
 `focusFits` and `centredCrop`: `tall` or `wide` when the focus sticks out of the largest crop of the ratio, and

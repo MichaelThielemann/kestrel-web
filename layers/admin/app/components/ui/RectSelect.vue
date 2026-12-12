@@ -211,6 +211,7 @@ const rectStyle = computed(() => {
 
   &[data-disabled] .ui-rect-select__surface {
     cursor: not-allowed;
+    touch-action: auto;
     opacity: 0.6;
   }
 

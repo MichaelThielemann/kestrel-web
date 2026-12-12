@@ -81,7 +81,9 @@ async function mountEditor(item: MediaItem) {
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const button = (label: string) => Array.from(document.body.querySelectorAll<HTMLElement>('button')).find((b) => b.textContent?.trim() === label)
 const rendering = () => q('[data-test="crop-rendering"]')?.textContent?.trim() ?? null
-const liveStatus = () => q('.media-crop .ui-live-status')?.textContent?.trim() ?? null
+const puts = () => api.calls.filter((call) => call.method === 'PUT').length
+const lists = () => api.calls.filter((call) => call.path === '/media' && call.query !== undefined).length
+const liveStatus = () => q('.media-crop > .ui-live-status')?.textContent?.trim() ?? null
 const toasts = () => useToast().items.map((toast) => [toast.type, toast.message])
 const FOCUS = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
 
@@ -96,11 +98,14 @@ describe('MediaCropEditor while variants render', () => {
     document.body.innerHTML = ''
     api.calls = []
     schema.features = ['images']
+    delete schema.capabilities.imagesStatus
+    delete schema.capabilities.retryFailedImages
     api.answer = () => Promise.resolve([])
     useToast().clear()
   })
 
   afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     vi.restoreAllMocks()
   })
 
@@ -131,10 +136,12 @@ describe('MediaCropEditor while variants render', () => {
     wrapper.unmount()
   })
 
-  it('puts the progress text directly before the Save button and announces it as a status', async () => {
+  it('puts the progress text directly before the Save button, outside any live region', async () => {
     const wrapper = await mountEditor(photo(counts(2, 0)))
-    expect(q('[data-test="crop-rendering"]')?.nextElementSibling).toBe(button(en['common.save']))
-    expect(q('[data-test="crop-rendering"]')?.getAttribute('role')).toBe('status')
+    const text = q('[data-test="crop-rendering"]')
+    expect(text?.nextElementSibling).toBe(button(en['common.save']))
+    expect(text?.getAttribute('role')).toBeNull()
+    expect(text?.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull()
     wrapper.unmount()
   })
 
@@ -217,8 +224,31 @@ describe('MediaCropEditor while variants render', () => {
 
     await saveFocus()
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
-    expect(toasts()).toEqual([['error', en['mediaCrop.renderFailed']]])
+    expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailedAsk']]])
     wrapper.unmount()
+  })
+
+  it('points to the retry under System when the editor may retry failed variants, and to an administrator otherwise', async () => {
+    const saved = photo(counts(1, 2), FOCUS)
+    api.answer = (call) => {
+      if (call.method === 'PUT') return Promise.resolve(saved)
+      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: { done: 1, pending: 0, error: 2, failed: 0 } }] }) : Promise.resolve([])
+    }
+    const asker = await mountEditor(photo(counts(3, 0)))
+    await saveFocus()
+    await vi.waitFor(() => expect(asker.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailedAsk']]])
+    asker.unmount()
+
+    useToast().clear()
+    schema.capabilities.imagesStatus = { method: 'GET', path: '/images/status' }
+    schema.capabilities.retryFailedImages = { method: 'POST', path: '/images/retry' }
+    const retrier = await mountEditor(photo(counts(3, 0)))
+    await saveFocus()
+    await vi.waitFor(() => expect(retrier.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailed']]])
+    expect(en['mediaCrop.renderFailed']).toContain('System')
+    retrier.unmount()
   })
 
   it('says that the rendering takes longer than expected when the wait stalls', async () => {
@@ -260,14 +290,82 @@ describe('MediaCropEditor while variants render', () => {
     plain.unmount()
   })
 
-  it('leaves the announcements to the visible status and the closing toast, not the hidden live region', async () => {
+  it('announces the phase changes but not the counter', async () => {
     const saved = photo(counts(1, 2), FOCUS)
-    api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
+    let listed = counts(1, 2)
+    let answer: (item: MediaItem) => void = () => {}
+    api.answer = (call) => {
+      if (call.method === 'PUT') return new Promise((resolve) => { answer = resolve })
+      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: listed }] }) : Promise.resolve([])
+    }
+    const wrapper = await mountEditor(photo(counts(3, 0)))
+
+    expect(liveStatus()).toBe('')
+    await saveFocus()
+    await vi.waitFor(() => expect(liveStatus()).toBe(en['mediaCrop.saving']))
+    answer(saved)
+    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    expect(liveStatus()).toBe(en['mediaCrop.generating'])
+
+    listed = counts(2, 1)
+    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (2 of 3)'), { timeout: 4000 })
+    expect(liveStatus()).toBe(en['mediaCrop.generating'])
+    expect(liveStatus()).not.toMatch(/\d/)
+    wrapper.unmount()
+  })
+
+  it('announces a failed save request through the live region', async () => {
+    api.answer = (call) => (call.method === 'PUT' ? Promise.reject(Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom' } })) : Promise.resolve([]))
+    const wrapper = await mountEditor(photo(counts(2, 0)))
+    const scrolled = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true })
+
+    await saveFocus()
+    await vi.waitFor(() => expect(liveStatus()).not.toBe(en['mediaCrop.saving']))
+    expect(liveStatus()).not.toBe('')
+    expect(q('[data-test="crop-error"]')?.textContent).toContain(liveStatus())
+    expect(scrolled).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(document.activeElement).toBe(button(en['common.save']))
+    expect(button(en['common.save'])?.getAttribute('aria-busy')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('sends a single request when Save is clicked again while the editor waits', async () => {
+    let answer: (item: MediaItem) => void = () => {}
+    const saved = photo(counts(1, 2), FOCUS)
+    api.answer = (call) => {
+      if (call.method === 'PUT') return new Promise((resolve) => { answer = resolve })
+      return call.path === '/media' ? Promise.resolve({ items: [saved] }) : Promise.resolve([])
+    }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
     await saveFocus()
+    await vi.waitFor(() => expect(rendering()).toBe(en['mediaCrop.saving']))
+    button(en['common.save'])?.click()
+    button(en['common.save'])?.click()
+    expect(puts()).toBe(1)
+
+    answer(saved)
     await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
-    expect(liveStatus()).toBe('')
+    button(en['common.save'])?.click()
+    await nextTick()
+    expect(puts()).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('stops following the variants once the editor is closed while they render', async () => {
+    const saved = photo(counts(0, 2), FOCUS)
+    api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
+    const wrapper = await mountEditor(photo(counts(2, 0)))
+
+    await saveFocus()
+    await vi.waitFor(() => expect(lists()).toBeGreaterThan(0))
+    button(en['common.close'])?.click()
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
+    const before = lists()
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    expect(lists()).toBe(before)
     wrapper.unmount()
   })
 

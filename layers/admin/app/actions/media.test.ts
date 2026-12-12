@@ -890,22 +890,21 @@ describe('setMediaProvenance', () => {
 describe('setMediaFraming', () => {
   const framing = { focus: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }, crops: { '1:1': { x: 0, y: 0, w: 0.5, h: 0.75 } } }
 
-  it('puts focus and crops, answers the item and says so', async () => {
-    const { deps, calls, toast } = fakeDeps([{ id: 'f1' }])
+  it('puts focus and crops and answers the item', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'f1' }])
     const ops = fakeOps()
 
     const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
     expect(calls).toEqual([{ route: { method: 'PUT', path: '/media/f1/framing' }, body: framing, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('mediaCrop.saved')
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 
-  it('raises no toast when the caller words the outcome itself', async () => {
+  it('raises no success toast because the caller words the outcome', async () => {
     const { deps, toast } = fakeDeps([{ id: 'f1' }])
 
-    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops: fakeOps(), quiet: true })
+    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops: fakeOps() })
 
     expect(result.ok).toBe(true)
     expect(toast.success).not.toHaveBeenCalled()

@@ -4,6 +4,10 @@
 
 ### Added
 
+- The crop editor shows the whole image around the crop window, dimmed by a mask clipped to the image, and after a
+  save it says "Saving the crop…" and then "Generating variants (x of y)" next to the Save button until the variants
+  are done.
+
 - The build writes `third-party-notices.txt` into `.output/public`, carrying the ISC and MIT notices of the admin icons,
   so the licence text survives a minified bundle; the server answers it at `/third-party-notices.txt`. A file of that
   name in your own `public/` is kept and the layer's text is appended after it. A setup that serves only the delivery
@@ -339,6 +343,16 @@
 
 ### Changed
 
+- After a save, the crop editor stays open until the variants are rendered and then reports how it ended in a toast:
+  success, a warning when some variants failed (with the retry under System → Images, or the hint to ask an
+  administrator), or a warning when the wait stalls. Save carries `aria-disabled` and `aria-busy` while the editor
+  waits instead of being `disabled`, so it keeps keyboard focus. The live region announces only the phases, not the
+  counter.
+- `KestrelUiCropFrame` pans from the whole stage, not only from the frame, and the frame takes 86 % of the stage
+  (90 % below 48rem), so more of the image shows around it. While the frame is `disabled`, the stage leaves touch
+  gestures to the browser, so a swipe scrolls.
+- `usePanZoom()` takes an optional `surface` element a drag may start on, and `usePointerDrag()` an optional
+  `measure` handler naming the element the pointer positions are measured against.
 - Every answer under `/admin` carries a `Content-Security-Policy`, under `nuxt dev` as well:
   `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`. The
   nonce is new for every answer, and the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every

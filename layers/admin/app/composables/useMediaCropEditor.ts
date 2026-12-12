@@ -142,7 +142,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     const current = item.value
     if (!current || busy.value) return null
     error.value = ''
-    const result = await runAction(setMediaFraming, { deps, id: current.id, framing: draft.value, ops, quiet: true })
+    const result = await runAction(setMediaFraming, { deps, id: current.id, framing: draft.value, ops })
     if (!result.ok || !result.result) return null
     stored.value = draftOf(result.result)
     draft.value = draftOf(result.result)

@@ -253,6 +253,7 @@ defineExpose({ focus: () => frame.value?.focus() })
 
   &[data-disabled] .ui-crop-frame__stage {
     cursor: not-allowed;
+    touch-action: auto;
   }
 
   &[data-disabled] .ui-crop-frame__frame {
