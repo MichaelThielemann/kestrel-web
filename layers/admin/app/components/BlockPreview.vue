@@ -3,6 +3,7 @@ import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BlockNode, PageSeo } from '#kestrel-admin/types/api'
 import { editorFormContextKey } from '../utils/editor-form-context'
 import { DIM_MIN, WIDTH_MAX, HEIGHT_MAX } from '../utils/preview-viewport'
+import { holdsString } from '../utils/holds-string'
 import { boundaryCast } from '#kestrel/cast'
 import {
   buildPreviewDocument,
@@ -12,6 +13,7 @@ import {
 } from '#kestrel-core/app/utils/preview-channel'
 import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/preview-messages'
 import { usePreviewFrame } from '#kestrel-admin/composables/usePreviewFrame'
+import { usePreviewImageReload } from '#kestrel-admin/composables/usePreviewImageReload'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { coalesceCalls } from '#kestrel-admin/utils/coalesce-calls'
@@ -81,6 +83,8 @@ function reloadPreview() {
   iframe.src = ''
   iframe.src = target
 }
+
+usePreviewImageReload((id) => ctx !== null && holdsString(buildPreviewSnapshot().document, id), reloadPreview)
 
 function onWindowMessage(event: MessageEvent) {
   if (event.source !== iframeEl.value?.contentWindow) return

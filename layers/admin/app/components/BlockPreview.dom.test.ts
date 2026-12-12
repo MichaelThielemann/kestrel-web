@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, nextTick, reactive, ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { PreviewSnapshot } from '#kestrel-core/app/utils/preview-channel'
+import type { BlockNode, MediaItem } from '#kestrel-admin/types/api'
+import { notifyMediaFramed } from '../composables/useMediaChanges'
 import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
 import BlockPreview from './BlockPreview.vue'
 
@@ -26,9 +28,9 @@ function provideContext(values: Record<string, unknown>) {
   return { [editorFormContextKey]: boundaryCast<EditorFormContext>(ctx, 'host') }
 }
 
-async function mountPreview() {
+async function mountPreview(content: BlockNode[] = []) {
   const values = reactive<Record<string, unknown>>({ title: 'Start', slug: 'start' })
-  const wrapper = await mountSuspended(BlockPreview, { props: { content: [] }, global: { provide: provideContext(values) } })
+  const wrapper = await mountSuspended(BlockPreview, { props: { content }, global: { provide: provideContext(values) } })
   onTestFinished(() => wrapper.unmount())
   published.snapshots.length = 0
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -118,5 +120,20 @@ describe('BlockPreview', () => {
     onTestFinished(() => reopened.unmount())
 
     expect(titles()).toEqual(['Changed while closed'])
+  })
+
+  it('reloads through the publish path when an image of the page was reframed with its variants rendered, and ignores other images', async () => {
+    const framed = (id: string) => boundaryCast<MediaItem>({ id, available: true, variantCounts: { done: 2, pending: 0, error: 0, failed: 0 } }, 'host')
+    const { wrapper } = await mountPreview([boundaryCast<BlockNode>({ id: 'b1', type: 'hero', props: { image: 'img-1' } }, 'host')])
+    const iframe = wrapper.get('iframe').element
+    const src = vi.spyOn(iframe, 'src', 'set')
+
+    await notifyMediaFramed(framed('img-2'))
+    expect(published.snapshots).toHaveLength(0)
+    expect(src).not.toHaveBeenCalled()
+
+    await notifyMediaFramed(framed('img-1'))
+    expect(titles()).toEqual(['Start'])
+    expect(src).toHaveBeenLastCalledWith('/_preview/page-1?embed=1')
   })
 })

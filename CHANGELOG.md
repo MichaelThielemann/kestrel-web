@@ -579,6 +579,10 @@
 
 ### Fixed
 
+- After a focus or crop of an image on the edited page is saved, the page editor's preview reloads once the image's
+  variants are rendered, so it no longer shows the old crop until a manual reload. Nothing reloads while variants are
+  still pending, and saving the framing of an image the page does not use leaves the preview alone.
+
 - The page editor no longer slows down with every editor visit: the language cookie of the admin leaked a listener and a
   watcher per call outside a component (route middleware, schema and auth composables), which added up over a
   session. In a collection with block aliases, typing in a block now takes one undo step per burst instead of two
