@@ -173,3 +173,64 @@ describe('the blocks editor form with a blockAliases field', () => {
     expect(form.canSave.value).toBe(false)
   })
 })
+
+describe('the dirty state of the blocks editor form across undo, redo and save', () => {
+  it('is dirty after an edit, clean after undoing it, and dirty again after redoing it', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+
+    tree.setProp('b1', 'heading', 'Hallo')
+    expect(form.dirty.value).toBe(true)
+
+    form.undo()
+    expect(form.values.body).toEqual([{ id: 'b1', type: 'hero', props: { heading: 'Willkommen' } }])
+    expect(form.dirty.value).toBe(false)
+    expect(form.canSave.value).toBe(false)
+
+    form.redo()
+    expect(form.values.body).toEqual([{ id: 'b1', type: 'hero', props: { heading: 'Hallo' } }])
+    expect(form.dirty.value).toBe(true)
+  })
+
+  it('is clean after undoing edits of two fields back to the stored state, and dirty while one is left', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+
+    form.setField('title', 'Neuer Titel')
+    tree.setProp('b1', 'heading', 'Hallo')
+
+    form.undo()
+    expect(form.values.title).toBe('Neuer Titel')
+    expect(form.dirty.value).toBe(true)
+
+    form.undo()
+    expect(form.values.title).toBe('Startseite')
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('takes the saved state as clean, and is clean again when an edit after the save is undone', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
+    recordPatches('plainPages', () => storedPage())
+    const { form, tree } = await mountBlocksForm('plainPages')
+
+    tree.setProp('b1', 'heading', 'Hallo')
+    expect((await form.submit()).ok).toBe(true)
+    expect(form.dirty.value).toBe(false)
+    expect(form.canUndo.value).toBe(false)
+
+    tree.setProp('b1', 'heading', 'Hallo!')
+    expect(form.dirty.value).toBe(true)
+    form.undo()
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('is clean when a field is set to its stored value, and dirty once it differs', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
+    const { form } = await mountBlocksForm('plainPages')
+
+    form.setField('title', 'Startseite')
+    expect(form.dirty.value).toBe(false)
+    form.setField('title', 'Andere Seite')
+    expect(form.dirty.value).toBe(true)
+  })
+})

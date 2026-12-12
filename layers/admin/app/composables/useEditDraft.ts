@@ -1,4 +1,5 @@
 import { onUnmounted, ref, watch } from 'vue'
+import type { Ref } from 'vue'
 import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
 
@@ -14,6 +15,8 @@ export interface UseEditDraftOptions {
   id: string
   locale: () => string
   values: Record<string, unknown>
+  /** Changes on every write to `values`; watched in place of a deep watch over them when given. */
+  valuesRevision?: Readonly<Ref<number>>
   /** The fields whose value differs from the saved record; only these are kept. */
   dirtyKeys: () => string[]
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
@@ -72,7 +75,8 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     timer = setTimeout(writeNow, opts.delayMs ?? WRITE_DELAY_MS)
   }
 
-  watch(values, schedule, { deep: true })
+  if (opts.valuesRevision) watch(opts.valuesRevision, schedule)
+  else watch(values, schedule, { deep: true })
 
   onUnmounted(() => {
     if (started && offer.value === null && (timer !== null || opts.dirtyKeys().length > 0)) writeNow()

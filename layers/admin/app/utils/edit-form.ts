@@ -253,7 +253,10 @@ export function mergeInFlightEdits(
   return out
 }
 
-export function valuesEqual(a: unknown, b: unknown): boolean {
+/** Deep equality of two JSON-like values; reads reactive values raw, so a caller's effect does not track their contents. */
+export function valuesEqual(left: unknown, right: unknown): boolean {
+  const a: unknown = toRaw(left)
+  const b: unknown = toRaw(right)
   if (a === b) return true
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
 

@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, toRaw } from 'vue'
 import type { Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import { randomId } from '../utils/random-id'
@@ -43,17 +43,21 @@ export function useBlockTree(
   }
 
   const blocks = ref<BlockRow[]>(clone(model.value))
+  let emitted: { from: BlockRow[]; content: BlockRow[] } | null = null
+  const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value))
   const selectedId = ref<string | null>(null)
 
   function emit(coalesceAs: string): void {
-    if (setContent) setContent(stripAliases(blocks.value), coalesceAs)
-    else model.value = stripAliases(blocks.value)
+    const content = stripAliases(blocks.value)
+    emitted = { from: toRaw(blocks.value), content }
+    if (setContent) setContent(content, coalesceAs)
+    else model.value = content
     if (!setAliases) return
     const map = aliasMapOf(blocks.value)
     if (!sameAliasMap(aliases?.value, map)) setAliases(map, coalesceAs)
   }
 
-  useEchoGuard(model, () => stripAliases(blocks.value), (v) => {
+  useEchoGuard(model, current, (v) => {
     blocks.value = clone(v)
     if (selectedId.value !== null && !findInTree(blocks.value, selectedId.value)) selectedId.value = null
   }, [])

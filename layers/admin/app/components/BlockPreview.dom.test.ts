@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { PreviewSnapshot } from '#kestrel-core/app/utils/preview-channel'
 import type { BlockNode, MediaItem } from '#kestrel-admin/types/api'
@@ -20,8 +20,11 @@ function titles(): unknown[] {
 }
 
 function provideContext(values: Record<string, unknown>) {
+  const valuesRevision = ref(0)
+  onTestFinished(watch(values, () => { valuesRevision.value++ }, { deep: true, flush: 'sync' }))
   const ctx = {
     values,
+    valuesRevision,
     locale: ref('en'),
     pageFieldsBindings: computed(() => ({ id: 'page-1', collection: 'pages', fields: { title: {}, slug: {} } })),
   }

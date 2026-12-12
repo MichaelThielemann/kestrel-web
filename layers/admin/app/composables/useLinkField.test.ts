@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LinkType, LinkValue } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { useEditFormHistory } from './useEditFormHistory'
+import { useValueVersions } from './useValueVersions'
 import { hasExtras, useLinkField } from './useLinkField'
 
 async function settle(): Promise<void> {
@@ -79,7 +80,7 @@ describe('useLinkField writes to the model', () => {
 describe('useLinkField with the edit history', () => {
   function mountHistory() {
     const values = reactive<Record<string, unknown>>({ link: { type: 'external', url: 'https://a.example' } })
-    const history = useEditFormHistory({ values, onRestore: () => {} })
+    const history = useEditFormHistory({ values, versions: useValueVersions(), onRestore: () => {} })
     const model = computed<LinkValue | null>({
       get: () => boundaryCast<LinkValue | null | undefined>(values.link, 'json') ?? null,
       set: (value) => {

@@ -23,6 +23,8 @@ export interface PageFieldsBindings {
 
 export interface EditorFormContext {
   values: Record<string, unknown>
+  /** Changes on every write to `values`; a cheap stand-in for a deep watch over them. */
+  valuesRevision: Readonly<Ref<number>>
   errors: Record<string, string>
 
   blockErrors: Ref<BlockErrors>

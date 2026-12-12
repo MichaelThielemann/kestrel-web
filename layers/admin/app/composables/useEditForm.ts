@@ -6,6 +6,8 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, valuesEqual, writeKeys } from '../utils/edit-form'
 import { useEditFormHistory } from './useEditFormHistory'
+import { useValueVersions } from './useValueVersions'
+import type { ValueVersions } from './useValueVersions'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import { useEditFormLocale } from './useEditFormLocale'
 import { useEditFormValidation } from './useEditFormValidation'
@@ -48,6 +50,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   const baseline = ref<Record<string, unknown>>({})
 
   const values = reactive<Record<string, unknown>>({})
+  const versions = useValueVersions()
+  const savedVersions = shallowRef<ValueVersions>({})
   const formError = ref('')
   const sessionExpired = ref(false)
   const saving = ref(false)
@@ -77,6 +81,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const { canUndo, canRedo, recordHistory, undo, redo, resetHistory } = useEditFormHistory({
     values,
+    versions,
     onRestore: () => {
       for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
       formError.value = ''
@@ -84,14 +89,23 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
-    deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
+    deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadPrimaryTitle, loadDelivery,
   })
 
-  const dirty = computed(() => !valuesEqual(values, baseline.value))
-  const dirtyKeys = computed(() => fieldKeys().filter((k) => !valuesEqual(values[k], baseline.value[k])))
+  function changed(key: string): boolean {
+    return versions.of(key) !== savedVersions.value[key] && !valuesEqual(values[key], baseline.value[key])
+  }
+  const dirty = computed(() => {
+    void versions.revision.value
+    return [...new Set([...Object.keys(values), ...Object.keys(baseline.value)])].some(changed)
+  })
+  const dirtyKeys = computed(() => {
+    void versions.revision.value
+    return fieldKeys().filter(changed)
+  })
 
   const statusField = computed(() => workflow.value?.field ?? '')
   const savedStatus = computed(() =>
@@ -112,6 +126,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     assertFormField(name, fields.value, collection)
     recordHistory(coalesceAs)
     values[name] = value
+    versions.bump(name)
 
     if (name === blocksField.value && blockErrors.value.size) {
       const editedId = /^content:prop:([^:]+):/.exec(coalesceAs)?.[1]
@@ -128,6 +143,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     for (const [target, from] of Object.entries(derived.value)) {
       if (from !== name || !following[target]) continue
       values[target] = slugify(typeof value === 'string' ? value : '')
+      versions.bump(target)
       validateOne(target)
     }
     formError.value = ''
@@ -153,6 +169,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     id,
     locale: () => locale.value,
     values,
+    valuesRevision: versions.revision,
     dirtyKeys: () => dirtyKeys.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
@@ -240,6 +257,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     editorType,
     workflow,
     values,
+    valuesRevision: versions.revision,
     errors,
     blockErrors,
     rowErrors,

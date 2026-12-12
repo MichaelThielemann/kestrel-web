@@ -64,7 +64,7 @@ function publishNow(): void {
   publisher.cancel()
   publishSnapshot()
 }
-watch(() => ctx?.values, () => { if (ctx) publisher.request() }, { deep: true })
+watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
 
 const stage = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)

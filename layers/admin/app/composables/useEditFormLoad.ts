@@ -5,6 +5,7 @@ import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/ut
 import { initialValues, mergeInFlightEdits, slugFromWire, snapshotValues, stripLinkResolution } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
+import type { ValueVersions, ValueVersionsHandle } from './useValueVersions'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 
 export interface UseEditFormLoadOptions {
@@ -14,6 +15,8 @@ export interface UseEditFormLoadOptions {
   id: string
   locale: Ref<string>
   values: Record<string, unknown>
+  versions: ValueVersionsHandle
+  savedVersions: Ref<ValueVersions>
   fields: Ref<Record<string, SerializedField>>
   fieldLayout: Ref<LayoutNode[] | undefined>
   mode: Ref<'multi' | 'single'>
@@ -38,7 +41,7 @@ export interface UseEditFormLoadOptions {
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const {
-    deps, schema, collection, id, locale, values, fields, fieldLayout, mode, translatable,
+    deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadPrimaryTitle, loadDelivery,
@@ -72,10 +75,14 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     for (const k of slugKeys.value) next[k] = slugFromWire(next[k], homeSlugOf(schema.value))
 
     const merged = inFlightSnapshot ? mergeInFlightEdits(next, inFlightSnapshot, snapshotValues(values)) : next
-    for (const k of Object.keys(merged)) values[k] = merged[k]
+    for (const k of Object.keys(merged)) {
+      values[k] = merged[k]
+      versions.bump(k)
+    }
 
     for (const target of Object.keys(derived.value)) following[target] = source?.[target] == null
     baseline.value = snapshotValues(next)
+    savedVersions.value = Object.fromEntries(Object.keys(merged).filter((k) => merged[k] === next[k]).map((k) => [k, versions.of(k) ?? -1]))
 
     resetHistory()
     blockErrors.value = new Map()

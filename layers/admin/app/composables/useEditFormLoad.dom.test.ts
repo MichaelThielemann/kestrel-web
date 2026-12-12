@@ -4,6 +4,7 @@ import type { ActionDeps } from '../actions/types'
 import type { CollectionVerb } from '#kestrel/pipelines'
 import { boundaryCast } from '#kestrel/cast'
 import { useEditFormLoad } from './useEditFormLoad'
+import { useValueVersions } from './useValueVersions'
 
 function loader(verbs: CollectionVerb[]) {
   const requested: string[] = []
@@ -24,6 +25,8 @@ function loader(verbs: CollectionVerb[]) {
     id: 'notice',
     locale: ref('de'),
     values: reactive({}),
+    versions: useValueVersions(),
+    savedVersions: ref({}),
     fields: ref({}),
     fieldLayout: ref(undefined),
     mode: ref('single'),

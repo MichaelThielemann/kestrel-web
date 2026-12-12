@@ -3,6 +3,7 @@ import { ref, nextTick, reactive } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { useBlockTree } from './useBlockTree'
 import { useEditFormHistory } from './useEditFormHistory'
+import { useValueVersions } from './useValueVersions'
 import { boundaryCast } from '#kestrel/cast'
 
 const schemas = ref<Record<string, SerializedBlock>>({ hero: { name: 'hero', fields: {} } })
@@ -92,7 +93,7 @@ describe('useBlockTree edits and the undo history', () => {
       body: [{ id: 'a', type: 'hero', props: { title: '' } }],
       blockAliases: { en: { a: 'Teaser' } },
     })
-    const history = useEditFormHistory({ values, onRestore: () => {} })
+    const history = useEditFormHistory({ values, versions: useValueVersions(), onRestore: () => {} })
     const setField = (name: string, value: unknown, coalesceAs: string) => {
       history.recordHistory(coalesceAs)
       values[name] = value

@@ -1,23 +1,37 @@
 import { computed, shallowRef } from 'vue'
-import { snapshotValues } from '../utils/edit-form'
+import { historySize, readSnapshot, takeSnapshot } from '../utils/history-snapshot'
+import type { HistorySnapshot } from '../utils/history-snapshot'
+import type { ValueVersionsHandle } from './useValueVersions'
 
 const COALESCE_MS = 600
 const HISTORY_LIMIT = 100
+const HISTORY_SIZE_LIMIT = 8_000_000
 
 export interface UseEditFormHistoryOptions {
   values: Record<string, unknown>
+  versions: ValueVersionsHandle
   onRestore: () => void
 }
 
-export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
-  const { values, onRestore } = opts
+function bounded(stack: HistorySnapshot[]): HistorySnapshot[] {
+  let out = stack.slice(-HISTORY_LIMIT)
+  while (out.length > 1 && historySize(out) > HISTORY_SIZE_LIMIT) out = out.slice(1)
+  return out
+}
 
-  const past = shallowRef<Record<string, unknown>[]>([])
-  const future = shallowRef<Record<string, unknown>[]>([])
+export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
+  const { values, versions, onRestore } = opts
+
+  const past = shallowRef<HistorySnapshot[]>([])
+  const future = shallowRef<HistorySnapshot[]>([])
   const canUndo = computed(() => past.value.length > 0)
   const canRedo = computed(() => future.value.length > 0)
   let coalesceKey = ''
   let coalesceAt = 0
+
+  function pushCurrent(stack: HistorySnapshot[]): HistorySnapshot[] {
+    return bounded([...stack, takeSnapshot(values, versions.snapshot(), stack.at(-1))])
+  }
 
   function recordHistory(name: string) {
     const now = Date.now()
@@ -25,14 +39,15 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = name
     coalesceAt = now
     if (coalesce) return
-    past.value = [...past.value, snapshotValues(values)].slice(-HISTORY_LIMIT)
+    past.value = pushCurrent(past.value)
     future.value = []
   }
 
-  function restore(snap: Record<string, unknown>) {
-    const fresh = snapshotValues(snap)
+  function restore(snap: HistorySnapshot) {
+    const fresh = readSnapshot(snap)
     for (const k of Object.keys(fresh)) values[k] = fresh[k]
     for (const k of Object.keys(values)) if (!(k in fresh)) Reflect.deleteProperty(values, k)
+    versions.restore(snap.versions)
     coalesceKey = ''
     onRestore()
   }
@@ -40,7 +55,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   function undo() {
     const snap = past.value.at(-1)
     if (!snap) return
-    future.value = [...future.value, snapshotValues(values)]
+    future.value = pushCurrent(future.value)
     past.value = past.value.slice(0, -1)
     restore(snap)
   }
@@ -48,7 +63,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   function redo() {
     const snap = future.value.at(-1)
     if (!snap) return
-    past.value = [...past.value, snapshotValues(values)]
+    past.value = pushCurrent(past.value)
     future.value = future.value.slice(0, -1)
     restore(snap)
   }
