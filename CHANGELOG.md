@@ -4,10 +4,9 @@
 
 ### Added
 
-- The page editor's preview fills the width of its pane by default, and a "Fit to width" / "An Breite anpassen" button
-  next to the device and size controls returns to that after a device or a size was picked. A pane wider than the
-  desktop width (1440 px) shows the page at the pane's own width instead of a centred 1440 px column; a narrower
-  pane shows the desktop width scaled down, as before. A stored preview size that is the desktop default fits too.
+- A "Fit to width" / "An Breite anpassen" button next to the device and size controls of the page editor's preview
+  makes the preview fill the width of its pane again after a device or a size was picked; it shows as pressed while
+  the preview fits.
 
 - The crop editor shows the whole image around the crop window, dimmed by a mask clipped to the image, and after a
   save it says "Saving the crop…" and then "Generating variants (x of y)" next to the Save button until the variants
@@ -355,6 +354,10 @@
 
 ### Changed
 
+- The page editor's preview fills the width of its pane by default instead of showing the desktop size. A pane wider
+  than the desktop width (1440 px) shows the page at the pane's own width instead of a centred 1440 px column; a
+  narrower pane shows the desktop width scaled down, as before. A preview size stored as the desktop default
+  (1440 × auto) counts as filling the pane, so editors who never picked a size get the new default too.
 - After a save, the crop editor stays open until the variants are rendered and then reports how it ended in a toast:
   success, a warning when some variants failed (with the retry under System → Images, or the hint to ask an
   administrator), or a warning when the wait stalls. Save carries `aria-disabled` and `aria-busy` while the editor

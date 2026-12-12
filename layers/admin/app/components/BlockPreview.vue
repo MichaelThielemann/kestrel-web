@@ -115,7 +115,7 @@ onUnmounted(() => {
       <p class="block-preview__label">{{ t('preview.label') }}</p>
 
       <div class="block-preview__tools">
-        <KestrelUiTooltip>
+        <KestrelUiTooltip side="bottom">
           <KestrelUiButton
             type="button"
             variant="ghost"
@@ -129,7 +129,7 @@ onUnmounted(() => {
         <span class="block-preview__sep" aria-hidden="true" />
 
         <template v-if="ctx">
-          <KestrelUiTooltip>
+          <KestrelUiTooltip side="bottom">
             <KestrelUiButton
               type="button"
               variant="ghost"
@@ -144,7 +144,7 @@ onUnmounted(() => {
         </template>
 
         <div class="block-preview__group" role="group" :aria-label="t('preview.deviceLabel')">
-          <KestrelUiTooltip>
+          <KestrelUiTooltip side="bottom">
             <KestrelUiButton
               type="button"
               variant="ghost"
@@ -157,7 +157,7 @@ onUnmounted(() => {
             />
             <template #content>{{ t('preview.fit') }} · {{ shownWidth }} × {{ t('preview.auto') }}</template>
           </KestrelUiTooltip>
-          <KestrelUiTooltip v-for="p in presets" :key="p.key">
+          <KestrelUiTooltip v-for="p in presets" :key="p.key" side="bottom">
             <KestrelUiButton
               type="button"
               variant="ghost"
@@ -264,9 +264,12 @@ onUnmounted(() => {
       gap: var(--space-1);
     }
 
-    &__seg--active {
-      color: var(--color-primary-text);
-      background: var(--color-surface-2);
+    .ui-button.block-preview__seg--active {
+      &,
+      &:hover:not(:disabled) {
+        color: var(--color-on-primary);
+        background: var(--color-primary-solid);
+      }
     }
 
     &__sep {
