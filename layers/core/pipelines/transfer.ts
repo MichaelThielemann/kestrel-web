@@ -10,6 +10,7 @@ import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import { anonymousHolds } from "./field-grants";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
+import { REQUEST_BOUND_STEPS } from "./request-bound";
 import type { Feature, PresetSink } from "./checkPreset";
 
 export type { ExportRoute, TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
@@ -249,13 +250,22 @@ export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly 
     if (Object.hasOwn(pipelines, route.source)) continue;
     sink.warn({ code: "preset/transfer-source-missing", pipeline: route.pipeline, message: `preset: feature "transfer" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose – unless pipelines/index.ts defines "${route.source}", that part of a transfer file is not imported or exported` });
   }
-  const derived = deriveTransferPipelines(composed, routes, {}, exports);
+  const derived = deriveTransferPipelines(composed, routes, { describe: describeRequestBound }, exports);
+  for (const refused of derived.refused) {
+    if (refused.step === undefined) continue;
+    sink.report({ code: "preset/transfer-request-bound", pipeline: refused.pipeline, message: `preset: feature "transfer" cannot import or export through pipeline "${refused.pipeline}": ${refused.message} – move the step out of that pipeline, or exclude its transfer route` });
+  }
   if (modules.some((entry) => entry.use === EVENTS_QUEUE_MODULE)) {
     const queue = parsedConfigOf(modules, EVENTS_QUEUE_MODULE);
     const lanes = queue === undefined ? undefined : valueOf(queue, "lanes");
     const laned = new Set(isRecord(lanes) ? Object.values(lanes).flatMap(strings) : []);
     const unlaned = derived.pipelines.map((pipeline) => pipeline.name).filter((name) => !laned.has(name));
     if (unlaned.length > 0) {
+function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
+  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
+  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
+}
+
       sink.report({ code: "preset/transfer-lane", pipeline: unlaned[0], message: `preset: module "${EVENTS_QUEUE_MODULE}" runs ${unlaned.map((name) => `"${name}"`).join(", ")} in no lane – a long import would hold up the editors' events; merge transferQueueConfig() into the entry, or use presetModuleConfig()` });
     }
     const queueAttempts = numberOf(modules, EVENTS_QUEUE_MODULE, "maxAttempts");

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { boot, defineConfig, defineModule, definePipeline, effectiveModuleConfig, isOk, KestrelBootError, type Logger, type ModuleDefinition } from "@michaelthielemann/kestrel";
+import { boot, defineConfig, defineModule, definePipeline, effectiveModuleConfig, isOk, KestrelBootError, type Kestrel, type Logger, type ModuleDefinition } from "@michaelthielemann/kestrel";
 import { failure } from "@michaelthielemann/kestrel/errors";
 import { err } from "@michaelthielemann/kestrel/result";
 import { stepFactory } from "@michaelthielemann/kestrel/context";
@@ -17,6 +17,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, featureOrder, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature, PresetPipelineChanges } from "#kestrel/pipelines";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
+import { REQUEST_BOUND_READS, REQUEST_BOUND_STEPS } from "../pipelines/request-bound";
 import { uploadLimits } from "./utils/limits";
 import { inlineTypesFor } from "./utils/inline-types";
 import { bootWithAdminBootstrapCheck } from "./utils/admin-bootstrap";
@@ -67,6 +68,10 @@ function asFeatures(names: readonly string[]): Feature[] {
 }
 
 async function bootPlaygroundModel(features: Feature[], prefix: string, migrations?: { migrations: []; mode: "check" }): Promise<readonly unknown[]> {
+  return bootPlaygroundModelWith(features, prefix, migrations, (kestrel) => kestrel.warnings);
+}
+
+async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T): Promise<T> {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
@@ -90,7 +95,7 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
     const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger: collectingLogger() });
     try {
       await kestrel.start();
-      return kestrel.warnings;
+      return read(kestrel);
     } finally {
       await kestrel.stop();
     }
@@ -440,6 +445,14 @@ describe("boot", () => {
       const warnings = await bootPlaygroundModel([...featureOrder], "kestrel-web-boot-every-feature-", { migrations: [], mode: "check" });
       const authz = warnings.filter((warning) => typeof warning === "object" && warning !== null && "module" in warning && warning.module === "authz/roles");
       expect(authz, `authz/roles warnings: ${JSON.stringify(authz)}`).toEqual([]);
+    }, 15000);
+
+    it("keeps request-bound.ts's step list in sync with the steps of every module that read the request", async () => {
+      const bound = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-request-bound-", { migrations: [], mode: "check" }, (kestrel) => Object.fromEntries(kestrel.describe().steps.flatMap((step) => {
+        const read = step.description.reads.find((path) => REQUEST_BOUND_READS.has(path.replace(/\?$/, "").split(".", 1)[0] ?? path));
+        return read === undefined ? [] : [[step.name, read]];
+      })));
+      expect(Object.fromEntries(REQUEST_BOUND_STEPS)).toEqual(bound);
     }, 15000);
 
     it("refuses to boot the default feature set with an empty anonymous role, naming the missing media.read permission", async () => {
