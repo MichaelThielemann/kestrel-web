@@ -35,7 +35,8 @@
     such as `GET /<single>` of a block single without a workflow, which answers the stored body as it is.
   - Editors hide and show a block with **Hide** / **Show** in the block tree's "More actions" menu or with the **Show
     on the website** switch above its fields, where the collection is `blocks.hideable` and the role may change the
-    content; it is one undo step and announced to screen readers. The tree marks a hidden block with a grey line and
+    content; it is one undo step and announced to screen readers. **Show** stays available for a hidden block where
+    the collection does not allow hiding, and pasting a hidden block there says it stays hidden and can be shown. The tree marks a hidden block with a grey line and
     an eye-off icon named "Hidden", and the blocks inside it with a dashed grey line; the selection line wins. The
     preview next to the editor shows a hidden block dimmed with a "Hidden" label; the preview tab shows the visitor
     view and says how many hidden blocks it leaves out. The new site texts are `previewHiddenBlock` and

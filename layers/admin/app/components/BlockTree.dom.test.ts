@@ -388,7 +388,7 @@ describe('BlockTree hidden blocks', () => {
     expect(label.find('.block-tree__hidden-icon').exists()).toBe(true)
   })
 
-  it('offers Hide or Show in the row menu only where blocks can be hidden, and hides through ctx.ops.setHidden', async () => {
+  it('offers Hide in the row menu where blocks can be hidden, and hides through ctx.ops.setHidden', async () => {
     const ctx = createCtx()
     ctx.hideable = true
     ctx.ops.setHidden = vi.fn()
@@ -415,12 +415,26 @@ describe('BlockTree hidden blocks', () => {
     await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('c1', false))
   })
 
-  it('offers neither Hide nor Show where blocks cannot be hidden', async () => {
+  it('offers no Hide for a visible block where blocks cannot be hidden', async () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     const items = (await menuItems(wrapper, 2, 'Hero')).map((item) => item.textContent)
     expect(items).not.toContain(en['blocks.menuHide'])
     expect(items).not.toContain(en['blocks.menuShow'])
+  })
+
+  it('still offers Show for a hidden block where blocks cannot be hidden, so the block is never stuck', async () => {
+    const ctx = createCtx()
+    ctx.ops.setHidden = vi.fn()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const items = await menuItems(wrapper, 1, 'Container')
+    expect(items.map((item) => item.textContent)).not.toContain(en['blocks.menuHide'])
+    const show = items.find((item) => item.textContent === en['blocks.menuShow'])
+    expect(show).toBeDefined()
+    show!.click()
+    await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('c1', false))
   })
 })

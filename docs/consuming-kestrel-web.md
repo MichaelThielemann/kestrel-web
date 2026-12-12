@@ -1787,7 +1787,9 @@ and leave it out of `roles.anonymousFields`. Without the field the editor offers
 
 Where the collection allows it (`blocks.hideable`, see "Hidden blocks" in §5), an editor can hide a block from
 visitors and show it again: with **Hide** / **Show** in the block's "More actions" menu in the block tree, or with the
-**Show on the website** switch above the block's fields, both only with the right to change the content. The tree
+**Show on the website** switch above the block's fields, both only with the right to change the content. A block that
+is hidden where the collection does not allow hiding, because it was pasted there or the collection stopped allowing
+it, still offers **Show** and the switch, but cannot be hidden again; pasting it says so. The tree
 marks a hidden block with a grey line and a struck-through eye named "Hidden"; the blocks inside it get a dashed grey
 line and are named "hidden with its parent block" for a screen reader, and the blue line of the selected block wins
 over the grey one. Hiding or showing is announced to screen readers and is one undo step. The preview next to the

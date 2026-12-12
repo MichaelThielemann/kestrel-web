@@ -19,6 +19,7 @@ export interface BlockClipboardTree {
 export interface BlockClipboardDeps {
   t: (key: string, params?: Record<string, unknown>) => string
   toast: { success: (message: string) => void; error: (message: string) => void; info: (message: string) => void }
+  hideable?: () => boolean
 }
 
 function readLocalStorage(): string | null {
@@ -85,8 +86,11 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
     if (result.insertedCount > 0) {
       const pasted = deps.t(result.insertedCount === 1 ? 'blocks.pasted' : 'blocks.pastedPlural', { n: result.insertedCount })
       const aliases = result.droppedAliases.map((alias) => deps.t('blocks.aliasQuote', { alias })).join(', ')
-      const note = result.droppedAliases.length === 0 ? '' : deps.t(result.aliasesOff ? 'blocks.aliasNotPastedOff' : 'blocks.aliasNotPastedTaken', { aliases })
-      if (note) deps.toast.info(`${pasted}. ${note}`)
+      const notes = [
+        ...(result.droppedAliases.length === 0 ? [] : [deps.t(result.aliasesOff ? 'blocks.aliasNotPastedOff' : 'blocks.aliasNotPastedTaken', { aliases })]),
+        ...(result.hiddenCount === 0 || deps.hideable?.() !== false ? [] : [deps.t(result.hiddenCount === 1 ? 'blocks.hiddenPastedOff' : 'blocks.hiddenPastedOffPlural', { n: result.hiddenCount })]),
+      ]
+      if (notes.length) deps.toast.info(`${pasted}. ${notes.join(' ')}`)
       else deps.toast.success(pasted)
     }
     if (result.skippedTypes.length > 0) {

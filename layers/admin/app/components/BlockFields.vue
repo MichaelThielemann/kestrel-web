@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { computed, provide, readonly } from 'vue'
+import { computed, nextTick, provide, readonly, ref } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
@@ -44,20 +44,26 @@ const blockLayout = computed(() => props.def?.fieldLayout)
 const blockValues = computed(() => readonly(props.block.props))
 provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
+
+const titleEl = ref<HTMLElement | null>(null)
+function onShownChange(shown: boolean): void {
+  emit('update-hidden', !shown)
+  if (shown && !props.hideable) void nextTick(() => titleEl.value?.focus())
+}
 </script>
 
 <template>
   <div class="block-fields">
-    <p class="block-fields__title">{{ resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type) }}</p>
+    <p ref="titleEl" class="block-fields__title" tabindex="-1">{{ resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type) }}</p>
     <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
-    <KestrelUiField v-if="hideable" class="block-fields__visibility" :hint="t('blocks.hiddenNote')">
+    <KestrelUiField v-if="hideable || block.hidden === true" class="block-fields__visibility" :hint="t(hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote')">
       <template #default="f">
         <KestrelUiSwitch
           :model-value="block.hidden !== true"
           :label="t('blocks.showOnSite')"
           :disabled="disabled"
           :aria-describedby="f['aria-describedby']"
-          @update:model-value="(shown) => emit('update-hidden', !shown)"
+          @update:model-value="onShownChange"
         />
       </template>
     </KestrelUiField>
@@ -88,6 +94,7 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -97,6 +104,7 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
     gap: var(--space-3);
 
     &__title {
+      @include mixins.focus-ring;
       margin: 0;
       font-size: var(--text-sm);
       font-weight: var(--weight-medium);

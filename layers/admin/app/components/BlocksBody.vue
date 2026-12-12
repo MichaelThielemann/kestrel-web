@@ -40,8 +40,11 @@ const tree = useBlockTree(
 const { selectedId, selectedBlock } = tree
 useInvalidInputNotice(selectedId, ctx)
 
+const { collections } = useCollections()
+const hideable = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection)?.blocks?.hideable === true)
+
 const toast = useToast()
-const clipboard = useBlockClipboard(tree, { t, toast })
+const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.value })
 
 const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 'json'))
 
@@ -66,12 +69,9 @@ function addAndFocus(parentId: string | null, slotName: string | null, type: str
   void nextTick(tryFocus)
 }
 
-const { collections } = useCollections()
-const hideable = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection)?.blocks?.hideable === true)
-
 function setHidden(id: string, hidden: boolean): void {
   const block = findInTree(tree.blocks.value, id)?.block
-  if (!block || !hideable.value || !ctx.canWrite.value) return
+  if (!block || !ctx.canWrite.value || (hidden && !hideable.value)) return
   tree.setHidden(id, hidden)
   announce(t(hidden ? 'blocks.hiddenAnnounce' : 'blocks.shownAnnounce', { name: blockDisplayName(block, byName.value[block.type], lang.value) }))
 }

@@ -38,7 +38,7 @@ const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
   { label: t('blocks.menuCopy'), value: 'copy' },
   { label: t('blocks.menuPaste'), value: 'paste' },
-  ...(props.hideable ? [{ label: t(props.hidden ? 'blocks.menuShow' : 'blocks.menuHide'), value: props.hidden ? 'show' : 'hide' }] : []),
+  ...(props.hidden ? [{ label: t('blocks.menuShow'), value: 'show' }] : props.hideable ? [{ label: t('blocks.menuHide'), value: 'hide' }] : []),
   { label: t('blocks.menuRemove'), value: 'remove', danger: true },
 ])
 </script>

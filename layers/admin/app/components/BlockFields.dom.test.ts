@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, inject } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -148,7 +148,7 @@ describe('BlockFields and the language of the edited content', () => {
 describe('BlockFields visibility switch', () => {
   const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
 
-  it('offers no switch where blocks cannot be hidden', async () => {
+  it('offers no switch for a visible block where blocks cannot be hidden', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
     expect(wrapper.find('[role="switch"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['blocks.hiddenNote'])
@@ -178,6 +178,19 @@ describe('BlockFields visibility switch', () => {
     const note = wrapper.get(`[id="${describedby}"]`)
     expect(note.text()).toBe(en['blocks.hiddenNote'])
     expect(en['blocks.hiddenNote']).toMatch(/not mean confidential.*exports/)
+  })
+
+  it('offers the switch for a hidden block where blocks cannot be hidden, says it cannot be hidden again, and keeps focus in the pane once shown', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const toggle = wrapper.get('[role="switch"]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(wrapper.get(`[id="${toggle.attributes('aria-describedby')}"]`).text()).toBe(en['blocks.showOnlyNote'])
+    await toggle.trigger('click')
+    expect(wrapper.emitted('update-hidden')).toEqual([[false]])
+    await wrapper.setProps({ block })
+    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.block-fields__title').element))
   })
 
   it('keeps the switch disabled while the fields are', async () => {
