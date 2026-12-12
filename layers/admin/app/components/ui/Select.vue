@@ -16,11 +16,12 @@ const props = withDefaults(
 
 const model = defineModel<string | null>()
 const showsPlaceholder = computed(() => !!props.placeholder && (model.value === null || model.value === undefined || model.value === ''))
+const selectedLabel = computed(() => props.options.find((o) => o.value === model.value)?.label)
 </script>
 
 <template>
   <span class="ui-select" :class="{ 'ui-select--slim': slim }">
-    <select v-model="model" :disabled="disabled" class="ui-select__field" :class="{ 'ui-select__field--placeholder': showsPlaceholder }" v-bind="$attrs">
+    <select v-model="model" :disabled="disabled" :title="selectedLabel" class="ui-select__field" :class="{ 'ui-select__field--placeholder': showsPlaceholder }" v-bind="$attrs">
       <option v-if="placeholder" :value="model === '' ? '' : null" disabled>{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
     </select>

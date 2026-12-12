@@ -28,11 +28,15 @@ interface RenderRow { fields: string[]; cols: string }
 type RenderNode = { kind: 'row'; row: RenderRow } | { kind: 'group'; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const isVisible = (name: string) => !!props.fields[name] && isFieldVisible(props.fields[name], props.values)
-const showsOneChoice = (field: FieldDef | undefined): boolean =>
-  field !== undefined && fieldIs(field, 'choice') && !field.options.multiple && field.options.display !== 'buttons'
+const CHOICE_CHROME_CH = 5
+const longestChoice = (field: FieldDef | undefined): number | undefined => {
+  if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons') return undefined
+  return Math.max(0, ...field.options.choices.map((c) => (resolveLocalized(c.label, lang.value) ?? c.value).length))
+}
 const trackToCss = (t: LayoutTrack, field: FieldDef | undefined): string => {
   if (typeof t !== 'number') return t
-  return showsOneChoice(field) ? `minmax(max-content, ${t}fr)` : `${t}fr`
+  const longest = longestChoice(field)
+  return longest === undefined ? `${t}fr` : `minmax(min(${longest + CHOICE_CHROME_CH}ch, 50%), ${t}fr)`
 }
 
 function pruneRow(fields: string[], tracks: LayoutTrack[] = []): RenderRow {

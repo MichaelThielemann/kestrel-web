@@ -53,3 +53,14 @@ describe('UiSelect placeholder', () => {
     wrapper.unmount()
   })
 })
+
+describe('a select whose value may not fit', () => {
+  it('carries the full label of the chosen option as its title, and none while the placeholder shows', async () => {
+    const chosen = await mountSuspended(Select, { props: { modelValue: 'review', options: [{ value: 'review', label: 'Wartet auf Freigabe' }] } })
+    expect(chosen.get('select').attributes('title')).toBe('Wartet auf Freigabe')
+    chosen.unmount()
+    const { wrapper: empty } = await mountSelect(null)
+    expect(empty.get('select').attributes('title')).toBeUndefined()
+    empty.unmount()
+  })
+})

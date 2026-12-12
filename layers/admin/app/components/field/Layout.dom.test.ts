@@ -9,7 +9,7 @@ const choice = (options: Partial<{ multiple: boolean; display: 'select' | 'butto
   required: true,
   unique: false,
   label: 'Status',
-  options: { choices: [{ value: 'published', label: { en: 'Published', de: 'Veröffentlicht' } }], ...options },
+  options: { choices: [{ value: 'draft', label: 'Entwurf' }, { value: 'published', label: 'Veröffentlicht' }], ...options },
 })
 
 async function columns(status: FieldDef): Promise<string | undefined> {
@@ -22,8 +22,8 @@ async function columns(status: FieldDef): Promise<string | undefined> {
 }
 
 describe('the columns of a field row', () => {
-  it('never make a single-choice select narrower than its label', async () => {
-    expect(await columns(choice())).toBe('2fr minmax(max-content, 1fr)')
+  it('give a single choice room for its longest label and its select chrome, at most half the row, in edit and view-only alike', async () => {
+    expect(await columns(choice())).toBe('2fr minmax(min(19ch, 50%), 1fr)')
   })
 
   it('keep plain fractions for choices shown as buttons or as a multiple choice', async () => {
