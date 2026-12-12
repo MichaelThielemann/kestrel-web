@@ -1881,7 +1881,8 @@ equals one without props. Any difference between the normalized trees (props, or
 `utils/revision-block-diff.ts` also lists the blocks by id across the whole tree: `added` and `removed` (the
 id exists in one tree only, or has another type), `moved` (another parent block or slot, or outside the longest
 run of blocks that kept their order inside one container, so inserting or removing a block moves none of its
-siblings) and `changed` (the block's own props, named; children count separately). A block has one entry
+siblings), `changed` (the block's own props, named; children count separately) and `hidden` or `shown` (its own
+`hidden: true` differs). A block has one entry
 carrying all its kinds and its 1-based position in the depth-first order of the editor's tree (of the
 version's tree for a removed block); the entries are sorted by that position. A tree with a missing or
 repeated `id` has no list and shows the "block content changed" line alone. Repeater rows and text are
@@ -1889,7 +1890,10 @@ compared as whole values, not row by row or word by word. `actions/revisions.ts`
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
 selection and the detail fetch. After a restore the editor reloads through
 `EditorExpose.reload()` (`useEditForm`'s `reload`, which re-fetches the row and re-baselines) and the
-history reloads, so the head marker moves without a page reload.
+history reloads, so the head marker moves without a page reload. The restore confirmation also lists the blocks the
+restore makes visible or hides (`visibilityChanges` in `revision-block-diff.ts`, saved record against version): a
+block counts when it or a block around it is hidden, only the outermost block of a subtree that turns with it is
+named, and a block in one tree only is no visibility change.
 
 ## Page builder
 `pages.body` is `BlockNode[]` (`{ id?, type, props?, slots? }`), opaque JSON to the backend. Definitions
@@ -1958,7 +1962,9 @@ its current `SerializedBlock.fields` still declares — the same reconciliation 
 dropped; a field the schema newly requires but the clipboard node lacks stays absent, so client
 validation reports it same as an empty field on a freshly added block. Media and link references are
 left untouched (same referenced id/instance). An alias names one block, so a duplicate (`duplicateById`, children included)
-never takes the alias along and its info toast says which aliases it left out. A pasted block keeps its alias unless
+never takes the alias along and its info toast says which aliases it left out. A node's `hidden: true` travels with
+the copy, the clipboard envelope and the paste, so a copy of a hidden block is hidden too; any other value is
+dropped. A pasted block keeps its alias unless
 the target tree, or an earlier block of the same paste, already carries it (`normalizeClipboardBlocks` takes the
 taken aliases); those are left out and named in the paste message, as are all aliases when the target has no
 `blockAliases` field. The actual splice into the tree — `pasteBlocks`

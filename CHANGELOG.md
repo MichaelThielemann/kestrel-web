@@ -33,6 +33,15 @@
     read the editor loads a document from to be booted.
   - `withoutHiddenBlocks(nodes)` in the public layer strips hidden blocks from a body that code of your own fetched,
     such as `GET /<single>` of a block single without a workflow, which answers the stored body as it is.
+  - Editors hide and show a block with **Hide** / **Show** in the block tree's "More actions" menu or with the **Show
+    on the website** switch above its fields, where the collection is `blocks.hideable` and the role may change the
+    content; it is one undo step and announced to screen readers. The tree marks a hidden block with a grey line and
+    an eye-off icon named "Hidden", and the blocks inside it with a dashed grey line; the selection line wins. The
+    preview next to the editor shows a hidden block dimmed with a "Hidden" label; the preview tab shows the visitor
+    view and says how many hidden blocks it leaves out. The new site texts are `previewHiddenBlock` and
+    `previewHiddenBlocks`. Duplicating or pasting a block, duplicating an entry and copying from another language
+    keep blocks hidden. The revision history names blocks hidden or shown in the editor, and the restore confirmation
+    lists the blocks a restore makes visible or hides. The switch notes that hidden is not confidential.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
   without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A

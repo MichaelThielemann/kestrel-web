@@ -1785,6 +1785,19 @@ not localized), which `presetModuleConfig()` adds for every `editor: "blocks"` c
 a hand-written module list, declare `blockAliases: { type: "json" }` in the content type to turn aliases on,
 and leave it out of `roles.anonymousFields`. Without the field the editor offers no aliases.
 
+Where the collection allows it (`blocks.hideable`, see "Hidden blocks" in §5), an editor can hide a block from
+visitors and show it again: with **Hide** / **Show** in the block's "More actions" menu in the block tree, or with the
+**Show on the website** switch above the block's fields, both only with the right to change the content. The tree
+marks a hidden block with a grey line and a struck-through eye named "Hidden"; the blocks inside it get a dashed grey
+line and are named "hidden with its parent block" for a screen reader, and the blue line of the selected block wins
+over the grey one. Hiding or showing is announced to screen readers and is one undo step. The preview next to the
+editor shows a hidden block dimmed, outlined dashed and labelled "Hidden"; the preview tab shows the page as a visitor
+sees it, without the hidden blocks, and says above it how many it leaves out. A duplicated or pasted block, a
+duplicated entry and a copy from another language keep every block hidden that was hidden. The revision history names
+the blocks hidden or shown in the editor, and the restore confirmation lists the blocks a restore makes visible or
+hides. The switch carries the note that hidden is not confidential: the block stays in the saved content, in earlier
+versions and in exports, and media it uses stay reachable at their address.
+
 **Block name** = the kebab-cased file name: `Hero.vue` → `hero`, `BoxedContainer.vue` → `boxed-container`.
 
 **Rendering helpers** (auto-imported as well): `resolveRichtextLinks(html, (collection, id) => href)` turns the
@@ -2059,8 +2072,9 @@ a route, and an import of a marked file overwrites a stored document that holds 
 `removeHiddenBlocks`.
 
 **Your own renderers.** A collection view of your own (`useCollectionView`) gets the document without hidden blocks
-on the site. In the editor preview it gets them with `hidden: true` (`BlockNode.hidden`): skip or dim them, or render
-the body through `KestrelBlockRenderer`. `KestrelBlockRenderer` and the page payload leave out every node marked
+on the site and in the preview tab. In the preview next to the editor it gets them with `hidden: true`
+(`BlockNode.hidden`): skip or dim them, or render the body through `KestrelBlockRenderer`, which marks them there with
+the site text `previewHiddenBlock`. `KestrelBlockRenderer` and the page payload leave out every node marked
 `hidden: true` in any collection, so a body schema of your own must not use a node key `hidden` for anything else.
 
 ### Link targets
@@ -2174,7 +2188,9 @@ export default defineSiteI18n({
 
 The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbidden`, `unavailable`, `error`, `home`,
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
-`previewUnknownBlock` (with `{type}` for the block type) and `previewBlockError`; a key that does not exist is a
+`previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewHiddenBlock` (the label of a
+hidden block in the editor's preview) and `previewHiddenBlocks` (with `{count}`, the note of the preview tab about the
+hidden blocks it leaves out); a key that does not exist is a
 type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another
