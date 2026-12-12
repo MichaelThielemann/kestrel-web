@@ -263,7 +263,7 @@ other and the files that import it fail to typecheck, naming the missing export.
 | `defaultLocale` | `string` | none | as above, plus `error.vue` and `_preview/[key].vue` | the primary locale: the one that is not URL-prefixed, the redirect target for an untranslated page, and `locales.primary` in the admin schema |
 | `prefixPrimary` | `boolean` | none | `[...slug].vue`, `default.vue`, `error.vue`, `useSite.ts`; the schema route | `false`: the primary locale gets no URL prefix (`/about`; `en` is `/en/about`). `true`: every locale is prefixed. Either way, `GET /api/admin/schema` reports this back so the admin's slug preview and canonical-URL field match the site |
 | `untranslatedPages` | `"notFound" \| "redirect"` | `"notFound"` | `[...slug].vue` only | what happens when a page resolves but the requested locale owns none of its localized fields: `"redirect"` 302s to the primary-locale path, `"notFound"` throws 404. See **Untranslated pages** above |
-| `previewBanner` | `boolean` | `true` | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere |
+| `previewBanner` | `boolean` | `true` | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere. The note of the preview tab that says how many hidden blocks it leaves out does not depend on it: it shows whenever the page has hidden blocks |
 | `homeSlug` | `string` | none | `[...slug].vue` (via `primaryPathOf`) | the slug whose page is the site root: `primaryPathOf` turns that record's slug into `/` instead of `/home` when it builds a locale or redirect path. Backend counterpart: `presetModuleConfig({ homeSlug })` (§3), the slug `site-default` serves at the root; `definePreset()` takes it from that entry (§4) and interpolates it into `resolvePage`'s `site.resolve:pages?home=…`. `GET /api/admin/schema` reports it, so the admin's slug field shows the page with this slug as empty and saves an empty slug as this value. |
 | `contentTypes` | `Record<string, ContentModelType>` | none | `kestrel.config.ts` (`definePreset`), `shared/collections-ui.ts`, `[...slug].vue` | the collections: their pipelines, routes, permissions and admin UI (§2 above) |
 | `contentModel` | `{ locales, defaultLocale, types }` | none | `presetModuleConfig({ model })` | the `content-default` and `media-default` module config |
@@ -1794,7 +1794,8 @@ marks a hidden block with a grey line and a struck-through eye named "Hidden"; t
 line and are named "hidden with its parent block" for a screen reader, and the blue line of the selected block wins
 over the grey one. Hiding or showing is announced to screen readers and is one undo step. The preview next to the
 editor shows a hidden block dimmed, outlined dashed and labelled "Hidden"; the preview tab shows the page as a visitor
-sees it, without the hidden blocks, and says above it how many it leaves out. A duplicated or pasted block, a
+sees it, without the hidden blocks, and says above it how many it leaves out, whatever `previewBanner` is set to. A
+duplicated or pasted block, a
 duplicated entry and a copy from another language keep every block hidden that was hidden. The revision history names
 the blocks hidden or shown in the editor, and the restore confirmation lists the blocks a restore makes visible or
 hides. The switch carries the note that hidden is not confidential: the block stays in the saved content, in earlier
@@ -2191,8 +2192,8 @@ export default defineSiteI18n({
 The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbidden`, `unavailable`, `error`, `home`,
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
 `previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewHiddenBlock` (the label of a
-hidden block in the editor's preview) and `previewHiddenBlocks` (with `{count}`, the note of the preview tab about the
-hidden blocks it leaves out); a key that does not exist is a
+hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
+note of the preview tab about the hidden blocks it leaves out; the second for exactly one); a key that does not exist is a
 type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another

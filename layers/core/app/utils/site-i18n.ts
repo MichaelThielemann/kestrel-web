@@ -18,6 +18,7 @@ export const SITE_TEXT_KEYS = [
   "previewBlockError",
   "previewHiddenBlock",
   "previewHiddenBlocks",
+  "previewHiddenBlocksOne",
 ] as const;
 
 export type SiteTextKey = (typeof SITE_TEXT_KEYS)[number];

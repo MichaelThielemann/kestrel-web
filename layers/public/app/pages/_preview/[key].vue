@@ -48,7 +48,8 @@ const page = computed<PublicPageDocument | null>(() => {
   if (!doc || isEmbed.value || !Array.isArray(doc.body) || hiddenCount.value === 0) return doc
   return { ...doc, body: withoutHiddenBlocks(doc.body) }
 })
-const hiddenNotice = computed(() => (isEmbed.value || hiddenCount.value === 0 ? '' : fillSiteText(texts.text('previewHiddenBlocks'), { count: String(hiddenCount.value) })))
+const hiddenNoticeKey = computed(() => (hiddenCount.value === 1 ? 'previewHiddenBlocksOne' : 'previewHiddenBlocks'))
+const hiddenNotice = computed(() => (isEmbed.value || hiddenCount.value === 0 ? '' : fillSiteText(texts.text(hiddenNoticeKey.value), { count: String(hiddenCount.value) })))
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- resolvePageLayout may return a stale/unregistered name on purpose; NuxtLayout's fallback prop renders "default" when it isn't a real LayoutKey
 const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as LayoutKey)
 
@@ -131,12 +132,12 @@ useHead(() => {
   <NuxtLayout :name="pageLayout" fallback="default">
     <div v-if="page && collectionView" class="preview-page">
       <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
-      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang('previewHiddenBlocks')">{{ hiddenNotice }}</p>
+      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang(hiddenNoticeKey)">{{ hiddenNotice }}</p>
       <component :is="collectionView" :document="page" :collection="collection" />
     </div>
     <article v-else-if="page" class="site-page preview-page">
       <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
-      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang('previewHiddenBlocks')">{{ hiddenNotice }}</p>
+      <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang(hiddenNoticeKey)">{{ hiddenNotice }}</p>
       <div ref="content">
         <KestrelBlockRenderer
           :nodes="page.body ?? []"
