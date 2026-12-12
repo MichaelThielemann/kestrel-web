@@ -78,8 +78,15 @@ const lines = computed(() => {
   padding-inline-start: var(--space-4);
 }
 .page-history-consequences__blocks {
-  margin: 0;
-  padding-inline-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2);
+  padding: 0 0 0 var(--space-3);
+  border-inline-start: 2px solid var(--color-border-strong);
+  list-style: none;
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
 }
 .page-history-consequences__path {
   white-space: nowrap;
