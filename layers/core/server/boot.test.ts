@@ -21,6 +21,7 @@ import { uploadLimits } from "./utils/limits";
 import { inlineTypesFor } from "./utils/inline-types";
 import { bootWithAdminBootstrapCheck } from "./utils/admin-bootstrap";
 import { withFieldGrantHint } from "./utils/field-grant-hint";
+import { layerBootInput } from "./utils/boot-input";
 
 interface CollectedLog {
   level: "info" | "warn" | "error";
@@ -86,7 +87,7 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
     const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
     const bootedModules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger: collectingLogger() });
+    const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger: collectingLogger() });
     try {
       await kestrel.start();
       return kestrel.warnings;

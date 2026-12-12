@@ -7,6 +7,7 @@ import { boot, silentLogger } from "@michaelthielemann/kestrel";
 import { generateOpenApi } from "@michaelthielemann/kestrel-openapi";
 import { definePreset, featureOrder, presetModuleConfig } from "../layers/core/pipelines/index.ts";
 import { defineFieldTypes } from "../layers/core/field-types.ts";
+import { layerBootInput } from "../layers/core/server/utils/boot-input.ts";
 import { contentModel, contentTypes } from "../playground/shared/model.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -61,7 +62,7 @@ async function main(): Promise<void> {
     const { loadModules } = await import("@michaelthielemann/kestrel");
     const config = { modules, triggers: preset.triggers, http: null };
     const moduleDefinitions = await loadModules(repoRoot, config);
-    const kestrel = await boot({ config, modules: moduleDefinitions, pipelines: preset.pipelines, logger: silentLogger });
+    const kestrel = await boot({ ...layerBootInput({ config, modules: moduleDefinitions, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger: silentLogger });
     const doc = generateOpenApi(kestrel, { title: "@michaelthielemann/kestrel-web admin API", version: "0.0.0" });
     await kestrel.stop();
 

@@ -3,6 +3,7 @@ import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type Feature } from "#kestrel/pipelines";
+import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";
 export const ADMIN_PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -48,7 +49,8 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   });
   const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
-  const kestrel = await boot({ config: { ...config, http: null }, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines });
+  const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
+  const kestrel = await boot(layerBootInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }));
   await kestrel.start();
   const call: BootedPreset["call"] = (pipeline, trigger, input = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: trigger }, ...input });
   return {

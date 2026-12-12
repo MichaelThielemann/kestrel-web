@@ -923,6 +923,227 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/transfer/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Start an export for the caller: the collections named in content, media and users, in the locales named (all locales of the content model when none are). omitHiddenBlocks (default false) leaves the hidden blocks out of the blockFields of each chosen collection that names them and marks those collections in the manifest. transfer.advance reads it chunk by chunk through the export pipelines, as the caller, and packs it into an archive in parts */
+        post: operations["startTransferExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → A transfer job: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed */
+        get: operations["readTransferExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/exports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Cancel the job params.id in its check pass or import: no further entry runs; what was written stays */
+        post: operations["cancelTransferExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/exports/{id}/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Part `part` (from 0, default 0) of the caller's finished export params.id as binary; the header x-kestrel-parts and the job's parts, size and sha256 tell how many parts there are and what the whole file must match */
+        get: operations["downloadTransferExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → A transfer job: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed */
+        get: operations["readTransferJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Cancel the job params.id in its check pass or import: no further entry runs; what was written stays */
+        post: operations["cancelTransferJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Start the check pass of the caller's staged (or already checked) job params.id: mode migration keeps the file's ids, import gives new ones. Every entry runs its check pipeline once, as the caller, and writes nothing; transfer.advance raises the entries. omitHiddenBlocks (default false) drops the hidden blocks of the incoming documents from the blockFields each collection's export route names, as if the file were marked. For a collection the file marks as lacking hidden blocks, or whose hidden blocks omitHiddenBlocks drops, it counts the hidden blocks each stored document holds in those fields */
+        post: operations["checkTransferJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks) */
+        post: operations["confirmTransferJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → One page of the report of job params.id, in entry order: per entry its area, ids, a label, the check verdict, the outcome and why, the passes it ran, its attempts and the failure */
+        get: operations["readTransferReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Schedule the failed entries of the finished job params.id again; only the user who created the job may */
+        post: operations["retryTransferJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Read the caller's complete upload params.id as a transfer file (ZIP archive or JSON) with every safety check of the format and stage one entry per document locale, media item, framing and user; a refused file fails the job and names the reason */
+        post: operations["stageTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Open an upload of a transfer file for the caller: its total size in bytes and its SHA-256; the parts follow with transfer.uploadPart */
+        post: operations["createTransferUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/uploads/{id}/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Append part number `part` (from 0, in order, one file per part) to the caller's upload params.id; the part that completes the declared size checks the whole file against its SHA-256 */
+        post: operations["uploadTransferPart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users/{id}/audit/anonymize": {
         parameters: {
             query?: never;
@@ -7866,6 +8087,1803 @@ export interface operations {
             };
             /** @description missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startTransferExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    content?: string[];
+                    locales?: string[];
+                    media?: boolean;
+                    omitHiddenBlocks?: boolean;
+                    users?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description nothing chosen, a collection, media or users no export pipeline reads, a locale the site does not have, or omitHiddenBlocks without a chosen collection whose export route names blockFields */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.export */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description an export of the caller is still running (`details.reason` `limit`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readTransferExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.export */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelTransferExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.export */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the job is past cancelling */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    downloadTransferExport: {
+        parameters: {
+            query?: {
+                part?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description the file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description missing id or a malformed part */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller did not start the export (`details.reason` `creator`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such export, or no such part */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the export is not finished (`details.reason` `phase`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readTransferJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelTransferJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the job is past cancelling */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkTransferJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    mode: "migration" | "import";
+                    omitHiddenBlocks?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id or mode, an omitHiddenBlocks that is not a boolean, or omitHiddenBlocks when no collection of the file has an export route that names blockFields (`details.reason` `omit-hidden-blocks`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no job params.id of the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the job is neither staged nor checked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    confirmTransferJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    conflictMode?: "skip" | "overwrite" | "stop";
+                    includeBroken?: boolean;
+                    removeHiddenBlocks?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id, an invalid conflictMode, includeBroken or removeHiddenBlocks, or removeHiddenBlocks with a conflictMode other than overwrite */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller did not create the job (`details.reason` `creator`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the job is not checked, or stop mode and the check found conflicting, changed or invalid entries (`details.reason` `stop`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readTransferReport: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                outcome?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            area: "content" | "media" | "framing" | "users" | "details" | "flag";
+                            attempts: number;
+                            /** @enum {string|null} */
+                            check: "new" | "unchanged" | "changed" | "conflict" | "invalid" | null;
+                            collection: string | null;
+                            entry: number;
+                            failure: {
+                                code: string;
+                                fields?: unknown;
+                                message?: string;
+                                reason?: string;
+                                step?: string;
+                            } | null;
+                            label: string | null;
+                            locale: string | null;
+                            notes: {
+                                document: string;
+                                field?: string;
+                                locale?: string;
+                                reason: string;
+                                value?: string;
+                                written?: string;
+                            }[];
+                            /** @enum {string|null} */
+                            outcome: "created" | "updated" | "unchanged" | "skipped" | "failed" | "cancelled" | "deferred" | null;
+                            passes: ("check" | "import" | "relink")[];
+                            problems: {
+                                broken?: {
+                                    field: string;
+                                    id: string;
+                                    target: string;
+                                    /** @enum {string} */
+                                    via: "field" | "body";
+                                }[];
+                                cycle?: string[];
+                                defer?: string[];
+                                hiddenBlocks?: {
+                                    count: number | null;
+                                    field: string;
+                                }[];
+                                missing?: {
+                                    field: string;
+                                    id: string;
+                                    target: string;
+                                    /** @enum {string} */
+                                    via: "field" | "body";
+                                }[];
+                                path?: Record<string, never>;
+                            };
+                            reason: string | null;
+                            sourceId: string | null;
+                            targetId: string | null;
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description missing id, or an invalid limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    retryTransferJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller did not create the job (`details.reason` `creator`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the job is not finished or has no failed entries */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    stageTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description the file is refused: details.reason names why (archive, format, format-version, invalid-entry, duplicate-id, checksum, limit) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no upload params.id of the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the upload is not complete or is staged already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the file is neither a ZIP archive nor JSON */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createTransferUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sha256: string;
+                    size: number;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing or malformed size or sha256 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller has maxOpenUploads uploads open */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the size exceeds maxArchiveBytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    uploadTransferPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    part?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        conflictMode: "skip" | "overwrite" | "stop" | null;
+                        counts: {
+                            content: {
+                                [key: string]: number;
+                            };
+                            framing: number;
+                            media: number;
+                            users: number;
+                        } | null;
+                        createdAt: number;
+                        expiresAt: number;
+                        failure: {
+                            limit?: string;
+                            line?: number;
+                            member?: string;
+                            message: string;
+                            reason: string;
+                        } | null;
+                        finishedAt: number | null;
+                        hiddenBlocks: {
+                            [key: string]: number;
+                        } | null;
+                        id: string;
+                        includeBroken: boolean;
+                        /** @enum {string} */
+                        kind: "import" | "export";
+                        manifest: Record<string, never> | null;
+                        /** @enum {string|null} */
+                        mode: "migration" | "import" | null;
+                        notChecked: {
+                            pipeline: string;
+                            step: string;
+                        }[];
+                        omitHiddenBlocks: boolean;
+                        parts: number;
+                        /** @enum {string} */
+                        phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
+                        progress?: {
+                            settled: number;
+                            total: number;
+                        };
+                        received: number;
+                        removeHiddenBlocks: boolean;
+                        sha256?: string | null;
+                        size: number;
+                        summary: {
+                            [key: string]: {
+                                [key: string]: number;
+                            };
+                        } | null;
+                        wave: number | null;
+                    };
+                };
+            };
+            /** @description missing id or part, not exactly one file, an empty part, or a file that fails its SHA-256 (the upload is then failed) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no upload params.id of the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a part out of order, or an upload that takes no more parts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the part goes past the declared size */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
