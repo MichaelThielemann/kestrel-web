@@ -154,8 +154,8 @@ export interface PresetSink {
 }
 
 /**
- * A sink that throws `Error(message)` at the first reported problem and logs each warning with
- * `console.warn` — `definePreset()`'s own behaviour.
+ * A sink that throws `Error(message)` at the first reported problem, logs each warning with `console.warn` and
+ * each note with `console.info` — `definePreset()`'s own behaviour.
  */
 export function throwSink(): PresetSink {
   return {
@@ -165,7 +165,9 @@ export function throwSink(): PresetSink {
     warn(problem) {
       console.warn(problem.message);
     },
-    note() {},
+    note(problem) {
+      console.info(problem.message);
+    },
   };
 }
 
@@ -189,7 +191,7 @@ export interface CheckPresetResult {
   problems: PresetProblem[];
   /** The conditions `definePreset()` logs instead of throwing, such as `preset/references-needs-schemas`. */
   warnings: PresetProblem[];
-  /** What the configuration leaves out on purpose, such as a block collection whose editors cannot hide blocks; `definePreset()` does not log these. */
+  /** What the configuration leaves out on purpose, such as a block collection whose editors cannot hide blocks; `definePreset()` logs these with `console.info`. */
   notes: PresetProblem[];
 }
 

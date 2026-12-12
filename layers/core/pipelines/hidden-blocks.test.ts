@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkPreset, hiddenBlockFields } from "./index";
+import { checkPreset, definePreset, hiddenBlockFields } from "./index";
 import { hiddenBlockVerdicts } from "./hidden-blocks";
 import type { CollectionModel, PresetOptions } from "./index";
 
@@ -134,6 +134,14 @@ describe("checkPreset on hidden blocks", () => {
     expect(notes.map((note) => note.code)).toEqual(["preset/hidden-blocks-shared-read", "preset/hidden-blocks-own-schema"]);
     expect(notes[0]?.message).toContain('collection "footer" has no workflow');
     expect(notes[1]?.message).toContain('collection "news" validates its body against its own schema');
+  });
+
+  it("has definePreset() print each note as an info line, apart from its warnings", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    definePreset({ modules, features: [], collections, collectionsUi, unlimitedLogin: true });
+    expect(info.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('collection "footer" has no workflow'), expect.stringContaining('collection "news" validates its body against its own schema')]);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("warns about an opted-in own body schema that declares no hidden property, and accepts one that does", () => {
