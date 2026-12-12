@@ -560,6 +560,13 @@
 
 ### Fixed
 
+- The page editor no longer slows down with every editor visit: the language cookie of the admin leaked a listener and a
+  watcher per call outside a component (route middleware, schema and auth composables), which added up over a
+  session. In a collection with block aliases, typing in a block now takes one undo step per burst instead of two
+  full snapshots per keystroke, and typing text and deleting it again no longer marks the record as unsaved. The live
+  preview updates 300 ms after the last keystroke and at least once a second while typing goes on (it was 150 ms
+  after every change).
+
 - In the page preview, a block with the keyboard focus draws a dashed inner ring apart from the solid selection outline, and only the innermost hovered block shows the hover outline.
 
 - Highlighted entries of the kit menu and the account menu draw a keyboard focus ring, and "Change password" has its own lock icon.

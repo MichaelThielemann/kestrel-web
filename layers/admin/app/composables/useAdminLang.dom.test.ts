@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, effectScope, h } from 'vue'
 import { useAdminLang } from './useAdminLang'
@@ -53,5 +53,24 @@ describe('useAdminLang', () => {
     }))
     expect(inSetup).not.toBe(first)
     wrapper.unmount()
+  })
+
+  it('opens no further cross-tab channel on repeated calls outside a component\'s setup', () => {
+    const opened: string[] = []
+    class CountingChannel {
+      onmessage: unknown = null
+      constructor(name: string) { opened.push(name) }
+      postMessage(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal('BroadcastChannel', CountingChannel)
+    try {
+      useAdminLang()
+      const afterFirst = opened.length
+      for (let i = 0; i < 50; i++) useAdminLang()
+      expect(opened).toHaveLength(afterFirst)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

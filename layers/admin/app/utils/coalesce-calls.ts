@@ -1,11 +1,11 @@
-export interface CoalesceOptions {
+export interface CoalesceCallsOptions {
   /** Quiet time after the last request before the run. */
   waitMs: number
   /** Longest time a pending run may be put off by further requests; a steady stream of requests still runs at this pace. */
   maxWaitMs?: number
 }
 
-export interface Coalesced {
+export interface CoalescedCalls {
   /** Asks for a run; the run follows the last request on the trailing edge. */
   request: () => void
   /** Runs a pending request at once; does nothing when none is pending. */
@@ -17,7 +17,7 @@ export interface Coalesced {
 }
 
 /** Folds a burst of requests into one trailing call of `run`, so that the last request is always followed by a run. */
-export function coalesce(run: () => void, opts: CoalesceOptions): Coalesced {
+export function coalesceCalls(run: () => void, opts: CoalesceCallsOptions): CoalescedCalls {
   let timer: ReturnType<typeof setTimeout> | null = null
   let firstAt = 0
 

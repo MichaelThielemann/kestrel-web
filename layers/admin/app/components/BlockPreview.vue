@@ -15,7 +15,7 @@ import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/pr
 import { usePreviewViewport } from '#kestrel-admin/composables/usePreviewViewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
-import { coalesce } from '#kestrel-admin/utils/coalesce'
+import { coalesceCalls } from '#kestrel-admin/utils/coalesce-calls'
 
 const props = defineProps<{ content: BlockNode[]; selectedId?: string | null }>()
 const emit = defineEmits<{ select: [id: string | null] }>()
@@ -58,7 +58,7 @@ function openPreviewTab() {
 
 const PREVIEW_PUBLISH_WAIT_MS = 300
 const PREVIEW_PUBLISH_MAX_WAIT_MS = 1000
-const publisher = coalesce(publishSnapshot, { waitMs: PREVIEW_PUBLISH_WAIT_MS, maxWaitMs: PREVIEW_PUBLISH_MAX_WAIT_MS })
+const publisher = coalesceCalls(publishSnapshot, { waitMs: PREVIEW_PUBLISH_WAIT_MS, maxWaitMs: PREVIEW_PUBLISH_MAX_WAIT_MS })
 function publishNow(): void {
   publisher.cancel()
   publishSnapshot()

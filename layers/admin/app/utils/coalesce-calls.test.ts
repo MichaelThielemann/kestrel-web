@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { coalesce } from './coalesce'
+import { coalesceCalls } from './coalesce-calls'
 
-describe('coalesce', () => {
+describe('coalesceCalls', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
   it('runs once on the trailing edge after a burst of requests', () => {
     const run = vi.fn()
-    const c = coalesce(run, { waitMs: 300 })
+    const c = coalesceCalls(run, { waitMs: 300 })
 
     for (let i = 0; i < 5; i++) {
       c.request()
@@ -23,7 +23,7 @@ describe('coalesce', () => {
 
   it('runs again for a request that arrives after a run', () => {
     const run = vi.fn()
-    const c = coalesce(run, { waitMs: 300 })
+    const c = coalesceCalls(run, { waitMs: 300 })
 
     c.request()
     vi.advanceTimersByTime(300)
@@ -35,7 +35,7 @@ describe('coalesce', () => {
 
   it('keeps a steady stream of requests running at the maximum wait, and still runs after the last one', () => {
     const run = vi.fn()
-    const c = coalesce(run, { waitMs: 300, maxWaitMs: 1000 })
+    const c = coalesceCalls(run, { waitMs: 300, maxWaitMs: 1000 })
 
     for (let i = 0; i < 25; i++) {
       c.request()
@@ -50,7 +50,7 @@ describe('coalesce', () => {
 
   it('runs a pending request at once on flush, and not again afterwards', () => {
     const run = vi.fn()
-    const c = coalesce(run, { waitMs: 300 })
+    const c = coalesceCalls(run, { waitMs: 300 })
 
     c.flush()
     expect(run).not.toHaveBeenCalled()
@@ -66,7 +66,7 @@ describe('coalesce', () => {
 
   it('drops a pending request on cancel', () => {
     const run = vi.fn()
-    const c = coalesce(run, { waitMs: 300 })
+    const c = coalesceCalls(run, { waitMs: 300 })
 
     c.request()
     c.cancel()

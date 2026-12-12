@@ -160,4 +160,16 @@ describe('the blocks editor form with a blockAliases field', () => {
     expect(form.dirty.value).toBe(false)
     expect(tree.blocks.value[0]?.alias).toBe('Teaser')
   })
+
+  it('is clean again when a block text is typed and deleted back to the stored text', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/aliasedPages/p1', { method: 'GET', handler: () => storedPage() }))
+    const { form, tree } = await mountBlocksForm('aliasedPages')
+
+    tree.setProp('b1', 'heading', 'Willkommen!')
+    expect(form.dirty.value).toBe(true)
+    tree.setProp('b1', 'heading', 'Willkommen')
+
+    expect(form.dirty.value).toBe(false)
+    expect(form.canSave.value).toBe(false)
+  })
 })

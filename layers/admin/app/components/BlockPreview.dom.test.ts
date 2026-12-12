@@ -17,17 +17,18 @@ function titles(): unknown[] {
   return published.snapshots.map((snapshot) => boundaryCast<PreviewSnapshot>(snapshot, 'json').document.title)
 }
 
-async function mountPreview() {
-  const values = reactive<Record<string, unknown>>({ title: 'Start', slug: 'start' })
+function provideContext(values: Record<string, unknown>) {
   const ctx = {
     values,
     locale: ref('en'),
     pageFieldsBindings: computed(() => ({ id: 'page-1', collection: 'pages', fields: { title: {}, slug: {} } })),
   }
-  const wrapper = await mountSuspended(BlockPreview, {
-    props: { content: [] },
-    global: { provide: { [editorFormContextKey]: boundaryCast<EditorFormContext>(ctx, 'host') } },
-  })
+  return { [editorFormContextKey]: boundaryCast<EditorFormContext>(ctx, 'host') }
+}
+
+async function mountPreview() {
+  const values = reactive<Record<string, unknown>>({ title: 'Start', slug: 'start' })
+  const wrapper = await mountSuspended(BlockPreview, { props: { content: [] }, global: { provide: provideContext(values) } })
   onTestFinished(() => wrapper.unmount())
   published.snapshots.length = 0
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -78,5 +79,44 @@ describe('BlockPreview', () => {
     wrapper.unmount()
 
     expect(titles()).toEqual(['Startyz'])
+  })
+
+  it('publishes at once on refresh and drops the pending update, so the state is not published twice', async () => {
+    const { wrapper, values } = await mountPreview()
+
+    await type(values, 'ab', 10)
+    expect(published.snapshots).toHaveLength(0)
+    await wrapper.get('button[aria-label="Reload preview"]').trigger('click')
+    expect(titles()).toEqual(['Startab'])
+
+    vi.advanceTimersByTime(2000)
+    expect(titles()).toEqual(['Startab'])
+  })
+
+  it('publishes at once when the preview opens in a new tab, and drops the pending update', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    onTestFinished(() => { open.mockRestore() })
+    const { wrapper, values } = await mountPreview()
+
+    await type(values, 'cd', 10)
+    expect(published.snapshots).toHaveLength(0)
+    await wrapper.get('button[aria-label="Preview unsaved changes in a new tab"]').trigger('click')
+    expect(titles()).toEqual(['Startcd'])
+    expect(open).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(2000)
+    expect(titles()).toEqual(['Startcd'])
+  })
+
+  it('publishes the current state when the pane is opened again', async () => {
+    const { wrapper, values } = await mountPreview()
+    wrapper.unmount()
+    published.snapshots.length = 0
+
+    values.title = 'Changed while closed'
+    const reopened = await mountSuspended(BlockPreview, { props: { content: [] }, global: { provide: provideContext(values) } })
+    onTestFinished(() => reopened.unmount())
+
+    expect(titles()).toEqual(['Changed while closed'])
   })
 })
