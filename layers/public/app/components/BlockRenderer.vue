@@ -123,15 +123,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     outline-offset: -2px;
   }
   &--hidden {
-    --_hidden-line: #6b7280;
-    --_hidden-chip: #374151;
-    --_hidden-chip-text: #fff;
-
-    @media (prefers-color-scheme: dark) {
-      --_hidden-line: #9ca3af;
-      --_hidden-chip: #e5e7eb;
-      --_hidden-chip-text: #111827;
-    }
+    --_hidden-line: var(--color-text-muted, currentColor);
 
     &:not(.block-marker--selected) {
       outline: 2px dashed var(--_hidden-line);
@@ -152,9 +144,10 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     display: inline-block;
     margin: var(--space-2, 0.5rem);
     padding: 0.125rem var(--space-2, 0.5rem);
+    border: 1px solid var(--_hidden-line);
     border-radius: 999px;
-    background: var(--_hidden-chip);
-    color: var(--_hidden-chip-text);
+    background: var(--color-surface-2, transparent);
+    color: inherit;
     font-size: var(--text-sm, 0.875rem);
     font-weight: 600;
     line-height: 1.4;
