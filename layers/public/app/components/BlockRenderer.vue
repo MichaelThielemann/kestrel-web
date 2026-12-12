@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { omitHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
+import { withoutHiddenBlocks } from '../utils/public-shapes'
 import BlockRenderer from './BlockRenderer.vue'
 import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
@@ -19,7 +19,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-const shown = computed(() => (props.editable ? props.nodes : omitHiddenBlocks(props.nodes)))
+const shown = computed(() => (props.editable ? props.nodes : withoutHiddenBlocks(props.nodes)))
 
 if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComponents, useRoute().path)
 

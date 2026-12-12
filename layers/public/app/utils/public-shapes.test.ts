@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnonymousOf, MediaItem, PageDocument } from '#kestrel-core/app/types/api'
-import { toPublicMedia, toPublicPage, toPublicSiteResponse } from './public-shapes'
+import { toPublicMedia, toPublicPage, toPublicSiteResponse, withoutHiddenBlocks } from './public-shapes'
 
 const stored: MediaItem = {
   id: 'm1',
@@ -164,6 +164,18 @@ describe('toPublicPage', () => {
       { id: 'c', type: 'columns', slots: { left: [], right: [{ id: 'e', type: 'text' }] } },
     ])
     expect(body[1]).toHaveProperty('hidden', true)
+  })
+})
+
+describe('withoutHiddenBlocks', () => {
+  it('leaves out each hidden node with its subtree, keeps an emptied slot and leaves the input as it was', () => {
+    const nodes = [
+      { id: 'a', type: 'text', hidden: true as const },
+      { id: 'b', type: 'columns', slots: { left: [{ id: 'c', type: 'text', hidden: true as const }], right: [{ id: 'd', type: 'text' }] } },
+    ]
+    expect(withoutHiddenBlocks(nodes)).toEqual([{ id: 'b', type: 'columns', slots: { left: [], right: [{ id: 'd', type: 'text' }] } }])
+    expect(nodes).toHaveLength(2)
+    expect(nodes[1]?.slots?.left).toHaveLength(1)
   })
 })
 

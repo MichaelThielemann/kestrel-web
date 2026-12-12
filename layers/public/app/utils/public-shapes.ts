@@ -44,10 +44,15 @@ export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
   }
 }
 
+/** A block tree as visitors see it: without each node an editor marked `hidden: true`, together with the blocks inside it. A slot whose children are all hidden stays an empty array; the input is never changed. */
+export function withoutHiddenBlocks<T>(nodes: readonly T[]): T[] {
+  return omitHiddenBlocks(nodes)
+}
+
 /** Reduces a page to what a caller without a session receives: everything but its timestamps, and its body without the blocks an editor hid. */
 export function toPublicPage(page: PageDocument | PublicPageDocument): PublicPageDocument {
   const { createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = page
-  return Array.isArray(rest.body) ? { ...rest, body: omitHiddenBlocks(rest.body) } : rest
+  return Array.isArray(rest.body) ? { ...rest, body: withoutHiddenBlocks(rest.body) } : rest
 }
 
 function isPageAnswer(response: SiteResponse | PublicSiteResponse): response is PageDocument | PublicPageDocument {
