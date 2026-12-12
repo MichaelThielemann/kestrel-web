@@ -187,14 +187,23 @@ describe('field/Slug full path preview', () => {
     expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentMissing']))
   })
 
-  it('leaves the problem of the page above to the parent field once that field shows an error', async () => {
+  function withParentError(parentError: string) {
     const reason = 'refused'
-    const parentError = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), errors: reactive({ parent: en['field.slug.reason.parentWithoutSlug'] }), fields: ref({}) }, 'host')
-    const wrapper = await mountSuspended(FieldSlug, {
+    const parentForm = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), errors: reactive({ parent: parentError }), fields: ref({}) }, 'host')
+    return mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      global: { provide: { ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason).global.provide, [editorFormContextKey]: parentError } },
+      global: { provide: { ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason).global.provide, [editorFormContextKey]: parentForm } },
     })
-    expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
+  }
+
+  it('leaves the problem of the page above to the parent field once that field shows it from a code', async () => {
+    expect((await withParentError(en['field.slug.reason.parentWithoutSlug'])).find('.field-slug__notes').exists()).toBe(false)
+    expect((await withParentError(en['field.slug.reason.parentMissing'])).find('.field-slug__notes').exists()).toBe(false)
+  })
+
+  it('keeps the note about the page above while the parent field shows only the general sentence', async () => {
+    const wrapper = await withParentError(en['field.parent.reason.unknown'])
+    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']))
   })
 
   it('translates the reason of a path whose first segment is a language code', async () => {

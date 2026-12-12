@@ -7,8 +7,9 @@ import UiValueChips from '../ui/ValueChips.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { descendantsOf, usePageTree } from '../../composables/usePageTree'
+import { PARENT_FIELD } from '../../composables/usePathPreview'
 import { editorFormContextKey } from '../../utils/editor-form-context'
-import type { FieldComponentProps } from '../../utils/field-component'
+import type { FieldComponentProps, FieldOption } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -48,7 +49,10 @@ const exclude = computed<ReadonlySet<string>>(() => {
 const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t } = useT()
 const viewOnly = useViewOnly()
-const selectedLabels = computed(() => selected.value.map((option) => option.label))
+const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && props.error === t('field.slug.reason.parentMissing'))
+const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true })) : selected.value))
+const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !selected.value.some((s) => s.value === o.value)) : options.value))
+const selectedLabels = computed(() => shownSelected.value.map((option) => option.label))
 </script>
 
 <template>
@@ -64,8 +68,8 @@ const selectedLabels = computed(() => selected.value.map((option) => option.labe
     <template #default="f">
       <UiCombobox
         v-model="model"
-        :options="options"
-        :selected="selected"
+        :options="shownOptions"
+        :selected="shownSelected"
         :multiple="cfg.many"
         :loading="loading"
         :load-failed="loadFailed"

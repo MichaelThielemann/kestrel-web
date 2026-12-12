@@ -7,6 +7,7 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { useSchema } from '../../composables/useSchema'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { EditorFormContext } from '../../utils/editor-form-context'
+import { en } from '#kestrel-admin/i18n/en'
 import UiCombobox from '../ui/Combobox.vue'
 import FieldRelation from './Relation.vue'
 
@@ -63,6 +64,41 @@ describe('field/Relation as the parent picker', () => {
   it('offers every page for a new page', async () => {
     const wrapper = await pickerFor('new')
     await vi.waitFor(() => expect(wrapper.getComponent(UiCombobox).props('options')).toHaveLength(4))
+    wrapper.unmount()
+  })
+})
+
+describe('field/Relation as the parent field of a page whose parent is gone', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+  })
+
+  async function mounted(error: string | null) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: tree.map((node) => ({ id: node.id, title: node.label, createdAt: 0, updatedAt: 0 })), total: tree.length }) }))
+    await useSchema().load()
+    return mountSuspended(FieldRelation, {
+      props: { field, name: 'Parent page', fieldKey: 'parent', locale: 'de', modelValue: 'contact', error },
+      global: { provide: { [editorFormContextKey]: editing('new') } },
+    })
+  }
+
+  it('shows the picked page as not found, keeping the value, once the field says the page does not exist', async () => {
+    const wrapper = await mounted(en['field.slug.reason.parentMissing'])
+    const combobox = wrapper.getComponent(UiCombobox)
+    await vi.waitFor(() => expect(boundaryCast<{ label: string, placeholder?: boolean }[]>(combobox.props('selected'), 'host')).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
+    expect(boundaryCast<{ value: string }[]>(combobox.props('options'), 'host').map((o) => o.value)).not.toContain('contact')
+    expect(combobox.props('modelValue')).toBe('contact')
+    wrapper.unmount()
+  })
+
+  it('shows the picked page by its title for any other error', async () => {
+    const wrapper = await mounted(en['field.parent.reason.unknown'])
+    await vi.waitFor(() => expect(boundaryCast<{ label: string }[]>(wrapper.getComponent(UiCombobox).props('selected'), 'host').map((o) => o.label)).toEqual(['Contact']))
     wrapper.unmount()
   })
 })
