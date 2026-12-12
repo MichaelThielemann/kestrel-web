@@ -23,7 +23,6 @@ interface Item {
   icon: IconName
   run: (e: Editor) => void
   active?: (e: Editor) => boolean
-  disabled?: (e: Editor) => boolean
 }
 
 interface FormatItem extends Item {
@@ -51,8 +50,6 @@ const BLOCKS = computed((): FormatItem[] => [
 ])
 const EXTRA = computed((): Item[] => [
   { name: 'clear', label: t('richtext.clearFormatting'), icon: 'eraser', run: (e) => e.chain().focus().unsetAllMarks().clearNodes().unsetTextAlign().run() },
-  { name: 'undo', label: t('richtext.undo'), icon: 'undo', run: (e) => e.chain().focus().undo().run(), disabled: (e) => !e.can().undo() },
-  { name: 'redo', label: t('richtext.redo'), icon: 'redo', run: (e) => e.chain().focus().redo().run(), disabled: (e) => !e.can().redo() },
 ])
 
 const BLOCK_OPTIONS = computed(() => [
@@ -247,7 +244,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
         v-for="item in EXTRA" :key="item.name"
         type="button" size="sm" variant="ghost"
         :aria-label="item.label"
-        :disabled="disabled || (item.disabled ? item.disabled(editor) : false)"
+        :disabled="disabled"
         @click="item.run(editor)"
       ><UiIcon :name="item.icon" :size="16" /></UiButton>
     </div>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch, watchEffect } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
+import type { Editor } from '@tiptap/vue-3'
 import type { Schema } from '@tiptap/pm/model'
+import { EditorState } from '@tiptap/pm/state'
 import RichtextToolbar from './RichtextToolbar.vue'
 import UiAlert from './Alert.vue'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
@@ -41,6 +43,12 @@ function refreshLoss(e: { schema: Schema }, html: string | null | undefined): vo
   edited.value = false
 }
 
+function forgetHistory(e: Editor): void {
+  const { doc, selection, plugins } = e.state
+  e.view.updateState(EditorState.create({ doc, selection, plugins }))
+  lastDoc = e.state.doc
+}
+
 const editor = useEditor({
   content: model.value ?? '',
   editable: !props.disabled && !props.readonly,
@@ -67,13 +75,15 @@ watch(model, (value) => {
   if (next !== htmlOf(e)) {
     refreshLoss(e, next)
     e.commands.setContent(next, { emitUpdate: false })
-    lastDoc = e.state.doc
+    forgetHistory(e)
   }
 })
 
 watch(() => props.rebaseKey, () => {
   const e = editor.value
-  if (e) refreshLoss(e, model.value)
+  if (!e) return
+  refreshLoss(e, model.value)
+  forgetHistory(e)
 })
 
 const lossFormats = computed(() => (loss.value?.formats ?? []).map((key) => {

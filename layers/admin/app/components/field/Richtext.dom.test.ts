@@ -23,7 +23,7 @@ describe('field/Richtext options', () => {
   it('limits the editor to the headings and formats of the field', async () => {
     const wrapper = await mountField({ type: 'richtext', options: { headings: [2, 3], formats: ['bold', 'link'] } })
     expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
-    expect(labels(wrapper)).toEqual(['Bold', 'Link', 'Internal link', 'Clear formatting', 'Undo', 'Redo'])
+    expect(labels(wrapper)).toEqual(['Bold', 'Link', 'Internal link', 'Clear formatting'])
   })
 
   it('keeps the full editor for a field without options', async () => {

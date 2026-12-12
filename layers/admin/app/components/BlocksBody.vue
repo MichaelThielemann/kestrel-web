@@ -108,22 +108,6 @@ ctx.registerRevealError(() => {
   } else if (selectedId.value) tree.select(null)
 })
 
-function onKeydown(e: KeyboardEvent) {
-  if (!(e.metaKey || e.ctrlKey)) return
-  const k = e.key.toLowerCase()
-  const isRedo = k === 'y' || (k === 'z' && e.shiftKey)
-  const isUndo = k === 'z' && !e.shiftKey
-  if (!isUndo && !isRedo) return
-  if (!ctx.canWrite.value) return
-  const el = e.target instanceof HTMLElement ? e.target : null
-  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
-  e.preventDefault()
-  if (isRedo) ctx.redo()
-  else ctx.undo()
-}
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
-
 function onTreeKeydown(e: KeyboardEvent): void {
   if (!(e.metaKey || e.ctrlKey)) return
   const k = e.key.toLowerCase()

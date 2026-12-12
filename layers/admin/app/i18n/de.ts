@@ -741,8 +741,6 @@ export const de: Record<CatalogKey, string> = {
   'richtext.alignRight': 'Rechtsbündig',
   'richtext.justify': 'Blocksatz',
   'richtext.clearFormatting': 'Formatierung löschen',
-  'richtext.undo': 'Rückgängig',
-  'richtext.redo': 'Wiederholen',
   'richtext.paragraph': 'Absatz',
   'richtext.heading1': 'Überschrift 1',
   'richtext.heading2': 'Überschrift 2',

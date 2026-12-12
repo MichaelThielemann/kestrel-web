@@ -3,6 +3,7 @@ import { Highlight } from '@tiptap/extension-highlight'
 import { Subscript } from '@tiptap/extension-subscript'
 import { Superscript } from '@tiptap/extension-superscript'
 import { TextAlign } from '@tiptap/extension-text-align'
+import { Extension } from '@tiptap/vue-3'
 import type { Extensions } from '@tiptap/vue-3'
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { RICHTEXT_LINK_SCHEME } from '#kestrel-core/app/utils/richtext-links'
@@ -11,6 +12,12 @@ import { RichtextSpanClass, RichtextBlockClass } from './richtext-preserve-class
 import type { RichtextConfig } from './richtext-options'
 
 const StoredOnlyTextAlign = TextAlign.extend({ addKeyboardShortcuts: () => ({}) })
+
+const HistoryKeysStayInField = Extension.create({
+  name: 'historyKeysStayInField',
+  priority: 1,
+  addKeyboardShortcuts: () => ({ 'Mod-z': () => true, 'Shift-Mod-z': () => true, 'Mod-y': () => true }),
+})
 
 /** The editor extensions for a field: exactly the headings and formats the config offers, plus stored alignment and class attributes. */
 export function buildRichtextExtensions(config: RichtextConfig): Extensions {
@@ -37,5 +44,6 @@ export function buildRichtextExtensions(config: RichtextConfig): Extensions {
     ...(on('superscript') ? [Superscript] : []),
     StoredOnlyTextAlign.configure({ types: ['heading', 'paragraph'] }),
     RichtextSpanClass, RichtextBlockClass,
+    HistoryKeysStayInField,
   ]
 }

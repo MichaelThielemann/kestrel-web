@@ -354,6 +354,12 @@
 
 ### Changed
 
+- The editors show one undo/redo pair, in the header; the rich-text toolbar has no undo or redo buttons. Ctrl+Z,
+  Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo inside the text field or rich-text field that has the focus and undo
+  the whole record anywhere else, in every record and singleton editor, with or without blocks, but not while the
+  record saves or a dialog is open. A rich-text field forgets its own undo steps whenever its content is set from
+  outside (loading, switching the language, undo or redo in the header, restoring a version or a draft, saving), so
+  Ctrl+Z in it can no longer take back the loaded content.
 - A field component writes by assigning a new value to its model, never into the object or array it received. The
   record and block editors hold fields to this rule with a read-only view of their values, so the undo history and
   the unsaved-changes warning see every edit. A write into the received value is ignored, with a

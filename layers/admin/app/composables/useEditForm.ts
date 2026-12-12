@@ -6,6 +6,7 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
 import { useEditFormHistory } from './useEditFormHistory'
+import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { useValueVersions } from './useValueVersions'
 import type { ValueVersions } from './useValueVersions'
 import { useEditFormDelivery } from './useEditFormDelivery'
@@ -131,6 +132,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     return capabilities.hasVerb(collection, writeVerb)
   })
   const canSave = computed(() => canWrite.value && (!stored.value || missingTranslation.value || dirty.value))
+
+  useHistoryShortcuts({ enabled: () => canWrite.value && !saving.value, undo, redo })
 
   function setField(name: string, value: unknown, coalesceAs: string = name) {
     assertFormField(name, fields.value, collection)

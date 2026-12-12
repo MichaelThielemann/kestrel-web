@@ -34,7 +34,7 @@ describe('ui/Richtext toolbar without options', () => {
   it('offers every mark, both link buttons, every block and no alignment', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
     const labels = buttonLabels(wrapper)
-    for (const label of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Link', 'Internal link', 'Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting', 'Undo', 'Redo']) {
+    for (const label of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Link', 'Internal link', 'Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting']) {
       expect(labels).toContain(label)
     }
     expect(labels.filter((label) => /align|justify/i.test(label ?? ''))).toEqual([])
@@ -55,7 +55,7 @@ describe('ui/Richtext toolbar with a restricted set', () => {
   it('offers only the listed formats', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { formats: ['bold', 'bulletList'] })
     const labels = buttonLabels(wrapper)
-    expect(labels).toEqual(['Bold', 'Bullet list', 'Clear formatting', 'Undo', 'Redo'])
+    expect(labels).toEqual(['Bold', 'Bullet list', 'Clear formatting'])
   })
 
   it('hides both link buttons unless link is listed', async () => {

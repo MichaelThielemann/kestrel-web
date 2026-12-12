@@ -739,8 +739,6 @@ export const en = {
   'richtext.alignRight': 'Align right',
   'richtext.justify': 'Justify',
   'richtext.clearFormatting': 'Clear formatting',
-  'richtext.undo': 'Undo',
-  'richtext.redo': 'Redo',
   'richtext.paragraph': 'Paragraph',
   'richtext.heading1': 'Heading 1',
   'richtext.heading2': 'Heading 2',
