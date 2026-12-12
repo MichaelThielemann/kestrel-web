@@ -28,6 +28,7 @@ import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import revisionsDefault from "@michaelthielemann/kestrel-revisions-default";
 import sanitizeSvg from "@michaelthielemann/kestrel-sanitize-svg";
 import siteDefault from "@michaelthielemann/kestrel-site-default";
+import transferDefault from "@michaelthielemann/kestrel-transfer-default";
 import validateJsonschema from "@michaelthielemann/kestrel-validate-jsonschema";
 
 export const moduleRegistry = {
@@ -58,6 +59,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-revisions-default": revisionsDefault,
   "@michaelthielemann/kestrel-sanitize-svg": sanitizeSvg,
   "@michaelthielemann/kestrel-site-default": siteDefault,
+  "@michaelthielemann/kestrel-transfer-default": transferDefault,
   "@michaelthielemann/kestrel-validate-jsonschema": validateJsonschema,
 } as const satisfies Record<string, ModuleDefinition>;
 

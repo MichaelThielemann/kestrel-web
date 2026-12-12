@@ -2,8 +2,10 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { configSchema as authzRolesConfig } from "@michaelthielemann/kestrel-authz-roles";
 import { configSchema as deliveryStaticConfig } from "@michaelthielemann/kestrel-delivery-static";
 import { configSchema as eventsQueueConfig } from "@michaelthielemann/kestrel-events-queue";
+import { configSchema as referencesDefaultConfig } from "@michaelthielemann/kestrel-references-default";
 import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
+import { configSchema as transferDefaultConfig } from "@michaelthielemann/kestrel-transfer-default";
 
 interface ConfigSchema {
   safeParse(input: unknown): { success: true; data: unknown } | { success: false };
@@ -13,8 +15,10 @@ const CONFIG_SCHEMAS = {
   "@michaelthielemann/kestrel-authz-roles": authzRolesConfig,
   "@michaelthielemann/kestrel-delivery-static": deliveryStaticConfig,
   "@michaelthielemann/kestrel-events-queue": eventsQueueConfig,
+  "@michaelthielemann/kestrel-references-default": referencesDefaultConfig,
   "@michaelthielemann/kestrel-replication-sqlite": replicationSqliteConfig,
   "@michaelthielemann/kestrel-site-default": siteDefaultConfig,
+  "@michaelthielemann/kestrel-transfer-default": transferDefaultConfig,
 } as const satisfies Record<string, ConfigSchema>;
 
 export type ReadModule = keyof typeof CONFIG_SCHEMAS;

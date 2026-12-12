@@ -89,6 +89,7 @@
     "@michaelthielemann/kestrel-revisions-default": "^6.1.0",
     "@michaelthielemann/kestrel-sanitize-svg": "^6.1.0",
     "@michaelthielemann/kestrel-site-default": "^6.1.0",
+    "@michaelthielemann/kestrel-transfer-default": "^6.1.0",
     "@michaelthielemann/kestrel-upgrade": "^6.1.0",
     "@michaelthielemann/kestrel-validate-jsonschema": "^6.1.0",
     "@nuxt/kit": "^4.6.4",
