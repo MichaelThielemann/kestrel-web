@@ -18,7 +18,7 @@ describe('EditHistoryButtons', () => {
 
   it('shows the shortcut in the tooltip of a focused button', async () => {
     const wrapper = await mountButtons()
-    ;(wrapper.get(`[aria-label="${en['history.undo']}"]`).element as HTMLElement).focus()
+    wrapper.get<HTMLButtonElement>(`[aria-label="${en['history.undo']}"]`).element.focus()
     await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(`${en['history.undo']} ${en['history.keyUndo']}`))
   })
 
