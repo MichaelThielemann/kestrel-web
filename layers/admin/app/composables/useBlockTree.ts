@@ -13,6 +13,7 @@ import {
   updateAliasById,
   updatePropById,
   removeById,
+  sameAliasMap,
   removalRetarget,
   moveById,
   moveToIndex,
@@ -33,7 +34,7 @@ export function useBlockTree(
 
   setContent?: (value: unknown[], coalesceAs: string) => void,
   aliases?: Ref<Record<string, string> | undefined>,
-  setAliases?: (value: Record<string, string>) => void,
+  setAliases?: (value: Record<string, string>, coalesceAs: string) => void,
 ) {
   const clone = (v: unknown): BlockRow[] => {
     const parsed = Array.isArray(v) ? boundaryCast<BlockRow[]>(JSON.parse(JSON.stringify(v)), 'json') : []
@@ -47,7 +48,9 @@ export function useBlockTree(
   function emit(coalesceAs: string): void {
     if (setContent) setContent(stripAliases(blocks.value), coalesceAs)
     else model.value = stripAliases(blocks.value)
-    setAliases?.(aliasMapOf(blocks.value))
+    if (!setAliases) return
+    const map = aliasMapOf(blocks.value)
+    if (!sameAliasMap(aliases?.value, map)) setAliases(map, coalesceAs)
   }
 
   useEchoGuard(model, () => stripAliases(blocks.value), (v) => {

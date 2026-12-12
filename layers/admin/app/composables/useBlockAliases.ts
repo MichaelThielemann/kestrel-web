@@ -8,7 +8,8 @@ import { type LocaleAliasMaps, withLocaleAliasMap } from '../utils/block-tree'
 /** The current locale's alias map and its writer, as `useBlockTree` takes them. */
 export interface BlockAliasBinding {
   aliases: ComputedRef<Record<string, string> | undefined>
-  setAliases: (map: Record<string, string>) => void
+  /** Writes the current locale's map; `coalesceAs` joins the write to the content edit it belongs to in the undo history. */
+  setAliases: (map: Record<string, string>, coalesceAs?: string) => void
 }
 
 export interface UseBlockAliasesOptions {
@@ -30,6 +31,6 @@ export function useBlockAliases(opts: UseBlockAliasesOptions): BlockAliasBinding
   const maps = computed(() => boundaryCast<LocaleAliasMaps | undefined>(values[BLOCK_ALIASES_FIELD], 'json'))
   return {
     aliases: computed(() => maps.value?.[locale.value]),
-    setAliases: (map) => setField(BLOCK_ALIASES_FIELD, withLocaleAliasMap(maps.value, locale.value, map), 'content:aliases'),
+    setAliases: (map, coalesceAs = 'content:aliases') => setField(BLOCK_ALIASES_FIELD, withLocaleAliasMap(maps.value, locale.value, map), coalesceAs),
   }
 }

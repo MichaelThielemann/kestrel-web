@@ -170,6 +170,13 @@ export function withAliasMap(blocks: BlockRow[], aliases: Record<string, string>
   return out
 }
 
+/** Whether two alias maps name the same blocks with the same aliases; a missing map equals an empty one. */
+export function sameAliasMap(a: Record<string, string> | undefined, b: Record<string, string> | undefined): boolean {
+  const left = Object.entries(a ?? {})
+  if (left.length !== Object.keys(b ?? {}).length) return false
+  return left.every(([id, alias]) => b?.[id] === alias)
+}
+
 /** A collection's `blockAliases` field, one alias map per locale: block ids differ per locale body. */
 export type LocaleAliasMaps = Record<string, Record<string, string>>
 

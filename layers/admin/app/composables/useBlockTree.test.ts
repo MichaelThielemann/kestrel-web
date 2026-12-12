@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, reactive } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { useBlockTree } from './useBlockTree'
+import { useEditFormHistory } from './useEditFormHistory'
+import { boundaryCast } from '#kestrel/cast'
 
 const schemas = ref<Record<string, SerializedBlock>>({ hero: { name: 'hero', fields: {} } })
 
@@ -69,5 +71,51 @@ describe('useBlockTree paste and aliases', () => {
 
     expect(result).toMatchObject({ insertedCount: 2, droppedAliases: ['Free', 'Taken'], aliasesOff: true })
     expect(tree.blocks.value.slice(1).map((b) => b.alias)).toEqual([undefined, undefined])
+  })
+})
+
+describe('useBlockTree edits and the undo history', () => {
+  it('writes no alias map for an edit that leaves the aliases as they are', () => {
+    const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: { title: '' } }])
+    const writes: { map: Record<string, string>; coalesceAs: string }[] = []
+    const tree = useBlockTree(model, schemas, () => 'new-id', undefined, ref(undefined), (map, coalesceAs) => { writes.push({ map, coalesceAs }) })
+
+    tree.setProp('a', 'title', 'Hello')
+    expect(writes).toEqual([])
+
+    tree.setAlias('a', 'Teaser')
+    expect(writes).toEqual([{ map: { a: 'Teaser' }, coalesceAs: 'content:alias:a' }])
+  })
+
+  it('takes a burst of typing in a block back in one undo step, also when the content keeps block aliases', () => {
+    const values = reactive<Record<string, unknown>>({
+      body: [{ id: 'a', type: 'hero', props: { title: '' } }],
+      blockAliases: { en: { a: 'Teaser' } },
+    })
+    const history = useEditFormHistory({ values, onRestore: () => {} })
+    const setField = (name: string, value: unknown, coalesceAs: string) => {
+      history.recordHistory(coalesceAs)
+      values[name] = value
+    }
+    const model = ref<unknown[]>(boundaryCast<unknown[]>(values.body, 'json'))
+    const aliases = ref<Record<string, string> | undefined>({ a: 'Teaser' })
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      (v, coalesceAs) => setField('body', v, coalesceAs),
+      aliases,
+      (map, coalesceAs) => setField('blockAliases', { en: map }, coalesceAs),
+    )
+
+    let typed = ''
+    for (const char of 'Hello world') {
+      typed += char
+      tree.setProp('a', 'title', typed)
+    }
+    history.undo()
+
+    expect(values.body).toEqual([{ id: 'a', type: 'hero', props: { title: '' } }])
+    expect(history.canUndo.value).toBe(false)
   })
 })
