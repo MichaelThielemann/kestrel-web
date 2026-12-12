@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, provide, ref, nextTick } from 'vue'
+import { computed, inject, provide, readonly, ref, nextTick } from 'vue'
 import UiIcon from '../ui/Icon.vue'
 import FieldLayout from './Layout.vue'
 import RepeaterRow from './RepeaterRow.vue'
@@ -212,7 +212,7 @@ function insertRowAt(at: number) {
               <FieldLayout
                 :layout="subLayout"
                 :fields="renderedSubFields"
-                :values="row"
+                :values="readonly(row)"
                 :errors="rowScalarErrors(i)"
                 :row-errors="rowNestedErrors(i)"
                 :locale="locale"

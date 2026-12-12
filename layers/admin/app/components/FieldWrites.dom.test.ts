@@ -37,9 +37,17 @@ const { schema } = vi.hoisted(() => {
     editorOwned: ['body'],
     capabilities: { readAny: { method: 'GET', path: '/admin/taggedPages/:id' }, update: { method: 'PATCH', path: '/taggedPages/:id' } },
   }
+  const items: SerializedField = { type: 'repeater', required: false, unique: false, localized: false, label: 'Items', options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } } }
+  const listNotes: AdminSchema['collections'][number] = {
+    ...taggedNotes,
+    name: 'listNotes',
+    fields: { items },
+    fieldLayout: [{ kind: 'row', fields: ['items'], tracks: [1] }],
+    capabilities: { readAny: { method: 'GET', path: '/admin/listNotes/:id' }, update: { method: 'PATCH', path: '/listNotes/:id' } },
+  }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [taggedNotes, taggedPages],
+    collections: [taggedNotes, taggedPages, listNotes],
     features: [],
     capabilities: {},
   }
@@ -70,6 +78,12 @@ const tagsBlock: SerializedBlock = {
   fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } },
 }
 
+const listedBlock: SerializedBlock = {
+  name: 'listed',
+  label: 'Listed',
+  fields: { items: { type: 'repeater', required: false, unique: false, options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } } } },
+}
+
 const unregisterAll: (() => void)[] = []
 const warn = vi.spyOn(console, 'warn')
 const error = vi.spyOn(console, 'error')
@@ -85,19 +99,19 @@ afterEach(() => {
   warn.mockReset()
 })
 
-async function mountNote(): Promise<{ wrapper: VueWrapper; editor: () => EditorExpose }> {
-  unregisterAll.push(registerEndpoint('/api/admin/taggedNotes/n1', {
+async function mountNote(collection = 'taggedNotes', stored: Record<string, unknown> = { tags: ['old'] }): Promise<{ wrapper: VueWrapper; editor: () => EditorExpose }> {
+  unregisterAll.push(registerEndpoint(`/api/admin/${collection}/n1`, {
     method: 'GET',
-    handler: (): Document => ({ id: 'n1', tags: ['old'], createdAt: 0, updatedAt: 0 }),
+    handler: (): Document => ({ id: 'n1', ...stored, createdAt: 0, updatedAt: 0 }),
   }))
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'taggedNotes', id: 'n1' } })
+  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'n1' } })
   return { wrapper, editor: () => boundaryCast<EditorExpose>(wrapper.vm, 'json') }
 }
 
-async function mountBlock() {
+async function mountBlock(def: SerializedBlock = tagsBlock, props: Record<string, unknown> = { tags: ['old'] }) {
   unregisterAll.push(registerEndpoint('/api/admin/taggedPages/p1', {
     method: 'GET',
-    handler: (): Document => ({ id: 'p1', body: [{ id: 'b1', type: 'tagged', props: { tags: ['old'] } }], createdAt: 0, updatedAt: 0 }),
+    handler: (): Document => ({ id: 'p1', body: [{ id: 'b1', type: def.name, props }], createdAt: 0, updatedAt: 0 }),
   }))
   let form: ReturnType<typeof useEditForm> | null = null
   const Host = defineComponent({
@@ -109,10 +123,10 @@ async function mountBlock() {
         get: () => boundaryCast<unknown[] | undefined>(f.values.body, 'json') ?? [],
         set: (v) => f.setField('body', v),
       })
-      const tree = useBlockTree(content, computed(() => ({ tagged: tagsBlock })), undefined, (v, coalesceAs) => f.setField('body', v, coalesceAs))
+      const tree = useBlockTree(content, computed(() => ({ [def.name]: def })), undefined, (v, coalesceAs) => f.setField('body', v, coalesceAs))
       tree.select('b1')
       return () => tree.selectedBlock.value
-        ? h(BlockFields, { block: tree.selectedBlock.value, def: tagsBlock, locale: 'en', onUpdate: (key: string, value: unknown) => tree.setProp('b1', key, value) })
+        ? h(BlockFields, { block: tree.selectedBlock.value, def, locale: 'en', onUpdate: (key: string, value: unknown) => tree.setProp('b1', key, value) })
         : h('div')
     },
   })
@@ -164,5 +178,42 @@ describe('a field that writes through its model', () => {
     expect(form.values.body).toEqual([{ id: 'b1', type: 'tagged', props: { tags: ['old', 'new'] } }])
     expect(form.dirty.value).toBe(true)
     expect(form.canUndo.value).toBe(true)
+  })
+})
+
+describe('a sub-field of a repeater row that writes into the value it received', () => {
+  it('in a page field, keeps the value its last assignment gave it and the undo steps that assignment made', async () => {
+    const { wrapper, editor } = await mountNote('listNotes', { items: [{ tags: ['old'] }] })
+
+    await wrapper.get('.tags-assign').trigger('click')
+    expect(editor().values.items).toEqual([{ tags: ['old', 'new'] }])
+    expect(editor().dirty).toBe(true)
+    expect(editor().canUndo).toBe(true)
+
+    await wrapper.get('.tags-in-place').trigger('click')
+
+    expect(editor().values.items).toEqual([{ tags: ['old', 'new'] }])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('target is readonly'), expect.anything())
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('in a page field, leaves an unedited row unchanged and the form clean', async () => {
+    const { wrapper, editor } = await mountNote('listNotes', { items: [{ tags: ['old'] }] })
+
+    await wrapper.get('.tags-in-place').trigger('click')
+
+    expect(editor().values.items).toEqual([{ tags: ['old'] }])
+    expect(editor().dirty).toBe(false)
+  })
+
+  it('in a block prop, keeps the value its last assignment gave it', async () => {
+    const { wrapper, form } = await mountBlock(listedBlock, { items: [{ tags: ['old'] }] })
+
+    await wrapper.get('.tags-assign').trigger('click')
+    expect(form.dirty.value).toBe(true)
+    await wrapper.get('.tags-in-place').trigger('click')
+
+    expect(form.values.body).toEqual([{ id: 'b1', type: 'listed', props: { items: [{ tags: ['old', 'new'] }] } }])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('target is readonly'), expect.anything())
   })
 })
