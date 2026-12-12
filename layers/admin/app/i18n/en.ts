@@ -67,7 +67,7 @@ export const en = {
   'editor.deleteFailedUnnamed': 'Deleting failed.',
   'editor.translationDeleteFailed': 'Deleting the translation failed.',
   'editor.viewOnly': 'View only. Your role lets you look at this content but not change it.',
-  'editor.viewOnlyPartial': 'View only. You see this content as visitors do, without the blocks editors hid. Editing it needs the right to see the full content.',
+  'editor.viewOnlyPartial': 'View only. You see this content as visitors do, without hidden blocks. Editing it needs the right to see the full content.',
   'editor.noChangesToSave': 'No changes to save',
   'editor.draftTitle': 'Local backup found',
   'editor.draftBody': 'This browser holds a local backup from {date} with changes that were never saved.',

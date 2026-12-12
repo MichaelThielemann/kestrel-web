@@ -69,7 +69,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.deleteFailedUnnamed': 'Das Löschen ist fehlgeschlagen.',
   'editor.translationDeleteFailed': 'Die Übersetzung konnte nicht gelöscht werden.',
   'editor.viewOnly': 'Nur Ansicht. Mit Ihrer Rolle können Sie diesen Inhalt ansehen, aber nicht ändern.',
-  'editor.viewOnlyPartial': 'Nur Ansicht. Sie sehen diesen Inhalt wie Besucher, ohne die Blöcke, die Redakteure ausgeblendet haben. Zum Bearbeiten brauchen Sie das Recht, den vollständigen Inhalt zu sehen.',
+  'editor.viewOnlyPartial': 'Nur Ansicht. Sie sehen diesen Inhalt wie Besucher, ohne ausgeblendete Blöcke. Zum Bearbeiten brauchen Sie das Recht, den vollständigen Inhalt zu sehen.',
   'editor.noChangesToSave': 'Keine Änderungen zu speichern',
   'editor.draftTitle': 'Lokale Sicherung gefunden',
   'editor.draftBody': 'In diesem Browser liegt eine lokale Sicherung vom {date} mit Änderungen, die nicht gespeichert wurden.',
