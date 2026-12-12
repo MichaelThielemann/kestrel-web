@@ -5,7 +5,8 @@ import type { ActionDeps } from '../actions/types'
 
 const DEBOUNCE_MS = 250
 
-/** The key of the field that holds the page above the document. */
+/** The keys of the fields that hold a document's own path segment and the page above it. */
+export const SLUG_FIELD = 'slug'
 export const PARENT_FIELD = 'parent'
 
 export interface PathPreviewSource {
@@ -24,10 +25,6 @@ export interface PathPreviewState {
   preview: Ref<PathPreview | null>
   /** Why a live document would not be reachable at its path, other than a taken path; `null` otherwise. */
   unreachable: ComputedRef<string | null>
-  /** The title of the page the form holds as the one above the document; `undefined` while it is unknown. */
-  parentLabel: Ref<string | undefined>
-  /** Asks again now, without the debounce, and answers the preview for the form's current values; `null` when none can be given. */
-  settle: () => Promise<PathPreview | null>
 }
 
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
@@ -35,7 +32,6 @@ export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<Path
 /** Asks `site-default` for the public path the form's slug and parent would give the document, debounced per change; nothing without the collection's `previewPath` verb. */
 export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, source: PathPreviewSource): PathPreviewState {
   const preview = ref<PathPreview | null>(null)
-  const parentLabel = ref<string | undefined>(undefined)
   const available = deps.capabilities.hasVerb(source.collection, 'previewPath')
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
@@ -49,15 +45,6 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     } catch {
       if (current === request) preview.value = null
     }
-  }
-
-  async function settle(): Promise<PathPreview | null> {
-    clearTimeout(timer)
-    timer = undefined
-    const slug = source.slug()
-    if (!available || slug === '') return null
-    await load(slug, source.locale(), source.parent())
-    return preview.value
   }
 
   const stop = watch(
@@ -86,5 +73,5 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     return current.reason
   })
 
-  return { preview, unreachable, parentLabel, settle }
+  return { preview, unreachable }
 }

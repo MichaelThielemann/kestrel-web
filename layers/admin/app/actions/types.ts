@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, Document, EventRelayStatus, PathPreview, PublishStatusEntry, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document, EventRelayStatus, PublishStatusEntry, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -62,14 +62,6 @@ export interface BusyPort {
   setSessionExpired?: (on: boolean) => void
 }
 
-/** What the editor knows about the path of the open document: the preview for its current values and the page above it. */
-export interface PathContext {
-  /** The path preview for the form's current values, asked for now; `null` when none can be given. */
-  settle: () => Promise<PathPreview | null>
-  /** The title of the page the form holds as the one above the document, `undefined` while it is unknown. */
-  parentLabel: () => string | undefined
-}
-
 export interface EditFormPort {
   collection: string
   id: string
@@ -110,8 +102,6 @@ export interface EditFormPort {
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
   revealError: () => void
-  /** The path preview of the open document; absent while the editor has none. */
-  pathContext?: () => PathContext | undefined
 }
 
 export interface ApiFailure {

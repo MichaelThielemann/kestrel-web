@@ -6,8 +6,8 @@ import { RESERVED_PAGE_SEGMENTS } from '#kestrel-core/mount-path'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { editorFormContextKey } from '../../utils/editor-form-context'
-import { pathPreviewKey } from '../../composables/usePathPreview'
-import { pathReasonText } from '../../utils/path-reasons'
+import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
+import { isParentCode, pathReasonText } from '../../utils/path-reasons'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import { contentLang } from '../../utils/field-lang'
@@ -84,7 +84,8 @@ const notes = computed(() => {
   const out = current.shadows.map((shadow) => t('field.slug.shadows', { path: shadow.path, label: shadow.label }))
   if (current.exposesParentSlug) out.push(t('field.slug.exposesParent', { label: current.exposesParentSlug.label }))
   const unreachable = paths?.unreachable.value
-  if (unreachable && !displayError.value) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, current, paths?.parentLabel.value) }))
+  const parentHasError = Boolean(form?.errors[PARENT_FIELD]) && isParentCode(current.reasonDetail?.code)
+  if (unreachable && !displayError.value && !parentHasError) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, current) }))
   return out
 })
 

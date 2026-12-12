@@ -83,13 +83,14 @@ one yet, shows the server's own text as for any other rejection. Other errors of
 A save that `site-default` refuses for its path marks the slug or parent field: a taken path names the page that
 holds it (`field.slug.taken`), or only the path (`editor.pathTaken`) when the editor may not read that page's
 collection; a locale code at the start of the path shows `field.slug.locale`, a reserved path
-`field.slug.reason.reserved`. The admin decides from the field error's `reason` (`taken`, `locale`, `reserved`) with
-its `path`, `locale`, `segment` and `reservedPath`, and from the path preview's `reasonDetail` (the same codes plus
-`parentWithoutSlug` and `parentMissing`). It never matches the English text of an answer: a code it does not know reads
-as `field.slug.reason.unknown`. A page above without a slug in the language is named by its title
-(`field.slug.reason.parentWithoutSlugNamed`) when the form knows it; one that is not stored reads
-`field.slug.reason.parentMissing`. A refused save that blames the parent field with a bare message, as for a page
-above without a slug, takes the problem from a path preview asked for the form's values.
+`field.slug.reason.reserved`. The admin decides from the field error's `reason` (`taken`, `locale`, `reserved`,
+`parentWithoutSlug`, `parentMissing`) with its `path`, `locale`, `segment` and `reservedPath`, and from the path
+preview's `reasonDetail` (the same codes); it reads only the slug and parent fields. It never matches the English text
+of an answer. A code it does not know reads as `field.slug.reason.unknown` at the slug field and as
+`field.parent.reason.unknown` at the parent field, which is also the sentence for any error of the parent field
+without a reason. A page above without a slug or not stored reads `field.slug.reason.parentWithoutSlug` or
+`field.slug.reason.parentMissing`, without a title: the page above may be any ancestor. The slug field's note leaves
+that reason to the parent field once it shows an error.
 
 Block and repeater-row problems of a JSON-schema check are read from `details.problems` when the answer's `step` is
 the check of that field, and from the message otherwise.

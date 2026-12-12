@@ -249,7 +249,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     editorOpen,
     toasts: useToast(),
   })
-  const { copyTranslation, revealError, registerRevealError, registerPathContext } = actions
+  const { copyTranslation, revealError, registerRevealError } = actions
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
   const submit = (): Promise<SubmitResult> => (canWrite.value ? actions.submit() : refused())
   const setStatus = (next: string): Promise<SubmitResult> => (canWrite.value ? actions.setStatus(next) : refused())
@@ -308,7 +308,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     setStatus,
     reload,
     registerRevealError,
-    registerPathContext,
     revealError,
     undo,
     redo,

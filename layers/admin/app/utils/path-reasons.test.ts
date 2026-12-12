@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parentProblemText, pathReasonText } from './path-reasons'
+import { isParentCode, pathReasonText } from './path-reasons'
 import { answeredPreview } from '../actions/__fixtures__/error-answers'
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
@@ -17,23 +17,19 @@ describe('pathReasonText', () => {
     expect(pathReasonText(t, { path: '/plan', reasonDetail: { code: 'taken' } })).toBe('field.slug.reason.taken')
   })
 
-  it('names a page above without a slug in the language, by its title when the form knows it', () => {
-    const preview = { path: '', reasonDetail: { code: 'parentWithoutSlug' } }
-    expect(pathReasonText(t, preview)).toBe('field.slug.reason.parentWithoutSlug')
-    expect(pathReasonText(t, preview, 'Only German')).toBe(t('field.slug.reason.parentWithoutSlugNamed', { parent: 'Only German' }))
+  it('names a page above without a slug in the language, never by a title', () => {
+    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentWithoutSlug' } })).toBe('field.slug.reason.parentWithoutSlug')
   })
 
-  it('names a page above that is not stored, without a title', () => {
-    const preview = { path: '', reasonDetail: { code: 'parentMissing' } }
-    expect(pathReasonText(t, preview)).toBe('field.slug.reason.parentMissing')
-    expect(pathReasonText(t, preview, 'Only German')).toBe('field.slug.reason.parentMissing')
+  it('names a page above that is not stored', () => {
+    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentMissing' } })).toBe('field.slug.reason.parentMissing')
   })
 
   it('words each reason a booted kestrel gives in its preview, from the answer as it is', () => {
     expect(pathReasonText(t, answeredPreview('previewLocale'))).toBe(t('field.slug.reason.locale', { slug: 'en' }))
     expect(pathReasonText(t, answeredPreview('previewReserved'))).toBe(t('field.slug.reason.reserved', { path: '/admin', reserved: '/admin' }))
-    expect(pathReasonText(t, answeredPreview('previewParentWithoutSlug'), 'Eltern')).toBe(t('field.slug.reason.parentWithoutSlugNamed', { parent: 'Eltern' }))
-    expect(pathReasonText(t, answeredPreview('previewParentMissing'), 'Eltern')).toBe('field.slug.reason.parentMissing')
+    expect(pathReasonText(t, answeredPreview('previewParentWithoutSlug'))).toBe('field.slug.reason.parentWithoutSlug')
+    expect(pathReasonText(t, answeredPreview('previewParentMissing'))).toBe('field.slug.reason.parentMissing')
     expect(pathReasonText(t, answeredPreview('previewTaken'))).toBe('field.slug.reason.taken')
     expect(pathReasonText(t, answeredPreview('previewTakenHidden'))).toBe('field.slug.reason.taken')
   })
@@ -57,15 +53,11 @@ describe('pathReasonText', () => {
   })
 })
 
-describe('parentProblemText', () => {
-  it('words a page above without a slug or not stored', () => {
-    expect(parentProblemText(t, { path: '', reasonDetail: { code: 'parentWithoutSlug' } }, 'Only German')).toBe(t('field.slug.reason.parentWithoutSlugNamed', { parent: 'Only German' }))
-    expect(parentProblemText(t, { path: '', reasonDetail: { code: 'parentMissing' } })).toBe('field.slug.reason.parentMissing')
-  })
-
-  it('leaves a problem of the path itself to the slug field', () => {
-    expect(parentProblemText(t, { path: '/plan', reasonDetail: { code: 'taken' } })).toBeUndefined()
-    expect(parentProblemText(t, { path: '/x', reasonDetail: null })).toBeUndefined()
-    expect(parentProblemText(t, null)).toBeUndefined()
+describe('isParentCode', () => {
+  it('tells the codes that blame a page above from the others', () => {
+    expect(isParentCode('parentWithoutSlug')).toBe(true)
+    expect(isParentCode('parentMissing')).toBe(true)
+    expect(isParentCode('taken')).toBe(false)
+    expect(isParentCode(undefined)).toBe(false)
   })
 })

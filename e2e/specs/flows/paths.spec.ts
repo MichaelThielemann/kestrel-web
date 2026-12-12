@@ -30,7 +30,7 @@ test("renaming a page answers its old path with a 301 to the new one", async ({ 
   expect((await visitor.get("/ueber-uns/menschen")).status()).toBe(200);
 });
 
-test("publishing a subpage in a locale where its parent has no slug is refused at the parent field, naming the parent", async ({ page, adminApi }) => {
+test("publishing a subpage in a locale where its parent has no slug is refused at the parent field", async ({ page, adminApi }) => {
   const parent = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "nur-deutsch", title: "Nur Deutsch", status: "draft" }));
   const child = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "unterseite", title: "Unterseite", status: "published", parent }));
   await page.goto(`/admin/pages/${child}?locale=en`);
@@ -41,5 +41,6 @@ test("publishing a subpage in a locale where its parent has no slug is refused a
   expect(response.status()).toBe(400);
   const field = page.getByRole("combobox", { name: "Übergeordnete Seite" });
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(field).toHaveAccessibleDescription(/Nur Deutsch/);
+  await expect(field).toHaveAccessibleDescription(/Diese übergeordnete Seite kann hier nicht gewählt werden\./);
+  await expect(field).not.toHaveAccessibleDescription(/publishing/);
 });

@@ -658,11 +658,12 @@
 ### Fixed
 
 - The admin words a refused path from the codes kestrel sends instead of from the English text of its answer, so a
-  page above that has no slug in the language no longer shows the server sentence at the parent field. The slug note
-  and the parent field name the page above by its title when the form knows it (`parentWithoutSlug`) and say that it
-  does not exist when it is not stored (`parentMissing`); a code the admin does not know reads as "The address cannot
-  be used." and never as the server text. An answer without codes is no longer matched by its wording. A refused save
-  that blames the parent field with a bare message asks the path preview for the form's values and shows its code.
+  page above that has no slug in the language no longer shows the server sentence at the parent field. The codes
+  `taken`, `reserved`, `locale`, `parentWithoutSlug` and `parentMissing` of a path field error and of the path
+  preview's `reasonDetail` have a sentence each (a page above is never named, since it may be any ancestor); a code the
+  admin does not know reads as a general sentence and never as the server text. Only the slug and parent fields are
+  read. An error of the parent field without a reason reads "This parent page cannot be chosen here." The slug note
+  stays quiet about a page above once the parent field shows its own error.
 - A single-choice field in a field row gets room for its longest choice, at most half the row, in the editor and in
   view-only alike, so a status such as "Veröffentlicht" is no longer cut short next to the slug. A longer label ends
   in an ellipsis and the select carries the full label as its title. A single choice in view-only now shows as a chip,

@@ -72,7 +72,6 @@ const pathPreview = usePathPreview(useActionDeps(), {
   live: () => workflow.value !== undefined && status.value === workflow.value.live,
 })
 provide(pathPreviewKey, pathPreview)
-f.registerPathContext({ settle: pathPreview.settle, parentLabel: () => pathPreview.parentLabel.value })
 
 provide(viewOnlyKey, computed(() => !canWrite.value))
 

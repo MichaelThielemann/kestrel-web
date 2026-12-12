@@ -128,14 +128,14 @@ describe('restoreRevision', () => {
   it('keeps the other field messages of a conflict next to the translated path, each once', async () => {
     const taken = '/ueber-uns (de) is taken by pages "About us"'
     const details = {
-      fields: [{ field: 'slug', message: taken, reason: 'taken', path: '/ueber-uns', locale: 'de' }, { field: 'parent', message: 'cannot be used as a parent' }],
+      fields: [{ field: 'slug', message: taken, reason: 'taken', path: '/ueber-uns', locale: 'de' }, { field: 'title', message: 'is too long' }],
       conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }],
     }
-    const { deps } = fakeDeps([apiError(409, `${taken}; cannot be used as a parent`, details)])
+    const { deps } = fakeDeps([apiError(409, `${taken}; is too long`, details)])
     const { ops, errors } = fakeOps()
-    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, parent: 'Parent' }, ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, title: 'Title' }, ops, refresh: vi.fn() })
 
-    const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Parent: cannot be used as a parent'
+    const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Title: is too long'
     expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', text))
   })
 

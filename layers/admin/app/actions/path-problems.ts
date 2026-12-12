@@ -1,6 +1,7 @@
 import type { ApiErrorDetails, ApiFieldError, ApiPathConflict } from '#kestrel-admin/types/api'
 import type { ActionDeps } from './types'
-import { parentReasonText } from '../utils/path-reasons'
+import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
+import { isParentCode, parentReasonText } from '../utils/path-reasons'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -20,33 +21,36 @@ function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
     : deps.t('editor.pathTaken', { path: conflict.path, locale })
 }
 
-function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[], parent: string | undefined): string | undefined {
+function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
   const { reason, path, locale } = field
-  if (reason === undefined) return undefined
+  const parentField = field.field === PARENT_FIELD
+  if (!parentField && field.field !== SLUG_FIELD) return undefined
+  const unknown = deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
+  if (reason === undefined) return parentField ? unknown : undefined
   if (reason === 'locale' && field.segment !== undefined) return deps.t('field.slug.locale', { slug: field.segment })
   if (reason === 'reserved' && path !== undefined && field.reservedPath !== undefined) return deps.t('field.slug.reason.reserved', { path, reserved: field.reservedPath })
   if (reason === 'taken' && path !== undefined && locale !== undefined) {
     const conflict = conflicts.find((entry) => entry.path === path && entry.locale === locale)
     return conflict === undefined ? deps.t('editor.pathTaken', { path, locale: locale.toUpperCase() }) : takenText(deps, conflict)
   }
-  if (reason === 'parentWithoutSlug' || reason === 'parentMissing') return parentReasonText(deps.t, reason, parent)
-  return deps.t('field.slug.reason.unknown')
+  if (isParentCode(reason)) return parentReasonText(deps.t, reason)
+  return unknown
 }
 
 /**
- * Words the path problems of a rejected write (a taken path, a reserved path, a locale code as a path) in the admin
- * language. A problem is recognised by the field error's `reason` with its `path`, `locale`, `segment` or
- * `reservedPath`, or `parentWithoutSlug` and `parentMissing` with the title of the page above when the form knows it;
- * a reason this admin does not know, or one without its values, reads as an address that cannot be used. The page that
- * holds a path is named only for a caller who may read its collection.
+ * Words the path problems of a rejected write (a taken path, a reserved path, a locale code as a path, a page above
+ * that has no slug or does not exist) in the admin language. Only the slug and parent fields are read. A problem is
+ * recognised by the field error's `reason` with its `path`, `locale`, `segment` or `reservedPath`; a reason this admin
+ * does not know, or one without its values, and any error of the parent field without a reason read as a general
+ * sentence, never as the server text. The page that holds a path is named only for a caller who may read its collection.
  */
-export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined, parent?: string): PathProblems {
+export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
   const conflicts = details?.conflicts ?? []
   if (details === undefined) return { details, text: '', texts: [], rest: [] }
   const texts: string[] = []
   const rest: ApiFieldError[] = []
   const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field, conflicts, parent)
+    const text = pathProblemText(deps, field, conflicts)
     if (text === undefined) {
       rest.push(field)
       return field
