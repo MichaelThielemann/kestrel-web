@@ -7,6 +7,7 @@ import { KESTREL_FIELD } from "../../app/utils/field-factories";
 import { layoutGaps, quoteNames } from "../../field-layout";
 import { normalizeImageSize } from "./image-sizes";
 import { richtextOptionsProblem } from "../../richtext-options";
+import { isLegacyMediaAccept, legacyMediaAcceptWarning, mediaAcceptProblem } from "../../app/utils/media-accept";
 import type { LayoutNode, SerializedBlock, SerializedField } from "../../app/types/kestrel";
 
 const FACTORIES: Record<string, unknown> = Object.fromEntries(Object.entries(factories).filter(([, value]) => typeof value === "function"));
@@ -56,6 +57,17 @@ function checkRichtextOptions(fields: Record<string, SerializedField>, where: st
     if (problem) throw new Error(`${where}: richtext field "${key}": ${problem}`);
     const nested = field.type === "repeater" ? boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(field.options, "json")?.fields : undefined;
     if (nested) checkRichtextOptions(nested, where);
+  }
+}
+
+function checkMediaAccept(fields: Record<string, SerializedField>, where: string, onWarning: ((message: string) => void) | undefined): void {
+  for (const [key, field] of Object.entries(fields)) {
+    const accept = field.type === "media" ? boundaryCast<{ accept?: unknown } | undefined>(field.options, "json")?.accept : undefined;
+    const problem = mediaAcceptProblem(accept);
+    if (problem) throw new Error(`${where}: media field "${key}": ${problem}`);
+    if (isLegacyMediaAccept(accept)) onWarning?.(legacyMediaAcceptWarning(`${where}: media field "${key}"`, accept));
+    const nested = field.type === "repeater" ? boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(field.options, "json")?.fields : undefined;
+    if (nested) checkMediaAccept(nested, where, onWarning);
   }
 }
 
@@ -201,6 +213,7 @@ export function extractBlockDef(
   }
 
   checkRichtextOptions(fields, fileBase);
+  checkMediaAccept(fields, fileBase, onWarning);
 
   const block: SerializedBlock = { name, fields };
   if (sourcePath !== undefined) block.source = sourcePath;

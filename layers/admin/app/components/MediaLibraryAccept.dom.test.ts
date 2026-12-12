@@ -145,6 +145,72 @@ describe('MediaLibrary picking for a field that accepts some media types', () =>
     expect(document.body.querySelector('.ui-dialog__content')).toBeNull()
   })
 
+  function chooseFiles(wrapper: Awaited<ReturnType<typeof mountPicker>>, files: File[]) {
+    const input = boundaryCast<HTMLInputElement>(wrapper.get('input[type="file"]').element, 'dom')
+    Object.defineProperty(input, 'files', { value: files, configurable: true })
+    input.dispatchEvent(new Event('change'))
+  }
+
+  const refusalAlert = () => document.body.querySelector('.media-upload-refused')
+
+  it('refuses a PDF in an image picker and uploads the images of the same choice', async () => {
+    const wrapper = await mountPicker('image')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
+    chooseFiles(wrapper, [new File(['x'], 'photo.png', { type: 'image/png' }), new File(['x'], 'brochure.pdf', { type: 'application/pdf' })])
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-refused"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-upload-refused"]').text()).toBe(en['media.pick.uploadRefused'].replace('{types}', en['media.accept.images']).replace('{names}', 'brochure.pdf'))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('photo.png'))
+    expect(document.body.querySelector('.ui-dialog__content')?.textContent).not.toContain('brochure.pdf')
+    expect(refusalAlert()?.getAttribute('role')).toBe('note')
+  })
+
+  it('announces a refusal that opens no upload, and clears it on a filter change', async () => {
+    const wrapper = await mountPicker(['video/*'])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-vid1"]').exists()).toBe(true))
+    chooseFiles(wrapper, [new File(['x'], 'brochure.pdf', { type: 'application/pdf' })])
+    await vi.waitFor(() => expect(refusalAlert()?.getAttribute('role')).toBe('alert'))
+
+    await wrapper.findAll('.media-toolbar__filter button').find((b) => b.text() === en['mediaToolbar.filterAll'])?.trigger('click')
+    await vi.waitFor(() => expect(refusalAlert()).toBeNull())
+  })
+
+  it('closes the refusal with its dismiss button', async () => {
+    const wrapper = await mountPicker(['video/*'])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-vid1"]').exists()).toBe(true))
+    chooseFiles(wrapper, [new File(['x'], 'brochure.pdf', { type: 'application/pdf' })])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-refused-dismiss"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-upload-refused-dismiss"]').attributes('aria-label')).toBe(en['toast.dismiss'])
+    await wrapper.get('[data-test="media-upload-refused-dismiss"]').trigger('click')
+    await vi.waitFor(() => expect(refusalAlert()).toBeNull())
+  })
+
+  it('names the first five refused files and counts the rest', async () => {
+    const wrapper = await mountPicker(['video/*'])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-vid1"]').exists()).toBe(true))
+    chooseFiles(wrapper, Array.from({ length: 22 }, (_, i) => new File(['x'], `scan-${i + 1}.pdf`, { type: 'application/pdf' })))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-refused"]').exists()).toBe(true))
+    const names = `scan-1.pdf, scan-2.pdf, scan-3.pdf, scan-4.pdf, scan-5.pdf ${en['media.pick.uploadRefusedMore'].replace('{count}', '17')}`
+    expect(wrapper.get('[data-test="media-upload-refused"]').text()).toBe(en['media.pick.uploadRefused'].replace('{types}', en['media.accept.videos']).replace('{names}', names))
+  })
+
+  it('keeps a held file of another type selected, lets it be removed and then not picked again', async () => {
+    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true, accept: ['video/*'], initialSelected: ['img1'] }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-vid1"]').exists()).toBe(true))
+    await wrapper.findAll('.media-toolbar__filter button').find((b) => b.text() === en['mediaToolbar.filterAll'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
+
+    const held = wrapper.get('[data-test="file-img1"]')
+    expect(held.attributes('aria-pressed')).toBe('true')
+    expect(held.attributes('aria-disabled')).toBeUndefined()
+    await held.trigger('click')
+    expect(held.attributes('aria-pressed')).toBe('false')
+    expect(held.attributes('aria-disabled')).toBe('true')
+    await held.trigger('click')
+    expect(held.attributes('aria-pressed')).toBe('false')
+  })
+
   it('takes every file in the library outside a picker', async () => {
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())

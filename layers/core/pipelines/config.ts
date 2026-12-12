@@ -10,6 +10,7 @@ import { deviceKeys, envRobots, envStorageMigrations, mfaKey, type EnvMap, type 
 import { resolveStorageTypes } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { isGenericCollection } from "./collections";
+import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { layerBucket } from "./ratelimit-buckets";
 import { MEDIA_TRASH_RETENTION_KEY } from "./media-trash";
 import { anonymousFieldGrants, withConsumerGrants } from "./field-grants";
@@ -511,6 +512,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const declaredTypes = requireOption(model.types, "model.types");
   const fieldTypes = options.fieldTypes ?? {};
   const types: Record<string, CollectionModel> = withDerivedBlockAliases(resolveStorageTypes(declaredTypes, fieldTypes, "presetModuleConfig"), options.collectionsUi);
+  const [mediaAcceptProblem] = mediaAcceptOverrideFindings(declaredTypes, options.collectionsUi).problems;
+  if (mediaAcceptProblem !== undefined) throw new Error(`presetModuleConfig: ${mediaAcceptProblem}`);
 
   for (const locale of [...(model.locales ?? []), ...(model.defaultLocale === undefined ? [] : [model.defaultLocale])]) {
     if ((RESERVED_PAGE_SEGMENTS as readonly string[]).includes(locale)) {

@@ -1161,3 +1161,11 @@ describe("options", () => {
     expect(() => presetModuleConfig({ ...playgroundOptions(), features: enabled })).toThrow('presetModuleConfig: option "migrations" is required');
   });
 });
+
+describe("presetModuleConfig: the accept option of a media field override", () => {
+  it("throws, naming the collection and the field, for a list entry that is not a media type", () => {
+    const types: Record<string, CollectionModel> = { pages: { kind: "multi", fields: { slug: {}, status: {}, body: {}, clip: { type: "ref", to: "media" } } } };
+    const collectionsUi = boundaryCast<PresetModuleConfigOptions["collectionsUi"]>({ pages: { fieldOverrides: { clip: { options: { accept: ["video/*", "*/*"] } } } } }, "json");
+    expect(() => presetModuleConfig({ ...playgroundOptions(), model: { types }, collectionsUi })).toThrow('presetModuleConfig: collectionsUi "pages" field "clip" accept entry "*/*" is not a media type');
+  });
+});

@@ -238,9 +238,12 @@ recording: mediaField({ accept: ["video/mp4", "video/webm"] }),
 
 A collection's `ref(media)` field is an `"image"` field; `fieldOverrides` sets another value:
 `fieldOverrides: { recording: { options: { accept: ["video/*"] } } }`. A list entry is a lower- or upper-case
-`type/subtype` or `type/*`; file extensions, `*/*` and parameters are not. `mediaField` and `serializeCollections`
-throw for an empty list or an entry of another shape, naming it. `"image"` is the same as `["image/*"]`, except
-that its picker offers only the images filter.
+`type/subtype` or `type/*`; file extensions, `*`, `*/*`, `*+xml`-style suffix wildcards and parameters are not. An
+empty list or an entry of another shape fails the block build, naming the block file and the field, and for a
+collection override stops `presetModuleConfig()` and `definePreset()` at boot, naming the collection and the field.
+`"image"` is the same as `["image/*"]`, except that its picker offers only the images filter. A single string other
+than `"any"` and `"image"`, such as `"video"`, is taken as `"any"`; the block build and `definePreset()` log a
+warning for it that names the field and suggests the list form.
 
 The picker starts on the type filter all accepted types fall under (images, videos, other files), or on all
 files when they span several, and the editor may switch filters. A file of another type stays listed but greyed
@@ -248,7 +251,8 @@ out and cannot be picked: the tile or row is `aria-disabled` and says which type
 here", "Only MP4, WEBM here"), and that text is part of its accessible name. An id the field already holds stays
 selected even when its type does not match, so the editor can remove it. Uploading from the picker offers only
 matching files in the file dialog, and of picked or dropped files it uploads the matching ones and names the
-others in a warning above the list; a file whose browser reports no type counts as not matching.
+others, the first five and a count of the rest, in a warning above the list; a file whose browser reports no type
+counts as not matching. A dismiss button, a folder change or a filter change closes the warning.
 
 The admin enforces `accept`; the content module stores what it is sent, and a request that bypasses the admin
 can still save an id of another type.

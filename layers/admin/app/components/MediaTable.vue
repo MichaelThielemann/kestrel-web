@@ -121,7 +121,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         </template>
         <template v-else>
           <td>
-            {{ item.file.filename }}
+            <span class="media-table__name">{{ item.file.filename }}</span>
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
@@ -149,16 +149,18 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row.is-selected > td { background: var(--color-active); }
 .media-table__row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--color-primary); }
 .media-table__row.is-drop-target { outline: 2px dashed var(--color-primary); outline-offset: -2px; background: var(--color-surface); }
-.media-table__row.is-blocked { cursor: not-allowed; opacity: 0.6; }
+.media-table__row.is-blocked { cursor: not-allowed; }
+.media-table__row.is-blocked .media-table__name { opacity: 0.6; }
 .media-table__row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .media-table__folder,
 .media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-table__folder-line { display: none; margin-block-start: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
+.media-table__processing { margin-inline-start: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
 @media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,
   .media-table__col-dimensions { display: none; }
   .media-table__folder-line { display: block; inline-size: 0; min-inline-size: 100%; max-inline-size: none; }
+  .media-table__processing { display: block; margin-inline-start: 0; margin-block-start: var(--space-1); }
 }
-.media-table__processing { margin-inline-start: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
 </style>

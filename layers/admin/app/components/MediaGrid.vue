@@ -177,7 +177,8 @@ function uploadProcessing(upload: UploadItem): boolean {
 
 .media-grid__tile.is-selected { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
 .media-grid__tile.is-drop-target { outline: 2px dashed var(--color-primary); outline-offset: -2px; background: var(--color-surface); }
-.media-grid__tile.is-blocked { cursor: not-allowed; opacity: 0.6; }
+.media-grid__tile.is-blocked { cursor: not-allowed; }
+.media-grid__tile.is-blocked :deep(:is(.media-grid__thumb, .media-grid__badge, .media-grid__name, .media-grid__folder)) { opacity: 0.6; }
 .media-grid__tile:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-surface), inset 0 0 0 4px var(--color-focus); }
 .media-grid__tile.is-selected:focus-visible { box-shadow: inset 0 0 0 1px var(--color-primary), inset 0 0 0 3px var(--color-surface), inset 0 0 0 5px var(--color-focus); }
 .media-grid__thumb-wrap { position: relative; width: 100%; }

@@ -855,3 +855,43 @@ describe("settings.mounts page references", () => {
     expect(schemas["settings.mounts"]).toMatchObject({ properties: { blog: { "x-kestrel-ref": "pages" } } });
   });
 });
+
+describe("the accept option of a collection's media field override", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const talks = { talks: { kind: "multi", fields: { title: { type: "text" }, recording: { type: "ref", to: "media" } } } };
+  const withAccept = (accept: unknown) => options({ modules: baseModules, features: [], unlimitedLogin: true, collections: talks, collectionsUi: { talks: { fieldOverrides: { recording: { options: { accept } } } } } });
+
+  it("refuses to boot on a list entry that is not a media type, naming the collection and the field", () => {
+    const { problems } = checkPreset(withAccept(["video/mp4", "mp4"]));
+    expect(problems).toEqual([
+      { code: "preset/media-accept-invalid", message: 'preset: collectionsUi "talks" field "recording" accept entry "mp4" is not a media type such as "video/mp4" or a wildcard such as "video/*"' },
+    ]);
+    expect(() => definePreset(withAccept([]))).toThrow('preset: collectionsUi "talks" field "recording" accept must name at least one media type');
+  });
+
+  it("boots with a single string other than the shorthands and warns with the array form", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { problems, warnings } = checkPreset(withAccept("video"));
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual([
+      { code: "preset/media-accept-legacy", message: 'preset: collectionsUi "talks" field "recording": accept "video" is taken as "any", so the field takes every file – write a list of media types such as accept: ["video/*"] to limit it' },
+    ]);
+    expect(() => definePreset(withAccept("video"))).not.toThrow();
+    expect(warn).toHaveBeenCalledWith(warnings[0]?.message);
+  });
+
+  it("accepts a valid list and the shorthands without a finding", () => {
+    for (const accept of [["video/*"], ["image/png", "video/mp4"], "image", "any"]) {
+      const { problems, warnings } = checkPreset(withAccept(accept));
+      expect({ accept, problems, warnings }).toEqual({ accept, problems: [], warnings: [] });
+    }
+  });
+
+  it("leaves the options of a field that is not a media field alone", () => {
+    const { problems } = checkPreset(options({ modules: baseModules, features: [], unlimitedLogin: true, collections: talks, collectionsUi: { talks: { fieldOverrides: { title: { options: { accept: [] } } } } } }));
+    expect(problems).toEqual([]);
+  });
+});

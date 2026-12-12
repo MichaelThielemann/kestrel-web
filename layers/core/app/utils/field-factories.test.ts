@@ -39,8 +39,7 @@ describe("media field accept", () => {
     expect(mediaField({ accept: "any", multiple: true })[KESTREL_FIELD].options).toEqual({ accept: "any", multiple: true });
   });
 
-  it("throws, naming the entry, for something that is not a media type", () => {
-    expect(() => mediaField({ accept: ["video/*", ".mp4"] })).toThrow(/mediaField: accept entry "\.mp4"/);
-    expect(() => mediaField({ accept: [] })).toThrow(/at least one media type/);
+  it("carries a list as written, for the block extraction to check", () => {
+    expect(mediaField({ accept: ["video/*", ".mp4"] })[KESTREL_FIELD].options).toEqual({ accept: ["video/*", ".mp4"] });
   });
 });

@@ -19,8 +19,17 @@ export interface UseMediaIntakeOptions {
   canCreateFolder: () => boolean
   ensureUploadLimit: () => Promise<unknown>
   enqueueUploads: (pending: PendingUpload[], provenance: Provenance) => Promise<unknown>
-  /** Whether a picked or dropped file may be uploaded here; the others are left out and named in `refusedUploads`. Absent: every file. */
+  /** Whether a picked or dropped file may be uploaded here; the others are left out and named in `uploadRefusal`. Absent: every file. */
   accepts?: (file: File) => boolean
+}
+
+/** The picked or dropped files left out of the last upload because of their type. */
+export interface UploadRefusal {
+  /** Grows with each refusal, so a new one is shown as a new notice. */
+  id: number
+  names: string[]
+  /** Whether the matching files of the same choice went on to the upload dialog, which takes the focus. */
+  quiet: boolean
 }
 
 /** What adds to the media library: the upload confirmation for picked or dropped files, new folders, and dropped folder trees. */
@@ -29,13 +38,15 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   const newFolderOpen = ref(false)
   const pendingUploads = ref<PendingUpload[]>([])
   const renamedFolders = ref<FolderRename[]>([])
-  const refusedUploads = ref<string[]>([])
+  const uploadRefusal = ref<UploadRefusal | null>(null)
+  let refusals = 0
 
   function queueUploads(offered: PendingUpload[], renamed: FolderRename[] = []) {
     if (opts.error.value || !offered.length || !opts.canUpload()) return
     const accepts = opts.accepts
     const pending = accepts ? offered.filter((upload) => accepts(upload.file)) : offered
-    refusedUploads.value = offered.filter((upload) => !pending.includes(upload)).map((upload) => upload.file.name)
+    const names = offered.filter((upload) => !pending.includes(upload)).map((upload) => upload.file.name)
+    uploadRefusal.value = names.length ? { id: ++refusals, names, quiet: pending.length > 0 } : null
     if (!pending.length) return
     void opts.ensureUploadLimit()
     pendingUploads.value = pending
@@ -90,5 +101,7 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     queueUploads(uploads, renamed)
   }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, refusedUploads, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  function dismissRefusal() { uploadRefusal.value = null }
+
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, uploadRefusal, dismissRefusal, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }

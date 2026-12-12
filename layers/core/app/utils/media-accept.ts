@@ -1,3 +1,5 @@
+import { mediaTypeEssence, mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";
+
 /**
  * What a media field accepts: `"any"` (every file), `"image"` (images only), or a list of media types and
  * `type/*` wildcards as in the HTML `accept` attribute, such as `["video/*"]` or `["video/mp4", "video/webm"]`.
@@ -5,37 +7,43 @@
  */
 export type MediaAccept = "any" | "image" | readonly string[];
 
-const TOKEN = "[a-z0-9][a-z0-9!#$&^_.+-]*";
-const PATTERN = new RegExp(`^${TOKEN}/(\\*|${TOKEN})$`);
-
-/** Whether `value` is a media type (`video/mp4`) or a wildcard over one top-level type (`video/*`), in any case. */
+/** Whether `value` is a media type (`video/mp4`) or a wildcard over one top-level type (`video/*`), in any case and without parameters. */
 export function isMediaTypePattern(value: string): boolean {
-  return PATTERN.test(value.trim().toLowerCase());
+  const essence = mediaTypeEssence(value);
+  if (essence === null || essence !== value.trim().toLowerCase()) return false;
+  const [type = "", subtype = ""] = essence.split("/");
+  return !type.includes("*") && (subtype === "*" || !subtype.includes("*"));
 }
 
-/** Why `accept` is not a valid {@link MediaAccept}; `undefined` when it is one or is absent. */
+/** Whether `accept` is a single string other than `"any"` and `"image"`, which a media field takes as `"any"`. */
+export function isLegacyMediaAccept(accept: unknown): accept is string {
+  return typeof accept === "string" && accept !== "any" && accept !== "image";
+}
+
+/** Why the list form of `accept` is not a valid {@link MediaAccept}; `undefined` for a valid list and for every value that is not a list. */
 export function mediaAcceptProblem(accept: unknown): string | undefined {
-  if (accept === undefined || accept === "any" || accept === "image") return undefined;
-  if (!Array.isArray(accept)) return `accept must be "any", "image" or a list of media types, got ${JSON.stringify(accept)}`;
+  if (!Array.isArray(accept)) return undefined;
   if (accept.length === 0) return "accept must name at least one media type";
   const entries: unknown[] = accept;
   const bad = entries.find((entry) => typeof entry !== "string" || !isMediaTypePattern(entry));
   return bad === undefined ? undefined : `accept entry ${JSON.stringify(bad)} is not a media type such as "video/mp4" or a wildcard such as "video/*"`;
 }
 
-/** The lower-case patterns `accept` allows; `null` when it allows every file. */
+/** The warning for a single-string `accept` other than `"any"` and `"image"`; `where` names the field. */
+export function legacyMediaAcceptWarning(where: string, accept: string): string {
+  const example = TOP_LEVEL_TYPES.has(accept.trim().toLowerCase()) ? `${accept.trim().toLowerCase()}/*` : "video/*";
+  return `${where}: accept ${JSON.stringify(accept)} is taken as "any", so the field takes every file – write a list of media types such as accept: ["${example}"] to limit it`;
+}
+
+const TOP_LEVEL_TYPES: ReadonlySet<string> = new Set(["application", "audio", "font", "image", "model", "text", "video"]);
+
+/** The lower-case patterns `accept` allows; `null` when it allows every file, as for a single string other than `"image"`. */
 export function mediaAcceptPatterns(accept: MediaAccept | undefined): string[] | null {
-  if (accept === undefined || accept === "any") return null;
-  if (accept === "image") return ["image/*"];
+  if (typeof accept === "string" || accept === undefined) return accept === "image" ? ["image/*"] : null;
   return accept.map((pattern) => pattern.trim().toLowerCase());
 }
 
-/** Whether a file of `contentType` matches one of `patterns`; parameters and case are ignored, and an empty type matches no pattern. `null` patterns match every file. */
+/** Whether a file of `contentType` matches one of `patterns`, as `mediaTypeMatches` decides; `null` patterns match every file. */
 export function matchesMediaAccept(contentType: string, patterns: readonly string[] | null): boolean {
-  if (patterns === null) return true;
-  const essence = (contentType.split(";")[0] ?? "").trim().toLowerCase();
-  const slash = essence.indexOf("/");
-  if (slash <= 0) return false;
-  const major = essence.slice(0, slash);
-  return patterns.some((pattern) => pattern === essence || pattern === `${major}/*`);
+  return patterns === null || patterns.some((pattern) => mediaTypeMatches(pattern, contentType));
 }

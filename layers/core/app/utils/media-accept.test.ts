@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isMediaTypePattern, matchesMediaAccept, mediaAcceptPatterns, mediaAcceptProblem } from "./media-accept";
+import { boundaryCast } from "#kestrel/cast";
+import { isLegacyMediaAccept, isMediaTypePattern, matchesMediaAccept, mediaAcceptPatterns, mediaAcceptProblem, type MediaAccept } from "./media-accept";
 
 describe("media accept", () => {
   it("reads a media type and a wildcard over a top-level type as patterns, in any case", () => {
@@ -8,8 +9,8 @@ describe("media accept", () => {
     expect(isMediaTypePattern("image/svg+xml")).toBe(true);
   });
 
-  it("refuses a bare type, a file extension, a wildcard type and a pattern with parameters", () => {
-    for (const value of ["video", ".mp4", "*/*", "*/mp4", "video/mp4; codecs=avc1", ""]) expect(isMediaTypePattern(value)).toBe(false);
+  it("refuses a bare type, a file extension, a wildcard type, a suffix wildcard and a pattern with parameters", () => {
+    for (const value of ["video", ".mp4", "*", "*/*", "*/mp4", "image/*+xml", "*/*+xml", "video/mp4; codecs=avc1", "video/mp4,video/webm", ""]) expect(isMediaTypePattern(value)).toBe(false);
   });
 
   it("keeps the two shorthands and an absent value valid", () => {
@@ -19,10 +20,17 @@ describe("media accept", () => {
     expect(mediaAcceptProblem(["video/*", "image/png"])).toBeUndefined();
   });
 
-  it("names the problem of an empty list, a bad entry and another shorthand", () => {
+  it("names the problem of an empty list and a bad entry", () => {
     expect(mediaAcceptProblem([])).toMatch(/at least one/);
     expect(mediaAcceptProblem(["video/*", ".mov"])).toMatch(/"\.mov"/);
-    expect(mediaAcceptProblem("video")).toMatch(/"any", "image" or a list/);
+  });
+
+  it("takes a single string other than the shorthands as any, without a problem", () => {
+    expect(mediaAcceptProblem("video")).toBeUndefined();
+    expect(isLegacyMediaAccept("video")).toBe(true);
+    expect(isLegacyMediaAccept("image")).toBe(false);
+    expect(isLegacyMediaAccept(["video/*"])).toBe(false);
+    expect(mediaAcceptPatterns(boundaryCast<MediaAccept>("video", "json"))).toBeNull();
   });
 
   it("turns the shorthands into patterns: every file for any, image wildcard for image", () => {

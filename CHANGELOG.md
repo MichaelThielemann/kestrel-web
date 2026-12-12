@@ -7,6 +7,13 @@
 - The crop editor shows the whole image around the crop window, dimmed by a mask clipped to the image, and after a
   save it says "Saving the crop…" and then "Generating variants (x of y)" next to the Save button until the variants
   are done.
+- `accept` of `mediaField()` and of a collection's media field override (`fieldOverrides.<field>.options.accept`)
+  takes a list of media types and `type/*` wildcards, as in the HTML `accept` attribute: `["video/*"]`,
+  `["video/mp4", "video/webm"]`, `["image/png", "video/mp4"]`. The picker starts on the type filter the list falls
+  under, greys out files of other types with the reason in their name, and its file dialog offers only matching
+  files. A list that is empty or names something other than a media type fails the block build, naming the file and
+  the field, and stops a collection override at boot, naming the collection and the field. `docs/field-types.md`
+  describes it.
 
 - The build writes `third-party-notices.txt` into `.output/public`, carrying the ISC and MIT notices of the admin icons,
   so the licence text survives a minified bundle; the server answers it at `/third-party-notices.txt`. A file of that
@@ -353,6 +360,13 @@
   gestures to the browser, so a swipe scrolls.
 - `usePanZoom()` takes an optional `surface` element a drag may start on, and `usePointerDrag()` an optional
   `measure` handler naming the element the pointer positions are measured against.
+- A picker for an `accept: "image"` field uploads only images: of the files picked or dropped there, it leaves out
+  the others and names them in a warning above the list, which a dismiss button, a folder change or a filter change
+  closes. Before, an image picker uploaded every file it was given.
+- A single-string `accept` other than `"any"` and `"image"`, such as `accept: "video"`, keeps working as `"any"` and
+  now logs a warning that names the field and the list to write instead: the block build for a `mediaField()`,
+  `definePreset()` for a collection override.
+
 - Every answer under `/admin` carries a `Content-Security-Policy`, under `nuxt dev` as well:
   `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`. The
   nonce is new for every answer, and the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every

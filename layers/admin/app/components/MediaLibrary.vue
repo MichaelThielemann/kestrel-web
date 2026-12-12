@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import type { RefreshPort } from '#kestrel-admin/actions/types'
 import { itemKey, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
@@ -135,7 +135,9 @@ const intake = useMediaIntake({
   ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
   accepts: acceptPatterns ? (file) => matchesMediaAccept(file.type, acceptPatterns) : undefined,
 })
-const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, refusedUploads } = intake
+const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, uploadRefusal } = intake
+watch([folder, lib.typeFilter], intake.dismissRefusal)
+function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
 
 const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
   deps, ops: opsPort, refresh: mediaRefresh, selection, currentFolder: () => folder.value,
@@ -186,7 +188,7 @@ defineExpose({ clearSelection: selection.clearListed })
       />
     </div>
     <KestrelUiLiveStatus :message="selectionStatus" />
-    <KestrelUiAlert v-if="refusedUploads.length" variant="warning" data-test="media-upload-refused">{{ t('media.pick.uploadRefused', { types: acceptText, names: refusedUploads.join(', ') }) }}</KestrelUiAlert>
+    <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">

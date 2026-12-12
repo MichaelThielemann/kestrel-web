@@ -104,6 +104,11 @@ describe("project-specific eslint rules have a violating fixture", { timeout: 20
     expectMessage(persistence, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' mediaType helper subpath in a UI layer", async () => {
+    const mediaType = await lintVirtual('import { mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";\n', "layers/core/app/utils/probe.ts");
+    expect(mediaType.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows images-default's framing subpath in the admin, and only that subpath of images-default", async () => {
     const framing = await lintVirtual('import { cropForRatio } from "@michaelthielemann/kestrel-images-default/framing";\n', "layers/admin/app/probe.ts");
     expect(framing.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);

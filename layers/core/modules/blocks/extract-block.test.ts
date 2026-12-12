@@ -401,3 +401,31 @@ describe("extractBlockDef: props without a field factory", () => {
   });
 });
 
+
+describe("extractBlockDef: media field accept", () => {
+  const collect = (script: string) => {
+    const messages: string[] = [];
+    const block = extractBlockDef(sfc(script), "Clip.vue", "Clip.vue", undefined, undefined, undefined, (message) => messages.push(message));
+    return { block, messages };
+  };
+
+  it("fails, naming the file and the field, for a list entry that is not a media type", () => {
+    expect(() => collect("defineProps({ clip: mediaField({ accept: ['video/*', '.mp4'] }) })")).toThrow('Clip.vue: media field "clip": accept entry ".mp4" is not a media type');
+    expect(() => collect("defineProps({ clip: mediaField({ accept: [] }) })")).toThrow('Clip.vue: media field "clip": accept must name at least one media type');
+  });
+
+  it("fails for a bad entry of a media field inside a repeater", () => {
+    const script = "defineProps({ slides: repeaterField({ fields: { clip: mediaField({ accept: ['*/*'] }) } }) })";
+    expect(() => collect(script)).toThrow('Clip.vue: media field "clip": accept entry "*/*"');
+  });
+
+  it("keeps a single string other than the shorthands, taken as any, and warns with the array form", () => {
+    const { block, messages } = collect("defineProps({ clip: mediaField({ accept: 'video' }) })");
+    expect(block.fields.clip?.options).toEqual({ accept: "video" });
+    expect(messages).toEqual(['Clip.vue: media field "clip": accept "video" is taken as "any", so the field takes every file – write a list of media types such as accept: ["video/*"] to limit it']);
+  });
+
+  it("does not warn for a list or a shorthand", () => {
+    expect(collect("defineProps({ clip: mediaField({ accept: ['video/mp4', 'video/webm'] }), poster: mediaField({ accept: 'image' }) })").messages).toEqual([]);
+  });
+});

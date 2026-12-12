@@ -559,6 +559,7 @@ export const de: Record<CatalogKey, string> = {
   'media.pick.processing': 'Wird noch verarbeitet – gleich verfügbar',
   'media.pick.typeRefused': 'Hier nur {types}',
   'media.pick.uploadRefused': 'Nicht hochgeladen – dieses Feld nimmt nur {types} an: {names}',
+  'media.pick.uploadRefusedMore': 'und {count} weitere',
   'media.accept.images': 'Bilder',
   'media.accept.videos': 'Videos',
   'media.accept.audio': 'Audiodateien',

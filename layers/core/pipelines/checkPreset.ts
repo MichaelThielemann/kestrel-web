@@ -16,6 +16,7 @@ import type { PresetContext } from "./base";
 import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
+import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, routedCollections } from "./paths";
 import { routedPipelineNames } from "./delivery-names";
@@ -691,6 +692,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateMounts(collections, options.modules, sink);
   validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
+  const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
+  for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
+  for (const message of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}` });
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };

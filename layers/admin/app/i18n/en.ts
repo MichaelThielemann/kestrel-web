@@ -557,6 +557,7 @@ export const en = {
   'media.pick.processing': 'Still processing – available in a moment',
   'media.pick.typeRefused': 'Only {types} here',
   'media.pick.uploadRefused': 'Not uploaded – this field takes only {types}: {names}',
+  'media.pick.uploadRefusedMore': 'and {count} more',
   'media.accept.images': 'images',
   'media.accept.videos': 'videos',
   'media.accept.audio': 'audio files',

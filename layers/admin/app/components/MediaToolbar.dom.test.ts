@@ -1,0 +1,29 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
+import MediaToolbar from './MediaToolbar.vue'
+
+async function fileAccept(accept: MediaAccept | undefined) {
+  const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: false, accept } })
+  onTestFinished(() => wrapper.unmount())
+  return wrapper.get('input[type="file"]').attributes('accept')
+}
+
+describe('MediaToolbar file dialog types', () => {
+  it('offers the accepted media types and wildcards, joined with commas', async () => {
+    expect(await fileAccept(['image/png', 'video/mp4'])).toBe('image/png,video/mp4')
+    expect(await fileAccept(['Video/*'])).toBe('video/*')
+  })
+
+  it('offers images for the image shorthand', async () => {
+    expect(await fileAccept('image')).toBe('image/*')
+  })
+
+  it('offers every file for any, no value and a single string other than the shorthands', async () => {
+    expect(await fileAccept('any')).toBeUndefined()
+    expect(await fileAccept(undefined)).toBeUndefined()
+    expect(await fileAccept(boundaryCast<MediaAccept>('video', 'json'))).toBeUndefined()
+  })
+})
+
