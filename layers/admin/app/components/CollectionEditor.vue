@@ -31,7 +31,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, draftOffer, restoreDraft, discardDraft,
 } = f
 
@@ -147,7 +147,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>
-    <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t('editor.viewOnly') }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
     <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
     <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
     <KestrelTranslationCopyBanner

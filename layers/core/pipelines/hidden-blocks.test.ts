@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPreset, hiddenBlockFields } from "./index";
+import { hiddenBlockVerdicts } from "./hidden-blocks";
 import type { CollectionModel, PresetOptions } from "./index";
 
 const pages: CollectionModel = { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
@@ -88,6 +89,29 @@ describe("the preset's public reads of block collections", () => {
   });
 });
 
+describe("hiddenBlockVerdicts", () => {
+  const booted = (exclude: readonly string[] = []) => {
+    const { preset } = check();
+    return Object.fromEntries(preset.pipelines.filter((pipeline) => !exclude.includes(pipeline.name)).map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps)]));
+  };
+  const verdicts = (exclude?: readonly string[]) => hiddenBlockVerdicts(booted(exclude), { collections, collectionsUi });
+
+  it("offers hiding where the public reads leave hidden blocks out and the editor loads the full document", () => {
+    const all = verdicts();
+    expect(Object.fromEntries(Object.entries(all).map(([name, verdict]) => [name, verdict.hideable]))).toEqual({ pages: true, blog: true, home: true, footer: false });
+    expect(all.home).toMatchObject({ editorReadMissing: false, omitting: ["getHome"] });
+    expect(all.footer).toMatchObject({ sharedRead: true, omitting: [] });
+  });
+
+  it("withholds it from a single whose editor read is not booted, while its public read still leaves hidden blocks out", () => {
+    expect(verdicts(["getAnyHome"]).home).toMatchObject({ hideable: false, editorReadMissing: true, omitting: ["getHome"] });
+  });
+
+  it("withholds it from a multi collection whose editor read is not booted", () => {
+    expect(verdicts(["readAnyPage"]).pages).toMatchObject({ hideable: false, editorReadMissing: true });
+  });
+});
+
 describe("checkPreset on hidden blocks", () => {
   it("warns about an override of a public read that delivers hidden blocks", () => {
     const { warnings, problems } = check({ overrides: { listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.attachPaths:pages?reachable"] } });
@@ -104,7 +128,7 @@ describe("checkPreset on hidden blocks", () => {
     expect(problems.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/hidden-blocks-editor-read", pipeline: "getFooter" }]);
   });
 
-  it("notes a block single without a workflow and a collection with its own body schema, and logs neither", () => {
+  it("notes a block single without a workflow and a collection with its own body schema, and warns about neither", () => {
     const { notes, warnings } = check();
     expect(warnings).toEqual([]);
     expect(notes.map((note) => note.code)).toEqual(["preset/hidden-blocks-shared-read", "preset/hidden-blocks-own-schema"]);

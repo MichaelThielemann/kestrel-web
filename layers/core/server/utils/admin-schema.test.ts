@@ -140,6 +140,13 @@ describe("buildAdminSchema", () => {
       expect(hideable(booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes })))).toEqual({ settings: false, redirects: false, pages: true, blog: true });
     });
 
+    it("withdraws it when the read the editor loads from is not booted, and still says the public reads leave hidden blocks out", () => {
+      const all = booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes }));
+      const blocksOf = (pipelines: ReturnType<typeof booted>) => buildAdminSchema({ ...sources, pipelines }).collections.find((collection) => collection.name === "pages")?.blocks;
+      expect(blocksOf(all)).toEqual({ enabled: true, hideable: true, publicReadsOmitHidden: true });
+      expect(blocksOf(all.filter((pipeline) => pipeline.name !== "readAnyPage"))).toEqual({ enabled: true, publicReadsOmitHidden: true });
+    });
+
     it("offers it nowhere without the booted pipelines", () => {
       expect(Object.values(hideable(undefined))).not.toContain(true);
     });

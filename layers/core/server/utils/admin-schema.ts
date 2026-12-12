@@ -13,6 +13,7 @@ import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
 import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
 import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
 import { hiddenBlockVerdicts } from "../../pipelines/hidden-blocks";
+import type { HiddenBlockVerdict } from "../../pipelines/hidden-blocks";
 
 export interface DescribedModel {
   locales?: string[];
@@ -52,6 +53,11 @@ function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
   return { kind: type.kind, fields: type.fields, ...(mount ? { mount: true } : {}) };
 }
 
+function blockFlags(blocks: AdminCollection["blocks"], verdict: HiddenBlockVerdict | undefined): Partial<Pick<AdminCollection, "blocks">> {
+  if (verdict === undefined || (!verdict.hideable && verdict.omitting.length === 0)) return {};
+  return { blocks: { ...blocks, ...(verdict.hideable ? { hideable: true } : {}), ...(verdict.omitting.length > 0 ? { publicReadsOmitHidden: true } : {}) } };
+}
+
 export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, pipelines }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
@@ -73,7 +79,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
-    ...(verdicts[collection.name]?.hideable === true ? { blocks: { ...collection.blocks, hideable: true } } : {}),
+    ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
   }));
 

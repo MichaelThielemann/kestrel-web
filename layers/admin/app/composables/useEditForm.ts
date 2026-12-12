@@ -5,6 +5,7 @@ import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
+import type { SubmitResult } from '../utils/edit-form'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { useValueVersions } from './useValueVersions'
@@ -127,7 +128,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     Object.fromEntries(Object.entries(fields.value).filter(([k]) => !editorOwned.value.includes(k))),
   )
 
+  const partialRead = computed(() =>
+    mode.value === 'single'
+    && findCollection(schema.value, collection)?.blocks?.publicReadsOmitHidden === true
+    && !capabilities.hasVerb(collection, 'getAny'),
+  )
   const canWrite = computed(() => {
+    if (partialRead.value) return false
     const writeVerb = mode.value === 'single' ? 'set' : id === 'new' ? 'create' : 'update'
     return capabilities.hasVerb(collection, writeVerb)
   })
@@ -205,7 +212,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     await schemaStore.load()
   }
 
-  const { submit, setStatus, copyTranslation, revealError, registerRevealError } = useEditFormActions({
+  const actions = useEditFormActions({
     deps,
     homeSlug: () => homeSlugOf(schema.value),
     collection,
@@ -242,6 +249,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     editorOpen,
     toasts: useToast(),
   })
+  const { copyTranslation, revealError, registerRevealError } = actions
+  const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
+  const submit = (): Promise<SubmitResult> => (canWrite.value ? actions.submit() : refused())
+  const setStatus = (next: string): Promise<SubmitResult> => (canWrite.value ? actions.setStatus(next) : refused())
 
   const ready = init().then(() => draft.begin())
 
@@ -280,6 +291,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirty,
     canSave,
     canWrite,
+    partialRead,
     savedStatus,
     savedValues: baseline,
     baselineGeneration,
