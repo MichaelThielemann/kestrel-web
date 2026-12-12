@@ -116,6 +116,9 @@ async function collect(base: string): Promise<Map<string, Fixture>> {
   out.set("preview-locale", await call("POST", "/admin/pages/path-preview", { locale: "de", slug: "en" }));
   out.set("preview-reserved", await call("POST", "/admin/pages/path-preview", { locale: "de", slug: "admin" }));
   out.set("preview-parent-without-slug", await call("POST", "/admin/pages/path-preview", { locale: "en", slug: "kind", parent }));
+  out.set("preview-parent-missing", await call("POST", "/admin/pages/path-preview", { locale: "de", slug: "kind", parent: "00000000-0000-4000-8000-000000000000" }));
+  const child = await create("child", "/pages", { locale: "de", slug: "kind", title: "Kind", status: "published", parent });
+  out.set("path-parent-without-slug", await call("PATCH", `/pages/${child}`, { locale: "en", slug: "child", title: "Child", status: "published" }));
 
   return new Map([...out].map(([name, fixture]) => [name, normalized(fixture, ids)]));
 }
@@ -128,7 +131,8 @@ function normalized(fixture: Fixture, ids: Map<string, string>): Fixture {
     if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([name, entry]) => [name, walk(entry, name)]));
     return value;
   };
-  return { request: fixture.request, status: fixture.status, body: walk(fixture.body) };
+  const path = walk(fixture.request.path);
+  return { request: { method: fixture.request.method, path: typeof path === "string" ? path : fixture.request.path }, status: fixture.status, body: walk(fixture.body) };
 }
 
 async function main(): Promise<void> {

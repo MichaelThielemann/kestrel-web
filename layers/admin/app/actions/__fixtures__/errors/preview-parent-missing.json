@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/admin/pages/path-preview"
+  },
+  "status": 200,
+  "body": {
+    "path": "",
+    "reachable": false,
+    "reason": "the page above is not stored",
+    "reasonDetail": {
+      "code": "parentMissing"
+    },
+    "conflict": null,
+    "shadows": [],
+    "exposesParentSlug": null
+  }
+}

@@ -5,9 +5,11 @@ import blockSchema from './errors/block-schema.json'
 import blockUnknownProperty from './errors/block-unknown-property.json'
 import navigationRows from './errors/navigation-rows.json'
 import pathLocale from './errors/path-locale.json'
+import pathParentWithoutSlug from './errors/path-parent-without-slug.json'
 import pathTaken from './errors/path-taken.json'
 import pathTakenHidden from './errors/path-taken-hidden.json'
 import previewLocale from './errors/preview-locale.json'
+import previewParentMissing from './errors/preview-parent-missing.json'
 import previewParentWithoutSlug from './errors/preview-parent-without-slug.json'
 import previewReserved from './errors/preview-reserved.json'
 import previewTaken from './errors/preview-taken.json'
@@ -16,8 +18,8 @@ import redirectRule from './errors/redirect-rule.json'
 import redirectSchema from './errors/redirect-schema.json'
 import unknownField from './errors/unknown-field.json'
 
-const failures = { blockSchema, blockUnknownProperty, navigationRows, pathLocale, pathTaken, pathTakenHidden, redirectRule, redirectSchema, unknownField }
-const previews = { previewLocale, previewParentWithoutSlug, previewReserved, previewTaken, previewTakenHidden }
+const failures = { blockSchema, blockUnknownProperty, navigationRows, pathLocale, pathParentWithoutSlug, pathTaken, pathTakenHidden, redirectRule, redirectSchema, unknownField }
+const previews = { previewLocale, previewParentMissing, previewParentWithoutSlug, previewReserved, previewTaken, previewTakenHidden }
 
 /** A refused write as a booted kestrel answered it (`pnpm generate:error-fixtures`), in the form the admin's save steps receive it. */
 export function answeredFailure(name: keyof typeof failures): SaveFailure {

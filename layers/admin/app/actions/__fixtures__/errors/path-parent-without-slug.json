@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/pages/<id:child>"
+  },
+  "status": 400,
+  "body": {
+    "error": "publishing in \"en\" needs a slug in \"en\" on the pages document above it; a path takes its segments only from slugs of its own locale",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "site.indexPath:pages",
+    "details": {
+      "fields": [
+        {
+          "field": "parent",
+          "message": "publishing in \"en\" needs a slug in \"en\" on the pages document above it; a path takes its segments only from slugs of its own locale"
+        }
+      ]
+    }
+  }
+}
