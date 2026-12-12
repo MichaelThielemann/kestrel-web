@@ -39,7 +39,7 @@ const viewOptions = computed(() => [
 ])
 const pluralLabel = computed(() => resolveLocalized(props.schema.label?.plural, lang.value) ?? props.schema.name)
 const workflow = computed(() => props.schema.workflow)
-const statusChoices = computed(() => choicesOf(props.schema))
+const statusChoices = computed(() => choicesOf(props.schema, t))
 
 const { sort, page, perPage, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 

@@ -37,7 +37,7 @@ const report = computed(() => history.detail.value?.restore)
 const { collections } = useCollections()
 const choices = computed(() => {
   const def = collections.value.find((c) => c.name === props.collection)
-  return def ? statusChoices(def) : []
+  return def ? statusChoices(def, t) : []
 })
 const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fieldLabels))
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))

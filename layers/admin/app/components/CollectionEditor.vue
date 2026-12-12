@@ -8,6 +8,7 @@ import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
 import { asFieldDef } from '#kestrel-admin/utils/edit-form'
 import { recordTitle } from '#kestrel-admin/utils/record-title'
+import { withStatusWords } from '#kestrel-admin/utils/workflow-status'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useEditForm } from '#kestrel-admin/composables/useEditForm'
@@ -41,7 +42,7 @@ const fieldValues = readonly(f.values)
 const { primary: primaryLocale } = useContentLocales()
 
 const renderable = computed(() =>
-  Object.fromEntries(Object.entries(f.renderableFields.value).map(([name, field]) => [name, asFieldDef(field)])),
+  Object.fromEntries(Object.entries(f.renderableFields.value).map(([name, field]) => [name, asFieldDef(withStatusWords(name, field, workflow.value, t))])),
 )
 
 const heading = computed(() => recordTitle(renderable.value, f.values))

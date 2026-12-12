@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { statusChoices, statusHint, statusLabel } from './workflow-status'
+import { statusChoices, statusHint, statusLabel, withStatusWords } from './workflow-status'
 
 const choices = [
   { value: 'draft', label: { en: 'Draft', de: 'Entwurf' } },
@@ -34,6 +34,35 @@ describe('statusChoices', () => {
 
   it('skips entries that are not a value with a label', () => {
     expect(statusChoices(collection({ options: { choices: [choices[0], { value: 3 }, null, 'x'] } }))).toEqual([choices[0]])
+  })
+})
+
+describe('naming the workflow states a project left unlabelled', () => {
+  const raw = [{ value: 'draft', label: 'draft' }, { value: 'finished', label: 'finished' }, { value: 'published', label: 'published' }, { value: 'archived', label: 'archived' }]
+  const word = (key: string) => `<${key}>`
+
+  it('gives each unlabelled workflow state the words of the status chip and leaves other values as they are', () => {
+    expect(statusChoices(collection({ options: { choices: raw } }), word)).toEqual([
+      { value: 'draft', label: '<editorStatus.word.draft>' },
+      { value: 'finished', label: '<editorStatus.word.finished>' },
+      { value: 'published', label: '<editorStatus.word.published>' },
+      { value: 'archived', label: 'archived' },
+    ])
+  })
+
+  it('keeps the labels a project gave its states', () => {
+    expect(statusChoices(collection(), word)).toEqual(choices)
+  })
+
+  it('names the choices of the workflow field in the form, and no other field', () => {
+    const field = { type: 'choice' as const, required: false, unique: false, options: { choices: raw, display: 'select' } }
+    expect(withStatusWords('status', field, workflow, word).options).toEqual({ choices: statusChoices(collection({ options: { choices: raw } }), word), display: 'select' })
+    expect(withStatusWords('kind', field, workflow, word)).toBe(field)
+    expect(withStatusWords('status', field, undefined, word)).toBe(field)
+  })
+
+  it('names an unlabelled state in the hint next to a record that is not live', () => {
+    expect(statusHint(collection({ options: { choices: raw } }), { status: 'draft' }, 'de', word)).toBe('<editorStatus.word.draft>')
   })
 })
 

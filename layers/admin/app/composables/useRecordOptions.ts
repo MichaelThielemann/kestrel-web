@@ -31,7 +31,7 @@ export function useRecordOptions(
   const fetchedDocs = ref<Entry[]>([])
   const schema = computed(() => collections.value.find((c) => c.name === collection.value))
   function toOption({ value, label, doc }: Entry): FieldOption {
-    const hint = schema.value ? statusHint(schema.value, doc, lang.value) : undefined
+    const hint = schema.value ? statusHint(schema.value, doc, lang.value, t) : undefined
     return hint === undefined ? { value, label } : { value, label, hint }
   }
   const loaded = computed<FieldOption[]>(() => loadedDocs.value.map(toOption))
