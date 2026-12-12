@@ -21,10 +21,20 @@ function stubMatchMedia(matches: boolean) {
 
 async function mountPane(phone: boolean) {
   stubMatchMedia(phone)
+  const added: Element[] = []
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof Element) added.push(...(node.matches('.block-preview') ? [node] : node.querySelectorAll('.block-preview')))
+      }
+    }
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  onTestFinished(() => observer.disconnect())
   const wrapper = await mountSuspended(BlocksPreviewPane, { props: { content: [] }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
-  return wrapper
+  return Object.assign(wrapper, { mountedPreviews: () => added.length })
 }
 
 describe('BlocksPreviewPane', () => {
@@ -39,6 +49,20 @@ describe('BlocksPreviewPane', () => {
     expect(wrapper.find('.block-preview').exists()).toBe(true)
     expect(wrapper.find('.editor3__preview-toggle').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('editor3__preview--phone')
+  })
+
+  it('mounts the preview on a wide viewport', async () => {
+    const wrapper = await mountPane(false)
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(wrapper.mountedPreviews()).toBeGreaterThan(0)
+  })
+
+  it('never mounts the preview on a phone while the preview is closed', async () => {
+    const wrapper = await mountPane(true)
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(wrapper.mountedPreviews()).toBe(0)
   })
 
   it('starts collapsed behind a toggle on a phone, with the state in aria-expanded', async () => {

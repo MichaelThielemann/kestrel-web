@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { usePagePreviewPreference } from '#kestrel-admin/composables/usePagePreviewPreference'
@@ -11,7 +11,11 @@ defineEmits<{ select: [id: string | null] }>()
 const { t } = useT()
 const isPhone = useIsPhone()
 const open = usePagePreviewPreference()
-const shown = computed(() => !isPhone.value || open.value)
+const viewportKnown = ref(false)
+onMounted(() => {
+  viewportKnown.value = true
+})
+const shown = computed(() => viewportKnown.value && (!isPhone.value || open.value))
 </script>
 
 <template>
