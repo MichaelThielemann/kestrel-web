@@ -346,3 +346,81 @@ describe('BlockTree', () => {
     })
   })
 })
+
+describe('BlockTree hidden blocks', () => {
+  const hiddenNested: BlockRow[] = [
+    { id: 'c1', type: 'container', props: {}, hidden: true, slots: { items: [{ id: 'c1a', type: 'hero', props: {} }] } },
+    { id: 'b2', type: 'hero', props: {} },
+  ]
+
+  async function menuItems(wrapper: { get(selector: string): { trigger(event: string): Promise<void> } }, n: number, name: string): Promise<HTMLElement[]> {
+    await wrapper.get(`button[aria-label="${moreLabel(n, name)}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    return [...document.querySelectorAll<HTMLElement>('.ui-menu__item')]
+  }
+
+  it('marks a hidden block with a grey line and an eye-off icon that names the state, not by colour alone', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true } })
+    const label = wrapper.get('[data-block-id="c1"] .block-tree__node-label')
+    expect(label.classes()).toContain('block-tree__node-label--hidden')
+    const icon = label.get('.block-tree__hidden-icon')
+    expect(icon.attributes('data-icon')).toBe('eye-off')
+    expect(icon.attributes('role')).toBe('img')
+    expect(icon.attributes('aria-label')).toBe(en['blocks.hiddenMarker'])
+    expect(wrapper.get('[data-block-id="b2"] .block-tree__node-label').classes()).not.toContain('block-tree__node-label--hidden')
+    expect(wrapper.find('[data-block-id="b2"] .block-tree__hidden-icon').exists()).toBe(false)
+  })
+
+  it('marks the children of a hidden block with a dashed line and words for a screen reader, without the icon', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true } })
+    const child = wrapper.get('[data-block-id="c1a"] .block-tree__node-label')
+    expect(child.classes()).toContain('block-tree__node-label--hidden-parent')
+    expect(child.classes()).not.toContain('block-tree__node-label--hidden')
+    expect(child.find('.block-tree__hidden-icon').exists()).toBe(false)
+    expect(child.get('.block-tree__sr-only').text()).toBe(en['blocks.hiddenWithParent'])
+  })
+
+  it('keeps the selection line and the eye-off icon on a hidden block that is selected', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: 'c1', ctx: createCtx(), root: true } })
+    const label = wrapper.get('[data-block-id="c1"] .block-tree__node-label')
+    expect(label.classes()).toEqual(expect.arrayContaining(['block-tree__node-label--selected', 'block-tree__node-label--hidden']))
+    expect(label.attributes('aria-pressed')).toBe('true')
+    expect(label.find('.block-tree__hidden-icon').exists()).toBe(true)
+  })
+
+  it('offers Hide or Show in the row menu only where blocks can be hidden, and hides through ctx.ops.setHidden', async () => {
+    const ctx = createCtx()
+    ctx.hideable = true
+    ctx.ops.setHidden = vi.fn()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const shown = await menuItems(wrapper, 2, 'Hero')
+    expect(shown.map((item) => item.textContent)).toEqual([en['blocks.menuDuplicate'], en['blocks.menuCopy'], en['blocks.menuPaste'], en['blocks.menuHide'], en['blocks.menuRemove']])
+    shown[3]!.click()
+    await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('b2', true))
+  })
+
+  it('offers Show for a hidden block', async () => {
+    const ctx = createCtx()
+    ctx.hideable = true
+    ctx.ops.setHidden = vi.fn()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const items = await menuItems(wrapper, 1, 'Container')
+    const show = items.find((item) => item.textContent === en['blocks.menuShow'])
+    expect(show).toBeDefined()
+    show!.click()
+    await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('c1', false))
+  })
+
+  it('offers neither Hide nor Show where blocks cannot be hidden', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const items = (await menuItems(wrapper, 2, 'Hero')).map((item) => item.textContent)
+    expect(items).not.toContain(en['blocks.menuHide'])
+    expect(items).not.toContain(en['blocks.menuShow'])
+  })
+})

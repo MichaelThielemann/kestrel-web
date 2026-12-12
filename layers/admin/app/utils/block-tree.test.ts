@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, moveToIndex, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import { aliasMapOf, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, moveToIndex, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
 import type { BlockRow } from './block-tree'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
@@ -220,5 +220,46 @@ describe('duplicateById', () => {
   it('reports nothing for a block without aliases', () => {
     const { droppedAliases } = duplicateById([block('a')], 'a', ids())
     expect(droppedAliases).toEqual([])
+  })
+})
+
+describe('hidden blocks', () => {
+  const ids = (): (() => string) => {
+    let n = 0
+    return () => `new-${++n}`
+  }
+  const nested = (): BlockRow[] => [
+    { id: 'p', type: 'container', props: {}, hidden: true, slots: { items: [{ id: 'c', type: 'hero', props: { heading: 'Inside' }, hidden: true }] } },
+  ]
+
+  it('hides a nested block and shows it again by removing the key, never storing false', () => {
+    const hidden = setHiddenById([block('a'), { id: 'p', type: 'container', props: {}, slots: { items: [block('c')] } }], 'c', true)
+    expect(findInTree(hidden, 'c')?.block).toEqual({ id: 'c', type: 'hero', props: {}, hidden: true })
+    const shown = setHiddenById(hidden, 'c', false)
+    expect(findInTree(shown, 'c')?.block).toEqual({ id: 'c', type: 'hero', props: {} })
+    expect('hidden' in (findInTree(shown, 'c')?.block ?? {})).toBe(false)
+  })
+
+  it('returns the same tree when the block already has the asked state', () => {
+    const blocks = [block('a')]
+    expect(setHiddenById(blocks, 'a', false)).toBe(blocks)
+  })
+
+  it('keeps a duplicated block and its children hidden', () => {
+    const { tree, newId } = duplicateById(nested(), 'p', ids())
+    expect(findInTree(tree, newId)?.block).toMatchObject({ id: 'new-1', hidden: true, slots: { items: [{ id: 'new-2', hidden: true }] } })
+  })
+
+  it('keeps the flag when aliases are stripped for saving or an alias is set', () => {
+    const stripped = stripAliases([{ ...nested()[0]!, alias: 'top' }])
+    expect(stripped[0]).not.toHaveProperty('alias')
+    expect(stripped[0]).toMatchObject({ hidden: true, slots: { items: [{ id: 'c', hidden: true }] } })
+    expect(updateAliasById(nested(), 'p', 'top')[0]).toMatchObject({ alias: 'top', hidden: true })
+  })
+
+  it('names a block by its type label and its excerpt', () => {
+    const def: SerializedBlock = { name: 'hero', label: { en: 'Hero', de: 'Bühne' }, fields: { heading: { type: 'text', required: false, unique: false } } }
+    expect(blockDisplayName({ id: 'a', type: 'hero', props: { heading: 'Welcome' } }, def, 'de')).toBe('Bühne – Welcome')
+    expect(blockDisplayName({ id: 'a', type: 'call_to_action', props: {} }, undefined, 'en')).toBe('Call to action')
   })
 })

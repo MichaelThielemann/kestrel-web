@@ -25,6 +25,7 @@ const props = withDefaults(
     parentId?: string | null
     slotName?: string | null
     slotTitle?: string | null
+    hiddenParent?: boolean
 
     root?: boolean
 
@@ -62,6 +63,7 @@ function onRowMenu(id: string, action: string): void {
   if (action === 'duplicate') props.ctx.ops.duplicate(id)
   else if (action === 'copy') props.ctx.ops.copy(id)
   else if (action === 'paste') props.ctx.ops.pasteAfter(id)
+  else if (action === 'hide' || action === 'show') props.ctx.ops.setHidden?.(id, action === 'hide')
   else if (action === 'remove') props.ctx.ops.remove(id)
 }
 
@@ -128,6 +130,9 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
           :disabled="disabled"
           :readonly="readonly"
           :selected="selectedId === block.id"
+          :hidden="block.hidden === true"
+          :hidden-by-parent="hiddenParent"
+          :hideable="ctx.hideable && !readonly"
           :direct-error="hasDirectError(block)"
           :nested-error="hasNestedError(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
@@ -157,6 +162,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
               :parent-id="block.id"
               :slot-name="name"
               :slot-title="slotLabelOf(block.type, name)"
+              :hidden-parent="hiddenParent || block.hidden === true"
             />
           </div>
         </div>

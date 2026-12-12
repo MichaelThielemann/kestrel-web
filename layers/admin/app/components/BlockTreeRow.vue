@@ -12,6 +12,9 @@ const props = defineProps<{
   disabled?: boolean
   readonly?: boolean
   selected: boolean
+  hidden?: boolean
+  hiddenByParent?: boolean
+  hideable?: boolean
   directError: boolean
   nestedError: boolean
   errorMessage?: string
@@ -35,6 +38,7 @@ const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
   { label: t('blocks.menuCopy'), value: 'copy' },
   { label: t('blocks.menuPaste'), value: 'paste' },
+  ...(props.hideable ? [{ label: t(props.hidden ? 'blocks.menuShow' : 'blocks.menuHide'), value: props.hidden ? 'show' : 'hide' }] : []),
   { label: t('blocks.menuRemove'), value: 'remove', danger: true },
 ])
 </script>
@@ -58,14 +62,27 @@ const rowMenu = computed<MenuItem[]>(() => [
     <KestrelUiButton
       variant="bare"
       class="block-tree__node-label"
-      :class="{ 'block-tree__node-label--selected': selected }"
+      :class="{
+        'block-tree__node-label--selected': selected,
+        'block-tree__node-label--hidden': hidden,
+        'block-tree__node-label--hidden-parent': !hidden && hiddenByParent,
+      }"
       :aria-pressed="selected"
       @click="emit('select')"
     >
       <span class="block-tree__node-text">
         <span class="block-tree__node-name">{{ label }}</span>
         <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
+        <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
       </span>
+      <KestrelUiIcon
+        v-if="hidden"
+        name="eye-off"
+        :size="14"
+        class="block-tree__hidden-icon"
+        :label="t('blocks.hiddenMarker')"
+        :title="t('blocks.hiddenMarker')"
+      />
       <KestrelUiIcon
         v-if="directError"
         name="triangle-alert"
@@ -126,6 +143,27 @@ const rowMenu = computed<MenuItem[]>(() => [
       @include mixins.selected-accent;
       color: var(--color-text);
       font-weight: var(--weight-medium);
+    }
+
+    &__node-label--hidden:not(.block-tree__node-label--selected),
+    &__node-label--hidden-parent:not(.block-tree__node-label--selected) {
+      border-inline-start-color: var(--color-text-muted);
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+    }
+
+    &__node-label--hidden-parent {
+      border-inline-start-style: dashed;
+    }
+
+    &__node-label--hidden:not(.block-tree__node-label--selected) .block-tree__node-name,
+    &__node-label--hidden-parent:not(.block-tree__node-label--selected) .block-tree__node-name {
+      color: var(--color-text-muted);
+    }
+
+    &__hidden-icon {
+      flex-shrink: 0;
+      color: var(--color-text-muted);
     }
 
     &__node-text {

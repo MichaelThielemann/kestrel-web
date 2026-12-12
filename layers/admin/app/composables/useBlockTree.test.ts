@@ -120,3 +120,67 @@ describe('useBlockTree edits and the undo history', () => {
     expect(history.canUndo.value).toBe(false)
   })
 })
+
+describe('useBlockTree hidden blocks', () => {
+  it('writes the flag into the body, takes it back in one undo step and keeps it through later edits', () => {
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'a', type: 'hero', props: { title: '' } }] })
+    const history = useEditFormHistory({ values, versions: useValueVersions(), onRestore: () => {} })
+    const writes: string[] = []
+    const model = ref<unknown[]>(boundaryCast<unknown[]>(values.body, 'json'))
+    const tree = useBlockTree(model, schemas, () => 'new-id', (v, coalesceAs) => {
+      writes.push(coalesceAs)
+      history.recordHistory(coalesceAs)
+      values.body = v
+    })
+
+    tree.setHidden('a', true)
+    expect(values.body).toEqual([{ id: 'a', type: 'hero', props: { title: '' }, hidden: true }])
+    expect(writes).toEqual(['content:hidden:a'])
+
+    tree.setProp('a', 'title', 'Hello')
+    expect(values.body).toEqual([{ id: 'a', type: 'hero', props: { title: 'Hello' }, hidden: true }])
+
+    history.undo()
+    history.undo()
+    expect(values.body).toEqual([{ id: 'a', type: 'hero', props: { title: '' } }])
+  })
+
+  it('removes the key when a block is shown again and writes nothing for a block that already has the state', () => {
+    const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {}, hidden: true }])
+    const written: unknown[][] = []
+    const tree = useBlockTree(model, schemas, () => 'new-id', (v) => { written.push(v) })
+
+    tree.setHidden('a', true)
+    expect(written).toEqual([])
+    tree.setHidden('a', false)
+    expect(written).toEqual([[{ id: 'a', type: 'hero', props: {} }]])
+  })
+
+  it('keeps a hidden block hidden when it is duplicated or pasted', () => {
+    let n = 0
+    const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {}, hidden: true }])
+    const tree = useBlockTree(model, schemas, () => `new-${++n}`)
+
+    tree.duplicate('a')
+    tree.paste(null, null, null, [{ type: 'hero', hidden: true, props: {} }])
+
+    expect(model.value).toEqual([
+      { id: 'a', type: 'hero', props: {}, hidden: true },
+      { id: 'new-1', type: 'hero', props: {}, hidden: true },
+      { id: 'new-2', type: 'hero', props: {}, hidden: true },
+    ])
+  })
+
+  it('keeps the flags of a body copied in from another language', async () => {
+    const model = ref<unknown[]>([])
+    const written: unknown[][] = []
+    const tree = useBlockTree(model, schemas, () => 'new-id', (v) => { written.push(v) }, ref({ x: 'Intro' }), () => {})
+
+    model.value = [{ id: 'x', type: 'hero', props: {}, hidden: true }]
+    await nextTick()
+    tree.setProp('x', 'title', 'Hallo')
+
+    expect(tree.blocks.value[0]).toMatchObject({ alias: 'Intro', hidden: true })
+    expect(written.at(-1)).toEqual([{ id: 'x', type: 'hero', props: { title: 'Hallo' }, hidden: true }])
+  })
+})

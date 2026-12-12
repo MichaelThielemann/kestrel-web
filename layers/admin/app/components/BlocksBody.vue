@@ -2,18 +2,19 @@
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { BlockTreeCtx } from '../utils/block-tree'
-import { collectAliasedBlocks, errorBearingIds, firstMatchingId } from '../utils/block-tree'
+import { blockDisplayName, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
 import { useBlockClipboard } from '#kestrel-admin/composables/useBlockClipboard'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
-const { t } = useT()
+const { t, lang } = useT()
 const ctx = useEditorFormContext()
 const { values, setField, saving, locale, blocksField } = ctx
 const readOnly = computed(() => saving.value || !ctx.canWrite.value)
@@ -65,6 +66,16 @@ function addAndFocus(parentId: string | null, slotName: string | null, type: str
   void nextTick(tryFocus)
 }
 
+const { collections } = useCollections()
+const hideable = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection)?.blocks?.hideable === true)
+
+function setHidden(id: string, hidden: boolean): void {
+  const block = findInTree(tree.blocks.value, id)?.block
+  if (!block || !hideable.value || !ctx.canWrite.value) return
+  tree.setHidden(id, hidden)
+  announce(t(hidden ? 'blocks.hiddenAnnounce' : 'blocks.shownAnnounce', { name: blockDisplayName(block, byName.value[block.type], lang.value) }))
+}
+
 function jumpTo(id: string): void {
   tree.select(id)
   focusRequest.value = { id }
@@ -74,6 +85,7 @@ const treeCtx: BlockTreeCtx = {
   byName: byName.value,
   allowedTypes: allowedTypes.value,
   get aliasedBlocks() { return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : [] },
+  get hideable() { return hideable.value },
   ops: {
     select: tree.select,
     add: addAndFocus,
@@ -87,6 +99,7 @@ const treeCtx: BlockTreeCtx = {
     copy: (id) => { void clipboard.copy(id) },
     pasteAfter: (id) => { void clipboard.pasteAfter(id) },
     jumpTo,
+    setHidden,
   },
   clipboard: {
     get count() { return clipboard.clipboardCount.value },
@@ -153,11 +166,13 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :def="byName[selectedBlock.type]"
         :locale="locale"
         :aliasable="aliasBinding !== null"
+        :hideable="hideable"
         :localized="bodyLocalized"
         :disabled="readOnly"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
         @update="(k, v) => selectedId && tree.setProp(selectedId, k, v)"
         @update-alias="(v) => selectedId && tree.setAlias(selectedId, v)"
+        @update-hidden="(v) => selectedId && setHidden(selectedId, v)"
       />
       <template v-else>
         <p class="editor3__pane-label">{{ t('blocks.pageFields') }}</p>

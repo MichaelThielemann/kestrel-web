@@ -144,3 +144,44 @@ describe('BlockFields and the language of the edited content', () => {
     expect(wrapper.get(`#${label!.attributes('for')}`).attributes('lang')).toBeUndefined()
   })
 })
+
+describe('BlockFields visibility switch', () => {
+  const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
+
+  it('offers no switch where blocks cannot be hidden', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
+    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(en['blocks.hiddenNote'])
+  })
+
+  it('shows a visible block switched on and hides it when switched off', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true } })
+    const toggle = wrapper.get('[role="switch"]')
+    expect(toggle.text()).toBe(en['blocks.showOnSite'])
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    await toggle.trigger('click')
+    expect(wrapper.emitted('update-hidden')).toEqual([[true]])
+  })
+
+  it('shows a hidden block switched off and shows it again when switched on', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true } })
+    const toggle = wrapper.get('[role="switch"]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    await toggle.trigger('click')
+    expect(wrapper.emitted('update-hidden')).toEqual([[false]])
+  })
+
+  it('describes the switch with the note that hidden is not confidential', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true } })
+    const describedby = wrapper.get('[role="switch"]').attributes('aria-describedby')
+    expect(describedby).toBeTruthy()
+    const note = wrapper.get(`[id="${describedby}"]`)
+    expect(note.text()).toBe(en['blocks.hiddenNote'])
+    expect(en['blocks.hiddenNote']).toMatch(/not mean confidential.*exports/)
+  })
+
+  it('keeps the switch disabled while the fields are', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, disabled: true } })
+    expect(wrapper.get('[role="switch"]').attributes('disabled')).toBeDefined()
+  })
+})

@@ -133,3 +133,17 @@ describe('skippedUniqueFields', () => {
     expect(skippedUniqueFields(fields, { ...source, sku: '' })).toEqual([])
   })
 })
+
+describe('a copy of a record with hidden blocks', () => {
+  it('keeps every hidden block hidden under its new id', () => {
+    const withHidden = {
+      ...source,
+      body: [{ id: 'a', type: 'hero', props: {}, hidden: true, slots: { items: [{ id: 'b', type: 'card', props: {}, hidden: true }] } }, { id: 'c', type: 'prose', props: {} }],
+    }
+    const body = copyBody({ ...base, source: withHidden, genId: counter() })
+    expect(body.body).toEqual([
+      { id: 'new-1', type: 'hero', props: {}, hidden: true, slots: { items: [{ id: 'new-2', type: 'card', props: {}, hidden: true }] } },
+      { id: 'new-3', type: 'prose', props: {} },
+    ])
+  })
+})

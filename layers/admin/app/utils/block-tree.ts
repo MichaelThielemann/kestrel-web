@@ -3,11 +3,15 @@ import { reorder } from '#kestrel-admin/utils/reorder'
 import { toRaw } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import { initialValues } from './edit-form'
+import { humanizeFieldName } from './humanize'
+import { resolveLocalized } from './localized'
 
 export interface BlockRow {
   id: string
   type: string
   alias?: string
+  /** Set when the block is hidden from visitors; a shown block has no such key. */
+  hidden?: true
   props: Record<string, unknown>
   slots?: Record<string, unknown>
 }
@@ -24,6 +28,8 @@ export interface BlockTreeCtx {
   byName: Record<string, SerializedBlock>
   allowedTypes: SerializedBlock[]
   aliasedBlocks: AliasedBlockEntry[]
+  /** Whether an editor may hide and show the blocks of this content. */
+  hideable?: boolean
   ops: {
     select: (id: string | null) => void
     add: (parentId: string | null, slotName: string | null, type: string) => void
@@ -34,6 +40,7 @@ export interface BlockTreeCtx {
     copy: (id: string) => void
     pasteAfter: (id: string) => void
     jumpTo: (id: string) => void
+    setHidden?: (id: string, hidden: boolean) => void
   }
   clipboard: {
     count: number
@@ -47,9 +54,17 @@ export function blankBlock(type: string, schemas: Record<string, SerializedBlock
   return { id: genId(), type, props: initialValues(schemas[type]?.fields ?? {}) }
 }
 
-/** A copy of `b` and its children with new ids and without aliases: an alias names one block. */
+/** Whether a block row is hidden from visitors. */
+export const isHiddenRow = (b: { hidden?: unknown }): boolean => b.hidden === true
+
+function keepHidden(from: { hidden?: unknown }, to: BlockRow): BlockRow {
+  if (isHiddenRow(from)) to.hidden = true
+  return to
+}
+
+/** A copy of `b` and its children with new ids and without aliases: an alias names one block. A hidden block stays hidden. */
 export function cloneBlockTree(b: BlockRow, genId: GenId, onClone?: (oldId: string, newId: string) => void): BlockRow {
-  const copy: BlockRow = { id: genId(), type: b.type, props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') }
+  const copy = keepHidden(b, { id: genId(), type: b.type, props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') })
   onClone?.(b.id, copy.id)
   if (b.slots) {
     copy.slots = Object.fromEntries(
@@ -142,7 +157,7 @@ export function updatePropById(blocks: BlockRow[], id: string, key: string, valu
 export function updateAliasById(blocks: BlockRow[], id: string, alias: string): BlockRow[] {
   return updateBlock(blocks, id, (b) => {
     const trimmed = alias.trim()
-    const next: BlockRow = { id: b.id, type: b.type, props: b.props }
+    const next = keepHidden(b, { id: b.id, type: b.type, props: b.props })
     if (b.slots) next.slots = b.slots
     if (trimmed) next.alias = trimmed
     return next
@@ -158,13 +173,25 @@ export function stripAliases(blocks: BlockRow[], known?: WeakMap<BlockRow, Block
     const raw = toRaw(b)
     const seen = known?.get(raw)
     if (seen) return seen
-    const next: BlockRow = { id: b.id, type: b.type, props: b.props }
+    const next = keepHidden(b, { id: b.id, type: b.type, props: b.props })
     if (b.slots) {
       next.slots = Object.fromEntries(
         Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json'), known) : arr]),
       )
     }
     known?.set(raw, next)
+    return next
+  })
+}
+
+/** The blocks with the block `id` hidden, or shown again: a shown block loses the key instead of storing `false`. */
+export function setHiddenById(blocks: BlockRow[], id: string, hidden: boolean): BlockRow[] {
+  const found = findInTree(blocks, id)
+  if (!found || isHiddenRow(found.block) === hidden) return blocks
+  return updateBlock(blocks, id, (b) => {
+    const next: BlockRow = { ...b }
+    if (hidden) next.hidden = true
+    else delete next.hidden
     return next
   })
 }
@@ -360,4 +387,11 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, 
     if (text) return full ? text : shorten(text)
   }
   return ''
+}
+
+/** How the block tree names a block: its type label, followed by its alias or excerpt when it has one. */
+export function blockDisplayName(block: BlockRow, def: SerializedBlock | undefined, lang: string): string {
+  const label = resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type)
+  const excerpt = blockExcerpt(block, def)
+  return excerpt ? `${label} – ${excerpt}` : label
 }

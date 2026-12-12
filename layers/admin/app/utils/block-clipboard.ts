@@ -10,6 +10,7 @@ export interface ClipboardBlockNode {
   id?: string
   type: string
   alias?: string
+  hidden?: true
   props?: Record<string, unknown>
   slots?: Record<string, unknown>
 }
@@ -87,6 +88,7 @@ export function normalizeClipboardBlocks(
         continue
       }
       const row: BlockRow = { id: genId(), type: node.type, props: reconcileProps(node.props, def.fields) }
+      if (node.hidden === true) row.hidden = true
       const alias = typeof node.alias === 'string' ? node.alias.trim() : ''
       if (alias && taken.has(alias)) droppedAliases.push(alias)
       else if (alias) {

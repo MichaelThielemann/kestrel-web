@@ -152,3 +152,19 @@ describe('normalizeClipboardBlocks', () => {
     expect(blocks).toEqual([{ id: 'id-1', type: 'hero', props: {} }])
   })
 })
+
+describe('hidden blocks on the clipboard', () => {
+  it('copies the flag and pastes the blocks hidden, nested ones included', () => {
+    const copied: BlockRow[] = [{ id: 'a', type: 'hero', hidden: true, props: { heading: 'Hi' }, slots: { default: [{ id: 'b', type: 'quote', hidden: true, props: { text: 'q' } }] } }]
+    const parsed = parseClipboardPayload(serializeClipboardPayload(copied))
+    const { blocks } = normalizeClipboardBlocks(parsed ?? [], schemas, genId())
+    expect(blocks[0]?.hidden).toBe(true)
+    expect(boundaryCast<BlockRow[]>(blocks[0]?.slots?.default, 'json')[0]?.hidden).toBe(true)
+  })
+
+  it('pastes a block without the flag, or with any other value than true, visible', () => {
+    const nodes = boundaryCast<ClipboardBlockNode[]>([{ type: 'quote', props: {} }, { type: 'quote', hidden: 'true', props: {} }, { type: 'quote', hidden: false, props: {} }], 'json')
+    const { blocks } = normalizeClipboardBlocks(nodes, schemas, genId())
+    expect(blocks.map((row) => 'hidden' in row)).toEqual([false, false, false])
+  })
+})

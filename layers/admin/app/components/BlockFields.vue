@@ -17,12 +17,13 @@ const props = defineProps<{
   def?: SerializedBlock
   locale: string
   aliasable?: boolean
+  hideable?: boolean
   localized?: boolean
   disabled?: boolean
 
   errors?: { field?: string; message: string; path?: string[] }[]
 }>()
-const emit = defineEmits<{ update: [key: string, value: unknown]; 'update-alias': [value: string] }>()
+const emit = defineEmits<{ update: [key: string, value: unknown]; 'update-alias': [value: string]; 'update-hidden': [hidden: boolean] }>()
 
 const { t, lang } = useT()
 const subFields = computed(() =>
@@ -49,6 +50,17 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
   <div class="block-fields">
     <p class="block-fields__title">{{ resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type) }}</p>
     <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
+    <KestrelUiField v-if="hideable" class="block-fields__visibility" :hint="t('blocks.hiddenNote')">
+      <template #default="f">
+        <KestrelUiSwitch
+          :model-value="block.hidden !== true"
+          :label="t('blocks.showOnSite')"
+          :disabled="disabled"
+          :aria-describedby="f['aria-describedby']"
+          @update:model-value="(shown) => emit('update-hidden', !shown)"
+        />
+      </template>
+    </KestrelUiField>
     <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="t('blocks.aliasHint')">
       <template #default="f">
         <KestrelUiTextInput

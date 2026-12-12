@@ -12,6 +12,7 @@ import {
   stripAliases,
   updateAliasById,
   updatePropById,
+  setHiddenById,
   removeById,
   sameAliasMap,
   removalRetarget,
@@ -82,6 +83,13 @@ export function useBlockTree(
     emit(`content:alias:${id}`)
   }
 
+  function setHidden(id: string, hidden: boolean): void {
+    const next = setHiddenById(blocks.value, id, hidden)
+    if (next === blocks.value) return
+    blocks.value = next
+    emit(`content:hidden:${id}`)
+  }
+
   function remove(id: string): void {
     const retarget = removalRetarget(blocks.value, id)
     blocks.value = removeById(blocks.value, id)
@@ -128,5 +136,5 @@ export function useBlockTree(
     return { insertedCount: countBlocks(pasted), skippedTypes, droppedAliases: aliasesOff ? lostWithoutAliases : droppedAliases, aliasesOff }
   }
 
-  return { blocks, selectedId, selectedBlock, select, setProp, setAlias, remove, move, reorder, duplicate, add, paste }
+  return { blocks, selectedId, selectedBlock, select, setProp, setAlias, setHidden, remove, move, reorder, duplicate, add, paste }
 }
