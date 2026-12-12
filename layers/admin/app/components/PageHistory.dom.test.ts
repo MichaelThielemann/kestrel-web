@@ -88,6 +88,19 @@ const occurrences = (text: string, part: string) => text.split(part).length - 1
 const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
 
 describe('PageHistory restore confirmation', () => {
+  it('names the blocks the restore shows again and those it hides', async () => {
+    const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
+    const saved = { ...SAVED, body: [hero('h1', 'Welcome'), hero('h2', 'Old offer', true)] }
+    serveHistory({ ...saved, body: [hero('h1', 'Welcome', true), hero('h2', 'Old offer')] })
+    await openConfirm({ savedValues: saved })
+
+    const lines = [...document.querySelectorAll('.page-history-consequences > li')]
+    const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksShown']))
+    const hidden = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksHidden']))
+    expect([...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Old offer'])
+    expect([...(hidden?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Welcome'])
+  })
+
   it('says what a draft version does to a live page: offline with its files, a moved parent and a field of every language', async () => {
     serveHistory({ ...SAVED, status: 'draft', slug: 'old-team', parent: 'p9', layout: 'wide' })
     const text = await openConfirm()

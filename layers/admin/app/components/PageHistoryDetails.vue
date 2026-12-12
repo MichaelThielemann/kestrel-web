@@ -16,6 +16,8 @@ const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
   removed: 'revisions.diffBlockRemoved',
   moved: 'revisions.diffBlockMoved',
   changed: 'revisions.diffBlockChanged',
+  hidden: 'revisions.diffBlockHidden',
+  shown: 'revisions.diffBlockShown',
 }
 
 const props = defineProps<{

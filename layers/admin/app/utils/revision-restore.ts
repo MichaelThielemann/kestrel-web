@@ -1,7 +1,9 @@
-import type { ApiErrorDetails, RestoreReport } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, BlockNode, RestoreReport } from '#kestrel-admin/types/api'
 import { slugFromWire } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { diffRevision } from './revision-diff'
+import { visibilityChanges } from './revision-block-diff'
+import { asBlocks } from './revision-normalize'
 
 export function fieldNames(fields: readonly string[] | undefined, labels: Record<string, string>): string[] {
   return (fields ?? []).map((field) => labels[field] ?? humanizeFieldName(field))
@@ -30,6 +32,7 @@ export type RestoreConsequence =
   | { kind: 'address', from: string, to: string, allLocales: boolean, redirect: boolean }
   | { kind: 'parent', allLocales: boolean, redirect: boolean }
   | { kind: 'shared', fields: string[] }
+  | { kind: 'hidden' | 'shown', blocks: BlockNode[] }
 
 /** The saved record and the settings of its collection that decide what restoring a version changes beyond its content. */
 export interface RestoreBaseline {
@@ -53,7 +56,8 @@ const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : 
 
 /**
  * What restoring `snapshot` does to the saved record besides replacing its content: the status change and what it
- * publishes or takes offline, a new address, a moved parent, and fields that apply to every language. Compared with the
+ * publishes or takes offline, a new address, a moved parent, fields that apply to every language, and the blocks that
+ * visitors see again or no longer see. Compared with the
  * saved record, so a change the editor has not saved yet does not count. A redirect is promised only for a page that is
  * live before and after the restore.
  */
@@ -83,5 +87,10 @@ export function restoreConsequences(snapshot: Record<string, unknown> | null, ba
   if (changed.has('parent')) consequences.push({ kind: 'parent', allLocales: everyLocale('parent'), redirect })
   const shared = baseline.sharedFields.filter((field) => changed.has(field) && field !== 'slug' && field !== 'parent' && field !== workflow?.field)
   if (shared.length > 0) consequences.push({ kind: 'shared', fields: shared })
+  if (baseline.blocksField !== '') {
+    const turned = visibilityChanges(asBlocks(savedValues[baseline.blocksField]), asBlocks(comparable[baseline.blocksField]))
+    if (turned.shown.length > 0) consequences.push({ kind: 'shown', blocks: turned.shown })
+    if (turned.hidden.length > 0) consequences.push({ kind: 'hidden', blocks: turned.hidden })
+  }
   return consequences
 }

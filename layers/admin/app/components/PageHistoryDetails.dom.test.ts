@@ -101,6 +101,13 @@ describe('PageHistoryDetails', () => {
       expect(wrapper.find('.history-details__blocks').exists()).toBe(false)
     })
 
+    it('names a block hidden or shown in the editor', async () => {
+      const wrapper = await mountDiff([hero('a', 'A'), { ...hero('b', 'B'), hidden: true }], [{ ...hero('a', 'A'), hidden: true }, hero('b', 'B')])
+      const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
+
+      expect(items).toEqual(['Hero 1: hidden in the editor', 'Hero 2: shown in the editor'])
+    })
+
     it('merges the kinds of one block into a single line', async () => {
       const wrapper = await mountDiff([hero('a', 'A'), hero('b', 'B')], [hero('b', 'B'), hero('a', 'edited')])
       const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())

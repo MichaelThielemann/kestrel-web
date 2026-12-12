@@ -152,3 +152,35 @@ describe('restoreConsequences', () => {
     expect(restoreConsequences(null, baseline())).toEqual([])
   })
 })
+
+describe('restoreConsequences for hidden blocks', () => {
+  const block = (id: string, hidden = false) => ({ id, type: 'text', props: { body: id }, ...(hidden ? { hidden: true } : {}) })
+  const saved = { title: 'Team', content: [block('A'), block('B', true), block('C')] }
+  const baseline: RestoreBaseline = {
+    savedValues: saved,
+    fieldKeys: ['title', 'content'],
+    emptyValues: {},
+    blocksField: 'content',
+    workflow: undefined,
+    homeSlug: 'home',
+    sharedFields: [],
+    redirects: false,
+    delivery: false,
+  }
+
+  it('names the blocks the restore shows again and those it hides', () => {
+    const consequences = restoreConsequences({ ...saved, content: [block('A', true), block('B'), block('C')] }, baseline)
+    expect(consequences).toEqual([
+      { kind: 'shown', blocks: [block('B')] },
+      { kind: 'hidden', blocks: [block('A', true)] },
+    ])
+  })
+
+  it('names no block when the visibility stays as saved', () => {
+    expect(restoreConsequences({ ...saved, title: 'Old' }, baseline)).toEqual([])
+  })
+
+  it('looks at no blocks in a collection without a block field', () => {
+    expect(restoreConsequences({ ...saved, content: [block('A', true)] }, { ...baseline, blocksField: '' })).toEqual([])
+  })
+})

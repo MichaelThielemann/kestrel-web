@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import type { BlockNode } from '#kestrel-admin/types/api'
+import { blockDisplayName } from '../utils/block-tree'
 import { fieldNames, type RestoreConsequence } from '../utils/revision-restore'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -7,7 +10,8 @@ const props = defineProps<{
   fieldLabels: Record<string, string>
 }>()
 
-const { t } = useT()
+const { t, lang } = useT()
+const { blocks: blockDefinitions } = useBlocks()
 
 interface Part { text: string, path: boolean }
 
@@ -37,13 +41,25 @@ function describe(consequence: RestoreConsequence): Part[] {
       return addressParts(consequence.allLocales ? 'revisions.consequenceAddressAll' : 'revisions.consequenceAddress', consequence.from, consequence.to)
     case 'parent':
       return plain(consequence.allLocales ? `${t('revisions.consequenceParent')} ${t('revisions.consequenceAllLocales')}` : t('revisions.consequenceParent'))
+    case 'shown':
+      return plain(t('revisions.consequenceBlocksShown'))
+    case 'hidden':
+      return plain(t('revisions.consequenceBlocksHidden'))
   }
 }
 
+function blockName(node: BlockNode): string {
+  const def = blockDefinitions.value.find((entry) => entry.name === node.type)
+  return blockDisplayName({ id: node.id ?? '', type: node.type, props: node.props ?? {} }, def, lang.value)
+}
+
+const blocksOf = (consequence: RestoreConsequence): string[] =>
+  consequence.kind === 'shown' || consequence.kind === 'hidden' ? consequence.blocks.map(blockName) : []
+
 const lines = computed(() => {
-  const list = props.consequences.map((consequence) => ({ key: consequence.kind, parts: describe(consequence) }))
+  const list = props.consequences.map((consequence) => ({ key: consequence.kind, parts: describe(consequence), blocks: blocksOf(consequence) }))
   const redirect = props.consequences.some((consequence) => (consequence.kind === 'address' || consequence.kind === 'parent') && consequence.redirect)
-  return redirect ? [...list, { key: 'redirect', parts: plain(t('revisions.consequenceRedirect')) }] : list
+  return redirect ? [...list, { key: 'redirect', parts: plain(t('revisions.consequenceRedirect')), blocks: [] }] : list
 })
 </script>
 
@@ -51,13 +67,17 @@ const lines = computed(() => {
   <KestrelUiAlert v-if="lines.length" variant="warning">
     <template #title>{{ t('revisions.consequencesTitle') }}</template>
     <ul class="page-history-consequences">
-      <li v-for="line in lines" :key="line.key"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></li>
+      <li v-for="line in lines" :key="line.key"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li></ul></li>
     </ul>
   </KestrelUiAlert>
 </template>
 
 <style lang="scss" scoped>
 .page-history-consequences {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+.page-history-consequences__blocks {
   margin: 0;
   padding-inline-start: var(--space-4);
 }

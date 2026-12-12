@@ -1,7 +1,7 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import { asBlocks, stable } from './revision-normalize'
 
-export type BlockChangeKind = 'added' | 'removed' | 'moved' | 'changed'
+export type BlockChangeKind = 'added' | 'removed' | 'moved' | 'changed' | 'hidden' | 'shown'
 
 export interface BlockListChange {
   id: string
@@ -19,6 +19,7 @@ interface FlatBlock {
   type: string
   container: string
   props: Record<string, unknown>
+  hidden: boolean
 }
 
 function flatten(blocks: readonly BlockNode[]): FlatBlock[] | null {
@@ -32,7 +33,7 @@ function flatten(blocks: readonly BlockNode[]): FlatBlock[] | null {
         return
       }
       seen.add(node.id)
-      flat.push({ id: node.id, type: node.type, container: JSON.stringify([parentId, slot]), props: node.props ?? {} })
+      flat.push({ id: node.id, type: node.type, container: JSON.stringify([parentId, slot]), props: node.props ?? {}, hidden: node.hidden === true })
       for (const [name, children] of Object.entries(node.slots ?? {})) walk(asBlocks(children), node.id, name)
       if (!valid) return
     }
@@ -125,6 +126,55 @@ export function diffBlockTrees(before: readonly BlockNode[], after: readonly Blo
     if (!match) continue
     const props = changedProps(match.props, block.props)
     if (props.length) note('after', block, 'changed', props)
+    if (match.hidden !== block.hidden) note('after', block, block.hidden ? 'hidden' : 'shown')
   }
   return [...entries.values()].sort((a, b) => a.position - b.position)
+}
+
+/** The blocks whose visibility on the website a change of the block tree from `before` to `after` turns around. */
+export interface VisibilityChanges {
+  /** Blocks of `after` that are hidden there and shown in `before`. */
+  hidden: BlockNode[]
+  /** Blocks of `after` that are shown there and hidden in `before`. */
+  shown: BlockNode[]
+}
+
+interface Placed { node: BlockNode; parent: string | null; hidden: boolean }
+
+function placeBlocks(blocks: readonly BlockNode[]): Map<string, Placed> {
+  const placed = new Map<string, Placed>()
+  const walk = (list: readonly BlockNode[], parent: string | null, inHidden: boolean): void => {
+    for (const node of list) {
+      if (!node || typeof node !== 'object') continue
+      const hidden = inHidden || node.hidden === true
+      if (typeof node.id === 'string' && node.id !== '' && !placed.has(node.id)) placed.set(node.id, { node, parent, hidden })
+      for (const children of Object.values(node.slots ?? {})) walk(asBlocks(children), typeof node.id === 'string' ? node.id : null, hidden)
+    }
+  }
+  walk(blocks, null, false)
+  return placed
+}
+
+/**
+ * The blocks, matched by id and type, that a visitor sees in one tree and not in the other: a block counts when it
+ * or a block it sits in is hidden. Only the outermost block of a turned subtree is named, in the depth-first order of
+ * `after`; a block that exists in one tree only is no visibility change.
+ */
+export function visibilityChanges(before: readonly BlockNode[], after: readonly BlockNode[]): VisibilityChanges {
+  const was = placeBlocks(before)
+  const now = placeBlocks(after)
+  const turned = (id: string | null): boolean | null => {
+    if (id === null) return null
+    const old = was.get(id)
+    const cur = now.get(id)
+    if (!old || !cur || old.node.type !== cur.node.type || old.hidden === cur.hidden) return null
+    return cur.hidden
+  }
+  const result: VisibilityChanges = { hidden: [], shown: [] }
+  for (const [id, placed] of now) {
+    const change = turned(id)
+    if (change === null || turned(placed.parent) === change) continue
+    result[change ? 'hidden' : 'shown'].push(placed.node)
+  }
+  return result
 }

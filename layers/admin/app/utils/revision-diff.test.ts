@@ -258,3 +258,21 @@ describe('diffRevision fields the record never had', () => {
     expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '').fields).toEqual(['accent'])
   })
 })
+
+describe('diffRevision hidden blocks', () => {
+  const text = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'text', props: { body: id }, ...extra })
+
+  it('names a block hidden or shown in the editor', () => {
+    const diff = bodyDiff([text('A'), text('B', { hidden: true })], [text('A', { hidden: true }), text('B')])
+    expect(diff.equal).toBe(false)
+    expect(diff.blockList).toEqual([
+      { id: 'A', type: 'text', position: 1, kinds: ['hidden'], props: [] },
+      { id: 'B', type: 'text', position: 2, kinds: ['shown'], props: [] },
+    ])
+  })
+
+  it('names a block that changed and was hidden with both kinds', () => {
+    const diff = bodyDiff([text('A')], [{ id: 'A', type: 'text', props: { body: 'new' }, hidden: true }])
+    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 1, kinds: ['changed', 'hidden'], props: ['body'] }])
+  })
+})
