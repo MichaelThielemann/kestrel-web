@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { computed, ref, useId, watch } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { blockExcerpt, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
-import BlockPicker from './BlockPicker.vue'
+import BlockTreeAdd from './BlockTreeAdd.vue'
 import { useBlockPointerDrag } from '#kestrel-admin/composables/useBlockPointerDrag'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -58,9 +58,6 @@ watch(() => props.focusRequest, (request) => {
   if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' })
 }, { flush: 'post' })
 
-const picking = ref(false)
-const addLabel = computed(() => (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')))
-
 function onRowMenu(id: string, action: string): void {
   if (action === 'duplicate') props.ctx.ops.duplicate(id)
   else if (action === 'copy') props.ctx.ops.copy(id)
@@ -71,20 +68,6 @@ function onRowMenu(id: string, action: string): void {
 function onMove(block: BlockRow, index: number, dir: -1 | 1): void {
   props.ctx.ops.move(block.id, dir)
   props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: index + dir + 1, total: props.blocks.length }))
-}
-
-function openPicker(): void {
-  picking.value = true
-  props.ctx.clipboard.refresh()
-}
-function pick(type: string): void {
-  picking.value = false
-
-  requestAnimationFrame(() => props.ctx.ops.add(props.parentId ?? null, props.slotName ?? null, type))
-}
-function pasteFromPicker(): void {
-  picking.value = false
-  props.ctx.clipboard.pasteInto(props.parentId ?? null, props.slotName ?? null)
 }
 
 const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
@@ -182,33 +165,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
     <p v-if="blocks.length" :id="moveHintId" class="block-tree__sr-only">{{ t('blocks.moveHint') }}</p>
 
-    <div v-if="!readonly" class="block-tree__add">
-      <KestrelUiButton
-        variant="bare"
-        class="block-tree__add-btn"
-        :class="{ 'block-tree__add-btn--active': picking }"
-        :disabled="disabled"
-        aria-haspopup="dialog"
-        :aria-expanded="picking"
-        @click="openPicker"
-      >
-        <KestrelUiIcon name="plus" :size="15" />
-        <span>{{ addLabel }}</span>
-      </KestrelUiButton>
-
-      <BlockPicker
-        :open="picking"
-        :types="ctx.allowedTypes"
-        :lang="lang"
-        :disabled="disabled"
-        :paste-count="ctx.clipboard.count"
-        :aliased-blocks="ctx.aliasedBlocks"
-        @update:open="picking = $event"
-        @pick="pick"
-        @paste="pasteFromPicker"
-        @jump="ctx.ops.jumpTo"
-      />
-    </div>
+    <BlockTreeAdd v-if="!readonly" :ctx="ctx" :disabled="disabled" :parent-id="parentId" :slot-name="slotName" :slot-title="slotTitle" />
   </div>
 </template>
 
@@ -361,53 +318,6 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       font-size: var(--text-xs);
       font-weight: var(--weight-medium);
       color: var(--color-text-muted);
-    }
-
-    &__add {
-      position: relative;
-      margin-top: 2px;
-    }
-    &__add-btn {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--space-2);
-      width: 100%;
-      padding: var(--space-1) var(--space-2);
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--color-text-muted);
-      font: inherit;
-      font-size: var(--text-sm);
-      text-align: left;
-      cursor: pointer;
-      min-width: 0;
-      transition:
-        background-color var(--motion-fast) var(--ease-standard),
-        color var(--motion-fast) var(--ease-standard);
-
-      &:hover:not(:disabled) {
-        background: var(--color-hover);
-        color: var(--color-text);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--color-focus);
-        outline-offset: -2px;
-      }
-      > svg {
-        flex-shrink: 0;
-        margin-top: 0.1875rem;
-      }
-      &:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-    }
-
-    &__add-btn--active,
-    &__add-btn--active:hover:not(:disabled) {
-      background: var(--color-primary-solid);
-      color: var(--color-on-primary);
     }
   }
 }
