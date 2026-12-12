@@ -1716,9 +1716,10 @@ stay checked alongside your addition.
 - A collection that sets `hiddenBlocks: true` in `collectionsUi` while the body schema in the `validate-jsonschema`
   entry declares no `hidden` property → `preset/hidden-blocks-schema`, a `console.warn`.
 
-`checkPreset()` also returns `notes`, which `definePreset()` does not log: `preset/hidden-blocks-shared-read` for
-a single edited as blocks without a workflow, and `preset/hidden-blocks-own-schema` for a collection with its own
-body schema that has not set `hiddenBlocks: true` (§5, "Hidden blocks").
+`checkPreset()` also returns `notes`, which `definePreset()` prints with `console.info` when the server starts:
+`preset/hidden-blocks-shared-read` for a single edited as blocks without a workflow, and
+`preset/hidden-blocks-own-schema` for a collection with its own body schema that has not set `hiddenBlocks: true`
+(§5, "Hidden blocks"). They say why the editor offers no hiding there; `kestrel check` does not list them.
 
 The server logs these warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
 
@@ -2023,19 +2024,26 @@ whole body.
   Until then, `checkPreset()` notes the collection as `preset/hidden-blocks-own-schema`.
 - A single collection edited with `editor: "blocks"`. Without a workflow its one read `get<Name>` is both the public
   read and the one the editor saves from, so it carries no step and its editors cannot hide blocks; `checkPreset()`
-  notes it as `preset/hidden-blocks-shared-read`. The page still skips blocks marked hidden there.
+  notes it as `preset/hidden-blocks-shared-read`. `GET /<name>` then answers the stored body as it is, so code of
+  your own that fetches such a single renders its body through `KestrelBlockRenderer`, which skips hidden blocks, or
+  strips them first with `withoutHiddenBlocks(body)`, which the public layer imports for you.
 
 **Whether editors may hide blocks** follows from the pipelines the server booted: the admin schema marks a collection
-with `blocks.hideable: true` when it is a block collection, every public read of it that exists runs
-`site.omitHiddenBlocks` for its block fields, and no read the editor loads from runs it. An override that drops the
+with `blocks.hideable: true` when it is a block collection, the read the editor loads a document from (`readAny<Name>`,
+or `getAny<Name>` of a single) is booted, every public read of it that exists runs `site.omitHiddenBlocks` for its
+block fields, and no read the editor loads from runs it. `blocks.publicReadsOmitHidden: true` says that a public read
+leaves hidden blocks out. An editor who may save a single with a workflow but not run its `getAny<Name>` (it requires
+`<name>.manage`, saving only `<name>.write`) would load the form from that read and delete every hidden block on
+save, so the admin opens such a single view only and says that editing needs the right to see the full content. An override that drops the
 step from a public read withdraws it, and `definePreset()` warns with `preset/hidden-blocks-delivered`; an editor read
 that runs the step stops the preset (§4, "Errors and warnings"). Pipelines of your own in `pipelines/index.ts` that
 read a block collection for visitors need the step too: place it right after the read step, before
 `site.resolveLinks` and `authz.fields`.
 
 **Hand-written configs.** `hiddenBlockFields()` gives a hand-written module list the same fields the preset derives:
-each type's `omitHiddenBlocks` in `delivery-static` (§3), and `blockFields` of a `transfer-default` content export
-route, which lets an export leave hidden blocks out on request:
+each type's `omitHiddenBlocks` in `delivery-static` (§3), and, for a project that adds kestrel's `transfer-default`
+module to its list itself, `blockFields` of a content export route, which lets an export leave hidden blocks out on
+request:
 
 ```ts
 const blockFields = hiddenBlockFields({ collections: contentTypes, collectionsUi });
@@ -2049,7 +2057,8 @@ a route, and an import of a marked file overwrites a stored document that holds 
 
 **Your own renderers.** A collection view of your own (`useCollectionView`) gets the document without hidden blocks
 on the site. In the editor preview it gets them with `hidden: true` (`BlockNode.hidden`): skip or dim them, or render
-the body through `KestrelBlockRenderer`.
+the body through `KestrelBlockRenderer`. `KestrelBlockRenderer` and the page payload leave out every node marked
+`hidden: true` in any collection, so a body schema of your own must not use a node key `hidden` for anything else.
 
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or

@@ -25,7 +25,13 @@
     property, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
     `checkPreset()` returns the new `notes`, which `definePreset()` does not log: `preset/hidden-blocks-shared-read`
     for a block single without a workflow and `preset/hidden-blocks-own-schema` for a collection with its own body
-    schema that has not opted in.
+    schema that has not opted in; `definePreset()` prints them with `console.info` at start.
+  - An editor who may save a block single with a workflow but not load it in full (`getAny<Name>`) gets it view only,
+    with a note that editing needs the right to see the full content: saving from the public read would delete every
+    hidden block. The admin schema says so with `blocks.publicReadsOmitHidden`, and `blocks.hideable` requires the
+    read the editor loads a document from to be booted.
+  - `withoutHiddenBlocks(nodes)` in the public layer strips hidden blocks from a body that code of your own fetched,
+    such as `GET /<single>` of a block single without a workflow, which answers the stored body as it is.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
   without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A
@@ -382,6 +388,9 @@
 
 ### Changed
 
+- `KestrelBlockRenderer` outside the editor preview and the page answer in the server-rendered payload leave out every
+  block node with `hidden: true`, in every collection, with the blocks inside it. A project whose own body schema used
+  a node key `hidden` for something else no longer shows those blocks on the site; rename that key.
 - kestrel-web requires kestrel 6.1: every `@michaelthielemann/kestrel*` dependency is `^6.1.0`, and so are the
   ranges a project made with `create-kestrel` gets.
 - The editors show one undo/redo pair, in the header; the rich-text toolbar has no undo or redo buttons. Ctrl+Z,
