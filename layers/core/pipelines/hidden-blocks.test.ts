@@ -1,0 +1,132 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { checkPreset, hiddenBlockFields } from "./index";
+import type { CollectionModel, PresetOptions } from "./index";
+
+const pages: CollectionModel = { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
+const blog: CollectionModel = { kind: "multi", mount: true, fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
+const news: CollectionModel = { kind: "multi", fields: { title: { type: "text" }, body: { type: "json" } } };
+const home: CollectionModel = { kind: "single", fields: { body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
+const footer: CollectionModel = { kind: "single", fields: { body: { type: "json" } } };
+const settings: CollectionModel = { kind: "single", fields: { title: { type: "text" } } };
+
+const modules = [
+  { use: "@michaelthielemann/kestrel-persistence-sqlite" },
+  { use: "@michaelthielemann/kestrel-authn-multi" },
+  { use: "@michaelthielemann/kestrel-authz-roles" },
+  { use: "@michaelthielemann/kestrel-content-default" },
+  { use: "@michaelthielemann/kestrel-site-default" },
+  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
+  { use: "@michaelthielemann/kestrel-events-inmemory" },
+  { use: "@michaelthielemann/kestrel-events-direct" },
+];
+
+const collections: Record<string, CollectionModel> = { settings, pages, blog, news, home, footer };
+const collectionsUi = { home: { editor: "blocks" as const }, footer: { editor: "blocks" as const } };
+
+let appRoot: string;
+
+beforeEach(() => {
+  appRoot = mkdtempSync(join(tmpdir(), "kestrel-hidden-blocks-"));
+  vi.stubEnv("KESTREL_APP_ROOT", appRoot);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(appRoot, { recursive: true, force: true });
+});
+
+function ownSchema(name: string, schema: unknown): string {
+  mkdirSync(join(appRoot, "schemas"), { recursive: true });
+  const path = join(appRoot, "schemas", `${name}.body.json`);
+  writeFileSync(path, JSON.stringify(schema));
+  return path;
+}
+
+function check(options: Partial<PresetOptions> = {}) {
+  return checkPreset({ modules, features: [], collections, collectionsUi, unlimitedLogin: true, ...options });
+}
+
+function stepsOf(preset: { pipelines: { name: string; steps: Parameters<typeof pipelineSteps>[0] }[] }, name: string): string[] {
+  return pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []);
+}
+
+describe("hiddenBlockFields", () => {
+  it("names the body of pages, of a mounted collection on the generated schema and of a single edited as blocks", () => {
+    expect(hiddenBlockFields({ collections, collectionsUi })).toEqual({ pages: ["body"], blog: ["body"], home: ["body"], footer: ["body"] });
+  });
+
+  it("leaves out a collection with its own body schema until its collectionsUi entry sets hiddenBlocks", () => {
+    ownSchema("blog", { type: "array" });
+    expect(hiddenBlockFields({ collections, collectionsUi })).not.toHaveProperty("blog");
+    expect(hiddenBlockFields({ collections, collectionsUi: { ...collectionsUi, blog: { hiddenBlocks: true }, news: { hiddenBlocks: true } } })).toMatchObject({ blog: ["body"], news: ["body"] });
+  });
+
+  it("leaves out a single edited with fields, a body that is not json, and the built-in settings", () => {
+    const fields = hiddenBlockFields({ collections: { settings: { kind: "single", fields: { body: { type: "json" } } }, footer, plain: { kind: "multi", mount: true, fields: { body: { type: "text" } } } } });
+    expect(fields).toEqual({});
+  });
+});
+
+describe("the preset's public reads of block collections", () => {
+  it("leave hidden blocks out right after the read, before paths, links and the field cut", () => {
+    const { preset, problems } = check();
+    expect(problems).toEqual([]);
+    expect(stepsOf(preset, "listPages")).toEqual(["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=list"]);
+    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
+    expect(stepsOf(preset, "getHome")).toEqual(["authn.identifyUser", "authz.require:home.read", "content.get:home?status=published", "site.omitHiddenBlocks:home?field=body", "authz.fields:home?shape=item"]);
+  });
+
+  it("keep them in the reads an editor loads from, and in a single's only read", () => {
+    const { preset } = check();
+    for (const name of ["listAllPages", "readAnyPage", "readAnyBlog", "getAnyHome", "getFooter", "listNews", "readNews"]) {
+      expect(stepsOf(preset, name).filter((step) => step.startsWith("site.omitHiddenBlocks")), name).toEqual([]);
+    }
+  });
+});
+
+describe("checkPreset on hidden blocks", () => {
+  it("warns about an override of a public read that delivers hidden blocks", () => {
+    const { warnings, problems } = check({ overrides: { listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.attachPaths:pages?reachable"] } });
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual([{
+      code: "preset/hidden-blocks-delivered",
+      pipeline: "listPages",
+      message: 'preset: pipeline "listPages" reads collection "pages" without "site.omitHiddenBlocks:pages?field=body" – it delivers the blocks editors hid; run the step right after the read step, before site.resolveLinks and authz.fields; a later major release refuses the pipeline',
+    }]);
+  });
+
+  it("refuses an editor read that would drop hidden blocks on save", () => {
+    const { problems } = check({ overrides: { getFooter: ["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body"] } });
+    expect(problems.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/hidden-blocks-editor-read", pipeline: "getFooter" }]);
+  });
+
+  it("notes a block single without a workflow and a collection with its own body schema, and logs neither", () => {
+    const { notes, warnings } = check();
+    expect(warnings).toEqual([]);
+    expect(notes.map((note) => note.code)).toEqual(["preset/hidden-blocks-shared-read", "preset/hidden-blocks-own-schema"]);
+    expect(notes[0]?.message).toContain('collection "footer" has no workflow');
+    expect(notes[1]?.message).toContain('collection "news" validates its body against its own schema');
+  });
+
+  it("warns about an opted-in own body schema that declares no hidden property, and accepts one that does", () => {
+    const without = ownSchema("news", { type: "array", items: { type: "object", properties: { type: { type: "string" } } } });
+    const opted = { ...collectionsUi, news: { hiddenBlocks: true } };
+    const validator = (path: string) => modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "news.body": path } } } : entry));
+    expect(check({ collectionsUi: opted, modules: validator(without) }).warnings.map((warning) => warning.code)).toEqual(["preset/hidden-blocks-schema"]);
+    const declared = ownSchema("news", { type: "array", items: { type: "object", properties: { type: { type: "string" }, hidden: { const: true } } } });
+    expect(check({ collectionsUi: opted, modules: validator(declared) }).warnings).toEqual([]);
+  });
+
+  it("warns about a hand-written delivery-static entry that renders hidden blocks", () => {
+    const delivery = (types: unknown) => [...modules, { use: "@michaelthielemann/kestrel-renderer-nuxt" }, { use: "@michaelthielemann/kestrel-delivery-static", config: { types } }];
+    const codes = (types: unknown) => check({ features: ["delivery"], modules: delivery(types) }).warnings.map((warning) => warning.message);
+    expect(codes({ pages: {}, blog: { omitHiddenBlocks: ["body"] } })).toEqual([
+      'preset: module "@michaelthielemann/kestrel-delivery-static" renders type "pages" without omitHiddenBlocks for "body" – its renderer gets the blocks editors hid; set types.pages.omitHiddenBlocks from hiddenBlockFields(), or build the entry with presetModuleConfig()',
+    ]);
+    expect(codes({ pages: { omitHiddenBlocks: ["body"] }, blog: { omitHiddenBlocks: ["body"] } })).toEqual([]);
+  });
+});

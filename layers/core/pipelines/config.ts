@@ -20,6 +20,7 @@ import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor } from "./index";
+import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import type { Feature } from "./index";
 
@@ -157,7 +158,7 @@ export interface PresetModuleConfigOptions {
   features: readonly Feature[];
   roles: PresetRoles;
   bootstrap: PresetBootstrap;
-  collectionsUi?: Record<string, WorkflowUi & { editor?: "fields" | "blocks"; fieldOverrides?: Record<string, { type?: string }> }>;
+  collectionsUi?: Record<string, WorkflowUi & { editor?: "fields" | "blocks"; hiddenBlocks?: boolean; fieldOverrides?: Record<string, { type?: string }> }>;
   fieldTypes?: FieldTypes;
   media?: PresetMediaPolicy;
   ratelimit?: PresetRateLimit;
@@ -324,8 +325,11 @@ function referencesConfig(types: Record<string, CollectionModel>, indexed: Recor
   return { targets: referenceTargets(types), ...(Object.keys(indexed).length === 0 ? {} : { schemas: indexed, watch: process.env.NODE_ENV !== "production" }) };
 }
 
-function deliveryTypes(types: Record<string, CollectionModel>): Record<string, Record<string, never>> {
-  return Object.fromEntries(routedCollections(types).map((name) => [name, {}]));
+function deliveryTypes(types: Record<string, CollectionModel>, blockFields: Readonly<Record<string, string[]>>): Record<string, { omitHiddenBlocks?: string[] }> {
+  return Object.fromEntries(routedCollections(types).map((name) => {
+    const fields = blockFields[name];
+    return [name, fields === undefined ? {} : { omitHiddenBlocks: [...fields] }];
+  }));
 }
 
 function pluralLabel(name: string, ui: WorkflowUi | undefined): string {
@@ -602,7 +606,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     if (siteUrl === undefined) warnWithoutSiteUrl();
     modules.push({ use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} });
     modules.push(preset("@michaelthielemann/kestrel-delivery-static", {
-      types: deliveryTypes(types),
+      types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) })),
       prefix: SITE_PREFIX,
       prefixPrimary: options.prefixPrimary ?? false,
       reservedPaths: [...RESERVED_PATHS],

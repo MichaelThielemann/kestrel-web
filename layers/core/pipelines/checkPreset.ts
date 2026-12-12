@@ -38,6 +38,7 @@ import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
+import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 
 export type { CollectionModel } from "./collections";
@@ -100,7 +101,7 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   modules: readonly { use: string; config?: unknown }[];
   features: readonly Feature[];
   collections?: C;
-  collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }> }>;
+  collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }>; editor?: "fields" | "blocks"; hiddenBlocks?: boolean }>;
   fieldTypes?: FieldTypes;
   overrides?: Partial<Record<PresetPipelineName<C>, readonly PresetEntry<NoInfer<S>>[]>>;
   /**
@@ -148,6 +149,8 @@ export interface PresetSink {
   report(problem: PresetProblem): void;
   /** A condition the preset still composes with, which the operator should fix. */
   warn(problem: PresetProblem): void;
+  /** A consequence of the configuration the operator may want to know about, which needs no fix. */
+  note(problem: PresetProblem): void;
 }
 
 /**
@@ -162,17 +165,21 @@ export function throwSink(): PresetSink {
     warn(problem) {
       console.warn(problem.message);
     },
+    note() {},
   };
 }
 
 /** A sink that records every problem and every warning and never throws — what `checkPreset()` composes with. */
-export function collectSink(into: PresetProblem[], warnings: PresetProblem[] = []): PresetSink {
+export function collectSink(into: PresetProblem[], warnings: PresetProblem[] = [], notes: PresetProblem[] = []): PresetSink {
   return {
     report(problem) {
       into.push(problem);
     },
     warn(problem) {
       warnings.push(problem);
+    },
+    note(problem) {
+      notes.push(problem);
     },
   };
 }
@@ -182,6 +189,8 @@ export interface CheckPresetResult {
   problems: PresetProblem[];
   /** The conditions `definePreset()` logs instead of throwing, such as `preset/references-needs-schemas`. */
   warnings: PresetProblem[];
+  /** What the configuration leaves out on purpose, such as a block collection whose editors cannot hide blocks; `definePreset()` does not log these. */
+  notes: PresetProblem[];
 }
 
 /**
@@ -194,8 +203,9 @@ export function checkPreset<C extends Record<string, CollectionModel> = Record<s
 ): CheckPresetResult {
   const problems: PresetProblem[] = [];
   const warnings: PresetProblem[] = [];
-  const preset = buildPreset(options, collectSink(problems, warnings));
-  return { preset, problems, warnings };
+  const notes: PresetProblem[] = [];
+  const preset = buildPreset(options, collectSink(problems, warnings, notes));
+  return { preset, problems, warnings, notes };
 }
 
 const featureFactories: Record<Feature, (context: PresetContext) => FeatureModule> = {
@@ -786,6 +796,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
+  pipelines = withHiddenBlocksOmitted(pipelines, hiddenBlockOptions);
+
   const folded: Record<string, PresetEntry[]> = {};
   for (const [name, composed] of Object.entries(pipelines)) {
     const entries = placeIndexStepsLast(composed);
@@ -1209,6 +1222,17 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       });
     }
   }
+
+  const validator = options.modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
+  const deliveryEntry = options.modules.find((entry) => entry.use === DELIVERY_STATIC_MODULE);
+  const hiddenBlocks = hiddenBlockFindings(Object.fromEntries(Object.entries(pipelines).map(([name, entries]) => [name, pipelineSteps(entries)])), {
+    ...hiddenBlockOptions,
+    ...(validator === undefined ? {} : { bodySchemas: schemasOf(effectiveModuleConfig(validator)) }),
+    ...(deliveryEntry === undefined || !enabledFeatures.has("delivery") ? {} : { deliveryConfig: effectiveModuleConfig(deliveryEntry) }),
+  });
+  for (const problem of hiddenBlocks.problems) sink.report(problem);
+  for (const warning of hiddenBlocks.warnings) sink.warn(warning);
+  for (const note of hiddenBlocks.notes) sink.note(note);
 
   const login = pipelines.login;
   if (login !== undefined && options.unlimitedLogin !== true && !pipelineSteps(login).some((step) => step.startsWith("ratelimit.check:"))) {

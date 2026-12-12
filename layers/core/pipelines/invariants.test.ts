@@ -555,3 +555,44 @@ describe("the pipeline changes in docs/consuming-kestrel-web.md", () => {
     expect(createPage?.steps).toEqual(overrides?.createPage);
   });
 });
+
+describe("hidden blocks across the preset's feature matrix", () => {
+  const status = { type: "enum", options: ["draft", "published"] };
+  const matrixCollections: Record<string, CollectionModel> = {
+    pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status } },
+    blog: { kind: "multi", mount: true, fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status } },
+    news: { kind: "multi", fields: { title: { type: "text" }, body: { type: "json" }, status } },
+    notes: { kind: "multi", fields: { title: { type: "text" }, body: { type: "json" } } },
+    home: { kind: "single", fields: { body: { type: "json" }, status } },
+    footer: { kind: "single", fields: { body: { type: "json" } } },
+  };
+  const matrixUi = { news: { hiddenBlocks: true }, home: { editor: "blocks" as const }, footer: { editor: "blocks" as const } };
+  const publicReads: Record<string, readonly string[]> = {
+    pages: ["listPages", "readPage", "resolvePage"],
+    blog: ["listBlog", "readBlog", "resolveBlog"],
+    news: ["listNews", "readNews"],
+    home: ["getHome"],
+  };
+  const editorReads = ["listAllPages", "readAnyPage", "pageRevisions", "pageRevision", "listAllBlog", "readAnyBlog", "blogRevisions", "blogRevision", "listAllNews", "readAnyNews", "newsRevisions", "newsRevision", "getAnyHome", "getFooter"];
+  const featureSets: readonly (readonly Feature[])[] = [[], featureOrder.filter((feature) => feature !== "eventsQueue"), featureOrder];
+  const overrides: PresetPipelineChanges["overrides"] = {
+    readPage: ["authn.identifyUser", "authz.require:pages.read", "content.get:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=item"],
+  };
+
+  for (const features of featureSets) {
+    for (const changes of [{}, { overrides }] as const) {
+      it(`leaves hidden blocks out of every public read of a block collection and out of no other pipeline (${features.length} features${"overrides" in changes ? ", with an override" : ""})`, () => {
+        const modules = features.includes("eventsQueue")
+          ? allModules
+          : [...allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-queue" && entry.use !== "@michaelthielemann/kestrel-delivery-static"), { use: "@michaelthielemann/kestrel-delivery-static" }, { use: "@michaelthielemann/kestrel-events-direct" }];
+        const preset = definePreset({ modules, features, collections: matrixCollections, collectionsUi: matrixUi, ...changes });
+        const carriers = new Map(preset.pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps).filter((step) => step.startsWith("site.omitHiddenBlocks:"))]));
+        const expected = Object.entries(publicReads).flatMap(([collection, names]) => names.map((name) => [name, [`site.omitHiddenBlocks:${collection}?field=body`]] as const));
+        for (const [name, steps] of expected) expect(carriers.get(name), name).toEqual(steps);
+        for (const name of editorReads) expect(carriers.get(name) ?? [], name).toEqual([]);
+        const others = [...carriers].filter(([name, steps]) => steps.length > 0 && !expected.some(([listed]) => listed === name));
+        expect(others).toEqual([]);
+      });
+    }
+  }
+});

@@ -149,7 +149,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       {
         use: "@michaelthielemann/kestrel-delivery-static",
         ...preset({
-          types: { pages: {}, blog: {} },
+          types: { pages: { omitHiddenBlocks: ["body"] }, blog: { omitHiddenBlocks: ["body"] } },
           prefix: "site/",
           prefixPrimary: false,
           reservedPaths: ["/api", "/admin", "/media"],
@@ -378,7 +378,7 @@ describe("derived delivery types", () => {
     const delivery = configFor(modules, "delivery-static");
 
     expect(delivery).toEqual({
-      types: { pages: {}, news: {} },
+      types: { pages: { omitHiddenBlocks: ["body"] }, news: { omitHiddenBlocks: ["body"] } },
       prefix: "site/",
       prefixPrimary: false,
       reservedPaths: ["/api", "/admin", "/media"],
@@ -835,7 +835,7 @@ describe("site URL, sitemap, robots and llms", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), llms: { full: false, headings: { pages: "Seiten" } } });
 
     expect(configFor(modules, "delivery-static")).toEqual({
-      types: { pages: {}, blog: {} },
+      types: { pages: { omitHiddenBlocks: ["body"] }, blog: { omitHiddenBlocks: ["body"] } },
       prefix: "site/",
       prefixPrimary: false,
       reservedPaths: ["/api", "/admin", "/media"],

@@ -14,6 +14,7 @@ import { linkValueSchema } from "../block-schema";
 import type { CollectionModel, Feature, Preset, PresetOptions } from "./checkPreset";
 import { DEFAULT_COLLECTIONS, hasSlugValueSchema } from "./collections";
 import { jsonFieldSchemas } from "./reference-schemas";
+import { bodySchemaSource, ownBodySchemaPath } from "./hidden-blocks";
 
 export type { CollectionModel } from "./collections";
 export type { PresetEntry } from "./compose";
@@ -27,6 +28,8 @@ export type { PresetStep } from "../module-registry";
 export { presetModuleConfig } from "./config";
 export { anonymousFieldGrants, fieldCutSteps } from "./field-grants";
 export { presetAuthzPipelines } from "./authz-pipelines";
+export { hiddenBlockFields } from "./hidden-blocks";
+export type { HiddenBlockOptions, HiddenBlockUi } from "./hidden-blocks";
 export type { PresetAuthzPipelines } from "./authz-pipelines";
 export type { FieldCutShape, FieldGrantModel, FieldGrants, PipelineChanges } from "./field-grants";
 export { defineFieldTypes } from "../field-types";
@@ -107,10 +110,9 @@ export function presetSchemas({
     "settings.navigation": existsSync(navigationConsumerPath) ? navigationConsumerPath : navigationDefaultPath,
   };
   for (const [name, model] of Object.entries(resolved)) {
-    if (model.kind !== "multi" || !("body" in model.fields)) continue;
-    const own = resolve(appRoot, `schemas/${name}.body.json`);
-    const blocks = process.env.KESTREL_BLOCK_SCHEMA ?? resolve(appRoot, ".nuxt/kestrel/pages.body.json");
-    schemas[`${name}.body`] = name === "pages" || (model.mount === true && !existsSync(own)) ? blocks : own;
+    const source = bodySchemaSource(name, model);
+    if (source === undefined) continue;
+    schemas[`${name}.body`] = source === "blocks" ? (process.env.KESTREL_BLOCK_SCHEMA ?? resolve(appRoot, ".nuxt/kestrel/pages.body.json")) : ownBodySchemaPath(name);
   }
   for (const [name, model] of Object.entries(resolved)) {
     if (!hasSlugValueSchema(name, model)) continue;

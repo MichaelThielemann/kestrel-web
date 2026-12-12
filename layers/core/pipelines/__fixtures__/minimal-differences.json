@@ -176,29 +176,6 @@
       }
     ]
   },
-  "listPages": {
-    "reason": "the reference instance leaves hidden blocks out of the body with site.omitHiddenBlocks, the preset delivers the body whole",
-    "preset": [
-      "authn.identifyUser",
-      "authz.require:pages.read",
-      "content.list:pages?status=published",
-      "site.attachPaths:pages?reachable",
-      "authz.fields:pages?shape=list"
-    ],
-    "references": [
-      {
-        "steps": [
-          "authn.identifyUser",
-          "authz.require:pages.read",
-          "content.list:pages?status=published",
-          "site.omitHiddenBlocks:pages?field=body",
-          "site.attachPaths:pages?reachable",
-          "authz.fields:pages?shape=list"
-        ]
-      }
-    ],
-    "converges": true
-  },
   "login": {
     "reason": "the playground runs the second factor and the per-account bucket",
     "preset": [
@@ -266,29 +243,6 @@
       }
     ]
   },
-  "readPage": {
-    "reason": "the reference instance leaves hidden blocks out of the body with site.omitHiddenBlocks, the preset delivers the body whole",
-    "preset": [
-      "authn.identifyUser",
-      "authz.require:pages.read",
-      "content.get:pages?status=published",
-      "site.attachPaths:pages?reachable",
-      "authz.fields:pages?shape=item"
-    ],
-    "references": [
-      {
-        "steps": [
-          "authn.identifyUser",
-          "authz.require:pages.read",
-          "content.get:pages?status=published",
-          "site.omitHiddenBlocks:pages?field=body",
-          "site.attachPaths:pages?reachable",
-          "authz.fields:pages?shape=item"
-        ]
-      }
-    ],
-    "converges": true
-  },
   "rebuildPaths": {
     "reason": "the preset requires system.manage, the reference instance pages.manage",
     "preset": [
@@ -320,20 +274,11 @@
       "redirects.lookup",
       "site.route:pages?home=home&status=published&fallback=true",
       "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.omitHiddenBlocks:pages?field=body",
       "site.resolveLinks:pages?home=home&status=published&fallback=true",
       "authz.fields:pages?shape=item"
     ],
     "references": [
-      {
-        "steps": [
-          "authn.identifyUser",
-          "authz.require:pages.read",
-          "redirects.lookup",
-          "site.resolve:pages?home=home&status=published&fallback=true",
-          "site.resolveLinks:pages?home=home&status=published&fallback=true",
-          "authz.fields:pages?shape=item"
-        ]
-      },
       {
         "steps": [
           "authn.identifyUser",

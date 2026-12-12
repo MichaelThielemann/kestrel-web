@@ -42,6 +42,12 @@ export interface CollectionUi {
   workflow?: Workflow;
   /** Pipelines of your own that read this collection without the workflow's live filter on purpose, which the status-filter check then leaves alone. */
   unfilteredPipelines?: string[];
+  /**
+   * Declares that the collection's own body schema (`schemas/<name>.body.json`) accepts `hidden: true` on its block nodes,
+   * so its public reads leave hidden blocks out and its editors may hide blocks. A collection validated against the
+   * generated block schema needs no declaration.
+   */
+  hiddenBlocks?: true;
 }
 
 export type BlockTagLabels = Record<string, Localized>;
@@ -69,6 +75,9 @@ export function defineCollectionsUi(map: Record<string, CollectionUi>, collectio
     }
     if (ui.unfilteredPipelines !== undefined && (!Array.isArray(ui.unfilteredPipelines) || ui.unfilteredPipelines.some((pipeline) => typeof pipeline !== "string"))) {
       throw new Error(`collections-ui: "${name}" unfilteredPipelines must be an array of pipeline names`);
+    }
+    if (ui.hiddenBlocks !== undefined && ui.hiddenBlocks !== true) {
+      throw new Error(`collections-ui: "${name}" hiddenBlocks must be true or left out`);
     }
     if (ui.workflow !== undefined) {
       if (collections === undefined) {

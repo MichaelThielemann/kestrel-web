@@ -784,7 +784,7 @@ describe("checkPreset: module configs that do not parse or leave keys out", () =
 
   it("reports nothing about delayMs, relayPipelines or lanes a queue leaves out, nor about dependencies a delivery leaves out, that the backend's defaults would fill", () => {
     const delivery = [{ use: "@michaelthielemann/kestrel-renderer-nuxt" }];
-    const parsing = { use: deliveryStatic, config: { types: { pages: {} } } };
+    const parsing = { use: deliveryStatic, config: { types: { pages: { omitHiddenBlocks: ["body"] } } } };
     const bare = [...withoutBus, { use: queue }, ...delivery, parsing];
     expect(codes(bare, ["delivery", "eventsQueue"])).toEqual(["preset/render-mode-needs-events", "preset/page-renders-lane", "preset/index-exports-lane"]);
     const withoutQueue = [...baseModules, ...delivery, parsing];
