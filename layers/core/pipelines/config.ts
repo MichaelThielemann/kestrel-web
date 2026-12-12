@@ -14,6 +14,7 @@ import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { layerBucket } from "./ratelimit-buckets";
 import { MEDIA_TRASH_RETENTION_KEY } from "./media-trash";
 import { anonymousFieldGrants, withConsumerGrants } from "./field-grants";
+import { presetAuthzPipelines } from "./authz-pipelines";
 import { mountedCollections, parentFieldOf, routedCollections } from "./paths";
 import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
@@ -570,6 +571,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     anonymous: roles.anonymous,
     anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines), roles.anonymousFields),
     ...(roles.fields === undefined ? {} : { fields: roles.fields }),
+    ...presetAuthzPipelines(features, options.pipelines),
   }));
   modules.push(preset("@michaelthielemann/kestrel-content-default", {
     ...(model.locales === undefined ? {} : { locales: [...model.locales] }),

@@ -115,6 +115,8 @@ describe("presetModuleConfig with the playground inputs", () => {
             redirectRules: ["from", "pattern", "target", "status"],
             indexFile: ["headers.cache-control", "headers.etag"],
           },
+          publicWrites: ["login"],
+          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword"],
         }),
       },
       {

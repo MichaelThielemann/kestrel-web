@@ -435,6 +435,12 @@ describe("boot", () => {
       expect(warnings, `unexpected boot warnings: ${JSON.stringify(warnings)}`).toEqual([]);
     }, 15000);
 
+    it("boots every feature without an authz/roles warning, its public writes and permissionless pipelines listed", async () => {
+      const warnings = await bootPlaygroundModel([...featureOrder], "kestrel-web-boot-every-feature-", { migrations: [], mode: "check" });
+      const authz = warnings.filter((warning) => typeof warning === "object" && warning !== null && "module" in warning && warning.module === "authz/roles");
+      expect(authz, `authz/roles warnings: ${JSON.stringify(authz)}`).toEqual([]);
+    }, 15000);
+
     it("refuses to boot the default feature set with an empty anonymous role, naming the missing media.read permission", async () => {
       const { DEFAULT_FEATURES } = await import("../../../packages/create-kestrel/src/features.mjs");
       const { contentModel, contentTypes } = await import("../../../playground/shared/model");

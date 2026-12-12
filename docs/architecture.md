@@ -659,6 +659,14 @@ both. A consumer pipeline that cuts a resource whose preset reads are all exclud
 hand-written `authz-roles` entry (consumer guide §3) whose grants leave out a resource a preset read anonymous callers reach still
 cuts.
 
+The same entry gets `publicWrites` and `permissionlessPipelines` from `presetAuthzPipelines(features, pipelines)`
+(`pipelines/authz-pipelines.ts`): `login` and, with `mfa`, `setupSecondFactor` are the write pipelines a caller
+without an identity reaches; `me`, `logout`, `changePassword` and `confirmPassword` need a signed-in caller and no
+permission. A pipeline in `exclude` is left out. `permissionlessPipelines` replaces `authz-roles`' default
+`["me", "logout"]`, so the list starts from `ROLELESS_PIPELINES`. Without the two keys `authz-roles` reports these
+pipelines as `public-write` and `missing-permission` boot warnings; `boot.test.ts` boots every feature and expects
+none from `authz/roles`.
+
 ## Content migrations
 A consumer that changes a block's props or a collection's field shape needs existing documents rewritten,
 not just new ones written correctly — the `Migration` type and the helpers (`defineMigration`, `mapBlocks`,
