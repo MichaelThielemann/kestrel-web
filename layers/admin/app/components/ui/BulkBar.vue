@@ -15,7 +15,7 @@ const emit = defineEmits<{ clear: [] }>()
     <slot />
     <KestrelUiTooltip v-if="clearShortcut">
       <KestrelUiButton type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearLabel" :aria-keyshortcuts="clearShortcut.keys" @click="emit('clear')" />
-      <template #content>{{ clearLabel }} <kbd class="ui-bulkbar__kbd">{{ clearShortcut.label }}</kbd></template>
+      <template #content>{{ clearLabel }} <KestrelUiKbd>{{ clearShortcut.label }}</KestrelUiKbd></template>
     </KestrelUiTooltip>
     <KestrelUiButton v-else type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearLabel" @click="emit('clear')" />
   </div>
@@ -44,19 +44,5 @@ const emit = defineEmits<{ clear: [] }>()
   }
 
   &__clear { min-height: 1.5rem; }
-}
-</style>
-
-<style lang="scss">
-@use '../../assets/scss/scope' as *;
-
-#{$root} {
-  .ui-bulkbar__kbd {
-    padding: 0 var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    font-size: var(--text-xs);
-  }
 }
 </style>

@@ -15,12 +15,12 @@ const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selectio
       <template #extra>
         <KestrelUiTooltip v-if="!allSelected">
           <KestrelUiButton size="sm" variant="ghost" aria-keyshortcuts="Control+A Meta+A" @click="emit('selectAll')">{{ t('media.selection.selectAllOnPage', { n: pageCount }) }}</KestrelUiButton>
-          <template #content><kbd class="ui-bulkbar__kbd">{{ t('media.selection.keySelectAll') }}</kbd></template>
+          <template #content><KestrelUiKbd>{{ t('media.selection.keySelectAll') }}</KestrelUiKbd></template>
         </KestrelUiTooltip>
       </template>
       <KestrelUiTooltip v-if="canDelete">
         <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" aria-keyshortcuts="Delete Backspace" @click="emit('delete')">{{ trash ? t('media.selection.trash') : t('media.selection.delete') }}</KestrelUiButton>
-        <template #content><kbd class="ui-bulkbar__kbd">{{ t('media.selection.keyDelete') }}</kbd></template>
+        <template #content><KestrelUiKbd>{{ t('media.selection.keyDelete') }}</KestrelUiKbd></template>
       </KestrelUiTooltip>
     </KestrelUiBulkBar>
   </div>
