@@ -10,7 +10,7 @@ export const fieldTypes = defineFieldTypes({
   color: { storage: "text", schema: { type: "string", pattern: "^#[0-9a-f]{6}$" }, empty: "#2266cc" },
 });
 
-export const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue");
+export const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "transfer");
 
 export const allModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },

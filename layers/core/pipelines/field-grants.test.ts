@@ -35,7 +35,7 @@ const allModules: { use: string; config?: unknown }[] = [
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
 ];
-const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue");
+const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "transfer");
 const queuedModules = allModules
   .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
   .map((entry) => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))

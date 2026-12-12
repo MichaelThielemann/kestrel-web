@@ -659,6 +659,16 @@
     `previewHiddenBlock`, `previewHiddenBlocks` and `previewHiddenBlocksOne`. Duplicating or pasting a block, duplicating an entry and copying from another language
     keep blocks hidden. The revision history names blocks hidden or shown in the editor, and the restore confirmation
     lists the blocks a restore makes visible or hides. The switch notes that hidden is not confidential.
+- The `transfer` feature imports and exports a whole site through `@michaelthielemann/kestrel-transfer-default`: a
+  file is uploaded in parts, checked and then confirmed under `/admin/transfer/jobs/*`, and an export is built and
+  downloaded in parts under `/admin/transfer/exports/*`, gated by the new `transfer.import` and `transfer.export`
+  permissions, which the bootstrap user's roles are given. It needs `eventsQueue`. The import, check and export
+  pipelines are derived at boot from the save and read pipelines the project ends up with, so a replaced pipeline
+  is carried into the import. `presetTransferConfig()`, `transferQueueConfig()` and `withTransferRights()` in
+  `#kestrel/pipelines` return the module's routes, the queue's `transfer` lane and the roles for a hand-written
+  module list, and `checkPreset()` reports a queue without that lane or with too few attempts. An export and an
+  import check take `omitHiddenBlocks`. With `references` the preset turns on `richtextLinks`. The feature adds
+  `getAnySettings`, which reads the settings as stored.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
   without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A

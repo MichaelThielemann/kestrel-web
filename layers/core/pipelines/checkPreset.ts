@@ -40,6 +40,8 @@ import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
 import presence, { presencePipelineNames } from "./features/presence";
+import transfer from "./features/transfer";
+import { checkTransfer, TRANSFER_MODULE } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
@@ -52,7 +54,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "transfer";
 
 export interface FeatureModule {
   modules: string[];
@@ -97,6 +99,8 @@ export const staticPipelineNames = [
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
+  "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
+  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];
@@ -105,7 +109,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit";
+export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "advanceTransfers" | "sweepTransfers";
 
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
   modules: readonly { use: string; config?: unknown }[];
@@ -245,6 +249,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   revisions,
   mfa,
   presence,
+  transfer,
 };
 
 function featureKeys(factories: Record<Feature, unknown>): readonly Feature[] {
@@ -367,15 +372,22 @@ function privateReplicationPrefix(modules: readonly { use: string; config?: unkn
   return typeof prefix === "string" ? prefix : undefined;
 }
 
+function transferPrefix(modules: readonly { use: string; config?: unknown }[]): string | undefined {
+  const config = parsedConfigOf(modules, TRANSFER_MODULE);
+  const prefix = config === undefined ? undefined : valueOf(config, "prefix");
+  return typeof prefix === "string" ? prefix : undefined;
+}
+
 function validatePrivatePrefixes(modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
   const publicPrefixes = new Set([PUBLIC_SITE_PREFIX]);
   for (const source of PUBLIC_PREFIX_SOURCES) {
     const prefix = stringAt(effectiveConfigOf(modules, source.use), source.path);
     if (prefix !== undefined && prefix !== "") publicPrefixes.add(prefix);
   }
-  const privatePrefixes: { use: string; key: string; prefix: string | undefined }[] = [
+  const privatePrefixes: { use: string; key: string; prefix: string | undefined; holds?: string }[] = [
     { use: REPLICATION_MODULE, key: "prefix", prefix: privateReplicationPrefix(modules) },
     { use: BACKUP_MODULE, key: "key", prefix: stringAt(effectiveConfigOf(modules, BACKUP_MODULE), ["key"]) },
+    { use: TRANSFER_MODULE, key: "prefix", prefix: transferPrefix(modules), holds: "uploaded transfer files and finished exports" },
   ];
   for (const source of privatePrefixes) {
     if (source.prefix === undefined) continue;
@@ -384,7 +396,7 @@ function validatePrivatePrefixes(modules: readonly { use: string; config?: unkno
     if (exposed === undefined) continue;
     sink.report({
       code: "preset/private-prefix-public",
-      message: `preset: ${source.use} keeps the database under "${prefix}", which overlaps the public prefix "${exposed}" a bucket or static host may serve – choose a ${source.key} outside every public prefix`,
+      message: `preset: ${source.use} keeps ${source.holds ?? "the database"} under "${prefix}", which overlaps the public prefix "${exposed}" a bucket or static host may serve – choose a ${source.key} outside every public prefix`,
     });
   }
 }
@@ -1283,6 +1295,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const problem of hiddenBlocks.problems) sink.report(problem);
   for (const warning of hiddenBlocks.warnings) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
+
+  checkTransfer(enabledFeatures, options.modules, pipelines, sink);
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

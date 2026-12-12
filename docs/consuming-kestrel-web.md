@@ -1256,6 +1256,7 @@ or a retry actually runs.
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
 | `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record — see "Who else is editing (`presence`)" |
+| `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
 
 **`sanitizeSvg` with `delivery`:** `delivery` publishes every uploaded file under `/media/` on the site
 origin, so `presetModuleConfig()` refuses a configuration in which `media-default` has `publicCopy` (which
@@ -1265,6 +1266,24 @@ origin, so `presetModuleConfig()` refuses a configuration in which `media-defaul
 ignored, `*` and `*/*` match every type, `image/*` every image type, and a malformed pattern matches
 nothing. Turn `sanitizeSvg` on, or add `image/svg+xml` to `media.deniedTypes`. `create-kestrel` adds
 `sanitizeSvg` whenever `delivery` is chosen.
+
+**`transfer`:** the routes are `createTransferUpload` (`POST /admin/transfer/uploads`), `uploadTransferPart`,
+`stageTransfer`, `readTransferJob`, `checkTransferJob`, `confirmTransferJob` (also a recent password check),
+`cancelTransferJob`, `retryTransferJob` and `readTransferReport` under `/admin/transfer/jobs/:id` for an import
+(`transfer.import`), and `startTransferExport` (`POST /admin/transfer/exports`), `readTransferExport`,
+`downloadTransferExport` (`GET /admin/transfer/exports/:id/parts?part=n`) and `cancelTransferExport` for an export
+(`transfer.export`). The roles the bootstrap user gets are given both permissions. The body of `startTransferExport`
+and of `checkTransferJob` takes `omitHiddenBlocks`, which needs the collection's block fields in the export route's
+`blockFields`. `presetModuleConfig()` names an import route per save pipeline (`importCreate<Name>`,
+`importUpdate<Name>`, `importSet<Name>`, `importMedia`, `importMediaDetails`, `importMediaFraming` with `images`,
+`importUser`, `importUpdateUser`, `importActivateUser`, `importDeactivateUser`) and an export route per admin read
+(`export<Name>`, `exportMediaItems`, `exportUsers`); `presetTransferConfig()` returns the same lists for a
+hand-written entry. The server derives each import, check and export pipeline from the save or read pipeline it
+boots, so a pipeline of your own that replaces one in `pipelines/index.ts` is carried into the import; a derived
+route whose pipeline you excluded is left out. Every derived pipeline runs in the queue's `transfer` lane, and the
+queue makes one attempt more than the module (`transferQueueConfig()` returns both for a hand-written queue entry);
+`checkPreset()` refuses a queue that misses either. With `references` the preset turns on `richtextLinks`, so an
+import finds links inside rich text.
 
 **Event delivery status (every instance):** `GET /admin/events/delivery` (`system.manage`) answers
 `{ dead, scope, since, lastDeadAt }`, the deliveries the active delivery module gave up on — `scope:

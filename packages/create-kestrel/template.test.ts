@@ -52,8 +52,8 @@ function text(map: Map<string, string>, path: string) {
 }
 
 describe("the feature list", () => {
-  it("is exactly what the preset knows, without ratelimit, which every preset includes", () => {
-    expect(ALL_FEATURES).toEqual(featureOrder.filter((feature) => feature !== "ratelimit"));
+  it("is exactly what the preset knows, without ratelimit, which every preset includes, and transfer, which the scaffold does not offer", () => {
+    expect(ALL_FEATURES).toEqual(featureOrder.filter((feature) => feature !== "ratelimit" && feature !== "transfer"));
   });
 
   it("preselects the default feature set", () => {

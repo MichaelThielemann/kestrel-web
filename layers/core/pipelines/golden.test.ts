@@ -20,12 +20,14 @@ import audit from "./features/audit";
 import insights from "./features/insights";
 import eventsQueue from "./features/eventsQueue";
 import revisions from "./features/revisions";
+import transfer from "./features/transfer";
 import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentTypes } from "../../../playground/shared/model";
 import playgroundFieldTypes from "../../../playground/shared/field-types";
 import { EXPORT_DIR, allFeatures, allModules, fieldTypes, goldenCases, goldenOutput, queuedFeatures, queuedModules, syntheticFeatures, syntheticModules } from "./__fixtures__/golden-cases";
 
 const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails"]);
+const EXPORT_READ_PIPELINES = new Set(["getAnySettings"]);
 
 interface Fixture {
   pipelines: Record<string, PresetEntry<string>[]>;
@@ -54,9 +56,9 @@ describe("golden input module", () => {
 });
 
 describe("allFeatures", () => {
-  it("omits exactly migrations and eventsQueue from featureOrder", () => {
+  it("omits exactly migrations, eventsQueue and transfer, which needs eventsQueue, from featureOrder", () => {
     const omitted = featureOrder.filter((feature) => !allFeatures.includes(feature));
-    expect(omitted).toEqual(["migrations", "eventsQueue"]);
+    expect(omitted).toEqual(["migrations", "eventsQueue", "transfer"]);
   });
 });
 
@@ -91,7 +93,7 @@ describe("golden: synthetic collections (news multi, profile system single, noti
 describe("canonicalTriggers consistency", () => {
   const collections = { pages: { kind: "multi" as const, fields: { parent: { type: "ref", to: "pages" } } } };
   const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, idleSession: true };
-  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, revisions };
+  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, revisions, transfer };
   const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)));
   const featurePipelineNames = new Map(
     Object.entries(featureFactories).map(([feature, factory]) => [feature, new Set(Object.keys(factory(context).pipelines))]),
@@ -104,13 +106,13 @@ describe("canonicalTriggers consistency", () => {
     }
   });
 
-  it("gives every feature pipeline at least one trigger, except the ones a host runs itself", () => {
+  it("gives every feature pipeline at least one trigger, except the ones a host runs itself and the ones only an export reads", () => {
     const ownTriggers = new Set(
       Object.values(featureFactories).flatMap((factory) => (factory(context).triggers ?? []).map((trigger) => trigger.pipeline)),
     );
     for (const [feature, names] of featurePipelineNames) {
       for (const name of names) {
-        if (HOST_RUN_PIPELINES.has(name)) continue;
+        if (HOST_RUN_PIPELINES.has(name) || EXPORT_READ_PIPELINES.has(name)) continue;
         const hasTrigger = ownTriggers.has(name) || canonicalTriggers.some((entry) => entry.trigger.pipeline === name);
         expect(hasTrigger, `${feature} pipeline "${name}" has no trigger`).toBe(true);
       }

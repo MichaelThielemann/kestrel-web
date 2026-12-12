@@ -23,6 +23,7 @@ import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
+import { presetTransferConfig, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
 import type { Feature } from "./index";
 
 export interface ModuleEntry {
@@ -604,6 +605,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (publishInLane === true && (!enabled.has("eventsQueue") || !enabled.has("delivery"))) {
     throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
   }
+  const transferred = enabled.has("transfer");
+  const transfer = transferred ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }) : undefined;
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
@@ -650,7 +653,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...recoveryConfig,
   }, { ...options.session }));
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
-    roles: withMediaListing(roles.roles),
+    roles: transferred ? withTransferRights(withMediaListing(roles.roles), bootstrap.roles ?? ["admin"]) : withMediaListing(roles.roles),
     anonymous: roles.anonymous,
     anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines), roles.anonymousFields),
     ...(roles.fields === undefined ? {} : { fields: roles.fields }),
@@ -672,7 +675,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (enabled.has("references")) {
     const validated = schemasOf(options.overrides?.[VALIDATE_JSONSCHEMA_MODULE]) ?? schemas;
     const indexed = referenceSchemas({ features, collections: declaredTypes, fieldTypes, schemas: validated, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) });
-    modules.push(preset(REFERENCES_MODULE, referencesConfig(types, indexed)));
+    modules.push(preset(REFERENCES_MODULE, { ...referencesConfig(types, indexed), ...(transferred ? { richtextLinks: true } : {}) }));
   }
   if (enabled.has("links")) modules.push(preset("@michaelthielemann/kestrel-links-default", { ...DEFAULT_LINKS }));
 
@@ -725,7 +728,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ? preset("@michaelthielemann/kestrel-events-queue", {
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
-          lanes: lanesFor(features, { publishInLane }),
+          lanes: { ...lanesFor(features, { publishInLane }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
           delayMs: delaysFor(features),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
@@ -773,6 +776,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ...(migrations.mode === undefined ? {} : { mode: migrations.mode }),
     }, { ...migrations }));
   }
+
+  if (transfer !== undefined) modules.push(preset(TRANSFER_MODULE, { ...transfer }));
 
   const merged = applyModuleOverrides(modules, options.overrides);
   assertSvgSanitized(merged);

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { customFieldTypes } from "../field-types";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
-import { definePreset, featureOrder, staticPipelineNames } from "./index";
+import { definePreset, featureOrder, presetTransferConfig, staticPipelineNames, transferQueueConfig } from "./index";
 import type { CollectionModel, Feature, PresetPipelineChanges } from "./index";
 import { DEFAULT_COLLECTIONS, collectionPipelines, isGenericCollection, pipelinesByName } from "./collections";
 
@@ -27,6 +27,7 @@ const allFeaturesRecord = {
   revisions: 1,
   mfa: 1,
   presence: 1,
+  transfer: 1,
 } satisfies Record<Feature, 1>;
 
 const allModules = [
@@ -39,7 +40,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-authn-multi", config: { idleTimeoutSeconds: 900 } },
   { use: "@michaelthielemann/kestrel-authz-roles" },
   { use: "@michaelthielemann/kestrel-content-default" },
-  { use: "@michaelthielemann/kestrel-references-default" },
+  { use: "@michaelthielemann/kestrel-references-default", config: { richtextLinks: true } },
   { use: "@michaelthielemann/kestrel-links-default" },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt" },
@@ -47,13 +48,14 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-redirects-default" },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: { retentionDays: 365 } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
-  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"] } } },
+  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"], ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } },
   { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-migrations-default" },
   { use: "@michaelthielemann/kestrel-insights" },
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-transfer-default" },
 ];
 
 const KEEPS_HISTORICAL_NAMES = new Set(["pages"]);
