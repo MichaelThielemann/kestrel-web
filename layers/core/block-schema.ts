@@ -1,3 +1,4 @@
+import { HIDDEN_BLOCK_KEY, HIDDEN_BLOCK_SCHEMA } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
@@ -86,6 +87,7 @@ function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema
       type: { const: block.name },
       props: propsSchema(block.fields, fieldTypes),
       slots: { type: "object", properties: slots, additionalProperties: false },
+      [HIDDEN_BLOCK_KEY]: { ...HIDDEN_BLOCK_SCHEMA },
     },
     required: ["type"],
     additionalProperties: false,

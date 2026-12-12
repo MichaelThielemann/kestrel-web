@@ -128,6 +128,14 @@ describe("blockSchema rejects an alias on the node itself", () => {
   });
 });
 
+describe("blockSchema and hidden blocks", () => {
+  it("accepts hidden: true on a node and refuses every other value under that key", () => {
+    expect(validator.check("pages.body", [{ type: "gallery", hidden: true, props: {} }]).ok).toBe(true);
+    expect(validator.check("pages.body", [{ type: "teaser", props: {} }, { type: "gallery", hidden: true }]).ok).toBe(true);
+    for (const value of [false, "true", 1, null]) expect(validator.check("pages.body", [{ type: "gallery", hidden: value }]).ok, String(value)).toBe(false);
+  });
+});
+
 describe("blockSchema for link fields", () => {
   it.each(["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "\tjavascript:alert(1)", "data:text/html,<p>x</p>", "vbscript:msgbox(1)", "kontakt"])("rejects the external target %j", (url) => {
     expect(checkLink({ type: "external", url })).toBe(false);

@@ -182,6 +182,8 @@ export interface BlockNode {
   type: string
   props?: Record<string, unknown>
   slots?: Record<string, BlockNode[]>
+  /** Marks a block an editor hid: it stays stored and is never delivered to visitors. Absent on a visible block, never `false`. */
+  hidden?: true
 }
 
 type MediaItemResponse = FullOf<'getMedia'>
