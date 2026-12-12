@@ -1711,6 +1711,9 @@ stay checked alongside your addition.
 - A read the editor loads a block collection from (`listAll<Name>`, `readAny<Name>`, the revision reads,
   `getAny<Name>`, or `get<Name>` of a single without a workflow) that runs `site.omitHiddenBlocks` → throws,
   naming the pipeline: saving would delete every hidden block.
+- A block single with a workflow whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
+  `preset/hidden-blocks-view-only`, a `console.warn`: the editor could only load it from the public `get<Name>`,
+  which leaves hidden blocks out, so the admin opens it view only for every role, admins included.
 - A `delivery-static` type of a block collection without `omitHiddenBlocks` for its block fields →
   `preset/hidden-blocks-static`, a `console.warn`.
 - A collection that sets `hiddenBlocks: true` in `collectionsUi` while the body schema in the `validate-jsonschema`

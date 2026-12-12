@@ -21,9 +21,10 @@
     pipelines: every public read leaves hidden blocks out and no read the editor loads from does.
   - `definePreset()` warns with `preset/hidden-blocks-delivered` about a public read an override leaves without the
     step (the next major refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
-    `omitHiddenBlocks`, and with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
-    property, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
-    `checkPreset()` returns the new `notes`, which `definePreset()` does not log: `preset/hidden-blocks-shared-read`
+    `omitHiddenBlocks`, with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
+    property, and with `preset/hidden-blocks-view-only` about a block single with a workflow whose `getAny<Name>` is
+    excluded, which every role then gets view only, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
+    `checkPreset()` returns the new `notes`: `preset/hidden-blocks-shared-read`
     for a block single without a workflow and `preset/hidden-blocks-own-schema` for a collection with its own body
     schema that has not opted in; `definePreset()` prints them with `console.info` at start.
   - An editor who may save a block single with a workflow but not load it in full (`getAny<Name>`) gets it view only,
@@ -388,6 +389,13 @@
 
 ### Changed
 
+- A role that may save a block single with a workflow (`<name>.write`) but lacks `<name>.manage`, which `getAny<Name>`
+  has required since 3.0.0, now gets the single view only, with a note that editing needs the right to see the full
+  content. It loaded the form from the public `get<Name>`, which now leaves hidden blocks out, so a save would delete
+  them.
+- A workflow status value a project gave no label of its own is shown with the words of the editor's status chip
+  ("Draft", "Finished", "Published") in the form, the list, the history and the record hints, instead of the raw
+  value.
 - `KestrelBlockRenderer` outside the editor preview and the page answer in the server-rendered payload leave out every
   block node with `hidden: true`, in every collection, with the blocks inside it. A project whose own body schema used
   a node key `hidden` for something else no longer shows those blocks on the site; rename that key.
@@ -1063,6 +1071,8 @@
 
 ### Upgrading
 
+- A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
+  `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
   together with kestrel-web. A hand-written `kestrel-authz-roles` entry logs a `public-write` warning for `login` and
   `missing-permission` warnings for `changePassword` and `confirmPassword` until its config spreads
