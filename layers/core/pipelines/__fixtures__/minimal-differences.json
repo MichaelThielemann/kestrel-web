@@ -291,6 +291,16 @@
           "authz.fields:pages?shape=list"
         ],
         "until": "6.1.0"
+      },
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "content.list:pages?status=published",
+          "site.omitHiddenBlocks:pages?field=body",
+          "site.attachPaths:pages?reachable",
+          "authz.fields:pages?shape=list"
+        ]
       }
     ],
     "converges": true
@@ -380,6 +390,16 @@
           "authz.fields:pages?shape=item"
         ],
         "until": "6.1.0"
+      },
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "content.get:pages?status=published",
+          "site.omitHiddenBlocks:pages?field=body",
+          "site.attachPaths:pages?reachable",
+          "authz.fields:pages?shape=item"
+        ]
       }
     ],
     "converges": true
@@ -447,6 +467,17 @@
           "authz.require:pages.read",
           "redirects.lookup",
           "site.resolve:pages?home=home&status=published&fallback=true",
+          "site.resolveLinks:pages?home=home&status=published&fallback=true",
+          "authz.fields:pages?shape=item"
+        ]
+      },
+      {
+        "steps": [
+          "authn.identifyUser",
+          "authz.require:pages.read",
+          "redirects.lookup",
+          "site.resolve:pages?home=home&status=published&fallback=true",
+          "site.omitHiddenBlocks:pages?field=body",
           "site.resolveLinks:pages?home=home&status=published&fallback=true",
           "authz.fields:pages?shape=item"
         ]
