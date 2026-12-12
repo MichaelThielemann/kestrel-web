@@ -251,7 +251,7 @@ describe('MediaCropEditor while variants render', () => {
     retrier.unmount()
   })
 
-  it('says that the rendering takes longer than expected when the wait stalls', async () => {
+  async function stallRendering() {
     const saved = photo(counts(1, 2), FOCUS)
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(saved)
@@ -264,7 +264,21 @@ describe('MediaCropEditor while variants render', () => {
     const now = Date.now()
     vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60 * 1000)
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 6000 })
+    return wrapper
+  }
+
+  it('says that the rendering takes longer than expected and leaves the check to an administrator without the image tools', async () => {
+    const wrapper = await stallRendering()
+    expect(toasts()).toEqual([['warning', en['mediaCrop.renderStalledAsk']]])
+    wrapper.unmount()
+  })
+
+  it('points to the status under System when the editor may check and retry the variants of a stalled rendering', async () => {
+    schema.capabilities.imagesStatus = { method: 'GET', path: '/images/status' }
+    schema.capabilities.retryFailedImages = { method: 'POST', path: '/images/retry' }
+    const wrapper = await stallRendering()
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderStalled']]])
+    expect(en['mediaCrop.renderStalled']).toContain('System')
     wrapper.unmount()
   })
 
@@ -366,6 +380,43 @@ describe('MediaCropEditor while variants render', () => {
     const before = lists()
     await new Promise((resolve) => setTimeout(resolve, 2500))
     expect(lists()).toBe(before)
+    wrapper.unmount()
+  })
+
+  it('does not let the variants of an image closed earlier end the wait for the next one', async () => {
+    const first = photo(counts(0, 2), FOCUS)
+    const second = { ...photo(counts(0, 2), FOCUS), id: 'm2' }
+    let firstDone = false
+    let secondDone = false
+    api.answer = (call) => {
+      if (call.method === 'PUT') return Promise.resolve(call.path.includes('m2') ? second : first)
+      const ids = new URLSearchParams(Object.entries(call.query ?? {}).map(([k, v]) => [k, String(v)])).get('ids')?.split(',') ?? []
+      const items = ids.map((id) => (id === 'm2'
+        ? { ...second, variantCounts: secondDone ? counts(2, 0) : counts(0, 2) }
+        : { ...first, variantCounts: firstDone ? counts(2, 0) : counts(0, 2) }))
+      return Promise.resolve({ items })
+    }
+    const wrapper = await mountEditor(photo(counts(2, 0)))
+
+    await saveFocus()
+    await vi.waitFor(() => expect(lists()).toBeGreaterThan(0))
+    button(en['common.close'])?.click()
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
+    firstDone = true
+    useToast().clear()
+
+    await wrapper.setProps({ item: { ...photo(counts(2, 0)), id: 'm2' }, open: true })
+    await nextTick()
+    await saveFocus()
+    await vi.waitFor(() => expect(rendering()).toContain('Generating variants'))
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    expect(rendering()).toContain('Generating variants')
+    expect(wrapper.emitted('update:open')?.filter(([open]) => open === false)).toHaveLength(1)
+    expect(toasts()).toEqual([])
+
+    secondDone = true
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')?.filter(([open]) => open === false)).toHaveLength(2), { timeout: 6000 })
+    expect(toasts()).toEqual([['success', en['mediaCrop.rendered']]])
     wrapper.unmount()
   })
 

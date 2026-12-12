@@ -105,6 +105,13 @@ export function useVariantWatch() {
     clearTimer()
   }
 
+  function release(id: string) {
+    tracked.value.delete(id)
+    callbacks.delete(id)
+    stalled.value.delete(id)
+    if (tracked.value.size === 0) pause()
+  }
+
   function entryFor(id: string): VariantWatchEntry | undefined {
     return results.value.get(id)
   }
@@ -125,5 +132,5 @@ export function useVariantWatch() {
     if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler)
   })
 
-  return { track, pause, entryFor, isStalled, hasPending, results, stalled }
+  return { track, pause, release, entryFor, isStalled, hasPending, results, stalled }
 }

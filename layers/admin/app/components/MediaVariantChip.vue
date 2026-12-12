@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
+import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
 const props = defineProps<{ state: 'pending' | 'failed'; stalled?: boolean; done?: number; total?: number }>()
 const { t } = useT()
@@ -10,7 +11,7 @@ const capabilities = useCapabilities()
 
 const modifier = computed(() => (props.state === 'pending' && props.stalled ? 'stalled' : props.state))
 const icon = computed<IconName>(() => (props.state === 'failed' ? 'triangle-alert' : 'clock'))
-const canRetry = computed(() => capabilities.has('imagesStatus') && capabilities.has('retryFailedImages'))
+const canRetry = computed(() => canRetryVariants(capabilities))
 const fullText = computed(() => {
   if (props.state === 'failed') return t(canRetry.value ? 'media.tile.variantsFailedRetry' : 'media.tile.variantsFailedAsk')
   if (props.stalled) return t('media.tile.variantsStalled')

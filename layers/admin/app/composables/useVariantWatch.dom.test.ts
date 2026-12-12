@@ -329,6 +329,31 @@ describe('useVariantWatch', () => {
     wrapper.unmount()
   })
 
+  it('stops polling a released id and never calls its callbacks, while other ids keep polling', async () => {
+    vi.useFakeTimers()
+    const onReady = vi.fn()
+    apiHandler.fn = () => {
+      const ids = (apiCalls.at(-1)?.options?.query?.ids ?? '').split(',')
+      return Promise.resolve({ items: ids.map((id) => mediaItem({ id, variantCounts: { done: 1, pending: 1, error: 0, failed: 0 } })), total: ids.length })
+    }
+
+    const { wrapper, api } = await mountProbe()
+    api.track('f1', { onReady })
+    await vi.advanceTimersByTimeAsync(0)
+    api.release('f1')
+    expect(apiCalls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(apiCalls).toHaveLength(1)
+    expect(onReady).not.toHaveBeenCalled()
+
+    api.track('f2')
+    api.track('f3')
+    api.release('f3')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiCalls.at(-1)?.options?.query?.ids).toBe('f2')
+    wrapper.unmount()
+  })
+
   it('stops tracking on a 401 instead of retrying', async () => {
     vi.useFakeTimers()
     let call = 0

@@ -43,7 +43,7 @@ export function useCropRendering(settled: (outcome: CropRenderingOutcome) => voi
   const stopStalled = watch(stalled, (isStalled) => { if (isStalled) finish('stalled') })
 
   function reset(): void {
-    if (id.value !== null) watcher.pause()
+    if (id.value !== null) watcher.release(id.value)
     id.value = null
     answered.value = null
   }

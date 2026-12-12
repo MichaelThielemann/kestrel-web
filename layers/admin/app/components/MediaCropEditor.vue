@@ -7,6 +7,7 @@ import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
 const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
@@ -47,9 +48,10 @@ const panelAttrs = computed(() => {
 })
 
 function onRendered(outcome: CropRenderingOutcome): void {
+  const canManage = canRetryVariants(capabilities)
   if (outcome === 'ready') toast.success(t('mediaCrop.rendered'))
-  else if (outcome === 'failed') toast.warning(t(capabilities.has('imagesStatus') && capabilities.has('retryFailedImages') ? 'mediaCrop.renderFailed' : 'mediaCrop.renderFailedAsk'))
-  else toast.warning(t('mediaCrop.renderStalled'))
+  else if (outcome === 'failed') toast.warning(t(canManage ? 'mediaCrop.renderFailed' : 'mediaCrop.renderFailedAsk'))
+  else toast.warning(t(canManage ? 'mediaCrop.renderStalled' : 'mediaCrop.renderStalledAsk'))
   if (props.open) emit('update:open', false)
 }
 

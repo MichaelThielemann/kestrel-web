@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaVariant, MediaVariantCounts } from '#kestrel-admin/types/api'
-import { pickVariantThumb, storedVariantChip, variantChipState, variantTotal } from './variant-state'
+import { canRetryVariants, pickVariantThumb, storedVariantChip, variantChipState, variantTotal } from './variant-state'
 
 const counts = (over: Partial<MediaVariantCounts> = {}): MediaVariantCounts => ({ done: 0, pending: 0, error: 0, failed: 0, ...over })
+
+describe('canRetryVariants', () => {
+  it('needs both the image status and the retry capability', () => {
+    const only = (...granted: string[]) => ({ has: (key: string) => granted.includes(key) })
+    expect(canRetryVariants(only('imagesStatus', 'retryFailedImages'))).toBe(true)
+    expect(canRetryVariants(only('imagesStatus'))).toBe(false)
+    expect(canRetryVariants(only('retryFailedImages'))).toBe(false)
+    expect(canRetryVariants(only())).toBe(false)
+  })
+})
 
 describe('variantChipState', () => {
   it('is pending while any variant has not finished', () => {
