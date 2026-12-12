@@ -8,6 +8,7 @@
 export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "content.validate",
   "content.create",
+  "content.createWithId",
   "content.set",
   "content.get",
   "content.list",
@@ -15,6 +16,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "content.remove",
   "content.removeTranslation",
   "content.describeModel",
+  "content.planImport",
   "revisions.record",
   "revisions.remove",
   "revisions.removeTranslation",
@@ -32,6 +34,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "references.referrers",
   "references.referrersMany",
   "references.report",
+  "references.remap",
   "links.extract",
   "links.unextract",
   "links.report",
@@ -41,6 +44,8 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "events.retryDead",
   "events.purgeDone",
   "events.readDeliveryStatus",
+  "events.listRunning",
+  "events.abandon",
   "delivery.readStatus",
   "delivery.readStaleStatus",
   "authn.updateUser",
@@ -51,4 +56,5 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "site.indexPath",
   "site.applyRebuild",
   "site.indexMounts",
+  "site.planImport",
 ]);
