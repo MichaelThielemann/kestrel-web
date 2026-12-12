@@ -647,6 +647,8 @@
 
 ### Fixed
 
+- A single-choice field shown as a select in a field row keeps the width of its longest choice, so the editor no
+  longer cuts a status such as "Veröffentlicht" short next to the slug.
 - At phone width the page editor no longer starts loading the preview frame before it knows the viewport is a phone,
   so a closed preview causes no aborted `_preview` request.
 - Sites that resolve dompurify 3.5 type-check again: the browser sanitizer handles a missing fragment, which

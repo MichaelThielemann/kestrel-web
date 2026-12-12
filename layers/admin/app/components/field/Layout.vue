@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import FieldRenderer from './Renderer.vue'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
+import { fieldIs } from '#kestrel-admin/types/kestrel'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '../../utils/localized'
 import type { RowErrorMap } from '../../utils/row-errors'
@@ -27,13 +28,18 @@ interface RenderRow { fields: string[]; cols: string }
 type RenderNode = { kind: 'row'; row: RenderRow } | { kind: 'group'; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const isVisible = (name: string) => !!props.fields[name] && isFieldVisible(props.fields[name], props.values)
-const trackToCss = (t: LayoutTrack): string => (typeof t === 'number' ? `${t}fr` : t)
+const showsOneChoice = (field: FieldDef | undefined): boolean =>
+  field !== undefined && fieldIs(field, 'choice') && !field.options.multiple && field.options.display !== 'buttons'
+const trackToCss = (t: LayoutTrack, field: FieldDef | undefined): string => {
+  if (typeof t !== 'number') return t
+  return showsOneChoice(field) ? `minmax(max-content, ${t}fr)` : `${t}fr`
+}
 
 function pruneRow(fields: string[], tracks: LayoutTrack[] = []): RenderRow {
   const kept: string[] = []
   const cols: string[] = []
   fields.forEach((name, i) => {
-    if (isVisible(name)) { kept.push(name); cols.push(trackToCss(tracks[i] ?? 1)) }
+    if (isVisible(name)) { kept.push(name); cols.push(trackToCss(tracks[i] ?? 1, props.fields[name])) }
   })
   return { fields: kept, cols: cols.join(' ') || '1fr' }
 }
