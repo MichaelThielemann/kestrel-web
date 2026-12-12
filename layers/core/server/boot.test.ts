@@ -39,6 +39,14 @@ function collectingLogger(): Logger & { entries: CollectedLog[] } {
   };
 }
 
+const SOLE_ADMIN = "sole admin account";
+
+function notInfo(entries: readonly CollectedLog[]): string[] {
+  return entries
+    .filter((entry) => entry.level !== "info")
+    .map((entry) => (/^authn\/multi: only one active account holds "users\.manage"/.test(entry.message) ? SOLE_ADMIN : entry.message));
+}
+
 function recordingSetup(mod: ModuleDefinition, order: string[]): ModuleDefinition {
   return {
     ...mod,
@@ -73,6 +81,7 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
       roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
       bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
       ...(migrations === undefined ? {} : { migrations }),
+      ...(features.includes("audit") ? { audit: { retentionDays: 90 } } : {}),
     });
     const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
@@ -126,7 +135,7 @@ describe("boot", () => {
         const kestrel = await boot({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, logger });
         try {
           expect(kestrel.pipelines.size).toBe(preset.pipelines.length);
-          expect(logger.entries.filter((entry) => entry.level !== "info")).toEqual([]);
+          expect(notInfo(logger.entries)).toEqual([SOLE_ADMIN]);
           expect(kestrel.warnings, `unexpected boot warnings: ${JSON.stringify(kestrel.warnings)}`).toEqual([]);
 
           const replicationIndex = setupOrder.indexOf("replication/sqlite");
@@ -211,7 +220,7 @@ describe("boot", () => {
         expect(config.modules.some((m) => m.use === "@michaelthielemann/kestrel-events-queue")).toBe(true);
         expect(config.modules.some((m) => m.use === "@michaelthielemann/kestrel-events-inmemory")).toBe(true);
         expect(config.modules.some((m) => m.use === "@michaelthielemann/kestrel-events-direct")).toBe(false);
-        expect(logger.entries.filter((entry) => entry.level !== "info")).toEqual([]);
+        expect(notInfo(logger.entries)).toEqual([SOLE_ADMIN]);
         expect(kestrel.warnings, `unexpected boot warnings: ${JSON.stringify(kestrel.warnings)}`).toEqual([]);
 
         await kestrel.start();
@@ -287,7 +296,7 @@ describe("boot", () => {
 
       const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger });
       try {
-        expect(logger.entries.filter((entry) => entry.level !== "info")).toEqual([]);
+        expect(notInfo(logger.entries)).toEqual([SOLE_ADMIN]);
         expect(kestrel.warnings, `unexpected boot warnings: ${JSON.stringify(kestrel.warnings)}`).toEqual([]);
 
         await kestrel.start();
@@ -328,6 +337,7 @@ describe("boot", () => {
         collectionsUi,
         fieldTypes,
         robots: { policy: "allow" },
+        audit: { retentionDays: 90 },
         roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
       });
@@ -341,7 +351,7 @@ describe("boot", () => {
 
       const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger });
       try {
-        expect(logger.entries.filter((entry) => entry.level !== "info")).toEqual([]);
+        expect(notInfo(logger.entries)).toEqual([SOLE_ADMIN]);
         expect(kestrel.warnings, `unexpected boot warnings: ${JSON.stringify(kestrel.warnings)}`).toEqual([]);
 
         await kestrel.start();
