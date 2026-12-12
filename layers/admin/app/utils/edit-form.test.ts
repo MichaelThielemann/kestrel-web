@@ -14,7 +14,7 @@ import {
   slugFromWire,
   slugToWire,
   stripLinkResolution,
-  toSubmitResult, pruneBlockProps, writeKeys } from './edit-form'
+  toSubmitResult, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from './edit-form'
 import { registerFieldEmpty } from './field-empty'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -392,5 +392,42 @@ describe('bodyErrorsOf', () => {
 
   it('reads nothing from the problems of another check', () => {
     expect(bodyErrorsOf({ ...answeredFailure('navigationRows'), message: 'refused' }, 'pages.body')).toEqual([])
+  })
+})
+
+describe('rememberingValuesEqual', () => {
+  it('answers like valuesEqual', () => {
+    const equal = rememberingValuesEqual()
+    const pairs: [unknown, unknown][] = [
+      [{ a: [1, { b: 'x' }] }, { a: [1, { b: 'x' }] }],
+      [{ a: [1, { b: 'x' }] }, { a: [1, { b: 'y' }] }],
+      [[1, 2], [1, 2, 3]],
+      [{ a: 1 }, { b: 1 }],
+      [null, {}],
+      ['x', 'x'],
+    ]
+    for (const [a, b] of pairs) expect(equal(a, b)).toBe(valuesEqual(a, b))
+  })
+
+  it('compares a pair of objects it found equal once, and answers from memory after that', () => {
+    const equal = rememberingValuesEqual()
+    let reads = 0
+    const saved = { text: 'Hello' }
+    const current = { get text() { reads++; return 'Hello' } }
+
+    expect(equal([current], [saved])).toBe(true)
+    expect(equal([current], [saved])).toBe(true)
+    expect(reads).toBe(1)
+  })
+
+  it('does not remember a pair that differed', () => {
+    const equal = rememberingValuesEqual()
+    let reads = 0
+    const saved = { text: 'Hello' }
+    const current = { get text() { reads++; return 'Bye' } }
+
+    expect(equal(current, saved)).toBe(false)
+    expect(equal(current, saved)).toBe(false)
+    expect(reads).toBe(2)
   })
 })

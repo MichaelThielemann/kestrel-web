@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, isReadonly } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -165,6 +165,20 @@ describe('CollectionEditor', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('input').element))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     wrapper.unmount()
+  })
+
+  it('hands its fields a read-only view of the values in development and tests, so a write past setField is refused and reported', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+    exposed.values.title = 'Written in place'
+
+    expect(isReadonly(exposed.values)).toBe(true)
+    expect(exposed.values.title).toBe('Old title')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('target is readonly'), expect.anything())
+    warn.mockRestore()
   })
 
   it('exposes the saved record apart from what the editor holds, so a version can be compared with the saved state', async () => {

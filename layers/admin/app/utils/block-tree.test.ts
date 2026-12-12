@@ -87,6 +87,18 @@ describe('stripAliases', () => {
     const blocks = [block('a'), block('b')]
     expect(stripAliases(blocks)).toEqual(blocks)
   })
+
+  it('gives an unchanged block back as the same object when it remembers earlier calls', () => {
+    const known = new WeakMap<BlockRow, BlockRow>()
+    const a = { ...block('a'), alias: 'Teaser' }
+    const first = stripAliases([a, block('b')], known)
+    const changedB = block('b')
+    const second = stripAliases([a, changedB], known)
+
+    expect(second[0]).toBe(first[0])
+    expect(second[1]).not.toBe(first[1])
+    expect(second).toEqual([block('a'), block('b')])
+  })
 })
 
 describe('aliasMapOf', () => {

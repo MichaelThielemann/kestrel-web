@@ -36,6 +36,7 @@ const {
 } = f
 
 const noChangesId = useId()
+const fieldValues = import.meta.dev || import.meta.test ? readonly(f.values) : f.values
 
 const { primary: primaryLocale } = useContentLocales()
 
@@ -49,7 +50,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: f.values, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value,
+  values: fieldValues, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -74,7 +75,7 @@ provide(pathPreviewKey, pathPreview)
 provide(viewOnlyKey, computed(() => !canWrite.value))
 
 provide(editorFormContextKey, {
-  values: f.values, valuesRevision: f.valuesRevision, errors: f.errors, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, fields: f.fields, locale: f.locale,
+  values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
   blocksAllowed: ref<string[] | undefined>(undefined), renderable, undo: f.undo, redo: f.redo,
   pageFieldsBindings, pageFieldsHandlers,
@@ -89,7 +90,7 @@ defineExpose({
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
   deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait, slug,
-  values: f.values,
+  values: fieldValues,
   fieldKeys,
   blocksField: f.blocksField,
   reload: f.reload,

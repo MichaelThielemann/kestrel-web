@@ -4,7 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, valuesEqual, writeKeys } from '../utils/edit-form'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useValueVersions } from './useValueVersions'
 import type { ValueVersions } from './useValueVersions'
@@ -95,8 +95,18 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadPrimaryTitle, loadDelivery,
   })
 
+  const equalToSaved = rememberingValuesEqual()
+  const compared = new Map<string, { version: number; saved: unknown; equal: boolean }>()
   function changed(key: string): boolean {
-    return versions.of(key) !== savedVersions.value[key] && !valuesEqual(values[key], baseline.value[key])
+    const version = versions.of(key)
+    if (version === undefined) return !valuesEqual(values[key], baseline.value[key])
+    if (version === savedVersions.value[key]) return false
+    const saved = baseline.value[key]
+    const last = compared.get(key)
+    if (last?.version === version && last.saved === saved) return !last.equal
+    const equal = equalToSaved(values[key], saved)
+    compared.set(key, { version, saved, equal })
+    return !equal
   }
   const dirty = computed(() => {
     void versions.revision.value

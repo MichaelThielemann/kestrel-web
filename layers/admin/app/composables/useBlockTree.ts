@@ -43,12 +43,13 @@ export function useBlockTree(
   }
 
   const blocks = ref<BlockRow[]>(clone(model.value))
+  const stripped = new WeakMap<BlockRow, BlockRow>()
   let emitted: { from: BlockRow[]; content: BlockRow[] } | null = null
-  const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value))
+  const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value, stripped))
   const selectedId = ref<string | null>(null)
 
   function emit(coalesceAs: string): void {
-    const content = stripAliases(blocks.value)
+    const content = stripAliases(blocks.value, stripped)
     emitted = { from: toRaw(blocks.value), content }
     if (setContent) setContent(content, coalesceAs)
     else model.value = content

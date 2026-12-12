@@ -253,19 +253,13 @@ export function mergeInFlightEdits(
   return out
 }
 
-/** Deep equality of two JSON-like values; reads reactive values raw, so a caller's effect does not track their contents. */
-export function valuesEqual(left: unknown, right: unknown): boolean {
-  const a: unknown = toRaw(left)
-  const b: unknown = toRaw(right)
-  if (a === b) return true
-  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
-
+function objectsEqual(a: object, b: object, equal: (x: unknown, y: unknown) => boolean): boolean {
   const aArr = Array.isArray(a)
   const bArr = Array.isArray(b)
   if (aArr !== bArr) return false
   if (aArr && bArr) {
     if (a.length !== b.length) return false
-    return a.every((item, i) => valuesEqual(item, b[i]))
+    return a.every((item, i) => equal(item, b[i]))
   }
 
   const aRec = boundaryCast<Record<string, unknown>>(a, 'json')
@@ -273,7 +267,37 @@ export function valuesEqual(left: unknown, right: unknown): boolean {
   const aKeys = Object.keys(aRec)
   const bKeys = Object.keys(bRec)
   if (aKeys.length !== bKeys.length) return false
-  return aKeys.every((k) => Object.prototype.hasOwnProperty.call(bRec, k) && valuesEqual(aRec[k], bRec[k]))
+  return aKeys.every((k) => Object.prototype.hasOwnProperty.call(bRec, k) && equal(aRec[k], bRec[k]))
+}
+
+/** Deep equality of two JSON-like values; reads reactive values raw, so a caller's effect does not track their contents. */
+export function valuesEqual(left: unknown, right: unknown): boolean {
+  const a: unknown = toRaw(left)
+  const b: unknown = toRaw(right)
+  if (a === b) return true
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
+  return objectsEqual(a, b, valuesEqual)
+}
+
+/**
+ * A `valuesEqual` that remembers each pair of objects it found equal and answers a repeated compare of that pair with
+ * one lookup. Sound only for values that are replaced as a whole, never written in place.
+ */
+export function rememberingValuesEqual(): (left: unknown, right: unknown) => boolean {
+  const equalPairs = new WeakMap<object, WeakSet<object>>()
+  function equal(left: unknown, right: unknown): boolean {
+    const a: unknown = toRaw(left)
+    const b: unknown = toRaw(right)
+    if (a === b) return true
+    if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
+    const known = equalPairs.get(a)
+    if (known?.has(b)) return true
+    if (!objectsEqual(a, b, equal)) return false
+    if (known) known.add(b)
+    else equalPairs.set(a, new WeakSet([b]))
+    return true
+  }
+  return equal
 }
 
 interface PrunableBlock {

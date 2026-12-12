@@ -1,5 +1,6 @@
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { reorder } from '#kestrel-admin/utils/reorder'
+import { toRaw } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import { initialValues } from './edit-form'
 
@@ -148,14 +149,22 @@ export function updateAliasById(blocks: BlockRow[], id: string, alias: string): 
   })
 }
 
-export function stripAliases(blocks: BlockRow[]): BlockRow[] {
+/**
+ * The blocks without their aliases. With `known`, a block that was stripped before comes back as the same object, so
+ * that an unchanged block keeps its identity from one call to the next; it relies on blocks being replaced on change.
+ */
+export function stripAliases(blocks: BlockRow[], known?: WeakMap<BlockRow, BlockRow>): BlockRow[] {
   return blocks.map((b) => {
+    const raw = toRaw(b)
+    const seen = known?.get(raw)
+    if (seen) return seen
     const next: BlockRow = { id: b.id, type: b.type, props: b.props }
     if (b.slots) {
       next.slots = Object.fromEntries(
-        Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json')) : arr]),
+        Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json'), known) : arr]),
       )
     }
+    known?.set(raw, next)
     return next
   })
 }
