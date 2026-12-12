@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
@@ -8,6 +8,8 @@ import { useSchema } from '../../composables/useSchema'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { EditorFormContext } from '../../utils/editor-form-context'
 import { en } from '#kestrel-admin/i18n/en'
+import { de } from '#kestrel-admin/i18n/de'
+import { useAdminLang } from '../../composables/useAdminLang'
 import UiCombobox from '../ui/Combobox.vue'
 import FieldRelation from './Relation.vue'
 
@@ -76,29 +78,42 @@ describe('field/Relation as the parent field of a page whose parent is gone', ()
     useSchema().clear()
   })
 
-  async function mounted(error: string | null) {
+  async function mounted(error: string, reasons: Record<string, string>) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: tree.map((node) => ({ id: node.id, title: node.label, createdAt: 0, updatedAt: 0 })), total: tree.length }) }))
     await useSchema().load()
+    const form = boundaryCast<EditorFormContext>({ ...editing('new'), errorReasons: reactive(reasons) }, 'host')
     return mountSuspended(FieldRelation, {
       props: { field, name: 'Parent page', fieldKey: 'parent', locale: 'de', modelValue: 'contact', error },
-      global: { provide: { [editorFormContextKey]: editing('new') } },
+      global: { provide: { [editorFormContextKey]: form } },
     })
   }
 
-  it('shows the picked page as not found, keeping the value, once the field says the page does not exist', async () => {
-    const wrapper = await mounted(en['field.slug.reason.parentMissing'])
+  const selectedOf = (wrapper: Awaited<ReturnType<typeof mounted>>) => boundaryCast<{ label: string, placeholder?: boolean }[]>(wrapper.getComponent(UiCombobox).props('selected'), 'host')
+
+  it('shows the picked page as not found, keeping the value, once the field carries the reason that the page does not exist', async () => {
+    const wrapper = await mounted('any wording', { parent: 'parentMissing' })
     const combobox = wrapper.getComponent(UiCombobox)
-    await vi.waitFor(() => expect(boundaryCast<{ label: string, placeholder?: boolean }[]>(combobox.props('selected'), 'host')).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
+    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
     expect(boundaryCast<{ value: string }[]>(combobox.props('options'), 'host').map((o) => o.value)).not.toContain('contact')
     expect(combobox.props('modelValue')).toBe('contact')
     wrapper.unmount()
   })
 
-  it('shows the picked page by its title for any other error', async () => {
-    const wrapper = await mounted(en['field.parent.reason.unknown'])
-    await vi.waitFor(() => expect(boundaryCast<{ label: string }[]>(wrapper.getComponent(UiCombobox).props('selected'), 'host').map((o) => o.label)).toEqual(['Contact']))
+  it('keeps that marking when the admin language changes', async () => {
+    const lang = useAdminLang()
+    lang.value = 'de'
+    const wrapper = await mounted(de['field.slug.reason.parentMissing'], { parent: 'parentMissing' })
+    await vi.waitFor(() => expect(selectedOf(wrapper)[0]?.label).toBe(de['combobox.not_found']))
+    lang.value = 'en'
+    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
+    wrapper.unmount()
+  })
+
+  it('shows the picked page by its title for any other error, whatever its wording', async () => {
+    const wrapper = await mounted(en['field.slug.reason.parentMissing'], {})
+    await vi.waitFor(() => expect(selectedOf(wrapper).map((o) => o.label)).toEqual(['Contact']))
     wrapper.unmount()
   })
 })

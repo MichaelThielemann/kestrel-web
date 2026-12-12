@@ -49,7 +49,7 @@ const exclude = computed<ReadonlySet<string>>(() => {
 const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t } = useT()
 const viewOnly = useViewOnly()
-const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && props.error === t('field.slug.reason.parentMissing'))
+const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
 const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true })) : selected.value))
 const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !selected.value.some((s) => s.value === o.value)) : options.value))
 const selectedLabels = computed(() => shownSelected.value.map((option) => option.label))

@@ -39,6 +39,19 @@ describe('useEditFormValidation', () => {
     expect(validation.errors.title).toBe('This field is required.')
   })
 
+  it('validateOne and validateAll drop the server reason held for a field they judge again', () => {
+    const { validation } = setup()
+    validation.errorReasons.title = 'parentMissing'
+    validation.errorReasons.subtitle = 'parentWithoutSlug'
+
+    validation.validateOne('title')
+    expect(validation.errorReasons).toEqual({ subtitle: 'parentWithoutSlug' })
+
+    validation.errorReasons.title = 'parentMissing'
+    validation.validateAll()
+    expect(validation.errorReasons).toEqual({})
+  })
+
   it('validateOne clears the error for a field hidden by its condition', () => {
     const { validation } = setup()
 

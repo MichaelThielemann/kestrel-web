@@ -30,6 +30,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const { fields, values, blocksField, t, lang } = opts
 
   const errors = reactive<Record<string, string>>({})
+  const errorReasons = reactive<Record<string, string>>({})
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
@@ -60,12 +61,15 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function validateOne(name: string) {
     const field = fields.value[name]
-    if (field) errors[name] = isFieldVisible(field, values) ? problemText(field, values[name]) : ''
+    if (!field) return
+    Reflect.deleteProperty(errorReasons, name)
+    errors[name] = isFieldVisible(field, values) ? problemText(field, values[name]) : ''
   }
 
   function validateAll(): boolean {
     let ok = true
     for (const [name, field] of Object.entries(fields.value)) {
+      Reflect.deleteProperty(errorReasons, name)
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
       const own = problemText(field, values[name])
       const held = holdsInvalidInput(name)
@@ -100,5 +104,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
-  return { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs }
+  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs }
 }

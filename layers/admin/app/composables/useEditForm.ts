@@ -63,7 +63,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs } = useEditFormValidation({
+  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -86,6 +86,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     versions,
     onRestore: () => {
       for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
+      for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
       formError.value = ''
     },
   })
@@ -169,7 +170,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     formError.value = ''
     validateOne(name)
 
-    for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) errors[n] = ''
+    for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) { errors[n] = ''; Reflect.deleteProperty(errorReasons, n) }
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
@@ -229,6 +230,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     formError,
     sessionExpired,
     errors,
+    errorReasons,
     rowErrors,
     blockErrors,
     fieldKeys,
@@ -283,6 +285,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     values,
     valuesRevision: versions.revision,
     errors,
+    errorReasons,
     blockErrors,
     rowErrors,
     following,

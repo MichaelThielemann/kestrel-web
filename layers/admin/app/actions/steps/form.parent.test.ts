@@ -10,7 +10,7 @@ import { formMapErrors } from './form'
 type Input = WithDeps & { form: EditFormPort }
 
 function run(failure: SaveFailure) {
-  const state: { formError: string, fieldErrors: Record<string, string> } = { formError: '', fieldErrors: {} }
+  const state: { formError: string, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined> } = { formError: '', fieldErrors: {}, reasons: {} }
   const form: EditFormPort = {
     collection: 'pages',
     id: 'p1',
@@ -29,7 +29,7 @@ function run(failure: SaveFailure) {
     formError: () => state.formError,
     setField: () => {},
     clearErrors: () => {},
-    setFieldError: (name, message) => { state.fieldErrors[name] = message },
+    setFieldError: (name, message, reason) => { state.fieldErrors[name] = message; state.reasons[name] = reason },
     setRowErrors: () => {},
     setBlockErrors: () => {},
     setFormError: (message) => { state.formError = message },
@@ -80,6 +80,11 @@ describe('formMapErrors on a refused save that blames the parent field', () => {
   it('words a page above without a slug or not stored from the reason of the field error', () => {
     expect(run(answer([{ field: 'parent', reason: 'parentWithoutSlug' }])).fieldErrors).toEqual({ parent: 'field.slug.reason.parentWithoutSlug' })
     expect(run(answer([{ field: 'parent', reason: 'parentMissing' }])).fieldErrors).toEqual({ parent: 'field.slug.reason.parentMissing' })
+  })
+
+  it('hands the reason of a field error on to the form beside its sentence', () => {
+    const state = run(answer([{ field: 'parent', reason: 'parentMissing' }, { field: 'title', message: 'is too long' }]))
+    expect(state.reasons).toEqual({ parent: 'parentMissing', title: undefined })
   })
 
   it('words a taken, reserved or locale reason of the parent field like one of the slug field', () => {

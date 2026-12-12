@@ -27,6 +27,8 @@ export interface EditorFormContext {
   /** Changes on every write to `values`; a cheap stand-in for a deep watch over them. */
   valuesRevision: Readonly<Ref<number>>
   errors: Record<string, string>
+  /** The server's code for a field error that carries one, by field key; absent for an error the admin worded itself. */
+  errorReasons: Record<string, string>
 
   blockErrors: Ref<BlockErrors>
 

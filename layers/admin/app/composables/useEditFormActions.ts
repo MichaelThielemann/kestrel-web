@@ -27,6 +27,7 @@ export interface UseEditFormActionsOptions {
   formError: Ref<string>
   sessionExpired: Ref<boolean>
   errors: Record<string, string>
+  errorReasons: Record<string, string>
   rowErrors: RowErrors
   blockErrors: Ref<BlockErrors>
   fieldKeys: () => string[]
@@ -51,7 +52,7 @@ export interface UseEditFormActionsOptions {
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
-    fields, formError, sessionExpired, errors, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
+    fields, formError, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
     validateAll, validateBlocksClientSide, invalidBlockInputs, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts,
   } = opts
@@ -87,10 +88,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       clearErrors: () => {
         formError.value = ''
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
+        for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
         for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
       },
-      setFieldError: (name, message) => {
+      setFieldError: (name, message, reason) => {
         errors[name] = message
+        if (reason === undefined) Reflect.deleteProperty(errorReasons, name)
+        else errorReasons[name] = reason
       },
       setRowErrors: (field, map) => {
         rowErrors[field] = map

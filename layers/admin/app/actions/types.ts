@@ -80,7 +80,8 @@ export interface EditFormPort {
   formError: () => string
   setField: (name: string, value: unknown) => void
   clearErrors: () => void
-  setFieldError: (name: string, message: string) => void
+  /** `reason` is the code the server gave the field error, kept beside its text so the editor need not read the sentence. */
+  setFieldError: (name: string, message: string, reason?: string) => void
   setRowErrors: (field: string, errors: RowErrorMap) => void
   setBlockErrors: (errors: BlockErrors) => void
   setFormError: (message: string) => void

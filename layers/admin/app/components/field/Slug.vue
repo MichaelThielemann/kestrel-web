@@ -7,7 +7,7 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
-import { isParentCode, parentReasonText, pathReasonText } from '../../utils/path-reasons'
+import { isParentCode, pathReasonText } from '../../utils/path-reasons'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import { contentLang } from '../../utils/field-lang'
@@ -84,8 +84,7 @@ const notes = computed(() => {
   const out = current.shadows.map((shadow) => t('field.slug.shadows', { path: shadow.path, label: shadow.label }))
   if (current.exposesParentSlug) out.push(t('field.slug.exposesParent', { label: current.exposesParentSlug.label }))
   const unreachable = paths?.unreachable.value
-  const parentShown = form?.errors[PARENT_FIELD]
-  const parentHasError = parentShown !== undefined && isParentCode(current.reasonDetail?.code) && (parentShown === parentReasonText(t, 'parentWithoutSlug') || parentShown === parentReasonText(t, 'parentMissing'))
+  const parentHasError = isParentCode(form?.errorReasons[PARENT_FIELD]) && isParentCode(current.reasonDetail?.code)
   if (unreachable && !displayError.value && !parentHasError) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, current) }))
   return out
 })

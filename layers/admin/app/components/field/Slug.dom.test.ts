@@ -1,10 +1,12 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import type { AdminSchema, PathPreview } from '#kestrel-admin/types/api'
 import { useSchema } from '../../composables/useSchema'
 import { en } from '#kestrel-admin/i18n/en'
+import { de } from '#kestrel-admin/i18n/de'
+import { useAdminLang } from '../../composables/useAdminLang'
 import { pathPreviewKey } from '../../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import { editorFormContextKey } from '../../utils/editor-form-context'
@@ -187,23 +189,38 @@ describe('field/Slug full path preview', () => {
     expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentMissing']))
   })
 
-  function withParentError(parentError: string) {
+  function parentForm(errors: Record<string, string>, errorReasons: Record<string, string>) {
+    return boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), errors: reactive(errors), errorReasons: reactive(errorReasons), fields: ref({}) }, 'host')
+  }
+
+  function withParentError(form: EditorFormContext) {
     const reason = 'refused'
-    const parentForm = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), errors: reactive({ parent: parentError }), fields: ref({}) }, 'host')
     return mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      global: { provide: { ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason).global.provide, [editorFormContextKey]: parentForm } },
+      global: { provide: { ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason).global.provide, [editorFormContextKey]: form } },
     })
   }
 
   it('leaves the problem of the page above to the parent field once that field shows it from a code', async () => {
-    expect((await withParentError(en['field.slug.reason.parentWithoutSlug'])).find('.field-slug__notes').exists()).toBe(false)
-    expect((await withParentError(en['field.slug.reason.parentMissing'])).find('.field-slug__notes').exists()).toBe(false)
+    for (const code of ['parentWithoutSlug', 'parentMissing']) {
+      const wrapper = await withParentError(parentForm({ parent: 'any wording' }, { parent: code }))
+      expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
+    }
   })
 
   it('keeps the note about the page above while the parent field shows only the general sentence', async () => {
-    const wrapper = await withParentError(en['field.parent.reason.unknown'])
+    const wrapper = await withParentError(parentForm({ parent: en['field.parent.reason.unknown'] }, {}))
     expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']))
+  })
+
+  it('keeps leaving the problem to the parent field when the admin language changes', async () => {
+    const lang = useAdminLang()
+    lang.value = 'de'
+    const wrapper = await withParentError(parentForm({ parent: de['field.slug.reason.parentMissing'] }, { parent: 'parentMissing' }))
+    expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
+    lang.value = 'en'
+    await nextTick()
+    expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
   })
 
   it('translates the reason of a path whose first segment is a language code', async () => {

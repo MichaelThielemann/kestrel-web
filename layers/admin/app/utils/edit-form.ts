@@ -109,7 +109,7 @@ export function fieldFromErrorMessage(message: string, keys: string[]): string |
   return hit
 }
 
-export interface FieldErrorEntry { field: string; message: string }
+export interface FieldErrorEntry { field: string; message: string; reason?: string }
 
 export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[]): FieldErrorEntry[] {
   const known = new Set(keys)
@@ -119,7 +119,7 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
     if (typeof entry?.field !== 'string' || typeof entry.message !== 'string') continue
     if (!known.has(entry.field) || seen.has(entry.field)) continue
     seen.add(entry.field)
-    out.push({ field: entry.field, message: entry.message })
+    out.push({ field: entry.field, message: entry.message, ...(entry.reason === undefined ? {} : { reason: entry.reason }) })
   }
   return out
 }

@@ -54,7 +54,7 @@ function mapRowError(form: EditFormPort, message: string): boolean {
 
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): string[] {
   const fields = fieldErrorsFromDetails(details, form.fieldKeys())
-  for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, serverDetail(field.message)))
+  for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, serverDetail(field.message)), field.reason)
   return fields.map((field) => field.field)
 }
 
