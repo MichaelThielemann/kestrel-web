@@ -42,7 +42,7 @@ function enforceAllowlist(element: Element): void {
 }
 
 function purify(html: string): string {
-  const fragment = DOMPurify.sanitize(html, {
+  const fragment: DocumentFragment | null = DOMPurify.sanitize(html, {
     ALLOWED_TAGS,
     ALLOWED_ATTR,
     ALLOW_DATA_ATTR: false,
@@ -50,6 +50,7 @@ function purify(html: string): string {
     ALLOWED_URI_REGEXP,
     RETURN_DOM_FRAGMENT: true,
   })
+  if (!fragment) return ''
   for (const element of fragment.querySelectorAll('*')) enforceAllowlist(element)
   const container = document.createElement('div')
   container.append(fragment)

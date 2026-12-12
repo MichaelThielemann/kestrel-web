@@ -35,6 +35,17 @@ describe('sanitizeInBrowser', () => {
     }
   })
 
+  it('returns an empty string when DOMPurify yields no fragment', async () => {
+    const { default: DOMPurify } = await import('dompurify')
+    const original = DOMPurify.sanitize
+    Object.defineProperty(DOMPurify, 'sanitize', { value: () => null, configurable: true, writable: true })
+    try {
+      expect(await sanitizeInBrowser('<p>hi</p>')).toBe('')
+    } finally {
+      Object.defineProperty(DOMPurify, 'sanitize', { value: original, configurable: true, writable: true })
+    }
+  })
+
   it.each(['__NUXT_DATA__', '__nuxt', 'teleports', 'nuxt-loading', 'site-main', '_x', '1-intro'])('drops the id %j and keeps the element', async (id) => {
     expect(await sanitizeInBrowser(`<div id="${id}">Text</div>`)).toBe('<div>Text</div>')
   })
