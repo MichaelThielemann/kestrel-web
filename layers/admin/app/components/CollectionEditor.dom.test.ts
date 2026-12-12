@@ -167,7 +167,7 @@ describe('CollectionEditor', () => {
     wrapper.unmount()
   })
 
-  it('hands its fields a read-only view of the values in development and tests, so a write past setField is refused and reported', async () => {
+  it('hands its fields a read-only view of the values, so a write past setField is refused and reported', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 

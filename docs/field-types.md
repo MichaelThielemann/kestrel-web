@@ -213,6 +213,21 @@ passed whenever the field declares one, so show it and reference it from the inp
 whose template has several root nodes does not inherit the passed `field-key` or `hint` attribute and Vue warns about it
 in development; declare the props or set `inheritAttrs: false`.
 
+A field writes only by assigning a new value to its model, never into the object or array it received. The editor
+keeps the undo history and the unsaved state from these assignments, so it hands every field a read-only view of its
+value. For a list, build a new array:
+
+```ts
+const model = defineModel<string[]>({ default: () => [] });
+
+function addTag(tag: string) {
+  model.value = [...model.value, tag];
+}
+```
+
+`model.value.push(tag)` instead is ignored: the value and the form stay as they were, and in development Vue warns
+"target is readonly". The same holds for a property of an object value: assign `{ ...model.value, key: next }`.
+
 ### The media field
 
 `media` (from `mediaField`, or a collection's `ref(media)`) stores media ids, one or a list with

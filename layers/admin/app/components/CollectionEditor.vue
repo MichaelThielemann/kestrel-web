@@ -36,7 +36,7 @@ const {
 } = f
 
 const noChangesId = useId()
-const fieldValues = import.meta.dev || import.meta.test ? readonly(f.values) : f.values
+const fieldValues = readonly(f.values)
 
 const { primary: primaryLocale } = useContentLocales()
 

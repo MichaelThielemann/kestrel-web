@@ -50,6 +50,7 @@ export interface EditorExpose {
 
   slug: string
 
+  /** The editor's values as a read-only view. */
   values: Record<string, unknown>
 
   fieldKeys: string[]

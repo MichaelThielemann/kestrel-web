@@ -354,6 +354,13 @@
 
 ### Changed
 
+- A field component writes by assigning a new value to its model, never into the object or array it received. The
+  record and block editors hold fields to this rule with a read-only view of their values, so the undo history and
+  the unsaved-changes warning see every edit. A write into the received value is ignored, with a
+  "target is readonly" warning in development. Migration: replace `model.value.push(x)` and similar in-place writes
+  with an assignment such as `model.value = [...model.value, x]`.
+- Typing in the page editor costs about the same on a page of 200 blocks as on one of 20, and the undo history of a
+  large page takes a bounded amount of memory, keeping shared parts of consecutive steps only once.
 - The page editor's preview fills the width of its pane by default instead of showing the desktop size. A pane wider
   than the desktop width (1440 px) shows the page at the pane's own width instead of a centred 1440 px column; a
   narrower pane shows the desktop width scaled down, as before. A preview size stored as the desktop default

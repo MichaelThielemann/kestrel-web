@@ -22,6 +22,7 @@ export interface PageFieldsBindings {
 }
 
 export interface EditorFormContext {
+  /** The form's values as a read-only view; every write goes through `setField`. */
   values: Record<string, unknown>
   /** Changes on every write to `values`; a cheap stand-in for a deep watch over them. */
   valuesRevision: Readonly<Ref<number>>

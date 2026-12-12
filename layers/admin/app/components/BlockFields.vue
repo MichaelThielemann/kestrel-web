@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { computed, provide } from 'vue'
+import { computed, provide, readonly } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
@@ -40,6 +40,7 @@ const blockAlerts = computed(() =>
 const fieldRowErrors = computed(() => blockRowErrors(props.errors ?? []))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
+const blockValues = computed(() => readonly(props.block.props))
 provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
 </script>
@@ -63,7 +64,7 @@ provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => 
     <KestrelFieldLayout
       :layout="blockLayout"
       :fields="subFields"
-      :values="block.props"
+      :values="blockValues"
       :errors="fieldErrors"
       :row-errors="fieldRowErrors"
       :locale="locale"
