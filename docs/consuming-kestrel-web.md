@@ -427,7 +427,8 @@ rather than booting with something plausible.
   `/__nuxt_island`, `/__nuxt_error`, `/_ipx` and `/_preview`: the paths the server answers itself or Nuxt's
   tooling reserves, none of which a redirect source may equal, lie below or match through a wildcard (§9).
 - **`delivery.types`** — every routed collection, i.e. `pages` and every mounted collection
-  ([`paths.md`](paths.md)), as `{}` so the module's own field defaults apply.
+  ([`paths.md`](paths.md)), so the module's own field defaults apply, each with `omitHiddenBlocks` naming its block
+  fields from `hiddenBlockFields()`: the renderer never gets a block an editor hid (§5, "Hidden blocks").
 - **`site-default`** — `routes` for `pages` and every mounted collection, with the workflow's live status as
   `liveWhen`, `parentField` when pages have a parent field, `mounts` when a collection mounts, and the
   server's reserved paths ([`paths.md`](paths.md)).
@@ -545,7 +546,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 } },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} },
-  { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: {} }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"], siteUrl: process.env.NUXT_PUBLIC_SITE_URL || undefined, robots: { policy: envRobots().policy ?? (process.env.NODE_ENV === "production" ? "allow" : "disallow") }, llms: { full: true, headings: { pages: "Pages" } }, dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 } } },
+  { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: { omitHiddenBlocks: hiddenBlockFields({ collections: contentTypes, collectionsUi }).pages } }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"], siteUrl: process.env.NUXT_PUBLIC_SITE_URL || undefined, robots: { policy: envRobots().policy ?? (process.env.NODE_ENV === "production" ? "allow" : "disallow") }, llms: { full: true, headings: { pages: "Pages" } }, dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 } } },
   { use: "@michaelthielemann/kestrel-redirects-default", config: { prefix: "site/", reservedPaths: ["/api", "/admin", "/media", "/_nuxt", "/__nuxt_island", "/__nuxt_error", "/_ipx", "/_preview"] } },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: {} },
   { use: "@michaelthielemann/kestrel-events-inmemory", config: {} },
@@ -569,6 +570,10 @@ With mounted collections, the `settings.mounts` schema of both entries carries `
 `presetSchemas()` and `referenceSchemas()` produce it. That mark indexes the mount pages as references: deleting a page a
 collection is mounted under is refused with the settings named as referrer. A hand-written schema without the mark makes
 `definePreset()` warn with `preset/mounts-unmarked`; the server still starts, and the next major version refuses it.
+
+Give each type of a hand-written `delivery-static` entry its `omitHiddenBlocks` from `hiddenBlockFields()` (`#kestrel/pipelines`),
+with the `collections` and `collectionsUi` you give `definePreset()`, as above. Without it the renderer gets the blocks an
+editor hid; `definePreset()` warns about such a type with `preset/hidden-blocks-static` (§5, "Hidden blocks").
 
 Give a hand-written `delivery-static` entry its `siteUrl` from `NUXT_PUBLIC_SITE_URL`, as above: the pages
 build their canonical link, `og:url` and `og:image` from that variable, and the server warns at start when the
@@ -1700,6 +1705,20 @@ stay checked alongside your addition.
   preset still composes.
 - A `login` pipeline without a `ratelimit.check:` step and without `unlimitedLogin: true` →
   `preset/login-unlimited`, a `console.warn`; the preset still composes.
+- A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
+  `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a `console.warn` naming the pipeline; it delivers
+  the blocks editors hid, and the editor no longer offers hiding there. The next major version refuses it.
+- A read the editor loads a block collection from (`listAll<Name>`, `readAny<Name>`, the revision reads,
+  `getAny<Name>`, or `get<Name>` of a single without a workflow) that runs `site.omitHiddenBlocks` → throws,
+  naming the pipeline: saving would delete every hidden block.
+- A `delivery-static` type of a block collection without `omitHiddenBlocks` for its block fields →
+  `preset/hidden-blocks-static`, a `console.warn`.
+- A collection that sets `hiddenBlocks: true` in `collectionsUi` while the body schema in the `validate-jsonschema`
+  entry declares no `hidden` property → `preset/hidden-blocks-schema`, a `console.warn`.
+
+`checkPreset()` also returns `notes`, which `definePreset()` does not log: `preset/hidden-blocks-shared-read` for
+a single edited as blocks without a workflow, and `preset/hidden-blocks-own-schema` for a collection with its own
+body schema that has not set `hiddenBlocks: true` (§5, "Hidden blocks").
 
 The server logs these warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
 
@@ -1928,6 +1947,9 @@ path.
   stays, so `<h2 id="team">` still works as an anchor. In the browser, a value taken from the server's
   payload is sanitized again before it renders; a clean value renders unchanged.
 - Read-only rendering: blocks must not write to the document; the editor owns the tree.
+- **A slot can arrive empty.** The site leaves out every block an editor hid, together with the blocks inside it, so a
+  slot whose children are all hidden reaches your block as an empty slot. A block whose layout needs children (a
+  column grid, a slider) handles an empty slot the way it handles one an editor never filled (see "Hidden blocks").
 - **Mark links in running text yourself.** The default layout resets every link inside `.site` to the text colour
   without an underline, with the specificity of a bare element selector (`:where(.site) a`), so any rule of a block
   wins over it. A block with links in running text must make them recognisable by more than colour: give them the
@@ -1966,6 +1988,68 @@ The preview's error notice takes its colour from `--color-danger`. kestrel-web's
 for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
 `--color-danger` itself, because without it the notice falls back to a light red (`#f87171`) meant for a dark
 background whenever the editor's system is in dark mode.
+
+### Hidden blocks
+
+A block node may carry `hidden: true` next to `id`, `type`, `props` and `slots`. The block stays in the stored
+document, in its revisions and in the references index, and it is left out, with every block inside it, wherever the
+page is delivered:
+
+- **The public reads.** `definePreset()` puts `site.omitHiddenBlocks:<collection>?field=body` into every public read of
+  a block collection, right after the read step and before `site.attachPaths`, `site.resolveLinks` and the field cut:
+  `list<Name>` and `read<Name>`, the resolve pipeline of a routed collection (`resolvePage`, `resolve<Name>`), and
+  `get<Name>` of a single with a workflow. `_links` therefore names no target that only a hidden block links to. A
+  signed-in editor visiting the site sees no hidden block either.
+- **The static export.** `presetModuleConfig()` gives each delivered type `omitHiddenBlocks` in `delivery-static`, so
+  a renderer that reads the document never gets a hidden block.
+- **The page itself.** `KestrelBlockRenderer` skips hidden blocks outside the editor preview, and the page answer the
+  server render puts into the page's payload has them stripped, also when a project's own override delivers them.
+- **Never in an editor read.** The reads the editor loads from and saves back (`listAll<Name>`, `readAny<Name>`, the
+  revision reads, `getAny<Name>`) keep every block, so saving never deletes a hidden one.
+
+A slot whose children are all hidden stays in the tree as an empty array; block authors handle it like a slot an
+editor never filled. Hidden means not delivered, not confidential: a file used only by a hidden block keeps its
+public address, revisions keep the text for everyone who may read them, and the event handlers of a save receive the
+whole body.
+
+**Which collections.** The block collections are those `hiddenBlockFields({ collections, collectionsUi })` from
+`#kestrel/pipelines` names, each with its block field `body`:
+
+- `pages`, and every mounted collection without `schemas/<name>.body.json`: they validate against the generated
+  page-body schema, which accepts `hidden: true`.
+- A multi collection with its own `schemas/<name>.body.json` only when its `collectionsUi` entry sets
+  `hiddenBlocks: true`. Add `"hidden": { "const": true }` to the properties of every node of that schema first:
+  without it the server refuses to save a hidden block, and `definePreset()` warns with `preset/hidden-blocks-schema`.
+  Until then, `checkPreset()` notes the collection as `preset/hidden-blocks-own-schema`.
+- A single collection edited with `editor: "blocks"`. Without a workflow its one read `get<Name>` is both the public
+  read and the one the editor saves from, so it carries no step and its editors cannot hide blocks; `checkPreset()`
+  notes it as `preset/hidden-blocks-shared-read`. The page still skips blocks marked hidden there.
+
+**Whether editors may hide blocks** follows from the pipelines the server booted: the admin schema marks a collection
+with `blocks.hideable: true` when it is a block collection, every public read of it that exists runs
+`site.omitHiddenBlocks` for its block fields, and no read the editor loads from runs it. An override that drops the
+step from a public read withdraws it, and `definePreset()` warns with `preset/hidden-blocks-delivered`; an editor read
+that runs the step stops the preset (§4, "Errors and warnings"). Pipelines of your own in `pipelines/index.ts` that
+read a block collection for visitors need the step too: place it right after the read step, before
+`site.resolveLinks` and `authz.fields`.
+
+**Hand-written configs.** `hiddenBlockFields()` gives a hand-written module list the same fields the preset derives:
+each type's `omitHiddenBlocks` in `delivery-static` (§3), and `blockFields` of a `transfer-default` content export
+route, which lets an export leave hidden blocks out on request:
+
+```ts
+const blockFields = hiddenBlockFields({ collections: contentTypes, collectionsUi });
+const exports = [{ pipeline: "exportPages", read: "listAllPages", area: "content", collection: "pages", blockFields: blockFields.pages }];
+```
+
+Export through the editors' reads as above. An export that reads through a public read leaves the hidden blocks out of
+every document it writes, whatever the export asks for, and marks the file; transfer-default warns at boot about such
+a route, and an import of a marked file overwrites a stored document that holds hidden blocks only with the consent
+`removeHiddenBlocks`.
+
+**Your own renderers.** A collection view of your own (`useCollectionView`) gets the document without hidden blocks
+on the site. In the editor preview it gets them with `hidden: true` (`BlockNode.hidden`): skip or dim them, or render
+the body through `KestrelBlockRenderer`.
 
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or
@@ -2172,7 +2256,7 @@ server, next to the `/api` mount, not under it. Hand-written `modules` lists nee
 ```ts
 { use: "@michaelthielemann/kestrel-media-default", config: { publicPath: "/media", publicCopy: { prefix: "site/" } } },
 { use: "@michaelthielemann/kestrel-images-default", config: { publicPath: "/media", publicCopy: { prefix: "site/" } } },
-{ use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: {} }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"] } }
+{ use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: { omitHiddenBlocks: ["body"] } }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"] } }
 ```
 
 A mismatch here — a wrong `publicPath`, a missing `publicCopy`, a trigger table that doesn't reach

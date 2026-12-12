@@ -4,6 +4,28 @@
 
 ### Added
 
+- Hidden blocks are never delivered. A block node may carry `hidden: true`, which the generated page-body schema
+  accepts (`{ "const": true }`, never `false`); `BlockNode` has the optional `hidden`. The preset puts
+  `site.omitHiddenBlocks:<collection>?field=body` into every public read of a block collection, right after the read
+  step: `list<Name>`, `read<Name>`, `resolvePage` and the resolve pipeline of each mounted collection, and `get<Name>`
+  of a single with a workflow; never into a read the editor loads from. `presetModuleConfig()` gives each delivered
+  type `omitHiddenBlocks` in `delivery-static`. `KestrelBlockRenderer` skips hidden blocks outside the editor preview,
+  and the page answer in the server-rendered payload has them stripped. A slot whose children are all hidden reaches
+  its block empty. Hidden means not delivered, not confidential: files, revisions and event handlers keep the content.
+  - `hiddenBlockFields({ collections, collectionsUi })` in `#kestrel/pipelines` names the block fields per
+    collection: `pages`, each mounted collection without `schemas/<name>.body.json`, a single edited with
+    `editor: "blocks"`, and a collection with its own body schema whose `collectionsUi` entry sets the new
+    `hiddenBlocks: true`. A hand-written module list takes `delivery-static`'s `types.<type>.omitHiddenBlocks` and the
+    `blockFields` of a `transfer-default` content export route from it.
+  - The admin schema marks a collection whose editors may hide blocks with `blocks.hideable`, derived from the booted
+    pipelines: every public read leaves hidden blocks out and no read the editor loads from does.
+  - `definePreset()` warns with `preset/hidden-blocks-delivered` about a public read an override leaves without the
+    step (the next major refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
+    `omitHiddenBlocks`, and with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
+    property, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
+    `checkPreset()` returns the new `notes`, which `definePreset()` does not log: `preset/hidden-blocks-shared-read`
+    for a block single without a workflow and `preset/hidden-blocks-own-schema` for a collection with its own body
+    schema that has not opted in.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
   without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A
