@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
-import { definePreset } from "#kestrel/pipelines";
+import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
+import { checkPreset, definePreset } from "#kestrel/pipelines";
+import type { Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
 import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "./admin-schema";
@@ -127,6 +129,27 @@ describe("buildAdminSchema", () => {
     const pages = unbooted.collections.find((collection) => collection.name === "pages");
     expect(pages?.routed).toBe(true);
     expect(pages?.published).toBe(false);
+  });
+
+  describe("whether an editor may hide blocks", () => {
+    const booted = (preset: Preset) => preset.pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipelineSteps(pipeline.steps).map((spec) => ({ spec })) }));
+    const hideable = (pipelines: ReturnType<typeof booted> | undefined) => Object.fromEntries(buildAdminSchema({ ...sources, ...(pipelines === undefined ? {} : { pipelines }) }).collections.map((collection) => [collection.name, collection.blocks.hideable === true]));
+    const composed = (overrides: Parameters<typeof checkPreset>[0]["overrides"]) => booted(checkPreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes, overrides }).preset);
+
+    it("offers hiding for every block collection whose public reads leave hidden blocks out and whose editor reads keep them", () => {
+      expect(hideable(booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes })))).toEqual({ settings: false, redirects: false, pages: true, blog: true });
+    });
+
+    it("offers it nowhere without the booted pipelines", () => {
+      expect(Object.values(hideable(undefined))).not.toContain(true);
+    });
+
+    it("withdraws it from a collection whose public read an override leaves without the step, or whose editor read runs it", () => {
+      const listBlog = ["authn.identifyUser", "authz.require:blog.read", "content.list:blog?status=published", "site.attachPaths:blog?reachable", "authz.fields:blog?shape=list"] as const;
+      expect(hideable(composed({ listBlog: [...listBlog] }))).toMatchObject({ pages: true, blog: false });
+      const readAnyPage = ["authn.requireUser", "authz.require:pages.manage", "content.get:pages", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages"] as const;
+      expect(hideable(composed({ readAnyPage: [...readAnyPage] }))).toMatchObject({ pages: false, blog: true });
+    });
   });
 
   it("derives the pages workflow from the status enum", () => {

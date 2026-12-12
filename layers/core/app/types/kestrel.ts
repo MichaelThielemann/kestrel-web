@@ -159,6 +159,8 @@ export interface SerializedCollection {
   layoutField: boolean
   blocks: {
     enabled: boolean
+    /** Whether an editor may hide a block of this collection: every public read leaves hidden blocks out and the read the editor loads from keeps them. Absent when not. */
+    hideable?: boolean
     /** @deprecated The server does not send it. */
     allowed?: string[]
   }

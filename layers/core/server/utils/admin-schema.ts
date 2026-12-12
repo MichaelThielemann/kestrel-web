@@ -12,6 +12,7 @@ import type { HttpTriggerEntry, PipelineVerdict } from "./admin-capabilities";
 import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
 import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
 import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
+import { hiddenBlockVerdicts } from "../../pipelines/hidden-blocks";
 
 export interface DescribedModel {
   locales?: string[];
@@ -43,19 +44,23 @@ export interface AdminSchemaSources {
   robotsPolicy?: AdminRobotsPolicy | undefined;
   /** Whether delivery-static writes sitemap.xml (`sitemapOf`), so System → Delivery names it with the index files. */
   sitemap?: boolean;
+  /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
+  pipelines?: readonly { name: string; steps: readonly { spec: string }[] }[];
 }
 
 function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
   return { kind: type.kind, fields: type.fields, ...(mount ? { mount: true } : {}) };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, pipelines }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
+  const models: Record<string, CollectionModel> = {};
   for (const name of Object.keys(model.types)) {
     const type = model.types[name];
     if (type === undefined) continue;
     const collection = toCollectionModel(type, declared?.[name]?.mount === true);
+    models[name] = collection;
     verbs[name] = collectionVerbs(name, collection, collectionsUi[name], customTypes?.[name]);
     const publishStatusPipeline = verbs[name]?.publishStatus;
     const published = publishStatusPipeline !== undefined && triggers.some((trigger) => trigger.pipeline === publishStatusPipeline);
@@ -64,8 +69,11 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
 
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});
   const capabilities = buildCapabilities({ triggers, access, verbs });
+  const booted = Object.fromEntries((pipelines ?? []).map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
+  const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
+    ...(verdicts[collection.name]?.hideable === true ? { blocks: { ...collection.blocks, hideable: true } } : {}),
     capabilities: capabilities.collections[collection.name] ?? {},
   }));
 

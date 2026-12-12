@@ -40,6 +40,7 @@ export default defineEventHandler((event) => {
       return response.body;
     }
 
+    const described = kestrel.describe();
     const schema = schemaFromRun(run, {
       collectionsUi,
       features,
@@ -54,7 +55,8 @@ export default defineEventHandler((event) => {
       robots: robotsOf(config.modules),
       robotsPolicy: robotsPolicyOf(config.modules, process.env),
       sitemap: sitemapOf(config.modules),
-      triggers: kestrel.describe().triggers.http,
+      triggers: described.triggers.http,
+      pipelines: described.pipelines,
     });
 
     outcome.status = schema.status;
