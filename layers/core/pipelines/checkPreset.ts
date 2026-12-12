@@ -100,7 +100,7 @@ export const staticPipelineNames = [
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
-  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings",
+  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];

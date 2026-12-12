@@ -24,6 +24,14 @@ export const TRANSFER_PERMISSIONS = ["transfer.export", "transfer.import"] as co
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
+/** Emitted by the routes that open an upload for an import or start an export. */
+export const TRANSFER_STARTED_EVENT = "transfer.started";
+/** Emitted by the route that starts the import of a checked job. */
+export const TRANSFER_CONFIRMED_EVENT = "transfer.confirmed";
+/** Emitted by the routes that cancel an import or an export. */
+export const TRANSFER_CANCELLED_EVENT = "transfer.cancelled";
+/** The events of the transfer routes the `audit` feature records. */
+export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
 const AREA_COLLECTIONS = new Set(["media", "users"]);
 

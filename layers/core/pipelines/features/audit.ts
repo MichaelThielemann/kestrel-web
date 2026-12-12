@@ -5,11 +5,13 @@ import { REQUIRE_RECENT_AUTH, type PresetContext, type PresetModuleEntry } from 
 import type { FeatureModule } from "../index";
 import { MFA_MODULE, SECOND_FACTOR_RESET_EVENT } from "./mfa";
 import { REVISIONS_MODULE, REVISIONS_REASSIGN_RETRIED_EVENT } from "./revisions";
+import { TRANSFER_AUDITED_EVENTS, TRANSFER_MODULE } from "../transfer";
 
 export const AUDIT_MODULE = "@michaelthielemann/kestrel-audit-persistence";
 export const AUDIT_ANONYMIZE_RETRIED_EVENT = "user.auditAnonymizeRetried";
 export const AUDIT_REPAIRS_PIPELINE = "auditUserRepairs";
 export const AUDIT_PRUNE_PIPELINE = "pruneAudit";
+export const AUDIT_TRANSFERS_PIPELINE = "auditTransfers";
 export const AUDIT_RETENTION_KEY = "retentionDays";
 
 /** The account events the `auditUsers` pipeline records: who changed which user, and how. */
@@ -47,6 +49,10 @@ export default function audit(context: PresetContext): FeatureModule {
     ...AUDITED_USER_EVENTS.map((event): TriggerConfig => ({ event, pipeline: "auditUsers" })),
     ...(context.modules?.some((entry) => entry.use === MFA_MODULE) === true ? [{ event: SECOND_FACTOR_RESET_EVENT, pipeline: "auditUsers" }] : []),
   ];
+  if (context.modules?.some((entry) => entry.use === TRANSFER_MODULE) === true) {
+    pipelines[AUDIT_TRANSFERS_PIPELINE] = ["audit.record"];
+    triggers.push(...TRANSFER_AUDITED_EVENTS.map((event): TriggerConfig => ({ event, pipeline: AUDIT_TRANSFERS_PIPELINE })));
+  }
 
   if (hasRetention(context.modules)) {
     pipelines[AUDIT_PRUNE_PIPELINE] = ["audit.prune"];

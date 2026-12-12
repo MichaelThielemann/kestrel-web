@@ -99,6 +99,29 @@ describe("the transfer feature", () => {
     expect(started.error).toContain("blockFields");
   }, 60_000);
 
+  it("records who started, confirmed and cancelled a transfer in the audit trail", async () => {
+    const audited: { event: unknown; identityId: unknown; params: unknown }[] = [];
+    const logger = { step: () => {}, warn: () => {}, error: () => {}, info: (message: string, data?: Record<string, unknown>) => {
+      if (message === "audit" && data !== undefined) audited.push({ event: data.event, identityId: data.identityId, params: data.params });
+    } };
+    preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"], logger });
+    const booted = preset;
+    const headers = await booted.login("admin", ADMIN_PASSWORD);
+    const me = boundaryCast<{ id: string }>((await booted.call("me", "GET /me", { headers })).result, "host");
+    const started = await booted.call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["pages"] } });
+    const exportId = job(started.result).id;
+    const cancelled = await booted.call("cancelTransferExport", "POST /admin/transfer/exports/:id/cancel", { headers, params: { id: exportId } });
+    expect(cancelled.status, cancelled.error).toBe(200);
+    const deadline = Date.now() + 10_000;
+    while (audited.filter((entry) => typeof entry.event === "string" && entry.event.startsWith("transfer.")).length < 2 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(audited.filter((entry) => typeof entry.event === "string" && entry.event.startsWith("transfer."))).toEqual([
+      { event: "transfer.started", identityId: me.id, params: { id: exportId } },
+      { event: "transfer.cancelled", identityId: me.id, params: { id: exportId } },
+    ]);
+  }, 60_000);
+
   it("keeps the transfer routes to holders of the transfer permissions", async () => {
     preset = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] }, { features: ["eventsQueue", "transfer"] });
     const admin = await preset.login("admin", ADMIN_PASSWORD);

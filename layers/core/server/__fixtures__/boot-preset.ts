@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
+import { boot, defineConfig, type Kestrel, type Logger } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type Feature } from "#kestrel/pipelines";
@@ -25,6 +25,7 @@ export interface BootOptions {
   /** Turns the `migrations` feature on with these content migrations. */
   migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
   migrateOnRestore?: boolean;
+  logger?: Logger;
 }
 
 /** Boots the playground's content model through the preset into `appRoot`, with the given roles. */
@@ -50,7 +51,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
-  const kestrel = await boot(layerBootInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }));
+  const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), ...(options.logger === undefined ? {} : { logger: options.logger }) });
   await kestrel.start();
   const call: BootedPreset["call"] = (pipeline, trigger, input = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: trigger }, ...input });
   return {
