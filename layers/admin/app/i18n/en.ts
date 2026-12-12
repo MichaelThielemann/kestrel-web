@@ -945,6 +945,8 @@ export const en = {
   'media.upload.folderRenamedMerged': '{from} → {to} (merged)',
   'media.upload.skippedOne': '1 file will be skipped.',
   'media.upload.skippedCount': '{n} files will be skipped.',
+  'media.upload.refusedOne': '1 file not added (wrong type).',
+  'media.upload.refusedCount': '{n} files not added (wrong type).',
   'media.upload.originHint': 'Declare AI-generated files (EU AI Act Art. 50).',
   'media.upload.variantsReady': 'Variants ready: {names}',
   'media.upload.variantsFailed': 'Some variants could not be generated: {names}',

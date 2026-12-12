@@ -32,11 +32,14 @@ const rows = computed(() => props.uploads.map((u) => {
 const sendable = computed(() => rows.value.filter((r) => !r.tooLarge).length)
 const confirmLabel = computed(() => (sendable.value === 1 ? t('media.upload.confirmOne') : t('media.upload.confirmCount', { n: sendable.value })))
 const description = computed(() => {
-  const folder = displayFolderPath(props.folder)
+  const folder = props.folder === '' ? t('media.rootFolder') : displayFolderPath(props.folder)
   const sending = sendable.value === 1 ? t('media.upload.descOne', { folder }) : t('media.upload.descCount', { n: sendable.value, folder })
   const skipped = rows.value.length - sendable.value
-  if (!skipped) return sending
-  return `${sending} ${skipped === 1 ? t('media.upload.skippedOne') : t('media.upload.skippedCount', { n: skipped })}`
+  const refused = props.refusal?.names.length ?? 0
+  const parts = [sending]
+  if (skipped) parts.push(skipped === 1 ? t('media.upload.skippedOne') : t('media.upload.skippedCount', { n: skipped }))
+  if (refused) parts.push(refused === 1 ? t('media.upload.refusedOne') : t('media.upload.refusedCount', { n: refused }))
+  return parts.join(' ')
 })
 
 const RENAMES_SHOWN = 5

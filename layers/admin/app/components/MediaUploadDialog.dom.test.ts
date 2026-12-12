@@ -99,13 +99,37 @@ describe('MediaUploadDialog', () => {
   it('describes only the files that will be sent and how many are skipped', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB), sized('a.jpg', 1024), sized('b.jpg', 1024)], 20 * MiB)
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 2 files to /. 1 file will be skipped.')
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 2 files to root. 1 file will be skipped.')
+  })
+
+  it('names the count of refused files in the description the dialog is described by', async () => {
+    const wrapper = await mountSuspended(MediaUploadDialog, {
+      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', refusal: { id: 1, names: ['x.pdf', 'y.pdf'], quiet: true }, types: 'images' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    const describedBy = dialog().getAttribute('aria-describedby')
+    const described = describedBy ? document.getElementById(describedBy)?.textContent : undefined
+    expect(described).toContain(en['media.upload.refusedCount'].replace('{n}', '2'))
+  })
+
+  it('names a single refused file in the singular', async () => {
+    const wrapper = await mountSuspended(MediaUploadDialog, {
+      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', refusal: { id: 1, names: ['x.pdf'], quiet: true }, types: 'images' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(`${en['media.upload.descOne'].replace('{folder}', en['media.rootFolder'])} ${en['media.upload.refusedOne']}`)
   })
 
   it('describes a single file in the singular and mentions no skip when nothing is skipped', async () => {
     await mountDialog([sized('a.jpg', 1024)], 20 * MiB)
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 1 file to /.')
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 1 file to root.')
   })
 
   it('names a single file in the singular', async () => {
