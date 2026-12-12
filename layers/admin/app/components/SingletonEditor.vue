@@ -1,6 +1,8 @@
 <script setup lang="ts">
 
 import type { EditorExpose } from '../utils/editor-expose'
+import type { MenuItem } from './ui/Menu.vue'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
@@ -13,6 +15,18 @@ const NO_CHANGES_ID = 'singleton-editor-no-changes'
 const editorRef = ref<EditorExpose | null>(null)
 const saving = computed(() => editorRef.value?.saving ?? false)
 const canSave = computed(() => editorRef.value?.canSave ?? false)
+const canWrite = computed(() => editorRef.value?.canWrite ?? false)
+const isPhone = useIsPhone()
+
+const historyItems = computed<MenuItem[]>(() => [
+  { label: t('history.undo'), value: 'undo', disabled: saving.value || !editorRef.value?.canUndo },
+  { label: t('history.redo'), value: 'redo', disabled: saving.value || !editorRef.value?.canRedo },
+])
+
+function onHistorySelect(value: string) {
+  if (value === 'undo') editorRef.value?.undo()
+  else if (value === 'redo') editorRef.value?.redo()
+}
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
 </script>
@@ -22,9 +36,15 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     <div class="singleton__head">
       <h1 class="singleton__title">{{ title }}</h1>
       <div class="singleton__actions">
-        <KestrelUiButton v-if="editorRef?.canWrite ?? false" type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !editorRef?.canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="editorRef?.undo()" />
-        <KestrelUiButton v-if="editorRef?.canWrite ?? false" type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !editorRef?.canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="editorRef?.redo()" />
-        <template v-if="editorRef?.canWrite ?? false">
+        <KestrelUiActionMenu
+          v-if="canWrite && isPhone"
+          :items="historyItems"
+          :label="t('editor.moreActions')"
+          trigger-class="ui-button--icon ui-button--icon-sm"
+          @select="onHistorySelect"
+        ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+        <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editorRef?.canUndo ?? false" :can-redo="editorRef?.canRedo ?? false" @undo="editorRef?.undo()" @redo="editorRef?.redo()" />
+        <template v-if="canWrite">
           <KestrelUiButton
             type="submit"
             :form="EDITOR_FORM_ID"

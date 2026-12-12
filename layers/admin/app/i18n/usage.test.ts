@@ -190,6 +190,8 @@ const UNREFERENCED = [
   'richtext.alignLeft',
   'richtext.alignRight',
   'richtext.justify',
+  'richtext.redo',
+  'richtext.undo',
   'seo.author',
   'seo.authorHint',
   'seo.keywords',

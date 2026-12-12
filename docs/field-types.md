@@ -228,6 +228,10 @@ function addTag(tag: string) {
 `model.value.push(tag)` instead is ignored: the value and the form stay as they were, and in development Vue warns
 "target is readonly". The same holds for a property of an object value: assign `{ ...model.value, key: next }`.
 
+Ctrl+Z, Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo the whole record unless the focus is in a text input, a textarea
+or a `contenteditable` element, which keep their own undo. A field with an undo of its own keeps the focus in such an
+element, or calls `preventDefault()` on the undo keys it handles; otherwise the record's undo runs as well.
+
 ### The media field
 
 `media` (from `mediaField`, or a collection's `ref(media)`) stores media ids, one or a list with

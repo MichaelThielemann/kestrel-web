@@ -360,6 +360,11 @@
   record saves or a dialog is open. A rich-text field forgets its own undo steps whenever its content is set from
   outside (loading, switching the language, undo or redo in the header, restoring a version or a draft, saving), so
   Ctrl+Z in it can no longer take back the loaded content.
+  The header buttons name their shortcut in a tooltip ("Undo Ctrl/⌘ Z") and in `aria-keyshortcuts`, and a singleton
+  editor on a phone moves them into a "More actions" menu, as the record editor does. The keys `history.keyUndo` and
+  `history.keyRedo` are new; `richtext.undo` and `richtext.redo` stay in the catalogue but no longer appear anywhere.
+  A custom field with an undo of its own keeps the focus in a text input, textarea or `contenteditable` element, or
+  calls `preventDefault()` on the undo keys it handles; `docs/field-types.md` describes it.
 - A field component writes by assigning a new value to its model, never into the object or array it received. The
   record and block editors hold fields to this rule with a read-only view of their values, so the undo history and
   the unsaved-changes warning see every edit. A write into the received value is ignored, with a

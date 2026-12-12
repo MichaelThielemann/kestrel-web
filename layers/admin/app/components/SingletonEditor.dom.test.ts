@@ -1,10 +1,41 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
 import SingletonEditor from './SingletonEditor.vue'
 
 const stubs = { KestrelCollectionEditor: true, KestrelRedirectsAuto: true, KestrelEditorStatus: true }
 
+const calls: string[] = []
+const WritableEditor = defineComponent({
+  setup(_props, { expose }) {
+    expose({ canWrite: true, canUndo: true, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => calls.push('undo'), redo: () => calls.push('redo') })
+    return () => h('div')
+  },
+})
+
+function stubMatchMedia(matches: boolean) {
+  window.matchMedia = (media: string) => ({
+    matches, media, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  })
+}
+
+async function mountWritable(phone: boolean) {
+  stubMatchMedia(phone)
+  calls.length = 0
+  const wrapper = await mountSuspended(SingletonEditor, {
+    props: { collection: 'settings', title: 'Settings' },
+    global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } },
+    attachTo: document.body,
+  })
+  onTestFinished(() => wrapper.unmount())
+  await nextTick()
+  return wrapper
+}
+
 async function mountFor(collection: string) {
+  stubMatchMedia(false)
   return mountSuspended(SingletonEditor, { props: { collection, title: collection }, global: { stubs } })
 }
 
@@ -20,4 +51,24 @@ describe('SingletonEditor', () => {
     expect(wrapper.get('.singleton').classes()).not.toContain('singleton--stacked')
     wrapper.unmount()
   })
+
+  it('shows undo and redo with their shortcuts in the header on a desktop viewport', async () => {
+    const wrapper = await mountWritable(false)
+    expect(wrapper.get(`[aria-label="${en['history.undo']}"]`).attributes('aria-keyshortcuts')).toBe('Control+Z Meta+Z')
+    expect(wrapper.get(`[aria-label="${en['history.redo']}"]`).attributes('disabled')).toBeDefined()
+    expect(wrapper.find(`[aria-label="${en['editor.moreActions']}"]`).exists()).toBe(false)
+  })
+
+  it('moves undo and redo into an overflow menu on a phone viewport, as the record editor does', async () => {
+    const wrapper = await mountWritable(true)
+    expect(wrapper.find(`[aria-label="${en['history.undo']}"]`).exists()).toBe(false)
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item'))
+    expect(items.map((el) => el.textContent)).toEqual([en['history.undo'], en['history.redo']])
+    expect(items[1]?.getAttribute('aria-disabled')).toBe('true')
+    items[0]?.click()
+    await vi.waitFor(() => expect(calls).toEqual(['undo']))
+  })
 })
+

@@ -86,8 +86,7 @@ function onOverflowSelect(value: string) {
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
     <template v-if="!isPhone">
       <KestrelUiButton v-if="showHistory" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
-      <KestrelUiButton v-if="canWrite" type="button" variant="ghost" size="sm" icon="undo" :disabled="saving || !canUndo" :title="t('history.undo')" :aria-label="t('history.undo')" @click="emit('undo')" />
-      <KestrelUiButton v-if="canWrite" type="button" variant="ghost" size="sm" icon="redo" :disabled="saving || !canRedo" :title="t('history.redo')" :aria-label="t('history.redo')" @click="emit('redo')" />
+      <KestrelEditHistoryButtons v-if="canWrite" :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
       <KestrelUiButton v-if="canDuplicate" type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :title="t('editor.duplicate')" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
     </template>
     <KestrelUiButton v-else-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
