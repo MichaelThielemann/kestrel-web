@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, effectScope, h } from 'vue'
 import { useAdminLang } from './useAdminLang'
 
 const Probe = defineComponent({
@@ -33,6 +33,25 @@ describe('useAdminLang', () => {
     document.cookie = 'kestrel-admin-lang=ja; path=/'
     const wrapper = await mountSuspended(Probe)
     expect(wrapper.get('.lang').text()).toBe('ja')
+    wrapper.unmount()
+  })
+
+  it('hands every call outside a component\'s setup the same cookie ref, so such calls leave no watcher behind', async () => {
+    const first = useAdminLang()
+    expect(useAdminLang()).toBe(first)
+
+    const scope = effectScope()
+    expect(scope.run(() => useAdminLang())).toBe(first)
+    scope.stop()
+
+    let inSetup: unknown
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        inSetup = useAdminLang()
+        return () => h('span')
+      },
+    }))
+    expect(inSetup).not.toBe(first)
     wrapper.unmount()
   })
 })
