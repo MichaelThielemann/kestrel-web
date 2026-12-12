@@ -1,7 +1,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { MediaItem, MediaVariantCounts } from '#kestrel-admin/types/api'
 import { variantChipState, variantTotal } from '../utils/variant-state'
-import { useVariantWatch } from './useVariantWatch'
+import { useSharedVariantWatch } from './useSharedVariantWatch'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -11,7 +11,7 @@ export type CropRenderingOutcome = 'ready' | 'failed' | 'stalled'
 export function useCropRendering(settled: (outcome: CropRenderingOutcome) => void) {
   const { t } = useT()
   const { has } = useFeatures()
-  const watcher = useVariantWatch()
+  const watcher = useSharedVariantWatch()
   const id = ref<string | null>(null)
   const answered = ref<MediaVariantCounts | null>(null)
 
@@ -33,10 +33,10 @@ export function useCropRendering(settled: (outcome: CropRenderingOutcome) => voi
 
   function follow(item: MediaItem): boolean {
     if (!has('images') || !item.variantCounts || variantChipState(item.variantCounts, item.available) !== 'pending') return false
-    watcher.results.value.delete(item.id)
+    if (id.value !== null && id.value !== item.id) watcher.release(id.value)
     id.value = item.id
     answered.value = item.variantCounts
-    watcher.track(item.id, { onReady: () => finish('ready'), onFailed: () => finish('failed') })
+    watcher.subscribe(item.id, { onReady: () => finish('ready'), onFailed: () => finish('failed') }, { fresh: true })
     return true
   }
 

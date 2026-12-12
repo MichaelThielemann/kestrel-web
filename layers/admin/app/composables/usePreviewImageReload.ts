@@ -2,7 +2,7 @@ import { onUnmounted } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { variantChipState } from '../utils/variant-state'
 import { onMediaFramed } from './useMediaChanges'
-import { useVariantWatch } from './useVariantWatch'
+import { useSharedVariantWatch } from './useSharedVariantWatch'
 
 /**
  * Reloads the preview once an image the previewed page uses has its variants rendered after a saved focus or crop.
@@ -10,11 +10,10 @@ import { useVariantWatch } from './useVariantWatch'
  * nothing happens; a failed render reloads as well, since the sizes that did render are new. A stalled wait does not.
  */
 export function usePreviewImageReload(uses: (id: string) => boolean, reload: () => void) {
-  const watcher = useVariantWatch()
-  const followed = new Set<string>()
+  const watcher = useSharedVariantWatch()
 
   function settle(id: string): void {
-    followed.delete(id)
+    watcher.release(id)
     if (uses(id)) reload()
   }
 
@@ -24,16 +23,9 @@ export function usePreviewImageReload(uses: (id: string) => boolean, reload: () 
       reload()
       return
     }
-    followed.add(item.id)
-    watcher.results.value.delete(item.id)
-    watcher.track(item.id, { onReady: () => settle(item.id), onFailed: () => settle(item.id) })
+    watcher.subscribe(item.id, { onReady: () => settle(item.id), onFailed: () => settle(item.id) }, { fresh: true })
   }
 
   const stop = onMediaFramed(onFramed)
-
-  onUnmounted(() => {
-    stop()
-    for (const id of followed) watcher.release(id)
-    followed.clear()
-  })
+  onUnmounted(stop)
 }
