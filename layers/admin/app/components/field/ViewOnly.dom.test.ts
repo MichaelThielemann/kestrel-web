@@ -27,19 +27,18 @@ async function mountViewOnly(component: Component, props: Record<string, unknown
 }
 
 describe('fields shown to a reader who may not write', () => {
-  it('shows a single choice as selectable text without a required marker', async () => {
+  it('shows a single choice as a chip sized to its label, with the full label as its title, and no required marker', async () => {
     const wrapper = await mountViewOnly(FieldChoice, { field: field({ type: 'choice', options: { choices } }), name: 'Colour', locale: 'en', modelValue: 'blue' })
-    const input = wrapper.get('input')
-    expect((input.element as HTMLInputElement).value).toBe('Blue')
-    expect(input.attributes('readonly')).toBeDefined()
-    expect(input.attributes('required')).toBeUndefined()
+    expect(wrapper.findAll('.ui-value-chips li').map((li) => li.text())).toEqual(['Blue'])
+    expect(wrapper.get('.ui-value-chips .ui-badge').attributes('title')).toBe('Blue')
+    expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.find('select').exists()).toBe(false)
-    expect(wrapper.find('.ui-field__required').exists()).toBe(false)
+    expect(wrapper.find('.ui-fieldset__required').exists()).toBe(false)
   })
 
   it('shows a dash for an empty read-only field', async () => {
     const wrapper = await mountViewOnly(FieldChoice, { field: field({ type: 'choice', options: { choices } }), name: 'Colour', locale: 'en', modelValue: null })
-    expect(wrapper.get('input').attributes('placeholder')).toBe('—')
+    expect(wrapper.get('.ui-value-chips--empty').text()).toBe('—')
   })
 
   it('shows a multiple choice as chips and no checkbox', async () => {
