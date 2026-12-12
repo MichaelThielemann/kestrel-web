@@ -161,8 +161,46 @@ describe('MediaLibrary picking for a field that accepts some media types', () =>
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-refused"]').exists()).toBe(true))
     expect(wrapper.get('[data-test="media-upload-refused"]').text()).toBe(en['media.pick.uploadRefused'].replace('{types}', en['media.accept.images']).replace('{names}', 'brochure.pdf'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('photo.png'))
-    expect(document.body.querySelector('.ui-dialog__content')?.textContent).not.toContain('brochure.pdf')
     expect(refusalAlert()?.getAttribute('role')).toBe('note')
+  })
+
+  it('repeats the refused files inside the upload dialog, quietly, above the file list', async () => {
+    const wrapper = await mountPicker('image')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
+    chooseFiles(wrapper, [new File(['x'], 'photo.png', { type: 'image/png' }), new File(['x'], 'brochure.pdf', { type: 'application/pdf' })])
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content .media-upload-refused')).not.toBeNull())
+    const inDialog = document.body.querySelector('.ui-dialog__content .media-upload-refused')
+    expect(inDialog?.getAttribute('role')).toBe('note')
+    expect(inDialog?.querySelector('[data-test="media-upload-refused-dismiss"]')).toBeNull()
+    expect(Array.from(inDialog?.querySelectorAll('bdi') ?? []).map((n) => n.textContent)).toEqual(['brochure.pdf'])
+    expect(inDialog?.textContent).toBe(en['media.pick.uploadRefused'].replace('{types}', en['media.accept.images']).replace('{names}', 'brochure.pdf'))
+    const list = document.body.querySelector('.media-upload__list')
+    if (!inDialog || !list) throw new Error('expected the refusal and the file list')
+    expect(inDialog.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('returns the focus to the upload button when the upload dialog closes', async () => {
+    const wrapper = await mountPicker('image')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
+    const button = wrapper.findAll('button').find((b) => b.text() === en['mediaToolbar.upload'])
+    if (!button) throw new Error('expected the upload button')
+    button.element.focus()
+    chooseFiles(wrapper, [new File(['x'], 'photo.png', { type: 'image/png' })])
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).not.toBeNull())
+
+    const cancel = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')).find((b) => b.textContent?.trim() === en['common.cancel'])
+    cancel?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeNull())
+    expect(document.activeElement).toBe(button.element)
+  })
+
+  it('renders each refused name as its own isolated element', async () => {
+    const wrapper = await mountPicker(['video/*'])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-vid1"]').exists()).toBe(true))
+    chooseFiles(wrapper, [new File(['x'], 'one two.pdf', { type: 'application/pdf' }), new File(['x'], 'three.pdf', { type: 'application/pdf' })])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-refused"]').exists()).toBe(true))
+    expect(wrapper.findAll('[data-test="media-upload-refused"] bdi').map((n) => n.text())).toEqual(['one two.pdf', 'three.pdf'])
   })
 
   it('announces a refusal that opens no upload, and clears it on a filter change', async () => {

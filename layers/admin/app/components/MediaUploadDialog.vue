@@ -2,13 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
+import type { UploadRefusal } from '../composables/useMediaIntake'
 import { displayFolderPath } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null; refusal?: UploadRefusal | null; types?: string }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -77,6 +78,7 @@ function confirm() {
         <li v-if="renamesHidden">{{ t('media.upload.foldersRenamedMore', { n: renamesHidden }) }}</li>
       </ul>
     </div>
+    <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')">
       <li v-for="(row, i) in rows" :key="i">
         <KestrelUiProgressRow
