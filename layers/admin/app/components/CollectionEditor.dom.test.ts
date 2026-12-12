@@ -497,7 +497,7 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title', removedField: 'x' }))
     const wrapper = await openEditor()
 
-    const offer = wrapper.get('.editor-draft')
+    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'))
     expect(offer.attributes('role')).toBe('status')
     expect(offer.text()).not.toContain(en['editor.draftStale'])
     expect(offer.text()).toContain(en['editor.draftTitle'])
@@ -518,7 +518,7 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title' }, -5))
     const wrapper = await openEditor()
 
-    const offer = wrapper.get('.editor-draft')
+    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'))
     expect(offer.attributes('role')).toBe('alert')
     expect(offer.text()).toContain(en['editor.draftStale'])
   })
@@ -527,7 +527,7 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title' }))
     const wrapper = await openEditor()
 
-    await wrapper.get('.editor-draft').findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
+    await (await vi.waitFor(() => wrapper.get('.editor-draft'))).findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
 
     expect(wrapper.find('.editor-draft').exists()).toBe(false)
     expect(wrapper.get('input').element.value).toBe('Old title')
