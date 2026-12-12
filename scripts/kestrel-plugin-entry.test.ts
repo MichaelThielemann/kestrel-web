@@ -5,8 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
-import { isUpgradePlugin, loadHostPlugins, PLUGIN_API_VERSION, scanHosts } from "@michaelthielemann/kestrel-upgrade/hosts";
-import { expectedKestrelField, kestrelFieldProblem } from "./kestrel-engine-range.mjs";
+import { isUpgradePlugin, loadHostPlugins, PLUGIN_API_MIN, PLUGIN_API_VERSION, scanHosts } from "@michaelthielemann/kestrel-upgrade/hosts";
+import { expectedKestrelField, kestrelFieldProblem, PLUGIN_API } from "./kestrel-engine-range.mjs";
 
 const execFileAsync = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,10 +70,11 @@ describe("the kestrel plugin entry", () => {
     expect(loaded.map((host) => host.kind)).toEqual(["kestrel-web"]);
   });
 
-  it("declares the plugin API of the installed kestrel CLI, which loads the plugin with its ops hook", async () => {
-    expect(PLUGIN_API_VERSION).toBe(6);
+  it("declares a plugin API the installed kestrel CLI accepts, which loads the plugin with its ops hook", async () => {
+    expect(PLUGIN_API).toBeGreaterThanOrEqual(PLUGIN_API_MIN);
+    expect(PLUGIN_API).toBeLessThanOrEqual(PLUGIN_API_VERSION);
     const scan = scanHosts(consumerProject(), { cliVersion: CORE_VERSION });
-    expect(scan.loadable.map((host) => host.pluginApi)).toEqual([PLUGIN_API_VERSION]);
+    expect(scan.loadable.map((host) => host.pluginApi)).toEqual([PLUGIN_API]);
     const { loaded } = await loadHostPlugins(scan.loadable, { pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CORE_VERSION });
     const facts = await loaded[0]?.plugin.ops?.("/srv/example-site");
     expect(facts?.readyPath).toBe("/api/ready");
