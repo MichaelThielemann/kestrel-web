@@ -15,6 +15,7 @@ const file: MediaItem = {
   createdAt: Date.now(),
   updatedAt: Date.now(),
   provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
   width: null,
   height: null,
   alt: null,

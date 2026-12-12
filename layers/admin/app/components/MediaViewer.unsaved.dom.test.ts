@@ -34,7 +34,7 @@ mockNuxtImport('useAdminApi', () => () => (route: { method: string, path: string
 function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
   return {
     id, filename: `${id}.pdf`, folder: '', contentType: 'application/pdf', size: 1024, path: `/media/${id}/${id}.pdf`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
     alt: `${id} alt`, title: `${id} title`, description: `${id} description`,
     variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     variants: [],

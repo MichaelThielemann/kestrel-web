@@ -288,7 +288,7 @@ describe('renameOrMove', () => {
 
 describe('deleteItems', () => {
   const file = (id: string, filename: string) => ({
-    id, filename, size: 1, path: `/media/${id}/${filename}`, contentType: 'image/png', folder: '', provenance: { origin: 'human' as const },
+    id, filename, size: 1, path: `/media/${id}/${filename}`, contentType: 'image/png', folder: '', provenance: { origin: 'human' as const }, textOrigin: { alt: null, description: null, title: null },
     available: true,
     createdAt: 1, updatedAt: 1, width: null, height: null, alt: null, title: null, description: null,
     variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },

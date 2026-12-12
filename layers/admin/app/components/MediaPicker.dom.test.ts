@@ -129,7 +129,7 @@ describe('MediaPicker', () => {
   it('clears the selection on the first Escape and closes on the next one', async () => {
     const file: MediaItem = {
       id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
@@ -155,7 +155,7 @@ describe('MediaPicker', () => {
   it('keeps the selection and the dialog when Escape cancels the path input, and returns focus to its edit button', async () => {
     const file: MediaItem = {
       id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
@@ -186,7 +186,7 @@ describe('MediaPicker', () => {
   it('keeps the selection and the dialog when Escape is pressed on a focused path suggestion', async () => {
     const file: MediaItem = {
       id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'photos', count: 1 }] satisfies MediaFolder[] }))
@@ -217,7 +217,7 @@ describe('MediaPicker', () => {
   it('offers the undo of a move to the trash inside the dialog, where focus and the screen reader reach it, and undoes without closing', async () => {
     const files: MediaItem[] = ['f1', 'f2'].map((id) => ({
       id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }))
     const trashed = new Set<string>()
@@ -269,7 +269,7 @@ describe('MediaPicker origin label', () => {
   it('lists an AI-generated file without the origin label', async () => {
     const file: MediaItem = {
       id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'ai' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'ai' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     const unregister = [

@@ -14,7 +14,10 @@
       "fields": [
         {
           "field": "slug",
-          "message": "/plan (de) is taken"
+          "message": "/plan (de) is taken",
+          "reason": "taken",
+          "path": "/plan",
+          "locale": "de"
         }
       ],
       "conflicts": [

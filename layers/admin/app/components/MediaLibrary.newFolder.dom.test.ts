@@ -27,7 +27,7 @@ mockNuxtImport('useSchema', () => () => ({
 
 const logo: MediaItem = {
   id: 'logo', filename: 'logo.png', folder: '', contentType: 'image/png', size: 10, path: '/media/logo/logo.png', available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
   description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 }
 

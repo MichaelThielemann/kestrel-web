@@ -23,6 +23,7 @@ function item(over: Partial<MediaItem> = {}): MediaItem {
     createdAt: 0,
     updatedAt: 0,
     provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
     width: 1200,
     height: 900,
     alt: null,

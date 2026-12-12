@@ -258,7 +258,7 @@ describe('MediaUploadPanel variant phase', () => {
   function media(id: string, variantCounts: MediaVariantCounts, contentType = 'image/jpeg'): MediaItem {
     return {
       id, filename: `${id}.jpg`, folder: '', contentType, size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
   }

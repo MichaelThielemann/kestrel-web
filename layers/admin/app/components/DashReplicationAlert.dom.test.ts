@@ -28,6 +28,8 @@ const status: ReplicationStatusWithNote = {
   lastCheckpointAt: Date.UTC(2026, 8, 19, 9, 30, 0),
   walBytes: 1024,
   pendingRestore: null,
+  note: null,
+  segmentsSinceSnapshot: 0,
 }
 
 describe('DashReplicationAlert', () => {

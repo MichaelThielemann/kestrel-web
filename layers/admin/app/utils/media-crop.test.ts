@@ -7,7 +7,7 @@ import { FOCUS_TILE, canFrame, coverSizesOf, dimensionsLabel, cropSource, displa
 function item(over: Partial<MediaItem> = {}): MediaItem {
   return {
     id: 'm1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/a.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: 1200, height: 800,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
     alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
     focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [] },
     ...over,

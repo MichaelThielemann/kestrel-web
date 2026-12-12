@@ -12,6 +12,7 @@ const stored: MediaItem = {
   createdAt: 1700000000000,
   updatedAt: 1700000001000,
   provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
   width: 1200,
   height: 900,
   alt: 'A tree',

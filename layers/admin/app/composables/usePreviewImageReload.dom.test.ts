@@ -33,7 +33,7 @@ mockNuxtImport('useAdminApi', () => () => (_route: { path: string, method: strin
 function mediaItem(over: Partial<MediaItem> = {}): MediaItem {
   return {
     id: 'used', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/used/a.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
     alt: null, title: null, description: null, variants: [], variantCounts: { done: 1, pending: 2, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }

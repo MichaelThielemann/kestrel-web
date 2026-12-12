@@ -80,7 +80,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
         post: operations["restoreBlogRevision"];
         delete?: never;
         options?: never;
@@ -199,7 +199,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Retire the variants of sizes that are no longer declared: their paths keep answering with the original's bytes until the item is deleted */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Retire the variants of sizes that are no longer declared: their paths keep answering with the original's bytes until the item is deleted; with removePaths the paths are deleted too and answer 404 */
         post: operations["pruneImages"];
         delete?: never;
         options?: never;
@@ -317,7 +317,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken links */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken links; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
         get: operations["brokenLinks"];
         put?: never;
         post?: never;
@@ -524,7 +524,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
         post: operations["restorePageRevision"];
         delete?: never;
         options?: never;
@@ -658,7 +658,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → How many outputs wait for a re-render, failed it, are rendering or have unknown dependencies, the oldest mark, the renders this process abandoned at the timeout, and the last index and llms-full.txt exports */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → How many outputs wait for a re-render, failed it, are rendering or have unknown dependencies, the oldest mark, the renders this process abandoned at the timeout, the last index and llms-full.txt exports, and the outputs unpublished because their type or locale is no longer delivered */
         get: operations["pagesStaleStatus"];
         put?: never;
         post?: never;
@@ -726,7 +726,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken references */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken references; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
         get: operations["brokenReferences"];
         put?: never;
         post?: never;
@@ -913,7 +913,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status; `note` carries the same hint as the module health, null when there is none */
         get: operations["replicationStatus"];
         put?: never;
         post?: never;
@@ -932,7 +932,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Strip the user in `params.id` or the event payload's `id` from every audit entry: their identity id and every param holding it go, and in a run started by an event also the login name in `payload.result.username` from sign-in entries; the event, its time and the other params stay → Queue event "user.auditAnonymizeRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Strip the user in `params.id` or the event payload's `id` from every audit entry: their identity id, every param holding it and their id in `params.ids` go, and in a run started by an event also the login name in `payload.result.username` from sign-in entries; the event, its time and the other params stay → Queue event "user.auditAnonymizeRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["retryAnonymizeAuditUser"];
         delete?: never;
         options?: never;
@@ -964,10 +964,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → List blog → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → List blog → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listBlog"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createBlog"];
         delete?: never;
         options?: never;
@@ -990,7 +990,7 @@ export interface paths {
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateBlog"];
         trace?: never;
     };
@@ -1054,7 +1054,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rate limit bucket login, counted by client address → Rate limit bucket loginAccount, counted by username; a device with a valid device cookie for the account is counted in its own budget instead → Log in with credentials; the token comes back in the body and in an HttpOnly session cookie → After authn.login: check the second factor with payload.code (a time-based or a recovery code). A refusal ends the session the login opened; a code that confirms a new factor adds result.recoveryCodes, shown once. From a known device, wrong codes neither count towards nor wait for the factor's lock → After a successful sign-in: hand the device a signed device cookie bound to the exact name of the signed-in account, when the body field bucket loginAccount reads names it, so the device's next sign-ins to that account count against its own budget → Queue event "auth.loggedIn" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Rate limit bucket login, counted by client address → Rate limit bucket loginAccount, counted by username; a device with a valid device cookie for the account is counted in its own budget instead → Log in with credentials; the token comes back in the body and in an HttpOnly session cookie → After authn.login: check the second factor with payload.code (a time-based or a recovery code). A refusal ends the session the login opened; a code that confirms a new factor adds result.recoveryCodes, shown once. From a known device, wrong codes neither count towards nor wait for the factor's lock; they count towards a lock of the known devices' path, knownDeviceMaxFailures in a row for knownDeviceLockSeconds. A device counts as known only once its knownDevice.id passed a check of this factor; a reset forgets these devices → After a successful sign-in: hand the device a signed device cookie bound to the account name as entered, when the body field bucket loginAccount reads names the signed-in account (compared like the bucket's key, ignoring case, width and surrounding spaces), so the device's next sign-ins to that account count against its own budget → Queue event "auth.loggedIn" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -1154,7 +1154,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids; with texts, q also matches the alt text, title and description → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMedia"];
         put?: never;
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
@@ -1180,7 +1180,7 @@ export interface paths {
         delete: operations["deleteMedia"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename, move, set provenance or texts (alt/title/description per locale); the file's key and path never change → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename, move, set provenance or texts (alt/title/description per locale) with their origin; a text changed without an origin loses the stored one; the file's key and path never change → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateMedia"];
         trace?: never;
     };
@@ -1295,10 +1295,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items, most recently trashed first, with trashedAt and expiresAt and no public path */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
         get: operations["listMediaTrash"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMedia"];
         delete?: never;
         options?: never;
@@ -1332,7 +1332,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone; an item that could not be moved stays in the library, keeps the folder listed and is in result.failed, an item whose public copy stayed is in result.copyFailed, as for media.trash → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMediaFolder"];
         delete?: never;
         options?: never;
@@ -1366,7 +1366,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped; a store failure for one id does not stop the others: an id that is back but whose public copy was not written is in result.copyFailed, and a repeated request writes the copy, an id that could not be brought back stays in the trash and is in result.failed, and only when no id came back and one failed does the step answer with the error → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreMedia"];
         delete?: never;
         options?: never;
@@ -1381,10 +1381,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission pages.read → List pages → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission pages.read → List pages → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listPages"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createPage"];
         delete?: never;
         options?: never;
@@ -1407,7 +1407,7 @@ export interface paths {
         delete: operations["deletePage"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updatePage"];
         trace?: never;
     };
@@ -1763,6 +1763,36 @@ export interface components {
                 tool?: string;
             };
             size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
             title: string | null;
             updatedAt: number;
             variantCounts: {
@@ -2024,6 +2054,36 @@ export interface components {
                     tool?: string;
                 };
                 size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
                 title: string | null;
                 updatedAt: number;
                 variantCounts: {
@@ -2479,6 +2539,36 @@ export interface components {
                 tool?: string;
             };
             size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
             title: string | null;
             updatedAt: number;
             variantCounts: {
@@ -3090,6 +3180,7 @@ export interface operations {
     restoreBlogRevision: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -3268,6 +3359,12 @@ export interface operations {
                         path: string;
                         reachable: boolean;
                         reason: string | null;
+                        reasonDetail?: {
+                            /** @enum {string} */
+                            code: "taken" | "reserved" | "locale" | "parentWithoutSlug" | "parentMissing";
+                            reservedPath?: string;
+                            segment?: string;
+                        } | null;
                         shadows: {
                             id: string;
                             label: string;
@@ -3695,6 +3792,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    removePaths?: boolean;
                     sizes: string[];
                 };
             };
@@ -4596,6 +4694,15 @@ export interface operations {
                         status: number | null;
                         url: string;
                     }[];
+                };
+            };
+            /** @description unknown type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description not authenticated */
@@ -5689,6 +5796,7 @@ export interface operations {
     restorePageRevision: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -5875,6 +5983,12 @@ export interface operations {
                         path: string;
                         reachable: boolean;
                         reason: string | null;
+                        reasonDetail?: {
+                            /** @enum {string} */
+                            code: "taken" | "reserved" | "locale" | "parentWithoutSlug" | "parentMissing";
+                            reservedPath?: string;
+                            segment?: string;
+                        } | null;
                         shadows: {
                             id: string;
                             label: string;
@@ -6022,9 +6136,12 @@ export interface operations {
                         conflicts: {
                             locale: string;
                             losers: Record<string, never>[];
+                            message?: string;
                             path: string;
                             /** @enum {string} */
                             reason: "taken" | "reserved" | "locale";
+                            reservedPath?: string;
+                            segment?: string;
                             winner: Record<string, never> | null;
                         }[];
                         indexed: number;
@@ -6418,6 +6535,14 @@ export interface operations {
                         oldestStaleAt: number | null;
                         rendering: number;
                         stale: number;
+                        undelivered: {
+                            at: number;
+                            outputs: {
+                                count: number;
+                                locale: string;
+                                type: string;
+                            }[];
+                        } | null;
                         unknown: number;
                     };
                 };
@@ -6732,6 +6857,15 @@ export interface operations {
                         /** @enum {string} */
                         via: "field" | "body";
                     }[];
+                };
+            };
+            /** @description unknown target */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description not authenticated */
@@ -7432,6 +7566,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description a snapshot or segment does not match its checksum */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -7545,7 +7688,10 @@ export interface operations {
                         lastSnapshotAt: number | null;
                         lastSyncAt: number | null;
                         lineage: number;
+                        note: string | null;
                         pendingRestore: string | null;
+                        /** @description WAL segments written or queued since the last snapshot */
+                        segmentsSinceSnapshot: number;
                         shippedFrames: number;
                         walBytes: number;
                     };
@@ -7829,7 +7975,7 @@ export interface operations {
                     "application/json": components["schemas"]["listBlog"] | components["schemas"]["listBlog.anonymous"];
                 };
             };
-            /** @description a sort by a field the caller's grant does not name whole */
+            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8179,6 +8325,7 @@ export interface operations {
     updateBlog: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -8312,6 +8459,7 @@ export interface operations {
     deleteBlogTranslation: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -8613,7 +8761,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description too many wrong codes in a row; the factor is locked for a while (`RATE_LIMITED`) */
+            /** @description too many wrong codes in a row; the factor, or for a known device the known devices' path, is locked for a while (`RATE_LIMITED`) */
             429: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9087,6 +9235,7 @@ export interface operations {
                 q?: string;
                 recursive?: boolean;
                 sort?: string;
+                texts?: boolean;
                 type?: "image" | "video" | "other";
             };
             header?: never;
@@ -9104,7 +9253,7 @@ export interface operations {
                     "application/json": components["schemas"]["listMedia"] | components["schemas"]["listMedia.anonymous"];
                 };
             };
-            /** @description a sort by a field the caller's grant does not name whole */
+            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9211,6 +9360,36 @@ export interface operations {
                             tool?: string;
                         };
                         size: number;
+                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                        textOrigin: {
+                            alt: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            description: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            title: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                        };
                         title: string | null;
                         updatedAt: number;
                         width: number | null;
@@ -9256,6 +9435,36 @@ export interface operations {
                                 tool?: string;
                             };
                             size: number;
+                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                            textOrigin: {
+                                alt: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                description: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                title: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                            };
                             title: string | null;
                             updatedAt: number;
                             width: number | null;
@@ -9280,6 +9489,36 @@ export interface operations {
                             tool?: string;
                         };
                         size: number;
+                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                        textOrigin: {
+                            alt: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            description: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            title: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                        };
                         title: string | null;
                         updatedAt: number;
                         width: number | null;
@@ -9312,6 +9551,36 @@ export interface operations {
                                 tool?: string;
                             };
                             size: number;
+                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                            textOrigin: {
+                                alt: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                description: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                title: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                            };
                             title: string | null;
                             updatedAt: number;
                             width: number | null;
@@ -9364,7 +9633,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description type not allowed (per-file for a multi-file request) */
+            /** @description type not allowed, or an image whose metadata cannot be removed while stripImageMetadata is on and unstrippableImages is "reject" (per-file for a multi-file request) */
             415: {
                 headers: {
                     [name: string]: unknown;
@@ -9595,6 +9864,36 @@ export interface operations {
                         origin: "human" | "ai" | "mixed" | "unknown";
                         tool?: string;
                     };
+                    /** @description the origin of a text sent in the same change, for locale; a text changed without one loses its stored origin */
+                    textOrigin?: {
+                        alt?: {
+                            /**
+                             * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                             * @enum {string}
+                             */
+                            kind: "ai" | "mixed";
+                            model: string;
+                            tool: string;
+                        } | null;
+                        description?: {
+                            /**
+                             * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                             * @enum {string}
+                             */
+                            kind: "ai" | "mixed";
+                            model: string;
+                            tool: string;
+                        } | null;
+                        title?: {
+                            /**
+                             * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                             * @enum {string}
+                             */
+                            kind: "ai" | "mixed";
+                            model: string;
+                            tool: string;
+                        } | null;
+                    };
                     title?: string | null;
                 };
             };
@@ -9639,13 +9938,43 @@ export interface operations {
                             tool?: string;
                         };
                         size: number;
+                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                        textOrigin: {
+                            alt: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            description: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            title: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                        };
                         title: string | null;
                         updatedAt: number;
                         width: number | null;
                     };
                 };
             };
-            /** @description invalid name, folder or text (texts are plain text, max 2000 chars) */
+            /** @description invalid name, folder, text (texts are plain text, max 2000 chars) or text origin (kind ai or mixed, tool and model of 1 to 200 characters, only for a text sent in the same change) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10378,6 +10707,7 @@ export interface operations {
                 locale?: string;
                 offset?: number;
                 q?: string;
+                texts?: boolean;
             };
             header?: never;
             path?: never;
@@ -10415,6 +10745,36 @@ export interface operations {
                                 tool?: string;
                             };
                             size: number;
+                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                            textOrigin: {
+                                alt: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                description: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                                title: {
+                                    /**
+                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                     * @enum {string}
+                                     */
+                                    kind: "ai" | "mixed";
+                                    model: string;
+                                    tool: string;
+                                } | null;
+                            };
                             title: string | null;
                             trashedAt: number;
                             updatedAt: number;
@@ -10508,6 +10868,16 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description ids in ids whose public copy could not be removed (media.trash) or written (media.restore); they are in the target state, a repeated step finishes the copy, and the error is logged. Absent when none */
+                        copyFailed?: {
+                            id: string;
+                            message: string;
+                        }[];
+                        /** @description ids whose move could not be made, with the store's message; each stays in the state it was in and is not in ids. When no id reached the target state and one failed, the step answers with the error instead. Absent when none */
+                        failed?: {
+                            id: string;
+                            message: string;
+                        }[];
                         /** @description every id that is in the target state after the step, whether the step moved it or found it there */
                         ids: string[];
                         skipped: {
@@ -10699,6 +11069,16 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description ids in ids whose public copy could not be removed (media.trash) or written (media.restore); they are in the target state, a repeated step finishes the copy, and the error is logged. Absent when none */
+                        copyFailed?: {
+                            id: string;
+                            message: string;
+                        }[];
+                        /** @description ids whose move could not be made, with the store's message; each stays in the state it was in and is not in ids. When no id reached the target state and one failed, the step answers with the error instead. Absent when none */
+                        failed?: {
+                            id: string;
+                            message: string;
+                        }[];
                         ids: string[];
                         path: string;
                         /** @description per id in ids, the item's trash version after the step; it rises by one with every move into or out of the trash, which lets a later step tell which of two overlapping moves came last */
@@ -10896,6 +11276,16 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description ids in ids whose public copy could not be removed (media.trash) or written (media.restore); they are in the target state, a repeated step finishes the copy, and the error is logged. Absent when none */
+                        copyFailed?: {
+                            id: string;
+                            message: string;
+                        }[];
+                        /** @description ids whose move could not be made, with the store's message; each stays in the state it was in and is not in ids. When no id reached the target state and one failed, the step answers with the error instead. Absent when none */
+                        failed?: {
+                            id: string;
+                            message: string;
+                        }[];
                         /** @description every id that is in the target state after the step, whether the step moved it or found it there */
                         ids: string[];
                         /** @description restored items whose display name was taken and that came back as <stem>-<n>.<ext>; key and path are unchanged */
@@ -10990,7 +11380,7 @@ export interface operations {
                     "application/json": components["schemas"]["listPages"] | components["schemas"]["listPages.anonymous"];
                 };
             };
-            /** @description a sort by a field the caller's grant does not name whole */
+            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11348,6 +11738,7 @@ export interface operations {
     updatePage: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -11489,6 +11880,7 @@ export interface operations {
     deletePageTranslation: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -11683,6 +12075,7 @@ export interface operations {
     setRedirects: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: "de" | "en";
             };
             header?: never;
@@ -11751,6 +12144,15 @@ export interface operations {
             };
             /** @description missing permission redirects.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description expectedUpdatedAt is stale (details.reason "stale", details.updatedAt) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12031,6 +12433,7 @@ export interface operations {
     setSettings: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: "de" | "en";
             };
             header?: never;

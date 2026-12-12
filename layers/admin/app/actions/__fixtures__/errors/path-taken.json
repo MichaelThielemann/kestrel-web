@@ -5,7 +5,7 @@
   },
   "status": 409,
   "body": {
-    "error": "/plan (de) is taken by blog \"Launch plan\"",
+    "error": "/plan (de) is taken",
     "code": "CONFLICT",
     "retryable": false,
     "runId": "<runId>",
@@ -14,7 +14,10 @@
       "fields": [
         {
           "field": "slug",
-          "message": "/plan (de) is taken by blog \"Launch plan\""
+          "message": "/plan (de) is taken",
+          "reason": "taken",
+          "path": "/plan",
+          "locale": "de"
         }
       ],
       "conflicts": [

@@ -8,6 +8,9 @@
     "path": "",
     "reachable": false,
     "reason": "a page above has no slug in this locale",
+    "reasonDetail": {
+      "code": "parentWithoutSlug"
+    },
     "conflict": null,
     "shadows": [],
     "exposesParentSlug": null

@@ -8,6 +8,9 @@
     "path": "/plan",
     "reachable": false,
     "reason": "taken",
+    "reasonDetail": {
+      "code": "taken"
+    },
     "conflict": {
       "path": "/plan",
       "locale": "de",

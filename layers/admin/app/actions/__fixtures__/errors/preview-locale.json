@@ -8,6 +8,10 @@
     "path": "/en",
     "reachable": false,
     "reason": "\"en\" is a locale code and cannot start a path",
+    "reasonDetail": {
+      "code": "locale",
+      "segment": "en"
+    },
     "conflict": null,
     "shadows": [],
     "exposesParentSlug": null

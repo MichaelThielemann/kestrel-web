@@ -8,6 +8,10 @@
     "path": "/admin",
     "reachable": false,
     "reason": "the path /admin lies under the reserved path /admin",
+    "reasonDetail": {
+      "code": "reserved",
+      "reservedPath": "/admin"
+    },
     "conflict": null,
     "shadows": [],
     "exposesParentSlug": null

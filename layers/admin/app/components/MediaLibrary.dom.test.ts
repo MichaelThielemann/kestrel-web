@@ -297,7 +297,7 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => releaseListing())
     const uploadedItem = (available: boolean): MediaItem => ({
       id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, path: '/media/f1/photo.jpg', available,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 1, pending: 2, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
@@ -991,7 +991,7 @@ describe('MediaLibrary pick-mode availability polling', () => {
 function pickItem(id: string, filename: string, folder: string, available: boolean): MediaItem {
   return {
     id, filename, folder, contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
     description: null, variants: [], variantCounts: { done: 0, pending: available ? 0 : 1, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
@@ -1227,7 +1227,7 @@ describe('MediaLibrary type filter', () => {
   function mixedItem(id: string, filename: string, contentType: string): MediaItem {
     return {
       id, filename, folder: '', contentType, size: 10, path: `/media/${id}/${filename}`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
       description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
   }
@@ -1350,6 +1350,7 @@ describe('MediaLibrary viewer delete flow', () => {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
       width: null,
       height: null,
       alt: null,
@@ -1422,6 +1423,7 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
       width: 10,
       height: 10,
       alt: null,
@@ -1487,6 +1489,7 @@ describe('MediaLibrary read-only capabilities', () => {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
       width: null,
       height: null,
       alt: null,
@@ -1544,7 +1547,7 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
   function webp(state: 'pending' | 'done'): MediaItem {
     return {
       id: 'f1', filename: 'photo.webp', folder: '', contentType: 'image/webp', size: 10, path: '/media/f1/photo.webp', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: 1200, height: 800, alt: null, title: null, description: null,
+      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800, alt: null, title: null, description: null,
       variants: [{ size: 'large', width: 1200, height: 800, format: 'webp', bytes: 10, state, path: '/media/f1/variants/large.webp', crop: null }],
       variantCounts: { done: state === 'done' ? 1 : 0, pending: state === 'pending' ? 1 : 0, error: 0, failed: 0 },
       focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [] },

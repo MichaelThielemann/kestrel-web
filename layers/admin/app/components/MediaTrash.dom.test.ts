@@ -31,7 +31,7 @@ function trashedItem(id: string, filename: string, folder = ''): MediaTrashItem 
   const trashedAt = Date.now() - DAY
   return {
     id, filename, folder, contentType: 'image/png', size: 2048, path: null, trashedAt, expiresAt: trashedAt + 30 * DAY,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null, description: null,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null, description: null,
   }
 }
 

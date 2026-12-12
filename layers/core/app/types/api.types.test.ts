@@ -33,6 +33,11 @@ interface ExpectedMediaItem {
     tool?: string
   }
   size: number
+  textOrigin: {
+    alt: ExpectedTextOrigin | null
+    description: ExpectedTextOrigin | null
+    title: ExpectedTextOrigin | null
+  }
   title: string | null
   updatedAt: number
   variantCounts: {
@@ -54,13 +59,21 @@ interface ExpectedMediaItem {
   width: number | null
 }
 
+interface ExpectedTextOrigin {
+  kind: 'ai' | 'mixed'
+  model: string
+  tool: string
+}
+
 interface ExpectedReplicationStatus {
   generation: string | null
   lastCheckpointAt: number | null
   lastSnapshotAt: number | null
   lastSyncAt: number | null
   lineage: number
+  note: string | null
   pendingRestore: string | null
+  segmentsSinceSnapshot: number
   shippedFrames: number
   walBytes: number
 }
@@ -111,6 +124,10 @@ interface ExpectedStaleStatus {
     indexes: ExpectedExportOutcome | null
     llmsFull: ExpectedExportOutcome | null
   }
+  undelivered: {
+    at: number
+    outputs: { count: number; locale: string; type: string }[]
+  } | null
 }
 
 interface ExpectedExportOutcome {

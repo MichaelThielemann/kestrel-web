@@ -28,7 +28,7 @@ mockNuxtImport('useSchema', () => () => ({
 function item(id: string, filename: string, contentType: string): MediaItem {
   return {
     id, filename, folder: '', contentType, size: 10, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null, alt: null, title: null,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
     description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }

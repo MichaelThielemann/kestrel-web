@@ -14,7 +14,11 @@
       "fields": [
         {
           "field": "slug",
-          "message": "\"en\" is a locale code and cannot start a path"
+          "message": "\"en\" is a locale code and cannot start a path",
+          "reason": "locale",
+          "path": "/en",
+          "locale": "de",
+          "segment": "en"
         }
       ]
     }
