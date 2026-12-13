@@ -1,6 +1,6 @@
 import { arrayElements, isArrayExpression, isAstNode, objectProperty, parseTs, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { Edit, Finding, Rule, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import type { Edit, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPreset } from "../pipelines/checkPreset";
@@ -9,9 +9,8 @@ import { dependentsPipelineNames } from "../pipelines/features/delivery";
 import { applySplices, insertAfterElement, removeElement, wrapElements } from "./arraySplices";
 import { layerProjectData } from "./load";
 import { presetOverrideArrays } from "./locators";
-import { autoFinding, docsAnchor, fileForPipeline, manualFinding, presetOptionsCast } from "./ruleHelpers";
+import { fileForPipeline, presetOptionsCast } from "./ruleHelpers";
 
-const RULE = "preset/override-emit";
 const WATCHED_EMIT_PROBLEM = "preset/override-drops-watched-emit";
 const INLINE_EXPORT = "delivery.exportLlms";
 const RELAY = "events.relay";
@@ -73,7 +72,7 @@ function planFor(defaults: readonly PipelineEntry[], own: readonly PipelineEntry
   }
   const firstEmit = defaults.findIndex((entry) => typeof entry === "string" && isEmit(entry));
   const step = defaults[firstEmit - 1];
-  return typeof step === "string" ? { anchor: { kind: "step", step }, inGroup: [], groupEvents: new Set(), after, dropExport } : "the 3.0 default has no write step before its emit";
+  return typeof step === "string" ? { anchor: { kind: "step", step }, inGroup: [], groupEvents: new Set(), after, dropExport } : "the preset's default has no write step before its emit";
 }
 
 function literalSteps(array: AstNode): { steps: string[]; complete: boolean } {
@@ -149,7 +148,7 @@ export interface EmitRewriteOptions {
 }
 
 /**
- * Rewrites an override's step array into the shape its 3.0 default has around the write. The anchor is
+ * Rewrites an override's step array into the shape the preset's default has around the write. The anchor is
  * the atomic group that holds the default's write step, or those steps as one bare run (then wrapped in
  * `{ atomic: [...] }`), or, for a default without a group, the step right before its emit. The default's
  * missing emits go where the default has them, at the end of the group (with the queue) or right after
@@ -240,8 +239,7 @@ function overrideTargets(ctx: RuleContext, cast: PresetOptions, names: readonly 
  * The switch to the queue's own part for overrides: every override that drops a watched emit, or whose
  * watched emit sits right after the write's group, rewritten with the emit inside that group, as the
  * queue's default has it, so the event's row commits with the write. Each edit spans the override's whole
- * property, so it supersedes `preset/override-emit`'s edit of the same array, which places the emit for the
- * inline delivery the project is still on. Overrides the rewrite cannot place are left to that rule.
+ * property. Overrides the rewrite cannot place are left as they are.
  */
 export function queueEmitPlacementEdits(ctx: RuleContext): Edit[] {
   const cast = presetOptionsCast(ctx);
@@ -260,65 +258,3 @@ export function queueEmitPlacementEdits(ctx: RuleContext): Edit[] {
   }
   return edits;
 }
-
-function misplacedEmitFindings(ctx: RuleContext, cast: PresetOptions, skip: ReadonlySet<string>): Finding[] {
-  const watched = watchedEvents(cast);
-  const names = Object.keys(cast.overrides ?? {}).filter((name) => !skip.has(name));
-  return overrideTargets(ctx, cast, names).flatMap(({ name, file, source, own }): Finding[] => {
-    const defaults = defaultSteps(cast, name);
-    if (!emitFollowsWriteGroup(defaults, own, watched)) return [];
-    const id = `${RULE}:${name}`;
-    const where = { pipeline: name };
-    const docs = docsAnchor("preset-override-emit");
-    const message = `override for "${name}" emits right after its atomic group; with the queue the emit belongs inside it, so the event commits with the write`;
-    const rewrite = file === undefined || source === undefined ? { reason: "the override's file is not known" } : rewriteOverrideEmits(file, source, name, defaults, own, { keepExport: true });
-    const finding =
-      rewrite.edit === undefined
-        ? manualFinding(id, RULE, where, message, `move the emit to the end of the write's atomic group yourself (${rewrite.reason ?? "not located"})`, docs)
-        : autoFinding(id, RULE, where, message, "moves the emit to the end of the write's atomic group, as the queue's default has it", [rewrite.edit], docs);
-    return [{ ...finding, severity: "warning" }];
-  });
-}
-
-/**
- * The rewrite `preset/override-emit` gives an override that drops a watched emit: one edit of its whole step
- * array that also wraps the write in its atomic group. `preset/override-group` offers the same edit for such an
- * override, so the two never leave two separate edits inside that array.
- */
-export function droppedEmitRewrite(ctx: RuleContext, cast: PresetOptions, pipelineName: string): EmitRewrite {
-  const file = fileForPipeline(ctx, pipelineName);
-  const source = file === undefined ? undefined : ctx.readFile(file);
-  if (file === undefined || source === undefined) return { reason: "the override's file is not known" };
-  return rewriteOverrideEmits(file, source, pipelineName, defaultSteps(cast, pipelineName), ownSteps(ctx, cast, pipelineName));
-}
-
-/**
- * An override that drops an `events.emit:` step a dependents pipeline listens to (a 2.x `setSettings` or
- * `set<Name>` override never had one) stops the pages showing what it writes from being re-rendered, and the
- * preset refuses it. Adds the emit next to the write and `events.relay` after it, as the 3.0 default has
- * them, and drops an inline `llms.txt` export the default does not run, in one edit of the override's own
- * step array; manual when that array or the write in it cannot be located unambiguously. On the queue it
- * also moves such an emit that sits right after the write's group into it (a warning: the preset accepts
- * it, but the event would not commit with the write).
- */
-export const overrideEmitRule: Rule = {
-  id: RULE,
-  check(ctx) {
-    const cast = presetOptionsCast(ctx);
-    const data = layerProjectData(ctx.project);
-    if (cast === undefined || data === undefined) return [];
-    const problems = data.presetProblems.filter((p) => p.code === WATCHED_EMIT_PROBLEM && p.pipeline !== undefined);
-    const misplaced = (cast.features ?? []).includes("eventsQueue") ? misplacedEmitFindings(ctx, cast, new Set(problems.map((p) => p.pipeline!))) : [];
-    const dropped = problems.map((problem): Finding => {
-      const pipelineName = problem.pipeline!;
-      const id = `${RULE}:${pipelineName}`;
-      const where = { pipeline: pipelineName };
-      const docs = docsAnchor("preset-override-emit");
-      const rewrite = droppedEmitRewrite(ctx, cast, pipelineName);
-      return rewrite.edit === undefined
-        ? manualFinding(id, RULE, where, problem.message, `add the emit next to the write, where the 3.0 default has it, and "events.relay" after it yourself (${rewrite.reason ?? "not located"})`, docs)
-        : autoFinding(id, RULE, where, problem.message, "adds the emit next to the write and events.relay after it, as the 3.0 default has them, and drops an inline llms.txt export", [rewrite.edit], docs);
-    });
-    return [...dropped, ...misplaced];
-  },
-};

@@ -1071,7 +1071,6 @@ public page changes:
 - without `focus` (or all of `focus.x`, `.y`, `.w` and `.h`), there is no `object-position`, so an original or `inside` variant in a box of another
   ratio stays centred.
 
-`kestrel upgrade check` reports each gap as `preset/media-focus-grant`, naming the fields to add.
 
 A path is relative to one item of the answer: `title` keeps the member whole, `provenance.origin` keeps
 `provenance` holding only `origin`, `variants[].path` keeps each variant holding only `path`. `fields`
@@ -1092,8 +1091,8 @@ The rules for your own pipelines follow from kestrel's boot check:
   result ends with `authz.fields:<resource>?shape=<shape>` too, and `roles.anonymousFields` grants that
   resource's fields unless it is one of the resources above and a preset read of it still ends with its
   cut. When you exclude every preset read of a resource and read it through your own pipeline, name the
-  resource in `roles.anonymousFields`; `kestrel upgrade check` (`preset/field-grants`) reports a
-  pipeline that needs such a grant before the server refuses to start. The boot message names the shape
+  resource in `roles.anonymousFields`; the server refuses to start while a
+  pipeline needs such a grant. The boot message names the shape
   the declared output needs.
 - **A pipeline of your own that reads content** with `content.list:<collection>` or `content.get:<collection>`
   carries the workflow filter in the step argument when a caller without a session reaches it, because the
@@ -1375,7 +1374,7 @@ default, `relayPipelines: "all"` — every subscriber runs inline, bounded by `r
 `relayPipelinesFor(features)` yourself to get the same selection, or name an explicit list, and set
 `lanes: lanesFor(features)` and `delayMs: delaysFor(features)`; without lanes, re-renders and image renders
 share the main lane and delay every other queued job, and without `delayMs` every save exports the index
-files at once and `kestrel upgrade check` warns (`preset/queue-lanes`). `overrides`
+files at once. `overrides`
 naming the events-queue module directly replaces whichever of the two produced it; `definePreset()` then
 checks every name in that list against what it actually composed once `exclude` and `overrides` are
 applied, and rejects a name that used to be one of its own pipelines but no longer is. A name it never
@@ -2090,8 +2089,7 @@ start with `http:`, `https:`, `mailto:` or `tel:` (any letter case) or be relati
 `validate.check:<collection>.<field>` on every write, and `presetModuleConfig()` registers its schema. A
 hand-written module list passes the same `collectionsUi` to `presetSchemas()`. The server refuses to start
 while such a field's write pipeline lacks the check (the map did not reach `definePreset()`), and the boot
-fails with `no schema configured` while the schema is missing; `kestrel upgrade check` reports both as
-`preset/schemas-collections-ui` and fixes `kestrel.config.ts`. The admin shows the same rule on the field before saving.
+fails with `no schema configured` while the schema is missing. The admin shows the same rule on the field before saving.
 
 `useLinkHref()` (and `linkHrefOf()`) applies the rule again when rendering, after dropping leading and
 trailing spaces and control characters and removing tabs and line breaks the way a browser reads an `href`:
@@ -3427,11 +3425,29 @@ it is an ordinary dependency and needs no attention unless you pinned it yoursel
 `kestrel upgrade check --from-host <version>` names the layer version the project comes from. Every rule of the
 layer declares the layer version in which the change it reports arrived, and a run leaves out the rules that
 version has already passed: with `--from-host 3.0.1`, only what arrived after 3.0.1 is reported. A rule that
-compares the project with the installed layer (`preset/problem`, `preset/override-drift`,
-`preset/delivery-dependencies`) has no such version and always runs. Without `--from-host` every rule runs. The flag needs
+compares the project with the installed layer (`preset/problem`, `preset/override-drift`) has no such version
+and always runs. Without `--from-host` every rule runs. The flag needs
 `@michaelthielemann/kestrel-cli` 6.1 or later.
 
-### Within 3.x
+### 3.x → 4.0
+
+`kestrel upgrade`, the command of `@michaelthielemann/kestrel-cli`, runs this layer's rules through the plugin the
+layer registers in its `package.json` (the `kestrel` field), so the layer has to be installed first:
+
+1. `pnpm add @michaelthielemann/kestrel-web@^4` in a branch, together with the Kestrel packages the layer asks for.
+2. `pnpm exec kestrel upgrade check --from <kestrel version> --from-host <layer version>` (for example
+   `--from 6.0.1 --from-host 3.0.1`) reports what arrived after the versions you name, in the layer and in Kestrel.
+   Without the two flags every rule runs. `fix --write` applies what it can with a preview; the rest is yours.
+3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
+
+The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
+`deps/nuxt-floor`, `deps/workspace-review` and `site/raw-html`; `preset/problem` and `preset/override-drift` compare the
+project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
+what else a consumer changes by hand.
+
+A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
+`npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0
+entries of `CHANGELOG.md` list its changes.
 
 A `dependencies` object on `kestrel-delivery-static` that you write yourself, in `kestrel.config.ts` or as an
 `overrides` entry of `presetModuleConfig()`, replaces the one the preset builds. Since the preset sets
@@ -3449,35 +3465,9 @@ reports the entry as `preset/robots-policy` (`warning`, manual): give it
 the entry `presetModuleConfig()` builds without that override are not reported. System → Delivery shows the policy
 `robots.txt` carries and where it comes from, and warns when nobody set one and crawlers are let in.
 
-### 2.x → 3.0
-
-`kestrel upgrade`, the command of `@michaelthielemann/kestrel-cli`, lists every known 5.8/2.0 → 6.0/3.0
-break with its location and a suggestion, and applies the mechanical ones with a preview. It runs this
-layer's rules through the plugin the layer registers in its `package.json` (the `kestrel` field), so the
-layer has to be upgraded first:
-
-1. `pnpm add @michaelthielemann/kestrel-web@^3` in a branch. Without it, the CLI finds the 2.x layer,
-   whose plugin is not built for it, and stops with `deps/host-outdated` before it changes anything.
-2. `npx -y @michaelthielemann/kestrel-cli@6 upgrade check` (or `pnpm dlx @michaelthielemann/kestrel-cli@6
-   upgrade check`) — with the project's own `@michaelthielemann/kestrel*` packages still at 5.x, this sees
-   only what a static read of your files can tell (dependency ranges, module lists, overrides).
-3. `npx -y @michaelthielemann/kestrel-cli@6 upgrade fix` bumps every out-of-range
-   `@michaelthielemann/kestrel*` dependency (`^6.0.0`), adds `@michaelthielemann/kestrel-cli` to
-   `devDependencies`, and adds `"sanitizeSvg"` to `features` when `delivery` needs it (see below); run it
-   with `--write`, then `pnpm install`.
-4. `pnpm exec kestrel upgrade check` again for the full report, `fix --write` to apply what it can, and fix
-   the rest by hand. This is the release's kestrel-side upgrade too: `kestrel upgrade` runs kestrel's own
-   rules next to the layer's, with this layer's media wiring (§6) built in: it reports a
-   `delivery-static.media` still set with the exact `publicPath`/`publicCopy`/`reservedPaths` this project
-   needs, and rewrites it when the module list names `delivery-static` literally; with `presetModuleConfig()`
-   it stays manual. It also rewrites the image-variant event pipeline and the media delete order for you,
-   among others. `--no-plugins` skips the layer's plugin, and without it `kestrel` cannot load
-   `kestrel.config.ts` and only tells you to fix the file so it loads.
-5. `nuxt typecheck`, `nuxt build`, boot it once, log in.
-
 #### Entries a new project has in pnpm-workspace.yaml
 
-A project that `create-kestrel` writes for kestrel-web 3.0 has these entries in `pnpm-workspace.yaml`, and
+A project that `create-kestrel` writes for kestrel-web 3.0.1 or later has these entries in `pnpm-workspace.yaml`, and
 a project created for 2.x does not:
 
 ```yaml
@@ -3543,315 +3533,6 @@ The other settings in that file (`minimumReleaseAge`, `trustPolicy`, `blockExoti
 them in the same step. The same section says how a project checks a release before it installs it, and what it
 does when no release comes.
 
-#### Scripts that call kestrel-web-upgrade
-
-The layer ships no binary. `scripts/host-binary` rewrites `kestrel-web-upgrade <command>` in
-`package.json` scripts to `kestrel upgrade <command>`, keeping a `pnpm`, `pnpm exec`, `yarn`, `cross-env`
-or `VAR=value` prefix. A runner that installs a missing package on the fly (`npx`/`pnpx` and
-`npm exec`/`npm x` without `--no`, `pnpm dlx`, `yarn dlx`, `bunx`, with any flags, or naming the package
-through `-p`/`--package`) would fetch and run whatever registry package has the unscoped name, so such a
-script is reported as an error and rewritten to the local `kestrel upgrade` (a `-p` form without an edit).
-In a Dockerfile, a shell script, a systemd unit, a CI file or any other command file of the project it
-reports the line with the command to use instead, as a warning, or as an error when a fetching runner
-calls it; in Markdown only the fetching form is reported; lockfiles are not read. kestrel's own
-`scripts/kestrel-binaries` does the same for an unscoped `npx kestrel …`.
-
-What changes:
-
-- Module config schemas are zod 4. A module of your own (§3, `kestrel.modules.ts`) needs `zod` `^4.6.6`
-  and keeps booting only when every node of its `configSchema` is built with zod 4.6.6 or later; Kestrel's
-  `deps/zod-range`, `zod/record-key`, `zod/object-default` and `zod/describe-order` raise the range and
-  rewrite the zod 3 forms they know, and Kestrel's upgrade guide
-  ([zod 4 schemas](https://github.com/MichaelThielemann/kestrel/blob/main/docs/upgrading.md#zod-4-schemas))
-  lists the rest to check by hand. `deps/zod-range` reports and raises a `zod` range that admits a release
-  below 4.6.6 in every `package.json` of the project, whatever uses it. A project that keeps zod 3 for its
-  own app code and has no modules of its own can leave that finding unapplied.
-- With `presetModuleConfig()` the media trash is on (`media.trashRetentionDays: 30`, §4, "The media trash"). A
-  delete in the admin runs `trashMedia` or `trashMediaFolder` and raises `media.trashed`; `DELETE
-  /api/media/:id` and `DELETE /api/media/folders/*path` stay final deletes but the admin no longer calls them.
-  `media.deleted` follows only when an item is deleted for good from the trash, at the earliest
-  `trashRetentionDays` later, and never while a page still uses it. A trigger of your own on `media.deleted`
-  needs one on `media.trashed` too, and an override of `deleteMedia` or `deleteMediaFolder` does not run for
-  deletes in the admin; set `media.trashRetentionDays: 0` to keep deleting at once (restore or empty the trash
-  first, since items left in it cannot be reached while the trash is off). An `exclude` of `deleteMedia` or
-  `deleteMediaFolder` leaves the trash and its final deletes (`purgeMedia`, `emptyMediaTrash`, the nightly
-  `purgeExpiredMedia`) in place; exclude those as well, or set `media.trashRetentionDays: 0`.
-- Media items carry one public URL, `path`, next to `variants[].path`; both now come from the API as
-  data. Remove any code that built `/api/media/<id>/file` or a variant URL from an id and read `path`
-  from the item instead. `mediaFileUrl` and `mediaVariantUrl` are gone from the admin composables, and
-  `KestrelMediaThumb` takes `path` instead of `id`.
-- `presetModuleConfig()` sets `publicPath: "/media"` on `media-default` and `images-default` (it was
-  `/api/media` on `images-default`), and, with `delivery`, `publicCopy: { prefix: "site/" }` on both
-  instead of a `media` option on `delivery-static`, which no longer accepts one. A hand-written module
-  list needs the same edits — see "Wiring the images module" (§6). The server now answers `/media/**`
-  itself; `/api/media` still exists unchanged. With `delivery` and SVG uploads still allowed,
-  `presetModuleConfig()` also now requires the `sanitizeSvg` feature; `fix` adds it to `features`
-  automatically (add `@michaelthielemann/kestrel-sanitize-svg` to your dependencies too).
-- Listing media or its folders (`GET /api/media` without `ids`, `GET /api/media/folders`) now requires a
-  signed-in caller and answers `401` to a public request; reading one item by id stays anonymous.
-- With `delivery`, the Node server answers `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt`
-  from the last export (§8, "Index files"), where it answered 404 before; a file of that name in `public/`
-  still wins. A hand-written `authz-roles` entry needs `indexFile: ["headers.cache-control", "headers.etag"]`
-  in its `anonymousFields`, or the server does not start; `preset/field-grants` names the grant. Under
-  `nuxt dev`, an empty `NUXT_PUBLIC_SITE_URL` now stands for the dev server's own origin (§8, "Site URL").
-- A caller without a session receives only the fields `anonymousFields` grants (§4, "What a visitor
-  without a session receives"): no `createdAt` or `updatedAt` of a document, no `folder`, timestamps,
-  `available` or `variantCounts` of a media item, no `bytes` or `state` of a variant. Signed-in editors and
-  admins receive what they received before. The preset ends every public read with `authz.fields`, and
-  `presetModuleConfig()` derives the grants, so a project built with it needs no change to its config.
-  - A hand-written module list adds `anonymousFields` to its `authz-roles` entry, or the server does not
-    start. `preset/field-grants` prints the grants `presetModuleConfig()` would derive for your model,
-    features and anonymous permissions, limited to the resources a pipeline cuts; kestrel's `pipelines/field-step` asks once and, answered `yes`, writes the grants it proposes
-    into that entry.
-  - A hand-written module list gives its `site-default` entry the `routes`, `prefixPrimary` and `reservedPaths`
-    that `presetModuleConfig()` derives ("What the builder expands to"): with `config: {}` the path steps of the page
-    pipelines cannot be built and the server does not start. `liveWhen` decides which pages have a public path;
-    a route without it gives every page one, whatever its status.
-  - An override of a read anonymous callers reach keeps `authz.fields:<resource>?shape=<shape>` as its last
-    step; `pipelines/public-override-field-step` names the step for each override that lacks it, says when
-    the override is harmless because visitors cannot reach it, and notes a field step that cuts another
-    resource than the preset's. Move your `exclude` and `overrides` into one `PresetPipelineChanges`
-    object and pass it to `presetModuleConfig({ pipelines })` as well: a resource whose every read it
-    excludes, or overrides behind a session, then gets no derived grant. `preset/field-grants` reports a
-    derived grant no pipeline cuts because the two functions got different changes, an own pipeline
-    whose resource needs a grant you name, and a hand-written `anonymousFields` that leaves out a resource
-    a preset read anonymous callers reach still cuts.
-  - A pipeline of your own that anonymous callers reach ends with the step as well; `pipelines/field-step`
-    appends it when it can tell the resource from the step that reads the answer.
-  - A page keeps that shape for every viewer: its data (`useSitePage()`, the `site:<path>` key) carries no
-    `createdAt` or `updatedAt`, signed in or not. Show a date through a field of your content model.
-    `site/private-fields` reports your code reading them, in `<script>` blocks and in the `{{ … }}` and `v-bind`
-    expressions of the same `.vue` file.
-  - `MediaItem` is the signed-in media answer; `PublicMediaItem` and the new `PublicPageDocument` are the
-    anonymous answers the API documents, and a media item the layer loads from a preset without `images`
-    has an empty `variants` list.
-- A step that throws answers `"<pipeline>/<step>: unexpected <ErrorName>"` instead of its message, for
-  every caller; the message is in the server log under the answer's `runId`. Code of yours that compares an
-  error text with what a throwing step said matches on `code` instead; kestrel's
-  `responses/thrown-error-text` names such files next to your own modules.
-- A step of your own that ends a run with `ctx.done()` declares `terminalOutput`; without it the run fails.
-  Kestrel's `steps/ctx-done-terminal-output` names every module of yours that calls `ctx.done()`.
-- A page's public path is unique, not its slug, and `site-default` owns it ([`paths.md`](paths.md)).
-  `pages.slug` must not be `unique` any more: `fix` removes the flag (kestrel's `site/routed-slug-unique`).
-  Every page answer carries `_paths`; a link built as `` `/${page.slug}` `` is wrong for a subpage and a
-  mounted collection's document (`consumer/slug-url`). An override of a page write, list or read must keep
-  the path steps; `preset/override-path-steps` inserts them (`fix`, once the write has its atomic group, so
-  a 2.x override needs one more pass). Renaming a page creates an automatic `301`. Pass `homeSlug` and
-  `prefixPrimary` to `presetModuleConfig()` when they differ from `"home"` and `false`.
-- Only pages and mounted collections are exported now ([`paths.md`](paths.md#mounted-collections)); a
-  2.x collection that carries `slug`, `status` and `body` loses its exported pages unless it is mounted.
-  `model/page-like-mount` asks for each such collection (default yes) and adds `mount: true` and, when
-  anonymous callers read pages, `"<collection>.read"` to `roles.anonymous`. Without an assigned page a mounted
-  collection keeps its 2.x top-level URLs.
-- `presetModuleConfig()` takes `homeSlug` and `prefixPrimary` from `shared/model`, and the server refuses to
-  boot when `site-default`, or `delivery-static` on `prefixPrimary`, disagrees with them. `preset/site-model-options` passes both, and
-  `definePreset()` takes `homeSlug` from `site-default`; it is an error when `shared/model` sets `prefixPrimary = true` or another home slug.
-  With a hand-written module list it reports only a `site-default` entry that disagrees with `shared/model`, as
-  an error naming that entry's `prefixPrimary` and `routes.pages.home`.
-  With `prefixPrimary = true`, add `&prefixPrimary=true` to the `site.resolveLinks` rules of an override of
-  `resolvePage`, `getSettings` or `resolve<Name>` by hand (`preset/override-drift` notes the difference only).
-  The first render of each page then removes its old unprefixed files, the root page among them, so a static
-  host needs redirects from `/` and from the old paths (§8, "Site URL").
-- `fix --write` repeats its checks until nothing more changes, so a 2.x override gets its atomic group and
-  its path steps in one run. After a dependency change it asks for `pnpm install`; run `fix --write` once more
-  afterwards, since a question such as `model/parent-offer` appears only once the project loads.
-- A page whose path equals or lies under `/api`, `/admin` or `/media` is rejected, and so is a locale of
-  those names.
-- An uploaded image can be put into content only once its `available` field is not `false`; the admin's
-  media picker already enforces this.
-- A statically delivered site navigates without `/api` (§8). The first start after upgrading re-renders
-  every page in the background, which gives every exported page the static marker and the build id. A page
-  exported by an earlier release keeps calling `/api` on navigation until it is rendered again; forwarding
-  `/api/` to the origin (§8.5) keeps such a site working in the meantime. `check`/`fix` reminds you of
-  this once, with `ops/publish-all`, whenever `delivery` is on.
-- The proxy's forwarding headers count only from a peer in `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`, default
-  loopback (§7, "Restricting access by IP"). Before deploying, find the address your proxy and your
-  platform's health check connect from and list it unless it is loopback; otherwise every request is
-  attributed to the proxy. `check` names each file that sets `_TRUSTED_HEADER` or `_TRUST_PROXY` without
-  the list, with `ops/trusted-proxies`, and the server log names each peer whose headers it ignored.
-- Pages are re-rendered when content they show changes (§8, "Pages that show other content"). An override
-  of `setSettings` or of a single collection's `set<Name>` must keep the new atomic group around its
-  `content.set:` step, and keep or gain its `events.emit:settings.updated` / `events.emit:<name>.updated`
-  followed by `events.relay`. A client that read `_llms` from `PUT /settings` or a page save, or `{ documents,
-  live, errors }` from **Publish all**, reads `{ marked }` and the stale status instead. A hand-written module
-  list needs `dependencies: { render, rendererReadsDocument: true }` on `kestrel-delivery-static` (`render:
-  "events"` with `kestrel-events-queue`, `"background"` otherwise) and, with the queue, `lanes:
-  lanesFor(features)` on `kestrel-events-queue`. The upgrade tool covers these:
-  - `preset/delivery-dependencies` gives `kestrel-delivery-static` the `dependencies` of your event delivery
-    (`fix`): on an entry written in `kestrel.config.ts` it adds them or corrects `render`; on an entry
-    `presetModuleConfig()` builds with other features than `definePreset()` gets, it adds an `overrides`
-    entry for the module to that call. A `dependencies` object without `maxAgeSeconds` is reported as well
-    (see "Within 3.x" above).
-  - `preset/ratelimit-buckets` writes the `loginAccount` (with its `knownDevices`) and `passwordCheck`
-    buckets, with the layer's defaults, into a `kestrel-ratelimit-memory` entry written in `kestrel.config.ts` whose `buckets` lack
-    them (`fix`). Until then the layer boots with those defaults.
-  - `ops/device-key` reports (`manual`) a project whose login remembers known devices, without the `mfa`
-    feature and without `KESTREL_DEVICE_KEY` in any deployment file: its device cookies are signed with a
-    random key per process, so set the variable for known devices to survive a restart and to be recognised
-    by every instance. The rule reads the upgrade tool's copy of the project: in a git repository the files
-    git tracks or would add, otherwise every file outside a hidden directory such as `.github/`. Neither
-    copy holds a file named `.env` or `.env.*`, `.env.example` included. Of those files it reads shell
-    scripts, `*.env` files, YAML, TOML, `.conf` and `.service` files, `Dockerfile`, `Containerfile`, `Procfile`, JSON other than `package.json`
-    and the lockfiles, and `.ts`, `.mjs` and `.js` sources; naming the variable in a manifest, a pipeline
-    YAML or a compose file settles the finding.
-  - `preset/media-focus-grant` reports (`manual`) a `roles.anonymousFields.media` grant that keeps
-    `variants` for visitors but not `focus`, the item's `width` and `height`, `framing.width` and
-    `framing.height`, or, as `variants[]` fields, all of `variants[].size`, `.path`, `.width`, `.height` and
-    `.crop`. The finding says what the gaps do on a
-    public page (see "What a visitor without a session receives"), the missing `.crop` once every other
-    variant member is granted, and names all the fields to add.
-  - `preset/queue-lanes` sets `lanes` (and a missing `relayPipelines`) on a `kestrel-events-queue` entry
-    written in `kestrel.config.ts` to what `lanesFor(features)` gives (`fix`).
-  - `preset/override-emit` forward-ports a 2.x `setSettings` or `set<Name>` override in one edit (`fix`). It
-    finds the write (`content.set:settings`, or the group that already holds it), wraps it in its atomic
-    group, and adds `events.emit:settings.updated` / `events.emit:<name>.updated` where the default has it:
-    right after the group, or inside it with `eventsQueue`. `events.relay` follows the emit; one that sat
-    before the write moves there. `delivery.exportLlms` goes, with or without arguments, because the default
-    requests it after the re-renders. Your other steps and your comments keep their place. The edit goes to
-    the `definePreset()` call whose override the project loads. On the queue, an emit that sits right after
-    the write's group (where the inline delivery has it) is moved into the group, so the event commits with
-    the write; this is a warning, since the preset accepts either place.
-    `preset/settings-llms` reports, as an error, an override that emits but still runs `delivery.exportLlms`,
-    which stops the boot, and `fix` removes that step, since `settingsDependents` requests the export.
-  - `runtime/media-event-ids` notes your own triggers on `media.updated`, `media.deleted`,
-    `images.variantsChanged`, `media.trashed` or `media.restored`, each with what raises it: a folder
-    deletion and every delete for good from the trash (`media.deleted`), every move into the trash
-    (`media.trashed`) or out of it (`media.restored`) and the events `images-default` raises itself arrive
-    with `id: null` and every affected id in `ids`.
-  - `runtime/media-trash-deletes` notes, while the media trash is on, an own trigger on `media.deleted`
-    without one on `media.trashed` for the same pipeline, and an override of `deleteMedia` or
-    `deleteMediaFolder`: a delete in the admin runs the trash pipelines and raises `media.trashed`, and
-    `media.deleted` follows only at the delete for good.
-  - `responses/delivery-async` notes code in `app/` or `server/` that reads `_llms` or the old Publish all
-    counts; `static/server-cache` notes, with `delivery`, cached handlers, cached functions, `useStorage`
-    and cached `/api` route rules, whose answers a page's render does not record as reads.
-  - Switching to the queue through `fix` also sets `lanes` and `delayMs` on the new `kestrel-events-queue`
-    entry and the queue's `dependencies` on a `kestrel-delivery-static` entry written in `kestrel.config.ts`,
-    in one edit of its config, so a single run never writes the key twice. It places the emit of an override
-    inside the write's group, whether `preset/override-emit` adds it in the same run or added it earlier. With `delivery`, it asks whether
-    `pageDependents`, `settingsDependents` and `mediaDependents` may run more than once, as for every other
-    event pipeline (they may: marking twice renders once).
-
-- Static delivery writes `sitemap.xml` and `robots.txt` next to `llms.txt` and `llms-full.txt` and keeps
-  all four current (§8, "Index files"). Set `NUXT_PUBLIC_SITE_URL` before the first start, or pages carry no
-  canonical link and no sitemap is written, and decide the robots policy: without `robots.policy` or `KESTREL_ROBOTS_POLICY` a
-  production build allows crawlers, `nuxt dev` keeps them out. The Node server answers `/robots.txt` with the
-  exported file ([`deployment.md`](deployment.md) §7, "Index files"), but a `robots.txt` of your own in
-  `public/` comes first and is the one crawlers get from it, so remove that file to let the policy decide,
-  `disallow` on a staging server included. A host that serves the export answers with the exported file, and
-  a `robots.txt` of your own served by the web server competes with it. The first start overwrites a
-  `robots.txt` or `sitemap.xml` under the prefix, so set `robots: false` (and `sitemap: false` for a sitemap of
-  your own) before it; afterwards `<prefix>robots.txt` must be deleted by hand. Every site page now sets its
-  canonical link, `og:url` and `og:site_name`, which replace tags of the same key from `app.vue`, a layout, a
-  block or `app.head`; give yours `tagPriority: "critical"` to keep it (§8, "Site URL"). Pages you
-  placed under `site/` yourself are removed once by the first runs of `resumeStalePages` unless their path is
-  in `reservedPaths` (§8, "Leftover page files"); reserve them before the first start. The upgrade tool covers
-  the rest:
-  - kestrel's `delivery/site-url` moves `llms.siteUrl` of a hand-written `kestrel-delivery-static` entry to
-    its top-level `siteUrl`; take that value from `NUXT_PUBLIC_SITE_URL` (§3, "What the builder expands
-    to"). `presetModuleConfig({ llms: { siteUrl } })` throws, since the preset takes the site URL only from
-    `NUXT_PUBLIC_SITE_URL`. `preset/llms-site-url` finds it even though the project does not load, removes the
-    key (`fix`) and names its value, which belongs in `NUXT_PUBLIC_SITE_URL` wherever the server runs.
-  - kestrel's `delivery/export-llms` rewrites a `delivery.exportLlms` step, which no longer exists and
-    stops the boot, to `delivery.requestIndexes`. `preset/settings-llms` removes it from a `setSettings`
-    override instead when `settingsDependents` already requests the export, and `preset/override-delivery`
-    and `preset/own-pipeline-delivery` remove it with the inline publish of an override or own pipeline
-    whose event reaches `publishPage`.
-  - `preset/queue-lanes` adds the `indexes` lane and the `delayMs` of `delaysFor(features)` to a
-    `kestrel-events-queue` entry written in `kestrel.config.ts` (`fix`).
-  - kestrel's `delivery/robots-policy` notes a hand-written `kestrel-delivery-static` entry without
-    `robots.policy`; `presetModuleConfig()` always passes one.
-
-**What stays manual after `fix --write`.** When the report after `fix --write` still lists an error, it is one
-of these, each named there:
-
-- An override whose write steps do not sit as one run in the 3.0 default's order, for example with a step of
-  your own inside the window: the tool asks whether to include that step in the atomic group, and offers
-  that only when a preview shows every step of the group is safe inside it; otherwise wrap the write, add the
-  emit and `events.relay`, or `exclude` the pipeline and define your own.
-- An override or pipeline the tool cannot locate: one that is not a literal array in
-  `definePreset({ overrides })` or a `definePipeline({ name, steps })` call, or one that more than one
-  `definePreset()` call in the file overrides. Only `preset/override-emit` tells such calls apart, by the
-  steps the project loads, and it too leaves them to you when their steps are the same.
-- A `kestrel-delivery-static` entry that is neither written in `kestrel.config.ts` nor built by exactly one
-  `presetModuleConfig()` call, or whose `config`, `dependencies` or `overrides` is not an object literal.
-- `kestrel-events-queue` lanes that exist but leave page renders or image variants out, and lanes that lack
-  only the `indexes` lane where the tool cannot add it: lanes set through `overrides` on the events-queue
-  module, or lanes that already name `refreshIndexes` or an `indexes` lane with other members.
-- A `delayMs` on the events-queue entry that names a pipeline the preset does not compose
-  (`preset/delay-pipeline-unknown`), or that leaves out or changes the delay of `refreshIndexes` or
-  `refreshLlms` (`preset/index-export-delays`): spread `delaysFor(features)` into it and keep your own
-  pipelines after it, `{ ...delaysFor(features), digest: 60000 }`.
-- `sanitizeSvg` when `features` is built by a function call, and installing packages after the range bumps.
-- The anonymous field grants of a hand-written `authz-roles` entry until you answer `pipelines/field-step`,
-  a grant for a resource of your own pipeline, and an override of a public read without its field step.
-- Everything reported as a note (`info`): code of your own that reads media events, old response fields or
-  server caches, which the tool cannot change for you.
-- Code on exported pages follows the rules in §8, "What an exported page requests": deterministic keys
-  that carry the locale, never `useId()`, data transferred without `useState`. `useSiteSettings()` stores
-  its data under `site:settings:<locale>`, and a media item the layer loads keeps its public fields only
-  (`PublicMediaItem`). The upgrade tool checks your own `app/` code for the shapes that break on a static
-  site: `site/settings-key` catches `refreshNuxtData`/`clearNuxtData`/`useNuxtData` still naming the old,
-  unscoped `"site:settings"` key (manual — the location and the locale key are yours to fill in);
-  `static/unstable-key` reports (never edits) a fetch key built from `useId()` or a fixed key next to a
-  `watch` on `useSiteLocale()`; `static/route-cache` reports an `isr`/`cache`/`swr` route rule on a page
-  route once `delivery` is on, since `delivery-static` cannot publish through it; `site/private-fields`
-  reports your own code reading a media item's `folder`, `createdAt`, `updatedAt`, `variantCounts` or a
-  variant's `state` — none of them survive into `PublicMediaItem` — and a page's `createdAt` or `updatedAt`
-  read directly off `useSitePage()`, a `site:` data key or a value typed `PageDocument`, whether the call is awaited
-  or not. Each `<script>` block is checked with the names it binds itself, and the `{{ … }}` and `v-bind`
-  expressions of the same `.vue` file's template with the names its scripts bind, except where a `v-for` or
-  `v-slot` declares the same name; it does not follow a value handed on through a prop or a function, nor
-  directives such as `v-if`, `v-show` or `v-html`. `site/raw-html` warns about
-  every block, layout or collection view that renders HTML itself instead of through `<KestrelRichtext>`
-  (§5, "Block authoring rules"), the `Prose.vue` block earlier projects were created with among them.
-- A hand-written `modules` list needs `events-inmemory` plus exactly one of `events-direct`/`events-queue`;
-  a project built with `presetModuleConfig()` already has this and needs no change.
-- An `overrides` entry of a write pipeline must keep the atomic group around its content write, and keep
-  `events.relay` when it keeps an `events.emit:` step. `fix` forward-ports the common shape itself — the
-  2.x default's write and its trailing emit as plain steps — into the 3.0 group and relay; it asks first
-  when your own steps sit in the same window, and only falls back to naming the pipeline and step when it
-  cannot locate the override's own step list at all. Keeping the pipeline out of the preset entirely
-  (`exclude`) is never done for you: `fix` only names the trigger or route excluding it would lose, since
-  moving the override into `pipelines/index.ts` as your own pipeline, with the same trigger, is your call.
-- An override that still runs `delivery.publish:<collection>`, `delivery.unpublish:<collection>` or
-  `delivery.exportLlms` inline, once the 3.0 default moved that publish to the pipeline its event relays
-  to, publishes twice. `fix` removes exactly those steps once it can prove the relayed pipeline already
-  runs the same step for the same collection; an own pipeline in `pipelines/index.ts` with the same shape
-  is asked instead, defaulting to remove.
-- `media.folderItems` is renamed to `media.listFolderItems`.
-- `revisions.reassignAuthor` now requires `verifiedUser`, written by a preceding
-  `authn.verifyUser:<path>`.
-- Write responses carry the document plus `_events` (a `DELETE` answers `{ _events }`), not
-  `{ document, delivery, llms }`; a custom client reading the old shape needs updating.
-- `GET /api/ready` and `GET /api/health` read the module's `health()`; a custom health probe reading the
-  old shape needs updating.
-- With the `eventsQueue` feature, `relayPipelines` decides which subscribers still answer inside the
-  request: `presetModuleConfig()` sets it to the pipelines that publish or unpublish content, so a page
-  edit's response still carries the delivery outcome; every other subscriber (image variants, the login
-  audit, a deleted user's follow-ups) moves to the worker and answers moments later. A hand-written
-  `events-queue` module entry without `relayPipelines` gets one added by `fix`.
-- A content field name may not start with `_`. Run `kestrel upgrade data --db <file> --out <report>`
-  against your production database first, then `check --data-report <report>`: a field whose old,
-  underscored column holds zero stored values renames automatically in `shared/model.ts`; one that still
-  holds a value asks for the new name (or to remove the field) with no default, so you only confirm once a
-  migration has copied it to the new key. Without a data report it still asks, with no default. A rename
-  answered and written without proving the count keeps warning on every later `check` while the old column
-  still holds a stored value, until a migration clears it.
-
-**The queue offer.** A project still on inline delivery is offered a one-line switch: `fix` asks whether to
-add `"eventsQueue"` to `shared/model.ts`'s `features` array — a hand-written module list that names
-`@michaelthielemann/kestrel-events-direct` literally gets that entry replaced too, with `relayPipelines`
-set from your answer below. It only offers this once a boot preview can verify the switch, when there is
-an event to move, nothing suggests the process exits between requests, and the switch introduces no new
-boot error. Accepting it asks two more questions: `relay-pipelines`, which pipelines should still deliver
-inside the write request (defaulting to the ones that publish or unpublish content, so a page edit's
-response still carries the outcome), and, for every other consumer event pipeline, whether it is safe to
-run twice for one event or deduplicates by `eventId` — answering no for any of them withdraws the whole
-switch, since at-least-once delivery may run it more than once. Once switched, uploads and other requests
-answer at once while everything else runs in the worker moments later, retried with backoff on failure.
-The default throughout is no; nothing switches unless you say yes to all of it.
-
 ### 1.x → 2.0
 
 - A collection name has to match `^[a-z][a-z0-9_]*$`; a camelCase name such as `blogPosts` is rejected
@@ -3873,310 +3554,37 @@ The default throughout is no; nothing switches unless you say yes to all of it.
 
 ### Upgrade rule reference
 
-Every finding of `kestrel upgrade check` links to one of the subsections below. "Auto" means `fix` can write the
+A finding of `kestrel upgrade check` links to a section of this guide; the rules below have a subsection of their
+own, the others are described where their finding links to. "Auto" means `fix` can write the
 change, "manual" means you make it, and "information" means the finding is a note that never edits anything.
-
-#### consumer-slug-url
-
-`consumer/slug-url` (information) names a file of your own code that builds a page URL from a slug, such as ``
-`/${page.slug}` ``. A subpage, a mounted collection's document and a page in another locale have a longer public
-path than their slug, so such a URL points to the wrong place. Read the document's `_paths` (locale to public
-path), or the resolved `_links` entry of a link, instead of building the URL yourself.
-
-#### deps-layer-range
-
-`deps/layer-range` (error) reports a `@michaelthielemann/kestrel-web` dependency whose range still pins an older
-major than the one this version of the tooling expects. `fix` rewrites the range in `package.json` to `^3.0.0`;
-when the entry cannot be edited the finding is manual. Ranges without a readable major (`link:`, `workspace:`,
-`latest`) are left alone.
-
-#### model-page-like-mount
-
-`model/page-like-mount` (warning) names a collection that carries `slug`, `status` and `body` but is not routed.
-A 3.x preset exports routed collections only, so its documents are no longer exported to `/<slug>` and their old
-exported files stay behind. A collection without a `title` field is reported as manual: give it one and `mount:
-true`, or leave it unrouted. Otherwise `fix` asks whether to mount the collection (default yes); yes adds
-`mount: true` to it in `shared/model.ts` and, when anonymous callers read pages, `"<collection>.read"` to their
-role. If the model cannot be edited, add `mount: true` yourself, or leave the collection unrouted.
-
-#### model-parent-offer
-
-`model/parent-offer` (information) notes that `pages` has no `parent` field. With one, a page can sit below
-another page and its public path starts with the parent's path. `fix` asks once, defaulting to no; yes adds
-`parent: { type: "ref", to: "pages" }` to `pages.fields` in `shared/model.ts`. Where the file cannot be edited,
-add the field yourself.
-
-#### ops-device-key
-
-`ops/device-key` (warning, manual) fires when the login remembers known devices but neither the `mfa` feature
-nor `KESTREL_DEVICE_KEY` provides a key for the device cookies. The server then signs them with a random key per
-process, so every restart and every other instance forgets the known devices. Set `KESTREL_DEVICE_KEY` (64 hex
-digits, for example from `openssl rand -hex 32`) in the production environment and name it in a deployment file
-such as a manifest, pipeline YAML or compose file, which is where the check looks for it.
-
-#### ops-publish-all
-
-`ops/publish-all` (information) appears while `delivery` is on, because this upgrade changes what an exported
-page carries (the static marker, the build id and several page-data keys). Nothing needs to be run: the first
-start of the upgraded build re-renders every published page in the background, and System › Static delivery
-shows the progress.
-
-#### ops-trusted-proxies
-
-`ops/trusted-proxies` (information) names a deployment or config file that sets a trusted header or `trustProxy`
-while the project sets no `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`. Forwarding headers count only when they come
-from a trusted proxy, which defaults to loopback, so a proxy connecting from another address is ignored and
-every request is attributed to the proxy. Find the address your proxy and the platform's health check connect
-from and set `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` to it unless it is loopback; the server log names every peer
-whose forwarding headers it ignored.
-
-#### pipelines-public-override-field-step
-
-`pipelines/public-override-field-step` (information) names an override of a read that the preset ends with
-`authz.fields`. An override replaces the whole step list, so the field step is gone, or the override ends with a
-cut for another resource than the preset's, which answers visitors with that resource's grant. Append the step
-the finding names; boot refuses the override only when anonymous callers reach it, and the finding is worded
-accordingly. kestrel's own `pipelines/field-step` rule offers the edit once boot reports the problem.
 
 #### preset-delivery-dependencies
 
 `preset/delivery-dependencies` covers the `dependencies` config of `kestrel-delivery-static`, which tells the
-module what a page's render read. An entry without `dependencies` is an error when the preset would refuse the
-composition and a warning otherwise; `fix` adds `dependencies: { render, rendererReadsDocument: true }` to a
-literal entry in `kestrel.config.ts`, and an entry built by `presetModuleConfig()` or with a wrong `render` mode
-is manual. A `dependencies` object without `maxAgeSeconds` is a warning with its own fix: see "Within 3.x"
-above.
-
-#### preset-field-grants
-
-`preset/field-grants` concerns `roles.anonymousFields`, which decides what visitors without a session keep of
-each answer. For a hand-written `authz-roles` entry without `anonymousFields` it is information: the preset's
-public reads end with `authz.fields` and the server does not start while that grants anonymous callers nothing,
-so the finding lists the grants `presetModuleConfig()` would derive for your model and features, to copy. Once
-grants exist it is an error (manual) when a pipeline that anonymous callers reach cuts a resource no grant
-names, or when a grant names a resource no pipeline cuts, for example because `presetModuleConfig()` lacked the
-`exclude` or `overrides` that `definePreset()` got. While the layer range is still 2.x it also lists which
-fields visitors keep. The rule never edits; kestrel's `pipelines/field-step` writes grants when answered.
-
-#### preset-llms-site-url
-
-`preset/llms-site-url` (auto) reports `presetModuleConfig({ llms: { siteUrl } })`, which the preset refuses, so
-`kestrel.config.ts` does not load. The site URL for `sitemap.xml`, `llms.txt` and every page's canonical link,
-`og:url` and `og:image` comes from `NUXT_PUBLIC_SITE_URL` only. `fix` removes the key (the whole `llms` option
-when nothing else is left in it); set `NUXT_PUBLIC_SITE_URL` to the former value wherever the server runs.
-
-#### preset-media-focus-grant
-
-`preset/media-focus-grant` (warning, manual) fires when `roles.anonymousFields.media` keeps the image variants
-for visitors but omits fields the public image rendering reads, such as `focus`, `width`, `height`, `framing` or
-members of the variants (`path`, `size`, `width`, `height`, `crop`). Without them visitors lose the focal point,
-the aspect box, the variant URLs or the crop that the rendered image relies on. The finding lists the missing
-fields; add them to `roles.anonymousFields.media`. The grant is your own, so the rule never edits it.
-
-#### preset-missing-sanitize-svg
-
-`preset/missing-sanitize-svg` (auto) reports a `features` list that has `"delivery"` without `"sanitizeSvg"`.
-Delivery turns on the media `publicCopy`, and `presetModuleConfig()` refuses that combination while SVG uploads
-are still allowed. `fix` adds `"sanitizeSvg"` to `features`; when the project does not yet depend on
-`@michaelthielemann/kestrel-sanitize-svg`, add that package too.
-
-#### preset-override-delivery
-
-`preset/override-delivery` reports an override that still runs `delivery.publish:<c>`, `delivery.unpublish:<c>`
-or `delivery.exportLlms` inline although the default moved them to the pipeline its event relays to, so the page
-is published twice. `fix` removes those steps from the override's step array when the relayed pipeline provably
-runs them already, and the finding is manual when the array cannot be located. Pipelines you defined yourself
-are covered by `preset-own-pipeline-delivery`.
+module what a page's render read. A `dependencies` object without `maxAgeSeconds` is a warning, because
+`presetModuleConfig()` sets that key and an object of your own replaces the preset's as a whole; `fix` adds
+`maxAgeSeconds: 86400` to a literal entry in `kestrel.config.ts`, and an entry built through the `overrides` of
+`presetModuleConfig()` gets the key by hand. `maxAgeSeconds: null` keeps the safety net off and is not reported.
 
 #### preset-override-drift
 
 `preset/override-drift` (information) lists steps that the preset's own pipeline runs and your override of it
 lacks. It never changes anything: review whether the override should run them too. Field steps, path steps,
-guard steps and write companions are left to rules of their own.
-
-#### preset-override-emit
-
-`preset/override-emit` reports an override that drops an `events.emit:` step which a dependents pipeline listens
-to. The pages that show what the override writes are then not re-rendered, and the preset refuses the
-composition. `fix` adds the emit next to the write and `events.relay` after it, as the preset's default has
-them, and drops an inline `llms.txt` export; it is manual when the override's step array cannot be located. With
-`eventsQueue`, an emit that sits right after the write's atomic group is a warning: the preset accepts it, but
-the event would not commit with the write, so `fix` moves it into the group.
-
-#### preset-override-group
-
-`preset/override-group` (error) reports an override that dropped the atomic group the preset's default wraps
-around its write steps. `fix` wraps the write steps in `{ atomic: [...] }` when the override's own step array
-contains exactly those steps in that order, folding the edit into the one that adds a missing emit. When your
-own steps sit in the same window, `fix` asks whether to include them in the group (offered only after a preview
-boot shows no new error), to exclude the pipeline from the preset, or to review it yourself. Excluding is never
-applied automatically, since it would also remove the routes and event triggers the pipeline serves.
-
-#### preset-override-path-steps
-
-`preset/override-path-steps` reports an override of a pipeline that the preset wires into the path index (a
-routed collection's write, list or read, `resolvePage`, or `setSettings` with mounted collections) and that
-lacks one of the path steps. Boot rejects a write that does not end its atomic group with the index and announce
-steps, and a read without `site.attachPaths` answers without `_paths`. `fix` inserts each missing step at the
-position the preset's own pipeline uses; it waits for `preset-override-group` when the write has no atomic group
-yet, and is manual when the step array cannot be located.
-
-#### preset-override-relay
-
-`preset/override-relay` reports an override that emits an event but lacks `events.relay`, so with the queue the
-event is never handed on. `fix` appends `events.relay` after the pipeline's last `events.emit:` step; it is
-manual when the pipeline has no emit step or the array cannot be located. An override that also dropped a
-watched emit is handled by `preset-override-emit`, which adds both together.
-
-#### preset-own-pipeline-delivery
-
-`preset/own-pipeline-delivery` covers a pipeline you defined yourself in `pipelines/index.ts` that runs
-`delivery.publish`, `delivery.unpublish` or `delivery.exportLlms` inline while emitting an event that a relay
-pipeline runs the same steps for, so it publishes twice. Because the pipeline is yours, `fix` asks before
-removing the steps; a "keep" answer leaves them and the finding turns into a note. It is reported only when the
-relayed pipeline provably runs the same steps, and is manual when the step array cannot be located. For
-overrides of preset pipelines see `preset-override-delivery`.
+guard steps and write companions are left out; the preset's own composition check reports those.
 
 #### preset-problem
 
-`preset/problem` (error, manual) forwards a problem that the preset's own composition check reports and that no
-more specific rule owns, using the problem's code as the rule name and its message verbatim. Resolve the
+`preset/problem` (error, manual) forwards a problem that the preset's own composition check reports, using the
+problem's code as the rule name and its message verbatim. Resolve the
 override or configuration the message names, then run `check` again.
-
-#### preset-queue-lanes
-
-`preset/queue-lanes` reports a hand-written `kestrel-events-queue` entry whose `lanes` or `delayMs` differ from
-what `presetModuleConfig()` gives. Without lanes, page re-renders, the index exports and image variants run in
-the queue's main lane and delay uploads, publishing and the login audit, and the preset refuses it (error).
-Without `delayMs`, every save exports the index files at once (warning). `fix` sets `lanes` to
-`lanesFor(features)`, `delayMs` to `delaysFor(features)` and adds a missing `indexes` lane or `relayPipelines`;
-it is manual when the entry is not a literal in `kestrel.config.ts` or its `lanes` or `delayMs` name the wrong
-pipelines.
-
-#### preset-ratelimit-buckets
-
-`preset/ratelimit-buckets` (warning; auto, manual when the entry cannot be edited) reports a
-`kestrel-ratelimit-memory` entry in your config whose `buckets` lack a bucket the layer's pipelines check. The
-layer fills such a bucket with its defaults at boot; `fix` writes the missing buckets into the entry so the
-limits are visible and can be tuned next to the others. An entry that `presetModuleConfig()` builds already
-carries every bucket and is not reported.
-
-#### preset-relay-scope
-
-`preset/relay-scope` (information) notes that a hand-written `events-queue` entry has no explicit
-`relayPipelines`. `presetModuleConfig()` fills it from `relayPipelinesFor(features)`; for a hand-written module
-list `fix` adds `relayPipelines` with that value when a literal entry can be found, and otherwise you add it by
-hand.
 
 #### preset-robots-policy
 
 `preset/robots-policy` (warning, manual) reports a `kestrel-delivery-static` entry that writes `robots.txt`
 without a `robots.policy`. It then decides by the `NODE_ENV` of the running process and never reads
 `KESTREL_ROBOTS_POLICY`, so a staging server started in production mode lets crawlers in. Set `robots: { policy:
-envRobots().policy ?? "allow" }` on the entry; the details are under "Within 3.x" above.
+envRobots().policy ?? "allow" }` on the entry; the details are under "3.x → 4.0" above.
 
-#### preset-schemas-collections-ui
-
-`preset/schemas-collections-ui` reports a hand-written module list that calls `presetSchemas()` or
-`definePreset()` without `collectionsUi`. A field the collection UI shows as a link then has no schema, or is
-not checked on write, and the server does not start. `fix` passes the default export of `shared/collections-ui`
-to the call in `kestrel.config.ts` and adds the import when it is missing; where the call cannot be edited the
-finding is manual.
-
-#### preset-site-model-options
-
-`preset/site-model-options` reports a config whose `presetModuleConfig()` does not pass `homeSlug` and
-`prefixPrimary` from `shared/model`. The server refuses to boot when the model declares `prefixPrimary = true`
-or a home slug other than `"home"` (error); otherwise the URLs only match while both keep their defaults
-(warning). `fix` passes both values to `presetModuleConfig()`. A config that writes the `site-default` entry by
-hand is reported only when it disagrees with `shared/model`, and is manual: give the entry the same
-`prefixPrimary` and `routes.pages.home`, and the `delivery-static` entry the same `prefixPrimary`.
-
-#### preset-settings-llms
-
-`preset/settings-llms` (error) reports an override of `setSettings` that still runs `delivery.exportLlms`, which
-`kestrel-delivery-static` no longer has, so boot fails. `settingsDependents` re-renders the pages and then
-requests the index exports. `fix` removes the step when the pipeline runs `delivery.requestIndexes` on an event
-the override emits; otherwise remove it yourself and keep the emit.
-
-#### runtime-media-event-ids
-
-`runtime/media-event-ids` (information) names a trigger of your own on a media event whose payload can arrive
-with `id: null` and the affected ids in `ids`: folder deletions, every delete for good from the trash, moves
-into and out of the trash, and the events `images-default` raises. A pipeline that reads only `payload.id`
-misses them; read `payload.ids` as well.
-
-#### runtime-media-trash-deletes
-
-`runtime/media-trash-deletes` (information) applies while the media trash is on, which `presetModuleConfig()`
-composes unless `media.trashRetentionDays` is `0`. A delete in the admin then runs `trashMedia` or
-`trashMediaFolder` and raises `media.trashed`, and `media.deleted` follows only when an item is deleted for
-good. The finding notes an override of `deleteMedia` or `deleteMediaFolder` that no longer runs, an exclude of
-either that leaves the trash pipelines in place, and an own trigger on `media.deleted` without one on
-`media.trashed`. Move extra steps into the trash and purge pipelines, exclude those too, or set
-`media.trashRetentionDays: 0`.
-
-#### responses-delivery-async
-
-`responses/delivery-async` (information) names a client of your own in `app/` or `server/` that reads `_llms`
-from a settings or page save, or `documents`, `live` or `errors` from Publish all. Saves no longer answer with
-`_llms`, because `llms.txt` is written in the background after the re-renders. Publish all answers `{ marked }`
-at once; read the progress from `GET /admin/publish-status/pages`. The rule is a heuristic and never edits.
-
-#### site-media-paths
-
-`site/media-paths` (error, manual) runs the layer's boot-time media path check statically over the configured
-modules, so `check` reports what boot would refuse, such as a `publicPath` of `/api/media`. See the media wiring
-in §6: `publicPath` and `publicCopy: { prefix: ... }` on both media modules, and `reservedPaths` on
-`delivery-static`. It stays silent while `delivery-static` still has its old `media` option, which another rule
-reports.
-
-#### site-media-url-from-id
-
-`site/media-url-from-id` (manual) names a file that builds a media URL by hand from an id, such as ``
-`/api/media/${id}/file` `` or `"/api/media/" + id`. Production serves only the export's bucket prefix and has no
-`/api` route, so the file answers 404 once the page is exported. Read the item's public `path` instead, as
-`pickImageSources` and `useMediaItem` do; §6, "Rendering a non-image file" has an example.
-
-#### site-private-fields
-
-`site/private-fields` (information) names code that reads a field a visitor without a session never receives:
-`folder`, a timestamp, `variantCounts` or a variant's `state` off a media item, or a timestamp off a page loaded
-by `useSitePage()`. The value is `undefined` on the static site and on every anonymous read. Stop reading the
-field; for a date on a page, use a field of your content model. Values handed on through props or functions are
-not followed.
-
-#### site-settings-key
-
-`site/settings-key` (manual) reports `refreshNuxtData`, `clearNuxtData` or `useNuxtData` called with the
-unscoped key `"site:settings"`. `useSiteSettings()` stores its data per locale as `site:settings:<locale>`, so a
-call with the old key never finds or clears it. Use the locale-scoped key, for example ``
-refreshNuxtData(`site:settings:${locale.value}`) ``.
-
-#### static-route-cache
-
-`static/route-cache` (information) names a `routeRules` entry in `nuxt.config.ts` that turns on caching
-(`cache`, `swr` or `isr`) for a pattern matching page routes while `delivery` is on. delivery-static publishes
-those pages itself, so the cache and the export disagree about what is current. Remove the key from the rule, or
-scope the pattern to a route delivery-static never publishes.
-
-#### static-server-cache
-
-`static/server-cache` (information) applies with `delivery`: a page depends on what its server render reads
-through `/api` in the same process, and an answer served from a cache kept across requests
-(`cachedEventHandler`, `cachedFunction`, `useStorage`, or a `cache`, `swr` or `isr` route rule on `/api`) is not
-seen as a read. A page that shows such data is not re-rendered when the data changes. Read the data through
-`useApi()` during server rendering without a cache, or set `dependencies.maxAgeSeconds` on
-`kestrel-delivery-static` below the default of 86400 seconds so those pages are re-rendered more often. The rule
-is a heuristic and never edits.
-
-#### static-unstable-key
-
-`static/unstable-key` (information) names a keyed fetch (`useAsyncData`, `useFetch` and the like) whose key is
-built from a `useId()` value, which is not deterministic across a client navigation on a static site, or whose
-key is fixed but watches `useSiteLocale()`, which never fires inside a page. Both leave stale or missing data
-after navigating. Derive the key from the inputs the data depends on, including the locale, without `useId()` or
-a watch on the locale.
 ## Keeping your styles out of the admin
 
 The admin and your site share one document: Nuxt merges every layer's and your app's `css: []` into one

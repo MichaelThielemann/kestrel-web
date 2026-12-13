@@ -114,31 +114,27 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
 });
 
 describe("kestrel upgrade through the plugin the layer registers", () => {
-  it("finds the layer's rules on a 2.x project without a layer binary", async () => {
-    const root = materializeFixture("site-2.0-custom");
+  it("finds the layer's rules on a 3.x project without a layer binary", async () => {
+    const root = materializeFixture("site-3.0");
     const plugin = await discoveredPlugin(root);
     const lines: string[] = [];
-    const code = await runUpgradeCli(["check", "--root", root, "--json"], { plugins: [plugin], stdout: (line) => lines.push(line), stderr: () => undefined });
+    await runUpgradeCli(["check", "--root", root, "--json"], { plugins: [plugin], stdout: (line) => lines.push(line), stderr: () => undefined });
     const report = boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json");
-    expect(code).toBe(1);
     expect(plugin.kind).toBe("kestrel-web");
-    expect(report.findings.some((finding) => finding.rule === "deps/layer-range")).toBe(true);
+    expect(report.findings.some((finding) => finding.rule === "site/raw-html")).toBe(true);
     expect(report.findings.some((finding) => finding.rule === "deps/host-outdated")).toBe(false);
   }, 180_000);
 
-  it("leaves out the rules a project coming from layer 3.0.1 has already passed, and keeps them for one coming from 2.0.0", async () => {
-    const root = materializeFixture("site-2.0-custom");
+  it("leaves out the rules a project coming from layer 4.0.0 has already passed, and keeps them for one coming from 3.0.1", async () => {
+    const root = materializeFixture("site-3.0");
     const plugin = await discoveredPlugin(root);
-    const ruleIds = async (fromHost: string): Promise<string[]> => {
+    const layerFindings = async (fromHost: string): Promise<string[]> => {
       const lines: string[] = [];
       await runUpgradeCli(["check", "--root", root, "--from-host", fromHost, "--json"], { plugins: [plugin], stdout: (line) => lines.push(line), stderr: () => undefined });
-      return boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json").findings.map((finding) => finding.rule);
+      const ids = new Set((plugin.rules ?? []).map((rule) => rule.id));
+      return boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json").findings.map((finding) => finding.rule).filter((rule) => ids.has(rule));
     };
-    const jump = new Set((plugin.rules ?? []).filter((rule) => rule.since === "3.0.0").map((rule) => rule.id));
-    expect(jump.size).toBeGreaterThan(30);
-    const fromLatest = await ruleIds("3.0.1");
-    expect(fromLatest.filter((rule) => jump.has(rule))).toEqual([]);
-    const fromFirst = await ruleIds("2.0.0");
-    expect(fromFirst).toContain("deps/layer-range");
+    expect(await layerFindings("3.0.1")).toContain("site/raw-html");
+    expect(await layerFindings("4.0.0")).toEqual([]);
   }, 180_000);
 });

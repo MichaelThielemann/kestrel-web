@@ -9,7 +9,7 @@ import { PAGE_DELIVERY_PIPELINES, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELIN
 import { REBUILD_INDEXES_AFTER_MIGRATIONS } from "../pipelines/features/migrations";
 import { PATH_PIPELINES } from "../pipelines/paths";
 import { addStringToNamedExportArray, dependenciesRender, hasModuleEntry, setDependenciesRender } from "./edits";
-import { renderDependenciesText } from "./dependentsRules";
+import { renderDependenciesText } from "./deliveryDependenciesRule";
 import { layerProjectData } from "./load";
 import { queueEmitPlacementEdits } from "./overrideEmit";
 import { findFeaturesArrayFile, packageJsonPath, presetOptionsCast } from "./ruleHelpers";

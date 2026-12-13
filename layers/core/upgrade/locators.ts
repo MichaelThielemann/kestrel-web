@@ -1,4 +1,4 @@
-import { findCalls, firstArgument, isArrayExpression, isAstNode, objectProperty, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
+import { findCalls, firstArgument, isArrayExpression, isAstNode, objectProperty, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode, ModelFieldsLocator, StepListLocator } from "@michaelthielemann/kestrel-upgrade/codemods";
 
 function unwrapped(node: AstNode): AstNode {
@@ -77,28 +77,6 @@ export const layerLocateSteps: StepListLocator = (root, pipelineName) => {
   const arrays = presetOverrideArrays(root, pipelineName);
   return arrays.length === 1 ? atomicSubArrays(arrays[0]!) : [];
 };
-
-function ownPipelineArray(root: AstNode, pipelineName: string): AstNode | undefined {
-  for (const call of findCalls(root, "definePipeline")) {
-    const options = firstArgument(call);
-    if (options === undefined) continue;
-    const name = objectProperty(options, "name");
-    if (stringValue(name) !== pipelineName) continue;
-    const steps = objectProperty(options, "steps");
-    if (isArrayExpression(steps)) return steps;
-  }
-  return undefined;
-}
-
-/**
- * Locates a pipeline's step array in a literal `definePipeline({ name, steps })` call, for a plugin's own
- * rule that edits a step list through a primitive without the exported primitives' own per-target fallback
- * to this same shape (`layerLocateSteps` deliberately leaves it to that fallback instead).
- */
-export function ownPipelineSteps(root: AstNode, pipelineName: string): readonly AstNode[] {
-  const array = ownPipelineArray(root, pipelineName);
-  return array === undefined ? [] : atomicSubArrays(array);
-}
 
 /**
  * Locates a content type's `fields` object literal by structure, not by name: any object literal with

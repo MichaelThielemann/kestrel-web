@@ -30,6 +30,7 @@ function hasOverride(source: string, selector: string): boolean {
 export function createWorkspaceReviewRule(today: () => Date, entries: WorkspaceEntries = WORKSPACE_ENTRIES): SourceRule {
   return {
     id: RULE,
+    since: "4.0.0",
     needs: "source",
     check(ctx) {
       if (pnpmProjectKind(ctx) !== "root") return [];

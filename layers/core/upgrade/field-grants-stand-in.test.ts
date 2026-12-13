@@ -4,12 +4,10 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, effectiveModuleConfig, silentLogger } from "@michaelthielemann/kestrel";
-import type { LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "../pipelines/index";
 import type { Feature, PresetPipelineChanges, Preset } from "../pipelines/index";
 import { captured, definePreset as standInDefinePreset } from "./pipelinesCapture";
-import { fieldGrantsRule } from "./rules";
 
 const types = {
   settings: { kind: "single", fields: { title: { type: "text" } } },
@@ -63,21 +61,6 @@ async function boots(modules: ReturnType<typeof modulesFor>, preset: Preset): Pr
   }
 }
 
-function ruleContext(modules: ReturnType<typeof modulesFor>, preset: Preset): RuleContext {
-  const options = captured.last?.options;
-  if (options === undefined) throw new Error("expected the stand-in to record its options");
-  const project: LoadedProject = {
-    input: { config: { modules, triggers: preset.triggers, http: null }, modules: [], pipelines: preset.pipelines },
-    kind: "kestrel-web",
-    configFile: join(appRoot, "kestrel.config.ts"),
-    moduleFiles: new Map(),
-    pipelineFiles: [],
-    data: { presetProblems: captured.last?.problems ?? [], presetOptions: options },
-  };
-  const packageJson = '{ "dependencies": { "@michaelthielemann/kestrel-web": "^3.0.0" } }';
-  return { root: appRoot, scratch: appRoot, project, bootCheck: { errors: [], warnings: [], notChecked: [] }, readFile: (file) => (file.endsWith("package.json") ? packageJson : undefined), answers: new Map() };
-}
-
 describe("the upgrade tool's stand-in for definePreset() and a real boot agree", () => {
   it("on a project whose news reads are all excluded, with the same exclude given to both preset functions", async () => {
     const modules = modulesFor(EXCLUDE_NEWS);
@@ -87,15 +70,12 @@ describe("the upgrade tool's stand-in for definePreset() and a real boot agree",
     expect(standIn).toEqual(real);
     expect(await boots(modules, standIn)).toBeUndefined();
     expect(await boots(modules, real)).toBeUndefined();
-    expect((await fieldGrantsRule.check(ruleContext(modules, standIn))).filter((finding) => finding.severity === "error")).toEqual([]);
   }, 20000);
 
   it("on the same project when presetModuleConfig was not given the exclude: both refuse, naming news", async () => {
     const modules = modulesFor({});
     const standIn = standInDefinePreset({ modules, features, collections: types, exclude: ["listNews", "readNews"] });
     expect(await boots(modules, standIn)).toContain('anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news');
-    const findings = await fieldGrantsRule.check(ruleContext(modules, standIn));
-    expect(findings.map((finding) => finding.id)).toEqual(["preset/field-grants:news"]);
   }, 20000);
 
   it("on a delivery project whose hand-written grants leave out the index files: both refuse, naming indexFile", async () => {
@@ -108,8 +88,5 @@ describe("the upgrade tool's stand-in for definePreset() and a real boot agree",
     });
     const standIn = standInDefinePreset({ modules, features: deliveryFeatures, collections: types });
     expect(await boots(modules, standIn)).toContain('anonymousFields grants nothing for "indexFile"');
-    const findings = await fieldGrantsRule.check(ruleContext(modules, standIn));
-    expect(findings.map((finding) => finding.id).sort()).toEqual(["preset/field-grants:serveLlmsFullTxt", "preset/field-grants:serveLlmsTxt", "preset/field-grants:serveRobotsTxt", "preset/field-grants:serveSitemapXml"]);
-    expect(findings[0]?.suggestion).toContain('indexFile: ["headers.cache-control", "headers.etag"]');
   }, 20000);
 });

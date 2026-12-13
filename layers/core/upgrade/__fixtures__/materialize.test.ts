@@ -18,16 +18,16 @@ afterEach(() => {
 
 describe("materializeFixture cleanup", () => {
   it("removes the directory after a normal test", () => {
-    created.push(materializeFixture("site-2.0"));
+    created.push(materializeFixture("site-3.0"));
   });
 
   it.fails("removes the directory even when the test itself throws", () => {
-    created.push(materializeFixture("site-2.0"));
+    created.push(materializeFixture("site-3.0"));
     throw new Error("simulated failure");
   });
 
   it.fails("removes the directory even when an assertion fails", () => {
-    created.push(materializeFixture("site-2.0-custom"));
+    created.push(materializeFixture("site-3.0"));
     expect(1).toBe(2);
   });
 
@@ -37,7 +37,7 @@ describe("materializeFixture cleanup", () => {
   });
 
   it("removes every directory made across several calls in one test", () => {
-    for (let i = 0; i < 3; i++) created.push(materializeFixture("site-2.0"));
+    for (let i = 0; i < 3; i++) created.push(materializeFixture("site-3.0"));
   });
 
   it("removes its directory when the process is killed by a signal, not just on a normal hook", async () => {
@@ -51,7 +51,7 @@ describe("materializeFixture cleanup", () => {
         import { createJiti } from "jiti";
         const jiti = createJiti(import.meta.url, { fsCache: false, interopDefault: true });
         const { materializeFixture } = await jiti.import(${JSON.stringify(materializePath)});
-        const dir = materializeFixture("site-2.0");
+        const dir = materializeFixture("site-3.0");
         process.stdout.write(dir + "\\n");
         setInterval(() => {}, 1000);
         `,

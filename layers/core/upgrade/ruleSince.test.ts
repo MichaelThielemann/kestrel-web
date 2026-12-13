@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createLayerPlugin } from "./plugin";
 
-const INDEPENDENT_OF_VERSION = ["preset/problem", "preset/override-drift", "preset/delivery-dependencies"];
+const INDEPENDENT_OF_VERSION = ["preset/problem", "preset/override-drift"];
 
 describe("the layer's rules and the layer version they arrived in", () => {
   const rules = createLayerPlugin().rules ?? [];
@@ -16,7 +16,7 @@ describe("the layer's rules and the layer version they arrived in", () => {
   });
 
   it("marks the rules added after 3.0.1 as arrived in 4.0.0", () => {
-    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html"];
+    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html", "preset/delivery-dependencies"];
     expect(rules.filter((rule) => rule.since === "4.0.0").map((rule) => rule.id).sort()).toEqual([...added].sort());
   });
 

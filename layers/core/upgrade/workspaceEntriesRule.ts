@@ -135,6 +135,7 @@ export function workspacePlan(file: string, source: string | undefined, needed: 
  */
 export const workspaceEntriesRule: SourceRule = {
   id: ENTRIES_RULE,
+  since: "4.0.0",
   needs: "source",
   check(ctx) {
     const kind = pnpmProjectKind(ctx);
@@ -191,6 +192,7 @@ function nuxtRange(manifest: string): string | undefined {
  */
 export const nuxtFloorRule: SourceRule = {
   id: NUXT_RULE,
+  since: "4.0.0",
   needs: "source",
   check(ctx) {
     if (pnpmProjectKind(ctx) === undefined) return [];

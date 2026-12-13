@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { isArrayExpression, isAstNode, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import type { Edit, Finding, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import type { RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { PresetOptions } from "../pipelines/checkPreset";
 import { namedExportArray, unwrapTsWrapper } from "./edits";
 import { layerProjectData } from "./load";
@@ -24,28 +24,6 @@ interface FileReadable {
 
 export function packageJsonPath(ctx: FileReadable): string {
   return join(ctx.root, "package.json");
-}
-
-export const LAYER_PACKAGE = "@michaelthielemann/kestrel-web";
-export const LAYER_MAJOR = 3;
-export const LAYER_RANGE = `^${LAYER_MAJOR}.0.0`;
-
-/**
- * The major a semver range of the layer pins, read from its leading number after an optional `^`, `~`, `=` or
- * `v`, so `^3`, `3.x` and an exact `3.0.1` all count; `undefined` for a range that names no leading major, such
- * as `link:`, `workspace:`, `latest` or `>=3.0.0`.
- */
-export function layerMajorOf(range: string): number | undefined {
-  const match = /^\s*[\^~=v]*\s*(\d+)(?:[.\s]|$)/.exec(range);
-  return match ? Number(match[1]) : undefined;
-}
-
-/** The declared range of `@michaelthielemann/kestrel-web` in the project's `package.json`, `undefined` when the dependency is missing or the file cannot be read. */
-export function layerPackageRange(ctx: FileReadable): string | undefined {
-  const source = ctx.readFile(packageJsonPath(ctx));
-  if (source === undefined) return undefined;
-  const escaped = LAYER_PACKAGE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`"${escaped}"\\s*:\\s*"([^"]*)"`).exec(source)?.[1];
 }
 
 export function sharedModelFile(ctx: FileReadable): string {
@@ -136,19 +114,3 @@ export function featuresUnreadable(source: string): boolean {
   return unreadable;
 }
 
-/** Whether `shared/model.ts`'s `features` statically resolves to include `"delivery"` (the feature `presetModuleConfig()` always maps to `@michaelthielemann/kestrel-delivery-static`). */
-export function deliveryEnabled(ctx: FileReadable): boolean {
-  const file = findFeaturesArrayFile(ctx);
-  const source = file === undefined ? undefined : ctx.readFile(file);
-  const features = source === undefined ? undefined : namedExportArray(source, "features");
-  if (source === undefined || features === undefined) return false;
-  return resolvedArrayValues(source, features).includes("delivery");
-}
-
-export function autoFinding(id: string, rule: string, where: Finding["where"], message: string, suggestion: string, edits: Edit[], docs: string): Finding {
-  return { id, rule, severity: "error", tier: "source", where, message, suggestion, fix: { kind: "auto", edits }, docs };
-}
-
-export function manualFinding(id: string, rule: string, where: Finding["where"], message: string, suggestion: string, docs: string): Finding {
-  return { id, rule, severity: "error", tier: "source", where, message, suggestion, fix: { kind: "manual" }, docs };
-}

@@ -18,6 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export const robotsPolicyRule: Rule = {
   id: RULE,
+  since: "4.0.0",
   check(ctx) {
     const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE);
     if (entry === undefined) return [];

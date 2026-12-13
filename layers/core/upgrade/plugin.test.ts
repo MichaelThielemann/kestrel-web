@@ -8,7 +8,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { PLUGIN_API } from "../../../scripts/kestrel-engine-range.mjs";
 import { createLayerPlugin } from "./plugin";
 
-const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "site-2.0");
+const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "site-3.0");
 const dirs: string[] = [];
 
 afterEach(() => {

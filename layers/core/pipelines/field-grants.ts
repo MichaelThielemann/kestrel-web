@@ -164,12 +164,6 @@ export function fieldStepResource(step: string | undefined): string | undefined 
   return step?.startsWith(FIELD_STEP) === true ? step.slice(FIELD_STEP.length).split("?")[0] : undefined;
 }
 
-/** The resources the given pipelines end with an `authz.fields` cut for. */
-export function cutResources(pipelines: readonly { steps: readonly PipelineEntry[] }[]): Set<string> {
-  const resources = pipelines.map((pipeline) => fieldStepResource(pipelineSteps(pipeline.steps).at(-1)));
-  return new Set(resources.filter((resource): resource is string => resource !== undefined));
-}
-
 /** Whether `anonymous` grants `permission`, with `authz-roles`' matching: `*`, the permission itself, or a `<prefix>.*` above it. */
 export function anonymousHolds(anonymous: readonly string[], permission: string): boolean {
   return holds(anonymous, permission);

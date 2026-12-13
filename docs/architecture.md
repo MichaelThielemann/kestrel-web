@@ -655,7 +655,7 @@ gets a second hint (`server/utils/pipeline-entry-hint.ts`) that pipelines of you
 `kestrel-consumer-entries` module warns at Nuxt setup about a `modules.ts` or a `pipelines/<name>.ts` in a
 project without `pipelines/index.ts` (`modules/consumer-entries/orphans.ts`). The template and the playground keep them in one `PresetPipelineChanges` object passed to
 both. A consumer pipeline that cuts a resource whose preset reads are all excluded needs that resource in
-`roles.anonymousFields`; `preset/field-grants` in the upgrade tool reports both cases before boot, and a
+`roles.anonymousFields`; boot refuses a server that lacks the grant, and a
 hand-written `authz-roles` entry (consumer guide §3) whose grants leave out a resource a preset read anonymous callers reach still
 cuts.
 

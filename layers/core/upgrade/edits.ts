@@ -1,19 +1,5 @@
-import { arrayElements, findCalls, firstArgument, isArrayExpression, isAstNode, objectProperty, parseTs, propertyKeyName, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
+import { arrayElements, findCalls, firstArgument, isArrayExpression, isAstNode, objectProperty, parseTs, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode, Edit } from "@michaelthielemann/kestrel-upgrade/codemods";
-
-/**
- * Splices a dependency's version range in a `package.json` source, wherever `"name": "range"` first
- * appears in the file. `undefined` when the dependency is not found.
- */
-export function bumpPackageJsonDependency(file: string, source: string, name: string, range: string): Edit | undefined {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`"${escaped}"\\s*:\\s*"([^"]*)"`);
-  const match = pattern.exec(source);
-  const value = match?.[1];
-  if (match === null || value === undefined) return undefined;
-  const valueStart = match.index + match[0].lastIndexOf(value);
-  return { file, start: valueStart, end: valueStart + value.length, text: range };
-}
 
 export function unwrapTsWrapper(node: unknown): AstNode | undefined {
   let current = node;
@@ -131,113 +117,6 @@ export function addModuleEntryConfigProperty(file: string, source: string, use: 
   const insertion = propertyInsertion(source, config, [propertyText]);
   return { file, ...insertion };
 }
-
-/**
- * Adds `propertyTexts` to the object literal at `path` inside the `config` of a `{ use: "<use>", config: {...} }`
- * entry anywhere in the file. `undefined` when the entry or any object on the path is not an object literal,
- * or the target already has one of `keys`.
- */
-export function addModuleEntryNestedConfigProperties(file: string, source: string, use: string, path: readonly string[], keys: readonly string[], propertyTexts: readonly string[]): Edit | undefined {
-  const root = parseTs(source);
-  let found: AstNode | undefined;
-  walk(root, (node) => {
-    if (found !== undefined || node.type !== "ObjectExpression") return;
-    if (stringValue(objectProperty(node, "use")) === use) found = node;
-  });
-  if (found === undefined) return undefined;
-  let target = objectProperty(found, "config");
-  for (const key of path) {
-    if (target === undefined || target.type !== "ObjectExpression") return undefined;
-    target = objectProperty(target, key);
-  }
-  if (target === undefined || target.type !== "ObjectExpression") return undefined;
-  if (keys.some((key) => objectProperty(target, key) !== undefined)) return undefined;
-  return { file, ...propertyInsertion(source, target, propertyTexts) };
-}
-
-export interface StepWindowOptions {
-  pipelineName: string;
-  members: readonly string[];
-  locateSteps: (root: AstNode, pipelineName: string) => readonly AstNode[];
-}
-
-export interface SourceRange {
-  start: number;
-  end: number;
-}
-
-export type StepWindowResult =
-  | { kind: "wrapped"; edit: Edit }
-  | { kind: "ambiguous"; extra: readonly string[]; window: readonly string[]; range: SourceRange }
-  | { kind: "not-found" };
-
-/** Wraps the literal source text of `range` in `{ atomic: [...] }`, verbatim — never reconstructed from labels, so nothing inside it is dropped or reordered. */
-export function wrapRange(file: string, source: string, range: SourceRange): Edit {
-  return { file, start: range.start, end: range.end, text: `{ atomic: [${source.slice(range.start, range.end)}] }` };
-}
-
-/**
- * Finds the smallest contiguous run of a located step array containing every one of `members`, and wraps
- * it in `{ atomic: [...] }` (via `wrapRange`, keeping the run's own source text) when the run holds exactly
- * those members, in that order, and nothing else — a spread or any other non-string entry, an extra step,
- * or the same steps in a different order are all reported `ambiguous` (never silently dropped or
- * reordered) instead of guessed at; no locatable array at all is `not-found`.
- */
-export function wrapAtomicGroup(file: string, source: string, options: StepWindowOptions): StepWindowResult {
-  const root = parseTs(source);
-  const arrays = options.locateSteps(root, options.pipelineName);
-  for (const array of arrays) {
-    const elements = arrayElements(array);
-    const values = elements.map((el) => stringValue(el));
-    const indices = options.members.map((m) => values.indexOf(m));
-    if (indices.some((i) => i === -1)) continue;
-    const start = Math.min(...indices);
-    const end = Math.max(...indices);
-    const window = elements.slice(start, end + 1);
-    const windowValues = values.slice(start, end + 1);
-    const range = { start: span(window[0]!).start, end: span(window[window.length - 1]!).end };
-    const matchesExactly = windowValues.length === options.members.length && windowValues.every((v, i) => v === options.members[i]);
-    if (!matchesExactly) {
-      const display = window.map((el, i) => windowValues[i] ?? source.slice(span(el).start, span(el).end));
-      const extra = display.filter((v) => !options.members.includes(v));
-      return { kind: "ambiguous", extra, window: display, range };
-    }
-    return { kind: "wrapped", edit: wrapRange(file, source, range) };
-  }
-  return { kind: "not-found" };
-}
-
-/**
- * Removes every array element whose string value satisfies `matches` (a non-string element is never a
- * match), one edit per contiguous run so the literal stays syntactically valid; `[]` when nothing matches.
- */
-export function removeStepsFromArray(file: string, source: string, array: AstNode, matches: (value: string) => boolean): Edit[] {
-  const elements = arrayElements(array);
-  const values = elements.map((el) => stringValue(el));
-  const remove = values.map((v) => v !== undefined && matches(v));
-  const edits: Edit[] = [];
-  let i = 0;
-  while (i < elements.length) {
-    if (!remove[i]) {
-      i++;
-      continue;
-    }
-    let j = i;
-    while (j < elements.length && remove[j]) j++;
-    const runStart = span(elements[i]!).start;
-    const runEnd = span(elements[j - 1]!).end;
-    if (j < elements.length) {
-      edits.push({ file, start: runStart, end: span(elements[j]!).start, text: "" });
-    } else if (i > 0) {
-      edits.push({ file, start: span(elements[i - 1]!).end, end: runEnd, text: "" });
-    } else {
-      edits.push({ file, start: runStart, end: runEnd, text: "" });
-    }
-    i = j;
-  }
-  return edits;
-}
-
 
 /** A property to add to an object literal: its key, and its whole source text (`lanes: { … }`). */
 export interface PropertyText {
@@ -360,19 +239,3 @@ export function setPresetModuleConfigOverride(file: string, source: string, use:
   return objectWith(file, source, entry, [{ key: propertyKey, text: propertyText }]);
 }
 
-/**
- * Removes the plain `key: value` property `key` from the object literal `object`, with the comma that separated it
- * from its neighbour, a spread included, so the cut never reaches past that neighbour. `undefined` when the object
- * has no such property.
- */
-export function removeObjectProperty(file: string, object: AstNode, key: string): Edit | undefined {
-  const props = objectProperties(object);
-  const index = props.findIndex((prop) => prop.type === "ObjectProperty" && propertyKeyName(prop) === key);
-  const prop = props[index];
-  if (prop === undefined) return undefined;
-  const next = props[index + 1];
-  if (next !== undefined) return { file, start: span(prop).start, end: span(next).start, text: "" };
-  const previous = props[index - 1];
-  if (previous !== undefined) return { file, start: span(previous).end, end: span(prop).end, text: "" };
-  return { file, ...span(prop), text: "" };
-}

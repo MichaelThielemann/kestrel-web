@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Breaking
+
+- The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
+  `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
+  `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),
+  `runtime/*`, `responses/delivery-async` and `static/*`. A project still on 2.x upgrades to 3.x first, with
+  `@michaelthielemann/kestrel-web@^3` and `npx @michaelthielemann/kestrel-cli@6 upgrade`, and installs 4.0 from there.
+  What the plugin keeps: `preset/problem` and `preset/override-drift`, which compare the project with the installed
+  layer, and `preset/delivery-dependencies` (reduced to a `dependencies` object without `maxAgeSeconds`),
+  `preset/robots-policy`, `deps/workspace-entries`, `deps/nuxt-floor`, `deps/workspace-review` and `site/raw-html`,
+  which are the changes after 3.0.1. `preset/problem` now reports every problem of the preset's composition check.
+  The data checks (`data/link-target`, `data/block-body`) and the hooks that feed Kestrel's own rules are unchanged.
+  `docs/consuming-kestrel-web.md` §11 carries the 3.x to 4.0 path in place of the 2.x to 3.0 one.
+
 ### Added
 
 - The rules of the layer's upgrade plugin carry `since`, the layer version in which the change they report arrived, so
