@@ -416,6 +416,9 @@
 
 ### Changed
 
+- `preset/override-drift` of `kestrel upgrade check` lists the path steps an override lacks (`site.attachPaths:*`,
+  `site.route:*`, `site.announcePaths`), and the field step of another resource when an override ends with one. A read
+  that loses `site.attachPaths` answers without `_paths`, and neither the composition check nor boot reports it.
 - A role that may save a block single with a workflow (`<name>.write`) but lacks `<name>.manage`, which `getAny<Name>`
   has required since 3.0.0, now gets the single view only, with a note that editing needs the right to see the full
   content. It loaded the form from the public `get<Name>`, which now leaves hidden blocks out, so a save would delete
@@ -519,9 +522,6 @@
 - `docs/consuming-kestrel-web.md` documents `presetModuleConfig()` with `overrides` as the one way to configure the
   backend's modules. A module list written out by hand still works and stays your own responsibility; §3 says what
   that means, and the other guides point there where they mention such a list.
-- `scripts/host-binary`: the messages about a fetching runner and `kestrel-web-upgrade` say what the runner does, which
-  is to start whatever the registry holds under that name when the CLI is not installed locally, and no longer claim who owns
-  the name. Rule logic and severities are unchanged.
 - The status choice of a redirect rule in the redirect editor reads "301 – permanent", "302 – temporary",
   "307 – temporary, with form data" and "308 – permanent, with form data" (German: dauerhaft, vorübergehend, mit
   Formulardaten) instead of the bare code, with one hint above the rules that browsers remember permanent redirects. The status column is as wide
@@ -584,8 +584,6 @@
   picker of a field behaves the same. The result count is hidden while the list loads and after a load error. New keys: `media.colFolder`, `media.loading`, `media.topLevel` (replaces `media.trash.rootFolder`, which the trash table used for the same label), `mediaToolbar.resultCountSearch` and
   `mediaToolbar.resultCountSearchPlural`; `media.searchEmpty`, `mediaToolbar.searchPlaceholder` and
   `mediaToolbar.searchAriaLabel` changed.
-- The upgrade rule `preset/site-model-options` no longer asks for `homeSlug` in `definePreset()` and no longer adds
-  it there; it passes `homeSlug` and `prefixPrimary` to `presetModuleConfig()` only.
 - `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` on `kestrel-delivery-static`, with and without
   `eventsQueue`: the five-minute recovery job re-renders every live page last published a day ago or longer, so a page
   that shows something the dependency tracking does not see (a cache kept across requests, another server) is at most
@@ -778,15 +776,6 @@
   admin sends as its session cookie, and the admin's upload transport authenticates the same way; `useSchema().refresh()` keeps the
   schema in use until the new answer arrives; the features of the admin schema fixture are the playground's. The
   Lockfile section of `docs/testing.md` no longer states a release-time lockfile state or a failing install.
-- The `ops/device-key` finding of `kestrel upgrade check` no longer suggests naming `KESTREL_DEVICE_KEY` in
-  `.env.example`: the upgrade tool's copy of the project holds no file named `.env` or `.env.*`, so the finding stayed
-  after that. It suggests a deployment file instead (a manifest, pipeline YAML or compose file), and the consuming
-  guide lists the files the rule reads.
-- `kestrel upgrade check` no longer reports `deps/layer-range` for a 3.x range other than `^3.0.0`, and `fix` no longer
-  rewrites it: `^3.0.1` as `create-kestrel` writes it, an exact `3.0.1`, `^3` and `3.x` all count as the 3.x range. A
-  range without a readable major (`link:`, `workspace:`, `latest`) stays without a finding and untouched; a 2.x range is
-  still an error that `fix` bumps to `^3.0.0`. `preset/field-grants` reads the layer range the same way and tells only a
-  project on 2.x which fields visitors without a session keep.
 - The public site's default layout marks the second level of the navigation: a child link carries `aria-current="page"` on
   its own page, and its parent link carries `aria-current="true"` while a child is the current page, so a visitor on a
   subpage sees and hears where they are. The stylesheet colours every `.site__nav a[aria-current]` in the accent colour
@@ -921,20 +910,12 @@
   longer leaves the fields and the language choice locked. While another language loads, the fields are empty and
   "Save" is disabled, and when it cannot be loaded the fields stay empty and locked, so texts of one language are
   never shown or saved under another.
-- The upgrade rule `site/private-fields` reports a private field read off an awaited `useMediaItem()`,
-  `useAsyncData('site:…')` or `useNuxtData('site:…')` as well, the form the docs use, and reads the `{{ … }}` and
-  `v-bind` expressions of a `.vue` file's template for the names its `<script>` blocks bind, leaving out names a
-  `v-for` or `v-slot` declares again. It reported only calls without `await` and only `<script>` blocks before. A
-  page timestamp counts only read directly off the page (`page.updatedAt`), not off a content field of that name.
 - The playground's image block and the image block examples in `docs/consuming-kestrel-web.md` §6 and
   `docs/architecture.md` (`KestrelImage`) bind `:alt="alt?.trim() || null"`. They bound the alt field directly, and
   since a text field stores `""` once the editor leaves it empty, every such block rendered `alt=""` and hid the
   image from screen readers instead of using its alt text from the media library.
 - `checkPreset()`, `definePreset()` and `GET /admin/schema` read the defaults of `kestrel-site-default` (`maxCascade`), `kestrel-replication-sqlite` (`prefix`) and `kestrel-delivery-static` (`dependencies.render`) from the `configSchema` of those packages instead of a copy, so a backend release that changes one is followed. A config that does not parse is read as written and reported by the boot, as before; `checkPreset()` still never throws. A key an entry does not write counts as not written, as before. `docs/architecture.md` says which places find modules by step and which by package name.
-- The upgrade rule `preset/site-model-options` no longer warns on every `kestrel upgrade check` about a hand-written
-  module list whose `site-default` entry matches `shared/model`. A disagreement there stays an error, and its
-  suggestion names the hand-written entry's `prefixPrimary` and `routes.pages.home` instead of `presetModuleConfig()`.
-  The boot messages for a `site-default` that disagrees with `shared/model` name both ways, `presetModuleConfig()` and
+- The boot messages for a `site-default` that disagrees with `shared/model` name both ways, `presetModuleConfig()` and
   the hand-written entry.
 - The published source of the admin icons, `layers/admin/app/utils/icons.ts`, carries the licence notice of Lucide (ISC) and of the icons derived from Feather (MIT), and the README names the source.
 - Dragging a folder from the file manager into the media library no longer fails for folder names with spaces or umlauts. Folder names are transliterated and reduced to the allowed characters on the way in (`Präsentation 2026/Fotos Sommer` arrives as `Praesentation-2026/Fotos-Sommer`, composed or decomposed), where every upload inside failed and an empty folder with such a name stopped the whole drop. Two folders that reduce to the same name share it.
@@ -948,13 +929,6 @@
   `ENV NITRO_PRESET=$NITRO_PRESET` does not block). The `Dockerfile`, `Containerfile`, `docker/Dockerfile` and
   `docker/Containerfile` are read by name: a `.envrc` or another `.env*` file next to them no longer hides them, and
   no `.env*` file is read.
-- `kestrel upgrade fix` describes the change of `preset/queue-lanes` as what it does: only the `indexes` lane added to
-  your lanes, only `delayMs` added, or `lanes` set with the `relayPipelines` and `delayMs` it sets in the same edit.
-  The text no longer says it sets your lanes to the preset's when it only adds the missing lane, and no longer names
-  an empty `delayMs`. The edits and their severity are unchanged.
-- `kestrel upgrade check` treats a `kestrel-delivery-static` entry without `prefix` as the empty prefix the boot gives
-  it. `site/media-paths` no longer reports a `publicCopy: { prefix: "" }` as wrong, and it reports a `media-default` or
-  `images-default` entry without `publicCopy` next to such an entry, which the boot refuses.
 - `docs/consuming-kestrel-web.md`, "Personal data", lists second factors, the event queue, replica generations and
   backups with how each is removed or kept, names the `path` of the `http` line, names `forgetSecondFactor` among the
   listeners of `user.deleted`, describes a session as the SHA-256 digest of its token and says that the client address
