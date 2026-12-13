@@ -683,7 +683,7 @@ and `import { z } from "zod"`, so the install resolves the one copy the layer's
 defaults and secrets of a module's config through zod 4's own definitions and refuses to boot when any
 node of a `configSchema` was built with zod 3, with a zod release older than 4.6.6 or with a copy that
 reports no version (`invalid-config-schema`, naming the module and the path of the node). Kestrel's upgrade guide lists what zod 4 changes in a schema and which of it
-`kestrel upgrade fix` rewrites ([zod 4 schemas](https://github.com/MichaelThielemann/kestrel/blob/main/docs/upgrading.md#zod-4-schemas)).
+`kestrel upgrade fix` rewrites ([zod 4 schemas](https://github.com/MichaelThielemann/kestrel/blob/v6.1.0/docs/upgrading.md#zod-4-schemas)).
 
 `presetSchemas()` resolves `settings.navigation`'s schema to `<appRoot>/schemas/settings.navigation.json`
 when that file exists, else the layer's own default (`layers/core/schemas/settings.navigation.json`) —
