@@ -416,6 +416,9 @@
 
 ### Changed
 
+- The `docs` link of an upgrade finding is the absolute URL of the guide in the layer's own release
+  (`https://github.com/MichaelThielemann/kestrel-web/blob/v<version>/docs/consuming-kestrel-web.md#<anchor>`) instead
+  of the relative path `docs/consuming-kestrel-web.md#<anchor>`, in the human report and in `--json`.
 - `preset/override-drift` of `kestrel upgrade check` lists the path steps an override lacks (`site.attachPaths:*`,
   `site.route:*`, `site.announcePaths`), and the field step of another resource when an override ends with one. A read
   that loses `site.attachPaths` answers without `_paths`, and neither the composition check nor boot reports it.
@@ -591,8 +594,7 @@
   replaces the whole object and turns the net off with `maxAgeSeconds: null`; one that leaves the key out keeps it off.
   `preset/delivery-dependencies` now warns about such a `dependencies` object, adds `maxAgeSeconds: 86400` to a literal
   entry with `fix` and asks for the key in the `overrides` of an entry built by `presetModuleConfig()`; an explicit
-  value, `null` included, is not reported. The object the rule writes for a missing `dependencies` carries the key, and
-  `static/server-cache` points to the key as the way to refresh such pages more often.
+  value, `null` included, is not reported.
 - The layer stops kestrel with half of `NITRO_SHUTDOWN_TIMEOUT` as the deadline when the variable is a number above
   0 and `kestrel.config.ts` sets no `shutdownTimeoutMs`, so the teardown runs inside the window in which Nitro cuts
   the close hook off. Before, `stop()` always had the 30000 ms of `shutdownTimeoutMs`. Without the variable nothing
