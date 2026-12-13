@@ -125,4 +125,20 @@ describe("kestrel upgrade through the plugin the layer registers", () => {
     expect(report.findings.some((finding) => finding.rule === "deps/layer-range")).toBe(true);
     expect(report.findings.some((finding) => finding.rule === "deps/host-outdated")).toBe(false);
   }, 180_000);
+
+  it("leaves out the rules a project coming from layer 3.0.1 has already passed, and keeps them for one coming from 2.0.0", async () => {
+    const root = materializeFixture("site-2.0-custom");
+    const plugin = await discoveredPlugin(root);
+    const ruleIds = async (fromHost: string): Promise<string[]> => {
+      const lines: string[] = [];
+      await runUpgradeCli(["check", "--root", root, "--from-host", fromHost, "--json"], { plugins: [plugin], stdout: (line) => lines.push(line), stderr: () => undefined });
+      return boundaryCast<UpgradeReport>(JSON.parse(lines.join("\n")), "json").findings.map((finding) => finding.rule);
+    };
+    const jump = new Set((plugin.rules ?? []).filter((rule) => rule.since === "3.0.0").map((rule) => rule.id));
+    expect(jump.size).toBeGreaterThan(30);
+    const fromLatest = await ruleIds("3.0.1");
+    expect(fromLatest.filter((rule) => jump.has(rule))).toEqual([]);
+    const fromFirst = await ruleIds("2.0.0");
+    expect(fromFirst).toContain("deps/layer-range");
+  }, 180_000);
 });

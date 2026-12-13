@@ -11,8 +11,8 @@ import type { CollectionModel } from "../pipelines/collections";
 import { anonymousFieldGrants, anonymousHolds, cutResources, fieldCutSteps, fieldStepResource, presetCutResources } from "../pipelines/field-grants";
 import type { FieldGrantModel, FieldGrants } from "../pipelines/field-grants";
 import type { PresetOptions } from "../pipelines/checkPreset";
-import { consumerRules } from "./consumerRules";
-import { DEPENDENTS_PROBLEM_CODES, dependentsRules } from "./dependentsRules";
+import { mediaUrlFromIdRule, privateFieldsRule, publishAllRule, rawHtmlRule, routeCacheRule, settingsKeyRule, trustedProxiesRule, unstableKeyRule } from "./consumerRules";
+import { DEPENDENTS_PROBLEM_CODES, deliveryAsyncRule, deliveryDependenciesRule, mediaEventIdsRule, mediaPathsRule, mediaTrashDeletesRule, queueLanesRule, serverCacheRule, settingsLlmsRule } from "./dependentsRules";
 import { ratelimitBucketsRule } from "./ratelimitBucketsRule";
 import { robotsPolicyRule } from "./robotsPolicyRule";
 import { deviceKeyRule } from "./deviceKeyRule";
@@ -749,34 +749,60 @@ export const fieldGrantsRule: Rule = {
   },
 };
 
+const JUMP_TO_3_0 = "3.0.0";
+const ARRIVED_IN_4_0 = "4.0.0";
+
+function since(version: string, rules: readonly Rule[]): Rule[] {
+  return rules.map((rule) => ({ ...rule, since: version }));
+}
+
+/**
+ * The layer's rules for `kestrel upgrade`. Each rule carries the layer version in which the change it
+ * guards against arrived, so a run that names the layer version the project comes from (`--from-host`) leaves
+ * out the rules that version has already passed. `preset/problem`, `preset/override-drift` and
+ * `preset/delivery-dependencies` carry none: they compare the project with the composition of the installed
+ * layer, whatever version the project comes from.
+ */
 export const layerRules: readonly Rule[] = [
-  layerRangeRule,
-  workspaceEntriesRule,
-  nuxtFloorRule,
-  workspaceReviewRule,
-  hostBinaryRule,
-  relayScopeRule,
-  missingSanitizeSvgRule,
-  llmsSiteUrlRule,
   presetProblemsRule,
   overrideDriftRule,
-  overrideDeliveryRule,
-  ownPipelineDeliveryRule,
-  overrideGroupRule,
-  overrideRelayRule,
-  overrideEmitRule,
-  overridePathStepsRule,
-  slugUrlRule,
-  parentOfferRule,
-  pageLikeMountRule,
-  siteModelOptionsRule,
-  schemasCollectionsUiRule,
-  publicOverrideFieldStepRule,
-  fieldGrantsRule,
-  mediaFocusGrantRule,
-  ...dependentsRules,
-  ratelimitBucketsRule,
-  robotsPolicyRule,
-  deviceKeyRule,
-  ...consumerRules,
+  deliveryDependenciesRule,
+  ...since(ARRIVED_IN_4_0, [workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule]),
+  ...since(JUMP_TO_3_0, [
+    layerRangeRule,
+    hostBinaryRule,
+    relayScopeRule,
+    missingSanitizeSvgRule,
+    llmsSiteUrlRule,
+    overrideDeliveryRule,
+    ownPipelineDeliveryRule,
+    overrideGroupRule,
+    overrideRelayRule,
+    overrideEmitRule,
+    overridePathStepsRule,
+    slugUrlRule,
+    parentOfferRule,
+    pageLikeMountRule,
+    siteModelOptionsRule,
+    schemasCollectionsUiRule,
+    publicOverrideFieldStepRule,
+    fieldGrantsRule,
+    mediaFocusGrantRule,
+    queueLanesRule,
+    settingsLlmsRule,
+    mediaEventIdsRule,
+    mediaTrashDeletesRule,
+    deliveryAsyncRule,
+    serverCacheRule,
+    mediaPathsRule,
+    ratelimitBucketsRule,
+    deviceKeyRule,
+    settingsKeyRule,
+    mediaUrlFromIdRule,
+    unstableKeyRule,
+    routeCacheRule,
+    publishAllRule,
+    privateFieldsRule,
+    trustedProxiesRule,
+  ]),
 ];

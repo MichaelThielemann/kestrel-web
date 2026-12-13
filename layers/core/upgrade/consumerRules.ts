@@ -725,5 +725,3 @@ export const rawHtmlRule: SourceRule = {
     return findings;
   },
 };
-
-export const consumerRules: readonly SourceRule[] = [settingsKeyRule, mediaUrlFromIdRule, unstableKeyRule, routeCacheRule, publishAllRule, privateFieldsRule, trustedProxiesRule, rawHtmlRule];

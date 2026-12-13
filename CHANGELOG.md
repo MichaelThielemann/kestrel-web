@@ -4,6 +4,9 @@
 
 ### Added
 
+- The rules of the layer's upgrade plugin carry `since`, the layer version in which the change they report arrived, so
+  `kestrel upgrade check --from-host <version>` (`@michaelthielemann/kestrel-cli` 6.1 or later) reports only the
+  rules that version has not passed yet. `docs/consuming-kestrel-web.md` §11 describes it.
 - Hidden blocks are never delivered. A block node may carry `hidden: true`, which the generated page-body schema
   accepts (`{ "const": true }`, never `false`); `BlockNode` has the optional `hidden`. The preset puts
   `site.omitHiddenBlocks:<collection>?field=body` into every public read of a block collection, right after the read

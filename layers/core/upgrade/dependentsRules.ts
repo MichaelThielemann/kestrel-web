@@ -551,5 +551,3 @@ export const serverCacheRule: SourceRule = {
     return findings;
   },
 };
-
-export const dependentsRules: readonly Rule[] = [deliveryDependenciesRule, queueLanesRule, settingsLlmsRule, mediaEventIdsRule, mediaTrashDeletesRule, deliveryAsyncRule, serverCacheRule, mediaPathsRule];

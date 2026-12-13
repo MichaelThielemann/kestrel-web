@@ -3424,6 +3424,13 @@ or contract is missing. Only a missing step or contract fails the boot, naming i
 `@michaelthielemann/kestrel-renderer-nuxt` is versioned separately but released together with the layer;
 it is an ordinary dependency and needs no attention unless you pinned it yourself.
 
+`kestrel upgrade check --from-host <version>` names the layer version the project comes from. Every rule of the
+layer declares the layer version in which the change it reports arrived, and a run leaves out the rules that
+version has already passed: with `--from-host 3.0.1`, only what arrived after 3.0.1 is reported. A rule that
+compares the project with the installed layer (`preset/problem`, `preset/override-drift`,
+`preset/delivery-dependencies`) has no such version and always runs. Without `--from-host` every rule runs. The flag needs
+`@michaelthielemann/kestrel-cli` 6.1 or later.
+
 ### Within 3.x
 
 A `dependencies` object on `kestrel-delivery-static` that you write yourself, in `kestrel.config.ts` or as an
