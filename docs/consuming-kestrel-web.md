@@ -3559,6 +3559,51 @@ A finding of `kestrel upgrade check` links to a section of this guide; the rules
 own, the others are described where their finding links to. "Auto" means `fix` can write the
 change, "manual" means you make it, and "information" means the finding is a note that never edits anything.
 
+#### Rules of the 3.x upgrade plugin
+
+The upgrade plugin of kestrel-web 3 runs rules that this version no longer carries: the rules for the 2.x to 3.0
+step, which a project on 2.x runs with kestrel-web 3 before it installs 4.0. The findings of that plugin link to
+this guide by section name, and the sections they name are described in the guide of that release:
+[`docs/consuming-kestrel-web.md` at v3.0.1](https://github.com/MichaelThielemann/kestrel-web/blob/v3.0.1/docs/consuming-kestrel-web.md).
+
+<a id="2x--30"></a>
+<a id="consumer-slug-url"></a>
+<a id="deps-layer-range"></a>
+<a id="model-page-like-mount"></a>
+<a id="model-parent-offer"></a>
+<a id="ops-device-key"></a>
+<a id="ops-publish-all"></a>
+<a id="ops-trusted-proxies"></a>
+<a id="pipelines-public-override-field-step"></a>
+<a id="preset-field-grants"></a>
+<a id="preset-llms-site-url"></a>
+<a id="preset-media-focus-grant"></a>
+<a id="preset-missing-sanitize-svg"></a>
+<a id="preset-override-delivery"></a>
+<a id="preset-override-emit"></a>
+<a id="preset-override-group"></a>
+<a id="preset-override-path-steps"></a>
+<a id="preset-override-relay"></a>
+<a id="preset-own-pipeline-delivery"></a>
+<a id="preset-queue-lanes"></a>
+<a id="preset-ratelimit-buckets"></a>
+<a id="preset-relay-scope"></a>
+<a id="preset-schemas-collections-ui"></a>
+<a id="preset-settings-llms"></a>
+<a id="preset-site-model-options"></a>
+<a id="responses-delivery-async"></a>
+<a id="runtime-media-event-ids"></a>
+<a id="runtime-media-trash-deletes"></a>
+<a id="scripts-that-call-kestrel-web-upgrade"></a>
+<a id="site-media-paths"></a>
+<a id="site-media-url-from-id"></a>
+<a id="site-private-fields"></a>
+<a id="site-settings-key"></a>
+<a id="static-route-cache"></a>
+<a id="static-server-cache"></a>
+<a id="static-unstable-key"></a>
+<a id="within-3x"></a>
+
 #### preset-delivery-dependencies
 
 `preset/delivery-dependencies` covers the `dependencies` config of `kestrel-delivery-static`, which tells the

@@ -1,10 +1,46 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it } from "vitest";
+import { docsAnchor } from "./ruleHelpers";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GUIDE = resolve(HERE, "..", "..", "..", "docs", "consuming-kestrel-web.md");
+
+const PUBLISHED_PLUGIN_ANCHORS = [
+  "consumer-slug-url",
+  "deps-layer-range",
+  "link-targets",
+  "model-page-like-mount",
+  "model-parent-offer",
+  "ops-device-key",
+  "ops-publish-all",
+  "ops-trusted-proxies",
+  "pipelines-public-override-field-step",
+  "preset-field-grants",
+  "preset-llms-site-url",
+  "preset-media-focus-grant",
+  "preset-missing-sanitize-svg",
+  "preset-override-delivery",
+  "preset-override-drift",
+  "preset-override-emit",
+  "preset-override-group",
+  "preset-override-path-steps",
+  "preset-override-relay",
+  "preset-own-pipeline-delivery",
+  "preset-problem",
+  "preset-ratelimit-buckets",
+  "preset-relay-scope",
+  "preset-schemas-collections-ui",
+  "preset-site-model-options",
+  "scripts-that-call-kestrel-web-upgrade",
+  "site-media-url-from-id",
+  "site-private-fields",
+  "site-settings-key",
+  "static-route-cache",
+  "static-unstable-key",
+];
 
 function headingSlug(heading: string): string {
   return heading
@@ -46,5 +82,15 @@ describe("upgrade finding documentation links", () => {
     const anchors = guideAnchors();
     const missing = [...usedAnchors()].filter(([anchor]) => !anchors.has(anchor)).map(([anchor, file]) => `${anchor} (${file})`);
     expect(missing).toEqual([]);
+  });
+
+  it("keeps every anchor the published 3.x plugin links to as a target in the consuming guide", () => {
+    const anchors = guideAnchors();
+    expect(PUBLISHED_PLUGIN_ANCHORS.filter((anchor) => !anchors.has(anchor))).toEqual([]);
+  });
+
+  it("links a finding to the guide of the layer version that carries the rule", () => {
+    const { version } = boundaryCast<{ version: string }>(JSON.parse(readFileSync(resolve(HERE, "..", "..", "..", "package.json"), "utf8")), "json");
+    expect(docsAnchor("preset-problem")).toBe(`https://github.com/MichaelThielemann/kestrel-web/blob/v${version}/docs/consuming-kestrel-web.md#preset-problem`);
   });
 });

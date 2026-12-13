@@ -6,6 +6,7 @@ import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { blockBodyFindings } from "./blockBodyData";
 import { blockBodyColumns } from "./blockBodies";
+import { docsAnchor } from "./ruleHelpers";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -87,7 +88,7 @@ describe("stored bodies checked against the block schema", () => {
       expect(findings[0]?.message).toContain('blocks of type "banner"');
       expect(findings[0]?.message).toContain("p1 (de), p2 (de), p2 (en)");
       expect(findings[0]?.suggestion).toContain('renameBlock(document, "banner"');
-      expect(findings[0]?.docs).toBe("docs/consuming-kestrel-web.md#the-generated-page-body-schema");
+      expect(findings[0]?.docs).toBe(docsAnchor("the-generated-page-body-schema"));
     } finally {
       db.close();
     }

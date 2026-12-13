@@ -1,4 +1,6 @@
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isArrayExpression, isAstNode, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -7,8 +9,18 @@ import type { PresetOptions } from "../pipelines/checkPreset";
 import { namedExportArray, unwrapTsWrapper } from "./edits";
 import { layerProjectData } from "./load";
 
+const GUIDE_URL = "https://github.com/MichaelThielemann/kestrel-web/blob";
+
+/** The version of this layer, read from the `package.json` that ships next to `layers/`. */
+export function layerVersion(): string {
+  const file = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "package.json");
+  const { version } = boundaryCast<{ version: string }>(JSON.parse(readFileSync(file, "utf8")), "json");
+  return version;
+}
+
+/** The link of a finding to a section of the consuming guide in the edition that ships with this layer. */
 export function docsAnchor(anchor: string): string {
-  return `docs/consuming-kestrel-web.md#${anchor}`;
+  return `${GUIDE_URL}/v${layerVersion()}/docs/consuming-kestrel-web.md#${anchor}`;
 }
 
 export function presetOptionsCast(ctx: RuleContext): PresetOptions | undefined {
