@@ -175,4 +175,5 @@ in the default workflow). `resumePaths` runs every minute and announces any move
 An override of a page write must keep `site.indexPath:pages` as the last step of its atomic group and
 `site.announcePaths` right after the group; boot rejects it otherwise. An override of a page list or read
 keeps `site.attachPaths:pages` (`?reachable` on the public ones) after the content read.
-Add a missing path step at the preset's position by hand.
+Add a missing path step at the preset's position by hand; `kestrel upgrade check` lists a path step an override
+lacks under `preset/override-drift`.

@@ -3454,7 +3454,8 @@ A `dependencies` object on `kestrel-delivery-static` that you write yourself, in
 `maxAgeSeconds: 86400` (§4, "`delivery` and the pages that show a change"), such an object has no safety net
 unless it names the key. `kestrel upgrade check` reports it as `preset/delivery-dependencies`; `fix` adds
 `maxAgeSeconds: 86400` to an entry written in `kestrel.config.ts`, and an entry built through `overrides` gets the
-key by hand. Writing `maxAgeSeconds: null` keeps the net off and is not reported.
+key by hand. Writing `maxAgeSeconds: null` keeps the net off and is not reported. A hand-written entry without
+any `dependencies` config and without a queue is not reported either.
 
 A `kestrel-delivery-static` entry that writes `robots.txt` but carries no `robots.policy` decides by the `NODE_ENV` of the
 running process (`allow` in production, `disallow` otherwise) and never reads `KESTREL_ROBOTS_POLICY`. That holds for
@@ -3565,12 +3566,16 @@ module what a page's render read. A `dependencies` object without `maxAgeSeconds
 `presetModuleConfig()` sets that key and an object of your own replaces the preset's as a whole; `fix` adds
 `maxAgeSeconds: 86400` to a literal entry in `kestrel.config.ts`, and an entry built through the `overrides` of
 `presetModuleConfig()` gets the key by hand. `maxAgeSeconds: null` keeps the safety net off and is not reported.
+An entry without any `dependencies` config, and without a queue, is not reported either.
 
 #### preset-override-drift
 
 `preset/override-drift` (information) lists steps that the preset's own pipeline runs and your override of it
-lacks. It never changes anything: review whether the override should run them too. Field steps, path steps,
-guard steps and write companions are left out; the preset's own composition check reports those.
+lacks. It never changes anything: review whether the override should run them too. Path steps are listed: an
+override of a page list or read without `site.attachPaths:pages` answers without `_paths`, and neither the
+composition check nor boot reports it. Guard steps and write companions are left out, because the preset's own
+composition check reports those. A field step is left out when the override ends with none (boot refuses that
+for a read anonymous callers reach); an override that ends with the field step of another resource is listed.
 
 #### preset-problem
 

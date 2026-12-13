@@ -76,6 +76,20 @@ describe("overrideDriftRule", () => {
     expect(await overrideDriftRule.check(contextFor({ getMedia: ["authn.identifyUser", "authz.require:media.read", "media.get"] }))).toEqual([]);
   });
 
+  it("names the path steps an override of a page read or write lacks", async () => {
+    const read = await overrideDriftRule.check(contextFor({ listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages"] }));
+    expect(read).toHaveLength(1);
+    expect(read[0]?.message).toContain('"site.attachPaths:pages');
+    const write = await overrideDriftRule.check(contextFor({ updatePage: ["authn.requireUser", "authz.require:pages.write", "content.update:pages"] }));
+    expect(write[0]?.message).toContain('"site.announcePaths"');
+  });
+
+  it("names the field step an override replaces with the field step of another resource", async () => {
+    const findings = await overrideDriftRule.check(contextFor({ getMedia: ["authn.identifyUser", "authz.require:media.read", "media.get", "authz.fields:pages?shape=item"] }));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain('"authz.fields:media?shape=item"');
+  });
+
   it("leaves the write companions an override drops to the preset's own warning and names only the others", async () => {
     const ctx = contextFor({ setRedirects: ["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "validate.check:redirects.rules", "content.set:redirects"] });
     const data = boundaryCast<{ presetOptions: { modules: unknown[]; features: string[] } }>(ctx.project.data, "json");

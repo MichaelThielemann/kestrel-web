@@ -32,11 +32,8 @@ export const presetProblemsRule: Rule = {
   },
 };
 
-const INDEX_STEP = /^site\.(?:indexPath:|indexMounts$)/;
-const ANNOUNCE_STEP = "site.announcePaths";
-
-function isPathStep(step: string): boolean {
-  return INDEX_STEP.test(step) || step === ANNOUNCE_STEP || step.startsWith("site.attachPaths:") || step.startsWith("site.route:");
+function isFieldStep(step: string): boolean {
+  return step.startsWith("authz.fields:");
 }
 
 function flatSteps(def: PipelineDefinition | undefined): string[] {
@@ -48,7 +45,13 @@ function defaultPipelineOf(cast: PresetOptions, name: string): PipelineDefinitio
   return preset.pipelines.find((p) => p.name === name);
 }
 
-/** An override lacks a step the preset's default of that pipeline runs — information only, never changed automatically. Field steps, path steps, guard steps and write companions are left out: the preset's own composition check reports those. */
+/**
+ * An override lacks a step the preset's default of that pipeline runs — information only, never changed
+ * automatically. Path steps are reported here: neither the preset's composition check nor the boot checks
+ * see a read that answers without `_paths`. Guard steps and write companions are left out, because the
+ * composition check reports those; so is a field step when the override ends with no field step at all,
+ * which boot refuses. An override that ends with the field step of another resource is reported.
+ */
 export const overrideDriftRule: Rule = {
   id: "preset/override-drift",
   check(ctx) {
@@ -60,7 +63,8 @@ export const overrideDriftRule: Rule = {
     for (const name of overrideNames) {
       const defaultSteps = flatSteps(defaultPipelineOf(cast, name));
       const overriddenSteps = new Set(flatSteps(ctx.project.input.pipelines.find((p) => p.name === name)));
-      const missing = defaultSteps.filter((s) => !overriddenSteps.has(s) && !s.startsWith("authz.fields:") && !isPathStep(s) && !isGuardStep(s) && !isWriteCompanion(s));
+      const hasFieldStep = [...overriddenSteps].some(isFieldStep);
+      const missing = defaultSteps.filter((s) => !overriddenSteps.has(s) && !(isFieldStep(s) && !hasFieldStep) && !isGuardStep(s) && !isWriteCompanion(s));
       if (missing.length === 0) continue;
       findings.push({
         id: `preset/override-drift:${name}`,
