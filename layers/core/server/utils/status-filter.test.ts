@@ -6,6 +6,7 @@ import { contentCollections, projectStatusFilter, statusFilterFailure, statusFil
 const baseModules = [
   { use: "@michaelthielemann/kestrel-content-default" },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
+  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-events-direct" },
 ];
 

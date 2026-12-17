@@ -184,9 +184,4 @@ describe("collectAnswers", () => {
     await expect(collectAnswers(io, options(["--yes", "--admin-password", "password1234"]), "pnpm")).rejects.toThrow(/too common/);
   });
 
-  it("switches the login rate limit on for a run with --yes", async () => {
-    const { io } = scriptedIo({ answers: [], secrets: [] });
-    const answers = await collectAnswers(io, options(["--yes"]), "pnpm");
-    expect(answers.features).toContain("ratelimit");
-  });
 });

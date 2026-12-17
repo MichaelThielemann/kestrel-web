@@ -52,12 +52,12 @@ function text(map: Map<string, string>, path: string) {
 }
 
 describe("the feature list", () => {
-  it("is exactly what the preset knows", () => {
-    expect(ALL_FEATURES).toEqual([...featureOrder]);
+  it("is exactly what the preset knows, without ratelimit, which every preset includes", () => {
+    expect(ALL_FEATURES).toEqual(featureOrder.filter((feature) => feature !== "ratelimit"));
   });
 
   it("preselects the default feature set", () => {
-    expect(DEFAULT_FEATURES).toEqual(["ratelimit", "sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"]);
+    expect(DEFAULT_FEATURES).toEqual(["sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"]);
   });
 });
 
@@ -308,8 +308,9 @@ describe("projectFiles", () => {
     expect(text(files({ features: ["images"] }), "kestrel.config.ts")).not.toContain("audit:");
   });
 
-  it("brings the rate limits along with the second factor", () => {
-    expect(normalizeFeatures(["mfa"]).features).toContain("ratelimit");
+  it("accepts ratelimit as a requested feature without listing it, since every preset limits sign-ins", () => {
+    expect(ALL_FEATURES).not.toContain("ratelimit");
+    expect(normalizeFeatures(["ratelimit", "mfa"])).toEqual({ features: ["mfa"], unknown: [] });
   });
 
   it("offers the second factor as a feature that is not preselected", () => {
@@ -328,15 +329,13 @@ describe("projectFiles", () => {
     expect(text(without, ".env.example")).not.toContain("KESTREL_MFA_KEY");
   });
 
-  it("with the rate limits, writes a fresh device-cookie key to .env, which the preset reads", () => {
-    const withLimits = files({ features: ["ratelimit"] });
+  it("writes a fresh device-cookie key to .env for every feature list, which the preset reads", () => {
+    const withLimits = files({ features: ["sanitizeSvg"] });
     const env = text(withLimits, ".env");
     expect(env).toMatch(/^KESTREL_DEVICE_KEY=[0-9a-f]{64}$/m);
-    expect(text(files({ features: ["ratelimit"] }), ".env")).not.toBe(env);
+    expect(text(files({ features: ["sanitizeSvg"] }), ".env")).not.toBe(env);
     expect(text(withLimits, ".env.example")).toContain("KESTREL_DEVICE_KEY=\n");
-    const without = files({ features: ["sanitizeSvg"] });
-    expect(text(without, ".env")).not.toContain("KESTREL_DEVICE_KEY");
-    expect(text(without, ".env.example")).not.toContain("KESTREL_DEVICE_KEY");
+    expect(text(files({ features: [] }), ".env")).toMatch(/^KESTREL_DEVICE_KEY=[0-9a-f]{64}$/m);
   });
 
   it("lists the admin allowlist as a commented line in .env and .env.example", () => {
@@ -585,7 +584,7 @@ describe("the README", () => {
 
   it("states the sign-in limit per address the layer applies", () => {
     const bucket = layerBucket("login", "username");
-    const sentence = readme.slice(readme.indexOf("`ratelimit` limits"));
+    const sentence = readme.slice(readme.indexOf("Every project limits sign-in requests"));
     expect(bucket).toMatchObject({ limit: 20, windowSeconds: 60 });
     expect(sentence).toContain(`${String(bucket?.limit)} per minute`);
   });

@@ -187,8 +187,9 @@ export interface PresetModuleConfigOptions {
   buildAssetsPath?: string;
   overrides?: Partial<Record<string, Record<string, unknown>>>;
   /**
-   * The `exclude` and `overrides` given to `definePreset()`, the same object: a resource whose every preset
-   * read they exclude or override without its `authz.fields` step gets no derived anonymous field grant.
+   * The `exclude`, `overrides` and `unlimitedLogin` given to `definePreset()`, the same object: a resource whose every
+   * preset read they exclude or override without its `authz.fields` step gets no derived anonymous field grant, and
+   * `unlimitedLogin` names the sign-in pipelines in `unlimitedPublicWrites` of `authz-roles`.
    */
   pipelines?: PipelineChanges;
 }
@@ -527,7 +528,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   const buildAssetsPath = options.buildAssetsPath === undefined ? envBuildAssetsPath() : requireBuildAssetsPath(options.buildAssetsPath);
-  const enabled = new Set<Feature>(features);
+  const enabled = new Set<Feature>([...features, "ratelimit"]);
   const { publishInLane, ...queueConfig } = options.eventsQueue ?? {};
   if (publishInLane === true && (!enabled.has("eventsQueue") || !enabled.has("delivery"))) {
     throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
@@ -652,31 +653,29 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   );
   const mfaOptions = options.mfa ?? {};
   const mfaKeys: SigningKeys | undefined = enabled.has("mfa") ? { secretKey: mfaOptions.secretKey ?? mfaKey(), ...(mfaOptions.previousSecretKeys === undefined ? {} : { previousSecretKeys: mfaOptions.previousSecretKeys }) } : undefined;
-  if (enabled.has("ratelimit")) {
-    const ownDeviceKey = options.ratelimit?.deviceCookies?.secretKey;
-    const deviceSigning: SigningKeys = ownDeviceKey === undefined ? deviceKeys(mfaKeys) : { secretKey: ownDeviceKey };
-    const previousDeviceKeys = options.ratelimit?.deviceCookies?.previousSecretKeys ?? deviceSigning.previousSecretKeys;
-    modules.push(preset("@michaelthielemann/kestrel-ratelimit-memory", {
-      buckets: {
-        login: layerBucket("login", session.identifier, options.ratelimit?.login),
-        loginAccount: layerBucket("loginAccount", session.identifier, options.ratelimit?.loginAccount, options.ratelimit?.knownDevice),
-        passwordCheck: layerBucket("passwordCheck", session.identifier, options.ratelimit?.passwordCheck),
-      },
-      deviceCookies: {
-        secretKey: deviceSigning.secretKey,
-        ...(previousDeviceKeys === undefined ? {} : { previousSecretKeys: previousDeviceKeys }),
-        ...(options.ratelimit?.deviceCookies?.maxAgeSeconds === undefined ? {} : { maxAgeSeconds: options.ratelimit.deviceCookies.maxAgeSeconds }),
-        secure: session.secureCookie,
-      },
-    }, {
-      buckets: {
-        login: options.ratelimit?.login,
-        loginAccount: { ...options.ratelimit?.loginAccount, knownDevices: options.ratelimit?.knownDevice },
-        passwordCheck: options.ratelimit?.passwordCheck,
-      },
-      deviceCookies: options.ratelimit?.deviceCookies,
-    }));
-  }
+  const ownDeviceKey = options.ratelimit?.deviceCookies?.secretKey;
+  const deviceSigning: SigningKeys = ownDeviceKey === undefined ? deviceKeys(mfaKeys) : { secretKey: ownDeviceKey };
+  const previousDeviceKeys = options.ratelimit?.deviceCookies?.previousSecretKeys ?? deviceSigning.previousSecretKeys;
+  modules.push(preset("@michaelthielemann/kestrel-ratelimit-memory", {
+    buckets: {
+      login: layerBucket("login", session.identifier, options.ratelimit?.login),
+      loginAccount: layerBucket("loginAccount", session.identifier, options.ratelimit?.loginAccount, options.ratelimit?.knownDevice),
+      passwordCheck: layerBucket("passwordCheck", session.identifier, options.ratelimit?.passwordCheck),
+    },
+    deviceCookies: {
+      secretKey: deviceSigning.secretKey,
+      ...(previousDeviceKeys === undefined ? {} : { previousSecretKeys: previousDeviceKeys }),
+      ...(options.ratelimit?.deviceCookies?.maxAgeSeconds === undefined ? {} : { maxAgeSeconds: options.ratelimit.deviceCookies.maxAgeSeconds }),
+      secure: session.secureCookie,
+    },
+  }, {
+    buckets: {
+      login: options.ratelimit?.login,
+      loginAccount: { ...options.ratelimit?.loginAccount, knownDevices: options.ratelimit?.knownDevice },
+      passwordCheck: options.ratelimit?.passwordCheck,
+    },
+    deviceCookies: options.ratelimit?.deviceCookies,
+  }));
   if (mfaKeys !== undefined) {
     const mfa = mfaOptions;
     modules.push(preset("@michaelthielemann/kestrel-mfa-totp", {

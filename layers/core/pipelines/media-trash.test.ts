@@ -15,6 +15,7 @@ function modulesFor(features: readonly Feature[], media: { use: string; config?:
     { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
     media,
     { use: "@michaelthielemann/kestrel-events-inmemory" },
+    { use: "@michaelthielemann/kestrel-ratelimit-memory" },
     { use: "@michaelthielemann/kestrel-events-direct" },
   ];
   if (features.includes("images")) modules.push({ use: "@michaelthielemann/kestrel-images-default" });
@@ -127,7 +128,7 @@ describe("media trash pipelines", () => {
 
   it("names every trash pipeline among the static pipeline names, so exclude and overrides accept them", () => {
     for (const name of TRASH_PIPELINES) expect((staticPipelineNames as readonly string[]).includes(name), name).toBe(true);
-    const overridden = definePreset({ modules: modulesFor([]), features: [], overrides: { listMediaTrash: ["authn.requireUser", "authz.require:media.manage", "media.listTrash"] } });
+    const overridden = definePreset({ modules: modulesFor([]), features: [], overrides: { listMediaTrash: ["authn.requireUser", "authz.require:media.manage", "media.listTrash"] }, dropGuards: { listMediaTrash: { "authz.require:media.write": "authz.require:media.manage" } } });
     expect(stepsOf(overridden, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.manage", "media.listTrash"]);
   });
 });

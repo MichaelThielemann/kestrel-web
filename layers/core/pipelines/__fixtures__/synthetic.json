@@ -24,6 +24,7 @@
     "changePassword": [
       "authn.requireUser",
       "authz.requireRole",
+      "ratelimit.check:passwordCheck",
       "authn.changePassword",
       "events.emit:user.passwordChanged",
       "events.relay"
@@ -34,6 +35,7 @@
     "confirmPassword": [
       "authn.requireUser",
       "authz.requireRole",
+      "ratelimit.check:passwordCheck",
       "authn.confirmPassword"
     ],
     "createMediaFolder": [
@@ -298,7 +300,10 @@
       "authn.listUsers"
     ],
     "login": [
+      "ratelimit.check:login",
+      "ratelimit.check:loginAccount",
       "authn.login",
+      "ratelimit.rememberDevice:loginAccount",
       "events.emit:auth.loggedIn",
       "events.relay"
     ],
@@ -479,6 +484,9 @@
       },
       "events.emit:settings.updated",
       "events.relay"
+    ],
+    "sweepRateLimits": [
+      "ratelimit.sweep"
     ],
     "updateMedia": [
       "authn.requireUser",
@@ -739,6 +747,10 @@
     {
       "cron": "* * * * *",
       "pipeline": "resumePaths"
+    },
+    {
+      "cron": "*/5 * * * *",
+      "pipeline": "sweepRateLimits"
     },
     {
       "cron": "30 3 * * *",

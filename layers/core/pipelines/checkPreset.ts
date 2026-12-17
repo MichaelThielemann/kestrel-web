@@ -45,6 +45,10 @@ import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, m
 
 export type { CollectionModel } from "./collections";
 
+/**
+ * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
+ * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
+ */
 export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa";
 
 export interface FeatureModule {
@@ -112,13 +116,15 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * checks the caller or the input (`authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`,
    * `validate.*`, `sanitize.*`, `references.check`, `references.guard`); an override that drops one is logged as
    * `preset/override-drops-guard` unless it is listed here and the override runs the replacement, itself a guard
-   * step. `mfa.check` and `ratelimit.check:` cannot be replaced: turn their feature off instead. An entry for a
-   * pipeline without an override, or for a step its override keeps, is logged under the same code.
+   * step. `mfa.check` and `ratelimit.check:` cannot be replaced: turn the `mfa` feature off, or set `unlimitedLogin`
+   * for the rate limits of `login` and `setupSecondFactor`. An entry for a pipeline without an override, or for a
+   * step its override keeps, is reported under the same code.
    */
   dropGuards?: Partial<Record<PresetPipelineName<C>, Readonly<Record<string, NoInfer<S>>>>>;
   /**
-   * Declares that something in front of the server limits sign-ins, which stops the `preset/login-unlimited`
-   * warning for a `login` pipeline without a `ratelimit.check:` step.
+   * Declares that something in front of the server limits sign-ins: `login` and `setupSecondFactor` run without
+   * `ratelimit.check:` and `ratelimit.rememberDevice:` steps, and `presetModuleConfig()` names them in the
+   * `unlimitedPublicWrites` of `authz-roles` when it gets the same value. Pass one `PresetPipelineChanges` object to both.
    */
   unlimitedLogin?: boolean;
   /**
@@ -243,6 +249,7 @@ function featureKeys(factories: Record<Feature, unknown>): readonly Feature[] {
 export const featureOrder: readonly Feature[] = featureKeys(featureFactories);
 
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
+const RATELIMIT_FEATURE: Feature = "ratelimit";
 const EVENTS_BUS_MODULE = "@michaelthielemann/kestrel-events-inmemory";
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const EVENTS_DIRECT_MODULE = "@michaelthielemann/kestrel-events-direct";
@@ -418,10 +425,14 @@ function configuredRenderMode(modules: readonly { use: string; config?: unknown 
 
 const GUARD_STEPS: ReadonlySet<string> = new Set(["authn.requireUser", "mfa.check"]);
 const GUARD_STEP_PREFIXES = ["authn.requireRecentAuth:", "authz.require:", "ratelimit.check:", "validate.", "sanitize.", "references.check", "references.guard"];
-const FEATURE_GUARDS: readonly { feature: Feature; matches: (step: string) => boolean }[] = [
-  { feature: "mfa", matches: (step) => step === "mfa.check" },
-  { feature: "ratelimit", matches: (step) => step.startsWith("ratelimit.check:") },
-];
+const SIGN_IN_PIPELINES: ReadonlySet<string> = new Set(["login", "setupSecondFactor"]);
+
+function irreplaceableGuardHint(name: string, step: string): string | undefined {
+  if (step === "mfa.check") return 'keep it, or turn the "mfa" feature off, which dropGuards cannot replace';
+  if (!step.startsWith("ratelimit.check:")) return undefined;
+  if (SIGN_IN_PIPELINES.has(name)) return "keep it, or set unlimitedLogin: true when something in front of the server limits sign-ins, which dropGuards cannot replace";
+  return "keep it; every preset limits password checks, which dropGuards cannot replace";
+}
 
 /** Whether `step` checks the caller or the input: the steps an override should not drop without a replacement. */
 export function isGuardStep(step: string): boolean {
@@ -470,8 +481,8 @@ function droppedSteps(
 
 function dropsGuardMessage(name: string, step: string, overridden: readonly PresetEntry[], dropGuards: Readonly<Record<string, string>> | undefined): string | undefined {
   const head = `preset: override for "${name}" drops guard step "${step}" – `;
-  const feature = FEATURE_GUARDS.find((guard) => guard.matches(step))?.feature;
-  if (feature !== undefined) return `${head}the preset checks the caller or the input there; keep it, or turn the "${feature}" feature off, which dropGuards cannot replace`;
+  const hint = irreplaceableGuardHint(name, step);
+  if (hint !== undefined) return `${head}the preset checks the caller or the input there; ${hint}`;
   const replacement = dropGuards?.[step];
   if (replacement === undefined) return `${head}the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { ${name}: { "${step}": "<step>" } }`;
   if (isSanitizeStep(step) && !isSanitizeStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which sanitizes nothing; name a sanitize step the override runs in its place`;
@@ -721,7 +732,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const pagesModel = collections.pages;
   context.pagesTranslatable = pagesModel !== undefined && pagesModel.kind === "multi" && hasLocalizedField(pagesModel);
 
-  const enabledFeatures = new Set<Feature>(options.features);
+  const enabledFeatures = new Set<Feature>([...options.features, RATELIMIT_FEATURE]);
   const configuredModules = new Set(options.modules.map((entry) => entry.use));
   context.eventsQueued = enabledFeatures.has("eventsQueue");
   context.referencesIndexed = enabledFeatures.has("references");
@@ -731,6 +742,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
   }
   context.mediaTrash = mediaTrashEnabled(options.modules);
+  context.unlimitedLogin = options.unlimitedLogin === true;
 
   if (!("pages" in collections)) {
     for (const feature of PAGE_REQUIRING_FEATURES) {
@@ -772,7 +784,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       let missingModule = false;
       for (const use of module.modules) {
         if (!configuredModules.has(use)) {
-          sink.report({ code: "preset/feature-requires-module", message: `preset: feature "${feature}" requires module "${use}"` });
+          sink.report(feature === RATELIMIT_FEATURE
+            ? { code: "preset/missing-ratelimit", message: `preset: every instance needs module "${use}" – it limits sign-ins and password checks per address and per account – use presetModuleConfig()` }
+            : { code: "preset/feature-requires-module", message: `preset: feature "${feature}" requires module "${use}"` });
           missingModule = true;
         }
       }
@@ -871,10 +885,6 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
           + " use presetSchemas() and referenceSchemas(), or add \"x-kestrel-ref\": \"pages\" to each property",
       });
     }
-  }
-
-  if (enabledFeatures.has("mfa") && !enabledFeatures.has("ratelimit")) {
-    sink.report({ code: "preset/mfa-needs-ratelimit", message: 'preset: feature "mfa" needs the "ratelimit" feature – it limits sign-ins and second-factor setups per address and per account' });
   }
 
   if (!configuredModules.has(EVENTS_BUS_MODULE)) {
@@ -1213,24 +1223,24 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const overridden = pipelines[name] ?? [];
     for (const step of steps) {
       const message = dropsGuardMessage(name, step, overridden, dropGuards[name]);
-      if (message !== undefined) sink.warn({ code: "preset/override-drops-guard", pipeline: name, message });
+      if (message !== undefined) sink.report({ code: "preset/override-drops-guard", pipeline: name, message });
     }
   }
   for (const [name, entries] of Object.entries(dropGuards)) {
     if (entries === undefined) continue;
     if (overrides[name] === undefined || pipelines[name] === undefined) {
-      sink.warn({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards names pipeline "${name}", which no override replaces – remove the entry` });
+      sink.report({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards names pipeline "${name}", which no override replaces – remove the entry` });
       continue;
     }
     const dropped = droppedGuards.get(name) ?? [];
     for (const step of Object.keys(entries).filter((guard) => !dropped.includes(guard))) {
-      sink.warn({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards for "${name}" names "${step}", which the override does not drop – remove the entry` });
+      sink.report({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards for "${name}" names "${step}", which the override does not drop – remove the entry` });
     }
   }
 
   for (const [name, steps] of droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isWriteCompanion)) {
     for (const step of steps) {
-      sink.warn({
+      sink.report({
         code: "preset/override-drops-write-companion",
         pipeline: name,
         message: `preset: override for "${name}" drops "${step}" – ${WRITE_COMPANIONS[stepName(step)] ?? ""}; keep it, or exclude the pipeline and define your own`,
@@ -1248,15 +1258,6 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const problem of hiddenBlocks.problems) sink.report(problem);
   for (const warning of hiddenBlocks.warnings) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
-
-  const login = pipelines.login;
-  if (login !== undefined && options.unlimitedLogin !== true && !pipelineSteps(login).some((step) => step.startsWith("ratelimit.check:"))) {
-    sink.warn({
-      code: "preset/login-unlimited",
-      pipeline: "login",
-      message: 'preset: pipeline "login" runs no "ratelimit.check:" step – nothing limits password guessing per address or per account; enable the "ratelimit" feature with module "@michaelthielemann/kestrel-ratelimit-memory" and keep its steps in an override of "login", or set unlimitedLogin: true when something in front of the server limits sign-ins',
-    });
-  }
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

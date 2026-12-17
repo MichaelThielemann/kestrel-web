@@ -14,7 +14,7 @@ const collectionsUi = {
   news: { label: { singular: "News", plural: "News" }, fieldOverrides: { cta: { type: "link" } } },
   notice: { label: { singular: "Notice", plural: "Notice" }, fieldOverrides: { more: { type: "link" } } },
 };
-const modules = [{ use: "@michaelthielemann/kestrel-content-default" }, { use: "@michaelthielemann/kestrel-events-inmemory" }, { use: "@michaelthielemann/kestrel-events-direct" }];
+const modules = [{ use: "@michaelthielemann/kestrel-content-default" }, { use: "@michaelthielemann/kestrel-events-inmemory" }, { use: "@michaelthielemann/kestrel-ratelimit-memory" }, { use: "@michaelthielemann/kestrel-events-direct" }];
 
 const validators: Validator[] = [];
 afterAll(() => {

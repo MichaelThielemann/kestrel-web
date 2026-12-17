@@ -46,14 +46,14 @@ describe("layerHostProblems", () => {
     expect(problems).toEqual([{ code: "preset/references-needs-schemas", severity: "warning", owner: "kestrel-web", reason: message }]);
   });
 
-  it("reports an override that drops a guard step and a login without a rate limit as warnings, naming the pipeline", () => {
+  it("reports an override that drops a guard step and a module list without ratelimit-memory as errors, naming the pipeline", () => {
     const modules = ["authn-multi", "authz-roles", "content-default", "media-default", "events-inmemory", "events-direct"].map((name) => ({ use: `@michaelthielemann/kestrel-${name}` }));
     const { problems, warnings } = checkPreset({ modules: [...modules, { use: VALIDATE, config: { schemas: { "pages.body": "x" } } }], features: [], overrides: { listUsers: ["authn.requireUser", "authn.listUsers"] } });
-    expect(problems).toEqual([]);
-    const reported = layerHostProblems(input({ presetWarnings: warnings }));
+    expect(warnings).toEqual([]);
+    const reported = layerHostProblems(input({ presetProblems: problems }));
     expect(reported.map(({ code, severity, pipeline }) => ({ code, severity, pipeline }))).toEqual([
-      { code: "preset/override-drops-guard", severity: "warning", pipeline: "listUsers" },
-      { code: "preset/login-unlimited", severity: "warning", pipeline: "login" },
+      { code: "preset/missing-ratelimit", severity: "error", pipeline: undefined },
+      { code: "preset/override-drops-guard", severity: "error", pipeline: "listUsers" },
     ]);
   });
 

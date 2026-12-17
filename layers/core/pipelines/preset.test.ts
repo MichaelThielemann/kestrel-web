@@ -18,6 +18,7 @@ const baseModules = [
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
   { use: "@michaelthielemann/kestrel-media-default" },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
+  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-events-direct" },
 ];
 
@@ -449,7 +450,7 @@ describe("definePreset option handling", () => {
       modules: baseModules,
       features: [],
       overrides: {
-        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", { atomic: ["content.set:pages"] }, "events.emit:page.created", "events.relay"],
+        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", { atomic: ["content.set:pages"] }, "events.emit:page.created", "events.relay"],
       },
     });
     expect(preset.pipelines.find((pipeline) => pipeline.name === "createPage")?.steps).toContainEqual({ atomic: ["content.set:pages"] });
@@ -505,7 +506,7 @@ describe("definePreset option handling", () => {
       modules,
       features: ["eventsQueue", "revisions"],
       overrides: {
-        deleteUser: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", { atomic: ["authn.deleteUser", "events.emit:user.deleted?with=result"] }, "events.relay"],
+        deleteUser: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "authn.requireRecentAuth:300", { atomic: ["authn.deleteUser", "events.emit:user.deleted?with=result"] }, "events.relay"],
       },
     });
     expect(preset.pipelines.find((pipeline) => pipeline.name === "deleteUser")?.steps).toContainEqual({
@@ -520,8 +521,8 @@ describe("definePreset option handling", () => {
 
   it("rejects an override naming a step no registered module provides", () => {
     // @ts-expect-error "authn.requireUsr" is not a registered step
-    const preset = definePreset({ modules: baseModules, features: [], overrides: { me: ["authn.requireUsr", "authn.loadIdentity"] } });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "me")?.steps).toEqual(["authn.requireUsr", "authn.loadIdentity"]);
+    const preset = definePreset({ modules: baseModules, features: [], overrides: { me: ["authn.requireUser", "authn.requireUsr", "authn.loadIdentity"] } });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "me")?.steps).toEqual(["authn.requireUser", "authn.requireUsr", "authn.loadIdentity"]);
   });
 
   it("accepts an override widened with a step union of the consumer's own modules", () => {
@@ -645,8 +646,8 @@ describe("definePreset status filtering", () => {
 
 describe("definePreset module coupling", () => {
   it("throws when a feature is enabled but its module is not configured", () => {
-    expect(() => definePreset({ modules: baseModules, features: ["ratelimit"] })).toThrow(
-      'preset: feature "ratelimit" requires module "@michaelthielemann/kestrel-ratelimit-memory"',
+    expect(() => definePreset({ modules: baseModules, features: ["revisions"] })).toThrow(
+      'preset: feature "revisions" requires module "@michaelthielemann/kestrel-revisions-default"',
     );
   });
 
@@ -692,10 +693,10 @@ describe("definePreset module coupling", () => {
   afterAll(() => warnSpy.mockRestore());
 
   it("warns when a feature module is configured but its feature is not enabled", () => {
-    const modules = [...baseModules, { use: "@michaelthielemann/kestrel-ratelimit-memory" }];
+    const modules = [...baseModules, { use: "@michaelthielemann/kestrel-revisions-default" }];
     definePreset({ modules, features: [] });
     expect(warnSpy).toHaveBeenCalledWith(
-      'preset: module "@michaelthielemann/kestrel-ratelimit-memory" is configured but feature "ratelimit" is not enabled – its pipelines and steps are not wired',
+      'preset: module "@michaelthielemann/kestrel-revisions-default" is configured but feature "revisions" is not enabled – its pipelines and steps are not wired',
     );
   });
 
@@ -1006,6 +1007,7 @@ describe("definePreset event module invariants", () => {
     const modules = [
       ...noEvents,
       { use: "@michaelthielemann/kestrel-events-inmemory" },
+      { use: "@michaelthielemann/kestrel-ratelimit-memory" },
       { use: "@michaelthielemann/kestrel-events-direct" },
       { use: "@michaelthielemann/kestrel-events-queue" },
     ];
@@ -1341,9 +1343,10 @@ describe("definePipeline", () => {
 });
 
 describe("definePreset second factor", () => {
-  it("refuses the mfa feature without the ratelimit feature", () => {
+  it("limits the second-factor setup without the ratelimit feature in the list", () => {
     const modules = [...baseModules, { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } }];
-    expect(() => definePreset({ modules, features: ["mfa"] })).toThrow(/feature "mfa" needs the "ratelimit" feature/);
+    const steps = definePreset({ modules, features: ["mfa"] }).pipelines.find((pipeline) => pipeline.name === "setupSecondFactor")?.steps;
+    expect(steps).toEqual(["ratelimit.check:login", "ratelimit.check:loginAccount", "mfa.startSetup"]);
   });
 });
 

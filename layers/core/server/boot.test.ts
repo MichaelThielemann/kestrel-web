@@ -758,7 +758,7 @@ describe("boot", () => {
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
         overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
       });
-      const preset = definePreset({ modules, features, collections: types, unlimitedLogin: true });
+      const preset = definePreset({ modules, features, collections: types });
       const config = defineConfig({ modules, triggers: preset.triggers, http: null });
       const kestrel = await boot({ config, modules: presetModules(config.modules), pipelines: preset.pipelines, logger: collectingLogger() });
       const dirty = '<p>Hello <strong>there</strong><img src=x onerror="alert(1)"><script>alert(2)</script></p>';

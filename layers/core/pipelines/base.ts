@@ -38,6 +38,8 @@ export interface PresetContext {
   linksIndexed?: boolean;
   /** Whether restore pipelines run `migrations.upgrade` after `revisions.restore`; set once by `definePreset` before the features are built. */
   migrateOnRestore?: boolean;
+  /** Whether something in front of the server limits sign-ins, so `login` and `setupSecondFactor` run no rate-limit steps; set once by `definePreset` before the features are built. */
+  unlimitedLogin?: boolean;
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, WorkflowUi>;
   customFields?: CustomFieldTypes;

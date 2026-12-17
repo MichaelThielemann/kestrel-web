@@ -43,6 +43,7 @@ export const syntheticModules = [
   { use: "@michaelthielemann/kestrel-migrations-default" },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
   { use: "@michaelthielemann/kestrel-events-direct" },
+  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
 ];
 export const syntheticFeatures: readonly Feature[] = ["redirects", "migrations"];
 

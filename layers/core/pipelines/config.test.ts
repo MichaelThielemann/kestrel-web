@@ -118,6 +118,7 @@ describe("presetModuleConfig with the playground inputs", () => {
           },
           publicWrites: ["login"],
           permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword"],
+          unlimitedPublicWrites: [],
         }),
       },
       {
@@ -665,7 +666,7 @@ describe("dependent re-rendering", () => {
 });
 
 describe("feature gating", () => {
-  it("keeps only the always-on modules when no feature is enabled", () => {
+  it("keeps only the always-on modules, ratelimit-memory among them, when no feature is enabled", () => {
     expect(moduleNames(presetModuleConfig({ ...playgroundOptions(), features: [] }))).toEqual([
       "@michaelthielemann/kestrel-blobstore-filesystem",
       "@michaelthielemann/kestrel-persistence-sqlite",
@@ -677,7 +678,15 @@ describe("feature gating", () => {
       "@michaelthielemann/kestrel-validate-jsonschema",
       "@michaelthielemann/kestrel-events-inmemory",
       "@michaelthielemann/kestrel-events-direct",
+      "@michaelthielemann/kestrel-ratelimit-memory",
     ]);
+  });
+
+  it("names the sign-in pipelines in unlimitedPublicWrites of authz-roles when the pipeline changes set unlimitedLogin", () => {
+    const authz = (options: PresetModuleConfigOptions) => configFor(presetModuleConfig(options), "authz-roles");
+    expect(fieldOf(authz({ ...playgroundOptions(), features: ["mfa"], pipelines: { unlimitedLogin: true } }), "unlimitedPublicWrites")).toEqual(["login", "setupSecondFactor"]);
+    expect(fieldOf(authz({ ...playgroundOptions(), features: ["mfa"] }), "unlimitedPublicWrites")).toEqual([]);
+    expect(moduleNames(presetModuleConfig({ ...playgroundOptions(), pipelines: { unlimitedLogin: true } }))).toContain("@michaelthielemann/kestrel-ratelimit-memory");
   });
 
   it("adds exactly the modules a single feature requires", () => {
@@ -697,7 +706,7 @@ describe("feature gating", () => {
       redirects: ["@michaelthielemann/kestrel-redirects-default"],
       images: ["@michaelthielemann/kestrel-images-default"],
       replication: ["@michaelthielemann/kestrel-replication-sqlite"],
-      ratelimit: ["@michaelthielemann/kestrel-ratelimit-memory"],
+      ratelimit: [],
       audit: ["@michaelthielemann/kestrel-audit-persistence"],
       sanitizeSvg: ["@michaelthielemann/kestrel-sanitize-svg"],
       insights: ["@michaelthielemann/kestrel-insights"],

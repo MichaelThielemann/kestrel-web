@@ -157,6 +157,7 @@ async function main(): Promise<void> {
       robots: { policy: "disallow" },
       roles: { roles: { admin: ["*"] }, anonymous: [] },
       bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
+      pipelines: { unlimitedLogin: true },
     });
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
     const config = { modules, triggers: preset.triggers, http: null };

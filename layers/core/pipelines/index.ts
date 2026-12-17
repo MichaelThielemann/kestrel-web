@@ -86,10 +86,10 @@ export function definePreset<C extends Record<string, CollectionModel> = Record<
 }
 
 /**
- * The `exclude`, `overrides` and `dropGuards` of `definePreset()`. Pass one object of this type to both
- * functions: `presetModuleConfig({ …, pipelines: changes })` and `definePreset({ …, ...changes })`.
+ * The `exclude`, `overrides`, `dropGuards` and `unlimitedLogin` of `definePreset()`. Pass one object of this type to
+ * both functions: `presetModuleConfig({ …, pipelines: changes })` and `definePreset({ …, ...changes })`.
  */
-export type PresetPipelineChanges<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> = Pick<PresetOptions<C, S>, "exclude" | "overrides" | "dropGuards">;
+export type PresetPipelineChanges<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> = Pick<PresetOptions<C, S>, "exclude" | "overrides" | "dropGuards" | "unlimitedLogin">;
 
 export function presetSchemas({
   features,

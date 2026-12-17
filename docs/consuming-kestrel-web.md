@@ -457,12 +457,14 @@ rather than booting with something plausible.
 - **`authz-roles.anonymousFields`** — which fields of each answer a caller without a session receives,
   from the content model, the features and `roles.anonymous` (§4, "What a visitor without a session
   receives").
-- **`authz-roles.publicWrites` and `permissionlessPipelines`** — `presetAuthzPipelines(features, { exclude })`:
-  the write pipelines a caller without a session reaches on purpose (`login` and, with `mfa`,
-  `setupSecondFactor`), and the pipelines every signed-in account may run without an `authz.require` step (`me`,
-  `logout`, `changePassword`, `confirmPassword`). kestrel warns at boot about every other pipeline of either kind
-  (`public-write`, `missing-permission`). Set either key in `overrides` and it replaces the derived list, so build
-  it from `presetAuthzPipelines()` and append your own pipelines.
+- **`authz-roles.publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites`** —
+  `presetAuthzPipelines(features, { exclude, unlimitedLogin })`: the write pipelines a caller without a session
+  reaches on purpose (`login` and, with `mfa`, `setupSecondFactor`), the pipelines every signed-in account may run
+  without an `authz.require` step (`me`, `logout`, `changePassword`, `confirmPassword`), and, with
+  `unlimitedLogin: true`, the public writes that run no rate limit because something in front of the server limits
+  them. kestrel refuses to boot another pipeline a caller without a session reaches with a write step (`public-write`)
+  and warns about another one without a permission (`missing-permission`). Set a key in `overrides` and it replaces
+  the derived list, so build it from `presetAuthzPipelines()` and append your own pipelines.
 - **The conventions** — `media/` for the media prefix, `site/` for delivery and redirects, the empty
   configs of the modules that take none.
 - **`persistence-sqlite.acquireTimeoutMs`** — left unset, so the module derives it itself: `busyTimeoutMs`
@@ -1161,7 +1163,7 @@ else it lists; a role meant only to maintain accounts must not hold it.
 `authn.requireRecentAuth:300` after their permission check: when the session's password was last
 checked more than five minutes ago (at login, a password change, or a confirmation) they answer
 `403 REAUTH_REQUIRED`. `POST /me/confirm-password` (`confirmPassword`, `{ password }`, rate-limited like
-the login with the `ratelimit` feature) confirms it: 200 and the session counts as fresh again, 400 when
+the password change) confirms it: 200 and the session counts as fresh again, 400 when
 the password is wrong. The admin asks for the password in a dialog and repeats the action on its own.
 `setPassword` refuses the caller's own account with 400; one's own password changes through
 `POST /me/password` with the current one.
@@ -1183,7 +1185,7 @@ or a retry actually runs.
 
 | feature | required module(s) | adds |
 |---|---|---|
-| `ratelimit` | kestrel-ratelimit-memory | `sweepRateLimits` (cron); `ratelimit.check:login` and `ratelimit.check:loginAccount` at the start of `login` and `ratelimit.rememberDevice:loginAccount` before its `events.emit:auth.loggedIn`, `ratelimit.check:passwordCheck` after `authn.requireUser` in `changePassword` and `confirmPassword` |
+| `ratelimit` | kestrel-ratelimit-memory | part of every preset, listed in `features` or not, and the module is required: `sweepRateLimits` (cron); `ratelimit.check:login` and `ratelimit.check:loginAccount` at the start of `login` and `ratelimit.rememberDevice:loginAccount` before its `events.emit:auth.loggedIn` (all three left out with `unlimitedLogin: true`), `ratelimit.check:passwordCheck` after `authn.requireUser` in `changePassword` and `confirmPassword` |
 | `sanitizeSvg` | kestrel-sanitize-svg | SVG sanitize step before the upload step in `uploadMedia`; only with this module configured does `layers/core` serve SVG inline (`inlineTypes`), otherwise SVGs are delivered as attachments. Required with `delivery` unless `image/svg+xml` is denied — see the note below the table |
 | `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, and a re-index step after the write of `setSettings`, `setRedirects` and each generic single |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
@@ -1193,7 +1195,7 @@ or a retry actually runs.
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
 | `migrations` | kestrel-migrations-default | `listMigrations`, `applyMigrations` (`GET /admin/migrations`, `POST /admin/migrations/apply`), and on `migrations.applied` `rebuildPathsAfterMigrations` (with a `pages` collection) and `rebuildIndexesAfterMigrations` (`references.rebuild` and `references.scan` with `references`, `links.rebuild` with `links`; composed only with one of the two) |
 | `audit` | kestrel-audit-persistence | `auditAuth` (on `auth.loggedIn`/`auth.loggedOut`), `auditUsers` (on `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`), the module's own security entries (`auth.failed` for a failed sign-in or password check with the attempted username, `access.denied` for a 403, `access.rateLimited` for a 429), every entry with the client address, `anonymizeAuditUser` (on `user.deleted`), `retryAnonymizeAuditUser` (`POST /admin/users/:id/audit/anonymize`, `users.manage`), `auditUserRepairs` (on `user.auditAnonymizeRetried`, and on `user.revisionsReassignRetried` with `revisions`; records the caller without the user the repair was about), and `pruneAudit` (cron `45 3 * * *`) as soon as `audit: { retentionDays }` is configured (the module's own default is 90 days, but without the key the preset adds no `pruneAudit`) |
-| `mfa` | kestrel-mfa-totp | a second sign-in factor: `mfa.check` after `authn.login` in `login` (a time-based code from an authenticator app, or a recovery code, in the login body's `code`), `setupSecondFactor` (`POST /login/second-factor`, rate-limited like the login), `secondFactorUsers` (`GET /users/second-factor`, `users.manage`), `resetSecondFactor` (`DELETE /users/:id/second-factor`, `users.manage` and a recent password check; ends the account's sessions, emits `user.secondFactorReset` and answers a new enrollment code, also for an account that has no factor set up, whose earlier code it replaces) and `forgetSecondFactor` (on `user.deleted`). Needs the `ratelimit` feature and `KESTREL_MFA_KEY` in production (§3, option `mfa`); every account sets up its factor at its next sign-in unless `enforce` says otherwise |
+| `mfa` | kestrel-mfa-totp | a second sign-in factor: `mfa.check` after `authn.login` in `login` (a time-based code from an authenticator app, or a recovery code, in the login body's `code`), `setupSecondFactor` (`POST /login/second-factor`, rate-limited like the login unless `unlimitedLogin: true`), `secondFactorUsers` (`GET /users/second-factor`, `users.manage`), `resetSecondFactor` (`DELETE /users/:id/second-factor`, `users.manage` and a recent password check; ends the account's sessions, emits `user.secondFactorReset` and answers a new enrollment code, also for an account that has no factor set up, whose earlier code it replaces) and `forgetSecondFactor` (on `user.deleted`). Needs `KESTREL_MFA_KEY` in production (§3, option `mfa`); every account sets up its factor at its next sign-in unless `enforce` says otherwise |
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
@@ -1646,15 +1648,15 @@ pages that reference them render without them.
   An override also owns the **guard steps** of the list, the steps that check the caller or the input:
   `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`, `ratelimit.check:`, `mfa.check`, every
   `validate.*` and `sanitize.*` step, `references.check` and `references.guard`. An override that leaves out a
-  guard step of the composed pipeline still composes, and `definePreset()` warns with
-  `preset/override-drops-guard`, once per step, naming the pipeline and the step: an override of `updateUser`
-  without `authz.require:users.manage` lets every signed-in editor make themselves an admin, and one of
-  `login` without `mfa.check` and `ratelimit.check:` turns off the second factor and both login limits. The
-  preset puts `authz.requireRole` after `authn.requireUser` in every override itself.
+  guard step of the composed pipeline stops `definePreset()` with `preset/override-drops-guard`, once per step,
+  naming the pipeline and the step: an override of `updateUser` without `authz.require:users.manage` would let
+  every signed-in editor make themselves an admin, and one of `login` without `mfa.check` and `ratelimit.check:`
+  would turn off the second factor and both login limits. The preset puts `authz.requireRole` after
+  `authn.requireUser` in every override itself.
 
   The same holds for the **write companions** of a content write: `revisions.record` and `revisions.remove`,
   `references.index` and `references.unindex`, `links.extract` and `links.unextract`. An override that leaves
-  out one the preset put into the composed pipeline still composes, and `definePreset()` warns with
+  out one the preset put into the composed pipeline stops `definePreset()` with
   `preset/override-drops-write-companion`, once per step, naming the pipeline and the step: without
   `revisions.record:news`, a save through `updateNews` records no revision, and without
   `references.index:news` the reference index keeps the old references until someone rebuilds it. Keep the
@@ -1662,14 +1664,20 @@ pages that reference them render without them.
   for.
 - `dropGuards` — per overridden pipeline, the guard steps its override replaces, each mapped to the step that
   takes its place: `dropGuards: { deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`.
-  An entry stops the `preset/override-drops-guard` warning for that step only while the override runs the
+  An entry excuses that step from `preset/override-drops-guard` only while the override runs the
   replacement and the replacement is a guard step itself; a dropped sanitize step (`validate.sanitize*`,
   `sanitize.*`) takes only another sanitize step. An entry for a pipeline without an override, or for a
-  step the override keeps, has no effect and is warned about under the same code. `mfa.check` and `ratelimit.check:` have no replacement: an override that drops them is warned
-  about whatever `dropGuards` says, and a site that wants neither turns the `mfa` or `ratelimit` feature off.
+  step the override keeps, has no effect and is reported under the same code. `mfa.check` and `ratelimit.check:`
+  have no replacement: an override that drops them is reported whatever `dropGuards` says. A site without a second
+  factor turns the `mfa` feature off; one whose sign-ins something in front of the server limits sets
+  `unlimitedLogin: true`. The password-check limit of `changePassword` and `confirmPassword` stays in every preset.
 - `unlimitedLogin: true` — something in front of the server limits sign-ins, such as the edge or a proxy.
-  Without it, `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:`
-  step, because the `ratelimit` feature is off or an override of `login` dropped its steps.
+  `login` and, with `mfa`, `setupSecondFactor` then run without `ratelimit.check:login`,
+  `ratelimit.check:loginAccount` and `ratelimit.rememberDevice:loginAccount`, and `presetModuleConfig()` names both
+  in the `unlimitedPublicWrites` of `kestrel-authz-roles`, which otherwise refuses to boot a public write that runs no
+  rate limit first. Pass the same object to both: `definePreset({ …, ...changes })` and
+  `presetModuleConfig({ …, pipelines: changes })` with `changes: PresetPipelineChanges`. The module
+  `kestrel-ratelimit-memory` stays required for the password-check limit.
 - `migrateOnRestore: true` — every `restore<C>Revision` pipeline runs `migrations.upgrade:<c>` right after
   `revisions.restore:<c>`, so a revision recorded before a content migration is put back in the shape the
   migrations applied since then produce, instead of failing validation or storing an old shape (see
@@ -1717,14 +1725,13 @@ stay checked alongside your addition.
 - An `overrides` entry that keeps `events.relay` but places it before the entry carrying the pipeline's
   own `events.emit:` step → throws, naming the pipeline.
 - An `overrides` entry that drops a guard step of the composed pipeline, without a `dropGuards` replacement it
-  runs → `preset/override-drops-guard`, a `console.warn` per step naming the pipeline and the step; the preset
-  still composes (see the `overrides` bullet above).
+  runs, or a `dropGuards` entry that has no effect → throws `preset/override-drops-guard`, naming the pipeline and
+  the step (see the `overrides` bullet above).
 - An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
-  `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) →
-  `preset/override-drops-write-companion`, a `console.warn` per step naming the pipeline and the step; the
-  preset still composes.
-- A `login` pipeline without a `ratelimit.check:` step and without `unlimitedLogin: true` →
-  `preset/login-unlimited`, a `console.warn`; the preset still composes.
+  `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) → throws
+  `preset/override-drops-write-companion`, naming the pipeline and the step.
+- A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
+  always adds it.
 - `migrateOnRestore: true` without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a `console.warn`; no restore pipeline runs `migrations.upgrade`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
@@ -1752,13 +1759,11 @@ The server logs these warnings at start and still starts; `kestrel check` and `k
 
 - `redirects` needs a `redirects` content type in your content model (`shared/model.ts`).
 - `images` needs the `images.read`/`images.write`/`images.manage` permissions granted in your roles.
-- `ratelimit` needs the `login`, `loginAccount` and `passwordCheck` buckets configured in the
+- The rate limits need the `login`, `loginAccount` and `passwordCheck` buckets configured in the
   `kestrel-ratelimit-memory` module config — `presetModuleConfig()` (§3) supplies them unless you override
   them. A hand-written entry that leaves one out boots with the layer's default for it, and one whose
   `loginAccount` has no `field` or no `knownDevices`, or which has no `deviceCookies`, boots with the layer's
-  defaults for those; the default `field` is the `identifier` authn-multi logs in by. Without the feature, `login` has no attempt limit at all; `create-kestrel` preselects it, and a
-  feature list that leaves it out should come with an equivalent limit at the edge and set `unlimitedLogin: true`,
-  or `definePreset()` warns with `preset/login-unlimited`.
+  defaults for those; the default `field` is the `identifier` authn-multi logs in by.
 - Every collection needs its `<name>.read`/`write`/`manage` permissions (`<name>.read`/`write`
   only for a `single` type) granted in your roles config, the same way the `editor` example grants `pages.read`,
   `pages.write` and `pages.manage`, plus `<name>.delete` for a role that may delete entries for good — including
@@ -3313,15 +3318,14 @@ request counts as an admin access (see "Forwarding paths to the origin").
 ### A rate limit of your own
 
 A pipeline of your own can carry a limit like the layer's pipelines: a bucket in the config of
-`kestrel-ratelimit-memory` and the step `ratelimit.check:<bucket>` in the pipeline. It needs the `ratelimit` feature,
-or `presetModuleConfig()` throws that the module is not enabled when `overrides` names it. Add the bucket through
-`overrides`:
+`kestrel-ratelimit-memory` and the step `ratelimit.check:<bucket>` in the pipeline. Every preset carries the module;
+add the bucket through `overrides`:
 
 ```ts
 // kestrel.config.ts
 const modules = presetModuleConfig({
   // …
-  features, // including "ratelimit", which create-kestrel preselects
+  features,
   overrides: {
     "@michaelthielemann/kestrel-ratelimit-memory": {
       buckets: {
@@ -3538,6 +3542,12 @@ declared field or names one twice, `preset/unchecked-field-schema` for a field s
 `status-filter` for a pipeline of your own that an HTTP trigger reaches and that reads a collection with a workflow
 without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file, and
 `kestrel check` reports it as `block-layout`.
+
+`preset/problem` carries three refusals that 3.x let through: an override that drops a guard step
+(`preset/override-drops-guard`) or a write companion (`preset/override-drops-write-companion`), and a hand-written
+module list without `kestrel-ratelimit-memory` (`preset/missing-ratelimit`), which every preset needs since the rate
+limits are part of the base (§4, "Features"). A project that set `unlimitedLogin: true` passes it to
+`presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
 `npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0

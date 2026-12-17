@@ -95,7 +95,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 |---|---|---|
 | `KESTREL_APP_ROOT` | no | the directory `data/` and `data/export` resolve against; defaults to the process cwd |
 | `KESTREL_DATA_DIR` | no | overrides that: `kestrelDataDir()` returns it verbatim, and the SQLite file and blobs go under it |
-| `KESTREL_DEVICE_KEY` | in production, with the `ratelimit` feature and without `mfa` | the key that signs the device cookies of known devices (64 hex digits); `deviceKeys()` uses the `mfa` feature's keys without it, and otherwise a random key per process, with one `console.warn` under `NODE_ENV=production`, so a restart forgets every known device until its next sign-in |
+| `KESTREL_DEVICE_KEY` | in production without `mfa` | the key that signs the device cookies of known devices (64 hex digits); `deviceKeys()` uses the `mfa` feature's keys without it, and otherwise a random key per process, with one `console.warn` under `NODE_ENV=production`, so a restart forgets every known device until its next sign-in |
 | `KESTREL_MFA_KEY` | in production, with the `mfa` feature | the key that seals the second factors' secrets (64 hex digits); `mfaKey()` throws without it under `NODE_ENV=production` and otherwise falls back to a development key with one `console.warn` |
 | `KESTREL_ADMIN_PASSWORD_HASH` | in production | the bootstrap user's password hash; `adminPasswordHash()` throws without it under `NODE_ENV=production` and otherwise falls back to the hash of `change-me` with one `console.warn` |
 | `KESTREL_BLOBSTORE` | in production | `s3` or `filesystem`; `envBlobstore()` throws in production when it is neither |
@@ -530,7 +530,7 @@ Points that matter:
   address: 5 times 65 ms is about a third of the thread. The values are a starting point, not behaviour of the
   product. What it does and does not cover:
   - Only `GET` and `HEAD` are counted, so saving never ends in 429, and neither does the sign-in, which has its own
-    limit (the `ratelimit` feature, "Client address" below). A team behind one address shares one budget: list that
+    limit (the preset's sign-in limit, "Client address" below). A team behind one address shares one budget: list that
     address in the `geo` block, which leaves it uncounted, rather than raising the rate for everyone. A session
     cookie cannot serve as the exemption, since nginx cannot check it.
   - The address is `$binary_remote_addr`, the one nginx sees. Behind a CDN or another proxy it is theirs, and every
@@ -618,7 +618,7 @@ Points that matter:
   password, is reset by the other one under **System → Users**; with a single administrator, user
   management, System and Restore stay blocked until someone edits the database as described below.
   Editors keep working and publishing meanwhile. Create the second account right after the first sign-in.
-- **Known devices.** With the `ratelimit` feature, ten wrong passwords for an account within five minutes
+- **Known devices.** Ten wrong passwords for an account within five minutes
   block it for every browser that has not signed in to it before, for up to 15 minutes at a time. A browser
   that has keeps the `__Host-kestrel_device` cookie from its last successful sign-in (`HttpOnly`, `Secure`,
   `SameSite=Strict`, valid for 30 days, bound to the exact name of that one account) and signs in within a
@@ -661,9 +661,8 @@ Points that matter:
   the application reads that file after the process has started. Alpine's musl has no such setting.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
   looks like it comes from the proxy — which breaks the IP allowlists and the per-IP attempt limit on
-  `login` (the `ratelimit` feature, 20 requests per address and minute by default, preselected by
-  `create-kestrel`; without the feature `login` is not limited, and the server warns at start with
-  `preset/login-unlimited` unless `definePreset()` gets `unlimitedLogin: true` for a limit at the edge). Set `NUXT_KESTREL_ACCESS_TRUSTED_HEADER=x-real-ip` with the `X-Real-IP $remote_addr` line
+  `login` (20 requests per address and minute by default, in every preset unless `unlimitedLogin: true` leaves the
+  limit to the edge). Set `NUXT_KESTREL_ACCESS_TRUSTED_HEADER=x-real-ip` with the `X-Real-IP $remote_addr` line
   above (or the header your edge documents, such as `cf-connecting-ip`), or
   `NUXT_KESTREL_ACCESS_TRUST_PROXY=true` and `NUXT_KESTREL_ACCESS_PROXY_HOPS=<n>` (default 1, counted from
   the right of `X-Forwarded-For`). The edge must set or overwrite the trusted header on every request;

@@ -6,7 +6,10 @@ export const MFA_MODULE = "@michaelthielemann/kestrel-mfa-totp";
 /** The event `resetSecondFactor` emits, recorded by the `audit` feature's `auditUsers`. */
 export const SECOND_FACTOR_RESET_EVENT = "user.secondFactorReset";
 
-export default function mfa(_context: PresetContext): FeatureModule {
+export default function mfa(context: PresetContext): FeatureModule {
+  const setupLimit: FeatureModule["patches"] = context.unlimitedLogin === true
+    ? []
+    : [{ pipeline: "setupSecondFactor", steps: ["ratelimit.check:login", "ratelimit.check:loginAccount"], at: "start" }];
   return {
     modules: [MFA_MODULE],
     pipelines: {
@@ -17,7 +20,7 @@ export default function mfa(_context: PresetContext): FeatureModule {
     },
     patches: [
       { pipeline: "login", steps: ["mfa.check"], at: "after", anchor: "authn.login" },
-      { pipeline: "setupSecondFactor", steps: ["ratelimit.check:login", "ratelimit.check:loginAccount"], at: "start", when: "ratelimit" },
+      ...setupLimit,
     ],
     triggers: [
       { http: "POST /login/second-factor", pipeline: "setupSecondFactor" },

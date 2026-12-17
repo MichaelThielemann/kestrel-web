@@ -1,5 +1,4 @@
 export const ALL_FEATURES = [
-  "ratelimit",
   "sanitizeSvg",
   "references",
   "links",
@@ -15,10 +14,9 @@ export const ALL_FEATURES = [
   "mfa",
 ];
 
-export const DEFAULT_FEATURES = ["ratelimit", "sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"];
+export const DEFAULT_FEATURES = ["sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"];
 
 export const FEATURE_SUMMARY = {
-  ratelimit: "rate limits for sign-in (per address and per account) and password checks",
   sanitizeSvg: "sanitize uploaded SVGs and serve them inline",
   references: "track which page or media a record points at",
   links: "extract and check the links inside page bodies",
@@ -37,14 +35,14 @@ export const FEATURE_SUMMARY = {
 export const INSIGHTS_FEATURE = "insights";
 export const MIGRATIONS_FEATURE = "migrations";
 export const MFA_FEATURE = "mfa";
-export const RATELIMIT_FEATURE = "ratelimit";
 export const REDIRECTS_FEATURE = "redirects";
 
-const IMPLIED_FEATURES = { delivery: ["sanitizeSvg"], mfa: ["ratelimit"] };
+const IMPLIED_FEATURES = { delivery: ["sanitizeSvg"] };
+const BASE_FEATURES = new Set(["ratelimit"]);
 
 export function normalizeFeatures(requested) {
   const known = new Set(ALL_FEATURES);
-  const unknown = requested.filter((feature) => !known.has(feature));
+  const unknown = requested.filter((feature) => !known.has(feature) && !BASE_FEATURES.has(feature));
   const wanted = new Set(requested.filter((feature) => known.has(feature)));
   for (const feature of [...wanted]) for (const implied of IMPLIED_FEATURES[feature] ?? []) wanted.add(implied);
   const selected = ALL_FEATURES.filter((feature) => wanted.has(feature));

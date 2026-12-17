@@ -19,6 +19,7 @@ const BASE_MODULES = [
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
   { use: "@michaelthielemann/kestrel-media-default" },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
+  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: RENDERER },
 ];
 const collections = { settings: { kind: "single" as const, fields: {} }, pages: { kind: "multi" as const, fields: { slug: {}, title: {}, body: {}, status: {} } } };
@@ -59,7 +60,7 @@ function presetOptions(mode: Mode, overrides: Record<string, PipelineEntry[]>): 
 }
 
 function problemsOf(source: string, mode: Mode, pipelineName: string): { code: string; pipeline?: string; message: string }[] {
-  return checkPreset(presetOptions(mode, { [pipelineName]: overrideIn(source, pipelineName) })).problems.filter((p) => p.pipeline === pipelineName);
+  return checkPreset(presetOptions(mode, { [pipelineName]: overrideIn(source, pipelineName) })).problems.filter((p) => p.pipeline === pipelineName && p.code !== "preset/override-drops-guard");
 }
 
 function contextFor(source: string, mode: Mode, pipelineName: string): RuleContext {

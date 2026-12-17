@@ -2,13 +2,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
 import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import { presetModules } from "#kestrel/modules";
-import { definePreset } from "#kestrel/pipelines";
+import { checkPreset, definePreset } from "#kestrel/pipelines";
 import { contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../playground/shared/model";
 import collectionsUi from "../../../playground/shared/collections-ui";
 import fieldTypes from "../../../playground/shared/field-types";
@@ -117,8 +117,8 @@ describe("adminSchemaModel run to admin schema", () => {
 });
 
 describe("buildAdminSchema capability placement, composed from a real preset", () => {
-  function bootedTriggers(overrides: Parameters<typeof definePreset>[0]["overrides"], exclude?: readonly string[]) {
-    const preset = definePreset({
+  function composed(overrides: Parameters<typeof definePreset>[0]["overrides"], exclude?: readonly string[]) {
+    return checkPreset({
       modules: [
         { use: "@michaelthielemann/kestrel-authn-multi" },
         { use: "@michaelthielemann/kestrel-authz-roles" },
@@ -126,6 +126,7 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
         { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
         { use: "@michaelthielemann/kestrel-media-default" },
         { use: "@michaelthielemann/kestrel-events-inmemory" },
+        { use: "@michaelthielemann/kestrel-ratelimit-memory" },
         { use: "@michaelthielemann/kestrel-events-direct" },
       ],
       features: [],
@@ -133,7 +134,10 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
       exclude,
       unlimitedLogin: true,
     });
-    return preset.triggers.filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger).map((trigger) => {
+  }
+
+  function bootedTriggers(overrides: Parameters<typeof definePreset>[0]["overrides"], exclude?: readonly string[]) {
+    return composed(overrides, exclude).preset.triggers.filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger).map((trigger) => {
       const [method, path] = trigger.http.split(" ");
       return { method: method ?? "", path: path ?? "", pipeline: trigger.pipeline };
     });
@@ -155,6 +159,7 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
         { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
         { use: "@michaelthielemann/kestrel-media-default" },
         { use: "@michaelthielemann/kestrel-events-inmemory" },
+        { use: "@michaelthielemann/kestrel-ratelimit-memory" },
         { use: "@michaelthielemann/kestrel-events-direct" },
       ],
       features: [],
@@ -169,11 +174,10 @@ describe("buildAdminSchema capability placement, composed from a real preset", (
     expect(global.deleteUser).toEqual({ method: "POST", path: "/staff/:id/remove" });
   });
 
-  it("keeps a pipeline whose override has no authz.require step, which the preset warns about", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const triggers = bootedTriggers({ listUsers: ["authn.requireUser", "authz.requireRole", "authn.listUsers"] });
-    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringContaining('preset: override for "listUsers" drops guard step "authz.require:users.manage"')]);
-    warn.mockRestore();
+  it("keeps a pipeline whose override has no authz.require step, which the preset reports", () => {
+    const overrides = { listUsers: ["authn.requireUser", "authz.requireRole", "authn.listUsers"] } as const;
+    expect(composed(overrides).problems.map((problem) => problem.message)).toEqual([expect.stringContaining('preset: override for "listUsers" drops guard step "authz.require:users.manage"')]);
+    const triggers = bootedTriggers(overrides);
     const { global } = buildCapabilities({ triggers, access: { listUsers: "unknown" }, verbs: {} });
     expect(global.listUsers).toEqual({ method: "GET", path: "/users" });
   });
@@ -197,7 +201,7 @@ describe("kestrel.describe() on a real boot with a customized trigger table", ()
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
 
     const { default: config } = await import("../../../playground/kestrel.config");
-    const preset = definePreset({
+    const { preset } = checkPreset({
       modules: config.modules,
       features,
       collections: contentTypes,

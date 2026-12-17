@@ -19,12 +19,13 @@ password of at least 12 characters that is not on a short list of well-known pas
 (`scrypt2$<N>$<r>$<p>$<salt>$<hash>`), which `@michaelthielemann/kestrel-authn-multi` 6.1.0 and later verifies, and written to `.env` as `KESTREL_ADMIN_PASSWORD_HASH`; no clear-text password and no
 credential ever reaches a scaffolded file. `.env.example` carries placeholders only.
 
-Preselected features: `ratelimit`, `sanitizeSvg`, `references`, `links`, `delivery`, `redirects`,
+Preselected features: `sanitizeSvg`, `references`, `links`, `delivery`, `redirects`,
 `images`, `audit`, `insights`, `eventsQueue`, `revisions`. The rest of what the preset knows can be switched on:
 `replication`, `migrations`, `mfa`. The feature list recommends `mfa` when the admin is reachable from the internet; it is not preselected.
 
-`ratelimit` limits sign-in requests per client address (20 per minute, every request counts) and failed
-sign-ins per account; leave it out only when something in front of the app limits `POST /api/login` instead. Choosing `delivery` always brings `sanitizeSvg`
+Every project limits sign-in requests per client address (20 per minute, every request counts), failed
+sign-ins per account and password checks; the preset includes the rate limits whatever the feature list says, and
+`.env` gets a fresh `KESTREL_DEVICE_KEY` for the cookies of known devices. Choosing `delivery` always brings `sanitizeSvg`
 along, since every uploaded file is then published next to the site.
 
 With `eventsQueue`, work that follows a write runs in a background worker: an upload answers as soon as

@@ -75,12 +75,14 @@ export function appendFieldCut<S extends string>(entries: readonly PresetEntry<S
 }
 
 /**
- * The `exclude` and `overrides` a consumer gives `definePreset()`, which `presetModuleConfig()` takes as its
- * `pipelines` option to derive grants only for resources a composed read still cuts.
+ * The `exclude`, `overrides` and `unlimitedLogin` a consumer gives `definePreset()`, which `presetModuleConfig()` takes
+ * as its `pipelines` option to derive grants only for resources a composed read still cuts, and the `authz-roles`
+ * lists only for the pipelines the preset composes.
  */
 export interface PipelineChanges {
   exclude?: readonly string[];
   overrides?: Partial<Record<string, readonly PipelineEntry<string>[]>>;
+  unlimitedLogin?: boolean;
 }
 
 const FEATURE_READS: Readonly<Record<string, Feature>> = {

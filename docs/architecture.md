@@ -393,8 +393,8 @@ An app that extends `kestrel-web` provides, at its root:
 ## Consumer module config
 `layers/core/pipelines/config.ts` (`presetModuleConfig`, re-exported from `#kestrel/pipelines`) builds a
 `kestrel.config.ts` `modules` list from `{ dataDir, blobstore, model, features, roles, bootstrap, media?,
-ratelimit?, llms?, migrations?, session? }`. It emits the base modules plus exactly the modules the given
-features require — the same feature→module mapping `definePreset` checks (`pipelines/features/*.ts`) — in
+ratelimit?, llms?, migrations?, session? }`. It emits the base modules, `kestrel-ratelimit-memory` among them, plus
+exactly the modules the given features require — the same feature→module mapping `definePreset` checks (`pipelines/features/*.ts`) — in
 the canonical order, and derives from the model what is derivable: `media.locales`/`defaultLocale`,
 `references.targets` (media, every multi collection and every `ref` field's `to`; the references feature
 wires check/index/guard/unindex into every generic multi collection and a re-index after every single
@@ -456,7 +456,7 @@ composes pipelines in this fixed order:
 2. Collection-derived pipelines (`collections.ts`, one `multi` or `single` CRUD set per entry in
    `collections`; `settings`/`redirects` are excluded here since they're already in base/the `redirects`
    feature).
-3. Feature patches, in this feature order — `ratelimit, sanitizeSvg, references, links, delivery,
+3. Feature patches, in this feature order — `ratelimit` (always on, whether `features` lists it or not), `sanitizeSvg, references, links, delivery,
    redirects, images, replication, migrations, audit, insights, eventsQueue, revisions` — and, within
    one feature, in the order its patches are declared.
 4. The emit fold and the relay (§ Events and the relay), then the field step on every public read
@@ -661,10 +661,11 @@ both. A consumer pipeline that cuts a resource whose preset reads are all exclud
 hand-written `authz-roles` entry (consumer guide §3) whose grants leave out a resource a preset read anonymous callers reach still
 cuts.
 
-The same entry gets `publicWrites` and `permissionlessPipelines` from `presetAuthzPipelines(features, pipelines)`
-(`pipelines/authz-pipelines.ts`): `login` and, with `mfa`, `setupSecondFactor` are the write pipelines a caller
-without an identity reaches; `me`, `logout`, `changePassword` and `confirmPassword` need a signed-in caller and no
-permission. A pipeline in `exclude` is left out. `permissionlessPipelines` replaces `authz-roles`' default
+The same entry gets `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` from
+`presetAuthzPipelines(features, pipelines)` (`pipelines/authz-pipelines.ts`): `login` and, with `mfa`,
+`setupSecondFactor` are the write pipelines a caller without an identity reaches; `me`, `logout`, `changePassword` and
+`confirmPassword` need a signed-in caller and no permission; with `unlimitedLogin` the public writes, which then run no
+`ratelimit.check`, are also unlimited ones. A pipeline in `exclude` is left out. `permissionlessPipelines` replaces `authz-roles`' default
 `["me", "logout"]`, so the list starts from `ROLELESS_PIPELINES`. Without the two keys `authz-roles` reports these
 pipelines as `public-write` and `missing-permission` boot warnings; `boot.test.ts` boots every feature and expects
 none from `authz/roles`.

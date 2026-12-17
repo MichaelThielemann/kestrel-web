@@ -3,7 +3,7 @@ import { definePreset } from "#kestrel/pipelines";
 import type { CollectionModel } from "#kestrel/pipelines";
 import { linkCheckFailure, linkCheckProblems } from "./link-checks";
 
-const modules = [{ use: "@michaelthielemann/kestrel-content-default" }, { use: "@michaelthielemann/kestrel-events-inmemory" }, { use: "@michaelthielemann/kestrel-events-direct" }];
+const modules = [{ use: "@michaelthielemann/kestrel-content-default" }, { use: "@michaelthielemann/kestrel-events-inmemory" }, { use: "@michaelthielemann/kestrel-ratelimit-memory" }, { use: "@michaelthielemann/kestrel-events-direct" }];
 const collections: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" }, cta: { type: "json" } } } };
 const collectionsUi = { news: { label: { singular: "News", plural: "News" }, fieldOverrides: { cta: { type: "link" } } } };
 

@@ -8,6 +8,8 @@ export interface PresetAuthzPipelines {
   publicWrites: string[];
   /** The pipelines every signed-in account may run without an `authz.require` step. */
   permissionlessPipelines: string[];
+  /** The entries of `publicWrites` that run no `ratelimit.check` up front, because something in front of the server limits them. */
+  unlimitedPublicWrites: string[];
 }
 
 const PUBLIC_WRITES: readonly (readonly [string, Feature | undefined])[] = [
@@ -18,17 +20,21 @@ const PUBLIC_WRITES: readonly (readonly [string, Feature | undefined])[] = [
 const OWN_ACCOUNT_PIPELINES = ["changePassword", "confirmPassword"];
 
 /**
- * The `publicWrites` and `permissionlessPipelines` of `authz-roles` for the preset's pipelines once `features` and
- * `changes` (the `exclude` and `overrides` given to `definePreset()`) apply. `publicWrites` holds `login` and, with
- * `mfa`, `setupSecondFactor`; `permissionlessPipelines` holds `me` and `logout` (the module's default, which the
- * list replaces), `changePassword` and `confirmPassword`. An excluded pipeline is left out. A hand-written
- * `authz-roles` entry takes both lists from here and appends the project's own pipelines.
+ * The `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` of `authz-roles` for the preset's
+ * pipelines once `features` and `changes` (the `exclude`, `overrides` and `unlimitedLogin` given to `definePreset()`)
+ * apply. `publicWrites` holds `login` and, with `mfa`, `setupSecondFactor`; `permissionlessPipelines` holds `me` and
+ * `logout` (the module's default, which the list replaces), `changePassword` and `confirmPassword`;
+ * `unlimitedPublicWrites` holds the entries of `publicWrites` with `unlimitedLogin`, and none without. An excluded
+ * pipeline is left out. A hand-written `authz-roles` entry takes the lists from here and appends the project's own
+ * pipelines.
  */
 export function presetAuthzPipelines(features: readonly Feature[], changes: PipelineChanges = {}): PresetAuthzPipelines {
   const excluded = new Set(changes.exclude ?? []);
   const kept = (name: string) => !excluded.has(name);
+  const publicWrites = PUBLIC_WRITES.filter(([name, feature]) => kept(name) && (feature === undefined || features.includes(feature))).map(([name]) => name);
   return {
-    publicWrites: PUBLIC_WRITES.filter(([name, feature]) => kept(name) && (feature === undefined || features.includes(feature))).map(([name]) => name),
+    publicWrites,
     permissionlessPipelines: [...ROLELESS_PIPELINES, ...OWN_ACCOUNT_PIPELINES].filter(kept),
+    unlimitedPublicWrites: changes.unlimitedLogin === true ? [...publicWrites] : [],
   };
 }

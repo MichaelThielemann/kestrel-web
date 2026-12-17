@@ -90,6 +90,40 @@
   `list.col.workflow`, `images.orphaned` to `images.orphanedSummary`, `images.retryFailedDone` to
   `images.retryFailedQueued`) and the three untitled words became `common.untitled`. A project that overrides such a
   key in `shared/admin-i18n.ts` moves the override to the new key; the list is under Upgrading.
+- `definePreset()` refuses an override that leaves out a guard step of the pipeline the preset composed, with
+  `preset/override-drops-guard` once per step, naming the pipeline and the step; 3.x composed it without a word. Guard
+  steps check the caller or the input: `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`,
+  `ratelimit.check:`, `mfa.check`, every `validate.*` and `sanitize.*` step, `references.check` and `references.guard`.
+  An override of `updateUser` without `authz.require:users.manage`, for example, let every signed-in editor make
+  themselves an admin. The new option `dropGuards: { <pipeline>: { <guard step>: <replacement> } }`, also part of
+  `PresetPipelineChanges`, accepts a step the override replaces with a guard step it runs. `mfa.check` and
+  `ratelimit.check:` cannot be replaced: turn the `mfa` feature off, or set `unlimitedLogin: true` for the sign-in
+  limits. A `dropGuards` entry without effect is refused under the same code. `checkPreset()` lists these as
+  `problems`.
+  Upgrade rule: `preset/problem` reports each one (error, manual).
+- `definePreset()` refuses an override that leaves out a step the preset put next to a content write, with
+  `preset/override-drops-write-companion` once per step, naming the pipeline and the step: `revisions.record`,
+  `revisions.remove`, `references.index`, `references.unindex`, `links.extract` or `links.unextract`. 3.x composed an
+  override of `updateNews` without `revisions.record:news`, which then saved without a revision. Keep the step, or
+  exclude the pipeline and define your own. A step of a feature that is off is never asked for.
+  Upgrade rule: `preset/problem` reports each one (error, manual).
+- The rate limits are part of every preset: `login` and, with `mfa`, `setupSecondFactor` start with
+  `ratelimit.check:login` and `ratelimit.check:loginAccount`, `login` runs `ratelimit.rememberDevice:loginAccount`,
+  `changePassword` and `confirmPassword` run `ratelimit.check:passwordCheck`, and `sweepRateLimits` sweeps every five
+  minutes, whether `features` lists `ratelimit` or not; listing it changes nothing. `kestrel-ratelimit-memory` is a
+  required module: `presetModuleConfig()` always adds it, and `definePreset()` refuses a module list without it with
+  `preset/missing-ratelimit`. Kestrel 7's `authz-roles` refuses to boot a public write without a rate limit up front,
+  so 3.x's `features` without `ratelimit` would leave `login` unbootable. `preset/mfa-needs-ratelimit` and the
+  warning `preset/login-unlimited` are gone. `unlimitedLogin: true`, now part of `PresetPipelineChanges`, leaves the
+  three sign-in steps out of `login` and `setupSecondFactor` for a site that limits sign-ins in front of the server,
+  and `presetModuleConfig({ pipelines })` with the same value names both in the new `unlimitedPublicWrites` of
+  `authz-roles`, which `presetAuthzPipelines()` returns next to `publicWrites`; the password-check limit stays. A
+  project that set `unlimitedLogin: true` passes it to `presetModuleConfig()` too. Every server in production without
+  `mfa` sets `KESTREL_DEVICE_KEY`, or known devices are forgotten at each restart; `create-kestrel` writes it for
+  every new project, no longer offers `ratelimit` as a feature and accepts it in `--features` without listing it.
+  Upgrade rule: `preset/problem` reports a module list without `kestrel-ratelimit-memory` (error, manual). An
+  `unlimitedLogin: true` given to `definePreset()` alone is a change by hand: Kestrel's boot then refuses `login`
+  (`authz/roles`, naming `unlimitedPublicWrites`).
 - The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
   `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
   `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),
@@ -692,26 +726,9 @@
 - The build warns about every `.vue` file in a subfolder of `app/blocks/`, which the scan does not read, so a block
   moved into a subfolder no longer vanishes from the picker, the schema and the published pages without a word.
 
-- `definePreset()` warns with `preset/override-drops-write-companion` when an override leaves out a step the preset
-  put next to a content write: `revisions.record`, `revisions.remove`, `references.index`, `references.unindex`,
-  `links.extract` or `links.unextract`, once per step and naming the pipeline and the step. Before, an override of
-  `updateNews` without `revisions.record:news` saved without a revision and without a word at start. Keep the step,
-  or exclude the pipeline and define your own. A step of a feature that is off is never asked for. The preset still
-  composes, and `kestrel check` and `kestrel upgrade check` report the warning.
-- `definePreset()` warns with `preset/override-drops-guard` when an override leaves out a guard step of the pipeline
-  the preset composed, once per step and naming the pipeline and the step. Guard steps check the caller or the input:
-  `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`, `ratelimit.check:`, `mfa.check`, every `validate.*`
-  and `sanitize.*` step, `references.check` and `references.guard`. An override of `updateUser` without
-  `authz.require:users.manage`, for example, let every signed-in editor make themselves an admin without a word at
-  start. The new option `dropGuards: { <pipeline>: { <guard step>: <replacement> } }`, also part of
-  `PresetPipelineChanges`, stops the warning for a step the override replaces with a guard step it runs; `mfa.check`
-  and `ratelimit.check:` cannot be replaced, so dropping them needs their feature turned off. An entry without effect
-  is warned about under the same code. The preset still composes.
-- `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:` step, because the
-  `ratelimit` feature is off or an override of `login` dropped its steps. A site whose sign-ins are limited in front of
-  the server sets the new option `unlimitedLogin: true`. The preset still composes.
-- `kestrel check` and `kestrel upgrade check` report both as warnings; `preset/override-drift` no longer lists the
-  guard steps an override lacks, so they appear once.
+- `preset/override-drift` of `kestrel upgrade check` no longer lists the guard steps and write companions an override
+  lacks: `preset/problem` reports them as `preset/override-drops-guard` and `preset/override-drops-write-companion`
+  (see `### Breaking`), so they appear once.
 - The dashboard shows a warning when the replication reports a hint, with a link to System → Replication, and that
   tab shows the hint as a warning above the status. The hint covers syncs that have stopped succeeding, a second
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
@@ -1335,7 +1352,7 @@
   stored the HTML it was sent unchanged. Markup outside the allowlist, such as event handler attributes and
   `<script>`, is dropped at the next save of a record that holds it; what the admin's editor writes is kept. An
   override of one of these pipelines keeps its own list, and since the composed pipeline now runs the new sanitize
-  step, the override gets a `preset/override-drops-guard` warning for it until it runs the step too.
+  step, the override is refused with `preset/override-drops-guard` until it runs the step too.
 - The consuming guide's `createPage` override example is the list the preset composes, with its validation and path
   steps, and its own-pipeline example `myJob` runs `authz.requireRole` and an `authz.require:` step, without which
   `authz-roles` refuses to boot it or any signed-in account with a role could run it.

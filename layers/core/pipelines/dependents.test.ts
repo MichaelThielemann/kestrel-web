@@ -27,6 +27,7 @@ function modulesFor(features: readonly Feature[], render?: "events" | "backgroun
     { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
     trash ? { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } } : { use: "@michaelthielemann/kestrel-media-default" },
     { use: "@michaelthielemann/kestrel-events-inmemory" },
+    { use: "@michaelthielemann/kestrel-ratelimit-memory" },
     queued ? { use: EVENTS_QUEUE, config: { lanes: lanesFor(features) } } : { use: EVENTS_DIRECT },
   ];
   if (features.includes("delivery")) {
@@ -166,7 +167,7 @@ describe("dependents: marking the pages that read a change", () => {
   });
 
   it("accepts an override that keeps the emit, and one that drops it without delivery", () => {
-    const kept = compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", { atomic: ["content.set:profile", "events.emit:profile.updated"] }, "events.relay"] } });
+    const kept = compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile", "events.emit:profile.updated"] }, "events.relay"] } });
     expect(eventsTriggering(kept, "profileDependents")).toEqual(["profile.updated"]);
     expect(() => compose([], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.relay"] } })).not.toThrow();
   });

@@ -116,6 +116,7 @@ describe("the preset's field cut on public reads", () => {
       { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "redirects.rules": "y" } } },
       { use: "@michaelthielemann/kestrel-events-inmemory" },
       { use: "@michaelthielemann/kestrel-events-direct" },
+      { use: "@michaelthielemann/kestrel-ratelimit-memory" },
     ];
     const preset = definePreset({ modules, features: ["redirects"], collections: syntheticContentTypes, exportDir: EXPORT_DIR });
     const cuts = cutSteps(preset);

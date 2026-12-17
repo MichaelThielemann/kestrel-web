@@ -15,6 +15,7 @@ const baseModules = [
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
   { use: "@michaelthielemann/kestrel-media-default" },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
+  { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-events-direct" },
 ];
 
@@ -138,9 +139,9 @@ describe("checkPreset parity with definePreset", () => {
       features: [],
       overrides: { deletePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.remove:pages"] },
     });
-    const { preset, problems, warnings } = checkPreset(testOptions);
+    const { preset, problems } = checkPreset(testOptions);
     expect(problems.some((p) => p.code === "preset/override-drops-atomic-group" && p.pipeline === "deletePage")).toBe(true);
-    expect(warnings.filter((w) => w.code === "preset/override-drops-guard").map((w) => w.pipeline)).toEqual(["deletePage"]);
+    expect(problems.filter((p) => p.code === "preset/override-drops-guard").map((p) => p.pipeline)).toEqual(["deletePage"]);
     expect(preset.pipelines.find((p) => p.name === "deletePage")?.steps).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.remove:pages"]);
   });
 
@@ -310,7 +311,7 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
 
   it("collects every one of these problems in one call", () => {
     const features = ["eventsQueue", "delivery", "images"];
-    const { problems, warnings } = checkPreset(options({
+    const { problems } = checkPreset(options({
       modules: modules(features, { render: "background" }),
       features,
       collections,
@@ -319,11 +320,12 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
     expect(problems.map((p) => p.code).sort()).toEqual([
       "preset/generate-image-variants-lane",
       "preset/index-exports-lane",
+      "preset/override-drops-guard",
       "preset/override-drops-watched-emit",
       "preset/page-renders-lane",
       "preset/render-mode-needs-events",
     ]);
-    expect(warnings.filter((w) => w.code === "preset/override-drops-guard").map((w) => w.message)).toEqual([
+    expect(problems.filter((p) => p.code === "preset/override-drops-guard").map((p) => p.message)).toEqual([
       'preset: override for "setProfile" drops guard step "authz.require:profile.write" – the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { setProfile: { "authz.require:profile.write": "<step>" } }',
     ]);
   });
@@ -464,24 +466,24 @@ describe("references-default schemas on a hand-written module list", () => {
 });
 
 describe("guard steps an override drops", () => {
-  const ratelimitModule = { use: "@michaelthielemann/kestrel-ratelimit-memory" };
   const mfaModule = { use: "@michaelthielemann/kestrel-mfa-totp" };
-  const limited = { modules: [...baseModules, ratelimitModule], features: ["ratelimit" as const] };
+  const limited = { modules: baseModules, features: [] };
   const updateUserWithoutPermission = ["authn.requireUser", "authz.requireRole", "authn.requireRecentAuth:300", "authz.validateRoles:roles", { atomic: ["authn.updateUser"] }, "events.emit:user.updated", "events.relay"];
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  function guardWarnings(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
-    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/override-drops-guard").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
+  function guardProblems(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
+    return checkPreset(testOptions).problems.filter((problem) => problem.code === "preset/override-drops-guard").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
   }
 
-  it("warns about an override of updateUser without its permission check, naming pipeline and step, and still composes it as given", () => {
+  it("reports an override of updateUser without its permission check as a problem, naming pipeline and step, and still composes it as given", () => {
     const testOptions = options({ ...limited, overrides: { updateUser: updateUserWithoutPermission } });
-    const { preset, problems } = checkPreset(testOptions);
-    expect(problems).toEqual([]);
-    expect(guardWarnings(testOptions)).toEqual([
+    const { preset, problems, warnings } = checkPreset(testOptions);
+    expect(problems.map((problem) => problem.code)).toEqual(["preset/override-drops-guard"]);
+    expect(warnings).toEqual([]);
+    expect(guardProblems(testOptions)).toEqual([
       {
         pipeline: "updateUser",
         message: 'preset: override for "updateUser" drops guard step "authz.require:users.manage" – the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { updateUser: { "authz.require:users.manage": "<step>" } }',
@@ -490,16 +492,14 @@ describe("guard steps an override drops", () => {
     expect(preset.pipelines.find((p) => p.name === "updateUser")?.steps).toEqual(updateUserWithoutPermission);
   });
 
-  it("logs the same warning from definePreset without throwing", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("stops definePreset with the same message", () => {
     const testOptions = options({ ...limited, overrides: { updateUser: updateUserWithoutPermission } });
-    expect(() => definePreset(testOptions)).not.toThrow();
-    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(guardWarnings(testOptions).map((warning) => warning.message));
+    expect(() => definePreset(testOptions)).toThrow(guardProblems(testOptions)[0]?.message ?? "no problem");
   });
 
-  it("warns once per dropped guard step, for the session, the permission and the input validation alike", () => {
+  it("reports once per dropped guard step, for the session, the permission and the input validation alike", () => {
     const testOptions = options({ ...limited, overrides: { updatePage: ["authz.requireRole", { atomic: ["content.update:pages"] }, "events.emit:page.updated", "events.relay"] } });
-    expect(guardWarnings(testOptions).map((warning) => warning.message.match(/drops guard step "([^"]+)"/)?.[1])).toEqual([
+    expect(guardProblems(testOptions).map((problem) => problem.message.match(/drops guard step "([^"]+)"/)?.[1])).toEqual([
       "authn.requireUser",
       "authz.require:pages.write",
       "validate.check:pages.body",
@@ -510,14 +510,14 @@ describe("guard steps an override drops", () => {
   it("accepts a dropped guard step that dropGuards replaces with a step the override runs", () => {
     const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", { atomic: ["content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay"];
     const testOptions = options({ ...limited, overrides: { deletePage: steps }, dropGuards: { deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } } });
-    expect(guardWarnings(testOptions)).toEqual([]);
+    expect(guardProblems(testOptions)).toEqual([]);
     expect(checkPreset(testOptions).problems).toEqual([]);
-    expect(guardWarnings(options({ ...limited, overrides: { deletePage: steps } })).map((warning) => warning.pipeline)).toEqual(["deletePage"]);
+    expect(guardProblems(options({ ...limited, overrides: { deletePage: steps } })).map((problem) => problem.pipeline)).toEqual(["deletePage"]);
   });
 
-  it("keeps warning when the replacement dropGuards names is missing from the override", () => {
+  it("keeps reporting when the replacement dropGuards names is missing from the override", () => {
     const testOptions = options({ ...limited, overrides: { updateUser: updateUserWithoutPermission }, dropGuards: { updateUser: { "authz.require:users.manage": "authz.require:users.admin" } } });
-    expect(guardWarnings(testOptions)).toEqual([
+    expect(guardProblems(testOptions)).toEqual([
       {
         pipeline: "updateUser",
         message: 'preset: override for "updateUser" drops guard step "authz.require:users.manage" – dropGuards replaces it with "authz.require:users.admin", which the override does not run; add that step to the override',
@@ -525,9 +525,9 @@ describe("guard steps an override drops", () => {
     ]);
   });
 
-  it("keeps warning when the replacement dropGuards names checks neither the caller nor the input", () => {
+  it("keeps reporting when the replacement dropGuards names checks neither the caller nor the input", () => {
     const testOptions = options({ ...limited, overrides: { updateUser: updateUserWithoutPermission }, dropGuards: { updateUser: { "authz.require:users.manage": "authn.updateUser" } } });
-    expect(guardWarnings(testOptions)).toEqual([
+    expect(guardProblems(testOptions)).toEqual([
       {
         pipeline: "updateUser",
         message: 'preset: override for "updateUser" drops guard step "authz.require:users.manage" – dropGuards replaces it with "authn.updateUser", which checks neither the caller nor the input; name a guard step the override runs in its place',
@@ -535,77 +535,105 @@ describe("guard steps an override drops", () => {
     ]);
   });
 
-  it("keeps warning when a dropped sanitize step is replaced by a step that sanitizes nothing", () => {
+  it("keeps reporting when a dropped sanitize step is replaced by a step that sanitizes nothing", () => {
     const collections = { pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } }, talks: { kind: "multi", fields: { title: {}, description: { type: "richtext" } } } };
     const steps = ["authn.requireUser", "authz.requireRole", "authz.require:talks.write", "validate.check:talks.description", { atomic: ["content.update:talks"] }, "events.emit:talks.updated", "events.relay"];
     const testOptions = options({ ...limited, collections, overrides: { updateTalks: steps }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.check:talks.description" } } });
-    expect(guardWarnings(testOptions)).toEqual([
+    expect(guardProblems(testOptions)).toEqual([
       {
         pipeline: "updateTalks",
         message: 'preset: override for "updateTalks" drops guard step "validate.sanitizeHtml:description" – dropGuards replaces it with "validate.check:talks.description", which sanitizes nothing; name a sanitize step the override runs in its place',
       },
     ]);
     const sanitized = [...steps.slice(0, 3), "validate.sanitizeHtml:summary", ...steps.slice(3)];
-    expect(guardWarnings(options({ ...limited, collections, overrides: { updateTalks: sanitized }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.sanitizeHtml:summary" } } }))).toEqual([]);
+    expect(guardProblems(options({ ...limited, collections, overrides: { updateTalks: sanitized }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.sanitizeHtml:summary" } } }))).toEqual([]);
   });
 
-  it("warns about a dropGuards entry that has no effect: a pipeline without an override, or a step the override keeps", () => {
+  it("reports a dropGuards entry that has no effect: a pipeline without an override, or a step the override keeps", () => {
     const testOptions = options({
       ...limited,
       overrides: { updateUser: [...updateUserWithoutPermission, "authz.require:users.manage"] },
       dropGuards: { listUsers: { "authz.require:users.manage": "authz.require:users.admin" }, updateUser: { "authz.require:users.manage": "authz.require:users.admin" } },
     });
-    expect(guardWarnings(testOptions)).toEqual([
+    expect(guardProblems(testOptions)).toEqual([
       { pipeline: "listUsers", message: 'preset: dropGuards names pipeline "listUsers", which no override replaces – remove the entry' },
       { pipeline: "updateUser", message: 'preset: dropGuards for "updateUser" names "authz.require:users.manage", which the override does not drop – remove the entry' },
     ]);
-    expect(checkPreset(testOptions).problems).toEqual([]);
+    expect(checkPreset(testOptions).warnings).toEqual([]);
   });
 
-  it("does not let dropGuards excuse a dropped mfa.check or ratelimit.check: step", () => {
-    const features = ["ratelimit", "mfa"];
+  it("does not let dropGuards excuse a dropped mfa.check or ratelimit.check: step, and names unlimitedLogin for a sign-in pipeline", () => {
+    const features = ["mfa"];
     const login = ["authn.login", "ratelimit.rememberDevice:loginAccount", "events.emit:auth.loggedIn", "events.relay"];
     const testOptions = options({
-      modules: [...baseModules, ratelimitModule, mfaModule],
+      modules: [...baseModules, mfaModule],
       features,
       overrides: { login: [...login, "authz.require:auth.login"] },
       dropGuards: { login: { "mfa.check": "authz.require:auth.login", "ratelimit.check:login": "authz.require:auth.login", "ratelimit.check:loginAccount": "authz.require:auth.login" } },
     });
-    expect(guardWarnings(testOptions)).toEqual([
-      { pipeline: "login", message: 'preset: override for "login" drops guard step "ratelimit.check:login" – the preset checks the caller or the input there; keep it, or turn the "ratelimit" feature off, which dropGuards cannot replace' },
-      { pipeline: "login", message: 'preset: override for "login" drops guard step "ratelimit.check:loginAccount" – the preset checks the caller or the input there; keep it, or turn the "ratelimit" feature off, which dropGuards cannot replace' },
+    expect(guardProblems(testOptions)).toEqual([
+      { pipeline: "login", message: 'preset: override for "login" drops guard step "ratelimit.check:login" – the preset checks the caller or the input there; keep it, or set unlimitedLogin: true when something in front of the server limits sign-ins, which dropGuards cannot replace' },
+      { pipeline: "login", message: 'preset: override for "login" drops guard step "ratelimit.check:loginAccount" – the preset checks the caller or the input there; keep it, or set unlimitedLogin: true when something in front of the server limits sign-ins, which dropGuards cannot replace' },
       { pipeline: "login", message: 'preset: override for "login" drops guard step "mfa.check" – the preset checks the caller or the input there; keep it, or turn the "mfa" feature off, which dropGuards cannot replace' },
+    ]);
+  });
+
+  it("names no way around a dropped password-check limit", () => {
+    const testOptions = options({ ...limited, overrides: { changePassword: ["authn.requireUser", "authn.changePassword", "events.emit:user.passwordChanged", "events.relay"] } });
+    expect(guardProblems(testOptions)).toEqual([
+      { pipeline: "changePassword", message: 'preset: override for "changePassword" drops guard step "ratelimit.check:passwordCheck" – the preset checks the caller or the input there; keep it; every preset limits password checks, which dropGuards cannot replace' },
     ]);
   });
 
   it("says nothing about an override that keeps every guard step, an excluded pipeline, or steps that are no guard", () => {
     const steps = ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "authn.requireRecentAuth:300", "authz.validateRoles:roles", { atomic: ["authn.updateUser"] }, "events.emit:user.updated", "events.relay", "events.emit:user.audited"];
-    expect(guardWarnings(options({ ...limited, overrides: { updateUser: steps } }))).toEqual([]);
-    expect(guardWarnings(options({ ...limited, overrides: { listUsers: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] } }))).toEqual([]);
+    expect(guardProblems(options({ ...limited, overrides: { updateUser: steps } }))).toEqual([]);
+    expect(guardProblems(options({ ...limited, overrides: { listUsers: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] } }))).toEqual([]);
   });
 });
 
-describe("a login without a rate limit", () => {
-  const ratelimitModule = { use: "@michaelthielemann/kestrel-ratelimit-memory" };
-  const unlimited = 'preset: pipeline "login" runs no "ratelimit.check:" step – nothing limits password guessing per address or per account; enable the "ratelimit" feature with module "@michaelthielemann/kestrel-ratelimit-memory" and keep its steps in an override of "login", or set unlimitedLogin: true when something in front of the server limits sign-ins';
+describe("the rate limit of the sign-in pipelines", () => {
+  const mfaModule = { use: "@michaelthielemann/kestrel-mfa-totp" };
 
-  function loginWarnings(testOptions: PresetOptions): { code: string; pipeline?: string; message: string }[] {
-    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/login-unlimited");
+  function stepsOf(testOptions: PresetOptions, name: string): unknown {
+    return checkPreset(testOptions).preset.pipelines.find((pipeline) => pipeline.name === name)?.steps;
   }
 
-  it("warns when the ratelimit feature is off, naming the fix", () => {
-    expect(loginWarnings({ modules: baseModules, features: [] })).toEqual([{ code: "preset/login-unlimited", pipeline: "login", message: unlimited }]);
+  it("limits login and setupSecondFactor without the ratelimit feature in the list", () => {
+    const testOptions = options({ modules: [...baseModules, mfaModule], features: ["mfa"] });
+    expect(checkPreset(testOptions).problems).toEqual([]);
+    expect(stepsOf(testOptions, "login")).toEqual(["ratelimit.check:login", "ratelimit.check:loginAccount", "authn.login", "mfa.check", "ratelimit.rememberDevice:loginAccount", "events.emit:auth.loggedIn", "events.relay"]);
+    expect(stepsOf(testOptions, "setupSecondFactor")).toEqual(["ratelimit.check:login", "ratelimit.check:loginAccount", "mfa.startSetup"]);
+    expect(stepsOf(testOptions, "changePassword")).toEqual(["authn.requireUser", "authz.requireRole", "ratelimit.check:passwordCheck", "authn.changePassword", "events.emit:user.passwordChanged", "events.relay"]);
   });
 
-  it("warns when an override of login drops the rate limit steps", () => {
-    const testOptions = options({ modules: [...baseModules, ratelimitModule], features: ["ratelimit"], overrides: { login: ["authn.login", "events.emit:auth.loggedIn"] } });
-    expect(loginWarnings(testOptions).map((warning) => warning.message)).toEqual([unlimited]);
+  it("composes the same preset with and without ratelimit in the list", () => {
+    const listed = checkPreset(options({ modules: baseModules, features: ["ratelimit"] }));
+    const unlisted = checkPreset(options({ modules: baseModules, features: [] }));
+    expect(listed).toEqual(unlisted);
   });
 
-  it("says nothing with unlimitedLogin, with the ratelimit feature, or when login is excluded", () => {
-    expect(loginWarnings({ modules: baseModules, features: [], unlimitedLogin: true })).toEqual([]);
-    expect(loginWarnings({ modules: [...baseModules, ratelimitModule], features: ["ratelimit"] })).toEqual([]);
-    expect(loginWarnings({ modules: baseModules, features: [], exclude: ["login"] })).toEqual([]);
+  it("leaves the rate-limit steps out of login and setupSecondFactor with unlimitedLogin, and keeps the password-check limit", () => {
+    const testOptions = options({ modules: [...baseModules, mfaModule], features: ["mfa"], unlimitedLogin: true });
+    expect(checkPreset(testOptions).problems).toEqual([]);
+    expect(stepsOf(testOptions, "login")).toEqual(["authn.login", "mfa.check", "events.emit:auth.loggedIn", "events.relay"]);
+    expect(stepsOf(testOptions, "setupSecondFactor")).toEqual(["mfa.startSetup"]);
+    expect(stepsOf(testOptions, "confirmPassword")).toEqual(["authn.requireUser", "authz.requireRole", "ratelimit.check:passwordCheck", "authn.confirmPassword"]);
+  });
+
+  it("accepts an override of login without rate-limit steps under unlimitedLogin", () => {
+    const testOptions = options({ modules: baseModules, features: [], unlimitedLogin: true, overrides: { login: ["authn.login", "events.emit:auth.loggedIn", "events.emit:auth.audited", "events.relay"] } });
+    expect(checkPreset(testOptions).problems).toEqual([]);
+  });
+
+  it("refuses a module list without ratelimit-memory, unlimitedLogin or not, naming presetModuleConfig()", () => {
+    const withoutLimit = baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-ratelimit-memory");
+    const message = 'preset: every instance needs module "@michaelthielemann/kestrel-ratelimit-memory" – it limits sign-ins and password checks per address and per account – use presetModuleConfig()';
+    for (const unlimitedLogin of [false, true]) {
+      const testOptions = options({ modules: withoutLimit, features: [], unlimitedLogin });
+      expect(checkPreset(testOptions).problems).toEqual([{ code: "preset/missing-ratelimit", message }]);
+      expect(() => definePreset(testOptions)).toThrow(message);
+    }
   });
 });
 
@@ -622,26 +650,22 @@ describe("write companion steps an override drops", () => {
     vi.restoreAllMocks();
   });
 
-  function companionWarnings(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
-    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/override-drops-write-companion").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
+  function companionProblems(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
+    return checkPreset(testOptions).problems.filter((problem) => problem.code === "preset/override-drops-write-companion").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
   }
 
-  it("warns about an override of updateNews without revisions.record:news, as a warning and not a problem, and definePreset does not throw", () => {
+  it("reports an override of updateNews without revisions.record:news as a problem, and definePreset throws it", () => {
     const testOptions = options({ modules: [...baseModules, revisionsModule], features: ["revisions"], collections, unlimitedLogin: true, overrides: { updateNews: updateNewsWithoutRevision } });
-    const { problems } = checkPreset(testOptions);
-    expect(problems).toEqual([]);
-    expect(companionWarnings(testOptions)).toEqual([
-      {
-        pipeline: "updateNews",
-        message: 'preset: override for "updateNews" drops "revisions.record:news" – a save through it records no revision; keep it, or exclude the pipeline and define your own',
-      },
-    ]);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => definePreset(testOptions)).not.toThrow();
+    const { problems, warnings } = checkPreset(testOptions);
+    expect(problems.map((problem) => problem.code)).toEqual(["preset/override-drops-write-companion"]);
+    expect(warnings).toEqual([]);
+    const message = 'preset: override for "updateNews" drops "revisions.record:news" – a save through it records no revision; keep it, or exclude the pipeline and define your own';
+    expect(companionProblems(testOptions)).toEqual([{ pipeline: "updateNews", message }]);
+    expect(() => definePreset(testOptions)).toThrow(message);
   });
 
   it("says nothing about the same override when the revisions feature is off", () => {
-    expect(companionWarnings(options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updateNews: updateNewsWithoutRevision } }))).toEqual([]);
+    expect(companionProblems(options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updateNews: updateNewsWithoutRevision } }))).toEqual([]);
   });
 
   it("names the reference index steps of a write and of a delete", () => {
@@ -657,17 +681,17 @@ describe("write companion steps an override drops", () => {
         deletePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.delete", { atomic: ["references.guard:pages", "content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay"],
       },
     });
-    expect(companionWarnings(testOptions).map((warning) => [warning.pipeline, warning.message.match(/drops "([^"]+)"/)?.[1]])).toEqual([
+    expect(companionProblems(testOptions).map((problem) => [problem.pipeline, problem.message.match(/drops "([^"]+)"/)?.[1]])).toEqual([
       ["updatePage", "references.index:pages"],
       ["deletePage", "references.unindex:pages"],
     ]);
   });
 
-  it("leaves a dropped validate.sanitize: step to the guard warning alone", () => {
+  it("leaves a dropped validate.sanitize: step to the guard problem alone", () => {
     const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.update:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
     const testOptions = options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updatePage: steps } });
-    expect(companionWarnings(testOptions)).toEqual([]);
-    expect(checkPreset(testOptions).warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
+    expect(companionProblems(testOptions)).toEqual([]);
+    expect(checkPreset(testOptions).problems.map((problem) => problem.code)).toEqual(["preset/override-drops-guard"]);
   });
 });
 
@@ -678,12 +702,12 @@ describe("a configured module whose feature is off", () => {
 
   it("is collected as a warning with a code, and checkPreset logs nothing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { problems, warnings } = checkPreset({ modules: [...baseModules, { use: "@michaelthielemann/kestrel-ratelimit-memory" }], features: [], unlimitedLogin: true });
+    const { problems, warnings } = checkPreset({ modules: [...baseModules, { use: "@michaelthielemann/kestrel-mfa-totp" }], features: [], unlimitedLogin: true });
     expect(problems).toEqual([]);
     expect(warnings).toEqual([
       {
         code: "preset/module-without-feature",
-        message: 'preset: module "@michaelthielemann/kestrel-ratelimit-memory" is configured but feature "ratelimit" is not enabled – its pipelines and steps are not wired',
+        message: 'preset: module "@michaelthielemann/kestrel-mfa-totp" is configured but feature "mfa" is not enabled – its pipelines and steps are not wired',
       },
     ]);
     expect(warn).not.toHaveBeenCalled();
@@ -731,11 +755,12 @@ describe("a field schema no write pipeline checks", () => {
     expect(unchecked(options({ ...base, overrides: { createNews } })).map((warning) => warning.pipeline)).toEqual(["updateNews"]);
   });
 
-  it("leaves an override that drops the composed step to the guard warning", () => {
+  it("leaves an override that drops the composed step to the guard problem", () => {
     const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.create:news"] }, "events.emit:news.created"];
     const { problems, warnings } = checkPreset(options({ ...base, fieldTypes, overrides: { createNews } }));
     expect(problems.map((problem) => problem.code)).not.toContain("preset/unchecked-field-schema");
-    expect(warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
+    expect(warnings).toEqual([]);
+    expect(problems.map((problem) => problem.code).sort()).toEqual(["preset/override-drops-guard", "preset/override-drops-relay"]);
   });
 
   it("reads every validate-jsonschema entry, not only the first", () => {
