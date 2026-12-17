@@ -687,9 +687,9 @@ The same module writes the server-safe twin `#kestrel/migration-files` (`.nuxt/k
 only export is `migrationFiles: string[]`, the file names without their directory, as inlined JSON with no
 imports. It is registered as a Nuxt, Vite and Nitro alias, typed by `layers/core/types/migration-files.d.ts`
 (referenced through `prepare:types` and added to the Nitro tsconfig `include`) and refreshed by `builder:watch`
-together with `#kestrel/migrations`. `server/plugins/kestrel.ts` reads it after the start and logs a warning when the
+together with `#kestrel/migrations`. `server/plugins/kestrel.ts` reads it before the boot and refuses to boot when the
 `kestrel-migrations-default` entry in `config.modules` lists no migration while the twin names files; with no such
-entry it stays silent. Only `kestrel.config.ts` imports `#kestrel/migrations`, so the server bundle never loads the
+entry it says nothing. Only `kestrel.config.ts` imports `#kestrel/migrations`, so the server bundle never loads the
 migration files unless the config does.
 
 ## Content model

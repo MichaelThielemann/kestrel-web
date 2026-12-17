@@ -1535,8 +1535,10 @@ or a drain that uses all of it leaves the teardown no time.
 derived deadline is still running while the teardown starts. Raise `NITRO_SHUTDOWN_TIMEOUT` (and with it the derived
 deadline) when your listener pipelines need more than 15 s to finish.
 
-A stop takes about one and a half times `NITRO_SHUTDOWN_TIMEOUT` with the derived deadline, 45 s with the defaults,
-and at most twice the variable, 60 s, since the server cuts the close hook off after its own window: the unit's `TimeoutStopSec` and the platform's stop timeout have to exceed that (systemd's default is 90 s on
+Call the server's window W: `NITRO_SHUTDOWN_TIMEOUT` when it is a number above 0, otherwise 30000 ms. A stop takes
+up to W for the open requests and then up to W for the close hook, which the server cuts off after its own window:
+at most 2 × W, 60 s without the variable. With the derived deadline, `stop()` ends after W / 2, so a stop usually
+takes about 1.5 × W, 45 s without the variable. The unit's `TimeoutStopSec` and the platform's stop timeout have to exceed that (systemd's default is 90 s on
 some distributions and 45 s on others, so the unit of §5 sets it). A process that is killed before its teardown loses
 the replica frames written since the last `replication.sync`, which the next start does not get back.
 
