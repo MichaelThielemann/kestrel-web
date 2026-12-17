@@ -1386,7 +1386,8 @@ defines — your own pipeline appended after `definePreset()` returns — passes
 to label and restore); plus `pruneRevisions` (cron), `reassignRevisionAuthor` (on `user.deleted`) and
 `retryReassignRevisionAuthor` (`POST /admin/users/:id/revisions/reassign`, `users.manage`); record/remove
 steps directly after `content.create`, `content.update`, `content.remove` and
-`content.removeTranslation`.
+`content.removeTranslation`. With `migrateOnRestore: true` and the `migrations` feature, `restore<C>Revision` runs
+`migrations.upgrade:<c>` directly after `revisions.restore:<c>`.
 
 #### Version history (`revisions`)
 Turn it on by adding `"revisions"` to `features` and
@@ -1572,7 +1573,7 @@ pages that reference them render without them.
 
 ### Options
 
-`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, exclude?, schedules?, exportDir?, homeSlug? })`:
+`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, exclude?, schedules?, exportDir?, homeSlug? })`:
 
 - `collections` — your `contentTypes` record (or a reduced one with just `kind` and field names per
   type). Omitted, it defaults to a single `pages` entry. Pass your real `contentTypes` so every
@@ -1654,6 +1655,11 @@ pages that reference them render without them.
 - `unlimitedLogin: true` — something in front of the server limits sign-ins, such as the edge or a proxy.
   Without it, `definePreset()` warns with `preset/login-unlimited` when `login` runs no `ratelimit.check:`
   step, because the `ratelimit` feature is off or an override of `login` dropped its steps.
+- `migrateOnRestore: true` — every `restore<C>Revision` pipeline runs `migrations.upgrade:<c>` right after
+  `revisions.restore:<c>`, so a revision recorded before a content migration is put back in the shape the
+  migrations applied since then produce, instead of failing validation or storing an old shape (see
+  `docs/migrations.md`, "Restoring an older revision"). Off by default; it needs the `migrations` and `revisions`
+  features, and without both `definePreset()` warns with `preset/migrate-on-restore-unused`.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
@@ -1704,6 +1710,8 @@ stay checked alongside your addition.
   preset still composes.
 - A `login` pipeline without a `ratelimit.check:` step and without `unlimitedLogin: true` →
   `preset/login-unlimited`, a `console.warn`; the preset still composes.
+- `migrateOnRestore: true` without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
+  a `console.warn`; no restore pipeline runs `migrations.upgrade`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
   `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a `console.warn` naming the pipeline; it delivers
   the blocks editors hid, and the editor no longer offers hiding there. The next major version refuses it.

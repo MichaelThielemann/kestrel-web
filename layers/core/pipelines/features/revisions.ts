@@ -40,13 +40,13 @@ function revisionTriggers(name: string): TriggerConfig[] {
   ];
 }
 
-function restorePipeline(name: string, update: readonly PresetEntry[]): PresetEntry[] {
+function restorePipeline(name: string, update: readonly PresetEntry[], migrate: boolean): PresetEntry[] {
   const { singular, event } = collectionNames(name);
   const updated = `events.emit:${event}.updated`;
   if (lastStepOf(update) !== updated) {
     throw new Error(`preset: feature "revisions" expects pipeline "update${singular}" to end with "${updated}"`);
   }
-  const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `revisions.restore:${name}`];
+  const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `revisions.restore:${name}`, ...(migrate ? [`migrations.upgrade:${name}`] : [])];
   const tail: PresetEntry[] = ["revisions.reportRestore", `events.emit:${event}.restored`];
   return [...head, ...bodyOf(update, 2, 1), ...tail];
 }
@@ -105,7 +105,7 @@ export default function revisions(context: PresetContext): FeatureModule {
       for (const [name] of entries) {
         const update = composed[`update${collectionNames(name).singular}`];
         if (update === undefined) continue;
-        derived[revisionPipelineNames(name).restoreRevision] = restorePipeline(name, update);
+        derived[revisionPipelineNames(name).restoreRevision] = restorePipeline(name, update, context.migrateOnRestore === true);
       }
       return derived;
     },

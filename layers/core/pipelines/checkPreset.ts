@@ -119,6 +119,12 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * warning for a `login` pipeline without a `ratelimit.check:` step.
    */
   unlimitedLogin?: boolean;
+  /**
+   * Runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>` in every restore pipeline,
+   * so a restored revision passes through the migrations applied since it was recorded. Takes effect with the
+   * `migrations` and `revisions` features; otherwise `definePreset()` warns with `preset/migrate-on-restore-unused`.
+   */
+  migrateOnRestore?: boolean;
   exclude?: readonly PresetPipelineName<C>[];
   schedules?: Partial<Record<CronPipelineName, string>>;
   exportDir?: string;
@@ -724,6 +730,10 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.eventsQueued = enabledFeatures.has("eventsQueue");
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
+  context.migrateOnRestore = options.migrateOnRestore === true && enabledFeatures.has("migrations");
+  if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
+    sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
+  }
   context.mediaTrash = mediaTrashEnabled(options.modules);
 
   if (!("pages" in collections)) {

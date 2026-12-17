@@ -175,6 +175,26 @@ check and show as unknown types. The warnings leave the exit code at `0`; the ch
   list, runs a **dry run** (counts documents per migration without writing) and **Apply**.
 - There is no `down`. Roll back through replication / point-in-time restore.
 
+## Restoring an older revision
+
+A revision keeps the document as it was saved. Restoring one that was recorded before a migration puts the old
+shape back, which then fails validation or stores a shape no renderer knows. With `migrateOnRestore: true` in
+`definePreset()` (and the `migrations` and `revisions` features), every `restore<C>Revision` pipeline runs
+`migrations.upgrade:<c>` right after `revisions.restore:<c>`: the restored body passes through every migration of
+that collection whose ledger entry was applied at or after the revision was recorded, in config order, before it is
+validated and saved. A migration that throws ends the restore with `MIGRATION_FAILED`, naming the migration, the
+document and the locale, and nothing is written.
+
+What the step cannot repair:
+
+- It only carries changes inside fields that still exist (blocks, their props). A field the model renamed or
+  removed since the revision is left out by `revisions.restore` before the step runs and stays in the restore
+  report.
+- A revision recorded while an apply was running may already carry the change of a migration that is still applied
+  to it again; such a migration needs an idempotent `up`.
+- The ledger's `appliedAt` and the revision's `createdAt` come from different writers; with clock skew between them a
+  revision recorded just before a migration can skip it, and its restore then fails at validation.
+
 ## Content and storage migrations
 
 Two kinds of migration run in a kestrel-web app, with a switch each:

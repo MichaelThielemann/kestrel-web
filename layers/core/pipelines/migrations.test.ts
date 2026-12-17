@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { definePreset } from "./index";
 import type { CollectionModel, Feature } from "./index";
@@ -52,6 +52,52 @@ describe("index rebuild after migrations", () => {
       const { steps, triggers } = wiring(features, { pages });
       expect(steps, features.join(",")).toBeUndefined();
       expect(triggers, features.join(",")).not.toContain(REBUILD);
+    }
+  });
+});
+
+describe("migrations on restore", () => {
+  const withRevisions = [...modules, { use: "@michaelthielemann/kestrel-revisions-default" }];
+
+  function restoreSteps(features: Feature[], migrateOnRestore?: boolean): string[] {
+    const preset = definePreset({ modules: withRevisions, features, collections: { pages, posts }, ...(migrateOnRestore === undefined ? {} : { migrateOnRestore }) });
+    const steps = preset.pipelines.find((pipeline) => pipeline.name === "restorePageRevision")?.steps ?? [];
+    return steps.flatMap((step) => (typeof step === "string" ? [step] : []));
+  }
+
+  it("runs migrations.upgrade right after revisions.restore with migrateOnRestore and the migrations feature", () => {
+    const steps = restoreSteps(["migrations", "revisions"], true);
+    const restore = steps.indexOf("revisions.restore:pages");
+    expect(restore).toBeGreaterThanOrEqual(0);
+    expect(steps[restore + 1]).toBe("migrations.upgrade:pages");
+  });
+
+  it("upgrades every revisioned collection in its own restore pipeline", () => {
+    const preset = definePreset({ modules: withRevisions, features: ["migrations", "revisions"], collections: { pages, posts }, migrateOnRestore: true });
+    const steps = preset.pipelines.find((pipeline) => pipeline.name === "restorePostsRevision")?.steps ?? [];
+    expect(steps.indexOf("migrations.upgrade:posts")).toBe(steps.indexOf("revisions.restore:posts") + 1);
+  });
+
+  it("leaves the restore pipeline unchanged without the option or without the migrations feature", () => {
+    const plain = restoreSteps(["revisions"]);
+    expect(plain.some((step) => step.startsWith("migrations.upgrade"))).toBe(false);
+    expect(restoreSteps(["migrations", "revisions"])).toEqual(plain);
+    expect(restoreSteps(["migrations", "revisions"], false)).toEqual(plain);
+    expect(restoreSteps(["revisions"], true)).toEqual(plain);
+  });
+
+  it("warns when migrateOnRestore is set without the migrations or the revisions feature", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      restoreSteps(["revisions"], true);
+      definePreset({ modules: withRevisions, features: ["migrations"], collections: { pages }, migrateOnRestore: true });
+      const codes = warn.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("migrateOnRestore"));
+      expect(codes).toHaveLength(2);
+      warn.mockClear();
+      restoreSteps(["migrations", "revisions"], true);
+      expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("migrateOnRestore"))).toEqual([]);
+    } finally {
+      warn.mockRestore();
     }
   });
 });

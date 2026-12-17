@@ -36,6 +36,8 @@ export interface PresetContext {
   referencesIndexed?: boolean;
   /** Whether the `links` feature is enabled; set once by `definePreset` before the features are built. */
   linksIndexed?: boolean;
+  /** Whether restore pipelines run `migrations.upgrade` after `revisions.restore`; set once by `definePreset` before the features are built. */
+  migrateOnRestore?: boolean;
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, WorkflowUi>;
   customFields?: CustomFieldTypes;
