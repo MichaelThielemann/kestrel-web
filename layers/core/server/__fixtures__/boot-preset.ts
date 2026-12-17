@@ -21,12 +21,15 @@ export interface BootOptions {
   mfa?: { secretKey: string; enforce?: "all" | "none" };
   session?: { identifier?: "username" | "email" };
   buildAssetsPath?: string;
+  /** Turns the `migrations` feature on with these content migrations. */
+  migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
+  migrateOnRestore?: boolean;
 }
 
 /** Boots the playground's content model through the preset into `appRoot`, with the given roles. */
 export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Record<string, string[]>; anonymous: string[] } = { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] }, options: BootOptions = {}): Promise<BootedPreset> {
   const { contentModel, contentTypes, features: playgroundFeatures } = await import("../../../../playground/shared/model");
-  const features = [...playgroundFeatures, ...(options.features ?? [])];
+  const features: Feature[] = [...playgroundFeatures, ...(options.features ?? []), ...(options.migrations === undefined ? [] : ["migrations" as const])];
   const { default: collectionsUi } = await import("../../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../../playground/shared/field-types");
   const moduleConfig = presetModuleConfig({
@@ -41,8 +44,9 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...(options.mfa === undefined ? {} : { mfa: options.mfa }),
     ...(options.session === undefined ? {} : { session: options.session }),
     ...(options.buildAssetsPath === undefined ? {} : { buildAssetsPath: options.buildAssetsPath }),
+    ...(options.migrations === undefined ? {} : { migrations: options.migrations }),
   });
-  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes });
+  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
   const kestrel = await boot({ config: { ...config, http: null }, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines });
   await kestrel.start();
