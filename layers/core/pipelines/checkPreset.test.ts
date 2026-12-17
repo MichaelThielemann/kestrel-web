@@ -1,7 +1,7 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, presetSchemas, relayPipelinesFor } from "./index";
+import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, presetSchemas, relayPipelinesFor, reservedCollectionNames } from "./index";
 import type { PresetOptions } from "./index";
 
 function options(raw: unknown): PresetOptions {
@@ -21,17 +21,15 @@ const baseModules = [
 const eventsBus = "@michaelthielemann/kestrel-events-inmemory";
 
 describe("collection names the server answers itself", () => {
-  it.each(["ready", "limits"])("warns about the collection %s, which its own route hides, and still composes it", (name) => {
+  it.each(["ready", "limits"])("refuses the collection %s, which the server's own route answers", (name) => {
     for (const kind of ["single", "multi"] as const) {
       const testOptions: PresetOptions = { modules: baseModules, features: [], unlimitedLogin: true, collections: { [name]: { kind, fields: {} } } };
       const { problems, warnings } = checkPreset(testOptions);
-      expect(problems).toEqual([]);
-      expect(warnings.map((warning) => warning.code)).toEqual(["preset/collection-name-shadowed"]);
-      expect(warnings[0]?.message).toBe(`preset: collection "${name}" is hidden by the server's own route GET /${name}, which answers before the collection's route is reached – rename the collection; a later major release refuses the name`);
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-      expect(() => definePreset(testOptions)).not.toThrow();
-      expect(warn).toHaveBeenCalledTimes(1);
-      warn.mockRestore();
+      expect(problems.map((problem) => problem.code)).toEqual(["preset/collection-name-reserved"]);
+      expect(problems[0]?.message).toBe(`preset: collection name "${name}" is reserved: the server answers GET /${name} itself, before the collection's route is reached`);
+      expect(warnings).toEqual([]);
+      expect(reservedCollectionNames().has(name)).toBe(true);
+      expect(() => definePreset(testOptions)).toThrow(`collection name "${name}" is reserved`);
     }
   });
 

@@ -526,8 +526,8 @@ function httpPathOf(trigger: TriggerConfig): string | undefined {
 /**
  * Every collection name the preset keeps for itself, with the reason: the prefix of every
  * `authz.require:<prefix>.*` permission its own pipelines (base and every feature) require, the first
- * segment of each of its own HTTP routes and the segment after `/admin/`, the server's own routes and the
- * admin's own pages. `pages`, `settings` and `redirects` are collections the preset composes itself and
+ * segment of each of its own HTTP routes and the segment after `/admin/`, the server's own routes (those the
+ * layer's Nitro server answers before the trigger table included) and the admin's own pages. `pages`, `settings` and `redirects` are collections the preset composes itself and
  * are never reserved.
  */
 export function reservedCollectionNames(): ReadonlyMap<string, string> {
@@ -563,6 +563,10 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
     }
   }
   for (const name of SERVER_ROUTE_NAMES) add(name, `the server answers /${name} itself`);
+  for (const { method, path } of Object.values(LAYER_ROUTES)) {
+    const first = path.split("/").filter((segment) => segment !== "")[0];
+    add(first, `the server answers ${method} ${path} itself, before the collection's route is reached`);
+  }
   for (const name of ADMIN_PAGE_NAMES) add(name, `the admin has its own page /admin/${name}`);
   reservedNames = reasons;
   return reasons;
@@ -647,15 +651,6 @@ function validateMounts(collections: Record<string, CollectionModel>, modules: r
   }
 }
 
-function shadowingRoutes(): Map<string, string> {
-  const shadowing = new Map<string, string>();
-  for (const { method, path } of Object.values(LAYER_ROUTES)) {
-    const first = path.split("/").filter((segment) => segment !== "")[0];
-    if (first !== undefined && first !== "admin" && !reservedCollectionNames().has(first)) shadowing.set(first, `${method} ${path}`);
-  }
-  return shadowing;
-}
-
 function validateCollectionNames(collections: Record<string, CollectionModel>, sink: PresetSink): void {
   for (const name of Object.keys(collections)) {
     if (!COLLECTION_NAME_PATTERN.test(name)) {
@@ -668,8 +663,6 @@ function validateCollectionNames(collections: Record<string, CollectionModel>, s
     } else {
       const reason = reservedCollectionNames().get(name);
       if (reason !== undefined) sink.report({ code: "preset/collection-name-reserved", message: `preset: collection name "${name}" is reserved: ${reason}` });
-      const route = shadowingRoutes().get(name);
-      if (route !== undefined) sink.warn({ code: "preset/collection-name-shadowed", message: `preset: collection "${name}" is hidden by the server's own route ${route}, which answers before the collection's route is reached – rename the collection; a later major release refuses the name` });
     }
   }
 }

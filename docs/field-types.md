@@ -106,18 +106,13 @@ type name, so `definePreset` rejects anything else at config time rather than le
 and fail at boot. `blogPosts` is not a legal collection name; `blog_posts` is.
 
 Some names belong to the preset itself, and `definePreset` refuses them with the reason, so the server does
-not start: `admin`, `events`, `health`, `images`, `insights`, `links`, `login`, `logout`, `me`, `media`,
-`migrations`, `paths`, `references`, `replication`, `routes`, `site`, `system` and `users`. The list is not
+not start: `admin`, `events`, `health`, `images`, `insights`, `limits`, `links`, `login`, `logout`, `me`, `media`,
+`migrations`, `paths`, `ready`, `references`, `replication`, `routes`, `site`, `system` and `users`. The list is not
 kept by hand: it holds the prefix of every permission the preset's own pipelines require (a collection
 named `system` would grant `system.*` to its editors, which also opens replication restore and event
-retries), the first segment of each of the preset's own routes and the segment after `/admin/`, and the
-admin's own pages. `pages`, `settings` and `redirects` are collections the preset composes itself and stay
-allowed. `reservedCollectionNames()` from `#kestrel/pipelines` answers the current list with each reason.
-
-`ready` and `limits` are answered by the layer's own routes `GET /ready` and `GET /limits`, which come before the
-collection's list route, so such a collection's list is never reached. `definePreset` and `checkPreset` accept
-the name and warn (`preset/collection-name-shadowed`); rename the collection, since a later major release
-refuses the name.
+retries), the first segment of each of the preset's own routes and the segment after `/admin/`, the routes the
+layer's server answers before the collection's (`GET /ready` and `GET /limits`), and the admin's own pages.
+`pages`, `settings` and `redirects` are collections the preset composes itself and stay allowed. `reservedCollectionNames()` from `#kestrel/pipelines` answers the current list with each reason.
 
 ## What a factory returns
 

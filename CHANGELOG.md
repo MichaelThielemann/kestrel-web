@@ -85,6 +85,11 @@
   carries `{ state }` alone. `nuxt dev` still answers in full. A monitor that reads `error`, `state` or
   `uptimeSeconds` without signing in sets `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all`, which answers as 3.x did.
   Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
+- `ready` and `limits` are reserved collection names: `definePreset()` refuses them with
+  `preset/collection-name-reserved`, since the layer's own routes `GET /ready` and `GET /limits` answer before the
+  collection's list route, so such a collection's list was never reached. Rename such a collection and move its stored
+  entries.
+  Upgrade rule: `preset/problem` reports the name (manual).
 - The server sends `Strict-Transport-Security: max-age=31536000` on every answer by default while the session cookie
   is marked `Secure` (`session.secureCookie`, on by default), without `includeSubDomains` or `preload`; with
   `secureCookie: false`, and under `nuxt dev`, it sends none unless `NUXT_KESTREL_HSTS_MAX_AGE` is set. A proxy that
@@ -334,8 +339,6 @@
   proxy. They are not written to `.env`, and a copied line stays commented so an empty value cannot stop the start.
 - `GET /admin/schema` writes an `http` log line like every other route, with the run id, status, duration and
   client address.
-- `definePreset()` and `checkPreset()` warn with `preset/collection-name-shadowed` about a collection named `ready`
-  or `limits`, whose list route the layer's own `/ready` and `/limits` routes hide. The name is still accepted.
 - A production start with an empty `NUXT_KESTREL_ACCESS_ADMIN` logs one warning that `/admin` and the sign-in are open
   to every address, and adds that no second factor is active when the config has no `mfa-totp` entry, one with
   `enforce: "none"`, or a `login` pipeline without `mfa.check`. The empty list stays open by default; `nuxt dev` and a set list log nothing.
