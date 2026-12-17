@@ -99,7 +99,7 @@ export function envStepLog(): "all" | "errors" | "off" {
 }
 
 /**
- * The settings of media-default's and images-default's `storageMigrations` from `KESTREL_STORAGE_MIGRATIONS` in `env`
+ * The `storageMigrations` of media-default, images-default and authn-multi from `KESTREL_STORAGE_MIGRATIONS` in `env`
  * (`process.env` by default): `check` refuses to start on data in an older storage shape and names the migration,
  * `apply` runs the migrations that write no blobs at start-up. Unset or empty means `check`, in production and
  * outside it. Independent of `KESTREL_MIGRATIONS`, which a project wires to its content migrations. Any other value
