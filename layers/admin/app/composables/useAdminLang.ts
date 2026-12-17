@@ -1,3 +1,4 @@
+import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 import { effectScope, getCurrentInstance, getCurrentScope, type Ref } from 'vue'
 import type { NuxtApp } from '#app'
 import { adminLangs } from '../i18n/catalogs'
@@ -15,11 +16,11 @@ function inComponentSetup(): boolean {
 }
 
 function langCookie(): Ref<string> {
-  if (import.meta.server || inComponentSetup()) return useCookie<string>('kestrel-admin-lang', { default: initialLang })
+  if (import.meta.server || inComponentSetup()) return usePreferenceCookie<string>('kestrel-admin-lang', { default: initialLang })
   const nuxtApp = useNuxtApp()
   let lang = langCookies.get(nuxtApp)
   if (!lang) {
-    lang = effectScope(true).run(() => useCookie<string>('kestrel-admin-lang', { default: initialLang }))!
+    lang = effectScope(true).run(() => usePreferenceCookie<string>('kestrel-admin-lang', { default: initialLang }))!
     langCookies.set(nuxtApp, lang)
   }
   return lang

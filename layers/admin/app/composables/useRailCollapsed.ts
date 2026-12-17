@@ -1,6 +1,7 @@
+import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 
 export function useRailCollapsed() {
-  const collapsed = useCookie<boolean>('kestrel-rail-collapsed', { default: () => false })
+  const collapsed = usePreferenceCookie<boolean>('kestrel-rail-collapsed', { default: () => false })
 
   function toggle() {
     collapsed.value = !collapsed.value

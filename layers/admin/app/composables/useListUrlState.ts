@@ -1,3 +1,4 @@
+import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 import { toggleSort, isValidSort } from '../utils/list-query'
 import { sortableKeys } from '../utils/list-columns'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
@@ -8,7 +9,7 @@ const DEFAULT_SORT = '-updatedAt'
 export function useListUrlState(schema: SerializedCollection) {
   const route = useRoute()
   const router = useRouter()
-  const perPageCookie = useCookie<number>('kestrel-list-per-page', { default: () => DEFAULT_PER_PAGE })
+  const perPageCookie = usePreferenceCookie<number>('kestrel-list-per-page', { default: () => DEFAULT_PER_PAGE })
   const validSortKeys = sortableKeys(schema)
 
   function firstStr(v: unknown): string | undefined {

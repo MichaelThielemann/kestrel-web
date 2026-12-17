@@ -1,3 +1,4 @@
+import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 export type ThemeName = 'light' | 'dark'
 
 export function resolveInitialTheme(opts: { stored?: string | null; prefersDark?: boolean }): ThemeName {
@@ -6,7 +7,7 @@ export function resolveInitialTheme(opts: { stored?: string | null; prefersDark?
 }
 
 export function useTheme() {
-  const stored = useCookie<ThemeName | null>('kestrel-admin-theme', { default: () => null })
+  const stored = usePreferenceCookie<ThemeName | null>('kestrel-admin-theme', { default: () => null })
   const prefersDark = ref(false)
   let mq: MediaQueryList | null = null
   const onChange = (e: MediaQueryListEvent) => { prefersDark.value = e.matches }

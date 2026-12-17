@@ -1,3 +1,4 @@
+import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 import { computed } from 'vue'
 import type { Dim } from '../utils/preview-viewport'
 
@@ -10,7 +11,7 @@ export interface PreviewViewport {
 
 /** The preview size kept in a cookie: either fitting the pane width or the width and height the editor picked. Setting either dimension leaves the fit; a stored size without `fit` fits when it is the desktop width at auto height. */
 export function usePreviewViewport(desktopWidth: number) {
-  const state = useCookie<PreviewViewport>('kestrel-preview-viewport', {
+  const state = usePreferenceCookie<PreviewViewport>('kestrel-preview-viewport', {
     default: () => ({ w: desktopWidth, h: 'auto', fit: true }),
   })
 

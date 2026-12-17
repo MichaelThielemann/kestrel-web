@@ -525,6 +525,10 @@
 
 ### Changed
 
+- The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
+  `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
+  page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
+  `docs/deployment.md` lists every cookie the layer and Kestrel set, with purpose and attributes.
 - The `docs` link of an upgrade finding is the absolute URL of the guide in the layer's own release
   (`https://github.com/MichaelThielemann/kestrel-web/blob/v<version>/docs/consuming-kestrel-web.md#<anchor>`) instead
   of the relative path `docs/consuming-kestrel-web.md#<anchor>`, in the human report and in `--json`.
