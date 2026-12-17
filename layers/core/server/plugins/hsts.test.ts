@@ -62,6 +62,11 @@ describe("hsts plugin", () => {
     expect(answer(await start(300))).toBe("max-age=300");
   });
 
+  it("sends no header by default while authn-single does not mark its cookie Secure", async () => {
+    project.modules.push({ use: "@michaelthielemann/kestrel-authn-single", config: { secureCookie: false } });
+    expect(await start("")).toBeUndefined();
+  });
+
   it("keeps the layer's runtime config default unset, so the cookie setting decides", async () => {
     const source = await readFile(new URL("../../nuxt.config.ts", import.meta.url), "utf8");
     expect(source).toMatch(/hstsMaxAge: "",/);

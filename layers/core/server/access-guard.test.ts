@@ -33,6 +33,7 @@ interface Access {
   probes?: AccessRules["probes"];
   anonymousMediaList?: boolean;
   strip?: string;
+  echoProbe?: boolean;
 }
 
 const warned: Array<string | undefined> = [];
@@ -42,12 +43,12 @@ function rules({ admin, site, policy, probes, anonymousMediaList, strip }: Acces
   return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), ...(strip === undefined ? {} : { stripSiteCredentials: strip }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
 }
 
-function nitroLikeApp(access: AccessRules): Server {
+function nitroLikeApp(access: AccessRules, echoProbe = false): Server {
   const app = createApp();
   app.use(eventHandler((event) => guardAccess(event, access)));
   const router = createRouter({ preemptive: true });
   router.get("/api/ready", eventHandler((event) => probeBody(event, { uptimeSeconds: 1, ready: true }, "ready")));
-  router.get("/api/health", eventHandler((event) => ({ minimal: answeredWithoutClientHeader(event) })));
+  router.get("/api/health", eventHandler((event) => ({ minimal: answeredWithoutClientHeader(event), ...(echoProbe ? { authorization: event.node.req.headers.authorization ?? null, cookie: event.node.req.headers.cookie ?? null } : {}) })));
   router.get("/echo", eventHandler((event) => ({ node: { authorization: event.node.req.headers.authorization ?? null, cookie: event.node.req.headers.cookie ?? null }, web: { authorization: event.headers.get("authorization"), cookie: event.headers.get("cookie") } })));
   router.get("/api/admin/echo", eventHandler((event) => ({ authorization: event.node.req.headers.authorization ?? null, cookie: event.node.req.headers.cookie ?? null })));
   router.use("/api/**", eventHandler(createKestrelHandler(runner, { mountPath: "/api" })));
@@ -74,7 +75,7 @@ afterEach(async () => {
 type Target = { port: number } | { socketPath: string };
 
 async function listenTcp(access: Access): Promise<Target> {
-  server = nitroLikeApp(rules(access));
+  server = nitroLikeApp(rules(access), access.echoProbe === true);
   const open = server;
   await new Promise<void>((resolve) => open.listen(0, "127.0.0.1", resolve));
   return { port: boundaryCast<AddressInfo>(open.address(), "host").port };
@@ -83,7 +84,7 @@ async function listenTcp(access: Access): Promise<Target> {
 async function listenUnix(access: Access): Promise<Target> {
   socketDir = mkdtempSync(join(tmpdir(), "kestrel-web-access-"));
   const socketPath = join(socketDir, "nitro.sock");
-  server = nitroLikeApp(rules(access));
+  server = nitroLikeApp(rules(access), access.echoProbe === true);
   const open = server;
   await new Promise<void>((resolve) => open.listen(socketPath, resolve));
   return { socketPath };
@@ -292,6 +293,14 @@ describe("in-process requests", () => {
 const SESSION = "__Host-kestrel_token";
 const CREDENTIALS = { authorization: "Bearer token-1", cookie: `theme=dark; ${SESSION}=token-2; consent=yes` };
 
+interface Echoed {
+  node: { authorization: string | null; cookie: string | null };
+}
+
+async function echoed(target: Target, headers: Record<string, string>): Promise<Echoed> {
+  return boundaryCast<Echoed>(JSON.parse((await send(target, "/echo", headers)).body), "json");
+}
+
 describe("credentials of site requests from outside the admin list", () => {
   it("reach the handler without Authorization and the session cookie, keeping the other cookies", async () => {
     const target = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION });
@@ -317,6 +326,28 @@ describe("credentials of site requests from outside the admin list", () => {
   it("leave a request of the admin scope alone", async () => {
     const target = await listenTcp({ admin: "127.0.0.1", site: "127.0.0.1", strip: SESSION });
     expect(JSON.parse((await send(target, "/api/admin/echo", CREDENTIALS)).body)).toEqual({ authorization: "Bearer token-1", cookie: CREDENTIALS.cookie });
+  });
+
+  it("follow the client address a trusted proxy forwards in X-Forwarded-For", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION, policy: { trustProxy: true } });
+    const inside = await echoed(target, { ...CREDENTIALS, "x-forwarded-for": "10.1.2.3" });
+    expect(inside.node).toEqual({ authorization: "Bearer token-1", cookie: CREDENTIALS.cookie });
+    const outside = await echoed(target, { ...CREDENTIALS, "x-forwarded-for": "203.0.113.9" });
+    expect(outside.node).toEqual({ authorization: null, cookie: "theme=dark; consent=yes" });
+  });
+
+  it("follow the client address of a trusted header", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION, policy: { trustedHeader: "x-real-ip" } });
+    expect((await echoed(target, { ...CREDENTIALS, "x-real-ip": "10.9.9.9" })).node.authorization).toBe("Bearer token-1");
+    expect((await echoed(target, { ...CREDENTIALS, "x-real-ip": "203.0.113.9" })).node.authorization).toBeNull();
+  });
+
+  it("judge a probe admitted by its peer address against the admin list by that peer", async () => {
+    const outside = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION, policy: { trustedHeader: "x-real-ip" }, echoProbe: true });
+    expect(JSON.parse((await send(outside, "/api/health", CREDENTIALS)).body)).toEqual({ minimal: true, authorization: null, cookie: "theme=dark; consent=yes" });
+    await closeServer();
+    const inside = await listenTcp({ admin: "127.0.0.1", strip: SESSION, policy: { trustedHeader: "x-real-ip" }, echoProbe: true });
+    expect(JSON.parse((await send(inside, "/api/health", CREDENTIALS)).body)).toEqual({ minimal: true, authorization: "Bearer token-1", cookie: CREDENTIALS.cookie });
   });
 
   it("leave an in-process request alone", () => {

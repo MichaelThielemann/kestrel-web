@@ -4,6 +4,7 @@ import { deviceKeys, type SigningKeys } from "../config";
 
 export const RATELIMIT_MODULE = "@michaelthielemann/kestrel-ratelimit-memory";
 const AUTHN_MODULE = "@michaelthielemann/kestrel-authn-multi";
+const SESSION_MODULES: ReadonlySet<string> = new Set([AUTHN_MODULE, "@michaelthielemann/kestrel-authn-single"]);
 const MFA_MODULE = "@michaelthielemann/kestrel-mfa-totp";
 const CHECK_PREFIX = "ratelimit.check:";
 const REMEMBER_PREFIX = "ratelimit.rememberDevice:";
@@ -55,9 +56,9 @@ export function loginIdentifier(modules: readonly Entry[]): string {
   return typeof identifier === "string" ? identifier : "username";
 }
 
-/** Whether the configured authn-multi marks its cookies `Secure`, `true` without one. */
+/** Whether the configured authn module (`authn-multi` or `authn-single`) marks its session cookie `Secure`, `true` without one. */
 export function secureCookies(modules: readonly Entry[]): boolean {
-  const authn = modules.find((entry) => entry.use === AUTHN_MODULE);
+  const authn = modules.find((entry) => SESSION_MODULES.has(entry.use));
   const config = authn === undefined ? undefined : effectiveModuleConfig(authn);
   return !(isRecord(config) && config.secureCookie === false);
 }

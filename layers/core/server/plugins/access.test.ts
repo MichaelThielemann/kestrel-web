@@ -97,6 +97,11 @@ describe("access plugin site credentials", () => {
     expect((await loadWith({ siteCredentials: " " })).accessLists().stripSiteCredentials).toBe("kestrel_token");
   });
 
+  it("names the plain session cookie of authn-single when its cookie is not marked Secure", async () => {
+    project.modules.push({ use: "@michaelthielemann/kestrel-authn-single", config: { secureCookie: false } });
+    expect((await loadWith({})).accessLists().stripSiteCredentials).toBe("kestrel_token");
+  });
+
   it("keeps the credentials with siteCredentials all", async () => {
     const lists = (await loadWith({ siteCredentials: "all" })).accessLists();
     expect(lists.siteCredentials).toBe("all");

@@ -20,13 +20,16 @@ test.afterAll(async () => {
   server = undefined;
 });
 
-test("with NUXT_KESTREL_ADMIN_CSP_DIRECTIVES the admin policy carries the directives after its own, and the public site and the preview never get them", async () => {
+test("with NUXT_KESTREL_ADMIN_CSP_DIRECTIVES the admin policy carries the directives after its own, and a public page carries no policy", async () => {
   const admin = await fetch(`${URL}/admin/login`);
   expect(admin.headers.get("content-security-policy")).toMatch(new RegExp(`frame-ancestors 'self'; ${DIRECTIVES.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
-  for (const path of ["/", "/_preview/home"]) {
-    const site = await fetch(`${URL}${path}`);
-    expect(site.headers.get("content-security-policy") ?? "", path).not.toContain("default-src");
-  }
+  const api = await new Api(URL).login(ADMIN.username, ADMIN.password);
+  await api.call("POST", "/pages", { locale: "de", slug: "oeffentlich", title: "Öffentlich", status: "published", body: [{ id: "o1", type: "prose", props: { body: "<p>Text</p>" } }] });
+  await expect.poll(async () => (await fetch(`${URL}/oeffentlich`)).status).toBe(200);
+  expect((await fetch(`${URL}/oeffentlich`)).headers.get("content-security-policy")).toBeNull();
+  const missing = await fetch(`${URL}/missing-page`);
+  expect(missing.status).toBe(404);
+  expect(missing.headers.get("content-security-policy") ?? "").not.toContain("default-src");
 });
 
 test("the admin and its rich-text editor run under the recommended directives without a policy violation", async ({ page }) => {
