@@ -234,6 +234,12 @@
 - `create-kestrel` gives the `editor` role `pages.read`, `pages.write` and `pages.manage` instead of `pages.*`, so a
   new project leaves deleting pages and removing their translations to `admin`; the role examples in
   `docs/consuming-kestrel-web.md` do the same. An existing project keeps its roles; see Upgrading.
+- The `ops` hook of the layer's upgrade plugin answers the facts of Kestrel 7: it no longer returns `readyPath`,
+  `exportChecks` and `migrationSwitches`, which no update step reads, and names `KESTREL_MFA_KEY` and
+  `KESTREL_DEVICE_KEY` in `storedDataSecretEnvNames`, so `kestrel restore --backup` asks before it restores a backup
+  taken while either key had another value. `update.localBoot.readyPath` of the environment file stays `/api/ready`.
+  Upgrade rule: none; only `kestrel update` and `kestrel restore` read the hook's answer, and a project has nothing to
+  change.
 
 ### Added
 
@@ -387,6 +393,8 @@
   `migrations` and `revisions` features and is off by default; set without both features, `definePreset()` warns
   with `preset/migrate-on-restore-unused`. `docs/migrations.md` ("Restoring an older revision") names what the step
   cannot repair.
+- `StaleStatus` carries `orphans` (`{ at, count, paths } | null`): the page outputs under the export prefix that no
+  status row owns, with the first 20 paths, as the last orphan scan of `delivery.resumeStale` found them.
 
 - `runtimeConfig.kestrel.adminCspDirectives` (`NUXT_KESTREL_ADMIN_CSP_DIRECTIVES`) adds directives of the project's own
   to the admin's `Content-Security-Policy`, after the layer's, such as `default-src 'self'` and a `style-src` that lists

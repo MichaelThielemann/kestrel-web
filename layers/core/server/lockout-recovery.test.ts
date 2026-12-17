@@ -44,7 +44,7 @@ describe("the recovery script of the deployment guide", () => {
         modules: [
           { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file } },
           { use: "@michaelthielemann/kestrel-authn-multi", config: { bootstrap: { username: "owner", passwordHash: hashPassword(OLD_PASSWORD), roles: ["admin"] } } },
-          { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: MFA_KEY } },
+          { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: MFA_KEY, enforce: "none" } },
           { use: "@michaelthielemann/kestrel-audit-persistence", config: {} },
         ],
         triggers: [],
@@ -52,7 +52,7 @@ describe("the recovery script of the deployment guide", () => {
       },
       modules: [persistence, authnMulti, mfa, audit],
       pipelines: [
-        definePipeline({ name: "login", steps: ["authn.login"] }),
+        definePipeline({ name: "login", steps: ["authn.login", "mfa.check"] }),
         definePipeline({ name: "setup", steps: ["mfa.startSetup"] }),
         definePipeline({ name: "whoami", steps: ["authn.requireUser", "authn.loadIdentity"] }),
       ],
@@ -69,7 +69,7 @@ describe("the recovery script of the deployment guide", () => {
       expect(listing.status).toBe(0);
       const id = listing.stdout.split(" ")[0] ?? "";
 
-      const run = runScript(file, [id], { FACTOR: "delete", NEW_PASSWORD_HASH: hashPassword(NEW_PASSWORD) });
+      const run = runScript(file, [id], { FACTOR: "delete", NEW_PASSWORD_HASH: hashPassword(NEW_PASSWORD, { format: "scrypt" }) });
       expect(run.stderr).toBe("");
       expect(run.status).toBe(0);
 

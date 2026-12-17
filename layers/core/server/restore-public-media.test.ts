@@ -8,6 +8,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type Feature } from "#kestrel/pipelines";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
+import { gradientPng } from "../../../e2e/support/png";
 import { checkDeliveryBuild } from "./utils/build-check";
 
 const PASSWORD_HASH =
@@ -78,7 +79,7 @@ async function uploadAndPrepareRestore(): Promise<string> {
     await first.kestrel.run("uploadMedia", {
       trigger: { kind: "http", name: "POST /media" },
       headers,
-      files: [{ field: "file", filename: "hero.png", contentType: "image/png", data: new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]) }],
+      files: [{ field: "file", filename: "hero.png", contentType: "image/png", data: new Uint8Array(gradientPng(16, 16)) }],
     }),
   );
   const copy = resolve(appRoot, "blobs", "site", `.${String(uploaded.path)}`);

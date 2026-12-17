@@ -77,7 +77,7 @@ describe("the kestrel plugin entry", () => {
     expect(scan.loadable.map((host) => host.pluginApi)).toEqual([PLUGIN_API]);
     const { loaded } = await loadHostPlugins(scan.loadable, { pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CORE_VERSION });
     const facts = await loaded[0]?.plugin.ops?.("/srv/example-site");
-    expect(facts?.readyPath).toBe("/api/ready");
+    expect(facts?.storedDataSecretEnvNames).toEqual(["KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY"]);
     expect(facts?.databaseFile?.({ KESTREL_DATA_DIR: "/var/lib/site" })).toBe("/var/lib/site/kestrel.db");
   });
 

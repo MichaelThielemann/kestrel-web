@@ -128,6 +128,11 @@ interface ExpectedStaleStatus {
     at: number
     outputs: { count: number; locale: string; type: string }[]
   } | null
+  orphans: {
+    at: number
+    count: number
+    paths: string[]
+  } | null
 }
 
 interface ExpectedExportOutcome {

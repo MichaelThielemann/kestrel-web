@@ -1,10 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { OpsEnv, OpsFacts, OpsModuleEntry } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { envBlobstore, kestrelDataDir } from "../config";
 import { DEVELOPMENT_ADMIN_PASSWORD_HASH, DEVELOPMENT_MFA_KEY } from "../config/development";
-import { MOUNT_PATH } from "../mount-path";
 import { presetDatabaseFile } from "../pipelines/config";
 import { contentMigrationIds } from "./contentMigrations";
 import { namedExportArray } from "./edits";
@@ -17,6 +15,7 @@ const STORAGE_MIGRATIONS_SWITCH = "KESTREL_STORAGE_MIGRATIONS";
 const BLOBSTORE_CHOICES: ReadonlySet<string> = new Set(["s3", "filesystem"]);
 
 const SECRET_ENV_NAMES: readonly string[] = ["KESTREL_ADMIN_PASSWORD_HASH", "KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY", "KESTREL_S3_ACCESS_KEY_ID", "KESTREL_S3_SECRET_ACCESS_KEY"];
+const STORED_DATA_SECRET_ENV_NAMES: readonly string[] = ["KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -44,16 +43,6 @@ function declaredFeatures(root: string): DeclaredFeatures {
   return declared;
 }
 
-function configReadsContentSwitch(root: string): boolean {
-  const path = join(root, "kestrel.config.ts");
-  if (!existsSync(path)) return false;
-  let found = false;
-  walk(parseTs(readFileSync(path, "utf8")), (node) => {
-    if ((node.type === "Identifier" && node.name === CONTENT_MIGRATIONS_SWITCH) || stringValue(node) === CONTENT_MIGRATIONS_SWITCH) found = true;
-  });
-  return found;
-}
-
 function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined {
   const choice = env.KESTREL_BLOBSTORE;
   if (choice === undefined || !BLOBSTORE_CHOICES.has(choice)) return undefined;
@@ -64,25 +53,22 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
 }
 
 /**
- * The operations facts of the project at `root` built on this layer: the readiness route; the environment of a
- * local start of a copy, on loopback, on the filesystem store, with storage migrations checked, content migrations
- * applied and the public development stand-ins for the admin password hash and the second-factor key, to which
- * `KESTREL_DATABASE_FILE` and `KESTREL_BLOBS_DIR` add the database copy and blob directory of that start; `llms.txt`,
- * which every render of the export writes, when the `features` that `shared/model.ts` or `kestrel.config.ts`
- * declare include `delivery` as a string the source spells out, and no export check otherwise; the ids of the content
- * migration files, when those `features` include `migrations` or cannot be read statically (an element that is no
- * string literal and no spread of an array declared in the file, or a value that is no array literal); the blob store and database file a deployed environment's variables
- * select, read from the given map and resolved against `root`; the variables that hold secrets; and the migration
- * switches: `KESTREL_STORAGE_MIGRATIONS` always, `KESTREL_MIGRATIONS` only when `kestrel.config.ts` reads it, since
- * the preset passes no content migrations mode of its own and the migrations module otherwise applies pending
- * content migrations at every start. The answer holds no value of this process's environment.
+ * The operations facts of the project at `root` built on this layer: the environment of a local start of a copy, on
+ * loopback, on the filesystem store, with storage migrations checked, content migrations applied and the public
+ * development stand-ins for the admin password hash and the second-factor key, to which `KESTREL_DATABASE_FILE` and
+ * `KESTREL_BLOBS_DIR` add the database copy and blob directory of that start; the ids of the content migration files,
+ * when the `features` that `shared/model.ts` or `kestrel.config.ts` declare include `migrations` or cannot be read
+ * statically (an element that is no string literal and no spread of an array declared in the file, or a value that is
+ * no array literal); the blob store and database file a deployed environment's variables select, read from the given
+ * map and resolved against `root`; the variables that hold secrets; and among them the keys that seal second factors
+ * (`KESTREL_MFA_KEY`) and known devices (`KESTREL_DEVICE_KEY`, which falls back to the second-factor key), which a
+ * restore compares with the backup's. The answer holds no value of this process's environment.
  */
 export function layerOpsFacts(root: string): OpsFacts {
   const declared = declaredFeatures(root);
   const features = declared.values;
   const contentMigrations = features.includes("migrations") || declared.unreadable ? contentMigrationIds(root) : [];
   return {
-    readyPath: `${MOUNT_PATH}/ready`,
     localBootEnv: {
       NODE_ENV: "production",
       HOST: LOOPBACK,
@@ -94,11 +80,10 @@ export function layerOpsFacts(root: string): OpsFacts {
       KESTREL_ADMIN_PASSWORD_HASH: DEVELOPMENT_ADMIN_PASSWORD_HASH,
       KESTREL_MFA_KEY: DEVELOPMENT_MFA_KEY,
     },
-    ...(features.includes("delivery") ? { exportChecks: ["llms.txt"] } : {}),
     ...(contentMigrations.length > 0 ? { contentMigrations } : {}),
     blobstoreFromEnv: (env) => blobstoreFromEnv(env, root),
     databaseFile: (env) => presetDatabaseFile(dataDir(env, root), env, root),
     secretEnvNames: SECRET_ENV_NAMES,
-    migrationSwitches: configReadsContentSwitch(root) ? { content: CONTENT_MIGRATIONS_SWITCH, storage: STORAGE_MIGRATIONS_SWITCH } : { storage: STORAGE_MIGRATIONS_SWITCH },
+    storedDataSecretEnvNames: STORED_DATA_SECRET_ENV_NAMES,
   };
 }

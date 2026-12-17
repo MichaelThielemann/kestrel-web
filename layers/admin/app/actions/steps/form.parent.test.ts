@@ -66,9 +66,9 @@ function run(failure: SaveFailure) {
 const answer = (fields: Array<Partial<ApiFieldError> & { field: string }>): SaveFailure => ({ status: 400, code: 'VALIDATION', retryable: false, message: 'server text only the server says', details: { fields: fields.map((field) => ({ message: 'server text only the server says', ...field })) } })
 
 describe('formMapErrors on a refused save that blames the parent field', () => {
-  it('shows a general sentence for an answer without a reason, never the server text or an id', () => {
+  it('words the recorded answer for a page above without a slug from its reason, never the server text or an id', () => {
     const state = run(answeredFailure('pathParentWithoutSlug'))
-    expect(state.fieldErrors).toEqual({ parent: 'field.parent.reason.unknown' })
+    expect(state.fieldErrors).toEqual({ parent: 'field.slug.reason.parentWithoutSlug' })
     expect(JSON.stringify(state)).not.toContain('publishing in')
     expect(JSON.stringify(state)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/)
   })

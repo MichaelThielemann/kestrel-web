@@ -101,7 +101,7 @@ describe("static export: a media file's public copy serves from plain disk, no b
         await kestrel.run("uploadMedia", {
           trigger: { kind: "http", name: "POST /media" },
           headers: { authorization: `Bearer ${token}` },
-          files: [{ field: "file", filename: "hero.png", contentType: "image/png", data: new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]) }],
+          files: [{ field: "file", filename: "hero.png", contentType: "image/png", data: new Uint8Array(gradientPng(16, 16)) }],
         }),
       );
       svg = resultOf(

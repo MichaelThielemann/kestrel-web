@@ -14,7 +14,13 @@
       "fields": [
         {
           "field": "parent",
-          "message": "publishing in \"en\" needs a slug in \"en\" on the pages document above it; a path takes its segments only from slugs of its own locale"
+          "message": "publishing in \"en\" needs a slug in \"en\" on the pages document above it; a path takes its segments only from slugs of its own locale",
+          "reason": "parentWithoutSlug",
+          "locale": "en",
+          "ancestor": {
+            "type": "pages",
+            "id": "<id:parent>"
+          }
         }
       ]
     }

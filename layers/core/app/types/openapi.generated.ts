@@ -180,7 +180,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Queue counters per state, the oldest pending event, the worker state of this process, and pending/running/oldestPendingAt per configured lane */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Queue counters per state, the oldest pending event, the worker state of this process, and pending/running/oldestPendingAt per configured lane; blocked names a run of this process past runTimeoutSeconds that holds up the main loop or a lane */
         get: operations["eventsQueueStatus"];
         put?: never;
         post?: never;
@@ -199,7 +199,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Retire the variants of sizes that are no longer declared: their paths keep answering with the original's bytes until the item is deleted; with removePaths the paths are deleted too and answer 404 */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Delete the variants of sizes that are no longer declared together with their paths (blob, row, public copy and retired paths), which then answer 404 */
         post: operations["pruneImages"];
         delete?: never;
         options?: never;
@@ -3767,6 +3767,12 @@ export interface operations {
                         done24h: number;
                         lanes: {
                             [key: string]: {
+                                blocked: {
+                                    event: string;
+                                    id: string;
+                                    pipeline: string;
+                                    startedAt: number;
+                                } | null;
                                 oldestPendingAt: number | null;
                                 pending: number;
                                 running: number;
@@ -3776,6 +3782,12 @@ export interface operations {
                         pending: number;
                         running: number;
                         worker: {
+                            blocked: {
+                                event: string;
+                                id: string;
+                                pipeline: string;
+                                startedAt: number;
+                            } | null;
                             lastTickAt: number | null;
                             running: boolean;
                         };
@@ -3832,7 +3844,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    removePaths?: boolean;
                     sizes: string[];
                 };
             };
@@ -3850,7 +3861,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing sizes, or a name is still declared or has no variants */
+            /** @description missing sizes, or a name is still declared or has neither variants nor retired paths */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6573,6 +6584,11 @@ export interface operations {
                         };
                         failed: number;
                         oldestStaleAt: number | null;
+                        orphans: {
+                            at: number;
+                            count: number;
+                            paths: string[];
+                        } | null;
                         rendering: number;
                         stale: number;
                         undelivered: {
@@ -7606,7 +7622,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a snapshot or segment does not match its checksum */
+            /** @description a snapshot or segment has no checksum, does not match it or, with signingKey, carries no valid signature */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9224,7 +9240,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description wrong current password, missing fields, or new one too short */
+            /** @description wrong current password (`details.field` `current`), missing fields, or new one too short */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9469,6 +9485,8 @@ export interface operations {
                         };
                         errors: {
                             code: string;
+                            /** @description the details of the error, when it has any */
+                            details?: Record<string, never>;
                             filename: string;
                             message: string;
                             status: number;
@@ -9585,6 +9603,8 @@ export interface operations {
                     } | {
                         errors: {
                             code: string;
+                            /** @description the details of the error, when it has any */
+                            details?: Record<string, never>;
                             filename: string;
                             message: string;
                             status: number;
@@ -9648,7 +9668,7 @@ export interface operations {
                     });
                 };
             };
-            /** @description no file or invalid folder/provenance (per-file for a multi-file request) */
+            /** @description no file, invalid folder/provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10729,7 +10749,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description target folder already exists */
+            /** @description target folder already exists (`details.reason` `exists`), or the target lies inside the folder (`into-itself`); `details.field` is `path` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12879,7 +12899,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description username already exists */
+            /** @description another user holds the username, trimmed, in NFC and ignoring letter case (`details.field` `username`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13180,7 +13200,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description username already exists (`CONFLICT`), or the last active admin would lose the admin permission (`LAST_ADMIN`) */
+            /** @description another user holds the username, trimmed, in NFC and ignoring letter case (`CONFLICT`, `details.field` `username`), or the last active admin would lose the admin permission (`LAST_ADMIN`) */
             409: {
                 headers: {
                     [name: string]: unknown;

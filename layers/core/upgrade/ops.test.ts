@@ -51,9 +51,9 @@ describe("the layer's operations facts", () => {
     expect(JSON.stringify(answered)).toBe(JSON.stringify(facts()));
   });
 
-  it("name the readiness route and the storage migrations switch", () => {
-    expect(facts()).toMatchObject({ readyPath: "/api/ready" });
-    expect(facts().migrationSwitches).toEqual({ storage: "KESTREL_STORAGE_MIGRATIONS" });
+  it("name the second-factor and device keys as the secrets the stored data depends on", () => {
+    expect(facts().storedDataSecretEnvNames).toEqual(["KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY"]);
+    expect(facts().secretEnvNames).toEqual(expect.arrayContaining([...(facts().storedDataSecretEnvNames ?? [])]));
   });
 
   it("name every variable that holds a secret", () => {
@@ -103,76 +103,6 @@ function project(files: Record<string, string>): string {
 
 afterAll(() => {
   for (const root of projects) rmSync(root, { recursive: true, force: true });
-});
-
-describe("the content migrations switch", () => {
-  const wired = [
-    'import { migrations } from "#kestrel/migrations";',
-    "const modules = [",
-    '  { use: "@michaelthielemann/kestrel-migrations-default", config: { migrations, mode: process.env.KESTREL_MIGRATIONS ?? (process.env.NODE_ENV === "production" ? "check" : "apply") } },',
-    "];",
-    "export default { modules };",
-    "",
-  ].join("\n");
-
-  it("is KESTREL_MIGRATIONS for a project whose kestrel.config.ts passes it to the migrations module", () => {
-    expect(layerOpsFacts(project({ "kestrel.config.ts": wired })).migrationSwitches).toEqual({ content: "KESTREL_MIGRATIONS", storage: "KESTREL_STORAGE_MIGRATIONS" });
-  });
-
-  it("is KESTREL_MIGRATIONS when kestrel.config.ts reads it by a computed key", () => {
-    const source = 'const mode = process.env["KESTREL_MIGRATIONS"];\nexport default { mode };\n';
-    expect(layerOpsFacts(project({ "kestrel.config.ts": source })).migrationSwitches).toEqual({ content: "KESTREL_MIGRATIONS", storage: "KESTREL_STORAGE_MIGRATIONS" });
-  });
-
-  it("is none for a project in the starter template's shape, whose migrations module runs pending content migrations at every start", () => {
-    const template = readFileSync(resolve(import.meta.dirname, "../../../packages/create-kestrel/template/kestrel.config.ts"), "utf8");
-    expect(layerOpsFacts(project({ "kestrel.config.ts": template })).migrationSwitches).toEqual({ storage: "KESTREL_STORAGE_MIGRATIONS" });
-
-    vi.stubEnv("KESTREL_MIGRATIONS", "check");
-    vi.stubEnv("NODE_ENV", "production");
-    const modules = presetModuleConfig({ dataDir: "/srv/example-site/data", blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/srv/example-site/data/blobs" } }, model: contentModel, features: [...features, "migrations"], fieldTypes, roles: { roles: { admin: ["*"] }, anonymous: [] }, bootstrap: { username: "admin", passwordHash: DEVELOPMENT_ADMIN_PASSWORD_HASH }, migrations: { migrations: [] } });
-    const entry = modules.find((candidate) => candidate.use === "@michaelthielemann/kestrel-migrations-default");
-    expect(entry).toBeDefined();
-    expect(JSON.stringify(entry)).not.toContain('"mode"');
-  });
-
-  it("is none for the playground", () => {
-    expect(layerOpsFacts(resolve(import.meta.dirname, "../../../playground")).migrationSwitches).toEqual({ storage: "KESTREL_STORAGE_MIGRATIONS" });
-  });
-
-  it("is none when kestrel.config.ts names the variable only in a comment", () => {
-    const source = "// set KESTREL_MIGRATIONS=check in production\nexport default {};\n";
-    expect(layerOpsFacts(project({ "kestrel.config.ts": source })).migrationSwitches).toEqual({ storage: "KESTREL_STORAGE_MIGRATIONS" });
-  });
-});
-
-describe("the export check", () => {
-  it("names llms.txt for a project whose features include delivery", () => {
-    const root = project({ "shared/model.ts": 'export const features = ["references", "delivery", "images"] as const;\n' });
-    expect(layerOpsFacts(root).exportChecks).toEqual(["llms.txt"]);
-  });
-
-  it("names llms.txt when kestrel.config.ts adds delivery to the features of the shared model", () => {
-    const root = project({
-      "shared/model.ts": 'export const modelFeatures = ["references"] as const;\n',
-      "kestrel.config.ts": 'import { modelFeatures } from "./shared/model";\nconst features = [...modelFeatures, "delivery"] as const;\nexport default { features };\n',
-    });
-    expect(layerOpsFacts(root).exportChecks).toEqual(["llms.txt"]);
-  });
-
-  it("names llms.txt for the playground", () => {
-    expect(layerOpsFacts(resolve(import.meta.dirname, "../../../playground")).exportChecks).toEqual(["llms.txt"]);
-  });
-
-  it("names no file for a project without delivery, which renders no export", () => {
-    const root = project({ "shared/model.ts": 'export const features = ["references", "ratelimit"] as const;\n', "kestrel.config.ts": 'import { features } from "./shared/model";\nexport default { features };\n' });
-    expect(layerOpsFacts(root)).not.toHaveProperty("exportChecks");
-  });
-
-  it("names no file when no features can be read", () => {
-    expect(layerOpsFacts(project({ "kestrel.config.ts": "export default {};\n" }))).not.toHaveProperty("exportChecks");
-    expect(facts()).not.toHaveProperty("exportChecks");
-  });
 });
 
 describe("the content migrations of the release", () => {
@@ -415,8 +345,8 @@ describe("a local start of a copy", () => {
     expect(facts().blobstoreFromEnv?.(env)).toEqual({ use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/work/run/local-blobs" } });
   });
 
-  it("is answered on the readiness route the hook names, from the output directory the build writes", () => {
-    expect(documentedUpdate().localBoot.readyPath).toBe(facts().readyPath);
+  it("is answered on the layer's readiness route, from the output directory the build writes", () => {
+    expect(documentedUpdate().localBoot.readyPath).toBe("/api/ready");
     expect(documentedUpdate().release.dir).toBe(".output");
     expect(documentedUpdate().localBoot.command).toEqual(["node", "server/index.mjs"]);
   });
