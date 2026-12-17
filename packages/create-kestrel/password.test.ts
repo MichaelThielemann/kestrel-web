@@ -3,9 +3,9 @@ import { verifyPassword } from "@michaelthielemann/kestrel-authn-multi/impl";
 import { MIN_PASSWORD_LENGTH, generatePassword, hashPassword, passwordProblem } from "./src/password.mjs";
 
 describe("hashPassword", () => {
-  it("produces the format authn-multi verifies", () => {
+  it("produces the scrypt2 format with the parameters kestrel writes, which authn-multi verifies", () => {
     const hash = hashPassword("correct horse battery");
-    expect(hash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
+    expect(hash).toMatch(/^scrypt2\$16384\$8\$5\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
     expect(verifyPassword("correct horse battery", hash)).toBe(true);
     expect(verifyPassword("wrong horse battery", hash)).toBe(false);
   });

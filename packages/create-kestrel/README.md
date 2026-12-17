@@ -15,8 +15,8 @@ work the same way. The package has no runtime dependencies and needs Node 22.13 
 
 Project directory and package name, package manager (prefilled from the one that started it),
 default locale and further locales, features, blobstore, and the bootstrap admin user with a
-password of at least 12 characters that is not on a short list of well-known passwords. The password is hashed with scrypt in the format `@michaelthielemann/kestrel-authn-multi`
-verifies and written to `.env` as `KESTREL_ADMIN_PASSWORD_HASH`; no clear-text password and no
+password of at least 12 characters that is not on a short list of well-known passwords. The password is hashed with scrypt in the `scrypt2` format
+(`scrypt2$<N>$<r>$<p>$<salt>$<hash>`), which `@michaelthielemann/kestrel-authn-multi` 6.1.0 and later verifies, and written to `.env` as `KESTREL_ADMIN_PASSWORD_HASH`; no clear-text password and no
 credential ever reaches a scaffolded file. `.env.example` carries placeholders only.
 
 Preselected features: `ratelimit`, `sanitizeSvg`, `references`, `links`, `delivery`, `redirects`,

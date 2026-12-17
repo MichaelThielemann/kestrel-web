@@ -31,11 +31,15 @@ const COMMON_PASSWORDS = new Set([
 
 const SALT_BYTES = 16;
 const KEY_LENGTH = 64;
+const SCRYPT2 = { N: 16384, r: 8, p: 5 };
+const MAXMEM_RESERVE = 1024 * 1024;
 const GENERATED_PASSWORD_BYTES = 18;
 
 export function hashPassword(password) {
   const salt = randomBytes(SALT_BYTES);
-  return `scrypt$${salt.toString("hex")}$${scryptSync(password, salt, KEY_LENGTH).toString("hex")}`;
+  const { N, r, p } = SCRYPT2;
+  const key = scryptSync(password, salt, KEY_LENGTH, { N, r, p, maxmem: 128 * r * (N + p + 2) + MAXMEM_RESERVE });
+  return `scrypt2$${N}$${r}$${p}$${salt.toString("hex")}$${key.toString("hex")}`;
 }
 
 export function generatePassword() {

@@ -1131,6 +1131,9 @@
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
   `docs/deployment.md` lists every cookie the layer and Kestrel set, with purpose and attributes.
+- `create-kestrel` writes the admin's password hash to `.env` in the `scrypt2` format
+  (`scrypt2$16384$8$5$<salt>$<hash>`), which Kestrel 7 writes by default, instead of the three-part `scrypt$<salt>$<hash>`.
+  Kestrel before 6.1.0 cannot read it; the ranges a new project gets start at 6.1.0.
 - `presetModuleConfig()` passes `KESTREL_STORAGE_MIGRATIONS` (through `envStorageMigrations()`) to `authn-multi` as
   `storageMigrations`, as it does for `media-default` and `images-default`, so `apply` also runs Kestrel 7's
   `authn-multi:username-key` at start. A hand-written `authn-multi` entry adds `storageMigrations: envStorageMigrations()`

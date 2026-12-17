@@ -366,9 +366,9 @@ describe("projectFiles", () => {
     expect(config).toContain("blobstore: envBlobstore(dataDir),");
   });
 
-  it("writes the scrypt hash to .env and never the password itself", () => {
+  it("writes the scrypt2 hash to .env and never the password itself", () => {
     const map = files({ password: "s3cret-passphrase", blobstore: "s3" });
-    expect(text(map, ".env")).toMatch(/^KESTREL_ADMIN_PASSWORD_HASH=scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/m);
+    expect(text(map, ".env")).toMatch(/^KESTREL_ADMIN_PASSWORD_HASH=scrypt2\$16384\$8\$5\$[0-9a-f]{32}\$[0-9a-f]{128}$/m);
     for (const [path, content] of map) {
       expect(`${path}: ${content}`).not.toContain("s3cret-passphrase");
     }
@@ -396,7 +396,7 @@ describe("projectFiles", () => {
 
   it("leaves the password hash out of .env.example", () => {
     expect(text(files({}), ".env.example")).toContain("KESTREL_ADMIN_PASSWORD_HASH=\n");
-    expect(text(files({}), ".env.example")).not.toContain("scrypt$");
+    expect(text(files({}), ".env.example")).not.toMatch(/scrypt2?\$/);
   });
 
   it("names only the installed kestrel command in the README, never an unscoped npx that could fetch a foreign package", () => {
