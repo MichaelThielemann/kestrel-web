@@ -3527,7 +3527,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
    Without the two flags every rule runs. `fix --write` applies what it can with a preview; the rest is yours.
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
-The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
+The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `deps/workspace-entries`,
 `deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults` and `preset/translation-delete-permission`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
@@ -3765,6 +3765,14 @@ module what a page's render read. A `dependencies` object without `maxAgeSeconds
 `presetModuleConfig()` gets the key by hand. `maxAgeSeconds: null` keeps the safety net off and is not reported.
 An entry without any `dependencies` config, and without a queue, is not reported either.
 
+#### preset-audit-retention
+
+`preset/audit-retention` (warning, manual) reports a pipeline of your own that runs `audit.prune` while the
+`audit-persistence` entry `presetModuleConfig()` builds sets no `retentionDays`. Kestrel 7 prunes such an entry after
+90 days, where Kestrel 6 answered `400`; the preset's own `pruneAudit` runs only once `audit: { retentionDays }` is set,
+so without a pipeline of your own nothing is pruned and nothing is reported. Set `audit: { retentionDays }` to the
+period your policy names. An entry written in `kestrel.config.ts` itself is Kestrel's `audit/retention-days`.
+
 #### preset-renderer-fetch-timeout
 
 `preset/renderer-fetch-timeout` (warning, manual) reports a `kestrel-delivery-static` entry whose
@@ -3811,6 +3819,16 @@ to the rule, so it reports the setting all the same; nothing is changed.
 | `kestrel.access.probeDetails` | `admin`: `error`, `state` and `uptimeSeconds` of `/api/health` and `/api/ready` reach only a signed-in user with `system.manage` from inside the `admin` list (`docs/deployment.md` §8) | `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` |
 | `kestrel.access.siteCredentials` | `admin`: while an `admin` list is set, a `site` request from outside it loses `Authorization` and the session cookie and is answered as anonymous (§7) | `NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all` |
 | `kestrel.hstsMaxAge` | unset: `Strict-Transport-Security: max-age=31536000` on every answer of the production server while the session cookie is marked `Secure`; a proxy that sets HSTS itself hides the process's header (`docs/deployment.md` §7) | `NUXT_KESTREL_HSTS_MAX_AGE=0` |
+
+#### preset-restore-checksum
+
+`preset/restore-checksum` (warning) reports the `replication-sqlite` entry the `replication` feature adds, and a
+`backup-blobstore` entry that is not written as a literal in `kestrel.config.ts`, when the project may come from before
+Kestrel 6.1.0. Those releases uploaded snapshots, WAL segments and backups without a checksum, and Kestrel 7 restores
+none without one, so a start on an empty disk fails to boot. With `kestrel-ops` the update rebuilds the replica;
+without it, call `replication.snapshot` and `backup.run` once after the switch, and move a project on a disk that is
+empty at every start to 6.1 first. A run with `--from 6.1.0` or later reports nothing. A literal entry in
+`kestrel.config.ts` is Kestrel's `storage/restore-checksum`.
 
 #### preset-robots-policy
 

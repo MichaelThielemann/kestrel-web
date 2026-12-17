@@ -402,6 +402,13 @@
 - The data model the upgrade plugin hands `kestrel upgrade data` gives each field of `shared/model.ts` the type
   `content-default` stores it as, so `data/column-type` names a field whose column holds the other kind of type, which
   `persistence-sqlite` of Kestrel 7 refuses to open.
+- Upgrade rules `preset/restore-checksum` and `preset/audit-retention` cover the modules `presetModuleConfig()` adds,
+  which Kestrel's own `storage/restore-checksum` and `audit/retention-days` do not see because they read only literal
+  entries of `kestrel.config.ts`. The first warns about the `replication-sqlite` entry of the `replication` feature, and
+  a `backup-blobstore` entry built another way, when the project may come from before Kestrel 6.1.0, whose uploads
+  carry no checksum; `--from 6.1.0` or later silences it. The second warns about a pipeline of the project's own that
+  runs `audit.prune` while the preset's `audit-persistence` entry sets no `retentionDays`. `docs/consuming-kestrel-web.md`
+  §11 describes both.
 
 - `runtimeConfig.kestrel.adminCspDirectives` (`NUXT_KESTREL_ADMIN_CSP_DIRECTIVES`) adds directives of the project's own
   to the admin's `Content-Security-Policy`, after the layer's, such as `default-src 'self'` and a `style-src` that lists

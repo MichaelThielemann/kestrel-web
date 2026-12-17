@@ -15,6 +15,7 @@ import { statusFilterFailureRule } from "./statusFilterFailureRule";
 import { translationDeletePermissionRule } from "./translationDeletePermissionRule";
 import { deliveryDependenciesRule } from "./deliveryDependenciesRule";
 import { layerProjectData } from "./load";
+import { auditRetentionRule, restoreChecksumRule } from "./presetStorageRules";
 import { robotsPolicyRule } from "./robotsPolicyRule";
 import { nuxtFloorRule, workspaceEntriesRule } from "./workspaceEntriesRule";
 import { workspaceReviewRule } from "./workspaceReviewRule";
@@ -98,4 +99,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem` and `preset/override-drift` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, translationDeletePermissionRule, builtinFieldTypeNameRule, siteTimeZoneRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, translationDeletePermissionRule, builtinFieldTypeNameRule, siteTimeZoneRule];
