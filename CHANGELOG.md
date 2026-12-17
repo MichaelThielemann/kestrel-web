@@ -15,6 +15,11 @@
   which are the changes after 3.0.1. `preset/problem` now reports every problem of the preset's composition check.
   The data checks (`data/link-target`, `data/block-body`) and the hooks that feed Kestrel's own rules are unchanged.
   `docs/consuming-kestrel-web.md` §11 carries the 3.x to 4.0 path in place of the 2.x to 3.0 one.
+- `fieldComponents` and `resolveFieldComponent()` of the admin hold only the components registered with
+  `registerFieldComponent()`, no built-in one: `resolveFieldComponent("text")` returns `undefined`. Render a field through
+  `<KestrelFieldRenderer>`, which takes a registered component first and the built-in one second, or use the component
+  of a built-in type directly (`KestrelFieldText` and its siblings).
+  Upgrade rule: `admin/field-registry` reports every read of either name in the project's `app/` code (manual).
 
 ### Added
 
@@ -694,8 +699,7 @@
   admin's field renderer (`utils/field-components/builtin.ts`), which takes a registered component before the built-in
   one, so replacing a built-in type keeps working. With a registered type, the playground's public entry shrinks from
   986 KB / 325 KB gzip to 250 KB / 95 KB gzip of JavaScript, loads no admin stylesheet, and its server entry renders no
-  admin component and no reka-ui. `fieldComponents` holds only the registered components, and `resolveFieldComponent()`
-  returns only a registered one.
+  admin component and no reka-ui.
 - The admin words a refused path from the codes kestrel sends instead of from the English text of its answer, so a
   page above that has no slug in the language no longer shows the server sentence at the parent field. The codes
   `taken`, `reserved`, `locale`, `parentWithoutSlug` and `parentMissing` of a path field error and of the path

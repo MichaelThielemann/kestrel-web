@@ -3441,7 +3441,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review` and `site/raw-html`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html` and `admin/field-registry`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3603,6 +3603,15 @@ this guide by section name, and the sections they name are described in the guid
 <a id="static-server-cache"></a>
 <a id="static-unstable-key"></a>
 <a id="within-3x"></a>
+
+#### admin-field-registry
+
+`admin/field-registry` (warning, manual) reports project code under `app/` that reads `fieldComponents` or calls
+`resolveFieldComponent`. Both hold only the components registered with `registerFieldComponent`; the built-in field
+components are imported by the admin's field renderer alone, so they stay out of the public bundle. A lookup of a
+built-in type such as `resolveFieldComponent("text")` returns `undefined`. Render a field through
+`<KestrelFieldRenderer>`, which resolves a registered component first and the built-in one second, or use the
+component of a built-in type directly (`KestrelFieldText` and its siblings).
 
 #### preset-delivery-dependencies
 
