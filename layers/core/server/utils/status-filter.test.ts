@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definePreset } from "#kestrel/pipelines";
 import type { CollectionModel } from "#kestrel/pipelines";
-import { contentCollections, projectStatusFilter, projectStatusFilterFailure, statusFilterFailure, statusFilterProblems, statusFilterWarning, unknownUnfilteredPipelines, type PipelineShape } from "./status-filter";
+import { contentCollections, projectStatusFilter, statusFilterFailure, statusFilterProblems, unknownUnfilteredPipelines, type PipelineShape } from "./status-filter";
 
 const baseModules = [
   { use: "@michaelthielemann/kestrel-content-default" },
@@ -271,39 +271,50 @@ describe("the reads of a pipeline of your own", () => {
   });
 });
 
-describe("statusFilterWarning", () => {
+describe("statusFilterFailure for a pipeline of your own", () => {
   it("names the pipeline, the expected step and the three ways out", () => {
     const problems = statusFilterProblems(news, workflowUi, [{ name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }], ["latestNews"]);
-    const message = statusFilterWarning(problems) ?? "";
+    const message = statusFilterFailure(problems) ?? "";
+    expect(message).toContain("a caller without a session would receive drafts");
     expect(message).toContain('pipeline "latestNews" runs "content.list:news"');
     expect(message).toContain("content.list:news?status=live");
     expect(message).toContain("authn.requireUser");
     expect(message).toContain("unfilteredPipelines");
     expect(message).toContain("label.singular and label.plural");
+    expect(message).not.toContain("kestrel-web 4");
   });
 
-  it("stays silent without a problem of a pipeline of your own, and failure stays silent about them", () => {
-    expect(statusFilterWarning(statusFilterProblems(news, workflowUi, shapes(news)))).toBeUndefined();
-    const own = statusFilterProblems(news, workflowUi, [{ name: "latestNews", steps: ["content.list:news"] }], ["latestNews"]);
-    expect(own).toHaveLength(1);
-    expect(statusFilterFailure(own)).toBeUndefined();
+  it("puts the preset's pipelines and yours in one message, each with its own fix", () => {
+    const problems = statusFilterProblems(news, workflowUi, [...shapes(news), { name: "latestNews", steps: ["content.list:news"] }], ["latestNews"]);
+    const message = statusFilterFailure(problems) ?? "";
+    expect(message.indexOf('pipeline "listNews"')).toBeLessThan(message.indexOf('pipeline "latestNews"'));
+    expect(message).toContain("definePreset({ modules, features, collections, collectionsUi })");
+    expect(message).toContain("unfilteredPipelines");
   });
 });
 
 describe("projectStatusFilter", () => {
   const content = { name: "content/default" };
   const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news } }];
+  const latest = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
 
-  it("separates the failure of the preset from the warning about a pipeline of your own", () => {
-    const pipelines = [...shapes(news), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
-    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", workflowUi, pipelines, ["latestNews"]);
+  it("fails for a pipeline of your own an HTTP trigger reaches without the filter, next to the preset's", () => {
+    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", workflowUi, [...shapes(news), latest], ["latestNews"]);
     expect(failure).toContain('pipeline "listNews"');
-    expect(failure).not.toContain("latestNews");
-    expect(warning).toContain('pipeline "latestNews"');
-    expect(warning).not.toContain("listNews");
+    expect(failure).toContain('pipeline "latestNews"');
+    expect(warning).toBeUndefined();
   });
 
-  it("adds the unfilteredPipelines names no HTTP trigger reaches to the warning", () => {
+  it("passes a pipeline of your own with the filter, behind authn.requireUser, without an HTTP trigger or named in unfilteredPipelines", () => {
+    const built = shapes(news, workflowUi);
+    const run = (pipelines: PipelineShape[], http: string[], ui: PresetUi = workflowUi) => projectStatusFilter([content], configModules, "content/default", ui, pipelines, http);
+    expect(run([...built, { name: "latestNews", steps: ["authn.identifyUser", "content.list:news?status=live"] }], ["latestNews"])).toEqual({});
+    expect(run([...built, { name: "latestNews", steps: ["authn.requireUser", "content.list:news"] }], ["latestNews"])).toEqual({});
+    expect(run([...built, latest], [])).toEqual({});
+    expect(run([...built, latest], ["latestNews"], { news: { ...workflowUi.news, unfilteredPipelines: ["latestNews"] } })).toEqual({});
+  });
+
+  it("warns about the unfilteredPipelines names no HTTP trigger reaches", () => {
     const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["ghost"] } };
     const { failure, warning } = projectStatusFilter([content], configModules, "content/default", ui, shapes(news, ui), ["listNews"]);
     expect(failure).toBeUndefined();
@@ -322,16 +333,6 @@ describe("unknownUnfilteredPipelines", () => {
     expect(message).toContain('news: unfilteredPipelines names "ghost"');
     expect(message).not.toContain("latestNews");
     expect(unknownUnfilteredPipelines(ui, ["latestNews", "ghost"])).toBeUndefined();
-  });
-});
-
-describe("projectStatusFilterFailure", () => {
-  it("keeps returning the failure of the preset's read pipelines and ignores pipelines of your own", () => {
-    const content = { name: "content/default" };
-    const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news } }];
-    const own = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
-    expect(projectStatusFilterFailure([content], configModules, "content/default", workflowUi, [...shapes(news, workflowUi), own])).toBeUndefined();
-    expect(projectStatusFilterFailure([content], configModules, "content/default", workflowUi, shapes(news))).toContain('pipeline "listNews"');
   });
 });
 

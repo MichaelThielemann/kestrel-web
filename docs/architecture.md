@@ -775,7 +775,7 @@ instead of against `STATUS_VALUES`; `status` still has to be `type: "enum"`.
 The workflow decides what the public `list`/`read` pipelines filter on, so it has to reach
 `definePreset` as well — a consumer that declares a `workflow` in `shared/collections-ui.ts` but forgets
 `definePreset({ collectionsUi })` would serve drafts anonymously. `server/utils/status-filter.ts` is the
-pure check (`contentCollections`, `statusFilterProblems`, `statusFilterFailure`, `statusFilterWarning`): for every generic
+pure check (`contentCollections`, `statusFilterProblems`, `statusFilterFailure`, `unknownUnfilteredPipelines`): for every generic
 `multi` collection it resolves the workflow from the content module's own model plus
 `~~/shared/collections-ui` — the same inputs the schema route uses — and compares the resulting
 `content.list:<name>`/`content.get:<name>` step of `list<Plural>`/`read<Singular>` against what
@@ -793,14 +793,13 @@ Given the names of the pipelines an HTTP trigger reaches (`kestrel.describe().tr
 a collection with a workflow in those pipelines, with the same argument rule and the same `authn.requireUser`
 exception, because `content.list` filters only through its step argument. A step the preset check compares (the
 first step of the preset's name for that pipeline) is left to it, so a preset pipeline whose step now reads another
-collection is checked here and an unchanged one never warns. These problems carry `own: true`, `statusFilterFailure`
-formats only the others, and `statusFilterWarning` formats these: the plugin logs the warning and goes on, and
-`layerHostProblems` reports it under `status-filter` with `severity: "warning"`, next to the error of the preset
-check. `projectStatusFilter` returns both texts. The optional `unfilteredPipelines` of a collection in
-`shared/collections-ui.ts` (`CollectionUi`, `WorkflowUi`; not serialized for the admin) names pipelines that read
-the collection unfiltered on purpose and silences only this warning; a name in it that no HTTP trigger reaches is reported in the same warning.
-`projectStatusFilterFailure` stays as a deprecated wrapper over `projectStatusFilter`. Turning the warning into a boot error breaks
-projects that start today, so it waits for the next major.
+collection is checked here and an unchanged one is never reported twice. These problems carry `own: true`;
+`statusFilterFailure` formats both kinds in one boot error, the preset's first, each with its own fix, and
+`layerHostProblems` reports it under `status-filter` with `severity: "error"`. The optional `unfilteredPipelines` of a
+collection in `shared/collections-ui.ts` (`CollectionUi`, `WorkflowUi`; not serialized for the admin) names pipelines
+that read the collection unfiltered on purpose and exempts them from the `own` check only. A name in it that no HTTP
+trigger reaches exempts nothing; `unknownUnfilteredPipelines` words the warning the plugin logs and `kestrel check`
+reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` returns the failure and that warning.
 
 ## Admin client layer
 - `app/composables/useSchema.ts` — the one place the admin learns what it is editing, and what it is

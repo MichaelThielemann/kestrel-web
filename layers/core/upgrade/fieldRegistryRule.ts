@@ -1,29 +1,9 @@
-import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Finding, SourceRule } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { docsAnchor } from "./ruleHelpers";
+import { docsAnchor, lineOf, sourceFilesUnder } from "./ruleHelpers";
 
 const SOURCE_FILE = /\.(ts|mts|js|mjs|vue)$/;
-const SKIP_DIRS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
 const READS = /(?<![\w$])(fieldComponents|resolveFieldComponent)(?![\w$])/g;
-
-function walkFiles(dir: string, out: string[]): void {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walkFiles(join(dir, entry.name), out);
-    } else if (SOURCE_FILE.test(entry.name)) out.push(join(dir, entry.name));
-  }
-}
-
-function lineOf(source: string, index: number): number {
-  return source.slice(0, index).split("\n").length;
-}
 
 /**
  * Project code under `app/` that reads `fieldComponents` or calls `resolveFieldComponent`: both hold only the
@@ -34,8 +14,7 @@ export const fieldRegistryRule: SourceRule = {
   since: "4.0.0",
   needs: "source",
   check(ctx) {
-    const files: string[] = [];
-    walkFiles(join(ctx.root, "app"), files);
+    const files = sourceFilesUnder(join(ctx.root, "app"), SOURCE_FILE);
     const findings: Finding[] = [];
     for (const file of files) {
       const source = ctx.readFile(file);

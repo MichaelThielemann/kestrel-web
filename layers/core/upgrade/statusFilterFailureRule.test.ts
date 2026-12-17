@@ -1,0 +1,54 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { statusFilterFailureRule } from "./statusFilterFailureRule";
+
+const created: string[] = [];
+
+afterEach(() => {
+  while (created.length > 0) rmSync(created.pop() ?? "", { recursive: true, force: true });
+});
+
+function projectWith(files: Record<string, string>): SourceRuleContext {
+  const root = mkdtempSync(join(tmpdir(), "kestrel-web-status-filter-failure-"));
+  created.push(root);
+  for (const [rel, content] of Object.entries(files)) {
+    const full = join(root, rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, content);
+  }
+  return {
+    root,
+    scratch: root,
+    readFile: (file) => {
+      try {
+        return readFileSync(file, "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+    answers: new Map(),
+  };
+}
+
+describe("statusFilterFailureRule", () => {
+  it("reports a call in the project's server code as an error, naming the file and the line", async () => {
+    const ctx = projectWith({ "server/plugins/drafts.ts": "export default defineNitroPlugin(() => {\n  const failure = projectStatusFilterFailure(modules, config.modules, owner, ui, pipelines)\n})\n" });
+    const findings = await statusFilterFailureRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ rule: "server/status-filter-failure", severity: "error", fix: { kind: "manual" } });
+    expect(findings[0]?.message).toBe("server/plugins/drafts.ts calls projectStatusFilterFailure (line 2), which the layer no longer provides");
+    expect(findings[0]?.suggestion).toContain("projectStatusFilter()");
+  });
+
+  it("is quiet about projectStatusFilter, a longer name and code outside server/", async () => {
+    const ctx = projectWith({
+      "server/plugins/drafts.ts": "const { failure } = projectStatusFilter(modules, config.modules, owner, ui, pipelines, http)\nconst myprojectStatusFilterFailure = 1\n",
+      "app/plugins/x.ts": "projectStatusFilterFailure()\n",
+      "server/node_modules/pkg/index.js": "projectStatusFilterFailure()\n",
+    });
+    expect(await statusFilterFailureRule.check(ctx)).toEqual([]);
+  });
+});

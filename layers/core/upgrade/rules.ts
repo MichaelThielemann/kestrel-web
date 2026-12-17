@@ -6,6 +6,7 @@ import { rawHtmlRule } from "./rawHtmlRule";
 import { fieldRegistryRule } from "./fieldRegistryRule";
 import { migrationsWiringRule } from "./migrationsWiringRule";
 import { rendererFetchTimeoutRule } from "./rendererFetchTimeoutRule";
+import { statusFilterFailureRule } from "./statusFilterFailureRule";
 import { deliveryDependenciesRule } from "./deliveryDependenciesRule";
 import { layerProjectData } from "./load";
 import { robotsPolicyRule } from "./robotsPolicyRule";
@@ -91,4 +92,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem` and `preset/override-drift` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, fieldRegistryRule, migrationsWiringRule, rendererFetchTimeoutRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, fieldRegistryRule, migrationsWiringRule, rendererFetchTimeoutRule, statusFilterFailureRule];

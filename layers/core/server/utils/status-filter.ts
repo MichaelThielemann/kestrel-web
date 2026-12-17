@@ -149,29 +149,28 @@ function presetBasesByPipeline(collections: Record<string, CollectionModel>, col
   return bases;
 }
 
-export function statusFilterFailure(problems: readonly StatusFilterProblem[]): string | undefined {
-  const failing = problems.filter((problem) => problem.own !== true);
-  if (failing.length === 0) return undefined;
-  const lines = failing.map(
-    (problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" but the declared workflow needs "${problem.expected}"`,
-  );
+function presetFailure(problems: readonly StatusFilterProblem[]): string[] {
+  if (problems.length === 0) return [];
   return [
     "collections-ui: the public read pipelines do not filter on the declared workflow status",
-    ...lines,
+    ...problems.map((problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" but the declared workflow needs "${problem.expected}"`),
     "  fix: pass the same map to the preset – definePreset({ modules, features, collections, collectionsUi })",
-  ].join("\n");
+  ];
 }
 
-/** The warning for the reads of your own pipelines that an HTTP route reaches without the workflow filter; the boot continues. */
-export function statusFilterWarning(problems: readonly StatusFilterProblem[]): string | undefined {
-  const own = problems.filter((problem) => problem.own === true);
-  if (own.length === 0) return undefined;
-  const lines = own.map((problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" – the declared workflow needs "${problem.expected}"`);
+function ownFailure(problems: readonly StatusFilterProblem[]): string[] {
+  if (problems.length === 0) return [];
   return [
-    "collections-ui: pipelines of your own read content without the workflow status filter, so a caller without a session can receive drafts (kestrel-web 4 will stop the boot for it)",
-    ...lines,
+    "collections-ui: pipelines of your own read content without the workflow status filter, so a caller without a session would receive drafts",
+    ...problems.map((problem) => `  ${problem.collection}: pipeline "${problem.pipeline}" runs "${problem.actual}" – the declared workflow needs "${problem.expected}"`),
     "  fix: put the filter in the step argument, run authn.requireUser before the step, or – to read unfiltered on purpose – name the pipeline in `unfilteredPipelines` of the collection's entry in shared/collections-ui.ts (the entry needs label.singular and label.plural)",
-  ].join("\n");
+  ];
+}
+
+/** The boot error for every public read that does not filter on the workflow status: the preset's own read pipelines first, then the reads of your own pipelines that an HTTP trigger reaches. */
+export function statusFilterFailure(problems: readonly StatusFilterProblem[]): string | undefined {
+  const lines = [...presetFailure(problems.filter((problem) => problem.own !== true)), ...ownFailure(problems.filter((problem) => problem.own === true))];
+  return lines.length === 0 ? undefined : lines.join("\n");
 }
 
 /** The warning for each name in an `unfilteredPipelines` list that no HTTP trigger reaches, which silences nothing. */
@@ -190,8 +189,9 @@ export interface ProjectStatusFilter {
 }
 
 /**
- * The status-filter report of a project whose `content.list` step `contentOwner` provides: `failure` for the public read pipelines
- * that do not filter as declared, `warning` for reads of the project's own pipelines that an HTTP trigger reaches.
+ * The status-filter report of a project whose `content.list` step `contentOwner` provides: `failure` for the public reads
+ * that do not filter as declared, the preset's and those of the project's own pipelines an HTTP trigger reaches, and
+ * `warning` for `unfilteredPipelines` names no HTTP trigger reaches.
  */
 export function projectStatusFilter(
   modules: readonly ModuleLike[],
@@ -203,19 +203,7 @@ export function projectStatusFilter(
 ): ProjectStatusFilter {
   const content = moduleConfigForStep(modules, configModules, contentOwner);
   const shapes = pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
-  const problems = statusFilterProblems(contentCollections(content), collectionsUi, shapes, httpPipelines);
-  const failure = statusFilterFailure(problems);
-  const warnings = [statusFilterWarning(problems), unknownUnfilteredPipelines(collectionsUi, httpPipelines)].filter((text) => text !== undefined);
-  return { ...(failure === undefined ? {} : { failure }), ...(warnings.length === 0 ? {} : { warning: warnings.join("\n") }) };
-}
-
-/** @deprecated Use `projectStatusFilter()`, which also reports the pipelines of your own. @public */
-export function projectStatusFilterFailure(
-  modules: readonly ModuleLike[],
-  configModules: readonly ConfigEntry[],
-  contentOwner: string | undefined,
-  collectionsUi: Record<string, WorkflowUi>,
-  pipelines: readonly PipelineShape[],
-): string | undefined {
-  return projectStatusFilter(modules, configModules, contentOwner, collectionsUi, pipelines, []).failure;
+  const failure = statusFilterFailure(statusFilterProblems(contentCollections(content), collectionsUi, shapes, httpPipelines));
+  const warning = unknownUnfilteredPipelines(collectionsUi, httpPipelines);
+  return { ...(failure === undefined ? {} : { failure }), ...(warning === undefined ? {} : { warning }) };
 }

@@ -98,26 +98,30 @@ describe("layerHostProblems", () => {
     const run = (pipelines: LayerHostCheckInput["pipelines"], triggers = http, collectionsUi: LayerHostCheckInput["collectionsUi"] = {}) =>
       layerHostProblems(input({ modules: [content], configModules, pipelines, collectionsUi, manifest: manifest({ ...owner, triggers: { http: triggers, events: [], crons: [] } }) }));
 
-    it("warns under status-filter without stopping the check", () => {
+    it("reports it as a status-filter error", () => {
       const problems = run([latestNews]);
       expect(problems).toHaveLength(1);
-      expect(problems[0]).toMatchObject({ code: "status-filter", severity: "warning", owner: "kestrel-web" });
+      expect(problems[0]).toMatchObject({ code: "status-filter", severity: "error", owner: "kestrel-web" });
       expect(problems[0]?.reason).toContain('pipeline "latestNews" runs "content.list:news"');
     });
 
-    it("reports the warning next to the error of a preset pipeline", () => {
+    it("reports it in the same error as a preset pipeline", () => {
       const listNews = { name: "listNews", steps: ["authn.identifyUser", "content.list:news"] };
       const problems = run([listNews, latestNews], [...http, { method: "GET", path: "/news", pipeline: "listNews" }]);
-      expect(problems.map((p) => `${p.code}:${p.severity}`)).toEqual(["status-filter:error", "status-filter:warning"]);
+      expect(problems.map((p) => `${p.code}:${p.severity}`)).toEqual(["status-filter:error"]);
       expect(problems[0]?.reason).toContain('pipeline "listNews"');
-      expect(problems[0]?.reason).not.toContain("latestNews");
-      expect(problems[1]?.reason).toContain('pipeline "latestNews"');
+      expect(problems[0]?.reason).toContain('pipeline "latestNews"');
+    });
+
+    it("reports nothing for a step with the filter", () => {
+      expect(run([{ name: "latestNews", steps: ["authn.identifyUser", "content.list:news?status=published"] }])).toEqual([]);
     });
 
     it("warns about an unfilteredPipelines name that no HTTP trigger reaches", () => {
       const problems = run([latestNews], http, { news: { unfilteredPipelines: ["latestNews", "ghost"] } });
       expect(problems).toHaveLength(1);
       expect(problems[0]).toMatchObject({ code: "status-filter", severity: "warning" });
+      expect(problems[0]?.reason).not.toContain('pipeline "latestNews"');
       expect(problems[0]?.reason).toContain('unfilteredPipelines names "ghost"');
     });
 

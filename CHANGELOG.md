@@ -65,6 +65,18 @@
   are still skipped. `preset/module-without-feature` stays a warning.
   Upgrade rule: `preset/problem` reports it (manual); pass the same `fieldTypes` to `presetModuleConfig()` and
   `definePreset()`, or run the step in an override of the pipeline.
+- A `content.list:<collection>` or `content.get:<collection>` step of a collection with a workflow, in a pipeline of
+  your own that an HTTP trigger reaches, stops the start when it carries no `<workflow.field>=<workflow.live>`
+  argument and runs before `authn.requireUser`; `kestrel check` reports it as a `status-filter` error. The message
+  names the pipeline, the step and the step it expects, in the same error as the preset's own read pipelines.
+  `unfilteredPipelines` of the collection's entry in `shared/collections-ui.ts` still exempts a pipeline that reads
+  unfiltered on purpose; a name in it that no HTTP trigger reaches stays a warning. `statusFilterWarning()` is gone,
+  and `statusFilterFailure()` formats both kinds of problem.
+  Upgrade rule: `kestrel check` reports each such step (manual); filter in the step argument, run `authn.requireUser`
+  before it, or name the pipeline in `unfilteredPipelines`.
+- `projectStatusFilterFailure()`, which Nitro auto-imported from the layer's `server/utils`, is removed.
+  Upgrade rule: `server/status-filter-failure` reports each call under `server/`; call `projectStatusFilter()`, whose
+  `failure` covers the pipelines of your own as well (manual).
 
 ### Added
 

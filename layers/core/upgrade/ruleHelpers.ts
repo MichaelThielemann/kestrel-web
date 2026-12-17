@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isArrayExpression, isAstNode, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
@@ -126,3 +126,26 @@ export function featuresUnreadable(source: string): boolean {
   return unreadable;
 }
 
+
+const SKIPPED_DIRS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
+
+/** Every file below `dir` whose name matches `pattern`, leaving out installed packages and build output; a missing directory yields none. */
+export function sourceFilesUnder(dir: string, pattern: RegExp, out: string[] = []): string[] {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRS.has(entry.name)) sourceFilesUnder(join(dir, entry.name), pattern, out);
+    } else if (pattern.test(entry.name)) out.push(join(dir, entry.name));
+  }
+  return out;
+}
+
+/** The 1-based line of `index` in `source`. */
+export function lineOf(source: string, index: number): number {
+  return source.slice(0, index).split("\n").length;
+}

@@ -821,10 +821,11 @@ field component supports a repeater inside a repeater generically, at any depth,
   live. A record without a status is shown as a draft. A collection without a workflow shows no badge.
 - **`unfilteredPipelines`**: `unfilteredPipelines?: string[]` names pipelines of your own that read this collection
   without the workflow's live filter on purpose, for example because a step of your own filters after
-  `content.list`. It only silences the warning about pipelines of your own described under "What a visitor without
-  a session receives" (§4); the preset's own read pipelines are always checked. The collection needs an entry here
-  with `label.singular` and `label.plural` for the list to exist, even when its workflow is derived from a `status`
-  field. The admin does not receive the list. A name that no HTTP trigger reaches is reported with the same warning.
+  `content.list`. It only exempts those pipelines from the boot error about pipelines of your own described under
+  "What a visitor without a session receives" (§4); the preset's own read pipelines are always checked. The collection
+  needs an entry here with `label.singular` and `label.plural` for the list to exist, even when its workflow is derived
+  from a `status` field. The admin does not receive the list. A name that no HTTP trigger reaches exempts nothing and is
+  reported as a warning at start and in `kestrel check`.
 - **Link fields**: a `link` field always renders as one row — the primary control (URL/email/phone input,
   or the internal-record picker) plus a settings icon button at the row end. The button opens a popover
   with the link type switch, the anchor field (internal links only) and the link-text field; it picks up a
@@ -1098,12 +1099,13 @@ The rules for your own pipelines follow from kestrel's boot check:
 - **A pipeline of your own that reads content** with `content.list:<collection>` or `content.get:<collection>`
   carries the workflow filter in the step argument when a caller without a session reaches it, because the
   step returns every status otherwise: `content.list:news?<field>=<live value>`, for the default workflow
-  `content.list:news?status=published`. The server logs a warning at start, and `kestrel check` reports the
-  warning `status-filter`, for such a step in a pipeline an HTTP trigger reaches unless the pipeline runs
-  `authn.requireUser` before it. `authz.require` does not count as a sign-in, since a permission can be granted to
-  visitors. A pipeline that reads unfiltered on purpose is named in `unfilteredPipelines` of the collection's
-  entry in `shared/collections-ui.ts` (§3.5). The preset's own `list<Plural>`, `read<Singular>` and
-  `get<Plural>` pipelines are checked separately and still stop the start.
+  `content.list:news?status=published`. The server refuses to start, and `kestrel check` reports the error
+  `status-filter`, for such a step in a pipeline an HTTP trigger reaches unless the pipeline runs
+  `authn.requireUser` before it; the message names the pipeline, the step and the step it expects.
+  `authz.require` does not count as a sign-in, since a permission can be granted to visitors. A pipeline that reads
+  unfiltered on purpose is named in `unfilteredPipelines` of the collection's entry in `shared/collections-ui.ts`
+  (§3.5). The preset's own `list<Plural>`, `read<Singular>` and `get<Plural>` pipelines are checked the same way and
+  cannot be named there.
 - **A step of your own that answers early** with `ctx.done()` declares `terminalOutput`; a run that ends
   this way without it fails, and in a pipeline anonymous callers reach every member of that early answer
   needs a grant, or the server does not start.
@@ -3450,9 +3452,15 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring` and `preset/renderer-fetch-timeout`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout` and `server/status-filter-failure`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
+
+Three checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
+before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a
+declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs, and
+`status-filter` for a pipeline of your own that an HTTP trigger reaches and that reads a collection with a workflow
+without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
 `npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0
@@ -3629,6 +3637,14 @@ component of a built-in type directly (`KestrelFieldText` and its siblings).
 `kestrel.config.ts` lists no migration, for example `migrations: { migrations: [] }`. None of those files would run,
 and the start refuses to boot in that case. Pass the list from `#kestrel/migrations` to the entry (§10), or remove
 the files the project does not run.
+
+#### server-status-filter-failure
+
+`server/status-filter-failure` (error, manual) reports project code under `server/` that calls
+`projectStatusFilterFailure`, which Nitro auto-imported from the layer's `server/utils` in 3.x and which 4.0 removes.
+Call `projectStatusFilter()` with the names of the pipelines an HTTP trigger reaches instead: its `failure` covers the
+preset's read pipelines and those of your own, and its `warning` names `unfilteredPipelines` entries no trigger
+reaches.
 
 #### preset-delivery-dependencies
 
