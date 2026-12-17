@@ -23,34 +23,34 @@ const SCHEMA = {
   properties: {
     assets: { type: "boolean", default: true },
     failOnRenderProblems: { type: "boolean", default: false },
-    fetchTimeoutMs: { type: "integer", exclusiveMinimum: 0 },
+    fetchTimeoutMs: { type: "integer", exclusiveMinimum: 0, default: 65_000 },
   },
   additionalProperties: false,
 };
 
 describe("renderer/nuxt config", () => {
-  it("boots and describes assets and failOnRenderProblems as optional booleans that default to true and false, and fetchTimeoutMs as an optional integer without a default", async () => {
+  it("boots and describes assets and failOnRenderProblems as optional booleans that default to true and false, and fetchTimeoutMs as an optional integer that defaults to 65000", async () => {
     const config = await describedConfig({});
     expect(config?.schema).toEqual(SCHEMA);
     expect(config?.variables).toEqual([
       { path: "assets", type: "boolean", required: false, default: true, secret: false, set: false, status: "default", value: true, redacted: false },
       { path: "failOnRenderProblems", type: "boolean", required: false, default: false, secret: false, set: false, status: "default", value: false, redacted: false },
-      { path: "fetchTimeoutMs", type: "integer", required: false, secret: false, set: false, status: "missing", value: null, redacted: false },
+      { path: "fetchTimeoutMs", type: "integer", required: false, default: 65_000, secret: false, set: false, status: "default", value: 65_000, redacted: false },
     ]);
   });
 
   it("describes the values the entry sets", async () => {
-    const config = await describedConfig({ assets: false, failOnRenderProblems: true, fetchTimeoutMs: 65_000 });
+    const config = await describedConfig({ assets: false, failOnRenderProblems: true, fetchTimeoutMs: 30_000 });
     expect(config?.schema).toEqual(SCHEMA);
     expect(config?.variables).toEqual([
       { path: "assets", type: "boolean", required: false, default: true, secret: false, set: true, status: "set", value: false, redacted: false },
       { path: "failOnRenderProblems", type: "boolean", required: false, default: false, secret: false, set: true, status: "set", value: true, redacted: false },
-      { path: "fetchTimeoutMs", type: "integer", required: false, secret: false, set: true, status: "set", value: 65_000, redacted: false },
+      { path: "fetchTimeoutMs", type: "integer", required: false, default: 65_000, secret: false, set: true, status: "set", value: 30_000, redacted: false },
     ]);
   });
 
-  it("fills assets with true and failOnRenderProblems with false when the entry leaves them out", () => {
-    expect(configSchema.parse({})).toEqual({ assets: true, failOnRenderProblems: false });
+  it("fills assets with true, failOnRenderProblems with false and fetchTimeoutMs with 65000 when the entry leaves them out", () => {
+    expect(configSchema.parse({})).toEqual({ assets: true, failOnRenderProblems: false, fetchTimeoutMs: 65_000 });
   });
 
   it("refuses an unknown key and values that are not booleans", () => {

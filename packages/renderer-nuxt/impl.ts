@@ -8,9 +8,12 @@ export interface Config {
   assets: boolean;
   /** Refuse a page whose response carries {@link RENDER_PROBLEMS_HEADER}, so `delivery-static` keeps its previous output; absent counts as `false`. */
   failOnRenderProblems?: boolean;
-  /** Milliseconds to wait for a page or build asset, its response and its body, before the render ends with `TRANSIENT`; absent waits without a limit. The server render itself goes on. */
+  /** Milliseconds to wait for a page or build asset, its response and its body, before the render ends with `TRANSIENT`; absent means {@link DEFAULT_FETCH_TIMEOUT_MS}. The server render itself goes on. */
   fetchTimeoutMs?: number | undefined;
 }
+
+/** The fetch deadline without `fetchTimeoutMs`: just above `delivery-static`'s default `renderTimeoutSeconds` of 60. */
+export const DEFAULT_FETCH_TIMEOUT_MS = 65_000;
 
 const HTML = "text/html; charset=utf-8";
 
@@ -70,7 +73,7 @@ function ensureOk(response: Response, message: string): void {
   throw new Error(location === null || location === "" ? message : `${message}, redirecting to ${location}`);
 }
 
-async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: number | undefined, read: (response: Response) => Promise<T>): Promise<T> {
+async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: number, read: (response: Response) => Promise<T>): Promise<T> {
   const reading = (async () => {
     let response: Response;
     try {
@@ -80,7 +83,6 @@ async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: numbe
     }
     return read(response);
   })();
-  if (timeoutMs === undefined) return reading;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new RenderTransientError(`renderer/nuxt: ${url} did not respond within ${timeoutMs} ms`)), timeoutMs);
@@ -92,7 +94,7 @@ async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: numbe
   }
 }
 
-function fetchBuildAsset(target: NuxtTarget, dir: string, path: string, timeoutMs: number | undefined): Promise<RenderAsset> {
+function fetchBuildAsset(target: NuxtTarget, dir: string, path: string, timeoutMs: number): Promise<RenderAsset> {
   const sitePath = `${dir}${path}`;
   const url = underBase(target, sitePath);
   return fetchAndRead(target, url, timeoutMs, async (response) => {
@@ -103,7 +105,7 @@ function fetchBuildAsset(target: NuxtTarget, dir: string, path: string, timeoutM
   });
 }
 
-async function fetchAll(target: NuxtTarget, buildAssets: NuxtBuildAssets, timeoutMs: number | undefined): Promise<RenderAsset[]> {
+async function fetchAll(target: NuxtTarget, buildAssets: NuxtBuildAssets, timeoutMs: number): Promise<RenderAsset[]> {
   if (buildAssets.paths.length === 0) throw new Error(EMPTY_MANIFEST_ERROR);
   const dir = withSlashes(buildAssets.dir);
   const assets: RenderAsset[] = [];
@@ -137,7 +139,7 @@ function markStatic(html: string, path: string): string {
 
 const assetsCache = new WeakMap<NuxtTarget, Promise<RenderAsset[]>>();
 
-function syncBuildAssets(target: NuxtTarget, buildAssets: NuxtBuildAssets, timeoutMs: number | undefined): Promise<RenderAsset[]> {
+function syncBuildAssets(target: NuxtTarget, buildAssets: NuxtBuildAssets, timeoutMs: number): Promise<RenderAsset[]> {
   const cached = assetsCache.get(target);
   if (cached) return cached;
   const promise = fetchAll(target, buildAssets, timeoutMs);
@@ -147,6 +149,7 @@ function syncBuildAssets(target: NuxtTarget, buildAssets: NuxtBuildAssets, timeo
 }
 
 export function createRendererNuxt(config: Config, resolve: () => NuxtTarget = nuxtTarget): Renderer {
+  const fetchTimeoutMs = config.fetchTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
   return {
     formats: () => ["html"],
     async render(input: RenderInput): Promise<Result<RenderOutput, RendererError>> {
@@ -154,14 +157,14 @@ export function createRendererNuxt(config: Config, resolve: () => NuxtTarget = n
       try {
         const target = resolve();
         if (target.dev === true) throw new Error(DEV_ERROR);
-        const html = await fetchAndRead(target, underBase(target, input.path), config.fetchTimeoutMs, (response) => {
+        const html = await fetchAndRead(target, underBase(target, input.path), fetchTimeoutMs, (response) => {
           ensureOk(response, `renderer/nuxt: ${input.path} responded ${response.status}`);
           if (config.failOnRenderProblems === true) checkRenderProblems(response, input.path);
           return response.text();
         });
         if (DEV_MARKUP.test(html)) throw new Error(DEV_ERROR);
         const marked = markStatic(html, input.path);
-        const assets = config.assets && target.buildAssets ? await syncBuildAssets(target, target.buildAssets, config.fetchTimeoutMs) : [];
+        const assets = config.assets && target.buildAssets ? await syncBuildAssets(target, target.buildAssets, fetchTimeoutMs) : [];
         return ok({ data: marked, contentType: HTML, extension: "html", ...(assets.length > 0 ? { assets: assets.slice() } : {}) });
       } catch (cause) {
         if (cause instanceof RenderTransientError) return err(failure("TRANSIENT", cause.message, { cause }));

@@ -3441,7 +3441,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry` and `migrations/wiring`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring` and `preset/renderer-fetch-timeout`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3629,6 +3629,15 @@ module what a page's render read. A `dependencies` object without `maxAgeSeconds
 `maxAgeSeconds: 86400` to a literal entry in `kestrel.config.ts`, and an entry built through the `overrides` of
 `presetModuleConfig()` gets the key by hand. `maxAgeSeconds: null` keeps the safety net off and is not reported.
 An entry without any `dependencies` config, and without a queue, is not reported either.
+
+#### preset-renderer-fetch-timeout
+
+`preset/renderer-fetch-timeout` (warning, manual) reports a `kestrel-delivery-static` entry whose
+`dependencies.renderTimeoutSeconds` is 65 or more while the `kestrel-renderer-nuxt` entry sets no `fetchTimeoutMs`.
+The renderer gives up on a page or build asset fetch after 65000 ms by default, so a render `delivery-static` still
+waits for would end with `TRANSIENT`. Set `fetchTimeoutMs` on the renderer to about `renderTimeoutSeconds * 1000 + 5000`,
+through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { fetchTimeoutMs } }` of `presetModuleConfig()` when
+that call builds the entry.
 
 #### preset-override-drift
 

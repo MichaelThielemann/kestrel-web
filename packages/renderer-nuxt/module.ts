@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { RENDERER, type Renderer } from "@michaelthielemann/kestrel-contracts/renderer";
 import { defineModule } from "@michaelthielemann/kestrel/defineModule";
-import { createRendererNuxt } from "./impl.ts";
+import { DEFAULT_FETCH_TIMEOUT_MS, createRendererNuxt } from "./impl.ts";
 
 export const configSchema = z
   .object({
     assets: z.boolean().default(true),
     failOnRenderProblems: z.boolean().default(false),
-    fetchTimeoutMs: z.number().int().positive().optional(),
+    fetchTimeoutMs: z.number().int().positive().default(DEFAULT_FETCH_TIMEOUT_MS),
   })
   .strict();
 

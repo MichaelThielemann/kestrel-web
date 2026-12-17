@@ -1840,7 +1840,8 @@ request:
   `events.relay`. Without `eventsQueue`, `events-direct` always delivers inline.
 - A render that fails keeps the page's previous output and is retried; after the last attempt it counts as
   failed under System → Delivery, which offers **Retry failed re-renders**. A render that hangs is given up
-  after `dependencies.renderTimeoutSeconds` (60 s).
+  after `dependencies.renderTimeoutSeconds` (60 s); `renderer-nuxt` ends its fetch after `fetchTimeoutMs`
+  (65 s), so raise both together.
 - `resumeStalePages` runs every five minutes, picks up what a stopped process left marked and exports the
   index files again where they changed. System → Delivery shows the last index export and the last
   `llms-full.txt` export, with the error when one failed.

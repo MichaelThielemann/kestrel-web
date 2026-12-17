@@ -32,6 +32,11 @@
   `kestrel.config.ts` lists no migration (for example `migrations: { migrations: [] }`); 3.x logged a warning and
   started without running any of them. Pass the list from `#kestrel/migrations` to the entry, or remove the files.
   Upgrade rule: `migrations/wiring` reports the case as an error (manual).
+- `renderer-nuxt`'s `fetchTimeoutMs` defaults to `65000`, just above `delivery-static`'s default
+  `dependencies.renderTimeoutSeconds` of 60: a page or build asset fetch without an answer ends the render with
+  `TRANSIENT` after 65 s, where 3.x waited without a limit. A project that raised `renderTimeoutSeconds` to 65 or more
+  sets `fetchTimeoutMs` with it, to about `renderTimeoutSeconds * 1000 + 5000`, or such renders fail.
+  Upgrade rule: `preset/renderer-fetch-timeout` reports that case (manual).
 
 ### Added
 

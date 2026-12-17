@@ -101,20 +101,22 @@ describe("renderer/nuxt", () => {
     expect(expectErr(result, "TRANSIENT").message).toMatch(/kontakt/);
   });
 
-  it("returns TRANSIENT once fetchTimeoutMs passes without a response, and waits without the option", async () => {
+  it("returns TRANSIENT once fetchTimeoutMs passes without a response, and after 65000 ms without the option", async () => {
     vi.useFakeTimers();
     try {
       const silent = stub({ fetch: () => new Promise<Response>(() => {}) });
       let timedOut: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>> | undefined;
       void createRendererNuxt({ ...config, fetchTimeoutMs: 5_000 }, () => silent).render(input).then((result) => { timedOut = result; });
-      let waiting: unknown;
-      void createRendererNuxt(config, () => silent).render(input).then((result) => { waiting = result; });
+      let defaulted: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>> | undefined;
+      void createRendererNuxt(config, () => silent).render(input).then((result) => { defaulted = result; });
       await vi.advanceTimersByTimeAsync(4_999);
       expect(timedOut).toBeUndefined();
       await vi.advanceTimersByTimeAsync(1);
       expect(expectErr(timedOut!, "TRANSIENT").message).toBe("renderer/nuxt: /kontakt did not respond within 5000 ms");
-      await vi.advanceTimersByTimeAsync(3_600_000);
-      expect(waiting).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(defaulted).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(expectErr(defaulted!, "TRANSIENT").message).toBe("renderer/nuxt: /kontakt did not respond within 65000 ms");
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
