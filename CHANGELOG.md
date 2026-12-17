@@ -28,6 +28,10 @@
   (`docs/deployment.md` §10).
   Upgrade rule: none, the window lives in the process environment. To keep 3.x's deadline, set
   `shutdownTimeoutMs: 30000` in `kestrel.config.ts` and raise `NITRO_SHUTDOWN_TIMEOUT` above it.
+- The start refuses to boot when the migrations directory holds files and the `kestrel-migrations-default` entry of
+  `kestrel.config.ts` lists no migration (for example `migrations: { migrations: [] }`); 3.x logged a warning and
+  started without running any of them. Pass the list from `#kestrel/migrations` to the entry, or remove the files.
+  Upgrade rule: `migrations/wiring` reports the case as an error (manual).
 
 ### Added
 

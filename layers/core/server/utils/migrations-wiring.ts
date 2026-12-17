@@ -3,8 +3,8 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 const MIGRATIONS_MODULE = "@michaelthielemann/kestrel-migrations-default";
 
 /**
- * A warning when `migrations/` holds files but the migrations module entry in the config lists none, so no migration
- * ever runs; `undefined` when the entry lists migrations, there are no files, or no entry exists.
+ * The boot error when `migrations/` holds files but the migrations module entry in the config lists none, so no
+ * migration would ever run; `undefined` when the entry lists migrations, there are no files, or no entry exists.
  */
 export function migrationsNotWired(
   modules: readonly { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } }[],

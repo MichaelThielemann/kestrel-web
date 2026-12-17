@@ -3355,7 +3355,7 @@ import { migrations } from "#kestrel/migrations";
 }
 ```
 
-An entry whose list is empty while `migrations/` holds files runs none of them; the start logs a warning for that case.
+An entry whose list is empty while `migrations/` holds files would run none of them; the start refuses to boot in that case.
 
 `mode` must be exactly `"apply"`, `"check"` or `"off"` (the config is strict — any other value refuses to boot); `chunk` (1–500, default 50) is the page size used while walking a collection. `"apply"` applies
 every pending migration on boot; `"check"` refuses to boot with the list of pending migrations instead;
@@ -3441,7 +3441,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html` and `admin/field-registry`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry` and `migrations/wiring`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3612,6 +3612,14 @@ components are imported by the admin's field renderer alone, so they stay out of
 built-in type such as `resolveFieldComponent("text")` returns `undefined`. Render a field through
 `<KestrelFieldRenderer>`, which resolves a registered component first and the built-in one second, or use the
 component of a built-in type directly (`KestrelFieldText` and its siblings).
+
+#### migrations-wiring
+
+`migrations/wiring` (error, manual) reports a project whose migrations directory (`migrations/`, or
+`kestrel.migrationsDir` in `nuxt.config.ts`) holds files while the `kestrel-migrations-default` entry of
+`kestrel.config.ts` lists no migration, for example `migrations: { migrations: [] }`. None of those files would run,
+and the start refuses to boot in that case. Pass the list from `#kestrel/migrations` to the entry (§10), or remove
+the files the project does not run.
 
 #### preset-delivery-dependencies
 

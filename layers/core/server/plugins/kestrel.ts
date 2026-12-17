@@ -82,6 +82,8 @@ export function getKestrel(): Promise<Kestrel> {
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
+      const unwired = migrationsNotWired(config.modules, migrationFiles);
+      if (unwired !== undefined) throw new Error(unwired);
       kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: import.meta.dev && process.env.KESTREL_VALIDATE_OUTPUT === "1" }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
@@ -89,8 +91,6 @@ export function getKestrel(): Promise<Kestrel> {
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) consoleLogger.warn?.(mismatch);
-      const unwired = migrationsNotWired(config.modules, migrationFiles);
-      if (unwired !== undefined) consoleLogger.warn?.(unwired);
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger: consoleLogger });
       void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger: consoleLogger });
       state = "ready";

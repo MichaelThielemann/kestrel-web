@@ -240,14 +240,15 @@ describe("the kestrel Nitro plugin", () => {
   describe("the migrations wiring check at the start", () => {
     const WIRING = /migrations directory holds 2 file\(s\)/;
 
-    it("warns and starts when migration files exist and the migrations module entry lists none", async () => {
+    it("refuses to start when migration files exist and the migrations module entry lists none", async () => {
       consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
-      const warn = vi.spyOn(consoleLogger, "warn");
+      const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
       const { getKestrel, getKestrelState } = await startedPlugin(tempAppRoot(), SETTINGS, { migrations: { migrations: [] } });
 
-      await getKestrel();
-      expect(getKestrelState().state).toBe("ready");
-      expect(messages(warn).filter((message) => WIRING.test(message))).toHaveLength(1);
+      await expect(getKestrel()).rejects.toThrow(WIRING);
+      expect(getKestrelState().state).toBe("failed");
+      expect(getKestrelState().error).toMatch(WIRING);
+      expect(exit).toHaveBeenCalledWith(1);
     }, 20000);
 
     it("is silent when the entry lists the migrations", async () => {

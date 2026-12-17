@@ -16,7 +16,7 @@ describe("the layer's rules and the layer version they arrived in", () => {
   });
 
   it("marks the rules added after 3.0.1 as arrived in 4.0.0", () => {
-    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html", "preset/delivery-dependencies", "admin/field-registry"];
+    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html", "preset/delivery-dependencies", "admin/field-registry", "migrations/wiring"];
     expect(rules.filter((rule) => rule.since === "4.0.0").map((rule) => rule.id).sort()).toEqual([...added].sort());
   });
 

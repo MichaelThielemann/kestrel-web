@@ -47,8 +47,9 @@ const modules = [
 `kestrel.config.ts` imports that alias. The directory can be moved with
 `kestrel: { migrationsDir: "app/migrations" }` in `nuxt.config.ts`. In dev the directory is watched.
 
-An entry that lists no migration while `migrations/` holds files, for example `migrations: { migrations: [] }`, never
-runs any of them. The start logs a warning naming that case and goes on.
+An entry that lists no migration while `migrations/` holds files, for example `migrations: { migrations: [] }`, would
+never run any of them. The start refuses to boot in that case and names the number of files; `kestrel upgrade check`
+reports it as `migrations/wiring`.
 
 ## Write a migration
 

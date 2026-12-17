@@ -46,8 +46,12 @@ function migrationId(file: string, root: string): string {
   return id;
 }
 
+/** The content migration files of the project at `root`, in file name order. */
+export function contentMigrationFiles(root: string): string[] {
+  return listMigrationFiles(resolve(root, configuredMigrationsDir(root)));
+}
+
 /** The ids of the content migration files of the project at `root`, in file name order. */
 export function contentMigrationIds(root: string): string[] {
-  const dir = resolve(root, configuredMigrationsDir(root));
-  return listMigrationFiles(dir).map((file) => migrationId(file, root));
+  return contentMigrationFiles(root).map((file) => migrationId(file, root));
 }
