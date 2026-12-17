@@ -242,6 +242,7 @@ describe("the kestrel Nitro plugin", () => {
 
     it("refuses to start when migration files exist and the migrations module entry lists none", async () => {
       consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
       const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
       const { getKestrel, getKestrelState } = await startedPlugin(tempAppRoot(), SETTINGS, { migrations: { migrations: [] } });
 
