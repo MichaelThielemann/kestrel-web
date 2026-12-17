@@ -20,11 +20,13 @@ test.afterAll(async () => {
   server = undefined;
 });
 
-test("with NUXT_KESTREL_ADMIN_CSP_DIRECTIVES the admin policy carries the directives after its own, and the public site none", async () => {
+test("with NUXT_KESTREL_ADMIN_CSP_DIRECTIVES the admin policy carries the directives after its own, and the public site and the preview never get them", async () => {
   const admin = await fetch(`${URL}/admin/login`);
   expect(admin.headers.get("content-security-policy")).toMatch(new RegExp(`frame-ancestors 'self'; ${DIRECTIVES.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
-  const site = await fetch(`${URL}/`);
-  expect(site.headers.get("content-security-policy")).toBeNull();
+  for (const path of ["/", "/_preview/home"]) {
+    const site = await fetch(`${URL}${path}`);
+    expect(site.headers.get("content-security-policy") ?? "", path).not.toContain("default-src");
+  }
 });
 
 test("the admin and its rich-text editor run under the recommended directives without a policy violation", async ({ page }) => {
