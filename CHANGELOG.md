@@ -18,6 +18,9 @@
 
 ### Added
 
+- Docs: `deployment.md` recommends `MALLOC_MMAP_THRESHOLD_=131072` for servers with glibc, in the systemd unit, the
+  Cloud Foundry manifest and the media memory note, and says why the Alpine container example leaves it out. The
+  project template's README names it for starting the production build.
 - The rules of the layer's upgrade plugin carry `since`, the layer version in which the change they report arrived, so
   `kestrel upgrade check --from-host <version>` (`@michaelthielemann/kestrel-cli` 6.1 or later) reports only the
   rules that version has not passed yet. `docs/consuming-kestrel-web.md` §11 describes it.

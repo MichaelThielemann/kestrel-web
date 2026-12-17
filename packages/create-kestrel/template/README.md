@@ -42,6 +42,11 @@ With the `delivery` feature, every published page is written as static HTML unde
   Set `disallow` on a staging server that runs a production build. A changed policy is written at the next
   start.
 
+On a server with glibc, start the production build with `MALLOC_MMAP_THRESHOLD_=131072` in the environment of the
+process (`MALLOC_MMAP_THRESHOLD_=131072 node .output/server/index.mjs`, or `Environment=` in a systemd unit). It makes
+glibc hand back the native memory that rendering image variants leaves behind. glibc reads it at process start, so
+a line in `.env` has no effect; musl (Alpine images) has no such setting.
+
 The Node server answers `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/llms-full.txt` with the files the
 last export wrote, the same bytes a host serving the export sends, and 404 for one it has not written
 (`sitemap.xml` without a site URL, any of them before the first export). A file of the same name in your
