@@ -246,7 +246,8 @@
   `runtimeConfig.kestrel.limits.maxJsonBodyBytes` (`NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES`) and
   `runtimeConfig.kestrel.limits.jsonBodyReadTimeoutMs` (`NUXT_KESTREL_LIMITS_JSON_BODY_READ_TIMEOUT_MS`); `0` or empty
   keeps Kestrel's default, and a value that is not a whole number stops the start. `kestrel upgrade data` lists the
-  stored documents above the limit (`data/json-body-limit`). Upgrade rule: `data/json-body-limit`.
+  stored documents above the limit. Upgrade rule: Kestrel's `data/json-body-limit` for the size limit, none for the
+  30 s read deadline (by hand).
 - The layer's `package.json` declares `pluginApi: 8` in its `kestrel` field: its upgrade rules read the Kestrel version
   that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
   refuses the plugin and asks for an update.
@@ -336,6 +337,8 @@
   tooltip on a tab stop around it, which a disabled control cannot be itself.
 - `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
+- `runtimeConfig.kestrel.limits.maxJsonBodyBytes` and `jsonBodyReadTimeoutMs` (see the Breaking entry on request body
+  limits).
 - `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
   A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
 - `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
