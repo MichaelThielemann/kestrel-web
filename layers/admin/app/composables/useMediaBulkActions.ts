@@ -71,7 +71,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const tracked = hasFeature('references') || caps?.mediaReferrersMany !== undefined || caps?.mediaReferrers !== undefined
     const r = await runAction(previewDeleteItems, { deps, fileIds: fileIdsOf(targets), folderPaths: folderPathsOf(targets), many: caps?.mediaReferrersMany, one: caps?.mediaReferrers, tracked, listFolders })
     toastUnexpected(deps, r)
-    return r.ok && r.result ? r.result : { references: new Map(), folderFiles: [], checked: false, forbidden: false, tracked, failure: null }
+    return r.ok && r.result ? r.result : { references: new Map(), folderFiles: [], checked: false, tracked, failure: null }
   }
 
   function withReferences(report: DeletePrecheck): RemovalEntry[] {

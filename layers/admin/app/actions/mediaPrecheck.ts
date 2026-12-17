@@ -2,7 +2,6 @@ import type { ListPage, MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorText } from '../utils/api-failure'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { routeFrom } from '../utils/capabilities'
 import { defineUiStep } from './define'
 import type { ActionDeps, WithDeps } from './types'
@@ -40,8 +39,6 @@ export interface DeletePrecheck {
   folderFiles: MediaItem[]
   /** Every file was looked up. */
   checked: boolean
-  /** @deprecated Nothing reads it. A refused lookup is reported by `checked: false`, which `needsWarning` turns into the warning. */
-  forbidden: boolean
   /** The site tracks references; `false` means nothing needed checking. */
   tracked: boolean
   /** Why a lookup request failed, worded by `failureText`; null when none failed. */
@@ -80,7 +77,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], re
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), folderFiles: [], checked: false, forbidden: false, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), folderFiles: [], checked: false, tracked, failure: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
   try {
@@ -89,7 +86,6 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     await lookup(ctx.input, [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])], report.references)
     report.checked = true
   } catch (e) {
-    report.forbidden = toApiError(e).code === 'FORBIDDEN'
     report.failure = apiErrorText(deps.t, e, deps.t('media.remove.unverified'))
     report.references.clear()
   }

@@ -155,8 +155,6 @@ export interface EachReport<T> {
 export interface PrecheckReport {
   byId: Map<string, ReferenceTo[]>
   checked: boolean
-  /** @deprecated Nothing reads it. A refused lookup is reported by `checked: false`. */
-  forbidden: boolean
   verifiable: boolean
   /** The check stopped because the session expired. */
   sessionExpired?: boolean

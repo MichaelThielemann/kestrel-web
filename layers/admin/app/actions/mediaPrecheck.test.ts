@@ -61,7 +61,9 @@ describe('previewDeleteItems', () => {
 
   it('counts as unverified when the account may not look references up', async () => {
     const { report } = await precheck([apiError(403, 'FORBIDDEN')], { fileIds: ['a'], many: MANY })
-    expect(report).toMatchObject({ checked: false, forbidden: true })
+    expect(report).toMatchObject({ checked: false })
+    expect(report).not.toHaveProperty('forbidden')
+    expect(report.references.size).toBe(0)
     expect(needsWarning(report)).toBe(true)
   })
 

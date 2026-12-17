@@ -199,7 +199,7 @@ describe('references.precheck', () => {
     expect(calls).toHaveLength(2)
     const report = result.result
     expect([...report.byId.keys()]).toEqual(['a'])
-    expect(report.forbidden).toBe(false)
+    expect(report).not.toHaveProperty('forbidden')
   })
 
   it('discards everything on a 403', async () => {
@@ -209,7 +209,8 @@ describe('references.precheck', () => {
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
 
     expect(calls).toHaveLength(2)
-    expect(result.result).toMatchObject({ checked: false, forbidden: true })
+    expect(result.result).toMatchObject({ checked: false, verifiable: true })
+    expect(result.result).not.toHaveProperty('forbidden')
     expect(result.result.byId.size).toBe(0)
   })
 
@@ -220,7 +221,7 @@ describe('references.precheck', () => {
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
 
     expect(calls).toHaveLength(2)
-    expect(result.result).toMatchObject({ checked: false, forbidden: false, sessionExpired: true })
+    expect(result.result).toMatchObject({ checked: false, sessionExpired: true })
     expect(result.result.byId.size).toBe(0)
   })
 
@@ -230,6 +231,6 @@ describe('references.precheck', () => {
     const result = await runAction(precheckAction('skip', undefined), { deps, ids: ['a'] })
 
     expect(calls).toEqual([])
-    expect(result).toMatchObject({ ok: true, result: { checked: false, forbidden: false, verifiable: false } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, verifiable: false } })
   })
 })

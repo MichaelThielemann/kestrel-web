@@ -135,7 +135,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
   return defineUiStep<I, R>(name, async (ctx) => {
     const capability = opts.capability(ctx)
     if (capability === undefined) {
-      opts.onDone(ctx, { byId: new Map(), checked: false, forbidden: false, verifiable: false })
+      opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: false })
       return
     }
 
@@ -148,17 +148,17 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
       } catch (e) {
         checked = false
         if (apiErrorCode(e) === 'FORBIDDEN') {
-          opts.onDone(ctx, { byId: new Map(), checked: false, forbidden: true, verifiable: true })
+          opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: true })
           return
         }
         if (apiErrorCode(e) === 'UNAUTHENTICATED') {
-          opts.onDone(ctx, { byId: new Map(), checked: false, forbidden: false, verifiable: true, sessionExpired: true })
+          opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: true, sessionExpired: true })
           return
         }
         if (opts.onError === 'stop') break
       }
     }
 
-    opts.onDone(ctx, { byId, checked, forbidden: false, verifiable: true })
+    opts.onDone(ctx, { byId, checked, verifiable: true })
   })
 }

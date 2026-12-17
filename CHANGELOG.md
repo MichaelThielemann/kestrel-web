@@ -93,6 +93,10 @@
   project sets `NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all` (`kestrel.access.siteCredentials`), which keeps the
   credentials as before. An empty `admin` list changes nothing.
   Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
+- `DeletePrecheck` and `PrecheckReport` of the admin layer have no `forbidden` field. A lookup the account may not make
+  is reported by `checked: false`, as any other lookup that did not finish, and the delete and trash dialogs warn that
+  the use of the files or entries could not be checked.
+  Upgrade rule: none; `nuxt typecheck` names code of your own that reads the field.
 - `ready` and `limits` are reserved collection names: `definePreset()` refuses them with
   `preset/collection-name-reserved`, since the layer's own routes `GET /ready` and `GET /limits` answer before the
   collection's list route, so such a collection's list was never reached. Rename such a collection and move its stored
@@ -764,9 +768,6 @@
 - `useToolbarPanel()`, auto-imported from the admin layer's composables, is deprecated and is removed in kestrel-web 4. The
   admin does not call it.
 
-- `forbidden` on the admin layer's `DeletePrecheck` and `PrecheckReport` is deprecated and is removed in kestrel-web 4. Nothing
-  reads it: a lookup the account may not make is reported by `checked: false`, which makes the delete and trash dialogs
-  warn that the use of the files or entries could not be checked.
 - `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
   kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
   warning about pipelines of your own.
