@@ -41,6 +41,14 @@
   `TRANSIENT` after 65 s, where 3.x waited without a limit. A project that raised `renderTimeoutSeconds` to 65 or more
   sets `fetchTimeoutMs` with it, to about `renderTimeoutSeconds * 1000 + 5000`, or such renders fail.
   Upgrade rule: `preset/renderer-fetch-timeout` reports that case (manual).
+- The public reads the preset composes for a collection with a workflow filter on the workflow's field:
+  `content.list:<name>?<workflow.field>=<workflow.live>`, and the same on `content.get` of `read<Name>` and
+  `get<Name>`. A workflow on a field other than `status` (`workflow: { field: "state", … }`) was filtered on `status`,
+  so the anonymous list and read failed or answered nothing instead of the live entries. The status-filter check of
+  the boot and of `kestrel check` expects the new argument, so an override of such a pipeline that still carries
+  `?status=<live>` stops the boot.
+  Upgrade rule: `kestrel check` reports each such override as a `status-filter` error with the expected step; write
+  the filter under the workflow's field (manual).
 
 ### Added
 

@@ -70,7 +70,7 @@ export interface PublicCollectionStep {
 
 export function statusQueryFor(name: string, model: CollectionModel, ui?: WorkflowUi): string {
   const workflow = resolveWorkflow(name, model, ui);
-  return workflow === undefined ? "" : `?status=${encodeURIComponent(workflow.live)}`;
+  return workflow === undefined ? "" : `?${encodeURIComponent(workflow.field)}=${encodeURIComponent(workflow.live)}`;
 }
 
 export function publicCollectionSteps(name: string, model: CollectionModel, ui?: WorkflowUi): PublicCollectionStep[] {

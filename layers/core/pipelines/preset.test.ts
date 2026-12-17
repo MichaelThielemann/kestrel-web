@@ -613,7 +613,8 @@ describe("definePreset status filtering", () => {
   it("pins the declared live value when the collection UI names a workflow", () => {
     const collections = { news: { kind: "multi" as const, fields: { title: {}, state: { type: "enum", options: ["entwurf", "live"] } } } };
     const preset = definePreset({ modules: baseModules, features: [], collections, collectionsUi: { news: { workflow: { field: "state", live: "live", draft: "entwurf" } } } });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "listNews")?.steps).toContain("content.list:news?status=live");
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "listNews")?.steps).toContain("content.list:news?state=live");
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "readNews")?.steps).toContain("content.get:news?state=live");
   });
 
   it("pins a declared workflow that renames the values of the reserved status field", () => {
