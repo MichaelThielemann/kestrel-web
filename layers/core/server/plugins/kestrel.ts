@@ -105,10 +105,13 @@ export function getKestrel(): Promise<Kestrel> {
   return instance;
 }
 
+const NITRO_DEFAULT_SHUTDOWN_TIMEOUT_MS = 30000;
+
 function stopOptions(): { timeoutMs: number } | undefined {
   if (config.shutdownTimeoutMs !== undefined) return undefined;
-  const nitroWindow = Number.parseInt(process.env.NITRO_SHUTDOWN_TIMEOUT || "", 10);
-  return nitroWindow > 0 ? { timeoutMs: Math.floor(nitroWindow / 2) } : undefined;
+  const parsed = Number.parseInt(process.env.NITRO_SHUTDOWN_TIMEOUT || "", 10);
+  const nitroWindow = parsed > 0 ? parsed : NITRO_DEFAULT_SHUTDOWN_TIMEOUT_MS;
+  return { timeoutMs: Math.floor(nitroWindow / 2) };
 }
 
 export default defineNitroPlugin((nitro) => {

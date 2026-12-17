@@ -220,12 +220,16 @@ describe("the kestrel Nitro plugin", () => {
       expect(await closedWith("4001", {})).toEqual({ timeoutMs: 2000 });
     }, 20000);
 
-    it("calls stop without a deadline when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
-      expect(await closedWith(undefined, {})).toBeUndefined();
+    it("gives stop half of the 30000 ms server default when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
+      expect(await closedWith(undefined, {})).toEqual({ timeoutMs: 15000 });
     }, 20000);
 
-    it.each(["", "0", "-4000", "soon"])("calls stop without a deadline when NITRO_SHUTDOWN_TIMEOUT is %j", async (value) => {
-      expect(await closedWith(value, {})).toBeUndefined();
+    it.each(["", "0", "-4000", "soon"])("gives stop half of the 30000 ms server default when NITRO_SHUTDOWN_TIMEOUT is %j", async (value) => {
+      expect(await closedWith(value, {})).toEqual({ timeoutMs: 15000 });
+    }, 20000);
+
+    it("keeps the shutdownTimeoutMs of the config when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
+      expect(await closedWith(undefined, { shutdownTimeoutMs: 20000 })).toBeUndefined();
     }, 20000);
 
     it("keeps the shutdownTimeoutMs of the config over NITRO_SHUTDOWN_TIMEOUT", async () => {

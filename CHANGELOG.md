@@ -20,6 +20,14 @@
   `<KestrelFieldRenderer>`, which takes a registered component first and the built-in one second, or use the component
   of a built-in type directly (`KestrelFieldText` and its siblings).
   Upgrade rule: `admin/field-registry` reports every read of either name in the project's `app/` code (manual).
+- Without `shutdownTimeoutMs` in `kestrel.config.ts`, the layer calls kestrel's `stop()` with half of the server's
+  shutdown window also when `NITRO_SHUTDOWN_TIMEOUT` is not set: 15000 ms, half of Nitro's 30000 ms default, where
+  3.x passed no deadline and `stop()` used all 30000 ms of the window, leaving the teardown no time. An empty, `0`,
+  negative or non-numeric variable counts as not set. A drain that needs longer than 15 s is still running when the
+  teardown starts, since `stop()` does not abort runs; a stop takes about 45 s instead of 60 s with the defaults
+  (`docs/deployment.md` §10).
+  Upgrade rule: none, the window lives in the process environment. To keep 3.x's deadline, set
+  `shutdownTimeoutMs: 30000` in `kestrel.config.ts` and raise `NITRO_SHUTDOWN_TIMEOUT` above it.
 
 ### Added
 
