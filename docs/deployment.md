@@ -583,6 +583,22 @@ Points that matter:
   the `Secure` cookie on `http://localhost` and `http://127.0.0.1`, so local development needs nothing; a
   development setup reached over plain HTTP from another host (or a browser that refuses it) sets
   `session: { secureCookie: false }` in `presetModuleConfig()`, which drops `Secure` and the prefix.
+- **Cookies.** The layer and Kestrel set seven cookies, nothing else:
+
+  | Cookie | Set by | Purpose | Attributes |
+  |---|---|---|---|
+  | `__Host-kestrel_token` (`kestrel_token` with `secureCookie: false`) | server | session | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` |
+  | `__Host-kestrel_device` (`kestrel_device` with `secureCookie: false`) | server | known device, `ratelimit` feature | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, 30 days |
+  | `kestrel-admin-theme` | admin, in the browser | light or dark theme | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
+  | `kestrel-admin-lang` | admin, in the browser | admin language | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
+  | `kestrel-list-per-page` | admin, in the browser | page size of the record lists | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
+  | `kestrel-rail-collapsed` | admin, in the browser | navigation rail collapsed or open | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
+  | `kestrel-preview-viewport` | admin, in the browser | size of the preview pane | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
+
+  The five preference cookies cannot be `HttpOnly`: the admin reads and writes them in the browser, and the server
+  reads them only to render the same state on the first response. They hold a display setting each and no secret, no
+  identity and nothing the server trusts. They carry `Secure` whenever the page is served over HTTPS and stay without
+  it over plain `http://` development. The session and device cookies are never readable by script.
 - **Second factor.** With the `mfa` feature every account sets up an authenticator app at its next sign-in
   and enters a code at each one after that. `KESTREL_MFA_KEY` (64 hex digits, `openssl rand -hex 32`) seals
   the stored secrets: keep it out of the database and its backups. To change it, set the new key and pass
