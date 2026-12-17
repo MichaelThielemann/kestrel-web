@@ -352,8 +352,8 @@ does not apply here. Mount `/data` — without a volume the database is lost wit
 `NITRO_HOST=0.0.0.0` is needed for the port to be reachable from outside the container.
 The example sets no `MALLOC_MMAP_THRESHOLD_` (see the media memory note in §7) because `node:22-alpine` uses musl,
 which has no such setting. On an image with glibc, such as `node:22-slim`, add `MALLOC_MMAP_THRESHOLD_=131072` to
-the `ENV` line. A reverse
-proxy in front of the container does not connect over loopback, so list its address (or the container
+the `ENV` line.
+A reverse proxy in front of the container does not connect over loopback, so list its address (or the container
 network's gateway range) in `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`; until then its forwarding headers are
 ignored and every request counts as coming from the proxy.
 
@@ -613,15 +613,16 @@ Points that matter:
   server, and answers no `Range` requests, so a browser cannot seek in a video. Above 32 MiB it logs a
   warning at start. Each concurrent upload holds roughly two to three times the file size (request body, parsed
   file, metadata-free copy) and each `/media/` request served by Node holds one copy, so size the process memory
-  accordingly. Rendering image variants leaves native memory behind that glibc's allocator does not return to the
+  accordingly. Before raising `maxBytes` that far, put large files and video on an external service or
+  ship them as build assets; with the `delivery` feature visitors get the media from the static host or
+  object storage, which handle `Range` themselves.
+  Rendering image variants leaves native memory behind that glibc's allocator does not return to the
   system, so the process stays well above what the images need. On a server with glibc, set
   `MALLOC_MMAP_THRESHOLD_=131072` in the environment of the process: allocations of 128 KiB and more are then
   mapped on their own and handed back when freed, without a measurable loss of speed. glibc reads the variable
   when the process starts, so it has to be in the environment before Node runs: the unit's `Environment=`
   (§5), the manifest's `env:` (§10) or the container's `ENV`. A value in a `.env` file does not work, because
-  the application reads that file after the process has started. Alpine's musl has no such setting. Before raising `maxBytes` that far, put large files and video on an external service or
-  ship them as build assets; with the `delivery` feature visitors get the media from the static host or
-  object storage, which handle `Range` themselves.
+  the application reads that file after the process has started. Alpine's musl has no such setting.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
   looks like it comes from the proxy — which breaks the IP allowlists and the per-IP attempt limit on
   `login` (the `ratelimit` feature, 20 requests per address and minute by default, preselected by
@@ -1641,7 +1642,7 @@ applications:
     health-check-invocation-timeout: 10
     env:
       NODE_ENV: production
-      MALLOC_MMAP_THRESHOLD_: 131072
+      MALLOC_MMAP_THRESHOLD_: "131072"
       NITRO_SHUTDOWN_TIMEOUT: 4000
       NUXT_PUBLIC_SITE_URL: https://example.com
       KESTREL_BLOBSTORE: s3
