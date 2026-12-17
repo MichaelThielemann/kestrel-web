@@ -248,7 +248,7 @@ as the lock is free. A clean stop releases the lock at once, and so does the ord
 unit with `SIGTERM`.
 
 `TimeoutStopSec=90s` is set explicitly because the default depends on the distribution (90 s or 45 s), and a stop
-can take about 45 s, more with a `shutdownTimeoutMs` of your own (§10).
+can take up to 60 s (§10).
 
 `Restart=on-failure` reacts only to the process ending. A process that lost its instance lock (§8) keeps
 running, so a second unit polls `/api/health` and restarts the service when it answers 503:
@@ -1535,8 +1535,8 @@ or a drain that uses all of it leaves the teardown no time.
 derived deadline is still running while the teardown starts. Raise `NITRO_SHUTDOWN_TIMEOUT` (and with it the derived
 deadline) when your listener pipelines need more than 15 s to finish.
 
-A stop can take about one and a half times `NITRO_SHUTDOWN_TIMEOUT`, 45 s with the defaults, and up to the window plus
-`shutdownTimeoutMs` when the config sets one: the unit's `TimeoutStopSec` and the platform's stop timeout have to exceed that (systemd's default is 90 s on
+A stop takes about one and a half times `NITRO_SHUTDOWN_TIMEOUT` with the derived deadline, 45 s with the defaults,
+and at most twice the variable, 60 s, since the server cuts the close hook off after its own window: the unit's `TimeoutStopSec` and the platform's stop timeout have to exceed that (systemd's default is 90 s on
 some distributions and 45 s on others, so the unit of §5 sets it). A process that is killed before its teardown loses
 the replica frames written since the last `replication.sync`, which the next start does not get back.
 
@@ -1615,11 +1615,11 @@ Then sign in once and find the `http` line of that request (§11) in `cf logs <a
 the public address of your own connection. The router's address, a load balancer's or a private one means
 `_PROXY_HOPS` or `_TRUSTED_PROXIES` does not match the platform.
 
-Cloud Foundry sends `SIGKILL` 10 s after `SIGTERM` by default, which is shorter than the 45 s a stop can take (§10
+Cloud Foundry sends `SIGKILL` 10 s after `SIGTERM` by default, which is shorter than the 60 s a stop can take (§10
 above). A kill before the teardown loses the replica frames written since the last sync, up to a minute of edits and
 of pending queue rows, and the next start rebuilds `kestrel.db` from the replica without them. Fit the windows into
 the 10 s: set `NITRO_SHUTDOWN_TIMEOUT=4000` in the environment (milliseconds). The layer then gives `stop()` 2000 ms,
-so a stop takes about 6 s. That `shutdownTimeoutMs` is derived; a `shutdownTimeoutMs` set in `kestrel.config.ts`
+so a stop takes about 6 s, and at most twice the variable, 8 s. That `shutdownTimeoutMs` is derived; a `shutdownTimeoutMs` set in `kestrel.config.ts`
 replaces it, and has to stay below the variable.
 
 The files below are starting points. What a platform accepts is its operator's call, so try each of them in a

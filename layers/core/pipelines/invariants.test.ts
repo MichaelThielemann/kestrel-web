@@ -172,9 +172,10 @@ describe("docs/deployment.md", () => {
   it("describes the stop deadline the layer derives from NITRO_SHUTDOWN_TIMEOUT and the case without the variable", () => {
     const text = section("10. Zero downtime, and why there is none").replace(/\s+/g, " ");
     expect(text).toMatch(/calls `stop\(\)` with half of it, rounded down/);
-    expect(text).toMatch(/`shutdownTimeoutMs` in the config takes precedence over the variable/);
-    expect(text).toMatch(/Without `NITRO_SHUTDOWN_TIMEOUT`, `stop\(\)` keeps the 30000 ms of `shutdownTimeoutMs`/);
+    expect(text).toMatch(/otherwise half of the server's 30000 ms default, 15000 ms/);
+    expect(text).toMatch(/A `shutdownTimeoutMs` in the config takes precedence over both/);
     expect(text).toMatch(/leaves the teardown no time/);
+    expect(text).toMatch(/does not abort a run that is still working/);
     expect(text).toMatch(/Nitro still uses a negative value, so its timer fires at once/);
   });
 
