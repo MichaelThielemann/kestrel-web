@@ -677,6 +677,12 @@
 
 ### Fixed
 
+- Relation and internal link fields share the record list of a collection: all fields that list the same collection
+  in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
+  paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow
+  status field. Every change the admin sends (any request other than `GET`) and every change of the signed-in user
+  discards the shared lists, so a field opened after a record was created, renamed or deleted shows the current state.
+  A system page with eight internal links to one collection loads its list once per locale instead of eight times.
 - A public page no longer prefetches the admin. The admin layer's build marks every client chunk and stylesheet that
   no public entry point reaches with `prefetch: false` in the build manifest: the admin pages, the project's own pages
   under `/admin` included, the admin layout and middleware, a field component a project registers, and the shared

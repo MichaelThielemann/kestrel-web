@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
+import { sharedRecordList, type ListedRecord } from '../utils/record-lists'
 import type { FieldOption } from '../utils/field-component'
 import { statusHint } from '../utils/workflow-status'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
@@ -13,7 +14,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 const MAX_LISTED = 2000
 const SORT = '-updatedAt'
 
-type Entry = { value: string; label: string; doc: Document }
+type Entry = { value: string; label: string; doc: ListedRecord }
 
 export function useRecordOptions(
   collection: Ref<string>,
@@ -52,12 +53,14 @@ export function useRecordOptions(
 
   const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? standIn(value)))
 
-  function rawLabel(doc: Document): string | null {
-    const raw = doc[labelField?.value ?? 'title']
+  const labelKey = () => labelField?.value ?? 'title'
+
+  function rawLabel(doc: ListedRecord): string | null {
+    const raw = doc[labelKey()]
     return typeof raw === 'string' && raw.trim() ? raw : null
   }
 
-  function labelOf(doc: Document, primary: Map<string, string>): string {
+  function labelOf(doc: ListedRecord, primary: Map<string, string>): string {
     const own = rawLabel(doc)
     if (own) return own
     const inherited = primary.get(doc.id)
@@ -67,17 +70,31 @@ export function useRecordOptions(
   let run = 0
   let requested = new Set<string>()
 
-  async function listPages(name: string, listLocale: string, current: number, onFirstPage?: (firstPage: Document[]) => void): Promise<Document[] | null> {
-    const docs = new Map<string, Document>()
+  function slim(doc: Document, keep: string[] | null): ListedRecord {
+    if (keep === null) return doc
+    const kept: ListedRecord = { id: doc.id }
+    for (const key of keep) kept[key] = doc[key]
+    return kept
+  }
+
+  async function listPages(name: string, listLocale: string, keep: string[] | null, onFirstPage: (firstPage: ListedRecord[]) => void): Promise<ListedRecord[]> {
+    const docs = new Map<string, ListedRecord>()
     for (let offset = 0; docs.size < MAX_LISTED;) {
       const page = await api<ListPage<Document>>(capabilities.verbRoute(name, 'listAll'), { query: { locale: listLocale, sort: SORT, offset } })
-      if (current !== run) return null
-      if (offset === 0) onFirstPage?.(page.items)
-      for (const doc of page.items) docs.set(doc.id, doc)
+      const slimmed = page.items.map((doc) => slim(doc, keep))
+      if (offset === 0) onFirstPage(slimmed)
+      for (const doc of slimmed) docs.set(doc.id, doc)
       offset += page.items.length
       if (page.items.length === 0 || offset >= page.total) break
     }
     return [...docs.values()].slice(0, MAX_LISTED)
+  }
+
+  function recordList(name: string, listLocale: string) {
+    const workflowField = schema.value?.workflow?.field
+    const keep = schema.value === undefined ? null : [...new Set([labelKey(), ...(workflowField === undefined ? [] : [workflowField])])]
+    const key = JSON.stringify([name, listLocale, keep])
+    return sharedRecordList(key, (onFirstPage) => listPages(name, listLocale, keep, onFirstPage))
   }
 
   type Read = { doc: Document } | { missing: true } | { failed: true }
@@ -126,16 +143,18 @@ export function useRecordOptions(
     notLoaded.value = new Set()
     fetchedDocs.value = []
     let reads: Promise<void> | undefined
-    const startReads = (firstPage: Document[]) => {
-      reads ??= backfill(name, current, new Set(firstPage.map((doc) => doc.id)))
+    const startReads = (firstPage: ListedRecord[]) => {
+      if (current === run) reads ??= backfill(name, current, new Set(firstPage.map((doc) => doc.id)))
     }
     if (capabilities.hasVerb(name, 'listAll')) {
       try {
+        const own = recordList(name, locale.value)
+        void own.firstPage.then(startReads)
         const [docs, primaryDocs] = await Promise.all([
-          listPages(name, locale.value, current, startReads),
-          locale.value === primaryLocale.value ? [] : listPages(name, primaryLocale.value, current),
+          own.records,
+          locale.value === primaryLocale.value ? [] : recordList(name, primaryLocale.value).records,
         ])
-        if (current !== run || docs === null || primaryDocs === null) return
+        if (current !== run) return
         const primary = new Map(primaryDocs.map((doc) => [doc.id, rawLabel(doc) ?? '']))
         loadedDocs.value = docs.map((doc) => ({ value: doc.id, label: labelOf(doc, primary), doc }))
         term.value = ''

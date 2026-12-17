@@ -8,6 +8,7 @@ import { apiErrorText } from '../utils/api-failure'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
 import { clearInsightsState } from './useInsights'
+import { clearRecordLists } from '../utils/record-lists'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -63,7 +64,7 @@ export function useAuth() {
     try {
       const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
       state.value = { identity: me, checked: true, error: null }
-      if (previousId !== undefined && previousId !== me.id) { schema.clear(); clearInsightsState() }
+      if (previousId !== undefined && previousId !== me.id) { schema.clear(); clearInsightsState(); clearRecordLists() }
     } catch (e) {
       state.value = sessionStateFor(e, t)
     }
@@ -78,6 +79,7 @@ export function useAuth() {
   async function login(username: string, password: string, code?: string) {
     schema.clear()
     clearInsightsState()
+    clearRecordLists()
     const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, { body: code === undefined ? { username, password } : { username, password, code } })
     state.value = { identity: r.identity, checked: true, error: null }
     return r
@@ -91,6 +93,7 @@ export function useAuth() {
     state.value = { identity: null, checked: true, error: null }
     schema.clear()
     clearInsightsState()
+    clearRecordLists()
   }
 
   async function logout() {

@@ -1,7 +1,7 @@
 import { defineComponent, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery } from 'h3'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
@@ -9,6 +9,8 @@ import { useSchema } from './useSchema'
 import type { FieldOption } from '../utils/field-component'
 import { useRecordOptions } from './useRecordOptions'
 import { useAdminLang } from '#kestrel-admin/composables/useAdminLang'
+import { useAdminApi } from './useAdminApi'
+import { clearRecordLists } from '../utils/record-lists'
 
 interface UnwrappedRecordOptions {
   options: FieldOption[]
@@ -65,6 +67,7 @@ describe('useRecordOptions status hints', () => {
     enDelay = 0
     unregister.splice(0).forEach((fn) => fn())
     useSchema().clear()
+    clearRecordLists()
   })
 
   async function setup(collectionName: string, locale = 'de', ids: string[] = [], adminLang = 'en') {
@@ -172,6 +175,7 @@ describe('useRecordOptions paging and label backfill', () => {
     reads = []
     unregister.splice(0).forEach((fn) => fn())
     useSchema().clear()
+    clearRecordLists()
   })
 
   const news = (count: number): Doc[] => Array.from({ length: count }, (_, i) => ({ id: `n${String(count - i).padStart(3, '0')}`, title: `News ${count - i}` }))
@@ -366,3 +370,92 @@ describe('useRecordOptions paging and label backfill', () => {
     host.unmount()
   })
 })
+
+describe('useRecordOptions shared lists', () => {
+  const unregister: (() => void)[] = []
+  let requests: Record<string, unknown>[] = []
+  let rows: Record<string, Row[]> = {}
+
+  afterEach(() => {
+    requests = []
+    unregister.splice(0).forEach((fn) => fn())
+    useSchema().clear()
+    clearRecordLists()
+    vi.restoreAllMocks()
+  })
+
+  async function setup() {
+    rows = {
+      de: [{ id: 'home', title: 'Startseite', status: 'published' }, { id: 'about', title: 'Über uns', status: 'draft' }],
+      en: [{ id: 'home', title: 'Home', status: 'published' }, { id: 'about', title: null, status: null }],
+    }
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/admin/pages', {
+      method: 'GET',
+      handler: async (event) => {
+        const query = getQuery(event)
+        requests.push(query)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        const items = (rows[String(query.locale)] ?? []).map((row) => ({ ...row, body: [{ type: 'text', props: { text: 'x'.repeat(2000) } }] }))
+        return { items, total: items.length }
+      },
+    }))
+    unregister.push(registerEndpoint('/api/admin/pages', { method: 'POST', handler: () => ({ ok: true }) }))
+    await useSchema().load()
+  }
+
+  async function field(locale: string, ids: string[] = []) {
+    const host = await mountSuspended(defineComponent({
+      setup() {
+        useAdminLang().value = 'en'
+        return useRecordOptions(ref('pages'), ref(ids), ref(locale))
+      },
+      render: () => null,
+    }))
+    return { host, api: boundaryCast<UnwrappedRecordOptions>(host.vm, 'host') }
+  }
+
+  async function write() {
+    const host = await mountSuspended(defineComponent({ setup: () => ({ api: useAdminApi() }), render: () => null }))
+    await boundaryCast<{ api: ReturnType<typeof useAdminApi> }>(host.vm, 'host').api({ method: 'POST', path: '/admin/pages' }, { body: {} })
+    host.unmount()
+  }
+
+  it('loads the list of a collection once per locale for eight fields', async () => {
+    await setup()
+    const fields = []
+    for (let i = 0; i < 8; i += 1) fields.push(await field(i % 2 === 0 ? 'de' : 'en'))
+    for (const { api } of fields) await expect.poll(() => api.loading).toBe(false)
+    expect(requests.map((q) => q.locale).sort()).toEqual(['de', 'en'])
+    expect(fields[0]?.api.options.map((o) => [o.value, o.label, o.hint])).toEqual([['home', 'Startseite', undefined], ['about', 'Über uns', 'Draft']])
+    expect(fields[1]?.api.options.map((o) => [o.value, o.label])).toEqual([['home', 'Home'], ['about', 'Über uns (DE)']])
+    fields.forEach(({ host }) => host.unmount())
+  })
+
+  it('shows a created, renamed or deleted record in a field opened after the change', async () => {
+    await setup()
+    const before = await field('de')
+    await expect.poll(() => before.api.options.length).toBe(2)
+    rows.de = [{ id: 'home', title: 'Willkommen', status: 'published' }, { id: 'team', title: 'Team', status: 'draft' }]
+    await write()
+    const after = await field('de', ['about'])
+    await expect.poll(() => after.api.options.map((o) => o.label)).toEqual(['Willkommen', 'Team'])
+    expect(requests).toHaveLength(2)
+    before.host.unmount()
+    after.host.unmount()
+  })
+
+  it('loads the list again once it is older than half a minute', async () => {
+    await setup()
+    const first = await field('de')
+    await expect.poll(() => first.api.loading).toBe(false)
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 31_000)
+    const second = await field('de')
+    await expect.poll(() => second.api.loading).toBe(false)
+    expect(requests).toHaveLength(2)
+    first.host.unmount()
+    second.host.unmount()
+  })
+})
+

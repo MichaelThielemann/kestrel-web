@@ -8,6 +8,7 @@ import { setRequestId } from '#kestrel-core/app/utils/request-id'
 import { refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
+import { noteAdminWrite } from '../utils/record-lists'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
@@ -37,7 +38,9 @@ export function useAdminApi(): ApiClient {
   const reauth = useReauth()
   const once = async <T>(route: ApiRoute, { background, ...options }: ApiRequestOptions): Promise<T> => {
     try {
-      return boundaryCast<T>(await client(route.path, { ...options, method: route.method, ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}) }), 'json')
+      const answer = boundaryCast<T>(await client(route.path, { ...options, method: route.method, ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}) }), 'json')
+      if (route.method !== 'GET') noteAdminWrite()
+      return answer
     } catch (e) {
       throw toApiError(e)
     }
