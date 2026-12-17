@@ -1,7 +1,20 @@
 {
-  "extends": "../playground/.nuxt/tsconfig.app.json",
   "compilerOptions": {
-    "types": ["node"]
+    "target": "ES2023",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "#kestrel-admin/*": ["../layers/admin/app/*"],
+      "#kestrel/cast": ["../layers/core/app/utils/cast.ts"]
+    }
   },
-  "include": ["../playground/.nuxt/nuxt.d.ts", "./*.ts"]
+  "include": ["./*.ts"]
 }
