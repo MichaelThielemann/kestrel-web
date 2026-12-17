@@ -677,6 +677,13 @@
 
 ### Fixed
 
+- A field component registered with `registerFieldComponent()` from a Nuxt plugin no longer pulls the admin into the
+  public site. `utils/field-registry.ts` imports no component; the built-in field components are imported only by the
+  admin's field renderer (`utils/field-components/builtin.ts`), which takes a registered component before the built-in
+  one, so replacing a built-in type keeps working. With a registered type, the playground's public entry shrinks from
+  986 KB / 325 KB gzip to 250 KB / 95 KB gzip of JavaScript, loads no admin stylesheet, and its server entry renders no
+  admin component and no reka-ui. `fieldComponents` holds only the registered components, and `resolveFieldComponent()`
+  returns only a registered one.
 - The admin words a refused path from the codes kestrel sends instead of from the English text of its answer, so a
   page above that has no slug in the language no longer shows the server sentence at the parent field. The codes
   `taken`, `reserved`, `locale`, `parentWithoutSlug` and `parentMissing` of a path field error and of the path

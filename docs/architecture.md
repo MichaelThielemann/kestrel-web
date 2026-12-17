@@ -151,7 +151,7 @@ guard.
 
 `layers/core/nuxt.config.ts` sets `typescript: { shim: true }`, and every consumer extending the layer
 inherits it: the layer ships a `*.vue` shim so a plain `.ts` file's `.vue` import resolves to a real, if
-loosely-typed, component (`field-registry.ts` and `register-builtin-editors.ts` rely on this) instead of
+loosely-typed, component (`utils/field-components/builtin.ts` and `register-builtin-editors.ts` rely on this) instead of
 an unresolvable module. `vue-tsc` (`pnpm typecheck`) is unaffected either way, since it resolves `.vue`
 files itself and keeps checking real prop types whether or not the shim is present. The shim cannot match
 `InsightsGraph.vue`'s `defineAsyncComponent(() => import('#kestrel-insights-canvas'))`, since that bare

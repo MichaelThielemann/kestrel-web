@@ -1,35 +1,16 @@
-import { defineAsyncComponent, shallowReactive, type Component } from 'vue'
+import { shallowReactive, type Component } from 'vue'
 import type { FieldType } from '#kestrel-admin/types/kestrel'
-import FieldText from '../components/field/Text.vue'
-import FieldNumber from '../components/field/Number.vue'
-import FieldBoolean from '../components/field/Boolean.vue'
-import FieldJson from '../components/field/Json.vue'
-import FieldChoice from '../components/field/Choice.vue'
-import FieldRelation from '../components/field/Relation.vue'
-import FieldLink from '../components/field/Link.vue'
-import FieldSlug from '../components/field/Slug.vue'
-import FieldMedia from '../components/field/Media.vue'
 
-export const fieldComponents = shallowReactive<Partial<Record<FieldType, Component>>>({
-  text: FieldText,
-  slug: FieldSlug,
-  number: FieldNumber,
-  boolean: FieldBoolean,
-  json: FieldJson,
-  choice: FieldChoice,
-  relation: FieldRelation,
-  link: FieldLink,
-  media: FieldMedia,
+/**
+ * Components registered with `registerFieldComponent`, keyed by field type. It holds no built-in component: those
+ * live with the field renderer, so registering a component from a plugin does not pull the admin into the public site.
+ */
+export const fieldComponents = shallowReactive<Partial<Record<FieldType, Component>>>({})
 
-  datetime: defineAsyncComponent(() => import('../components/field/Datetime.vue')),
-  richtext: defineAsyncComponent(() => import('../components/field/Richtext.vue')),
-
-  repeater: defineAsyncComponent(() => import('../components/field/Repeater.vue')),
-  mounts: defineAsyncComponent(() => import('../components/field/Mounts.vue')),
-})
-
+/** The component registered for a field type, or `undefined`; a registered component takes precedence over a built-in one. */
 export const resolveFieldComponent = (type: FieldType): Component | undefined => fieldComponents[type]
 
+/** Maps a field type to the admin component that edits it, replacing a built-in component of the same type. */
 export function registerFieldComponent(type: FieldType, component: Component): void {
   fieldComponents[type] = component
 }

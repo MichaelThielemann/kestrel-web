@@ -14,6 +14,7 @@ const durationField: FieldDef = { type: 'duration', storageType: 'number', label
 
 afterEach(() => {
   delete fieldComponents.duration
+  delete fieldComponents.text
 })
 
 async function mountField(field: FieldDef) {
@@ -37,6 +38,14 @@ describe('field Renderer and the component registry', () => {
 
     expect(wrapper.find('.duration').exists()).toBe(true)
     expect(wrapper.find('.field-fallback-note').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('takes a registered component over the built-in one of the same type', async () => {
+    registerFieldComponent('text', Duration)
+    const wrapper = await mountSuspended(FieldRenderer, { props: { field: { type: 'text', label: 'Title' }, name: 'title', locale: 'en', modelValue: '' } })
+    expect(wrapper.find('.duration').exists()).toBe(true)
+    expect(wrapper.find('input').exists()).toBe(false)
     wrapper.unmount()
   })
 

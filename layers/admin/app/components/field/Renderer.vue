@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { resolveFieldComponent } from '../../utils/field-registry'
+import { fieldComponentFor } from '../../utils/field-components/builtin'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import FieldUnsupported from './Unsupported.vue'
@@ -11,8 +11,8 @@ const props = defineProps<FieldComponentProps>()
 const model = defineModel<unknown>()
 const { t, lang } = useT()
 
-const registered = computed(() => resolveFieldComponent(props.field.type))
-const storage = computed(() => (props.field.storageType ? resolveFieldComponent(props.field.storageType) : undefined))
+const registered = computed(() => fieldComponentFor(props.field.type))
+const storage = computed(() => (props.field.storageType ? fieldComponentFor(props.field.storageType) : undefined))
 const component = computed(() => registered.value ?? storage.value ?? (FieldUnsupported as Component))
 const fallback = computed(() => registered.value === undefined && storage.value !== undefined)
 

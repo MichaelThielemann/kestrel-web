@@ -196,9 +196,11 @@ so a field whose type has no component yet is still editable — it renders the 
 component with a visible note underneath (`field.customType.unregistered`) instead of an inert
 placeholder.
 
-`resolveFieldComponent` reads `fieldComponents` in `layers/admin/app/utils/field-registry.ts`. Both
-registries are `shallowReactive`, so `Renderer.vue`'s `computed` re-runs when a registration arrives
-after the field first rendered:
+`Renderer.vue` asks `layers/admin/app/utils/field-components/builtin.ts` for a type's component: a component
+registered in `fieldComponents` (`layers/admin/app/utils/field-registry.ts`) first, the built-in one second. Only the
+renderer imports the built-in components, so `field-registry.ts`, which a plugin of the project calls on the public
+site as well, imports no component and keeps the admin out of the public bundle. Both registries are
+`shallowReactive`, so `Renderer.vue`'s `computed` re-runs when a registration arrives after the field first rendered:
 
 | function | file | effect |
 |---|---|---|
@@ -373,7 +375,9 @@ control with `v-bind="f"` rather than setting them yourself. The built-in field 
 (`layers/admin/app/components/field/Text.vue` and its siblings) are the reference for this shape.
 
 A Nuxt plugin registers it. The registries are reactive, so a late registration is picked up, but a
-plugin is still the right place — it runs once, before the first editor renders:
+plugin is still the right place — it runs once, before the first editor renders. The plugin runs on the public site
+too, so load the component with `defineAsyncComponent`: a static import would put it, and the admin components it
+uses, into the bundle every visitor loads:
 
 ```ts
 // app/plugins/kestrel-field-types.ts
@@ -421,8 +425,8 @@ Not possible:
   a shape the built-ins do not cover is `storage: "json"` plus a schema fragment.
 - **Per-type validation beyond one JSON-schema fragment.** Cross-field rules belong in a pipeline
   step of your own.
-- **Replacing a built-in component** is what `registerFieldComponent("text", …)` does — it overwrites
-  the entry. Nothing prevents it and nothing supports it: the built-in components are internal to
+- **Replacing a built-in component** is what `registerFieldComponent("text", …)` does — a registered
+  component takes precedence over the built-in one. Nothing prevents it and nothing supports it: the built-in components are internal to
   `layers/admin` and their props and behaviour change with the layer. `defineFieldTypes` refuses a
   built-in *name*, so a declared type can never shadow one by accident.
 - **A public renderer hook per type.** The public site receives the stored value as-is; a block
