@@ -109,7 +109,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `NUXT_KESTREL_ACCESS_TRUST_PROXY`, `_PROXY_HOPS`, `_TRUSTED_HEADER` | no | how the client address is taken behind a proxy |
 | `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` | no | the proxies whose forwarding headers count, addresses or CIDR ranges; empty means loopback |
 | `NUXT_KESTREL_ACCESS_PROBES` | no | `listed` (default): a probe from outside the `site` list gets 403; `minimal`: it gets `{ ok }` or `{ ready }` alone (§7) |
-| `NUXT_KESTREL_ACCESS_PROBE_DETAILS` | no | `all` (default): the probes and the boot-failure answer carry `error`, `state` and `uptimeSeconds` for every caller; `admin`: only for a signed-in user with `system.manage` from inside the `admin` list (§8) |
+| `NUXT_KESTREL_ACCESS_PROBE_DETAILS` | no | `admin` (default): the probes and the boot-failure answer carry `error`, `state` and `uptimeSeconds` only for a signed-in user with `system.manage` from inside the `admin` list (§8); `all`: for every caller |
 | `NUXT_KESTREL_SERVER_ROUTE_PREFIXES` | no | comma or whitespace separated paths of your own server routes that end in a file extension (`/feed.xml, /calendar.ics`); an entry matches the path itself and everything below it. Without an entry, the `asset-404` middleware answers such a path with an empty 404 before the route runs (consuming guide, "Your own server routes") |
 | `NUXT_KESTREL_HSTS_MAX_AGE` | no | seconds for `Strict-Transport-Security: max-age=<n>` on every answer of the process, without `includeSubDomains` or `preload`; `0` (default) sends no header. Set it only where the site is reached over HTTPS alone; a value that is not a whole number of seconds stops the start. A route rule's `headers` or a server middleware of the app that sets the header replaces this one. A statically exported site served by another host never sees it: set HSTS at that host (§7, "Response headers") |
 | `NUXT_KESTREL_SITE_CSP_REPORT_ONLY` | no | a Content Security Policy the site's pages rendered by the process and the editor's preview under `/_preview` send as `Content-Security-Policy-Report-Only`; empty (default) sends no header, and `/admin` never gets it. The browser blocks nothing and reports what the policy would block, to the `report-uri` or `report-to` endpoint the policy names, which you provide; without one the reports only show in the browser's console. A value with a line break or a character beyond Latin-1 (such as a typographic quote) stops the start. A `Content-Security-Policy-Report-Only` the app sets itself (route rule `headers`) wins. A statically exported site served by another host never sees it (§7, "Response headers") |
@@ -1249,15 +1249,16 @@ What to know before relying on it:
 `uptimeSeconds` is the same on both: whole seconds since the server process started.
 
 `error` names the module and its reason, which can hold a file path, such as the lock file of `persistence-sqlite`.
-`NUXT_KESTREL_ACCESS_PROBE_DETAILS=admin` keeps that from callers who are not operators: `error`, `state` and
-`uptimeSeconds` then reach only a caller from inside the `admin` list (every caller while that list is empty) whose
+By default (`NUXT_KESTREL_ACCESS_PROBE_DETAILS=admin`) that is kept from callers who are not operators: `error`, `state`
+and `uptimeSeconds` reach only a caller from inside the `admin` list (every caller while that list is empty) whose
 request carries the session of a user with `system.manage`. The layer checks that with the preset pipeline
 `probeDetails` (`authn.requireUser`, `authz.requireRole`, `authz.require:system.manage`), which no route exposes; a
 project changes who passes through the preset as for any other pipeline. Every other caller gets `{ ok }` or
 `{ ready }`, a 503 of `/api/ready` with `code` (`booting`, `failed` or `degraded`), under the same status codes; a
 monitor that reads only the status code or `ok` and `ready` sees no difference. The 503 that every other route
 answers after a failed boot carries `{ state }` alone then. Under `nuxt dev` both stay
-complete, as the access lists are not enforced there. The default `all` answers every caller in full.
+complete, as the access lists are not enforced there. `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` answers every caller in
+full, for a monitor that reads `error`, `state` or `uptimeSeconds` without signing in.
 
 Point whatever restarts the process at `/api/health` (a liveness probe, or the timer of §5) and traffic routing at `/api/ready` — they now answer two
 different questions and can disagree. A restart policy watching `/api/ready` instead would restart the

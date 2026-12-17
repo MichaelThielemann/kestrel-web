@@ -2,6 +2,7 @@ import type { Finding, Rule } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { PipelineDefinition, PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPreset, isGuardStep, isWriteCompanion } from "../pipelines/checkPreset";
 import type { PresetOptions } from "../pipelines/checkPreset";
+import { accessDefaultsRule } from "./accessDefaultsRule";
 import { rawHtmlRule } from "./rawHtmlRule";
 import { fieldRegistryRule } from "./fieldRegistryRule";
 import { migrationsWiringRule } from "./migrationsWiringRule";
@@ -92,4 +93,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem` and `preset/override-drift` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, fieldRegistryRule, migrationsWiringRule, rendererFetchTimeoutRule, statusFilterFailureRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, fieldRegistryRule, migrationsWiringRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule];

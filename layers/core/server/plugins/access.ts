@@ -18,7 +18,7 @@ export interface AccessLists {
 
 const DEFAULT_POLICY: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
 
-let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "all", anonymousMediaList: false, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
+let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "admin", anonymousMediaList: false, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
 
 export function accessLists(): AccessLists {
   return lists;
@@ -29,9 +29,9 @@ export function probeDetailsSetting(): ProbeDetails {
   return import.meta.dev ? "all" : lists.probeDetails;
 }
 
-function choice<T extends string>(name: string, value: unknown, allowed: readonly [T, ...T[]]): T {
+function choice<T extends string>(name: string, value: unknown, allowed: readonly [T, ...T[]], fallback: T = allowed[0]): T {
   const text = String(value ?? "").trim();
-  if (text === "") return allowed[0];
+  if (text === "") return fallback;
   const found = allowed.find((option) => option === text);
   if (found === undefined) throw new Error(`ip allowlist: ${name} must be one of ${allowed.map((option) => JSON.stringify(option)).join(", ")}, got ${JSON.stringify(value)}`);
   return found;
@@ -49,7 +49,7 @@ export default defineNitroPlugin(() => {
   };
   const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (NUXT_KESTREL_ACCESS_TRUSTED_PROXIES)`));
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
-  const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const);
+  const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const, "admin");
   lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, anonymousMediaList: anonymousMediaList(config.modules), resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
   const open = openAdminWarning({ admin: lists.admin, dev: import.meta.dev, modules: config.modules, pipelines });
   if (open !== undefined) consoleLogger.warn?.(open);

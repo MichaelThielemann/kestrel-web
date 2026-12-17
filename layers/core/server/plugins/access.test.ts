@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consoleLogger } from "@michaelthielemann/kestrel";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
@@ -14,7 +15,7 @@ function isPlugin(value: unknown): value is Plugin {
   return typeof value === "function";
 }
 
-const ACCESS = { admin: "", site: "", trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: "", probes: "listed", probeDetails: "all" };
+const ACCESS = { admin: "", site: "", trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: "", probes: "listed", probeDetails: "" };
 
 async function loadWith(access: Record<string, unknown>): Promise<typeof import("./access")> {
   vi.stubGlobal("useRuntimeConfig", () => ({ kestrel: { access: { ...ACCESS, ...access } } }));
@@ -36,9 +37,20 @@ describe("access plugin probe settings", () => {
     vi.unstubAllGlobals();
   });
 
-  it("defaults to listed probes and details for all callers", async () => {
+  it("defaults to listed probes and details for operators only", async () => {
     const access = await loadWith({});
-    expect(access.accessLists()).toMatchObject({ probes: "listed", probeDetails: "all" });
+    expect(access.accessLists()).toMatchObject({ probes: "listed", probeDetails: "admin" });
+    expect(access.probeDetailsSetting()).toBe("admin");
+  });
+
+  it("keeps the layer's runtime config default at details for operators only", async () => {
+    const source = await readFile(new URL("../../nuxt.config.ts", import.meta.url), "utf8");
+    expect(source).toMatch(/access: \{[^}]*probeDetails: "admin"/);
+  });
+
+  it("reads probeDetails all", async () => {
+    const access = await loadWith({ probeDetails: "all" });
+    expect(access.accessLists()).toMatchObject({ probeDetails: "all" });
     expect(access.probeDetailsSetting()).toBe("all");
   });
 
@@ -50,10 +62,10 @@ describe("access plugin probe settings", () => {
 
   it("takes an empty value as the default", async () => {
     const access = await loadWith({ probes: "", probeDetails: "  " });
-    expect(access.accessLists()).toMatchObject({ probes: "listed", probeDetails: "all" });
+    expect(access.accessLists()).toMatchObject({ probes: "listed", probeDetails: "admin" });
     vi.resetModules();
     const unset = await loadWith({ probes: undefined, probeDetails: undefined });
-    expect(unset.accessLists()).toMatchObject({ probes: "listed", probeDetails: "all" });
+    expect(unset.accessLists()).toMatchObject({ probes: "listed", probeDetails: "admin" });
   });
 
   it("stops the start on a value it does not know", async () => {

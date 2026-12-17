@@ -78,6 +78,13 @@
   are removed.
   Upgrade rule: `server/status-filter-failure` reports each call of either under `server/`; call `projectStatusFilter()`, whose
   `failure` covers the pipelines of your own as well (manual).
+- `kestrel.access.probeDetails` (`NUXT_KESTREL_ACCESS_PROBE_DETAILS`) defaults to `admin`: `/api/health` and
+  `/api/ready` answer `error`, `state` and `uptimeSeconds` only to a caller from inside the `admin` list whose session
+  passes the preset pipeline `probeDetails` (`system.manage`); every other caller gets `{ ok }` or `{ ready }`, a 503 of
+  `/api/ready` with `code`, under the same status codes, and the 503 every other route answers after a failed boot
+  carries `{ state }` alone. `nuxt dev` still answers in full. A monitor that reads `error`, `state` or
+  `uptimeSeconds` without signing in sets `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all`, which answers as 3.x did.
+  Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
 
 ### Added
 
@@ -388,8 +395,9 @@
   answer `error`, `state` and `uptimeSeconds` only to a caller from inside the `admin` list whose session passes the
   new preset pipeline `probeDetails` (`authn.requireUser`, `authz.requireRole`, `authz.require:system.manage`, no
   trigger); every other caller gets `{ ok }` or `{ ready }`, a 503 of `/api/ready` with `code`, under the same status
-  codes. The 503 every other route answers after a failed boot then carries `{ state }` alone. The default `all`
-  answers as before, and `nuxt dev` always does. An unknown value of either setting stops the server at start.
+  codes. The 503 every other route answers after a failed boot then carries `{ state }` alone. `admin` is the
+  default (see Breaking); `all` answers every caller in full, and `nuxt dev` always does. An unknown value of either
+  setting stops the server at start.
 - `docs/deployment.md` §7.5 has a reference nginx configuration for an S3 blobstore, "Serve the static export from an S3
   bucket": pages, `/media/`, `/_nuxt/` and the index files are fetched from the `site/` prefix with the headers of the
   filesystem example, a fallback of `/_nuxt/` and the files of `public/` to the Node process, and no cookie or

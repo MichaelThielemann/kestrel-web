@@ -359,7 +359,7 @@ client address is not in it; a `GET` of `/api/health` or `/api/ready` without th
 `trustProxy` alone without any `X-Forwarded-For` while the `site` list is set (the optional `policy` of
 `AccessRules`), is judged by the peer address instead and answered with `{ ok }` or `{ ready }` alone
 (`probeBody`); with `probes: "minimal"` a probe the `site` list refuses gets that answer too. Under
-`probeDetails: "admin"`, `probeAnswer` (`utils/probe-details.ts`) gives `error`, `state` and `uptimeSeconds`
+`probeDetails: "admin"`, the default, `probeAnswer` (`utils/probe-details.ts`) gives `error`, `state` and `uptimeSeconds`
 only to a caller inside the `admin` list whose request passes the trigger-less preset pipeline `probeDetails`
 (run like `adminSchemaModel`, with the request headers and the client address), and `bootFailure()` drops
 `error`; both read the setting through `probeDetailsSetting()`, which answers `all` under `nuxt dev`. A request whose

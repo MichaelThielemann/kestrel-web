@@ -1,0 +1,55 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Finding, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { accessDefaultsRule } from "./accessDefaultsRule";
+import { layerRules } from "./rules";
+
+const created: string[] = [];
+
+afterEach(() => {
+  while (created.length > 0) rmSync(created.pop()!, { recursive: true, force: true });
+});
+
+function projectWith(nuxtConfig: string | undefined): SourceRuleContext {
+  const root = mkdtempSync(join(tmpdir(), "kestrel-web-access-defaults-"));
+  created.push(root);
+  if (nuxtConfig !== undefined) writeFileSync(join(root, "nuxt.config.ts"), nuxtConfig);
+  return {
+    root,
+    scratch: root,
+    readFile: (file) => {
+      try {
+        return readFileSync(file, "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+    answers: new Map(),
+  };
+}
+
+async function idsFor(nuxtConfig: string | undefined): Promise<string[]> {
+  const findings: Finding[] = await accessDefaultsRule.check(projectWith(nuxtConfig));
+  return findings.map((finding) => finding.id);
+}
+
+describe("runtime/access-defaults", () => {
+  it("is one of the layer's rules", () => {
+    expect(layerRules).toContain(accessDefaultsRule);
+  });
+
+  it("notes the probe details default as information that changes nothing", async () => {
+    const findings = await accessDefaultsRule.check(projectWith(undefined));
+    const probe = findings.find((finding) => finding.id === "runtime/access-defaults:probeDetails");
+    expect(probe).toMatchObject({ severity: "info", fix: { kind: "none" } });
+    expect(probe?.suggestion).toContain("NUXT_KESTREL_ACCESS_PROBE_DETAILS=all");
+    expect(probe?.docs).toMatch(/#runtime-access-defaults$/);
+  });
+
+  it("leaves out a key the project's nuxt.config.ts sets itself", async () => {
+    expect(await idsFor('export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetails: "all" } } } });\n')).not.toContain("runtime/access-defaults:probeDetails");
+    expect(await idsFor("export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetailsLog: true } } } });\n")).toContain("runtime/access-defaults:probeDetails");
+  });
+});

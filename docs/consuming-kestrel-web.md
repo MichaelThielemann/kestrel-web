@@ -2565,9 +2565,9 @@ website public.
 | `GET /api/health` | liveness — the process is up and no module reports it needs a restart | `{ ok: true, uptimeSeconds }` | `503 { ok: false, error, uptimeSeconds }` once a module's `health()` says the process cannot recover on its own |
 | `GET /api/ready` | readiness — the backend booted and every module reports healthy | `{ ready: true, uptimeSeconds }` | `503 { ready: false, state, error? }` |
 
-`NUXT_KESTREL_ACCESS_PROBE_DETAILS=admin` keeps `error`, `state` and `uptimeSeconds` for a signed-in user with
-`system.manage` from inside the `admin` list; every other caller gets `{ ok }` or `{ ready }`, a 503 of
-`/api/ready` with `code` (`docs/deployment.md` §8).
+By default `error`, `state` and `uptimeSeconds` reach only a signed-in user with `system.manage` from inside the
+`admin` list; every other caller gets `{ ok }` or `{ ready }`, a 503 of `/api/ready` with `code`
+(`docs/deployment.md` §8). `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` answers every caller in full.
 
 One more route comes with the layer, for the admin rather than for an operator:
 
@@ -3452,7 +3452,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout` and `server/status-filter-failure`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure` and `runtime/access-defaults`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3681,6 +3681,16 @@ for a read anonymous callers reach); an override that ends with the field step o
 `preset/problem` (error, manual) forwards a problem that the preset's own composition check reports, using the
 problem's code as the rule name and its message verbatim. Resolve the
 override or configuration the message names, then run `check` again.
+
+#### runtime-access-defaults
+
+`runtime/access-defaults` (information) names each runtime setting of the access hardening whose default is new in
+4.0, unless the project's `nuxt.config.ts` sets the key itself. A value set in the server's environment is invisible
+to the rule, so it reports the setting all the same; nothing is changed.
+
+| Setting | Default in 4.0 | To keep the 3.x behaviour |
+| --- | --- | --- |
+| `kestrel.access.probeDetails` | `admin`: `error`, `state` and `uptimeSeconds` of `/api/health` and `/api/ready` reach only a signed-in user with `system.manage` from inside the `admin` list (`docs/deployment.md` §8) | `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` |
 
 #### preset-robots-policy
 
