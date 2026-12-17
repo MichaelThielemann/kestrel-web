@@ -79,7 +79,7 @@ afterEach(async () => {
   while (runningKestrels.length > 0) await runningKestrels.pop()?.stop();
 });
 
-const LAYER_RULES_SINCE_3_0_1 = ["deps/workspace-entries", "deps/nuxt-floor", "site/raw-html"];
+const LAYER_RULES_SINCE_3_0_1 = ["deps/workspace-entries", "deps/nuxt-floor", "site/raw-html", "runtime/access-defaults"];
 
 function layerRuleIds(report: UpgradeReport): string[] {
   const own = createLayerPlugin().rules ?? [];
@@ -120,7 +120,7 @@ describe("site-3.0 (create-kestrel 3.0.1 template shape, presetModuleConfig, no 
 
     const { report } = await checkWithExit(dir);
     expect(report.tiers).toMatchObject({ source: "done", load: "done", boot: "done" });
-    expect(layerRuleIds(report)).toEqual(["deps/nuxt-floor", "site/raw-html"]);
+    expect(layerRuleIds(report)).toEqual(["deps/nuxt-floor", "runtime/access-defaults", "site/raw-html"]);
     expect(await realPresetError(dir)).toBeUndefined();
   }, 120_000);
 

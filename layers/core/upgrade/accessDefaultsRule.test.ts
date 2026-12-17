@@ -31,7 +31,7 @@ function projectWith(nuxtConfig: string | undefined): SourceRuleContext {
 }
 
 async function idsFor(nuxtConfig: string | undefined): Promise<string[]> {
-  const findings: Finding[] = await accessDefaultsRule.check(projectWith(nuxtConfig));
+  const findings: readonly Finding[] = await accessDefaultsRule.check(projectWith(nuxtConfig));
   return findings.map((finding) => finding.id);
 }
 
