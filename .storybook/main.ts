@@ -33,7 +33,7 @@ const config: StorybookConfig = {
       Vue(),
       Unimport.vite({
         presets: ["vue"],
-        imports: ["useCookie", "useState", "useNuxtApp", "useRuntimeConfig", "navigateTo", "useRouter", "useRoute"].map((name) => ({ name, from: nuxtStubs })),
+        imports: ["useCookie", "useState", "useNuxtApp", "useRuntimeConfig", "useRequestURL", "navigateTo", "useRouter", "useRoute"].map((name) => ({ name, from: nuxtStubs })),
         include: [/[\\/]layers[\\/].*\.(ts|vue)$/, /\.vue\?vue/],
       }),
     ],

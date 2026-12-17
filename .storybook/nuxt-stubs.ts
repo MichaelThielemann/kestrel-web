@@ -46,6 +46,11 @@ export function useRuntimeConfig(): typeof app.$config {
   return app.$config;
 }
 
+/** Stand-in for Nuxt's `useRequestURL`: the preview page's own URL. */
+export function useRequestURL(): URL {
+  return new URL(window.location.href);
+}
+
 /** Stand-in for Nuxt's `navigateTo`: stories never leave their page. */
 export function navigateTo(): Promise<void> {
   return Promise.resolve();
