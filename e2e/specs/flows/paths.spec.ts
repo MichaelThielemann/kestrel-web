@@ -42,6 +42,6 @@ test("publishing a subpage in a locale where its parent has no slug is refused a
   expect(response.status()).toBe(400);
   const field = page.getByRole("combobox", { name: "Übergeordnete Seite" });
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(field).toHaveAccessibleDescription(/Diese übergeordnete Seite kann hier nicht gewählt werden\./);
+  await expect(field).toHaveAccessibleDescription(/Eine übergeordnete Seite hat in dieser Sprache keinen Adressteil\./);
   await expect(field).not.toHaveAccessibleDescription(/publishing/);
 });
