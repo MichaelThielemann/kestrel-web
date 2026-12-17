@@ -100,6 +100,7 @@ describe("presetModuleConfig with the playground inputs", () => {
           sessionTtlSeconds: 86400,
           secureCookie: true,
           bootstrap: { username: "admin", passwordHash: PASSWORD_HASH, roles: ["admin"] },
+          storageMigrations: "check",
         }),
       },
       {
@@ -447,18 +448,20 @@ describe("public media copies", () => {
 });
 
 describe("storage migrations switch", () => {
-  it("sets storageMigrations check on media-default and images-default when KESTREL_STORAGE_MIGRATIONS is unset, also in production", () => {
+  it("sets storageMigrations check on media-default, images-default and authn-multi when KESTREL_STORAGE_MIGRATIONS is unset, also in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     const modules = presetModuleConfig(playgroundOptions());
     expect(fieldOf(configFor(modules, "media-default"), "storageMigrations")).toBe("check");
     expect(fieldOf(configFor(modules, "images-default"), "storageMigrations")).toBe("check");
+    expect(fieldOf(configFor(modules, "authn-multi"), "storageMigrations")).toBe("check");
   });
 
-  it("takes apply from KESTREL_STORAGE_MIGRATIONS for both modules", () => {
+  it("takes apply from KESTREL_STORAGE_MIGRATIONS for all three modules", () => {
     vi.stubEnv("KESTREL_STORAGE_MIGRATIONS", "apply");
     const modules = presetModuleConfig(playgroundOptions());
     expect(fieldOf(configFor(modules, "media-default"), "storageMigrations")).toBe("apply");
     expect(fieldOf(configFor(modules, "images-default"), "storageMigrations")).toBe("apply");
+    expect(fieldOf(configFor(modules, "authn-multi"), "storageMigrations")).toBe("apply");
   });
 
   it("is not switched by KESTREL_MIGRATIONS, which belongs to the content migrations", () => {
@@ -466,6 +469,7 @@ describe("storage migrations switch", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), features: [...features, "migrations"], migrations: { migrations: [], mode: "apply" } });
     expect(fieldOf(configFor(modules, "media-default"), "storageMigrations")).toBe("check");
     expect(fieldOf(configFor(modules, "images-default"), "storageMigrations")).toBe("check");
+    expect(fieldOf(configFor(modules, "authn-multi"), "storageMigrations")).toBe("check");
     expect(fieldOf(configFor(modules, "migrations-default"), "mode")).toBe("apply");
   });
 
@@ -1048,6 +1052,7 @@ describe("options", () => {
       sessionTtlSeconds: 3600,
       secureCookie: false,
       bootstrap: { username: "root", passwordHash: PASSWORD_HASH, roles: ["admin", "editor"] },
+      storageMigrations: "check",
     });
   });
 

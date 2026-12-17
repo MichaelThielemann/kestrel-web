@@ -201,17 +201,17 @@ Two kinds of migration run in a kestrel-web app, with a switch each:
 
 | | content migrations | storage migrations |
 |---|---|---|
-| what changes | your documents: blocks, props, fields | the stored form of a module's data, such as the media layout of `media-default` and `images-default` |
+| what changes | your documents: blocks, props, fields | the stored form of a module's data, such as the media layout of `media-default` and `images-default` or the account names of `authn-multi` |
 | written by | you, in `migrations/` (above) | the module packages, in their `./storage` export |
-| switch | `KESTREL_MIGRATIONS`, only if your `kestrel.config.ts` reads it into the migrations module's `mode`, as above | `KESTREL_STORAGE_MIGRATIONS`, read by `envStorageMigrations()` and passed to both media modules as `storageMigrations` |
+| switch | `KESTREL_MIGRATIONS`, only if your `kestrel.config.ts` reads it into the migrations module's `mode`, as above | `KESTREL_STORAGE_MIGRATIONS`, read by `envStorageMigrations()` and passed to both media modules and `authn-multi` as `storageMigrations` |
 | values | `apply`, `check`, `off` | `check`, `apply`; unset or empty means `check`, anything else stops the config from loading |
-| at start | `apply` applies what is pending, `check` refuses to boot and lists it | `check` refuses to boot on data in an older shape and names the migration; `apply` runs only migrations that write no blobs: at start that is `images-default:variant-slots`, once the migration of `media-default` is done |
+| at start | `apply` applies what is pending, `check` refuses to boot and lists it | `check` refuses to boot on data in an older shape and names the migration; `apply` runs only migrations that write no blobs: at start that is `authn-multi:username-key`, and `images-default:variant-slots` once the migration of `media-default` is done |
 
 `KESTREL_MIGRATIONS` is yours to wire. The preset passes no content migrations mode of its own: a project
 whose `kestrel.config.ts` does not read the variable, such as one from the starter template, and does not set
 `migrations.mode` has the migrations module apply pending content migrations at every start (its default `apply`), and `kestrel update` reports
 no content switch for it. `KESTREL_STORAGE_MIGRATIONS` needs no wiring in a project that uses
-`presetModuleConfig()`; a hand-written media or images entry (consumer guide §3) reads it only through `envStorageMigrations()`
+`presetModuleConfig()`; a hand-written media, images or authn-multi entry (consumer guide §3) reads it only through `envStorageMigrations()`
 from `#kestrel/config`. Neither variable affects the other.
 
 Which one runs when:

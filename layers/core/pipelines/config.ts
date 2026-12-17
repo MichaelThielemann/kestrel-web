@@ -569,6 +569,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     sessionTtlSeconds: session.sessionTtlSeconds,
     secureCookie: session.secureCookie,
     bootstrap: { username: bootstrap.username, passwordHash: bootstrap.passwordHash, roles: bootstrap.roles ?? ["admin"] },
+    storageMigrations,
   }, { ...options.session }));
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: withMediaListing(roles.roles),

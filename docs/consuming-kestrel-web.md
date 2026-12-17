@@ -438,7 +438,7 @@ rather than booting with something plausible.
 - **`site-default`** — `routes` for `pages` and every mounted collection, with the workflow's live status as
   `liveWhen`, `parentField` when pages have a parent field, `mounts` when a collection mounts, and the
   server's reserved paths ([`paths.md`](paths.md)).
-- **`storageMigrations` on both media modules** — `media-default`'s and `images-default`'s — from
+- **`storageMigrations` on `media-default`, `images-default` and `authn-multi`** — from
   `KESTREL_STORAGE_MIGRATIONS` through `envStorageMigrations()`: `check` when it is unset or empty, `apply` when
   it says so. A module entry in `overrides` wins over the variable.
 - **The database file** — `KESTREL_DATABASE_FILE` when it is set, else `kestrel.db` in `dataDir`, for
@@ -529,7 +529,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-sanitize-svg", config: {} },
   { use: "@michaelthielemann/kestrel-media-default", config: { prefix: "media/", publicPath: "/media", allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], maxBytes: 5242880, locales: ["de", "en"], defaultLocale: "de", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations(), trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-images-default", config: { publicPath: "/media", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations() } },
-  { use: "@michaelthielemann/kestrel-authn-multi", config: { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, bootstrap: { username: "admin", passwordHash: adminPasswordHash(), roles: ["admin"] } } },
+  { use: "@michaelthielemann/kestrel-authn-multi", config: { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, bootstrap: { username: "admin", passwordHash: adminPasswordHash(), roles: ["admin"] }, storageMigrations: envStorageMigrations() } },
   {
     use: "@michaelthielemann/kestrel-authz-roles",
     config: {
@@ -599,7 +599,7 @@ A second alias, independent of the preset, for what every deployment needs anywa
 | `requiredEnv(name, env?)` | The variable's value, or throws `kestrel.config: <name> must be set in this environment`. |
 | `adminPasswordHash()` | In production `KESTREL_ADMIN_PASSWORD_HASH`, required. Otherwise that variable when set, else the built-in development hash of `change-me`, with one `console.warn`. |
 | `envBlobstore(dataDir, env?)` | Picks the blobstore module from `KESTREL_BLOBSTORE`; see the list below the table for the exact variables each choice reads. |
-| `envStorageMigrations(env?)` | `check` or `apply` from `KESTREL_STORAGE_MIGRATIONS`; unset or empty means `check`, any other value throws. `presetModuleConfig()` passes it to media-default and images-default as `storageMigrations`. |
+| `envStorageMigrations(env?)` | `check` or `apply` from `KESTREL_STORAGE_MIGRATIONS`; unset or empty means `check`, any other value throws. `presetModuleConfig()` passes it to media-default, images-default and authn-multi as `storageMigrations`. |
 
 `env` is a map of variable names to values, `process.env` when it is left out; the helpers read nothing
 else from the environment then. The layer's upgrade plugin answers kestrel's `ops` hook through them: from a
@@ -3527,7 +3527,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
    Without the two flags every rule runs. `fix --write` applies what it can with a preview; the rest is yours.
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
-The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `deps/workspace-entries`,
+The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
 `deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults` and `preset/translation-delete-permission`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
@@ -3755,6 +3755,16 @@ the boot error now, which `statusFilterFailure` words.
 Call `projectStatusFilter()` with the names of the pipelines an HTTP trigger reaches instead: its `failure` covers the
 preset's read pipelines and those of your own, and its `warning` names `unfilteredPipelines` entries no trigger
 reaches.
+
+#### preset-authn-storage-migrations
+
+`preset/authn-storage-migrations` (warning, manual) reports a `kestrel-authn-multi` entry written in
+`kestrel.config.ts` without `storageMigrations` while the file reads `KESTREL_STORAGE_MIGRATIONS` through
+`envStorageMigrations()` for other entries. Kestrel 7 gives `authn-multi` the storage migration
+`authn-multi:username-key`, and without the option the module stays on `check`: a server whose variable says `apply`
+still refuses to start on accounts stored by Kestrel 6 until `kestrel upgrade migrate` or `kestrel update` has run it.
+Add `storageMigrations: envStorageMigrations()` to the entry's config. `presetModuleConfig()` passes the variable to
+its own `authn-multi` entry.
 
 #### preset-delivery-dependencies
 

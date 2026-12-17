@@ -1131,6 +1131,11 @@
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
   `docs/deployment.md` lists every cookie the layer and Kestrel set, with purpose and attributes.
+- `presetModuleConfig()` passes `KESTREL_STORAGE_MIGRATIONS` (through `envStorageMigrations()`) to `authn-multi` as
+  `storageMigrations`, as it does for `media-default` and `images-default`, so `apply` also runs Kestrel 7's
+  `authn-multi:username-key` at start. A hand-written `authn-multi` entry adds `storageMigrations: envStorageMigrations()`
+  itself; `kestrel upgrade check` reports one without it as `preset/authn-storage-migrations` (warning, manual) when
+  the config reads the variable for another entry.
 - The `docs` link of an upgrade finding is the absolute URL of the guide in the layer's own release
   (`https://github.com/MichaelThielemann/kestrel-web/blob/v<version>/docs/consuming-kestrel-web.md#<anchor>`) instead
   of the relative path `docs/consuming-kestrel-web.md#<anchor>`, in the human report and in `--json`.
