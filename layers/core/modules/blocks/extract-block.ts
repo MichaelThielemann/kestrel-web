@@ -71,9 +71,9 @@ function checkMediaAccept(fields: Record<string, SerializedField>, where: string
   }
 }
 
-function layoutGapWarning(fileBase: string, repeater: string, names: string[]): string {
+function layoutGapMessage(fileBase: string, repeater: string, names: string[]): string {
   const where = repeater ? `the fieldLayout of repeater "${repeater}"` : "fieldLayout";
-  return `${fileBase}: ${where} does not name ${quoteNames(names)}. The editor shows only the fields a layout names, so ${names.length === 1 ? "this field is" : "these fields are"} hidden, and a required one still blocks saving. Add ${names.length === 1 ? "it" : "them"} to the layout`;
+  return `${fileBase}: ${where} does not name ${quoteNames(names)}. The editor shows only the fields a layout names, so ${names.length === 1 ? "this field would be" : "these fields would be"} hidden, and a required one would block saving. Add ${names.length === 1 ? "it" : "them"} to the layout`;
 }
 
 export function blockNameFromFile(fileBase: string): string {
@@ -253,13 +253,14 @@ export function extractBlockDef(
   if (meta.fieldLayout !== undefined) {
     block.fieldLayout = normalizeFieldLayout(meta.fieldLayout, new Set(Object.keys(fields)), fileBase);
   }
+  const gaps = layoutGaps(fields, block.fieldLayout);
+  if (gaps.length) throw new Error(gaps.map((gap) => layoutGapMessage(fileBase, gap.repeater, gap.fields)).join("\n"));
   if (onWarning) {
     const propNames = Array.isArray(props) ? Object.values(props).filter((entry): entry is string => typeof entry === "string") : Object.keys(props);
     if (propNames.length > 0 && Object.keys(fields).length === 0) {
       const single = propNames.length === 1;
       onWarning(`${fileBase}: ${single ? "prop" : "props"} ${quoteNames(propNames)} ${single ? "carries" : "carry"} no field factory — the block has no editable fields. Give each prop editors should fill a field factory such as \`textField()\`.`);
     }
-    for (const gap of layoutGaps(fields, block.fieldLayout)) onWarning(layoutGapWarning(fileBase, gap.repeater, gap.fields));
   }
   return block;
 }

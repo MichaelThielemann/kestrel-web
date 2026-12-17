@@ -175,24 +175,47 @@ function validateLayout(collection: string, known: Set<string>, nodes: LayoutNod
   }
 }
 
-const warnedLayoutProblems = new Set<string>();
-
-function warnOnce(message: string): void {
-  if (warnedLayoutProblems.has(message)) return;
-  warnedLayoutProblems.add(message);
-  console.warn(message);
-}
-
-function warnLayoutProblems(collection: string, fields: Record<string, SerializedField>, layout: LayoutNode[] | undefined, exempt: ReadonlySet<string>): void {
+function layoutMessages(collection: string, fields: Readonly<Record<string, Pick<SerializedField, "type" | "options">>>, layout: LayoutNode[] | undefined, exempt: ReadonlySet<string>): string[] {
+  const messages: string[] = [];
   if (layout) {
     const twice = duplicateLayoutFields(layout);
-    if (twice.length) warnOnce(`collections: "${collection}" fieldLayout names ${quoteNames(twice)} more than once; the editor renders the field in every row that names it`);
+    if (twice.length) messages.push(`collections: "${collection}" fieldLayout names ${quoteNames(twice)} more than once; the editor would render the field in every row that names it. Name each field once`);
   }
   for (const gap of layoutGaps(fields, layout, exempt)) {
     const where = gap.repeater ? `the fieldLayout of repeater "${gap.repeater}"` : "fieldLayout";
     const fix = gap.repeater ? "Add it to the repeater's layout" : "Add it to fieldLayout, or list it in editorOwned if the editor handles it elsewhere";
-    warnOnce(`collections: "${collection}" ${where} does not name ${quoteNames(gap.fields)}. The editor shows only the fields a layout names, so a required one still blocks saving without a way to fill it. ${fix}`);
+    messages.push(`collections: "${collection}" ${where} does not name ${quoteNames(gap.fields)}. The editor shows only the fields a layout names, so a required one would block saving without a way to fill it. ${fix}`);
   }
+  return messages;
+}
+
+function editorOwnedOf(def: ContentType, u: CollectionUi): string[] {
+  const derivesAliases = (u.editor ?? "fields") === "blocks" && BLOCK_ALIASES_FIELD in def.fields;
+  return derivesAliases && !(u.editorOwned ?? []).includes(BLOCK_ALIASES_FIELD) ? [...(u.editorOwned ?? []), BLOCK_ALIASES_FIELD] : (u.editorOwned ?? []);
+}
+
+function layoutExempt(name: string, def: ContentType, u: CollectionUi): Set<string> {
+  const workflow = resolveWorkflow(name, def, u);
+  return new Set([...editorOwnedOf(def, u), ...(u.seoFields ?? []), LAYOUT_FIELD, ...(workflow ? [workflow.field] : []), ...(name === "settings" ? [MOUNTS_FIELD] : [])]);
+}
+
+/**
+ * The `fieldLayout` problems of every collection with a UI entry: a declared field no layout names (repeater layouts
+ * from `fieldOverrides` included) and a field a layout names twice. `editorOwned` (with the derived `blockAliases`),
+ * `seoFields`, `layout`, the workflow field and, on `settings`, `mounts` need no row. The server refuses to boot with any.
+ */
+export function collectionLayoutProblems(contentTypes: Record<string, ContentType>, uiMap: Record<string, CollectionUi>): string[] {
+  return Object.entries(uiMap).flatMap(([name, u]) => {
+    const def = contentTypes[name];
+    if (def === undefined || (u.fieldLayout === undefined && u.fieldOverrides === undefined)) return [];
+    const fields = Object.fromEntries(
+      Object.entries(def.fields).map(([key, f]) => {
+        const override = u.fieldOverrides?.[key];
+        return [key, { type: override?.type ?? f.type, ...(override?.options === undefined ? {} : { options: override.options }) }];
+      }),
+    );
+    return layoutMessages(name, fields, u.fieldLayout, layoutExempt(name, def, u));
+  });
 }
 
 function validateUiFields(collection: string, def: ContentType, u: CollectionUi): void {
@@ -258,8 +281,7 @@ export function serializeCollection(
   validateReservedFields(name, def, u, routed, published);
   validateUiFields(name, def, u);
   const editor = u.editor ?? "fields";
-  const derivesAliases = editor === "blocks" && BLOCK_ALIASES_FIELD in def.fields;
-  const owned = derivesAliases && !(u.editorOwned ?? []).includes(BLOCK_ALIASES_FIELD) ? [...(u.editorOwned ?? []), BLOCK_ALIASES_FIELD] : (u.editorOwned ?? []);
+  const owned = editorOwnedOf(def, u);
   const seoFields = new Set(u.seoFields ?? []);
   const fields: Record<string, SerializedField> = {};
   for (const [key, f] of Object.entries(def.fields)) {
@@ -269,8 +291,6 @@ export function serializeCollection(
     fields[key] = merged;
   }
   const workflow = resolveWorkflow(name, def, u);
-  const exempt = new Set([...owned, ...seoFields, LAYOUT_FIELD, ...(workflow ? [workflow.field] : []), ...(name === "settings" ? [MOUNTS_FIELD] : [])]);
-  warnLayoutProblems(name, fields, u.fieldLayout, exempt);
   return {
     name,
     mode: def.kind,

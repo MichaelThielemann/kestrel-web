@@ -56,6 +56,11 @@ describe("layerHostProblems", () => {
     ]);
   });
 
+  it("reports every fieldLayout problem of the collections UI as an error", () => {
+    const message = 'collections: "news" fieldLayout does not name "teaser". The editor shows only the fields a layout names';
+    expect(layerHostProblems(input({ layoutProblems: [message] }))).toEqual([{ code: "collection-layout", severity: "error", owner: "kestrel-web", reason: message }]);
+  });
+
   it("reports a site-default config that disagrees with shared/model", () => {
     const configModules = [{ use: "@michaelthielemann/kestrel-site-default", config: { prefixPrimary: false, routes: { pages: { home: "start" } } } }];
     const problems = layerHostProblems(input({ configModules, siteModel: { prefixPrimary: true, homeSlug: "start" } }));

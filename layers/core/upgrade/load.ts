@@ -19,6 +19,7 @@ import { layerBootInput } from "../server/utils/boot-input";
 import type { SchemaBundle } from "../server/utils/bundled-schemas";
 import type { SiteModel } from "../server/utils/site-model";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
+import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
 import type { CollectionModel } from "../pipelines/collections";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
@@ -45,6 +46,8 @@ export interface LayerProjectData {
   presetWarnings?: Array<{ code: string; pipeline?: string; message: string }>;
   siteModel?: SiteModel;
   collectionsUi?: Record<string, WorkflowUi>;
+  /** The `fieldLayout` problems of `shared/collections-ui.ts` against `shared/model.ts`, which the server refuses to boot with. */
+  layoutProblems?: string[];
 }
 
 type Jiti = ReturnType<typeof createJiti>;
@@ -65,13 +68,24 @@ function siteModelOf(value: Record<string, unknown> | undefined): SiteModel | un
   return { prefixPrimary: value.prefixPrimary, homeSlug: value.homeSlug };
 }
 
-async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | undefined): Promise<{ bundledSchemas: SchemaBundle; siteModel?: SiteModel; collectionsUi: Record<string, WorkflowUi> }> {
+interface ServerInputs {
+  bundledSchemas: SchemaBundle;
+  siteModel?: SiteModel;
+  collectionsUi: Record<string, WorkflowUi>;
+  layoutProblems: string[];
+}
+
+async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | undefined): Promise<ServerInputs> {
   const schemas = await importIfPresent(jiti, schemasFile);
   const model = await importIfPresent(jiti, sharedModelFile(scratch));
   const ui = await importIfPresent(jiti, join(scratch, "shared", "collections-ui.ts"));
   const siteModel = siteModelOf(model);
   const collectionsUi = isRecord(ui?.default) ? boundaryCast<Record<string, WorkflowUi>>(ui.default, "host") : {};
-  return { bundledSchemas: schemaBundleOf(schemas?.default), collectionsUi, ...(siteModel === undefined ? {} : { siteModel }) };
+  const layoutProblems =
+    isRecord(ui?.default) && isRecord(model?.contentTypes)
+      ? collectionLayoutProblems(boundaryCast<Record<string, ContentType>>(model.contentTypes, "host"), boundaryCast<Record<string, CollectionUi>>(ui.default, "host"))
+      : [];
+  return { bundledSchemas: schemaBundleOf(schemas?.default), collectionsUi, layoutProblems, ...(siteModel === undefined ? {} : { siteModel }) };
 }
 
 /**
@@ -270,7 +284,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     addToPipelineFiles(projectPipelinesFile, ownNames);
     const pipelineFiles: PipelineFile[] = [...pipelineFilesByFile].map(([file, names]) => ({ file, pipelines: names }));
 
-    let server: Awaited<ReturnType<typeof serverInputs>> = { bundledSchemas: { mode: "none", schemas: {} }, collectionsUi: {} };
+    let server: ServerInputs = { bundledSchemas: { mode: "none", schemas: {} }, collectionsUi: {}, layoutProblems: [] };
     try {
       server = await serverInputs(jiti, scratch, aliases["#kestrel/schemas"]);
     } catch (err) {
@@ -281,6 +295,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       presetProblems,
       presetWarnings,
       collectionsUi: server.collectionsUi,
+      layoutProblems: server.layoutProblems,
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
       ...(capture.captured.last === undefined ? {} : { presetOptions: capture.captured.last.options }),
     };

@@ -133,12 +133,17 @@ describe("extractBlocks", () => {
   });
 
   it("passes the warning callback to every block it reads", () => {
-    const read = (path: string) => `<script setup lang="ts">\ndefineProps({ title: textField(), subtitle: textField() })\ndefineBlock({ fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })\n</script>\n<template><div />${path}</template>\n`;
+    const read = (path: string) => `<script setup lang="ts">\ndefineProps({ quote: String })\n</script>\n<template><div />${path}</template>\n`;
     const messages: string[] = [];
     extractBlocks(["/root/app/blocks/Hero.vue", "/root/app/blocks/Banner.vue"], read, undefined, undefined, undefined, (message) => messages.push(message));
     expect(messages).toHaveLength(2);
     expect(messages[0]).toContain("Hero.vue");
     expect(messages[1]).toContain("Banner.vue");
+  });
+
+  it("stops at a block whose fieldLayout leaves out a field, naming the file and the field", () => {
+    const read = () => "<script setup lang=\"ts\">\ndefineProps({ title: textField(), subtitle: textField() })\ndefineBlock({ fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })\n</script>\n<template><div /></template>\n";
+    expect(() => extractBlocks(["/root/app/blocks/Banner.vue"], read)).toThrow(/Banner\.vue: fieldLayout does not name "subtitle"/);
   });
 
   it("resolves a relative defineBlock image against the SFC's own directory", () => {

@@ -311,61 +311,42 @@ defineBlock({ fieldLayout: [{ kind: 'group', label: 'g', rows: [{ kind: 'row', f
 describe("extractBlockDef: fieldLayout completeness", () => {
   const row = (...fields: string[]) => `{ kind: 'row', fields: [${fields.map((name) => `'${name}'`).join(", ")}], tracks: [${fields.map(() => 1).join(", ")}] }`;
   const heroWith = (layout: string) => sfc(`defineProps({ title: textField(), subtitle: textField({ required: true }) })\ndefineBlock({ fieldLayout: [${layout}] })`);
-  const collect = (script: string) => {
-    const messages: string[] = [];
-    const block = extractBlockDef(script, "Hero.vue", "Hero.vue", undefined, undefined, undefined, (message) => messages.push(message));
-    return { block, messages };
-  };
+  const extract = (script: string) => extractBlockDef(script, "Hero.vue", "Hero.vue", undefined, undefined, undefined, () => undefined);
 
-  it("warns with the file and the field name for a declared field the layout leaves out, and returns the same block", () => {
-    const { block, messages } = collect(heroWith(row("title")));
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("Hero.vue");
-    expect(messages[0]).toContain('"subtitle"');
-    expect(messages[0]).not.toContain('"title"');
-    expect(block).toEqual(extractBlockDef(heroWith(row("title")), "Hero.vue"));
+  it("throws with the file and the field name for a declared field the layout leaves out", () => {
+    expect(() => extract(heroWith(row("title")))).toThrow(/^Hero\.vue: fieldLayout does not name "subtitle"\. .*Add it to the layout$/);
+  });
+
+  it("throws without a warning callback as well", () => {
+    expect(() => extractBlockDef(heroWith(row("title")), "Hero.vue")).toThrow(/does not name "subtitle"/);
   });
 
   it("names every field the layout leaves out in one message", () => {
-    const { messages } = collect(sfc(`defineProps({ a: textField(), b: textField(), c: textField() })\ndefineBlock({ fieldLayout: [${row("a")}] })`));
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain('"b", "c"');
+    expect(() => extract(sfc(`defineProps({ a: textField(), b: textField(), c: textField() })\ndefineBlock({ fieldLayout: [${row("a")}] })`))).toThrow(/does not name "b", "c"/);
   });
 
-  it("does not warn when the layout names every field, also inside a group", () => {
-    expect(collect(heroWith(`${row("title")}, { kind: 'group', label: 'g', rows: [${row("subtitle")}] }`)).messages).toEqual([]);
+  it("accepts a layout that names every field, also inside a group", () => {
+    expect(() => extract(heroWith(`${row("title")}, { kind: 'group', label: 'g', rows: [${row("subtitle")}] }`))).not.toThrow();
   });
 
-  it("does not warn for a block without a fieldLayout", () => {
-    expect(collect(sfc("defineProps({ title: textField() })")).messages).toEqual([]);
+  it("accepts a block without a fieldLayout", () => {
+    expect(() => extract(sfc("defineProps({ title: textField() })"))).not.toThrow();
   });
 
-  it("extracts without a warning callback", () => {
-    expect(() => extractBlockDef(heroWith(row("title")), "Hero.vue")).not.toThrow();
-  });
-
-  it("warns for a repeater whose fieldLayout leaves out a sub-field, even when the block has no layout", () => {
-    const { block, messages } = collect(
-      sfc(`defineProps({ items: repeaterField({ fields: { caption: textField(), url: textField() }, fieldLayout: [${row("caption")}] }) })`),
+  it("throws for a repeater whose fieldLayout leaves out a sub-field, even when the block has no layout", () => {
+    expect(() => extract(sfc(`defineProps({ items: repeaterField({ fields: { caption: textField(), url: textField() }, fieldLayout: [${row("caption")}] }) })`))).toThrow(
+      /^Hero\.vue: the fieldLayout of repeater "items" does not name "url"/,
     );
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("Hero.vue");
-    expect(messages[0]).toContain('repeater "items"');
-    expect(messages[0]).toContain('"url"');
-    expect(block.fields.items?.type).toBe("repeater");
   });
 
-  it("does not warn for a complete repeater layout or a repeater without one", () => {
+  it("accepts a complete repeater layout and a repeater without one", () => {
     const complete = sfc(`defineProps({ items: repeaterField({ fields: { caption: textField() }, fieldLayout: [${row("caption")}] }), more: repeaterField({ fields: { caption: textField() } }) })`);
-    expect(collect(complete).messages).toEqual([]);
+    expect(extract(complete).fields.items?.type).toBe("repeater");
   });
 
   it("follows repeaters nested in repeaters", () => {
     const inner = `repeaterField({ fields: { a: textField(), b: textField() }, fieldLayout: [${row("a")}] })`;
-    const { messages } = collect(sfc(`defineProps({ outer: repeaterField({ fields: { inner: ${inner} }, fieldLayout: [${row("inner")}] }) })`));
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain('repeater "outer.inner"');
-    expect(messages[0]).toContain('"b"');
+    expect(() => extract(sfc(`defineProps({ outer: repeaterField({ fields: { inner: ${inner} }, fieldLayout: [${row("inner")}] }) })`))).toThrow(/repeater "outer\.inner" does not name "b"/);
   });
 });
 

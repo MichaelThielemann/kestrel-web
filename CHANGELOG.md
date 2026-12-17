@@ -49,6 +49,15 @@
   `?status=<live>` stops the boot.
   Upgrade rule: `kestrel check` reports each such override as a `status-filter` error with the expected step; write
   the filter under the workflow's field (manual).
+- An incomplete or duplicated `fieldLayout` is an error. The server refuses to boot when a collection's `fieldLayout`,
+  or the `options.fieldLayout` of a repeater (one from `fieldOverrides` included), leaves out a declared field, or
+  when a collection's layout names a field twice; the build fails when a block's `fieldLayout` or the layout of a
+  repeater field in a block leaves out a field. Each error names the collection or block file and the fields.
+  `GET /api/admin/schema` no longer checks layouts and logs nothing for them. `editorOwned` (with the derived
+  `blockAliases`), `seoFields`, `layout`, the workflow field and the preset's `settings.mounts` still need no row.
+  `collectionLayoutProblems(contentTypes, collectionsUi)` in `#kestrel/collections-ui` lists the problems.
+  Upgrade rule: `kestrel check` reports each collection problem as a `collection-layout` error, and the build names
+  each block; add the field to the layout, or list it in `editorOwned` when the editor handles it elsewhere (manual).
 
 ### Added
 

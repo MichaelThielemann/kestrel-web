@@ -10,6 +10,7 @@ import { migrationFiles } from "#kestrel/migration-files";
 import config from "~~/kestrel.config";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
+import { collectionLayoutProblems } from "../../collections-ui";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
 import { uploadLimits } from "../utils/limits";
@@ -84,6 +85,8 @@ export function getKestrel(): Promise<Kestrel> {
       if (siteProblem !== undefined) throw new Error(siteProblem);
       const unwired = migrationsNotWired(config.modules, migrationFiles);
       if (unwired !== undefined) throw new Error(unwired);
+      const layoutProblems = collectionLayoutProblems(contentTypes, collectionsUi);
+      if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
       kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: import.meta.dev && process.env.KESTREL_VALIDATE_OUTPUT === "1" }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);

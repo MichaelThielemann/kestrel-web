@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { boundaryCast } from "#kestrel/cast";
 import { isRoutedCollection } from "#kestrel/pipelines";
-import { serializeCollections, type CollectionRouting, type CollectionUi, type ContentType } from "./serialize";
+import { collectionLayoutProblems, serializeCollections, type CollectionRouting, type CollectionUi, type ContentType } from "./serialize";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { customFieldTypes } from "../field-types";
@@ -664,87 +664,86 @@ describe("fieldLayout completeness", () => {
     warn.mockRestore();
   });
 
-  const serialize = (name: string, fields: Record<string, ContentType["fields"][string]>, ui: Partial<CollectionUi>) =>
-    serializeCollections({ [name]: { kind: "multi", fields } }, { [name]: { label: { singular: name, plural: name }, ...ui } }, {});
-  const warnings = () => warn.mock.calls.map((call) => String(call[0]));
+  const typesOf = (name: string, fields: Record<string, ContentType["fields"][string]>) => ({ [name]: { kind: "multi" as const, fields } });
+  const uiOf = (name: string, ui: Partial<CollectionUi>) => ({ [name]: { label: { singular: name, plural: name }, ...ui } });
+  const problems = (name: string, fields: Record<string, ContentType["fields"][string]>, ui: Partial<CollectionUi>) => collectionLayoutProblems(typesOf(name, fields), uiOf(name, ui));
 
-  it("warns once for a field the layout leaves out, with the collection and the field, and does not throw", () => {
+  it("reports a field the layout leaves out, with the collection and the field", () => {
+    const found = problems("layout_gap", { title: { type: "text" }, subtitle: { type: "text", required: true } }, { fieldLayout: [row("title")] });
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('"layout_gap" fieldLayout does not name "subtitle"');
+    expect(found[0]).toContain("list it in editorOwned");
+  });
+
+  it("serializes the schema of such a collection without throwing or warning", () => {
     const fields = { title: { type: "text" }, subtitle: { type: "text", required: true } };
-    const result = serialize("layout_gap", fields, { fieldLayout: [row("title")] });
+    const result = serializeCollections(typesOf("layout_gap", fields), uiOf("layout_gap", { fieldLayout: [row("title")] }), {});
     expect(result[0]?.fieldLayout).toEqual([row("title")]);
-    expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toContain('"layout_gap"');
-    expect(warnings()[0]).toContain('"subtitle"');
-    serialize("layout_gap", fields, { fieldLayout: [row("title")] });
-    expect(warn).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not warn for editor-owned fields, seo fields, the layout field or a complete layout", () => {
-    serialize(
-      "layout_exempt",
-      { title: { type: "text" }, body: { type: "json" }, seo: { type: "json" }, shareImage: { type: "text" }, layout: { type: "text" }, blockAliases: { type: "json" } },
-      { editor: "blocks", fieldLayout: [row("title")], editorOwned: ["body", "seo"], seoFields: ["shareImage"] },
-    );
-    serialize("layout_complete", { title: { type: "text" }, slug: { type: "slug" } }, { fieldLayout: [row("title"), row("slug")] });
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("does not warn for the mounts field the preset adds to settings, but does for another unnamed one", () => {
-    serialize("settings", { title: { type: "text" }, mounts: { type: "json" } }, { fieldLayout: [row("title")] });
-    expect(warn).not.toHaveBeenCalled();
-    serialize("not_settings", { title: { type: "text" }, mounts: { type: "json" } }, { fieldLayout: [row("title")] });
-    expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toContain('"mounts"');
+  it("reports nothing for editor-owned fields, the derived blockAliases, seo fields, the layout field or a complete layout", () => {
+    expect(
+      problems(
+        "layout_exempt",
+        { title: { type: "text" }, body: { type: "json" }, seo: { type: "json" }, shareImage: { type: "text" }, layout: { type: "text" }, blockAliases: { type: "json" } },
+        { editor: "blocks", fieldLayout: [row("title")], editorOwned: ["body", "seo"], seoFields: ["shareImage"] },
+      ),
+    ).toEqual([]);
+    expect(problems("layout_complete", { title: { type: "text" }, slug: { type: "slug" } }, { fieldLayout: [row("title"), row("slug")] })).toEqual([]);
   });
 
-  it("does not warn when the layout leaves out the workflow field, which the toolbar sets", () => {
+  it("reports nothing for the mounts field the preset adds to settings, but does for another unnamed one", () => {
+    expect(problems("settings", { title: { type: "text" }, mounts: { type: "json" } }, { fieldLayout: [row("title")] })).toEqual([]);
+    const found = problems("not_settings", { title: { type: "text" }, mounts: { type: "json" } }, { fieldLayout: [row("title")] });
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('"mounts"');
+  });
+
+  it("reports nothing when the layout leaves out the workflow field, which the toolbar sets", () => {
     const status = { type: "enum", options: ["draft", "finished", "published"] };
-    serialize("layout_status", { title: { type: "text" }, slug: { type: "slug" }, status }, { fieldLayout: [row("title"), row("slug")] });
+    expect(problems("layout_status", { title: { type: "text" }, slug: { type: "slug" }, status }, { fieldLayout: [row("title"), row("slug")] })).toEqual([]);
     const stage = { type: "enum", options: ["off", "on"] };
-    serialize("layout_stage", { title: { type: "text" }, stage }, { fieldLayout: [row("title")], workflow: { field: "stage", live: "on", draft: "off" } });
-    expect(warn).not.toHaveBeenCalled();
+    expect(problems("layout_stage", { title: { type: "text" }, stage }, { fieldLayout: [row("title")], workflow: { field: "stage", live: "on", draft: "off" } })).toEqual([]);
   });
 
-  it("warns for a field named twice, once, and does not throw", () => {
-    const fields = { title: { type: "text" }, slug: { type: "slug" } };
-    const ui = { fieldLayout: [row("title", "slug"), row("slug")] };
-    expect(() => serialize("layout_twice", fields, ui)).not.toThrow();
-    serialize("layout_twice", fields, ui);
-    expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toContain('"layout_twice"');
-    expect(warnings()[0]).toContain('"slug"');
+  it("reports a field named twice, with the collection and the field", () => {
+    const found = problems("layout_twice", { title: { type: "text" }, slug: { type: "slug" } }, { fieldLayout: [row("title", "slug"), row("slug")] });
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('"layout_twice" fieldLayout names "slug" more than once');
   });
 
-  it("does not warn for a collection without a fieldLayout", () => {
-    serialize("layout_none", { title: { type: "text" }, subtitle: { type: "text" } }, {});
-    expect(warn).not.toHaveBeenCalled();
+  it("reports nothing for a collection without a fieldLayout", () => {
+    expect(problems("layout_none", { title: { type: "text" }, subtitle: { type: "text" } }, {})).toEqual([]);
   });
 
   it("still throws for a layout that names an unknown field", () => {
-    expect(() => serialize("layout_unknown", { title: { type: "text" } }, { fieldLayout: [row("nope")] })).toThrow(/unknown field "nope"/);
+    expect(() => serializeCollections(typesOf("layout_unknown", { title: { type: "text" } }), uiOf("layout_unknown", { fieldLayout: [row("nope")] }), {})).toThrow(/unknown field "nope"/);
   });
 
-  it("warns for a repeater that comes from fieldOverrides and whose layout leaves out a sub-field", () => {
-    const fields = { title: { type: "text" }, rules: { type: "json" } };
+  it("reports a repeater that comes from fieldOverrides and whose layout leaves out a sub-field", () => {
     const ui: Partial<CollectionUi> = {
       fieldOverrides: {
         rules: { type: "repeater", options: { fields: { from: { type: "text" }, to: { type: "text" } }, fieldLayout: [row("from")] } },
       },
     };
-    serialize("layout_repeater", fields, ui);
-    expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toContain('"layout_repeater"');
-    expect(warnings()[0]).toContain('repeater "rules"');
-    expect(warnings()[0]).toContain('"to"');
+    const found = problems("layout_repeater", { title: { type: "text" }, rules: { type: "json" } }, ui);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('"layout_repeater"');
+    expect(found[0]).toContain('repeater "rules"');
+    expect(found[0]).toContain('"to"');
   });
 
-  it("does not warn for a complete repeater layout, nested ones included", () => {
+  it("reports nothing for a complete repeater layout, nested ones included", () => {
     const inner = { type: "repeater", options: { fields: { a: { type: "text" } }, fieldLayout: [row("a")] } };
     const ui: Partial<CollectionUi> = {
       fieldOverrides: { rules: { type: "repeater", options: { fields: { from: { type: "text" }, children: inner }, fieldLayout: [row("from"), row("children")] } } },
     };
-    serialize("layout_repeater_ok", { title: { type: "text" }, rules: { type: "json" } }, ui);
-    expect(warn).not.toHaveBeenCalled();
+    expect(problems("layout_repeater_ok", { title: { type: "text" }, rules: { type: "json" } }, ui)).toEqual([]);
+  });
+
+  it("reports nothing for the playground's collections", () => {
+    expect(collectionLayoutProblems(describedTypes, playgroundUi)).toEqual([]);
   });
 });
 

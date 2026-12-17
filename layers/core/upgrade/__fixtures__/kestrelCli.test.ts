@@ -95,6 +95,19 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(result.host).toContainEqual(expect.objectContaining({ code: "preset/home-slug", severity: "error", owner: "kestrel-web" }));
   }, 180_000);
 
+  it("reports a collection fieldLayout that leaves out a declared field as a host error, naming collection and field", async () => {
+    const root = playgroundProject();
+    const uiFile = join(root, "shared", "collections-ui.ts");
+    const accentRow = '      { kind: "row", fields: ["accent"], tracks: [1] },\n';
+    const source = readFileSync(uiFile, "utf8");
+    expect(source).toContain(accentRow);
+    writeFileSync(uiFile, source.replace(accentRow, ""));
+    const result = await checkLikeTheCli(root);
+    const layout = result.host.filter((problem) => problem.code === "collection-layout");
+    expect(layout).toEqual([expect.objectContaining({ severity: "error", owner: "kestrel-web" })]);
+    expect(layout[0]?.reason).toContain('"pages" fieldLayout does not name "accent"');
+  }, 180_000);
+
   it("boots a references-default entry with targets alone and reports the missing schemas as a host warning naming the fix", async () => {
     const targetsOnly = [
       "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",

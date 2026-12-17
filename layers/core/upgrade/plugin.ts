@@ -18,6 +18,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
     modules: project.input.modules,
     pipelines: project.input.pipelines,
     collectionsUi: data?.collectionsUi ?? {},
+    layoutProblems: data?.layoutProblems ?? [],
     presetProblems: data?.presetProblems ?? [],
     presetWarnings: data?.presetWarnings ?? [],
     bootErrors: bootCheck.errors,
