@@ -2071,7 +2071,10 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
   prop-declaration order, when it's absent — the same default a collection or repeater uses. Completeness is
   an error: `extractBlockDef` (and so `extractBlocks` and the build) throws with the file and the names for each
   declared field the block's layout does not name, and for each repeater's `options.fieldLayout` that leaves out
-  a sub-field (nested repeaters included), all in one message.
+  a sub-field (nested repeaters included), all in one message. With an optional last `onLayoutGap(message)` it hands the message
+  over and returns the block instead: `blockLayoutGaps` (`modules/blocks/scan.ts`) collects them for the upgrade
+  plugin's `hostChecks`, which reports each as a `block-layout` error, and `projectBlockSchema` passes one so
+  `kestrel upgrade data` still checks the stored bodies of every block.
 - **Source**: `SerializedBlock.source` is the block's own `.vue` path relative to the root, POSIX-separated,
   never an absolute filesystem path, which must not reach the client bundle.
 - **Details popover**: each `BlockPicker.vue` item (`BlockPickerItem.vue`) carries an (i) button —

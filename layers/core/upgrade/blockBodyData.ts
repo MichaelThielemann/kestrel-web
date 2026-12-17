@@ -94,11 +94,11 @@ export function blockBodyViolationFindings(violations: readonly BodyViolation[])
   return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where));
 }
 
-/** The page-body schema the project at `root` builds from its own `app/blocks/*.vue` and `shared/field-types.ts`, the way the blocks module does at build time. */
+/** The page-body schema the project at `root` builds from its own `app/blocks/*.vue` and `shared/field-types.ts`, the way the blocks module does at build time; a `fieldLayout` gap, which `kestrel check` reports as `block-layout`, does not stop it. */
 export async function projectBlockSchema(root: string): Promise<Record<string, unknown>> {
   const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
   const fieldTypes = await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
-  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs([root])), fieldTypes), fieldTypes);
+  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs([root]), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes);
 }
 
 /**

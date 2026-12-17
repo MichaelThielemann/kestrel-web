@@ -77,8 +77,22 @@ export function extractBlocks(
   imagesDir?: string,
   rootDir?: string,
   onWarning?: (message: string) => void,
+  onLayoutGap?: (message: string) => void,
 ): SerializedBlock[] {
-  return paths.map((path) => extractBlockDef(read(path), basename(path), path, exists, imagesDir, rootDir ? relativeSource(rootDir, path) : undefined, onWarning));
+  return paths.map((path) => extractBlockDef(read(path), basename(path), path, exists, imagesDir, rootDir ? relativeSource(rootDir, path) : undefined, onWarning, onLayoutGap));
+}
+
+/** The `fieldLayout` gaps of the blocks in `paths`, one message per block; a block that fails to extract for another reason is left to the build, which reports it. */
+export function blockLayoutGaps(paths: string[], read: (path: string) => string = (path) => readFileSync(path, "utf8")): string[] {
+  const gaps: string[] = [];
+  for (const path of paths) {
+    try {
+      extractBlockDef(read(path), basename(path), path, () => false, undefined, undefined, undefined, (message) => gaps.push(message));
+    } catch {
+      continue;
+    }
+  }
+  return gaps;
 }
 
 /** The merged image sizes, the label of each labelled size, and the build warnings about labels that disagree. */

@@ -61,6 +61,11 @@ describe("layerHostProblems", () => {
     expect(layerHostProblems(input({ layoutProblems: [message] }))).toEqual([{ code: "collection-layout", severity: "error", owner: "kestrel-web", reason: message }]);
   });
 
+  it("reports every fieldLayout gap of a block as an error", () => {
+    const message = 'Banner.vue: fieldLayout does not name "subtitle". The editor shows only the fields a layout names';
+    expect(layerHostProblems(input({ blockLayoutProblems: [message] }))).toEqual([{ code: "block-layout", severity: "error", owner: "kestrel-web", reason: message }]);
+  });
+
   it("reports a site-default config that disagrees with shared/model", () => {
     const configModules = [{ use: "@michaelthielemann/kestrel-site-default", config: { prefixPrimary: false, routes: { pages: { home: "start" } } } }];
     const problems = layerHostProblems(input({ configModules, siteModel: { prefixPrimary: true, homeSlug: "start" } }));

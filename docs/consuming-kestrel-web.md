@@ -1936,7 +1936,7 @@ row, in prop-declaration order.
 
 With a `fieldLayout`, every field of the block must be named: the editor hides the others, and a required one
 would block saving. A block layout or the `fieldLayout` of a repeater field in the block that leaves out a field
-fails the build, naming the block file and the fields.
+fails the build, naming the block file and the fields; `kestrel check` reports the same as `block-layout`.
 
 Every block also gets a `source` in the registry — its own `.vue` path relative to your app root — shown
 to editors in the picker's details popover; it is always that relative path, never an absolute filesystem
@@ -3460,7 +3460,8 @@ Three checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check`
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a
 declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs, and
 `status-filter` for a pipeline of your own that an HTTP trigger reaches and that reads a collection with a workflow
-without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file.
+without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file, and
+`kestrel check` reports it as `block-layout`.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
 `npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0
@@ -3641,7 +3642,9 @@ the files the project does not run.
 #### server-status-filter-failure
 
 `server/status-filter-failure` (error, manual) reports project code under `server/` that calls
-`projectStatusFilterFailure`, which Nitro auto-imported from the layer's `server/utils` in 3.x and which 4.0 removes.
+`projectStatusFilterFailure` or `statusFilterWarning`, which Nitro auto-imported from the layer's `server/utils` in 3.x
+and which 4.0 removes. `statusFilterWarning` has no successor: the reads of your own pipelines it worded are part of
+the boot error now, which `statusFilterFailure` words.
 Call `projectStatusFilter()` with the names of the pipelines an HTTP trigger reaches instead: its `failure` covers the
 preset's read pipelines and those of your own, and its `warning` names `unfilteredPipelines` entries no trigger
 reaches.

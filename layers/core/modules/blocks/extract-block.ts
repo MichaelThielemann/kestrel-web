@@ -175,6 +175,7 @@ export function extractBlockDef(
   imagesDir?: string,
   sourcePath?: string,
   onWarning?: (message: string) => void,
+  onLayoutGap?: (message: string) => void,
 ): SerializedBlock {
   const name = blockNameFromFile(fileBase);
   const source = scriptSetup(sfcSource, fileBase);
@@ -254,7 +255,11 @@ export function extractBlockDef(
     block.fieldLayout = normalizeFieldLayout(meta.fieldLayout, new Set(Object.keys(fields)), fileBase);
   }
   const gaps = layoutGaps(fields, block.fieldLayout);
-  if (gaps.length) throw new Error(gaps.map((gap) => layoutGapMessage(fileBase, gap.repeater, gap.fields)).join("\n"));
+  if (gaps.length) {
+    const message = gaps.map((gap) => layoutGapMessage(fileBase, gap.repeater, gap.fields)).join("\n");
+    if (onLayoutGap === undefined) throw new Error(message);
+    onLayoutGap(message);
+  }
   if (onWarning) {
     const propNames = Array.isArray(props) ? Object.values(props).filter((entry): entry is string => typeof entry === "string") : Object.keys(props);
     if (propNames.length > 0 && Object.keys(fields).length === 0) {

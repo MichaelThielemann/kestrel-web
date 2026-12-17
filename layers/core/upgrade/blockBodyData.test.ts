@@ -94,6 +94,18 @@ describe("stored bodies checked against the block schema", () => {
     }
   });
 
+  it("keeps checking every block when one block's fieldLayout leaves out a field", async () => {
+    const gappedTeaser = TEASER.replace("defineBlock({ label: 'Teaser' })", "defineBlock({ label: 'Teaser', fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })").replace("title: textField({ label: 'Title' })", "title: textField({ label: 'Title' }), kicker: textField()");
+    const root = project({ "app/blocks/Teaser.vue": gappedTeaser });
+    const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [{ type: "banner", props: {} }, { type: "teaser", props: { title: "x", kicker: "y" } }] }] });
+    try {
+      const findings = await blockBodyFindings(db, root, model);
+      expect(findings.map((f) => f.id)).toEqual(["data/block-body:pages.body:unknown-type:banner"]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports a prop the block no longer declares with the block type and the renameProp and omit helpers", async () => {
     const root = project({});
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [hero({ subtitle: "old" })] }] });

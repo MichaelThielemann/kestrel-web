@@ -344,6 +344,13 @@ describe("extractBlockDef: fieldLayout completeness", () => {
     expect(extract(complete).fields.items?.type).toBe("repeater");
   });
 
+  it("hands the message to onLayoutGap instead of throwing, and returns the block", () => {
+    const gaps: string[] = [];
+    const block = extractBlockDef(heroWith(row("title")), "Hero.vue", "Hero.vue", undefined, undefined, undefined, undefined, (message) => gaps.push(message));
+    expect(gaps).toEqual([expect.stringMatching(/^Hero\.vue: fieldLayout does not name "subtitle"/)]);
+    expect(Object.keys(block.fields)).toEqual(["title", "subtitle"]);
+  });
+
   it("follows repeaters nested in repeaters", () => {
     const inner = `repeaterField({ fields: { a: textField(), b: textField() }, fieldLayout: [${row("a")}] })`;
     expect(() => extract(sfc(`defineProps({ outer: repeaterField({ fields: { inner: ${inner} }, fieldLayout: [${row("inner")}] }) })`))).toThrow(/repeater "outer\.inner" does not name "b"/);

@@ -56,8 +56,8 @@
   `GET /api/admin/schema` no longer checks layouts and logs nothing for them. `editorOwned` (with the derived
   `blockAliases`), `seoFields`, `layout`, the workflow field and the preset's `settings.mounts` still need no row.
   `collectionLayoutProblems(contentTypes, collectionsUi)` in `#kestrel/collections-ui` lists the problems.
-  Upgrade rule: `kestrel check` reports each collection problem as a `collection-layout` error, and the build names
-  each block; add the field to the layout, or list it in `editorOwned` when the editor handles it elsewhere (manual).
+  Upgrade rule: `kestrel check` reports each collection problem as a `collection-layout` error and each block gap as
+  a `block-layout` error, and `kestrel upgrade data` still checks the stored bodies of such a block; add the field to the layout, or list it in `editorOwned` when the editor handles it elsewhere (manual).
 - `preset/unchecked-field-schema` is an error: `definePreset()` throws, and `checkPreset()` returns it in `problems`,
   for an inline schema `<collection>.<field>` of `validate-jsonschema` that a write pipeline of the collection never
   runs `validate.check:<collection>.<field>` for, naming the field and the pipeline. An excluded pipeline, an override
@@ -70,12 +70,13 @@
   argument and runs before `authn.requireUser`; `kestrel check` reports it as a `status-filter` error. The message
   names the pipeline, the step and the step it expects, in the same error as the preset's own read pipelines.
   `unfilteredPipelines` of the collection's entry in `shared/collections-ui.ts` still exempts a pipeline that reads
-  unfiltered on purpose; a name in it that no HTTP trigger reaches stays a warning. `statusFilterWarning()` is gone,
-  and `statusFilterFailure()` formats both kinds of problem.
+  unfiltered on purpose; a name in it that no HTTP trigger reaches stays a warning. `statusFilterFailure()` formats
+  both kinds of problem.
   Upgrade rule: `kestrel check` reports each such step (manual); filter in the step argument, run `authn.requireUser`
   before it, or name the pipeline in `unfilteredPipelines`.
-- `projectStatusFilterFailure()`, which Nitro auto-imported from the layer's `server/utils`, is removed.
-  Upgrade rule: `server/status-filter-failure` reports each call under `server/`; call `projectStatusFilter()`, whose
+- `projectStatusFilterFailure()` and `statusFilterWarning()`, which Nitro auto-imported from the layer's `server/utils`,
+  are removed.
+  Upgrade rule: `server/status-filter-failure` reports each call of either under `server/`; call `projectStatusFilter()`, whose
   `failure` covers the pipelines of your own as well (manual).
 
 ### Added

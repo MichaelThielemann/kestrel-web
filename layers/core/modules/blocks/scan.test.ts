@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectImageSizeCatalog, collectImageSizeFiles, collectImageSizes, extractBlocks, nestedBlockFiles, nestedBlockWarning, relativeSource, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
+import { collectImageSizeCatalog, collectImageSizeFiles, collectImageSizes, blockLayoutGaps, extractBlocks, nestedBlockFiles, nestedBlockWarning, relativeSource, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
 import type { SerializedBlock } from "../../app/types/kestrel";
 import type { ImageSize } from "../../app/utils/define-image-sizes";
 
@@ -121,6 +121,18 @@ describe("collectImageSizeCatalog", () => {
   it("has no labels when no file declares one", () => {
     const definitions = [block("hero", "Hero", [teaser])];
     expect(collectImageSizeCatalog(["/root/app/blocks/Hero.vue"], definitions, []).labels).toEqual({});
+  });
+});
+
+describe("blockLayoutGaps", () => {
+  it("names every block with a gap and leaves a block that fails for another reason to the build", () => {
+    const sources: Record<string, string> = {
+      "/root/app/blocks/Banner.vue": "<script setup lang=\"ts\">\ndefineProps({ title: textField(), subtitle: textField() })\ndefineBlock({ fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })\n</script>\n",
+      "/root/app/blocks/Quote.vue": "<script setup lang=\"ts\">\ndefineProps({ text: textField() })\n</script>\n",
+      "/root/app/blocks/Broken.vue": "<script setup lang=\"ts\">\ndefineProps<{ x: string }>()\n</script>\n",
+    };
+    const gaps = blockLayoutGaps(Object.keys(sources), (path) => sources[path] ?? "");
+    expect(gaps).toEqual([expect.stringMatching(/^Banner\.vue: fieldLayout does not name "subtitle"/)]);
   });
 });
 

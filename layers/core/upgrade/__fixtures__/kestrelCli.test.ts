@@ -108,6 +108,18 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(layout[0]?.reason).toContain('"pages" fieldLayout does not name "accent"');
   }, 180_000);
 
+  it("reports a block fieldLayout that leaves out a field as a host error, naming the block file and the field", async () => {
+    const root = playgroundProject();
+    writeFileSync(
+      join(root, "app", "blocks", "Notice.vue"),
+      "<script setup lang=\"ts\">\ndefineProps({ title: textField(), note: textField() })\ndefineBlock({ label: 'Notice', fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }] })\n</script>\n<template><p /></template>\n",
+    );
+    const result = await checkLikeTheCli(root);
+    const layout = result.host.filter((problem) => problem.code === "block-layout");
+    expect(layout).toEqual([expect.objectContaining({ severity: "error", owner: "kestrel-web" })]);
+    expect(layout[0]?.reason).toContain('Notice.vue: fieldLayout does not name "note"');
+  }, 180_000);
+
   it("boots a references-default entry with targets alone and reports the missing schemas as a host warning naming the fix", async () => {
     const targetsOnly = [
       "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",
