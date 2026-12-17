@@ -242,7 +242,7 @@ describe("the reads of a pipeline of your own", () => {
     expect(statusFilterProblems(news, workflowUi, built, built.map((pipeline) => pipeline.name))).toEqual([]);
   });
 
-  it("passes a preset pipeline with the filter the preset writes under status, whatever the workflow field is called", () => {
+  it("passes a preset pipeline with the filter the preset writes under the workflow field", () => {
     const state: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" }, state: { type: "enum", options: ["entwurf", "live"] } } } };
     const ui = { news: { workflow: { field: "state", live: "live", draft: "entwurf" } } };
     const built = shapes(state, ui);
