@@ -1531,9 +1531,18 @@ value that is not a number count as not set for this derivation. Nitro still use
 fires at once. A `shutdownTimeoutMs` in the config takes precedence over both; keep it well below the server's window,
 or a drain that uses all of it leaves the teardown no time.
 
-`stop()` does not abort a run that is still working when its deadline passes: a drain that needs longer than the
-derived deadline is still running while the teardown starts. Raise `NITRO_SHUTDOWN_TIMEOUT` (and with it the derived
-deadline) when your listener pipelines need more than 15 s to finish.
+`stop()` does not abort a run that is still working when its deadline passes. The server drains its connections
+first, for up to its whole window, and only then calls the close hook, so by the time `stop()` starts every request
+has been answered or has lost its connection. The runs that can still be active are cron, event (queue) and
+background runs, or a run whose client already saw a failure. After the deadline `stop()` tears down with those runs
+still active: what they write after the replication seal is not in the replica, so it is lost on an ephemeral disk,
+and their next write fails on the closed database. Cron and the queue repeat that work after the next start. Raise
+`NITRO_SHUTDOWN_TIMEOUT` (and with it the derived deadline) when such runs need more than 15 s to finish.
+
+A deadline equal to the whole window, which 3.x used without the variable, skips the teardown whenever the drain
+uses the window: the last replica frames are not shipped, the generation is not sealed and the instance lock is not
+released. On an ephemeral disk that loses saves an editor already saw confirmed, which is why the layer halves the
+window and a `shutdownTimeoutMs` of your own has to stay well below it.
 
 Call the server's window W: `NITRO_SHUTDOWN_TIMEOUT` when it is a number above 0, otherwise 30000 ms. A stop takes
 up to W for the open requests and then up to W for the close hook, which the server cuts off after its own window:

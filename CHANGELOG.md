@@ -21,13 +21,17 @@
   of a built-in type directly (`KestrelFieldText` and its siblings).
   Upgrade rule: `admin/field-registry` reports every read of either name in the project's `app/` code (manual).
 - Without `shutdownTimeoutMs` in `kestrel.config.ts`, the layer calls kestrel's `stop()` with half of the server's
-  shutdown window also when `NITRO_SHUTDOWN_TIMEOUT` is not set: 15000 ms, half of Nitro's 30000 ms default, where
-  3.x passed no deadline and `stop()` used all 30000 ms of the window, leaving the teardown no time. An empty, `0`,
-  negative or non-numeric variable counts as not set. A drain that needs longer than 15 s is still running when the
-  teardown starts, since `stop()` does not abort runs. With the defaults a stop takes about 45 s, and still at most
-  60 s (`docs/deployment.md` §10).
-  Upgrade rule: none, the window lives in the process environment. To keep 3.x's deadline, set
-  `shutdownTimeoutMs: 30000` in `kestrel.config.ts` and raise `NITRO_SHUTDOWN_TIMEOUT` above it.
+  shutdown window also when `NITRO_SHUTDOWN_TIMEOUT` is not set: 15000 ms, half of Nitro's 30000 ms default. An empty,
+  `0`, negative or non-numeric variable counts as not set. 3.x passed no deadline, so `stop()` could use the whole
+  window, and when the drain did, the server cut the close hook off before the teardown: the last replica frames were
+  not shipped, the generation not sealed and the lock not released, which on an ephemeral disk lost saves an editor
+  had seen confirmed. What is at stake now instead: the server drains its connections before it calls the close
+  hook, so the runs still active when `stop()` starts are cron, event (queue) and background runs, or one whose client
+  already saw a failure. After 15 s `stop()` tears down with those runs still active; their writes after the
+  replication seal are not in the replica (lost on an ephemeral disk) and their next write fails on the closed
+  database. Cron and the queue repeat that work after the next start. Raise `NITRO_SHUTDOWN_TIMEOUT` when such runs
+  need longer. With the defaults a stop takes about 45 s, and at most 60 s (`docs/deployment.md` §10).
+  Upgrade rule: none, the window lives in the process environment, which `kestrel upgrade` cannot read.
 - The start refuses to boot when the migrations directory holds files and the `kestrel-migrations-default` entry of
   `kestrel.config.ts` lists no migration (for example `migrations: { migrations: [] }`); 3.x logged a warning and
   started without running any of them. Pass the list from `#kestrel/migrations` to the entry, or remove the files.

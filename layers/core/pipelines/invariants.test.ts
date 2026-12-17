@@ -176,6 +176,8 @@ describe("docs/deployment.md", () => {
     expect(text).toMatch(/A `shutdownTimeoutMs` in the config takes precedence over both/);
     expect(text).toMatch(/leaves the teardown no time/);
     expect(text).toMatch(/does not abort a run that is still working/);
+    expect(text).toMatch(/runs that can still be active are cron, event \(queue\) and background runs/);
+    expect(text).toMatch(/skips the teardown whenever the drain uses the window/);
     expect(text).toMatch(/Nitro still uses a negative value, so its timer fires at once/);
   });
 
