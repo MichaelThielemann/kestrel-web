@@ -240,6 +240,13 @@
   taken while either key had another value. `update.localBoot.readyPath` of the environment file stays `/api/ready`.
   Upgrade rule: none; only `kestrel update` and `kestrel restore` read the hook's answer, and a project has nothing to
   change.
+- The layer hands the HTTP handler no body limit of its own, so the defaults of Kestrel 7 apply: a request body that is
+  not `multipart/form-data` is limited to 1 MiB (413 above it) and must arrive within 30 s (408 after it), where 3.x
+  accepted up to the upload body limit and waited without a deadline. Raise them with the new
+  `runtimeConfig.kestrel.limits.maxJsonBodyBytes` (`NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES`) and
+  `runtimeConfig.kestrel.limits.jsonBodyReadTimeoutMs` (`NUXT_KESTREL_LIMITS_JSON_BODY_READ_TIMEOUT_MS`); `0` or empty
+  keeps Kestrel's default, and a value that is not a whole number stops the start. `kestrel upgrade data` lists the
+  stored documents above the limit (`data/json-body-limit`). Upgrade rule: `data/json-body-limit`.
 - The layer's `package.json` declares `pluginApi: 8` in its `kestrel` field: its upgrade rules read the Kestrel version
   that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
   refuses the plugin and asks for an update.

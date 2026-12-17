@@ -63,7 +63,7 @@ describe("the kestrel Nitro plugin with static delivery", () => {
     consumer.modules = presetModules(config.modules);
 
     vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
-    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "", buildId: "build-2026-09" }, public: { siteUrl: "https://WWW.example.org/" } }));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "", buildId: "build-2026-09" }, kestrel: { limits: {} }, public: { siteUrl: "https://WWW.example.org/" } }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     cleanups.push(() => warn.mockRestore());
     const { default: plugin, getKestrel } = await import("./kestrel");

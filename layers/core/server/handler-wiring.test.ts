@@ -215,4 +215,22 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     expect(await api.json()).toMatchObject({ data: { state: "failed", error: "kestrel-media-default: boom" } });
     expect(failures).toEqual([boom, boom, boom]);
   });
+
+  it("refuses a JSON body above the configured limit with 413 and above Kestrel's default of 1 MiB when none is configured", async () => {
+    const kestrel = await bootMediaKestrel();
+    try {
+      const post = (base: string, bytes: number) => fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "a".repeat(bytes), password: "x" }) });
+
+      const limited = await serve(routed(kestrelHandlers(Promise.resolve(kestrel), { ...wiring(), bodyLimits: () => ({ maxJsonBodyBytes: 2048 }) })));
+      expect((await post(limited, 100)).status).not.toBe(413);
+      expect((await post(limited, 4096)).status).toBe(413);
+      await close?.();
+
+      const byDefault = await serve(routed(kestrelHandlers(Promise.resolve(kestrel), wiring())));
+      expect((await post(byDefault, 2 * 1024 * 1024)).status).toBe(413);
+      expect((await post(byDefault, 4096)).status).not.toBe(413);
+    } finally {
+      await kestrel.stop();
+    }
+  }, 15000);
 });

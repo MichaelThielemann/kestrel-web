@@ -7,6 +7,7 @@ import { bootFailure, type KestrelStatus } from "./boot-failure";
 import type { ProbeDetails } from "./probe-details";
 import { clientIpOptions, truncateAddress, type ClientAddressPolicy } from "./ip-allowlist";
 import { createIndexFileHandler } from "./index-files";
+import type { BodyLimits } from "./body-limits";
 import { createPublicMediaHandler, withHeadRoutes } from "./public-media";
 
 export interface KestrelHandlerWiring {
@@ -18,6 +19,8 @@ export interface KestrelHandlerWiring {
   inlineTypes: (kestrel: Kestrel) => readonly string[];
   /** The largest request body the API accepts, `undefined` for no limit. */
   maxBodyBytes: (kestrel: Kestrel) => number | undefined;
+  /** The JSON body limit and its read deadline; a member that is absent keeps Kestrel's default. */
+  bodyLimits?: () => BodyLimits;
   /** Called with the error when the boot promise rejects, before the 503 handlers are installed. */
   onBootFailure: (err: unknown) => void;
   /** The boot status the 503 answer carries. */
@@ -69,6 +72,7 @@ export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandle
         ...clientIpOptions(wiring.policy()),
         inlineTypes: wiring.inlineTypes(kestrel),
         maxBodyBytes: wiring.maxBodyBytes(kestrel),
+        ...wiring.bodyLimits?.(),
       }))))
       .catch(failed),
     publicMediaHandler: booting.then((kestrel) => createPublicMediaHandler(kestrel, wiring.policy(), siteLogger)).catch(failed),

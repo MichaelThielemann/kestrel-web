@@ -132,7 +132,7 @@ async function pluginWith(options: { http: { port: number } | null; appRoot?: st
   consumer.modules = presetModules(config.modules);
 
   vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
-  vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, public: { siteUrl: "" } }));
+  vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, kestrel: { limits: {} }, public: { siteUrl: "" } }));
   const { default: plugin, getKestrel, getKestrelState } = await import("./kestrel");
 
   const nitro = {

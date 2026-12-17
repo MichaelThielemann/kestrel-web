@@ -14,6 +14,7 @@ import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model"
 import { collectionLayoutProblems } from "../../collections-ui";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
+import { bodyLimits } from "../utils/body-limits";
 import { uploadLimits } from "../utils/limits";
 import { layerBootInput } from "../utils/boot-input";
 import { assertMediaPaths } from "../utils/media-paths";
@@ -124,6 +125,7 @@ function stopOptions(): { timeoutMs: number } | undefined {
 export default defineNitroPlugin((nitro) => {
   const runtime = useRuntimeConfig();
   const app = runtime.app;
+  const requestBodyLimits = bodyLimits(runtime.kestrel.limits);
   runningBuild = app.buildId;
   runningSiteUrl = runtime.public.siteUrl;
   setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev));
@@ -133,6 +135,7 @@ export default defineNitroPlugin((nitro) => {
     policy: () => accessLists().policy,
     inlineTypes: (kestrel) => inlineTypesFor(kestrel, modules),
     maxBodyBytes: (kestrel) => uploadLimits(kestrel, modules, config.modules).maxBodyBytes,
+    bodyLimits: () => requestBodyLimits,
     onBootFailure: (err) => {
       if (getKestrelState().state !== "failed") recordBootFailure(err);
     },
