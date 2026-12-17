@@ -20,6 +20,7 @@ import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor } from "./index";
+import { DEFAULT_IMAGE_PIXEL_LIMIT } from "./derived-consistency";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import type { Feature } from "./index";
@@ -222,6 +223,7 @@ const DEFAULT_MEDIA_ALLOWED_TYPES = ["image/*", "application/pdf"];
 const DEFAULT_MEDIA_DENIED_TYPES = ["text/html", "application/xhtml+xml"];
 const SVG_CONTENT_TYPE = "image/svg+xml";
 const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
+const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const SANITIZE_SVG_MODULE = "@michaelthielemann/kestrel-sanitize-svg";
 const DEFAULT_LLMS_HEADINGS = { [PAGES_COLLECTION]: "Pages" };
 const DEFAULT_SESSION: Required<PresetSession> = { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true };
@@ -237,6 +239,11 @@ export function withMediaListing(roles: Record<string, string[]>): Record<string
 function requireOption<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`presetModuleConfig: option "${name}" is required`);
   return value;
+}
+
+function imagePixelLimit(overrides: PresetModuleConfigOptions["overrides"]): number {
+  const limit = overrides?.[IMAGES_MODULE]?.limitInputPixels;
+  return typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_IMAGE_PIXEL_LIMIT;
 }
 
 function trashRetention(media: PresetMediaPolicy | undefined): Record<string, number> {
@@ -385,6 +392,28 @@ const DEFAULT_HOME_SLUG = "home";
 function liveWhenOf(name: string, model: CollectionModel, ui: WorkflowUi | undefined): Record<string, string> {
   const workflow = resolveWorkflow(name, model, ui);
   return workflow === undefined ? {} : { [workflow.field]: workflow.live };
+}
+
+function routedLiveWhen(types: Record<string, CollectionModel>, collectionsUi: PresetModuleConfigOptions["collectionsUi"]): Record<string, Record<string, string>> {
+  const live: Record<string, Record<string, string>> = {};
+  for (const name of [...(types[PAGES_COLLECTION] === undefined ? [] : [PAGES_COLLECTION]), ...mountedCollections(types)]) {
+    const model = types[name];
+    const conditions = model === undefined ? {} : liveWhenOf(name, model, collectionsUi?.[name]);
+    if (Object.keys(conditions).length > 0) live[name] = conditions;
+  }
+  return live;
+}
+
+function contentLiveWhen(types: Record<string, CollectionModel>, collectionsUi: PresetModuleConfigOptions["collectionsUi"]): Record<string, unknown> {
+  const liveWhen = routedLiveWhen(types, collectionsUi);
+  const unfiltered = Object.fromEntries(Object.keys(liveWhen).flatMap((name) => {
+    const names = collectionsUi?.[name]?.unfilteredPipelines;
+    return names === undefined || names.length === 0 ? [] : [[name, [...names]]];
+  }));
+  return {
+    ...(Object.keys(liveWhen).length === 0 ? {} : { liveWhen }),
+    ...(Object.keys(unfiltered).length === 0 ? {} : { unfilteredPipelines: unfiltered }),
+  };
 }
 
 function siteConfig(types: Record<string, CollectionModel>, options: PresetModuleConfigOptions): Record<string, unknown> {
@@ -558,10 +587,11 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...publicCopy,
     storageMigrations,
     ...trashRetention(options.media),
+    ...(enabled.has("images") ? { maxPixels: imagePixelLimit(options.overrides) } : {}),
   }, { ...options.media }));
 
   if (enabled.has("images")) {
-    modules.push(preset("@michaelthielemann/kestrel-images-default", { publicPath: MEDIA_PUBLIC_PATH, ...publicCopy, storageMigrations }));
+    modules.push(preset(IMAGES_MODULE, { publicPath: MEDIA_PUBLIC_PATH, ...publicCopy, storageMigrations }));
   }
 
   modules.push(preset("@michaelthielemann/kestrel-authn-multi", {
@@ -583,6 +613,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...(model.locales === undefined ? {} : { locales: [...model.locales] }),
     ...(model.defaultLocale === undefined ? {} : { defaultLocale: model.defaultLocale }),
     types: contentTypesOf(types),
+    ...contentLiveWhen(types, options.collectionsUi),
   }));
   modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options), {
     prefixPrimary: options.prefixPrimary,

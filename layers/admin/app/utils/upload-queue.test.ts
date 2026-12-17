@@ -347,6 +347,7 @@ describe('isRetryable', () => {
     ['failed', undefined, true],
     ['cancelled', 'ABORTED', true],
     ['failed', 'TOO_LARGE', false],
+    ['failed', 'TOO_MANY_PIXELS', false],
     ['failed', 'PAYLOAD_TOO_LARGE', false],
     ['failed', 'UNSUPPORTED', false],
     ['skipped', 'TOO_LARGE', false],

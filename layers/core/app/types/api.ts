@@ -85,6 +85,10 @@ export interface ApiErrorDetails {
   pipeline?: string
   /** The stored `updatedAt` of a write refused as stale; `null` for a single type that was never stored. */
   updatedAt?: number | null
+  /** The dimensions of an image refused with `reason: 'too-many-pixels'`, and the most pixels (width times height) an upload may have. */
+  width?: number
+  height?: number
+  maxPixels?: number
 }
 
 /** What `redirects-default` gives as the reason of a rejected or skipped redirect rule. */

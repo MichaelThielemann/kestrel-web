@@ -17,6 +17,7 @@ import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
 import { conditionPatternProblems } from "./condition-patterns";
+import { validateLiveWhen, validatePixelLimits } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, routedCollections } from "./paths";
@@ -717,6 +718,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
   for (const message of conditionPatternProblems(options.collectionsUi)) sink.report({ code: "preset/field-condition-invalid", message: `preset: ${message}` });
+  validatePixelLimits(options.modules, sink);
+  validateLiveWhen(options.modules, sink);
   const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
   for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
   for (const message of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}` });

@@ -4,7 +4,7 @@ import { idOf, isRecord } from "../../support/api.ts";
 import { save } from "../../support/editor.ts";
 import { ADMIN_STATE, SERVER_LOG } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
-import { gradientPng } from "../../support/png.ts";
+import { blankPng, gradientPng } from "../../support/png.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -228,4 +228,21 @@ test("a dropped folder whose name leaves nothing is listed under the localized f
   await expect(dialog).toContainText("Ordnernamen an die erlaubten Zeichen angepasst");
   await expect(dialog.locator(".media-upload__renamed li")).toContainText("Ordner");
   await expect(dialog.locator(".media-upload__renamed li")).not.toContainText("folder");
+});
+
+test("an image with more pixels than the limit is refused in words next to the one that fits", async ({ page }) => {
+  await page.goto("/admin/media");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await (await chooser).setFiles([
+    { name: "riesig.png", mimeType: "image/png", buffer: blankPng(8000, 7000) },
+    { name: "passt.png", mimeType: "image/png", buffer: gradientPng(300, 200, [20, 140, 90], [220, 200, 60]) },
+  ]);
+  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "2 Dateien hochladen" }).click();
+
+  const refused = page.getByRole("list", { name: "Uploads" }).getByText(/Zu viele Pixel: Das Bild hat 8000 × 7000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\. Bitte verkleinern, etwa auf 7700 Pixel an der längeren Seite\./);
+  await expect(refused).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("too-many-pixels")).toHaveCount(0);
+  await expect(page.getByText("VALIDATION")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
 });

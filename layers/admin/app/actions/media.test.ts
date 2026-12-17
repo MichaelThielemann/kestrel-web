@@ -654,6 +654,30 @@ describe('upload', () => {
     expect(item.message).toBe(expected)
   })
 
+  it('names the dimensions, the limit and a smaller size when kestrel refuses an image for its pixels', async () => {
+    const { deps } = fakeDeps()
+    const details = { reason: 'too-many-pixels', width: 15360, height: 8640, maxPixels: 52_000_000 }
+    const { transport } = fakeTransport([apiError(400, 'media/default: a.png has 15360 x 8640 pixels, more than maxPixels (52000000)', details)])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('failed')
+    expect(item.code).toBe('TOO_MANY_PIXELS')
+    expect(item.message).toBe('media.upload.tooManyPixels:{"width":15360,"height":8640,"pixels":133,"limit":52,"edge":9600}')
+  })
+
+  it('keeps the plain failure text for a validation error without the pixel reason', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(400, 'media/default: folder is invalid', { reason: 'other' })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.code).not.toBe('TOO_MANY_PIXELS')
+    expect(item.message).toBe('media.upload.failedDetail:{"detail":"folder is invalid"}')
+  })
+
   it('names an expired session on a 401 and records its code', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(401, 'nope')])

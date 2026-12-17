@@ -307,7 +307,25 @@ function unsupportedMessage(t: Translate, message: string, file: File): string {
   return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
 }
 
+const TOO_MANY_PIXELS = 'too-many-pixels'
+const MEGAPIXEL = 1_000_000
+const EDGE_STEP = 100
+
+function pixelDetails(e: ApiError): { width: number, height: number, maxPixels: number } | undefined {
+  const { reason, width, height, maxPixels } = e.details ?? {}
+  if (reason !== TOO_MANY_PIXELS || typeof width !== 'number' || typeof height !== 'number' || typeof maxPixels !== 'number') return undefined
+  return { width, height, maxPixels }
+}
+
+function tooManyPixelsMessage(t: Translate, { width, height, maxPixels }: { width: number, height: number, maxPixels: number }): string {
+  const scale = Math.sqrt(maxPixels / (width * height))
+  const edge = Math.max(EDGE_STEP, Math.floor((Math.max(width, height) * scale) / EDGE_STEP) * EDGE_STEP)
+  return t('media.upload.tooManyPixels', { width, height, pixels: Math.ceil((width * height) / MEGAPIXEL), limit: Math.floor(maxPixels / MEGAPIXEL), edge })
+}
+
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string {
+  const pixels = pixelDetails(e)
+  if (pixels) return tooManyPixelsMessage(t, pixels)
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
   if (e.status >= 500) return t('media.upload.serverFailed')
@@ -363,7 +381,7 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
     item.status = 'done'
     item.progress = 100
   } catch (e) {
-    item.code = apiErrorCode(e)
+    item.code = pixelDetails(toApiError(e)) ? 'TOO_MANY_PIXELS' : apiErrorCode(e)
     if (item.code === 'ABORTED') {
       item.status = 'cancelled'
       item.message = deps.t('media.upload.cancelled')

@@ -438,6 +438,21 @@ rather than booting with something plausible.
 - **`site-default`** — `routes` for `pages` and every mounted collection, with the workflow's live status as
   `liveWhen`, `parentField` when pages have a parent field, `mounts` when a collection mounts, and the
   server's reserved paths ([`paths.md`](paths.md)).
+- **`media-default.maxPixels`** — with the `images` feature, the most pixels (width times height) an image sent to
+  `media.upload` may have: `52000000`, the default of `images-default`'s `limitInputPixels`, which the preset leaves
+  unset. An `overrides` entry that sets `limitInputPixels` moves `maxPixels` with it; an entry that sets `maxPixels`
+  wins. A larger image is refused with `VALIDATION` before anything is stored, and the admin names its size and the
+  limit. Without the `images` feature nothing is set and no image is refused for its pixels. Set the limit with
+  `overrides["@michaelthielemann/kestrel-images-default"] = { limitInputPixels: … }`. Uploads that name their id and
+  the import do not check it; AVIF, HEIC and TIFF are not checked.
+- **`content-default.liveWhen` and `unfilteredPipelines`** — `liveWhen` for `pages` and every mounted collection with
+  the workflow's live status, the same condition as the `site-default` routes; `unfilteredPipelines` per type from
+  the `unfilteredPipelines` of its `collectionsUi` entry. content-default then refuses at boot an HTTP pipeline that
+  reads such a type with `content.get` or `content.list` without that condition in its argument, unless it runs
+  after `authn.requireUser` or is named there. The layer's own status-filter check leaves those collections to
+  it. A hand-written module list keeps the two `liveWhen` in step by hand: `checkPreset()` reports a type whose
+  conditions differ (`preset/live-when-differs`), and a hand-written `media-default` `maxPixels` above the
+  `limitInputPixels` of `images-default` (`preset/pixel-limit-differs`).
 - **`storageMigrations` on `media-default`, `images-default` and `authn-multi`** — from
   `KESTREL_STORAGE_MIGRATIONS` through `envStorageMigrations()`: `check` when it is unset or empty, `apply` when
   it says so. A module entry in `overrides` wins over the variable.

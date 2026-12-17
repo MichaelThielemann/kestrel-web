@@ -787,7 +787,7 @@ that step (overridden) is skipped. Every `site.resolve:<name>` and `site.resolve
 a collection, in any pipeline, must carry `<workflow.field>=<workflow.live>` among its arguments, unless
 it runs after `authn.requireUser` (a signed-in preview). site-default checks the same steps against the
 `liveWhen` that `presetModuleConfig()` derives from the same workflow and refuses to boot first when one
-lacks it. `server/plugins/kestrel.ts` runs the check right after `kestrel.start()` and
+lacks it; content-default does the same for `content.get` and `content.list` with the `liveWhen` the preset derives for it, and the check below leaves such collections to it. `server/plugins/kestrel.ts` runs the check right after `kestrel.start()` and
 before the state flips to `ready`, so a mismatch fails the boot through `recordBootFailure` with the
 collection, the expected filter and the fix in the message.
 

@@ -1277,6 +1277,7 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.cancelAll': 'Uploads abbrechen',
   'media.upload.closePanel': 'Uploads schließen',
   'media.upload.tooLargeShort': 'Zu groß ({size}, Limit {limit})',
+  'media.upload.tooManyPixels': 'Zu viele Pixel: Das Bild hat {width} × {height} Pixel ({pixels} Megapixel), erlaubt sind höchstens {limit} Megapixel. Bitte verkleinern, etwa auf {edge} Pixel an der längeren Seite.',
   'media.upload.confirmOne': '1 Datei hochladen',
   'media.upload.confirmCount': '{n} Dateien hochladen',
   'media.tile.queued': 'Wartet…',

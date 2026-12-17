@@ -33,6 +33,17 @@ export function contentCollections(config: unknown): Record<string, CollectionMo
   return collections;
 }
 
+function coveredByLiveWhen(config: unknown, collections: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi>): ReadonlySet<string> {
+  const liveWhen = isRecord(config) && isRecord(config.liveWhen) ? config.liveWhen : {};
+  const covered = new Set<string>();
+  for (const [name, model] of Object.entries(collections)) {
+    const workflow = resolveWorkflow(name, model, collectionsUi[name]);
+    const conditions = liveWhen[name];
+    if (workflow !== undefined && isRecord(conditions) && conditions[workflow.field] === workflow.live) covered.add(name);
+  }
+  return covered;
+}
+
 const LIST_SORTABLE = "sortable";
 
 function withoutSortable(step: string, model: CollectionModel): string {
@@ -98,12 +109,14 @@ function isPresetComparedStep(presetBases: ReadonlySet<string>, steps: readonly 
  * With `httpPipelines`, the names of the pipelines an HTTP trigger reaches, every other `content.list` and `content.get` step on such a
  * collection in those pipelines is checked the same way and reported with `own: true`, unless the pipeline runs it behind
  * `authn.requireUser` or the collection's `unfilteredPipelines` names the pipeline. A step the preset check compares is left to that check.
+ * A collection in `liveWhenCovered` is left out: content-default checks its reads itself.
  */
 export function statusFilterProblems(
   collections: Record<string, CollectionModel>,
   collectionsUi: Record<string, WorkflowUi>,
   pipelines: readonly PipelineShape[],
   httpPipelines?: readonly string[],
+  liveWhenCovered: ReadonlySet<string> = new Set(),
 ): StatusFilterProblem[] {
   const byName = new Map(pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps)]));
   const problems: StatusFilterProblem[] = [];
@@ -129,7 +142,7 @@ export function statusFilterProblems(
       ...unfilteredStepProblems(collections, collectionsUi, pipeline, steps, {
         stepNames: READ_STEPS,
         own: true,
-        skip: (collection, step, index) => collectionsUi[collection]?.unfilteredPipelines?.includes(pipeline) === true || isPresetComparedStep(bases, steps, step, index),
+        skip: (collection, step, index) => liveWhenCovered.has(collection) || collectionsUi[collection]?.unfilteredPipelines?.includes(pipeline) === true || isPresetComparedStep(bases, steps, step, index),
       }),
     );
   }
@@ -203,7 +216,8 @@ export function projectStatusFilter(
 ): ProjectStatusFilter {
   const content = moduleConfigForStep(modules, configModules, contentOwner);
   const shapes = pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
-  const failure = statusFilterFailure(statusFilterProblems(contentCollections(content), collectionsUi, shapes, httpPipelines));
+  const collections = contentCollections(content);
+  const failure = statusFilterFailure(statusFilterProblems(collections, collectionsUi, shapes, httpPipelines, coveredByLiveWhen(content, collections, collectionsUi)));
   const warning = unknownUnfilteredPipelines(collectionsUi, httpPipelines);
   return { ...(failure === undefined ? {} : { failure }), ...(warning === undefined ? {} : { warning }) };
 }

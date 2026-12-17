@@ -10,7 +10,7 @@ export interface QueueEntry {
   /** Percent of the body sent, 0–100. */
   progress: number
   message?: DisplayText
-  /** Error code of the last failed attempt; `TOO_LARGE` marks a file the client refused before sending. */
+  /** Error code of the last failed attempt; `TOO_LARGE` marks a file the client refused before sending, `TOO_MANY_PIXELS` an image the server refused for its dimensions. */
   code?: string
   file: { size: number }
 }
@@ -48,7 +48,7 @@ export interface UploadQueue {
 }
 
 const FINAL = new Set<QueueStatus>(['done', 'failed', 'cancelled', 'skipped'])
-const PERMANENT_CODES = new Set(['TOO_LARGE', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED'])
+const PERMANENT_CODES = new Set(['TOO_LARGE', 'TOO_MANY_PIXELS', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED'])
 
 /** Whether sending the item again could succeed: it failed or was cancelled, and not for its size or type. */
 export function isRetryable(item: Pick<QueueEntry, 'status' | 'code'>): boolean {

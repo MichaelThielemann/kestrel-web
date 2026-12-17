@@ -322,6 +322,18 @@ describe("projectStatusFilter", () => {
     expect(warning).toContain('news: unfilteredPipelines names "ghost", which no HTTP trigger reaches');
   });
 
+  it("leaves the reads of a collection to content-default when its liveWhen states the workflow's live status", () => {
+    const covered = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "live" } } } }];
+    const pipelines = [...shapes(news, workflowUi), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
+    expect(projectStatusFilter([content], covered, "content/default", workflowUi, pipelines, ["latestNews"])).toEqual({});
+  });
+
+  it("still reports the reads of a collection whose liveWhen names another status", () => {
+    const other = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "entwurf" } } } }];
+    const pipelines = [...shapes(news, workflowUi), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
+    expect(projectStatusFilter([content], other, "content/default", workflowUi, pipelines, ["latestNews"]).warning).toContain('pipeline "latestNews"');
+  });
+
   it("reports nothing for a project that filters everywhere", () => {
     expect(projectStatusFilter([content], configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
   });

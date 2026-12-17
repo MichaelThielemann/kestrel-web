@@ -292,6 +292,20 @@
   that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
   refuses the plugin and asks for an update.
   Upgrade rule: none; install the kestrel-cli of Kestrel 7, which `kestrel upgrade` asks for when it finds an older one.
+- With the `images` feature, `presetModuleConfig()` sets `media-default`'s `maxPixels` to the pixel limit of
+  `images-default`: 52 000 000, its `limitInputPixels` default, which the preset itself leaves unset. An image with
+  more pixels sent to `media.upload` is refused with `VALIDATION` before anything is stored; 3.x stored it and every
+  variant then failed, so visitors received the full original. The admin shows the image's size, the limit and a
+  smaller size in German or English. Uploads that name their id and the import are not checked, and neither are
+  AVIF, HEIC and TIFF. Set the limit with `overrides["@michaelthielemann/kestrel-images-default"] =
+  { limitInputPixels: … }`, which `maxPixels` follows, or set `maxPixels` on `media-default` to change only the upload check.
+  Upgrade rule: none, the value comes from the preset.
+- `presetModuleConfig()` also sets `content-default`'s `liveWhen` for `pages` and every mounted collection, the
+  workflow's live status the `site-default` routes already carry, and its `unfilteredPipelines` from the
+  `collectionsUi` entries. content-default refuses at boot an HTTP pipeline of your own that reads such a type with
+  `content.get` or `content.list` without that condition, as the layer's own status-filter check did for it. A module
+  list you write by hand gets a `checkPreset()` problem when the two `liveWhen` differ.
+  Upgrade rule: none, the boot error names the pipeline and the step.
 
 ### Added
 
@@ -379,6 +393,12 @@
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
 - `runtimeConfig.kestrel.limits.maxJsonBodyBytes` and `jsonBodyReadTimeoutMs` (see the Breaking entry on request body
   limits).
+- `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`
+  (`preset/pixel-limit-differs`) and a `liveWhen` of `content-default` that differs from the one of its `site-default`
+  route (`preset/live-when-differs`); it warns when `images-default` runs without `maxPixels`
+  (`preset/pixel-limit-unset`) or a routed type has no `liveWhen` in `content-default` (`preset/live-when-unset`).
+- The admin upload names an image refused for its pixels: its size in pixels and megapixels, the limit and a smaller
+  size, with the refusal not offered for retry.
 - `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
   A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
 - `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names

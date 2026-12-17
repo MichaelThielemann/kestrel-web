@@ -1,0 +1,69 @@
+import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { isRecord } from "./module-config";
+import type { PresetSink } from "./checkPreset";
+
+type ModuleList = readonly { use: string; config?: unknown }[];
+
+/** The `limitInputPixels` of images-default when nothing overrides it; the preset hands the same value to media-default as `maxPixels`. */
+export const DEFAULT_IMAGE_PIXEL_LIMIT = 52_000_000;
+
+const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
+const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
+const CONTENT_MODULE = "@michaelthielemann/kestrel-content-default";
+const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
+
+function configOf(modules: ModuleList, use: string): Record<string, unknown> | undefined {
+  const entry = modules.find((candidate) => candidate.use === use);
+  if (entry === undefined) return undefined;
+  const config = effectiveModuleConfig(entry);
+  return isRecord(config) ? config : {};
+}
+
+/**
+ * Reports a media-default `maxPixels` above images-default's `limitInputPixels`: an image between the two is stored and then
+ * gets no variants. Warns when images-default runs and `maxPixels` is not set at all, which lets such an image through.
+ */
+export function validatePixelLimits(modules: ModuleList, sink: PresetSink): void {
+  const media = configOf(modules, MEDIA_MODULE);
+  const images = configOf(modules, IMAGES_MODULE);
+  if (media === undefined || images === undefined) return;
+  const written = images.limitInputPixels;
+  const limit = typeof written === "number" ? written : DEFAULT_IMAGE_PIXEL_LIMIT;
+  const maxPixels = media.maxPixels;
+  if (typeof maxPixels !== "number") {
+    sink.warn({ code: "preset/pixel-limit-unset", message: `preset: media-default has no maxPixels while images-default decodes up to ${limit} pixels – an image above that is stored and then gets no variants; set maxPixels to ${limit} (presetModuleConfig() does)` });
+  } else if (maxPixels > limit) {
+    sink.report({ code: "preset/pixel-limit-differs", message: `preset: media-default accepts images up to maxPixels ${maxPixels}, but images-default decodes only up to limitInputPixels ${limit} – an image in between is stored without variants; set maxPixels to at most ${limit} or raise limitInputPixels` });
+  }
+}
+
+function conditionsOf(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
+function sameConditions(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+}
+
+/**
+ * Reports a type whose live condition differs between content-default's `liveWhen` and the `liveWhen` of its site-default
+ * route, and warns when site-default has a condition for a type that content-default has none for.
+ */
+export function validateLiveWhen(modules: ModuleList, sink: PresetSink): void {
+  const content = configOf(modules, CONTENT_MODULE);
+  const site = configOf(modules, SITE_MODULE);
+  const routes = site === undefined ? undefined : site.routes;
+  if (content === undefined || !isRecord(routes)) return;
+  const contentLive = conditionsOf(content.liveWhen);
+  for (const [type, route] of Object.entries(routes)) {
+    const siteConditions = conditionsOf(isRecord(route) ? route.liveWhen : undefined);
+    if (Object.keys(siteConditions).length === 0) continue;
+    const contentConditions = contentLive[type];
+    if (contentConditions === undefined) {
+      sink.warn({ code: "preset/live-when-unset", message: `preset: site-default routes "${type}" with liveWhen ${JSON.stringify(siteConditions)}, but content-default has no liveWhen for "${type}" – its reads are not checked against it; set liveWhen.${type} to the same condition (presetModuleConfig() does)` });
+    } else if (!sameConditions(conditionsOf(contentConditions), siteConditions)) {
+      sink.report({ code: "preset/live-when-differs", message: `preset: content-default liveWhen.${type} ${JSON.stringify(contentConditions)} differs from the liveWhen ${JSON.stringify(siteConditions)} of the site-default route "${type}" – both state when a "${type}" document is live; make them the same` });
+    }
+  }
+}
