@@ -6,6 +6,7 @@ const NONCED_TAG = /<script(?=[\s>])[^>]*>|<link(?=\s)[^>]*\srel=["']?moduleprel
 const NONCE_ATTRIBUTE = /\snonce=("[^"]*"|'[^']*'|[^\s>]*)/gi;
 const OWN_POLICY = "kestrelAdminCsp";
 const MODES = ["enforce", "report-only", "off"] as const;
+const OWN_DIRECTIVES = /^(script-src(-elem|-attr)?|object-src|base-uri|frame-ancestors)$/;
 
 export type AdminCspMode = (typeof MODES)[number];
 
@@ -32,9 +33,32 @@ interface HtmlChunks {
   bodyAppend: string[];
 }
 
-/** The policy every admin answer carries; styles stay unrestricted, so stylesheets from a project's `app.head` keep loading. */
-export function adminContentSecurityPolicy(nonce: string): string {
-  return `script-src 'nonce-${nonce}' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`;
+/**
+ * The directives of `runtimeConfig.kestrel.adminCspDirectives` the admin policy carries after its own, normalised to
+ * `name value; name value`, or `undefined` for an empty value. A directive the layer sets itself, a directive named
+ * twice and a character a response header cannot carry stop the start.
+ */
+export function adminCspDirectives(value: unknown): string | undefined {
+  const text = String(value ?? "").trim();
+  if (/[^\t\x20-\x7e\x80-\xff]/.test(text)) throw new Error("admin csp: adminCspDirectives (NUXT_KESTREL_ADMIN_CSP_DIRECTIVES) may only hold characters a response header can carry: one line, no characters beyond Latin-1");
+  const directives = text.split(";").map((directive) => directive.trim().replace(/\s+/g, " ")).filter((directive) => directive !== "");
+  const names = new Set<string>();
+  for (const directive of directives) {
+    const name = directive.split(" ")[0]?.toLowerCase() ?? "";
+    if (OWN_DIRECTIVES.test(name)) throw new Error(`admin csp: adminCspDirectives (NUXT_KESTREL_ADMIN_CSP_DIRECTIVES) may not set ${name}, which the layer's policy sets itself`);
+    if (names.has(name)) throw new Error(`admin csp: adminCspDirectives (NUXT_KESTREL_ADMIN_CSP_DIRECTIVES) names ${name} twice`);
+    names.add(name);
+  }
+  return directives.length === 0 ? undefined : directives.join("; ");
+}
+
+/**
+ * The policy every admin answer carries. Without `extra` styles, fonts, images and requests stay unrestricted, so
+ * stylesheets and services from a project's `app.head` keep loading; `extra` comes from {@link adminCspDirectives}.
+ */
+export function adminContentSecurityPolicy(nonce: string, extra?: string): string {
+  const own = `script-src 'nonce-${nonce}' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`;
+  return extra === undefined ? own : `${own}; ${extra}`;
 }
 
 /** Sets `nonce` on every `<script>` and `<link rel="modulepreload">` of an HTML chunk, replacing a nonce the tag already had. */
@@ -63,6 +87,7 @@ function setPolicy(event: H3Event, header: string, policy: string): void {
 
 export default defineNitroPlugin((nitro) => {
   const configured: unknown = useRuntimeConfig().kestrel?.adminCsp;
+  const extra = adminCspDirectives(useRuntimeConfig().kestrel?.adminCspDirectives);
   const mode = adminCspMode(configured);
   const warning = adminCspStartupWarning(configured);
   if (warning !== undefined) console.warn(warning);
@@ -72,7 +97,7 @@ export default defineNitroPlugin((nitro) => {
     if (!isAdminPath(getRequestURL(event).pathname, useRuntimeConfig(event).app.baseURL)) return;
     const nonce = randomBytes(16).toString("base64");
     nonceChunks(html, nonce);
-    setPolicy(event, header, adminContentSecurityPolicy(nonce));
+    setPolicy(event, header, adminContentSecurityPolicy(nonce, extra));
     setResponseHeader(event, "cache-control", "no-store");
   });
 });

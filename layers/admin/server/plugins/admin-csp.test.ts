@@ -38,6 +38,7 @@ function shell(): HtmlContext {
 
 const baseURL = { value: "/" };
 const adminCsp = { value: undefined as unknown };
+const directives = { value: undefined as unknown };
 
 async function loadHook(): Promise<RenderHtml> {
   const module = await import("./admin-csp");
@@ -76,9 +77,10 @@ describe("admin content security policy", () => {
     vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
     vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string | string[]) => event.headers.set(name, value));
     vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
-    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: baseURL.value }, kestrel: { adminCsp: adminCsp.value } }));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: baseURL.value }, kestrel: { adminCsp: adminCsp.value, adminCspDirectives: directives.value } }));
     baseURL.value = "/";
     adminCsp.value = "enforce";
+    directives.value = "";
   });
 
   afterEach(() => {
@@ -183,6 +185,55 @@ describe("admin content security policy", () => {
       expect(csp, path).toBeUndefined();
       expect(html, path).toEqual(shell());
     }
+  });
+});
+
+describe("admin content security policy directives of the project", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
+    vi.stubGlobal("getRequestURL", (event: FakeEvent) => new URL(event.path, "http://localhost"));
+    vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string | string[]) => event.headers.set(name, value));
+    vi.stubGlobal("getResponseHeader", (event: FakeEvent, name: string) => event.headers.get(name));
+    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/" }, kestrel: { adminCsp: adminCsp.value, adminCspDirectives: directives.value } }));
+    adminCsp.value = "enforce";
+    directives.value = "";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("adds no directive while the setting is empty or missing", async () => {
+    const { adminCspDirectives } = await import("./admin-csp");
+    for (const value of [undefined, null, "", " ; ", ";"]) expect(adminCspDirectives(value), String(value)).toBeUndefined();
+  });
+
+  it("appends the configured directives after the layer's own, normalised", async () => {
+    directives.value = " default-src 'self';  style-src 'self' 'unsafe-inline'   https://fonts.googleapis.com ; font-src https://fonts.gstatic.com; ";
+    const { csp } = render(await loadHook(), "/admin/login");
+    expect(csp).toBe(`${adminPolicy(nonceOf(csp))}; default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com`);
+  });
+
+  it("appends them to the report-only policy as well", async () => {
+    adminCsp.value = "report-only";
+    directives.value = "default-src 'self'";
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const event: FakeEvent = { path: "/admin", headers: new Map(), context: {} };
+    (await loadHook())(shell(), { event });
+    expect(String(event.headers.get("content-security-policy-report-only"))).toMatch(/; default-src 'self'$/);
+  });
+
+  it("stops the start on a directive the layer sets itself, on a directive named twice and on a line break", async () => {
+    const { adminCspDirectives } = await import("./admin-csp");
+    for (const name of ["script-src", "Script-Src", "script-src-elem", "script-src-attr", "object-src", "base-uri", "frame-ancestors"]) {
+      expect(() => adminCspDirectives(`default-src 'self'; ${name} 'self'`), name).toThrow(`may not set ${name.toLowerCase()}, which the layer's policy sets itself`);
+    }
+    expect(() => adminCspDirectives("img-src 'self'; img-src data:")).toThrow("names img-src twice");
+    expect(() => adminCspDirectives("default-src 'self'\nstyle-src 'self'")).toThrow("may only hold characters a response header can carry");
+    directives.value = "script-src 'unsafe-inline'";
+    await expect(loadHook()).rejects.toThrow("may not set script-src");
   });
 });
 

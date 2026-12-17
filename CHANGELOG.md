@@ -102,6 +102,12 @@
   with `preset/migrate-on-restore-unused`. `docs/migrations.md` ("Restoring an older revision") names what the step
   cannot repair.
 
+- `runtimeConfig.kestrel.adminCspDirectives` (`NUXT_KESTREL_ADMIN_CSP_DIRECTIVES`) adds directives of the project's own
+  to the admin's `Content-Security-Policy`, after the layer's, such as `default-src 'self'` and a `style-src` that lists
+  the stylesheet origins the admin may load. It is empty by default, so the admin keeps loading styles, fonts, images,
+  maps and requests from any origin, and it never reaches the public pages or the preview. A directive the layer sets
+  (`script-src` and its `-elem`/`-attr` forms, `object-src`, `base-uri`, `frame-ancestors`), a directive named twice or
+  a line break stops the start. `docs/deployment.md` §7 lists the directives the admin shell runs under.
 - Docs: `deployment.md` recommends `MALLOC_MMAP_THRESHOLD_=131072` for servers with glibc, in the systemd unit, the
   Cloud Foundry manifest and the media memory note, and says why the Alpine container example leaves it out. The
   project template's README names it for starting the production build.
