@@ -3,7 +3,7 @@ import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 import { unflatten } from "devalue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -247,6 +247,27 @@ function shapeProblems(key: string, value: unknown, unknown: string[]): string[]
   return [];
 }
 
+const ADMIN_ROOT = /^\.\.\/\.\.\/layers\/admin\/app\/(pages|layouts|middleware)\//;
+const PUBLIC_ROOT = /^\.\.\/\.\.\/layers\/public\/app\/(pages|layouts)\//;
+
+function filesOf(dependencies: unknown): string[] {
+  if (!isRecord(dependencies)) return [];
+  return ["preload", "styles"].flatMap((kind) => Object.values(isRecord(dependencies[kind]) ? dependencies[kind] : {}).map((meta) => (isRecord(meta) ? String(meta.file) : "")));
+}
+
+async function adminOnlyFiles(): Promise<Set<string>> {
+  const loaded: unknown = await import(pathToFileURL(join(OUTPUT, "server", "chunks", "virtual", "precomputed.mjs")).href);
+  const precomputed = record(record(loaded, "precomputed module").default, "precomputed manifest");
+  const dependencies = record(precomputed.dependencies, "dependencies");
+  const entries = Array.isArray(precomputed.entrypoints) ? precomputed.entrypoints.map(String) : [];
+  const publicFiles = new Set([...entries, ...Object.keys(dependencies).filter((id) => PUBLIC_ROOT.test(id))].flatMap((id) => filesOf(dependencies[id])));
+  return new Set(Object.keys(dependencies).filter((id) => ADMIN_ROOT.test(id)).flatMap((id) => filesOf(dependencies[id])).filter((file) => !publicFiles.has(file)));
+}
+
+function prefetchHrefs(html: string): string[] {
+  return [...html.matchAll(/<link\b[^>]*\brel="prefetch"[^>]*>/g)].map((tag) => /\bhref="([^"]*)"/.exec(tag[0])?.[1] ?? "");
+}
+
 let buildId = "";
 
 function productionEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
@@ -340,6 +361,16 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         const html = await (await fetch(`${base}${path}`)).text();
         expect(htmlAttribute(html, "data-kestrel-delivery"), path).toBeNull();
         expect(htmlAttribute(html, "data-kestrel-build"), path).toBe(buildId);
+      }
+    });
+
+    it("prefetches no admin chunk from a published page, exported or rendered on the Node origin", async () => {
+      const admin = await adminOnlyFiles();
+      expect(admin.size).toBeGreaterThan(0);
+      for (const path of PUBLISHED_PATHS) {
+        for (const html of [readFileSync(page(path), "utf8"), await (await fetch(`${base}${path}`)).text()]) {
+          expect(prefetchHrefs(html).filter((href) => admin.has(href.split("/").pop() ?? "")), path).toEqual([]);
+        }
       }
     });
 

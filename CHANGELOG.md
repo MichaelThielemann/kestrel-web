@@ -677,6 +677,12 @@
 
 ### Fixed
 
+- A public page no longer prefetches the admin. The admin layer's build marks every client chunk and stylesheet that
+  no public entry point reaches with `prefetch: false` in the build manifest: the admin pages, the project's own pages
+  under `/admin` included, the admin layout and middleware, a field component a project registers, and the shared
+  chunks only these load. Prefetch between public chunks stays. A published page of the playground prefetches nothing
+  instead of 23 files (about 350 KB, 106 KB gzip), in server-rendered and statically exported HTML alike; the admin
+  loads its chunks when it is opened, as before.
 - A field component registered with `registerFieldComponent()` from a Nuxt plugin no longer pulls the admin into the
   public site. `utils/field-registry.ts` imports no component; the built-in field components are imported only by the
   admin's field renderer (`utils/field-components/builtin.ts`), which takes a registered component before the built-in
