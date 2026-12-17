@@ -240,6 +240,10 @@
   taken while either key had another value. `update.localBoot.readyPath` of the environment file stays `/api/ready`.
   Upgrade rule: none; only `kestrel update` and `kestrel restore` read the hook's answer, and a project has nothing to
   change.
+- The layer's `package.json` declares `pluginApi: 8` in its `kestrel` field: its upgrade rules read the Kestrel version
+  that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
+  refuses the plugin and asks for an update.
+  Upgrade rule: none; install the kestrel-cli of Kestrel 7, which `kestrel upgrade` asks for when it finds an older one.
 
 ### Added
 
@@ -395,6 +399,9 @@
   cannot repair.
 - `StaleStatus` carries `orphans` (`{ at, count, paths } | null`): the page outputs under the export prefix that no
   status row owns, with the first 20 paths, as the last orphan scan of `delivery.resumeStale` found them.
+- The data model the upgrade plugin hands `kestrel upgrade data` gives each field of `shared/model.ts` the type
+  `content-default` stores it as, so `data/column-type` names a field whose column holds the other kind of type, which
+  `persistence-sqlite` of Kestrel 7 refuses to open.
 
 - `runtimeConfig.kestrel.adminCspDirectives` (`NUXT_KESTREL_ADMIN_CSP_DIRECTIVES`) adds directives of the project's own
   to the admin's `Content-Security-Policy`, after the layer's, such as `default-src 'self'` and a `style-src` that lists

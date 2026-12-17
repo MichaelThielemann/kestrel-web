@@ -63,4 +63,20 @@ describe("dataModel(), verified against a real data report", () => {
     const one = await runData(dir, await seedDb(dir, { _titlePosition: "string" }, { _titlePosition: "suffix" }), outFile);
     expect(one.underscoreFields["settings._titlePosition"]).toEqual({ unlocalized: 1 });
   }, 60_000);
+
+  it("data --db names a field whose column holds the other kind of type than content-default stores it as", async () => {
+    const dir = await prepare();
+    const dbFile = await seedDb(dir, { titleSeparator: "number", title__en: "string" });
+    const report = await runData(dir, dbFile, join(dir, "report.json"));
+    const findings = report.findings.filter((f) => f.rule === "data/column-type");
+    expect(findings.map((f) => f.where.path)).toEqual(["settings.titleSeparator"]);
+    expect(findings[0]?.message).toContain('"settings.titleSeparator" is declared as string');
+  }, 60_000);
+
+  it("data --db finds no column type to report when the stored columns match the model", async () => {
+    const dir = await prepare();
+    const dbFile = await seedDb(dir, { titleSeparator: "string", title__en: "string", navigation__en: "json" });
+    const report = await runData(dir, dbFile, join(dir, "report.json"));
+    expect(report.findings.filter((f) => f.rule === "data/column-type")).toEqual([]);
+  }, 60_000);
 });

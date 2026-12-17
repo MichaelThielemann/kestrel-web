@@ -27,7 +27,7 @@
   ],
   "kestrel": {
     "plugin": "./cli/plugin.mjs",
-    "pluginApi": 6,
+    "pluginApi": 8,
     "engine": "^6.1.0"
   },
   "publishConfig": {

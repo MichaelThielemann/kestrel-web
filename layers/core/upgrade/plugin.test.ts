@@ -52,9 +52,9 @@ describe("the layer's upgrade plugin", () => {
     }
   });
 
-  it("declares plugin API 6, the first that calls its ops hook", () => {
+  it("declares plugin API 8, the first that hands its rules the starting kestrel version and reads a field's stored type", () => {
     expect(createLayerPlugin().dataFindings).toBeTypeOf("function");
     expect(createLayerPlugin().ops).toBeTypeOf("function");
-    expect(PLUGIN_API).toBe(6);
+    expect(PLUGIN_API).toBe(8);
   });
 });

@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { createJiti } from "jiti";
 import { findCalls, firstArgument, objectProperty, parseTs, stringValue } from "@michaelthielemann/kestrel-upgrade/codemods";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { FIELD_STORAGE } from "@michaelthielemann/kestrel-content-default/impl";
 import type { KestrelConfigInput } from "@michaelthielemann/kestrel";
 import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
@@ -384,13 +385,22 @@ function dataRoutesOf(collections: Record<string, CollectionModel>, collectionsU
   return routes;
 }
 
+function storageTypeOf(def: unknown): DataContentField["type"] {
+  if (!isRecord(def) || typeof def.type !== "string") return undefined;
+  const type = def.type;
+  return Object.entries(FIELD_STORAGE).find(([name]) => name === type)?.[1];
+}
+
 function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<string, WorkflowUi>): DataContentModel | undefined {
   if (!isRecord(value) || !isRecord(value.types)) return undefined;
   const types: Record<string, DataContentType> = {};
   for (const [typeName, type] of Object.entries(value.types)) {
     if (!isRecord(type) || !isRecord(type.fields)) continue;
     const fields: Record<string, DataContentField> = {};
-    for (const [field, def] of Object.entries(type.fields)) fields[field] = { localized: isRecord(def) && def.localized === true };
+    for (const [field, def] of Object.entries(type.fields)) {
+      const stored = storageTypeOf(def);
+      fields[field] = { localized: isRecord(def) && def.localized === true, ...(stored === undefined ? {} : { type: stored }) };
+    }
     types[typeName] = { fields };
   }
   const locales = value.locales;
@@ -409,10 +419,11 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
 /**
  * Supplies `UpgradePlugin.dataModel(root)`: loads `shared/model.ts` at `root` (not a scratch copy — the
  * `data` command never runs `nuxt prepare`) through jiti with the same `#kestrel/*` aliases as
- * `loadLayerProject`, then reads its `contentModel` export. `file` points `model/underscore-field`'s rename
- * at `shared/model.ts` itself instead of the built-in default (`LoadedProject.configFile`, which never has
- * the layer's content model inline). `undefined` on any load or shape failure, which skips underscore-field
- * counting for this run without failing the rest of `data`.
+ * `loadLayerProject`, then reads its `contentModel` export. Each field carries the `persistence@1` type
+ * `content-default` stores it as, which `data/column-type` compares with the stored column. `file` points
+ * `model/underscore-field`'s rename at `shared/model.ts` itself instead of the built-in default
+ * (`LoadedProject.configFile`, which never has the layer's content model inline). `undefined` on any load or
+ * shape failure, which skips the model's data checks for this run without failing the rest of `data`.
  *
  * Runs in place, against `root` itself, on every `check`/`fix` round too: `dataModel(root)` has no scratch
  * copy to import from (unlike `load(root, scratch, cache)`), and whether any field actually needs the
