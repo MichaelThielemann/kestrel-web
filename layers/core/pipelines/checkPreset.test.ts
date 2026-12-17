@@ -707,19 +707,17 @@ describe("a field schema no write pipeline checks", () => {
   });
 
   function unchecked(testOptions: PresetOptions): { pipeline?: string; message: string }[] {
-    return checkPreset(testOptions).warnings.filter((warning) => warning.code === "preset/unchecked-field-schema").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
+    return checkPreset(testOptions).problems.filter((problem) => problem.code === "preset/unchecked-field-schema").map(({ pipeline, message }) => (pipeline === undefined ? { message } : { pipeline, message }));
   }
 
-  it("warns per write pipeline when definePreset() is not given the field type, and definePreset() still composes", () => {
+  it("reports a problem per write pipeline when definePreset() is not given the field type, and definePreset() throws", () => {
     const testOptions = options(base);
-    expect(checkPreset(testOptions).problems).toEqual([]);
     expect(unchecked(testOptions)).toEqual(["createNews", "updateNews"].map((pipeline) => ({
       pipeline,
       message: `preset: module "@michaelthielemann/kestrel-validate-jsonschema" has a schema for "news.rating", but pipeline "${pipeline}" never runs "validate.check:news.rating" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
     })));
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => definePreset(testOptions)).not.toThrow();
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(checkPreset(testOptions).warnings.map((warning) => warning.code)).not.toContain("preset/unchecked-field-schema");
+    expect(() => definePreset(testOptions)).toThrow(/has a schema for "news\.rating", but pipeline "createNews" never runs "validate\.check:news\.rating"/);
   });
 
   it("stays silent once definePreset() gets the field type", () => {
@@ -737,7 +735,8 @@ describe("a field schema no write pipeline checks", () => {
 
   it("leaves an override that drops the composed step to the guard warning", () => {
     const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.create:news"] }, "events.emit:news.created"];
-    const { warnings } = checkPreset(options({ ...base, fieldTypes, overrides: { createNews } }));
+    const { problems, warnings } = checkPreset(options({ ...base, fieldTypes, overrides: { createNews } }));
+    expect(problems.map((problem) => problem.code)).not.toContain("preset/unchecked-field-schema");
     expect(warnings.map((warning) => warning.code)).toEqual(["preset/override-drops-guard"]);
   });
 

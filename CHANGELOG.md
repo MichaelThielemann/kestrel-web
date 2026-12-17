@@ -58,6 +58,13 @@
   `collectionLayoutProblems(contentTypes, collectionsUi)` in `#kestrel/collections-ui` lists the problems.
   Upgrade rule: `kestrel check` reports each collection problem as a `collection-layout` error, and the build names
   each block; add the field to the layout, or list it in `editorOwned` when the editor handles it elsewhere (manual).
+- `preset/unchecked-field-schema` is an error: `definePreset()` throws, and `checkPreset()` returns it in `problems`,
+  for an inline schema `<collection>.<field>` of `validate-jsonschema` that a write pipeline of the collection never
+  runs `validate.check:<collection>.<field>` for, naming the field and the pipeline. An excluded pipeline, an override
+  that drops the composed step (`preset/override-drops-guard`), a schema file and a key without a field of the model
+  are still skipped. `preset/module-without-feature` stays a warning.
+  Upgrade rule: `preset/problem` reports it (manual); pass the same `fieldTypes` to `presetModuleConfig()` and
+  `definePreset()`, or run the step in an override of the pipeline.
 
 ### Added
 

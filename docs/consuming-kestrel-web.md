@@ -1694,8 +1694,8 @@ stay checked alongside your addition.
   `console.warn`, not an error — you may use the module with pipelines of your own instead of the preset's.
 - An inline schema `<collection>.<field>` in the `validate-jsonschema` entry, for a field of `collections`, that a
   write pipeline of the collection (`create<Name>`, `update<Name>`, `set<Name>`) never runs
-  `validate.check:<collection>.<field>` for → `preset/unchecked-field-schema`, a `console.warn` per pipeline; the
-  field is saved without its schema. The usual cause is `fieldTypes` given to `presetModuleConfig()` but not to
+  `validate.check:<collection>.<field>` for → `preset/unchecked-field-schema`, throws, naming the field and the
+  pipeline, and `kestrel check` reports it as an error: the field would be saved without its schema. The usual cause is `fieldTypes` given to `presetModuleConfig()` but not to
   `definePreset()`; pass both the same map, or run the step in an override. An excluded pipeline is skipped, and so
   is an override that drops the composed step, which `preset/override-drops-guard` reports.
 - An `overrides` entry that drops the atomic group of a preset write pipeline → throws, naming the

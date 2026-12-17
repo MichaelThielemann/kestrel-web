@@ -356,8 +356,8 @@ describe("field schemas the preset checks on write", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), features: allFeatures, collectionsUi: playgroundCollectionsUi });
     const uncheckedOf = (fieldTypesGiven: boolean): string[] =>
       checkPreset({ modules, features: allFeatures, collections: contentTypes, collectionsUi: playgroundCollectionsUi, ...(fieldTypesGiven ? { fieldTypes } : {}) })
-        .warnings.filter((warning) => warning.code === "preset/unchecked-field-schema")
-        .map((warning) => warning.pipeline ?? "");
+        .problems.filter((problem) => problem.code === "preset/unchecked-field-schema")
+        .map((problem) => problem.pipeline ?? "");
     expect(uncheckedOf(true)).toEqual([]);
     expect(uncheckedOf(false)).toEqual(["createPage", "updatePage"]);
   });

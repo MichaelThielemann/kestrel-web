@@ -1095,7 +1095,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   triggers = triggers.filter((trigger) => !excludeSet.has(trigger.pipeline));
 
   for (const { key, pipeline } of uncheckedFieldSchemas(options.modules, collections, options.collectionsUi, composedPipelines, pipelines)) {
-    sink.warn({
+    sink.report({
       code: "preset/unchecked-field-schema",
       pipeline,
       message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has a schema for "${key}", but pipeline "${pipeline}" never runs "validate.check:${key}" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
