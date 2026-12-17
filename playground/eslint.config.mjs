@@ -269,6 +269,16 @@ export default withNuxt(
     },
   },
   {
+    name: 'kestrel/type-aware-project-storybook',
+    files: ['.storybook/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['.storybook/tsconfig.json'],
+        tsconfigRootDir: repoRoot,
+      },
+    },
+  },
+  {
     name: 'kestrel/type-aware-project-examples',
     files: ['examples/**/*.ts'],
     languageOptions: {

@@ -1,0 +1,7 @@
+{
+  "extends": "../playground/.nuxt/tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["../playground/.nuxt/nuxt.d.ts", "./*.ts"]
+}

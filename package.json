@@ -50,7 +50,10 @@
     "test:e2e:populated": "node e2e/populated.ts",
     "test:e2e:queue": "node e2e/queue.ts",
     "test:e2e:visual": "node e2e/visual.ts",
-    "test:e2e:ci-fonts": "node e2e/ci-fonts.ts"
+    "test:e2e:ci-fonts": "node e2e/ci-fonts.ts",
+    "storybook": "storybook dev --port 6006 --no-open",
+    "build-storybook": "storybook build --output-dir storybook-static",
+    "storybook:axe": "node scripts/storybook-axe.ts"
   },
   "dependencies": {
     "@babel/parser": "^8.0.4",
@@ -133,6 +136,9 @@
     "@nuxt/eslint": "^1.9.0",
     "@nuxt/test-utils": "^4.3.2",
     "@playwright/test": "1.63.0",
+    "@storybook/addon-a11y": "^11.0.5",
+    "@storybook/vue3-vite": "^11.0.5",
+    "@vitejs/plugin-vue": "^6.0.11",
     "@vue-flow/core": "^1.48.2",
     "@vue/test-utils": "^2.5.0",
     "eslint": "^9.39.1",
@@ -141,7 +147,11 @@
     "nuxt": "^4.6.4",
     "openapi-typescript": "^7.13.0",
     "playwright-core": "1.63.0",
+    "storybook": "^11.0.5",
+    "storybook-addon-pseudo-states": "^11.0.5",
     "tsx": "^4.23.13",
+    "unimport": "^7.0.2",
+    "vite": "^8.3.8",
     "vitest": "^4.1.12",
     "vue": "^3.5.35",
     "vue-router": "^5.2.0",
