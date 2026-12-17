@@ -2527,9 +2527,12 @@ API to every address. Other reads under `/api/`, such as a search, stay in `site
 `/api/admin/*` and the media folders, trash and list are admin reads. `ids` counts as given when any `ids` value
 holds a non-empty entry between commas; with `anonymousList: "all"` in the `media-default` entry,
 `GET /api/media` without `ids` stays in `site`.
-The list limits where a session is accepted only for the routes it guards: a public read route answers a valid
-session or token from every address `site` admits with the signed-in view, so keep credentials away from
-those addresses as well.
+A session is accepted only where the `admin` list admits it: while the list is set, a request the `site` list admits
+from an address outside the `admin` list reaches its handler without `Authorization` and without the session cookie
+(the other cookies stay), so a public read answers it as anonymous, without drafts or collections closed to
+anonymous readers. Nitro's in-process requests keep both. `NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all`
+(`kestrel.access.siteCredentials`, default `admin`) keeps them on every admitted request, so a valid session or
+token is answered with the signed-in view from every address `site` admits.
 An empty `admin` list leaves `/admin` and the sign-in open to every address; a production start logs one warning
 for it, which adds that no second factor is active when the config has no `mfa-totp` entry, one with
 `enforce: "none"`, or a `login` pipeline without `mfa.check`. The list stays empty by default and `nuxt dev` does not warn.
@@ -3691,6 +3694,7 @@ to the rule, so it reports the setting all the same; nothing is changed.
 | Setting | Default in 4.0 | To keep the 3.x behaviour |
 | --- | --- | --- |
 | `kestrel.access.probeDetails` | `admin`: `error`, `state` and `uptimeSeconds` of `/api/health` and `/api/ready` reach only a signed-in user with `system.manage` from inside the `admin` list (`docs/deployment.md` §8) | `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` |
+| `kestrel.access.siteCredentials` | `admin`: while an `admin` list is set, a `site` request from outside it loses `Authorization` and the session cookie and is answered as anonymous (§7) | `NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all` |
 | `kestrel.hstsMaxAge` | unset: `Strict-Transport-Security: max-age=31536000` on every answer of the production server while the session cookie is marked `Secure`; a proxy that sets HSTS itself hides the process's header (`docs/deployment.md` §7) | `NUXT_KESTREL_HSTS_MAX_AGE=0` |
 
 #### preset-robots-policy

@@ -32,13 +32,14 @@ interface Access {
   policy?: Partial<ClientAddressPolicy>;
   probes?: AccessRules["probes"];
   anonymousMediaList?: boolean;
+  strip?: string;
 }
 
 const warned: Array<string | undefined> = [];
 
-function rules({ admin, site, policy, probes, anonymousMediaList }: Access): AccessRules {
+function rules({ admin, site, policy, probes, anonymousMediaList, strip }: Access): AccessRules {
   const full: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [], ...policy };
-  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
+  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), ...(strip === undefined ? {} : { stripSiteCredentials: strip }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
 }
 
 function nitroLikeApp(access: AccessRules): Server {
@@ -47,6 +48,8 @@ function nitroLikeApp(access: AccessRules): Server {
   const router = createRouter({ preemptive: true });
   router.get("/api/ready", eventHandler((event) => probeBody(event, { uptimeSeconds: 1, ready: true }, "ready")));
   router.get("/api/health", eventHandler((event) => ({ minimal: answeredWithoutClientHeader(event) })));
+  router.get("/echo", eventHandler((event) => ({ node: { authorization: event.node.req.headers.authorization ?? null, cookie: event.node.req.headers.cookie ?? null }, web: { authorization: event.headers.get("authorization"), cookie: event.headers.get("cookie") } })));
+  router.get("/api/admin/echo", eventHandler((event) => ({ authorization: event.node.req.headers.authorization ?? null, cookie: event.node.req.headers.cookie ?? null })));
   router.use("/api/**", eventHandler(createKestrelHandler(runner, { mountPath: "/api" })));
   router.use("/**", eventHandler(() => "page"));
   app.use(router);
@@ -283,5 +286,44 @@ describe("in-process requests", () => {
     const req = { url: "/api/users", method: "GET", headers: {}, socket: { __unenv__: {}, remoteAddress: "" } };
     const event = createEvent(boundaryCast<Parameters<typeof createEvent>[0]>(req, "host"), boundaryCast<Parameters<typeof createEvent>[1]>({}, "host"));
     expect(() => guardAccess(event, access)).not.toThrow();
+  });
+});
+
+const SESSION = "__Host-kestrel_token";
+const CREDENTIALS = { authorization: "Bearer token-1", cookie: `theme=dark; ${SESSION}=token-2; consent=yes` };
+
+describe("credentials of site requests from outside the admin list", () => {
+  it("reach the handler without Authorization and the session cookie, keeping the other cookies", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION });
+    const answer = await send(target, "/echo", CREDENTIALS);
+    expect(answer.status).toBe(200);
+    expect(JSON.parse(answer.body)).toEqual({ node: { authorization: null, cookie: "theme=dark; consent=yes" }, web: { authorization: null, cookie: "theme=dark; consent=yes" } });
+  });
+
+  it("drop the cookie header when the session cookie was its only pair", async () => {
+    const target = await listenTcp({ admin: "10.0.0.0/8", strip: SESSION });
+    expect(JSON.parse((await send(target, "/echo", { cookie: `${SESSION}=token-2` })).body)).toMatchObject({ node: { cookie: null }, web: { cookie: null } });
+  });
+
+  it("keep both from inside the admin list, with an empty admin list and without the setting", async () => {
+    const kept = { authorization: "Bearer token-1", cookie: CREDENTIALS.cookie };
+    for (const access of [{ admin: "127.0.0.1", strip: SESSION }, { strip: SESSION }, { admin: "10.0.0.0/8" }]) {
+      const target = await listenTcp(access);
+      expect(JSON.parse((await send(target, "/echo", CREDENTIALS)).body), JSON.stringify(access)).toEqual({ node: kept, web: kept });
+      await closeServer();
+    }
+  });
+
+  it("leave a request of the admin scope alone", async () => {
+    const target = await listenTcp({ admin: "127.0.0.1", site: "127.0.0.1", strip: SESSION });
+    expect(JSON.parse((await send(target, "/api/admin/echo", CREDENTIALS)).body)).toEqual({ authorization: "Bearer token-1", cookie: CREDENTIALS.cookie });
+  });
+
+  it("leave an in-process request alone", () => {
+    const access = rules({ admin: "10.0.0.0/8", strip: SESSION });
+    const req = { url: "/echo", method: "GET", headers: { ...CREDENTIALS }, socket: { __unenv__: {}, remoteAddress: "" } };
+    const event = createEvent(boundaryCast<Parameters<typeof createEvent>[0]>(req, "host"), boundaryCast<Parameters<typeof createEvent>[1]>({}, "host"));
+    guardAccess(event, access);
+    expect(event.node.req.headers).toEqual(CREDENTIALS);
   });
 });

@@ -19,6 +19,12 @@ const CHANGED: readonly ChangedDefault[] = [
     suggestion: "a monitor that reads error, state or uptimeSeconds without signing in needs NUXT_KESTREL_ACCESS_PROBE_DETAILS=all",
   },
   {
+    key: "siteCredentials",
+    variable: "NUXT_KESTREL_ACCESS_SITE_CREDENTIALS",
+    message: "while an admin list is set, a site request from outside it reaches its handler without Authorization and the session cookie and is answered as anonymous",
+    suggestion: "a client outside the admin list that reads drafts or closed collections with a token or a session needs its address in the admin list, or NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all",
+  },
+  {
     key: "hstsMaxAge",
     variable: "NUXT_KESTREL_HSTS_MAX_AGE",
     message: "the production server sends Strict-Transport-Security: max-age=31536000 on every answer while the session cookie is marked Secure",

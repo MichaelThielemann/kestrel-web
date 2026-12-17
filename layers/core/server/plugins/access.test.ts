@@ -75,6 +75,44 @@ describe("access plugin probe settings", () => {
   });
 });
 
+describe("access plugin site credentials", () => {
+  beforeEach(() => {
+    project.modules.length = 0;
+    project.pipelines.length = 0;
+    vi.resetModules();
+    vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("strips the Secure session cookie and Authorization from site requests outside the admin list by default", async () => {
+    const access = await loadWith({});
+    expect(access.accessLists()).toMatchObject({ siteCredentials: "admin", stripSiteCredentials: "__Host-kestrel_token" });
+  });
+
+  it("names the plain session cookie when the cookie is not marked Secure", async () => {
+    project.modules.push({ use: "@michaelthielemann/kestrel-authn-multi", config: { secureCookie: false } });
+    expect((await loadWith({ siteCredentials: " " })).accessLists().stripSiteCredentials).toBe("kestrel_token");
+  });
+
+  it("keeps the credentials with siteCredentials all", async () => {
+    const lists = (await loadWith({ siteCredentials: "all" })).accessLists();
+    expect(lists.siteCredentials).toBe("all");
+    expect(lists.stripSiteCredentials).toBeUndefined();
+  });
+
+  it("keeps the layer's runtime config default at stripping", async () => {
+    const source = await readFile(new URL("../../nuxt.config.ts", import.meta.url), "utf8");
+    expect(source).toMatch(/access: \{[^}]*siteCredentials: "admin"/);
+  });
+
+  it("stops the start on a value it does not know", async () => {
+    await expect(loadWith({ siteCredentials: "none" })).rejects.toThrow('ip allowlist: siteCredentials must be one of "admin", "all", got "none"');
+  });
+});
+
 describe("access plugin media listing", () => {
   beforeEach(() => {
     project.modules.length = 0;

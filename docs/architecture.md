@@ -347,13 +347,15 @@ server reads it from the environment and falls back to the process cwd (it decid
 and the `here()` helper of a config resolve).
 
 IP allowlists: `server/plugins/access.ts` parses `runtimeConfig.kestrel.access` (`admin`, `site`,
-`trustProxy`, `proxyHops`, `trustedHeader`, `trustedProxies`, `probes`, `probeDetails`) into `net.BlockList`s and the core's
+`trustProxy`, `proxyHops`, `trustedHeader`, `trustedProxies`, `probes`, `probeDetails`, `siteCredentials`) into `net.BlockList`s and the core's
 `clientIpResolver` at start (an invalid entry throws); `server/middleware/ip-allowlist.ts` calls `guardAccess`
 (`utils/ip-allowlist.ts`) for every request. It maps the request to a scope with `accessScope` (admin UI,
 admin/account API, all API writes and the signed-in reads of the media library, that is folders, trash and a
 list without `ids` unless `media-default` lists anonymously, are `admin`, everything else `site`), classifying `routedPath`: the
 path with dot segments resolved and each segment decoded, which is the path the API adapter routes, so
-`/api/x/../users` is judged as `/api/users` (the adapter itself answers 400 to it). It answers 403 when a
+`/api/x/../users` is judged as `/api/users` (the adapter itself answers 400 to it). Under `siteCredentials: "admin"`,
+the default, an admitted `site` request from outside a set `admin` list loses `Authorization` and the session cookie
+(named by `sessionCookieName(secureCookies(modules))`) before its handler. It answers 403 when a
 trusted proxy sent the request without the configured trusted header, or when the scope has a list and the
 client address is not in it; a `GET` of `/api/health` or `/api/ready` without the trusted header, or under
 `trustProxy` alone without any `X-Forwarded-For` while the `site` list is set (the optional `policy` of

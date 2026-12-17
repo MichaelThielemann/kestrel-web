@@ -1,9 +1,14 @@
 import type { BlockList } from "node:net";
 import { clientIpResolver, consoleLogger, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
+import { sessionCookieName } from "@michaelthielemann/kestrel-contracts/helpers/session";
 import { pipelines } from "#kestrel/consumer-pipelines";
 import config from "~~/kestrel.config";
 import { anonymousMediaList, clientIpOptions, listEntries, openAdminWarning, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
 import type { ProbeDetails } from "../utils/probe-details";
+import { secureCookies } from "../../pipelines/ratelimit-buckets";
+
+/** Whether a `site` request from outside the set `admin` list keeps `Authorization` and the session cookie: `admin` strips them, `all` keeps them. */
+export type SiteCredentials = "admin" | "all";
 
 export interface AccessLists {
   admin: BlockList | null;
@@ -11,6 +16,8 @@ export interface AccessLists {
   policy: ClientAddressPolicy;
   probes: ProbeAccess;
   probeDetails: ProbeDetails;
+  siteCredentials: SiteCredentials;
+  stripSiteCredentials?: string;
   anonymousMediaList: boolean;
   resolve: (req: PeerRequest) => ClientAddress;
   warnForwarding?: (peer: string | undefined) => void;
@@ -18,7 +25,7 @@ export interface AccessLists {
 
 const DEFAULT_POLICY: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
 
-let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "admin", anonymousMediaList: false, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
+let lists: AccessLists = { admin: null, site: null, policy: DEFAULT_POLICY, probes: "listed", probeDetails: "admin", siteCredentials: "admin", anonymousMediaList: false, resolve: clientIpResolver(clientIpOptions(DEFAULT_POLICY)) };
 
 export function accessLists(): AccessLists {
   return lists;
@@ -50,7 +57,9 @@ export default defineNitroPlugin(() => {
   const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (NUXT_KESTREL_ACCESS_TRUSTED_PROXIES)`));
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
   const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const, "admin");
-  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, anonymousMediaList: anonymousMediaList(config.modules), resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
+  const siteCredentials = choice("siteCredentials", access.siteCredentials, ["admin", "all"] as const);
+  const stripSiteCredentials = siteCredentials === "admin" ? sessionCookieName(secureCookies(config.modules)) : undefined;
+  lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, siteCredentials, ...(stripSiteCredentials === undefined ? {} : { stripSiteCredentials }), anonymousMediaList: anonymousMediaList(config.modules), resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
   const open = openAdminWarning({ admin: lists.admin, dev: import.meta.dev, modules: config.modules, pipelines });
   if (open !== undefined) consoleLogger.warn?.(open);
   if (process.env.NITRO_UNIX_SOCKET && !policy.trustProxy && policy.trustedHeader === "") {

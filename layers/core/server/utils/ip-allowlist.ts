@@ -180,6 +180,11 @@ export interface AccessRules {
   resolve: (req: PeerRequest) => ClientAddress;
   /** Told the peer of each request whose forwarding headers were ignored; rate-limits its own output. */
   warnForwarding?: (peer: string | undefined) => void;
+  /**
+   * The name of the session cookie `guardAccess` removes, together with `Authorization`, from a `site` request whose
+   * address the set `admin` list does not admit. Left out, every admitted request keeps both.
+   */
+  stripSiteCredentials?: string;
 }
 
 /** The liveness and readiness routes a load balancer or platform probes, often without the proxy's client header. */
@@ -216,12 +221,28 @@ function lacksForwardedFor(req: PeerRequest, client: ClientAddress, policy: Clie
   return policy?.trustProxy === true && policy.trustedHeader === "" && client.ip === undefined && req.headers["x-forwarded-for"] === undefined;
 }
 
+function withoutCookie(header: string, name: string): string {
+  return header.split(";").map((pair) => pair.trim()).filter((pair) => pair !== "" && pair.split("=", 1)[0]?.trim() !== name).join("; ");
+}
+
+function stripCredentials(event: H3Event, cookieName: string): void {
+  const headers = event.node.req.headers;
+  delete headers.authorization;
+  const cookie = headers.cookie === undefined ? undefined : withoutCookie(headers.cookie, cookieName);
+  if (cookie === "") delete headers.cookie;
+  else if (cookie !== undefined) headers.cookie = cookie;
+  event.headers.delete("authorization");
+  if (cookie === undefined || cookie === "") event.headers.delete("cookie");
+  else event.headers.set("cookie", cookie);
+}
+
 /**
  * Refuses a request with 403 when a trusted proxy sent it without the trusted header, or when its client
  * address is outside the list of its scope. A probe of `PROBE_PATHS` without the trusted header, or under
  * `trustProxy` alone without any `X-Forwarded-For` while the `site` list is set, is judged by its peer address
  * instead and marked for a minimal answer; with `probes: "minimal"` a probe the list refuses is marked too.
- * In-process requests pass.
+ * An admitted `site` request from outside the set `admin` list loses `Authorization` and the session cookie under
+ * `stripSiteCredentials`, so it is answered as anonymous. In-process requests pass unchanged.
  */
 export function guardAccess(event: H3Event, rules: AccessRules): void {
   const req = event.node.req;
@@ -229,12 +250,16 @@ export function guardAccess(event: H3Event, rules: AccessRules): void {
   const client = rules.resolve(req);
   if (client.forwardingIgnored) rules.warnForwarding?.(req.socket?.remoteAddress);
   const target = req.originalUrl ?? event.path;
-  const list = rules[accessScope(routedPath(target), event.method, { query: targetQuery(target), anonymousMediaList: rules.anonymousMediaList === true })];
+  const scope = accessScope(routedPath(target), event.method, { query: targetQuery(target), anonymousMediaList: rules.anonymousMediaList === true });
+  const list = rules[scope];
   const probe = isProbe(event);
   const byPeer = probe && (client.missingHeader || (list !== null && lacksForwardedFor(req, client, rules.policy)));
   const address = byPeer ? req.socket?.remoteAddress : client.ip;
   if ((!client.missingHeader || probe) && isAllowed(list, address)) {
     if (byPeer) withoutClientHeader.add(event);
+    if (rules.stripSiteCredentials !== undefined && scope === "site" && rules.admin !== null && !isAllowed(rules.admin, address)) {
+      stripCredentials(event, rules.stripSiteCredentials);
+    }
     return;
   }
   if (probe && rules.probes === "minimal") {

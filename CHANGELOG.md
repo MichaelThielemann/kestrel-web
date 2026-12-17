@@ -85,6 +85,14 @@
   carries `{ state }` alone. `nuxt dev` still answers in full. A monitor that reads `error`, `state` or
   `uptimeSeconds` without signing in sets `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all`, which answers as 3.x did.
   Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
+- While `NUXT_KESTREL_ACCESS_ADMIN` is set, a request the `site` list admits from an address outside the `admin` list
+  reaches its handler without `Authorization` and without the session cookie; the other cookies stay, and Nitro's
+  in-process requests keep both. A public read then answers it as anonymous, without drafts or collections closed to
+  anonymous readers, where 3.x answered a valid session or token from any such address with the signed-in view. A
+  client outside the `admin` list that reads with a token or a session gets its address added to the list, or the
+  project sets `NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all` (`kestrel.access.siteCredentials`), which keeps the
+  credentials as before. An empty `admin` list changes nothing.
+  Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
 - `ready` and `limits` are reserved collection names: `definePreset()` refuses them with
   `preset/collection-name-reserved`, since the layer's own routes `GET /ready` and `GET /limits` answer before the
   collection's list route, so such a collection's list was never reached. Rename such a collection and move its stored

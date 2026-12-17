@@ -57,6 +57,11 @@ describe("runtime/access-defaults", () => {
     expect(await idsFor("export default defineNuxtConfig({ runtimeConfig: { kestrel: { hstsMaxAge: 0 } } });\n")).not.toContain("runtime/access-defaults:hstsMaxAge");
   });
 
+  it("notes the stripped site credentials with the way back", async () => {
+    const findings = await accessDefaultsRule.check(projectWith(undefined));
+    expect(findings.find((finding) => finding.id === "runtime/access-defaults:siteCredentials")?.suggestion).toContain("NUXT_KESTREL_ACCESS_SITE_CREDENTIALS=all");
+  });
+
   it("leaves out a key the project's nuxt.config.ts sets itself", async () => {
     expect(await idsFor('export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetails: "all" } } } });\n')).not.toContain("runtime/access-defaults:probeDetails");
     expect(await idsFor("export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetailsLog: true } } } });\n")).toContain("runtime/access-defaults:probeDetails");
