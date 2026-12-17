@@ -37,8 +37,8 @@ export const LongLabel: Story = {
 };
 export const AsLink: Story = { args: { to: "/admin/pages", variant: "secondary" } };
 export const IconOnly: Story = {
-  args: { variant: "icon", icon: "trash", "aria-label": "Löschen" },
-  render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args" />' }),
+  args: { variant: "icon", icon: "trash" },
+  render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args" aria-label="Löschen" />' }),
 };
 
 const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-ghost"] as const;

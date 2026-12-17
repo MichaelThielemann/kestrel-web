@@ -1,0 +1,75 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { ref } from "vue";
+import DateRangePicker from "#kestrel-admin/components/ui/DateRangePicker.vue";
+import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+
+const range = { start: "2026-12-01", end: "2026-12-24" };
+
+const meta = {
+  title: "Admin/UI/DateRangePicker",
+  component: DateRangePicker,
+  args: { precision: "date", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungszeitraum", invalid: false, required: false },
+  argTypes: {
+    precision: { control: "inline-radio", options: ["date", "datetime"] },
+  },
+  render: (args) => ({
+    components: { DateRangePicker },
+    setup: () => ({ args, value: ref<{ start: string; end: string } | null>({ ...range }) }),
+    template: '<div style="max-width: 28rem"><DateRangePicker v-bind="args" v-model="value" /></div>',
+  }),
+} satisfies Meta<typeof DateRangePicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Normal: Story = {};
+export const Empty: Story = {
+  render: (args) => ({
+    components: { DateRangePicker },
+    setup: () => ({ args, value: ref<{ start: string; end: string } | null>(null) }),
+    template: '<div style="max-width: 28rem"><DateRangePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
+export const WithTime: Story = {
+  args: { precision: "datetime" },
+  render: (args) => ({
+    components: { DateRangePicker },
+    setup: () => ({ args, value: ref<{ start: string; end: string } | null>({ start: "2026-12-01T08:00", end: "2026-12-24T18:00" }) }),
+    template: '<div style="max-width: 32rem"><DateRangePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
+export const Hover: Story = { parameters: forcedOn({ hover: [".ui-datepicker__field"] }) };
+export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker__trigger"] }) };
+export const Focus: Story = { parameters: forced("focusVisible") };
+export const Disabled: Story = { args: { disabled: true } };
+export const Invalid: Story = { args: { invalid: true } };
+
+const STATES = ["normal", "hover", "pressed", "focus", "error", "disabled"] as const;
+
+export const Matrix: Story = {
+  parameters: forcedOn({
+    hover: ["#dr-hover .ui-datepicker__field"],
+    active: ["#dr-pressed .ui-datepicker__trigger"],
+    focusVisible: ["#dr-focus .ui-datepicker__trigger"],
+  }),
+  render: () => ({
+    components: { DateRangePicker },
+    setup: () => ({ states: STATES, range, matrixStyle, labelStyle }),
+    template: `
+      <div :style="matrixStyle">
+        <template v-for="state in states" :key="state">
+          <span :style="labelStyle">{{ state }}</span>
+          <div :id="'dr-' + state" style="max-width: 28rem">
+            <DateRangePicker
+              locale="de-DE"
+              precision="date"
+              :model-value="range"
+              :aria-label="'Zeitraum ' + state"
+              :invalid="state === 'error'"
+              :disabled="state === 'disabled'"
+            />
+          </div>
+        </template>
+      </div>`,
+  }),
+};

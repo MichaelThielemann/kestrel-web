@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { ref } from "vue";
+import DatePicker from "#kestrel-admin/components/ui/DatePicker.vue";
+import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+
+const meta = {
+  title: "Admin/UI/DatePicker",
+  component: DatePicker,
+  args: { precision: "datetime", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungsdatum", invalid: false, required: false },
+  argTypes: {
+    precision: { control: "inline-radio", options: ["date", "datetime"] },
+  },
+  render: (args) => ({
+    components: { DatePicker },
+    setup: () => ({ args, value: ref<string | null>("2026-12-17T09:30") }),
+    template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
+  }),
+} satisfies Meta<typeof DatePicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Normal: Story = {};
+export const Empty: Story = {
+  render: (args) => ({
+    components: { DatePicker },
+    setup: () => ({ args, value: ref<string | null>(null) }),
+    template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
+export const DateOnly: Story = {
+  args: { precision: "date" },
+  render: (args) => ({
+    components: { DatePicker },
+    setup: () => ({ args, value: ref<string | null>("2026-12-17") }),
+    template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
+export const Hover: Story = { parameters: forcedOn({ hover: [".ui-datepicker__field"] }) };
+export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker__trigger"] }) };
+export const Focus: Story = { parameters: forced("focusVisible") };
+export const Disabled: Story = { args: { disabled: true } };
+export const Invalid: Story = { args: { invalid: true } };
+
+const STATES = ["normal", "hover", "pressed", "focus", "error", "disabled"] as const;
+
+export const Matrix: Story = {
+  parameters: forcedOn({
+    hover: ["#dp-hover .ui-datepicker__field"],
+    active: ["#dp-pressed .ui-datepicker__trigger"],
+    focusVisible: ["#dp-focus .ui-datepicker__trigger"],
+  }),
+  render: () => ({
+    components: { DatePicker },
+    setup: () => ({ states: STATES, matrixStyle, labelStyle }),
+    template: `
+      <div :style="matrixStyle">
+        <template v-for="state in states" :key="state">
+          <span :style="labelStyle">{{ state }}</span>
+          <div :id="'dp-' + state" style="max-width: 20rem">
+            <DatePicker
+              locale="de-DE"
+              model-value="2026-12-17T09:30"
+              :aria-label="'Veröffentlichungsdatum ' + state"
+              :invalid="state === 'error'"
+              :disabled="state === 'disabled'"
+            />
+          </div>
+        </template>
+      </div>`,
+  }),
+};

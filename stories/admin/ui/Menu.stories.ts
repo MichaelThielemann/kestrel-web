@@ -1,0 +1,50 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import Menu, { type MenuItem } from "#kestrel-admin/components/ui/Menu.vue";
+import { forced } from "../../support/states";
+
+const ITEMS: MenuItem[] = [
+  { label: "Bearbeiten", value: "edit" },
+  { label: "Duplizieren", value: "duplicate" },
+  { label: "Veröffentlichung zurückziehen", value: "unpublish", disabled: true },
+  { label: "In den Papierkorb verschieben", value: "trash", danger: true },
+];
+
+const meta = {
+  title: "Admin/UI/Menu",
+  component: Menu,
+  args: { items: ITEMS },
+  render: (args) => ({
+    components: { Menu },
+    setup: () => ({ args }),
+    template: `
+      <Menu v-bind="args">
+        <div id="menu-target" tabindex="0" style="padding: 2rem; border: 1px dashed var(--color-border); border-radius: var(--radius-md); max-width: 20rem">Rechtsklick auf die Seite „Über uns“</div>
+      </Menu>`,
+  }),
+  play: ({ canvasElement }) => {
+    const target = canvasElement.querySelector("#menu-target");
+    target?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 120 }));
+  },
+} satisfies Meta<typeof Menu>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Open: Story = {};
+export const HoveredItem: Story = { parameters: forced("hover") };
+export const ManyItems: Story = {
+  args: {
+    items: Array.from({ length: 12 }, (_, index) => ({ label: `Seite ${index + 1} verschieben`, value: `move-${index + 1}` })),
+  },
+};
+export const LongLabel: Story = {
+  args: {
+    items: [
+      { label: "Alle ausgewählten Seiten in den Papierkorb verschieben und Weiterleitungen anlegen", value: "bulk-trash", danger: true },
+      { label: "Bearbeiten", value: "edit" },
+    ],
+  },
+};
+export const Closed: Story = {
+  play: undefined,
+};
