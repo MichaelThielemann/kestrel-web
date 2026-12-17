@@ -48,6 +48,15 @@ describe("runtime/access-defaults", () => {
     expect(probe?.docs).toMatch(/#runtime-access-defaults$/);
   });
 
+  it("notes the HSTS default with the proxy line and the way to turn it off", async () => {
+    const findings = await accessDefaultsRule.check(projectWith(undefined));
+    const hsts = findings.find((finding) => finding.id === "runtime/access-defaults:hstsMaxAge");
+    expect(hsts).toMatchObject({ severity: "info", fix: { kind: "none" } });
+    expect(hsts?.suggestion).toContain("proxy_hide_header Strict-Transport-Security");
+    expect(hsts?.suggestion).toContain("NUXT_KESTREL_HSTS_MAX_AGE=0");
+    expect(await idsFor("export default defineNuxtConfig({ runtimeConfig: { kestrel: { hstsMaxAge: 0 } } });\n")).not.toContain("runtime/access-defaults:hstsMaxAge");
+  });
+
   it("leaves out a key the project's nuxt.config.ts sets itself", async () => {
     expect(await idsFor('export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetails: "all" } } } });\n')).not.toContain("runtime/access-defaults:probeDetails");
     expect(await idsFor("export default defineNuxtConfig({ runtimeConfig: { kestrel: { access: { probeDetailsLog: true } } } });\n")).toContain("runtime/access-defaults:probeDetails");

@@ -18,6 +18,12 @@ const CHANGED: readonly ChangedDefault[] = [
     message: "/api/health and /api/ready answer error, state and uptimeSeconds only to a signed-in user with system.manage from inside the admin list; every other caller gets { ok } or { ready } and, on a 503 of /api/ready, code",
     suggestion: "a monitor that reads error, state or uptimeSeconds without signing in needs NUXT_KESTREL_ACCESS_PROBE_DETAILS=all",
   },
+  {
+    key: "hstsMaxAge",
+    variable: "NUXT_KESTREL_HSTS_MAX_AGE",
+    message: "the production server sends Strict-Transport-Security: max-age=31536000 on every answer while the session cookie is marked Secure",
+    suggestion: "a proxy that sets HSTS itself needs proxy_hide_header Strict-Transport-Security, or set NUXT_KESTREL_HSTS_MAX_AGE=0; a site also reached over plain HTTP sets 0",
+  },
 ];
 
 /**

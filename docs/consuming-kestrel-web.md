@@ -3691,6 +3691,7 @@ to the rule, so it reports the setting all the same; nothing is changed.
 | Setting | Default in 4.0 | To keep the 3.x behaviour |
 | --- | --- | --- |
 | `kestrel.access.probeDetails` | `admin`: `error`, `state` and `uptimeSeconds` of `/api/health` and `/api/ready` reach only a signed-in user with `system.manage` from inside the `admin` list (`docs/deployment.md` §8) | `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all` |
+| `kestrel.hstsMaxAge` | unset: `Strict-Transport-Security: max-age=31536000` on every answer of the production server while the session cookie is marked `Secure`; a proxy that sets HSTS itself hides the process's header (`docs/deployment.md` §7) | `NUXT_KESTREL_HSTS_MAX_AGE=0` |
 
 #### preset-robots-policy
 

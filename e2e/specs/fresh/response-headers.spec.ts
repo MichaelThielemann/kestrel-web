@@ -57,8 +57,8 @@ test("a Content Security Policy violation in a watched page reaches the fixture 
 });
 
 for (const path of ["/", "/admin/login", "/api/ready", "/missing-page"]) {
-  test(`${path} carries no Strict-Transport-Security while NUXT_KESTREL_HSTS_MAX_AGE is unset`, async ({ visitor }) => {
-    expect((await visitor.get(path)).headers()["strict-transport-security"]).toBeUndefined();
+  test(`${path} carries a one-year Strict-Transport-Security while NUXT_KESTREL_HSTS_MAX_AGE is unset and the session cookie is Secure`, async ({ visitor }) => {
+    expect((await visitor.get(path)).headers()["strict-transport-security"]).toBe("max-age=31536000");
   });
 }
 

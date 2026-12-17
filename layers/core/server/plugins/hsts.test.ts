@@ -1,4 +1,11 @@
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const project = vi.hoisted(() => ({ modules: [] as { use: string; config?: unknown }[] }));
+
+vi.mock("~~/kestrel.config", () => ({ default: { modules: project.modules } }));
+
+const AUTHN = "@michaelthielemann/kestrel-authn-multi";
 
 interface FakeEvent {
   headers: Map<string, string>;
@@ -28,6 +35,7 @@ function answer(onRequest: RequestHook | undefined): string | undefined {
 
 describe("hsts plugin", () => {
   beforeEach(() => {
+    project.modules.length = 0;
     vi.resetModules();
     vi.stubGlobal("defineNitroPlugin", (plugin: Plugin) => plugin);
     vi.stubGlobal("setResponseHeader", (event: FakeEvent, name: string, value: string) => event.headers.set(name, value));
@@ -37,13 +45,26 @@ describe("hsts plugin", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends no header by default", async () => {
+  it("sends no header for 0", async () => {
     expect(await start(0)).toBeUndefined();
-    expect(answer(await start(0))).toBeUndefined();
+    expect(answer(await start("0"))).toBeUndefined();
   });
 
-  it("takes an empty or missing value as the default", async () => {
-    for (const value of ["", "  ", undefined, null]) expect(await start(value), String(value)).toBeUndefined();
+  it("sends one year by default while the session cookie is marked Secure", async () => {
+    for (const value of ["", "  ", undefined, null]) expect(answer(await start(value)), String(value)).toBe("max-age=31536000");
+    project.modules.push({ use: AUTHN, config: { secureCookie: true } });
+    expect(answer(await start(""))).toBe("max-age=31536000");
+  });
+
+  it("sends no header by default while the session cookie is not marked Secure", async () => {
+    project.modules.push({ use: AUTHN, config: { secureCookie: false } });
+    for (const value of ["", undefined]) expect(await start(value), String(value)).toBeUndefined();
+    expect(answer(await start(300))).toBe("max-age=300");
+  });
+
+  it("keeps the layer's runtime config default unset, so the cookie setting decides", async () => {
+    const source = await readFile(new URL("../../nuxt.config.ts", import.meta.url), "utf8");
+    expect(source).toMatch(/hstsMaxAge: "",/);
   });
 
   it("sends max-age without includeSubDomains or preload on every answer once a value is set", async () => {

@@ -85,6 +85,13 @@
   carries `{ state }` alone. `nuxt dev` still answers in full. A monitor that reads `error`, `state` or
   `uptimeSeconds` without signing in sets `NUXT_KESTREL_ACCESS_PROBE_DETAILS=all`, which answers as 3.x did.
   Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets the key (information).
+- The server sends `Strict-Transport-Security: max-age=31536000` on every answer by default while the session cookie
+  is marked `Secure` (`session.secureCookie`, on by default), without `includeSubDomains` or `preload`; with
+  `secureCookie: false`, and under `nuxt dev`, it sends none unless `NUXT_KESTREL_HSTS_MAX_AGE` is set. A proxy that
+  sets HSTS itself sends its header after the process's, and a browser reads only the first, so its
+  `includeSubDomains` would be lost: add `proxy_hide_header Strict-Transport-Security` (the nginx examples in
+  `docs/deployment.md` have it) or set `NUXT_KESTREL_HSTS_MAX_AGE=0`. A site also reached over plain HTTP sets `0`.
+  Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets `hstsMaxAge` (information).
 
 ### Added
 
@@ -291,8 +298,8 @@
   host never carries it. Nuxt's inline import map and `window.__NUXT__` script report on every page against a
   `script-src` without `'unsafe-inline'`; the layer gives the site no nonce (`docs/deployment.md` §7).
 - `runtimeConfig.kestrel.hstsMaxAge` (`NUXT_KESTREL_HSTS_MAX_AGE`) makes the server send
-  `Strict-Transport-Security: max-age=<n>` on every answer, without `includeSubDomains` or `preload`. The default `0`
-  sends no header; a value that is not a whole number of seconds stops the start. A header the app sets itself (route
+  `Strict-Transport-Security: max-age=<n>` on every answer, without `includeSubDomains` or `preload`; `0` sends no
+  header, and unset it follows the session cookie (see Breaking). A value that is not a whole number of seconds stops the start. A header the app sets itself (route
   rule `headers` or a server middleware) replaces it, and a statically exported site served by another host never
   carries it: that host sets HSTS. The nginx examples in
   `docs/deployment.md` hide the process's header with `proxy_hide_header Strict-Transport-Security`, since nginx sends
