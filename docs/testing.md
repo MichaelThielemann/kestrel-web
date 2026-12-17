@@ -121,6 +121,30 @@ The failing test's trace, screenshot and page snapshot are in `e2e/test-results/
 `pnpm exec playwright show-trace <trace.zip>`. In CI each job uploads `e2e/test-results`,
 `e2e/playwright-report` and `e2e/server.log` as an artifact.
 
+## Component catalogue
+
+`pnpm storybook` starts Storybook on <http://localhost:6006> with a story for every component of
+`layers/admin/app/components/ui`. `pnpm build-storybook` writes the static catalogue to `storybook-static/`, and
+`pnpm storybook:axe` runs axe (WCAG 2.2 AA tags) over every story of that build in the light and the dark theme and
+prints each violation and every story that failed to render; it exits non-zero when there is one.
+
+- `stories/admin/ui/` holds the stories, one file per component, titled `Admin/UI/<Component>`. Each component gets
+  the states it has as separate stories (normal, hover, pressed, focus, loading, disabled, read-only, error, selected
+  and so on) and, where it helps, a `Matrix` story that shows them side by side; empty, long and many-entry content
+  where it matters. `stories/support/states.ts` holds the helpers that force `:hover`, `:active` and `:focus-visible`
+  through `storybook-addon-pseudo-states`.
+- `.storybook/` holds the configuration. Stories render inside `.admin` next to the admin portal host, so the admin
+  styles and the overlays apply as in the app. The toolbar switches the theme (light, dark) and the admin language
+  (de, en) through the same cookie refs the admin reads, and the viewport (390, 768, 1280 and 1440 px). The a11y panel
+  shows axe's result for the story on screen.
+- Storybook runs on `@storybook/vue3-vite`, not on the Nuxt app: `.storybook/main.ts` maps the layer's `#kestrel*`
+  aliases, and `.storybook/nuxt-stubs.ts` stands in for the few Nuxt composables the kit uses (`useCookie`,
+  `useState`, `useNuxtApp`, `useRouter`, `useRoute`, `navigateTo`, `<NuxtLink>`). There is no backend, so a story only
+  shows states that need no API request.
+
+Neither the stories nor the configuration are part of the npm package; `files` in `package.json` lists only the
+layer, the CLI and the docs.
+
 ## Checking the layer against an unpublished kestrel
 
 The layer takes its kestrel packages from the registry, so a change that needs a kestrel feature that is not
