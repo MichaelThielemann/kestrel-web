@@ -10,10 +10,11 @@ const props = withDefaults(
     max?: number
     step?: number | 'any'
     valueText?: string
+    showValue?: boolean
     hideLabel?: boolean
     disabled?: boolean
   }>(),
-  { min: 0, max: 100, step: 1, hideLabel: false, disabled: false },
+  { min: 0, max: 100, step: 1, showValue: false, hideLabel: false, disabled: false },
 )
 
 const model = defineModel<number>({ required: true })
@@ -52,6 +53,7 @@ const value = computed<number>({
       :aria-valuetext="valueText"
       v-bind="inputAttrs"
     >
+    <span v-if="showValue" class="ui-slider__value" aria-hidden="true">{{ valueText ?? model }}</span>
   </div>
 </template>
 
@@ -94,6 +96,20 @@ const value = computed<number>({
       &--hidden {
         @include mixins.sr-only;
       }
+    }
+
+    &__value {
+      min-inline-size: 4ch;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      font-variant-numeric: tabular-nums;
+      line-height: var(--k-leading-sm);
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    &[data-disabled] .ui-slider__value {
+      color: var(--k-disabled-text);
     }
 
     &__input {

@@ -5,7 +5,7 @@ import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states"
 const meta = {
   title: "Admin/UI/Slider",
   component: Slider,
-  args: { label: "Bildqualität", min: 0, max: 100, step: 1, hideLabel: false, disabled: false, modelValue: 80 },
+  args: { label: "Bildqualität", min: 0, max: 100, step: 1, showValue: true, hideLabel: false, disabled: false, modelValue: 80 },
   render: (args) => ({
     components: { Slider },
     setup: () => ({ args }),
@@ -22,7 +22,7 @@ export const Pressed: Story = { parameters: forced("active") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const HiddenLabel: Story = { args: { hideLabel: true } };
-export const WithValueText: Story = { args: { label: "Zuschnitt-Zoom", min: 100, max: 300, step: 10, modelValue: 150, valueText: "150 %" } };
+export const WithValueText: Story = { args: { label: "Zuschnitt-Zoom", min: 100, max: 300, step: 10, modelValue: 150, valueText: "150 %", showValue: true } };
 export const AtMinimum: Story = { args: { modelValue: 0 } };
 export const AtMaximum: Story = { args: { modelValue: 100 } };
 
@@ -35,7 +35,7 @@ export const Matrix: Story = {
       <div :style="matrixStyle" style="max-width: 32rem">
         <template v-for="state in states" :key="state">
           <span :style="labelStyle">{{ state }}</span>
-            <div :id="'slider-' + state"><Slider :label="'Bildqualität ' + state" :model-value="60" :disabled="state === 'disabled'" /></div>
+            <div :id="'slider-' + state"><Slider :label="'Bildqualität ' + state" show-value :model-value="60" :disabled="state === 'disabled'" /></div>
         </template>
       </div>`,
   }),

@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 export const Normal: Story = {};
 export const Hover: Story = { parameters: forced("hover") };
 export const Pressed: Story = { parameters: forced("active") };
-export const Focus: Story = { parameters: forced("focusVisible") };
+export const Focus: Story = { parameters: forcedOn({ focusVisible: [".ui-btngroup__item:first-of-type"] }) };
 export const Disabled: Story = { args: { disabled: true } };
 export const Multiple: Story = {
   args: {
@@ -70,7 +70,7 @@ export const NothingSelected: Story = {
 };
 
 export const Matrix: Story = {
-  parameters: forcedOn({ hover: ["#group-hover button"], active: ["#group-pressed button"], focusVisible: ["#group-focus button"] }),
+  parameters: forcedOn({ hover: ["#group-hover button"], active: ["#group-pressed button"], focusVisible: ["#group-focus button:first-of-type"] }),
   render: (args) => ({
     components: { ButtonGroup },
     setup: () => ({ args, states: ["normal", "hover", "pressed", "focus", "disabled"], matrixStyle, labelStyle }),

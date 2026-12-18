@@ -43,4 +43,16 @@ describe('KestrelUiSlider', () => {
     expect(input.attributes('style')).toBeUndefined()
     expect(input.attributes('data-field')).toBe('zoom')
   })
+
+  it('shows the current value or the value text next to the track while showValue is set', async () => {
+    const plain = await mountSuspended(Slider, { props: { label: 'Zoom', modelValue: 40 } })
+    expect(plain.find('.ui-slider__value').exists()).toBe(false)
+
+    const shown = await mountSuspended(Slider, { props: { label: 'Zoom', modelValue: 40, showValue: true } })
+    expect(shown.get('.ui-slider__value').text()).toBe('40')
+    expect(shown.get('.ui-slider__value').attributes('aria-hidden')).toBe('true')
+
+    const withText = await mountSuspended(Slider, { props: { label: 'Zoom', modelValue: 150, valueText: '150 %', showValue: true } })
+    expect(withText.get('.ui-slider__value').text()).toBe('150 %')
+  })
 })

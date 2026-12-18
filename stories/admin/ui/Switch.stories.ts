@@ -59,8 +59,8 @@ export const Matrix: Story = {
         <template v-for="state in states" :key="state">
           <span :style="labelStyle">{{ state }}</span>
           <div style="display: flex; gap: 1.5rem">
-            <Switch :id="'sw-' + state + '-off'" label="Aus" :model-value="false" :disabled="state === 'disabled'" />
-            <Switch :id="'sw-' + state + '-on'" label="An" :model-value="true" :disabled="state === 'disabled'" />
+            <Switch :id="'sw-' + state + '-off'" label="Seite veröffentlichen" :model-value="false" :disabled="state === 'disabled'" />
+            <Switch :id="'sw-' + state + '-on'" label="Kommentare erlauben" :model-value="true" :disabled="state === 'disabled'" />
           </div>
         </template>
       </div>`,
