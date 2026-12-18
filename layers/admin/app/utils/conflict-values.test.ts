@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { conflictValueText } from './conflict-values'
+import { conflictValuePair, conflictValueText } from './conflict-values'
 
 const t = catalogTranslate('en')
 const field = (type: string, options?: SerializedField['options']): SerializedField => ({ type, required: false, unique: false, ...(options ? { options } : {}) })
@@ -22,5 +22,25 @@ describe('conflictValueText', () => {
     expect(conflictValueText(t, 'en', field('repeater'), [{}, {}])).toBe('2 entries')
     expect(conflictValueText(t, 'en', field('repeater'), [{}])).toBe('1 entry')
     expect(conflictValueText(t, 'en', field('seo'), { title: 'x' })).toBe('Changed content')
+  })
+})
+
+describe('conflictValuePair', () => {
+  it('shows short values as they are', () => {
+    expect(conflictValuePair(t, 'en', field('text'), 'Theirs', 'Mine')).toEqual({ stored: 'Theirs', mine: 'Mine', difference: null })
+  })
+
+  it('shows two long texts from shortly before the place where they part, so they never read alike', () => {
+    const shared = 'Same beginning. '.repeat(20)
+    const pair = conflictValuePair(t, 'en', field('text'), `${shared}their ending`, `${shared}my ending`)
+    expect(pair.stored).not.toBe(pair.mine)
+    expect(pair.stored.startsWith('…')).toBe(true)
+    expect(pair.stored).toContain('their ending')
+    expect(pair.mine).toContain('my ending')
+  })
+
+  it('says how many entries of two lists differ and which parts of two objects', () => {
+    expect(conflictValuePair(t, 'en', field('repeater'), [{ a: 1 }, { a: 2 }, { a: 3 }], [{ a: 1 }, { a: 5 }, { a: 3 }]).difference).toBe('1 of 3 entries differ')
+    expect(conflictValuePair(t, 'en', field('seo'), { title: 'x', description: 'y' }, { title: 'x', description: 'z' }).difference).toBe('Different: Description')
   })
 })

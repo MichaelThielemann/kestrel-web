@@ -55,7 +55,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
             :disabled="!canSave"
             :title="canSave ? undefined : t('editor.noChangesToSave')"
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-          >{{ t('common.save') }}</KestrelUiButton>
+          >{{ editorRef?.gone && editorRef.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
           <span :id="NO_CHANGES_ID" class="singleton__hint">{{ t('editor.noChangesToSave') }}</span>
         </template>
         <KestrelEditorStatus class="singleton__ampel" :dirty="editorRef?.dirty ?? false" :saving="saving" :workflow="editorRef?.workflow" :status="editorRef?.savedStatus" />

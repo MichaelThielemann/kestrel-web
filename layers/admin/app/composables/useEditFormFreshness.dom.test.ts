@@ -18,7 +18,8 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
     enabled: () => true,
     dirty: () => false,
     loadedUpdatedAt: () => 2,
-    fieldKeys: () => ['title', 'teaser'],
+    fieldKeys: () => ['title', 'teaser', 'blockAliases'],
+    locale: () => 'de',
     baseline: () => BASELINE,
     readStored: () => Promise.resolve(stored({ title: 'New', teaser: 'Short' })),
     apply,
@@ -54,6 +55,21 @@ describe('useEditFormFreshness', () => {
 
     await vi.waitFor(() => expect(api.change.value).toEqual({ at: 9, author: 'Alex', reloaded: true }))
     expect(apply).toHaveBeenCalledWith(stored({ title: 'New', teaser: 'Short' }))
+  })
+
+  it('takes the newer version for a changed form when only the block aliases of another language were stored', async () => {
+    const aliases = (de: string, en: string) => ({ de: { b1: de }, en: { b1: en } })
+    const baseline = { ...BASELINE, blockAliases: aliases('Intro', 'Intro') }
+    const { api, adopt } = await mountProbe({
+      dirty: () => true,
+      baseline: () => baseline,
+      readStored: () => Promise.resolve(stored({ ...BASELINE, blockAliases: aliases('Intro', 'Opening') })),
+    })
+
+    await api.check()
+
+    expect(api.change.value).toBeNull()
+    expect(adopt).toHaveBeenCalledExactlyOnceWith(9)
   })
 
   it('keeps the edits of a changed form and offers to load the stored record only after asking', async () => {

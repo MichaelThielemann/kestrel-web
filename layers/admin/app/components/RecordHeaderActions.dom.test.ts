@@ -179,7 +179,7 @@ describe('RecordHeaderActions', () => {
 
   it('turns save into creating the record again and takes delete and publish away from a record deleted meanwhile', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, gone: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, gone: true, canRecreate: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 

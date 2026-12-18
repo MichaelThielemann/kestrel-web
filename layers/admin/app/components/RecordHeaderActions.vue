@@ -30,6 +30,7 @@ const props = defineProps<{
   locale?: string
   publicUrl: string
   gone?: boolean
+  canRecreate?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -113,7 +114,7 @@ function onOverflowSelect(value: string) {
         :disabled="!canSave"
         :title="canSave ? undefined : t('editor.noChangesToSave')"
         :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-      >{{ gone ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+      >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
       <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
     </template>
 

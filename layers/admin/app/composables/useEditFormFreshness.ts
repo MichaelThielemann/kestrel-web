@@ -1,6 +1,5 @@
 import { onMounted, onUnmounted, ref } from 'vue'
-import { valuesEqual } from '../utils/edit-form'
-import type { StoredRecord } from '../utils/save-conflict'
+import { sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 
 /** What the editor tells about a record changed elsewhere while its tab was in the background. */
 export interface StoredChange {
@@ -18,6 +17,8 @@ export interface UseEditFormFreshnessOptions {
   dirty: () => boolean
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
+  /** The locale being edited; the block aliases count only in it. */
+  locale: () => string
   baseline: () => Record<string, unknown>
   /** Reads the record as stored now without counting as activity of the person editing. */
   readStored: () => Promise<StoredRecord | null>
@@ -46,7 +47,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
 
   function differs(stored: StoredRecord): boolean {
     const baseline = opts.baseline()
-    return opts.fieldKeys().some((key) => !valuesEqual(stored.values[key], baseline[key]))
+    return opts.fieldKeys().some((key) => !sameFieldValue(key, stored.values[key], baseline[key], opts.locale()))
   }
 
   async function check(): Promise<void> {

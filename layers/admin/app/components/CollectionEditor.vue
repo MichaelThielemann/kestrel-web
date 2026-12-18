@@ -38,6 +38,12 @@ const {
 } = f
 
 const noChangesId = useId()
+
+const lastWarning = ref('')
+watch(formError, (text) => {
+  if (text && formErrorTone.value === 'warning') lastWarning.value = text
+})
+const heldNotice = computed(() => (!formError.value && saving.value && conflict.value !== null ? lastWarning.value : ''))
 const fieldValues = readonly(f.values)
 
 const { primary: primaryLocale } = useContentLocales()
@@ -103,6 +109,7 @@ defineExpose({
   expectedUpdatedAt: f.expectedUpdatedAt,
   checkFreshness: f.checkFreshness,
   gone: f.gone,
+  canRecreate: f.canRecreate,
 } satisfies EditorExposeSource)
 
 await f.ready
@@ -140,6 +147,12 @@ async function onResolveConflict(mine: string[]) {
   else await focusFirstInvalid()
 }
 
+async function onSaveMine() {
+  const r = await f.saveMine()
+  if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
+}
+
 async function onRecreate() {
   const r = await f.recreate()
   if (r.ok) emit('saved', r.record)
@@ -164,7 +177,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
 
   <form :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
-    <KestrelUiAlert v-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
+    <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
     <p v-else-if="formError" class="editor__error" role="alert">
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
@@ -204,8 +218,11 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :values="fieldValues"
       :blocks-field="f.blocksField.value"
       :busy="saving"
+      :can-recreate="f.canRecreate.value"
+      :has-revisions="f.hasRevisions.value"
       @resolve="onResolveConflict"
       @take-stored="f.takeStored"
+      @save-mine="onSaveMine"
       @recreate="onRecreate"
       @close="f.dismissConflict"
     />

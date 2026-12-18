@@ -34,8 +34,9 @@ function groupButton(field: string, name: string): HTMLButtonElement {
   return found
 }
 
-async function mount(conflict: SaveConflict) {
-  const wrapper = await mountSuspended(EditorConflictDialog, { props: { conflict, fields: FIELDS, values: OWN, blocksField: 'body', busy: false }, attachTo: document.body })
+async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate?: boolean, hasRevisions?: boolean } = {}) {
+  const props = { conflict, fields: FIELDS, values: OWN, blocksField: 'body', busy: false, canRecreate: true, hasRevisions: true, ...over }
+  const wrapper = await mountSuspended(EditorConflictDialog, { props, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   return wrapper
@@ -49,7 +50,9 @@ describe('EditorConflictDialog', () => {
     expect(text).toContain('My title')
     expect(text).toContain('Their intro')
     expect(text).not.toContain('<strong>')
-    expect(button(en['editor.conflictApply']).disabled).toBe(true)
+    const apply = button(en['editor.conflictApply'])
+    expect(apply.disabled).toBe(true)
+    expect(document.getElementById(apply.getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHint'])
 
     groupButton('Title', en['editor.conflictTakeMine']).click()
     await nextTick()
@@ -63,19 +66,49 @@ describe('EditorConflictDialog', () => {
     expect(wrapper.emitted('resolve')).toEqual([[['title']]])
   })
 
-  it('offers no choice between whole block trees: it loads the stored version or leaves the form as it is', async () => {
+  it('offers no choice between whole block trees: it loads the stored version, or saves the own one after saying what it replaces', async () => {
     const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title'], blocks: true })
     expect(dialog().textContent).toContain(en['editor.conflictBlocksTitle'])
     expect(dialog().textContent).toContain(`${en['editor.conflictBlocks']}, Title`)
-    expect(dialog().textContent).toContain(en['editor.conflictBlocksChoiceFields'])
+    expect(dialog().textContent).toContain(en['editor.conflictBlocksChoice'])
     expect(dialog().querySelector('[role="group"]')).toBeNull()
     expect(dialog().textContent).not.toContain(en['editor.conflictApply'])
 
     button(en['editor.conflictLoadStored']).click()
     button(en['editor.conflictKeepEditing']).click()
-
     expect(wrapper.emitted('takeStored')).toHaveLength(1)
     expect(wrapper.emitted('close')).toHaveLength(1)
+
+    button(en['editor.conflictSaveMine']).click()
+    await nextTick()
+    expect(wrapper.emitted('saveMine')).toBeUndefined()
+    expect(dialog().textContent).toContain(en['editor.conflictSaveMineConfirm'].replace('{fields}', `${en['editor.conflictBlocks']}, Title`))
+    expect(dialog().textContent).toContain(en['editor.conflictSaveMineRevisions'])
+    button(en['editor.conflictSaveMine']).click()
+    expect(wrapper.emitted('saveMine')).toHaveLength(1)
+  })
+
+  it('says that a type without a version history loses the replaced version', async () => {
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: true }, { hasRevisions: false })
+    button(en['editor.conflictSaveMine']).click()
+    await nextTick()
+    expect(dialog().textContent).toContain(en['editor.conflictSaveMineNoRevisions'])
+  })
+
+  it('stays open while it saves, whatever closes it', async () => {
+    const wrapper = await mount({ kind: 'gone' }, { busy: true })
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    dialog().querySelector<HTMLButtonElement>('[data-test="dialog-close"]')?.click()
+    await nextTick()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  it('offers no creating again to an account that may not create the record', async () => {
+    await mount({ kind: 'gone' }, { canRecreate: false })
+    expect(dialog().textContent).toContain(en['editor.conflictGoneBodyNoCreate'])
+    expect(dialog().textContent).not.toContain(en['editor.conflictRecreate'])
   })
 
   it('offers to create a deleted record again from the form', async () => {

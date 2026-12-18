@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { SaveConflict } from '../utils/save-conflict'
-import { conflictValueText } from '../utils/conflict-values'
+import { conflictValuePair } from '../utils/conflict-values'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -14,13 +14,20 @@ const props = defineProps<{
   values: Record<string, unknown>
   blocksField: string
   busy: boolean
+  canRecreate: boolean
+  hasRevisions: boolean
 }>()
-const emit = defineEmits<{ resolve: [mine: string[]]; takeStored: []; recreate: []; close: [] }>()
+const emit = defineEmits<{ resolve: [mine: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
 const { t, lang } = useT()
 
 const choices = ref<Record<string, Side | undefined>>({})
-watch(() => props.conflict, () => { choices.value = {} })
+const confirmingMine = ref(false)
+watch(() => props.conflict, () => {
+  choices.value = {}
+  confirmingMine.value = false
+})
+const hintId = useId()
 
 function label(name: string): string {
   if (name === props.blocksField) return t('editor.conflictBlocks')
@@ -33,8 +40,7 @@ const rows = computed(() => {
   return open.fields.map((name) => ({
     name,
     label: label(name),
-    stored: conflictValueText(t, lang.value, props.fields[name], open.stored.values[name]),
-    mine: conflictValueText(t, lang.value, props.fields[name], props.values[name]),
+    ...conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]),
   }))
 })
 
@@ -65,20 +71,24 @@ function apply(): void {
 }
 
 function onOpen(open: boolean): void {
-  if (!open) emit('close')
+  if (!open && !props.busy) emit('close')
 }
 </script>
 
 <template>
-  <KestrelUiDialog :open="true" :title="title" size="lg" @update:open="onOpen">
+  <KestrelUiDialog :open="true" :title="title" size="lg" persistent @update:open="onOpen">
     <div class="conflict">
       <template v-if="conflict.kind === 'gone'">
-        <p>{{ t('editor.conflictGoneBody') }}</p>
+        <p>{{ t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
+      </template>
+      <template v-else-if="blocks && confirmingMine">
+        <p>{{ t('editor.conflictSaveMineConfirm', { fields: affected }) }}</p>
+        <p>{{ t(hasRevisions ? 'editor.conflictSaveMineRevisions' : 'editor.conflictSaveMineNoRevisions') }}</p>
       </template>
       <template v-else-if="blocks">
         <p>{{ t('editor.conflictBlocksBody') }}</p>
         <p>{{ t('editor.conflictAffected', { fields: affected }) }}</p>
-        <p>{{ t(rows.length ? 'editor.conflictBlocksChoiceFields' : 'editor.conflictBlocksChoice') }}</p>
+        <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
         <p>{{ t('editor.conflictBody') }}</p>
@@ -90,6 +100,10 @@ function onOpen(open: boolean): void {
               <dd>{{ row.stored }}</dd>
               <dt>{{ t('editor.conflictMyValue') }}</dt>
               <dd>{{ row.mine }}</dd>
+              <template v-if="row.difference">
+                <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
+                <dd>{{ row.difference }}</dd>
+              </template>
             </dl>
             <KestrelUiButtonGroup
               :model-value="choices[row.name] ?? null"
@@ -104,10 +118,22 @@ function onOpen(open: boolean): void {
       </template>
     </div>
     <template #footer>
-      <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
-      <KestrelUiButton v-if="conflict.kind === 'gone'" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="blocks" variant="danger" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
-      <KestrelUiButton v-else variant="primary" :loading="busy" :disabled="!complete" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
+      <template v-if="blocks && confirmingMine">
+        <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+      </template>
+      <template v-else>
+        <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
+        <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
+        <template v-else-if="blocks">
+          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
+          <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+        </template>
+        <template v-else-if="conflict.kind === 'overlap'">
+          <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t('editor.conflictChooseHint') }}</p>
+          <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
+        </template>
+      </template>
     </template>
   </KestrelUiDialog>
 </template>
@@ -132,6 +158,12 @@ function onOpen(open: boolean): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.conflict__hint {
+  margin: 0;
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 .conflict__label {
   font-weight: var(--weight-bold);

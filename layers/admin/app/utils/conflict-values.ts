@@ -1,9 +1,12 @@
 import type { Localized, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
+import { valuesEqual } from './edit-form'
+import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { pluralRule } from './validation-text'
 
 const MAX_TEXT = 160
+const LEAD = 60
 
 interface Choice { value: string, label: Localized }
 
@@ -45,4 +48,58 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
     return t(pluralRule(lang, value.length) === 'one' ? 'editor.conflictValueEntries_one' : 'editor.conflictValueEntries', { n: value.length })
   }
   return t('editor.conflictValueOther')
+}
+
+/** Both versions of one field as the conflict dialog shows them, and, where the two would read alike, what tells them apart. */
+export interface ConflictValuePair {
+  stored: string
+  mine: string
+  difference: string | null
+}
+
+function textOf(field: SerializedField | undefined, value: unknown): string | null {
+  if (typeof value !== 'string' || field?.type === 'choice') return null
+  return field?.type === 'richtext' ? plainText(value) : value
+}
+
+function windowAt(text: string, start: number): string {
+  const end = start + MAX_TEXT - 2
+  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
+}
+
+function differingEntries(stored: unknown[], mine: unknown[]): number {
+  let n = 0
+  for (let i = 0; i < Math.max(stored.length, mine.length); i++) if (!valuesEqual(stored[i], mine[i])) n++
+  return n
+}
+
+/**
+ * Renders the stored and the own value of a field side by side. Long texts that share their beginning show the part
+ * where they part; lists say how many entries differ, objects which of their parts.
+ */
+export function conflictValuePair(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown, mine: unknown): ConflictValuePair {
+  const plain: ConflictValuePair = { stored: conflictValueText(t, lang, field, stored), mine: conflictValueText(t, lang, field, mine), difference: null }
+  const storedText = textOf(field, stored)
+  const mineText = textOf(field, mine)
+  if (storedText !== null && mineText !== null) {
+    if (storedText.length <= MAX_TEXT && mineText.length <= MAX_TEXT) return plain
+    let at = 0
+    while (at < storedText.length && storedText[at] === mineText[at]) at++
+    const start = Math.max(0, at - LEAD)
+    return { stored: windowAt(storedText, start), mine: windowAt(mineText, start), difference: null }
+  }
+  if (Array.isArray(stored) && Array.isArray(mine) && field?.type !== 'choice') {
+    const total = Math.max(stored.length, mine.length)
+    const n = differingEntries(stored, mine)
+    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? 'editor.conflictDiffersEntries_one' : 'editor.conflictDiffersEntries', { n, total }) }
+  }
+  if (isRecord(stored) && isRecord(mine)) {
+    const parts = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))
+    return { ...plain, difference: t('editor.conflictDiffersParts', { parts: parts.map(humanizeFieldName).join(', ') }) }
+  }
+  return plain
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

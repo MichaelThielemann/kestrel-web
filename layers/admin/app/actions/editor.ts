@@ -19,7 +19,11 @@ import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 
 export type { SaveOutcome } from './types'
 
-export interface SaveInput extends WithDeps { form: EditFormPort }
+export interface SaveInput extends WithDeps {
+  form: EditFormPort
+  /** The save creates again a record deleted while it was edited. */
+  recreate?: boolean
+}
 export interface SetStatusInput extends SaveInput { status: string }
 
 export interface DiscardInput {
@@ -107,7 +111,7 @@ function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     formRebaseline<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
-    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: ctx.result?.merged ? 'toast.savedMerged' : 'toast.saved' })),
+    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: ctx.input.recreate ? 'toast.recreated' : ctx.result?.merged ? 'toast.savedMerged' : 'toast.saved' })),
   ]
 }
 

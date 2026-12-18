@@ -66,4 +66,6 @@ export interface EditorExpose {
   checkFreshness: () => Promise<void>
   /** The record was deleted while it was edited and saving creates it again. */
   gone: boolean
+  /** Whether the account may create the record again, by the collection's `create` or, for a single type, `set`. */
+  canRecreate: boolean
 }

@@ -236,6 +236,7 @@ async function confirmDeleteTranslation() {
         :locale="editorRef?.locale"
         :public-url="publicUrl"
         :gone="editorRef?.gone ?? false"
+        :can-recreate="editorRef?.canRecreate ?? false"
         @history="historyOpen = true"
         @undo="editorRef?.undo()"
         @redo="editorRef?.redo()"

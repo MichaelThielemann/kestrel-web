@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStaleConflict, planRebase, withExpectedUpdatedAt, type RebaseInput } from './save-conflict'
+import { isStaleConflict, ownVersionOver, planRebase, sameFieldValue, withExpectedUpdatedAt, type RebaseInput } from './save-conflict'
 
 const FIELDS = ['title', 'teaser', 'status', 'body', 'blockAliases']
 
@@ -59,6 +59,30 @@ describe('planRebase', () => {
       stored: { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'top' } } },
     }))
     expect(plan).toMatchObject({ kind: 'overlap', fields: [], blocks: true })
+  })
+})
+
+describe('sameFieldValue', () => {
+  it('compares the block aliases of the edited locale only, and every other field as a whole', () => {
+    const aliases = (de: string, en: string) => ({ de: { b1: de }, en: { b1: en } })
+    expect(sameFieldValue('blockAliases', aliases('Intro', 'Intro'), aliases('Intro', 'Opening'), 'de')).toBe(true)
+    expect(sameFieldValue('blockAliases', aliases('Intro', 'Intro'), aliases('Intro', 'Opening'), 'en')).toBe(false)
+    expect(sameFieldValue('title', { de: 'a' }, { de: 'b' }, 'en')).toBe(false)
+  })
+})
+
+describe('ownVersionOver', () => {
+  it('puts the own blocks, the own aliases of the edited locale and the own overlapping fields over the stored record', () => {
+    const stored = { row: { id: 'p', createdAt: 1, updatedAt: 9 }, updatedAt: 9, values: { title: 'Theirs', body: ['theirs'], blockAliases: { de: { b1: 'Ihr' }, en: { b1: 'Theirs' } } } }
+    const conflict = { kind: 'overlap' as const, stored, keep: { slug: 'mine' }, fields: ['title'], blocks: true }
+    const values = { title: 'Mine', body: ['mine'], slug: 'mine', blockAliases: { de: { b1: 'Meins' }, en: { b1: 'Old' } } }
+
+    expect(ownVersionOver(conflict, values, 'body', 'de')).toEqual({
+      slug: 'mine',
+      title: 'Mine',
+      body: ['mine'],
+      blockAliases: { de: { b1: 'Meins' }, en: { b1: 'Theirs' } },
+    })
   })
 })
 

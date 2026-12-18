@@ -42,6 +42,16 @@ function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
   return boundaryCast<LocaleAliasMaps | null | undefined>(value, 'json') ?? undefined
 }
 
+/** Whether two values of one field are the same for the editor of `locale`: the block alias maps only in that locale, every other field as a whole. */
+export function sameFieldValue(key: string, a: unknown, b: unknown, locale: string): boolean {
+  if (key !== BLOCK_ALIASES_FIELD) return valuesEqual(a, b)
+  return valuesEqual(aliasMaps(a)?.[locale], aliasMaps(b)?.[locale])
+}
+
+function ownValue(key: string, stored: Record<string, unknown>, values: Record<string, unknown>, locale: string): unknown {
+  return key === BLOCK_ALIASES_FIELD ? withLocaleAliasMap(aliasMaps(stored[key]), locale, aliasMaps(values[key])?.[locale] ?? {}) : values[key]
+}
+
 /** Compares the form's own edits with what another write stored meanwhile, field by field; the alias maps only for the locale being edited. */
 export function planRebase(input: RebaseInput): RebasePlan {
   const { baseline, values, stored, blocksField, locale } = input
@@ -51,13 +61,9 @@ export function planRebase(input: RebaseInput): RebasePlan {
 
   for (const key of input.fieldKeys) {
     const aliases = key === BLOCK_ALIASES_FIELD
-    const pick = (value: unknown): unknown => (aliases ? aliasMaps(value)?.[locale] : value)
-    const base = pick(baseline[key])
-    const mine = pick(values[key])
-    const theirs = pick(stored[key])
-    if (valuesEqual(mine, base)) continue
-    if (valuesEqual(theirs, base) || valuesEqual(theirs, mine)) {
-      keep[key] = aliases ? withLocaleAliasMap(aliasMaps(stored[key]), locale, aliasMaps(values[key])?.[locale] ?? {}) : values[key]
+    if (sameFieldValue(key, values[key], baseline[key], locale)) continue
+    if (sameFieldValue(key, stored[key], baseline[key], locale) || sameFieldValue(key, stored[key], values[key], locale)) {
+      keep[key] = ownValue(key, stored, values, locale)
       continue
     }
     if (aliases || key === blocksField) blocks = true
@@ -65,6 +71,19 @@ export function planRebase(input: RebaseInput): RebasePlan {
   }
 
   return fields.length > 0 || blocks ? { kind: 'overlap', keep, fields, blocks } : { kind: 'merge', keep }
+}
+
+/**
+ * The values that put the form's own version over the stored record in every field of an overlap, the blocks and the
+ * edited locale's block aliases included; with them, a save replaces what the other write stored in those fields.
+ */
+export function ownVersionOver(conflict: Extract<SaveConflict, { kind: 'overlap' }>, values: Record<string, unknown>, blocksField: string, locale: string): Record<string, unknown> {
+  const keys = [...conflict.fields, ...(conflict.blocks ? [blocksField, BLOCK_ALIASES_FIELD] : [])]
+  const own: Record<string, unknown> = { ...conflict.keep }
+  for (const key of keys) {
+    if (key in values) own[key] = ownValue(key, conflict.stored.values, values, locale)
+  }
+  return own
 }
 
 /** Whether a write was refused because the stored `updatedAt` differs from the `expectedUpdatedAt` it carried. */

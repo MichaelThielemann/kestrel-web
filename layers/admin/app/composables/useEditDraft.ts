@@ -120,10 +120,20 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     enqueue(() => store.remove(draftKeyNow))
   }
 
+  function keep(changes: Record<string, unknown>, updatedAt: number | null): void {
+    if (Object.keys(changes).length === 0) return
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+    const entry = { values: snapshotValues(changes), updatedAt, savedAt: Date.now() }
+    const draftKeyNow = key()
+    enqueue(() => store.put(draftKeyNow, entry))
+    offer.value = { changes: entry.values, savedAt: entry.savedAt, stale: updatedAt !== opts.loadedUpdatedAt() }
+  }
+
   function afterSave(): void {
     offer.value = null
     writeNow()
   }
 
-  return { offer, begin, restore, discard, afterSave }
+  return { offer, begin, restore, discard, keep, afterSave }
 }

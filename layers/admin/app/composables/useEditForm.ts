@@ -150,7 +150,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     const writeVerb = mode.value === 'single' ? 'set' : id === 'new' ? 'create' : 'update'
     return capabilities.hasVerb(collection, writeVerb)
   })
-  const canSave = computed(() => canWrite.value && (!stored.value || missingTranslation.value || dirty.value || gone.value))
+  const canRecreate = computed(() => capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create'))
+  const canSave = computed(() => {
+    if (!canWrite.value) return false
+    if (gone.value) return canRecreate.value
+    return !stored.value || missingTranslation.value || dirty.value
+  })
 
   useHistoryShortcuts({ enabled: () => canWrite.value && !saving.value, undo, redo })
 
@@ -271,7 +276,12 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
   const { copyTranslation, revealError, registerRevealError, conflict } = actions
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
-  const recreate = (): Promise<SubmitResult> => (capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create') ? actions.recreate() : refused())
+  const recreate = (): Promise<SubmitResult> => (canRecreate.value ? actions.recreate() : refused())
+  function takeStored(): void {
+    const before = loadedUpdatedAt.value
+    const dropped = actions.takeStored()
+    if (dropped) draft.keep(dropped, before)
+  }
   const submit = (): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()
     return gone.value ? recreate() : actions.submit()
@@ -285,6 +295,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirty: () => dirty.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
+    locale: () => locale.value,
     baseline: () => baseline.value,
     readStored: () => readStored(true),
     apply: (record) => rebaseOnto(record, {}),
@@ -358,9 +369,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     expectedUpdatedAt: loadedUpdatedAt,
     conflict,
     resolveOverlap: actions.resolveOverlap,
-    takeStored: actions.takeStored,
+    takeStored,
+    saveMine: actions.saveMine,
     recreate,
     gone,
+    canRecreate,
+    hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     dismissConflict: actions.dismissConflict,
     storedChange: freshness.change,
     checkFreshness: freshness.check,

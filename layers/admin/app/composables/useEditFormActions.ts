@@ -8,7 +8,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
-import { planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
+import { ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseEditFormActionsOptions {
@@ -216,17 +216,29 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result
   }
 
-  function takeStored(): void {
+  function takeStored(): Record<string, unknown> | null {
     const open = conflict.value
-    if (open?.kind !== 'overlap') return
+    if (open?.kind !== 'overlap') return null
+    const own = snapshotValues(values)
+    const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in open.keep)).map((key) => [key, own[key]]))
     conflict.value = null
     rebaseOnto(open.stored, open.keep)
+    return dropped
+  }
+
+  async function saveMine(): Promise<SubmitResult> {
+    const open = conflict.value
+    if (open?.kind !== 'overlap') return { ok: false }
+    rebaseOnto(open.stored, ownVersionOver(open, snapshotValues(values), blocksField.value, locale.value))
+    const result = await submit()
+    if (conflict.value === open) conflict.value = null
+    return result
   }
 
   async function recreate(): Promise<SubmitResult> {
     const open = conflict.value
     const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null }
-    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form }))
+    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form, recreate: true }))
     if (result.ok) gone.value = false
     if (conflict.value === open) conflict.value = null
     return result
@@ -236,5 +248,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     conflict.value = null
   }
 
-  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, resolveOverlap, takeStored, recreate, dismissConflict }
+  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
 }
