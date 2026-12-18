@@ -20,7 +20,7 @@ defineProps<{ labels: string[] }>()
     flex-wrap: wrap;
     align-items: center;
     align-content: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-4);
     min-block-size: var(--k-h-control);
     margin: 0;
     padding: 0;
@@ -28,7 +28,7 @@ defineProps<{ labels: string[] }>()
     color: var(--k-text);
 
     &--empty {
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
     }
   }
   .ui-value-chips__item {
@@ -36,10 +36,19 @@ defineProps<{ labels: string[] }>()
     min-inline-size: 0;
     max-inline-size: 100%;
 
-    > .ui-badge {
+    > .ui-badge[data-variant] {
       min-inline-size: 0;
       max-inline-size: 100%;
       flex-shrink: 1;
+      min-block-size: var(--k-h-target-min);
+      padding-inline: var(--k-space-8);
+      border: 0;
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-subtle);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-regular);
+      line-height: var(--k-leading-md);
     }
   }
   .ui-value-chips__text {

@@ -43,14 +43,20 @@ function toggle(value: string, checked: boolean) {
   .ui-checkbox-group {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-6);
+    gap: var(--k-space-2);
 
     &__item {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--k-space-6);
+      gap: var(--k-space-8);
+      min-block-size: 26px;
       cursor: pointer;
+
+      &:has(input:disabled) {
+        color: var(--k-disabled-text);
+        cursor: not-allowed;
+      }
     }
   }
 }

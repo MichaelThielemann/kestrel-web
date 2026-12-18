@@ -1016,6 +1016,8 @@ export const de: Record<CatalogKey, string> = {
   'datePicker.openCalendar': 'Kalender öffnen',
   'datePicker.previousMonth': 'Vorheriger Monat',
   'datePicker.nextMonth': 'Nächster Monat',
+  'switch.on': 'An',
+  'switch.off': 'Aus',
   'dateRange.openCalendar': 'Kalender öffnen',
   'dateRange.previousMonth': 'Vorheriger Monat',
   'dateRange.nextMonth': 'Nächster Monat',

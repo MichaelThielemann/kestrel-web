@@ -37,6 +37,7 @@ function onUpdate(v: unknown) {
     :type="multiple ? 'multiple' : 'single'"
     :disabled="disabled"
     class="ui-btngroup"
+    :class="{ 'ui-btngroup--pills': multiple }"
     @update:model-value="onUpdate"
   >
     <ToggleGroupItem
@@ -46,8 +47,8 @@ function onUpdate(v: unknown) {
       :disabled="disabled"
       class="ui-btngroup__item"
     >
-      <UiIcon v-if="checkmark && chosen(o.value)" name="check" :size="15" />
-      <UiIcon v-else-if="o.icon" :name="o.icon" :size="15" />
+      <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="14" />
+      <UiIcon v-else-if="o.icon" :name="o.icon" :size="14" />
       {{ o.label }}
     </ToggleGroupItem>
   </ToggleGroupRoot>
@@ -61,42 +62,98 @@ function onUpdate(v: unknown) {
   .ui-btngroup {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 1px;
-    border: 1px solid var(--k-border-strong);
+    gap: var(--k-space-2);
+    padding: var(--k-space-2);
     border-radius: var(--k-radius-md);
-    overflow: hidden;
     width: fit-content;
     min-width: min-content;
     max-width: 100%;
-    background: var(--k-border-strong);
+    background: var(--k-bg-active);
 
     &__item {
-      @include mixins.focus-ring;
       display: inline-flex;
       flex: 1 1 auto;
       align-items: center;
       justify-content: center;
       gap: var(--k-space-4);
-      padding: var(--k-space-6) var(--k-space-8);
+      min-block-size: var(--k-h-control-sm);
+      padding: 0 var(--k-space-10);
       border: 0;
-      background: var(--k-bg-surface);
+      border-radius: var(--k-radius-sm);
+      background: transparent;
       color: var(--k-text);
+      font-family: inherit;
       font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
       line-height: var(--k-leading-md);
       cursor: pointer;
 
-      &:hover {
-        background: var(--k-bg-subtle);
+      @include mixins.hover {
+        &:not([aria-pressed='true'], [data-disabled], :disabled) {
+          background: var(--k-bg-subtle);
+        }
       }
 
-      &[data-state='on'] {
-        background: var(--k-accent-tint);
-        color: var(--k-accent);
-        font-weight: var(--k-weight-medium);
+      &:focus-visible {
+        @include mixins.field-ring;
       }
-      &[data-disabled] {
-        opacity: 0.6;
+
+      &[aria-pressed='true'] {
+        background: var(--k-bg-surface);
+        box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+        color: var(--k-accent);
+        font-weight: var(--k-weight-semibold);
+      }
+      &[data-disabled],
+      &:disabled {
+        color: var(--k-disabled-text);
         cursor: not-allowed;
+      }
+      &[data-disabled][aria-pressed='true'] {
+        box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-disabled-text);
+      }
+    }
+
+    &--pills {
+      gap: var(--k-space-6);
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+
+      .ui-btngroup__item {
+        flex: 0 1 auto;
+        padding: 0 var(--k-space-12);
+        border-radius: var(--k-radius-full);
+        background: var(--k-bg-surface);
+        box-shadow: inset 0 0 0 var(--k-line) var(--k-border-strong);
+        font-weight: var(--k-weight-medium);
+
+        @include mixins.hover {
+          &:not([aria-pressed='true'], [data-disabled], :disabled) {
+            background: var(--k-bg-subtle);
+          }
+          &[aria-pressed='true']:not([data-disabled], :disabled) {
+            background: var(--k-accent-tint-hover);
+            color: var(--k-accent-hover);
+          }
+        }
+        &[aria-pressed='true'] {
+          background: var(--k-accent-tint);
+          box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+
+          &:active:not([data-disabled], :disabled) {
+            background: var(--k-accent-tint-active);
+            color: var(--k-accent-active);
+          }
+        }
+        &[data-disabled],
+        &:disabled {
+          background: var(--k-disabled-bg);
+          box-shadow: inset 0 0 0 var(--k-line) var(--k-disabled-border);
+        }
+        &[data-disabled][aria-pressed='true'] {
+          box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-disabled-text);
+        }
       }
     }
   }

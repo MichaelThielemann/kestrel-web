@@ -49,25 +49,82 @@ watch(() => props.indeterminate, syncIndeterminate)
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
+$mark: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E";
+$dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E";
+
 #{$root} {
   .ui-checkbox {
-    @include mixins.focus-ring;
-    width: 1.25rem;
-    height: 1.25rem;
-    accent-color: var(--k-accent);
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: var(--k-line-strong) solid var(--k-border-strong);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-bg-surface);
+    appearance: none;
     cursor: pointer;
 
-    &:disabled {
-      opacity: 0.6;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      display: none;
+      background: var(--k-on-accent);
+      mask: center / 12px 12px no-repeat url('#{$mark}');
+    }
+
+    &:checked,
+    &:indeterminate {
+      border-color: var(--k-accent);
+      background: var(--k-accent);
+
+      &::before {
+        display: block;
+      }
+    }
+    &:indeterminate::before {
+      mask-image: url('#{$dash}');
+    }
+
+    @include mixins.hover {
+      &:not(:disabled, [aria-disabled='true']) {
+        border-color: var(--k-text-muted);
+        background: var(--k-bg-subtle);
+      }
+      &:not(:disabled, [aria-disabled='true']):is(:checked, :indeterminate) {
+        border-color: var(--k-accent-hover);
+        background: var(--k-accent-hover);
+      }
+    }
+
+    &:focus-visible {
+      @include mixins.field-ring;
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      border-color: var(--k-disabled-border);
+      background: var(--k-disabled-bg);
       cursor: not-allowed;
+
+      &:is(:checked, :indeterminate) {
+        border-color: var(--k-disabled-fill);
+        background: var(--k-disabled-fill);
+
+        &::before {
+          background: var(--k-bg-subtle);
+        }
+      }
     }
   }
 
   .ui-checkbox-target {
     display: inline-grid;
     place-items: center;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
+    min-width: var(--k-h-target-min);
+    min-height: var(--k-h-target-min);
     cursor: pointer;
 
     &--disabled { cursor: not-allowed; }

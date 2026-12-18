@@ -40,6 +40,23 @@ export const Multiple: Story = {
       { label: "Archiviert", value: "archived" },
     ],
   },
+  render: (args) => ({
+    components: { ButtonGroup },
+    setup() {
+      const value = ref<string | string[] | null>(["draft", "published"]);
+      return { args, value };
+    },
+    template: '<ButtonGroup v-bind="args" v-model="value" aria-label="Status" />',
+  }),
+};
+export const Checkmark: Story = { args: { checkmark: true } };
+export const MultipleDisabled: Story = {
+  args: { multiple: true, disabled: true, options: [{ label: "Entwurf", value: "draft" }, { label: "Veröffentlicht", value: "published" }] },
+  render: (args) => ({
+    components: { ButtonGroup },
+    setup: () => ({ args, value: ref<string[]>(["draft"]) }),
+    template: '<ButtonGroup v-bind="args" v-model="value" aria-label="Status" />',
+  }),
 };
 export const NothingSelected: Story = {
   render: (args) => ({

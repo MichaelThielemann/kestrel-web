@@ -1014,6 +1014,8 @@ export const en = {
   'datePicker.openCalendar': 'Open calendar',
   'datePicker.previousMonth': 'Previous month',
   'datePicker.nextMonth': 'Next month',
+  'switch.on': 'On',
+  'switch.off': 'Off',
   'dateRange.openCalendar': 'Open calendar',
   'dateRange.previousMonth': 'Previous month',
   'dateRange.nextMonth': 'Next month',

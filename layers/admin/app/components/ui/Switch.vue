@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useT } from '#kestrel-admin/composables/useT'
+
 withDefaults(defineProps<{ label: string, disabled?: boolean }>(), { disabled: false })
 
 const model = defineModel<boolean>({ default: false })
+const { t } = useT()
 </script>
 
 <template>
@@ -10,6 +13,7 @@ const model = defineModel<boolean>({ default: false })
     role="switch"
     class="ui-switch"
     :aria-checked="model"
+    :data-word="model ? t('switch.on') : t('switch.off')"
     :disabled="disabled"
     @click="model = !model"
   >
@@ -24,11 +28,11 @@ const model = defineModel<boolean>({ default: false })
 
 #{$root} {
   .ui-switch {
-    @include mixins.focus-ring;
     display: inline-flex;
     align-items: center;
-    gap: var(--k-space-6);
-    min-height: 1.5rem;
+    justify-content: space-between;
+    gap: var(--k-space-8);
+    min-height: 28px;
     padding: 0;
     border: 0;
     border-radius: var(--k-radius-sm);
@@ -40,34 +44,39 @@ const model = defineModel<boolean>({ default: false })
     text-align: start;
     cursor: pointer;
 
-    &:focus-visible {
-      outline-offset: var(--k-focus-offset);
+    &::after {
+      content: attr(data-word) / '';
+      order: 2;
+      margin-inline-start: auto;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
 
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    &__label {
+      order: 1;
     }
 
     &__track {
       position: relative;
+      order: 3;
       flex: none;
-      width: 2.25rem;
-      height: 1.25rem;
-      border: 1px solid var(--k-border-strong);
+      box-sizing: border-box;
+      width: 44px;
+      height: 24px;
+      border: var(--k-line-strong) solid var(--k-border-strong);
       border-radius: var(--k-radius-full);
       background: var(--k-bg-surface);
     }
 
     &__thumb {
       position: absolute;
-      top: 50%;
-      left: 0.1875rem;
-      width: 0.75rem;
-      height: 0.75rem;
+      top: var(--k-space-2);
+      left: var(--k-space-2);
+      width: 16px;
+      height: 16px;
       border-radius: var(--k-radius-full);
-      background: var(--k-border-strong);
-      transform: translateY(-50%);
+      background: var(--k-text-muted);
     }
 
     &[aria-checked='true'] .ui-switch__track {
@@ -76,8 +85,50 @@ const model = defineModel<boolean>({ default: false })
     }
 
     &[aria-checked='true'] .ui-switch__thumb {
-      left: calc(100% - 0.9375rem);
+      left: calc(100% - 16px - var(--k-space-2));
       background: var(--k-on-accent);
+    }
+
+    @include mixins.hover {
+      &:not(:disabled) .ui-switch__track {
+        border-color: var(--k-text-muted);
+        background: var(--k-bg-subtle);
+      }
+      &[aria-checked='true']:not(:disabled) .ui-switch__track {
+        border-color: var(--k-accent-hover);
+        background: var(--k-accent-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      .ui-switch__track {
+        @include mixins.field-ring;
+      }
+    }
+
+    &:disabled {
+      color: var(--k-disabled-text);
+      cursor: not-allowed;
+
+      &::after {
+        color: var(--k-disabled-text);
+      }
+      .ui-switch__track {
+        border-color: var(--k-disabled-border);
+        background: var(--k-disabled-bg);
+      }
+      .ui-switch__thumb {
+        background: var(--k-disabled-text);
+      }
+      &[aria-checked='true'] .ui-switch__track {
+        border-color: var(--k-disabled-fill);
+        background: var(--k-disabled-fill);
+      }
+      &[aria-checked='true'] .ui-switch__thumb {
+        background: var(--k-bg-subtle);
+      }
     }
   }
 
