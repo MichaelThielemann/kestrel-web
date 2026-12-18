@@ -189,7 +189,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
 #{$root} {
   .editor3 {
     display: grid;
-    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 22rem);
+    grid-template-columns: minmax(0, var(--k-w-structure)) minmax(0, 1fr) minmax(0, var(--k-w-inspector));
     gap: var(--k-space-6);
     flex: 1 1 auto;
     min-height: 0;
