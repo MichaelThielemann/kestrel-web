@@ -53,6 +53,28 @@ export const LongContent: Story = {
       </Dialog>`,
   }),
 };
+export const FooterWithHint: Story = {
+  render: (args) => ({
+    components: { Dialog },
+    setup() {
+      const open = ref<boolean>(args.open === true);
+      return { args, open };
+    },
+    template: `
+      <Dialog v-bind="args" v-model:open="open" title="Änderungen übernehmen">
+        <p>Zwei Felder unterscheiden sich von der gespeicherten Fassung.</p>
+        <template #footer>
+          <KestrelUiButton variant="secondary" @click="open = false">Abbrechen</KestrelUiButton>
+          <KestrelUiButton @click="open = false">Übernehmen</KestrelUiButton>
+          <p>Wählen Sie für jedes Feld eine Fassung, bevor Sie übernehmen.</p>
+        </template>
+      </Dialog>`,
+  }),
+};
+export const Narrow: Story = {
+  ...FooterWithHint,
+  globals: { viewport: { value: "phone", isRotated: false } },
+};
 export const Closed: Story = {
   args: { open: false },
   render: (args) => ({

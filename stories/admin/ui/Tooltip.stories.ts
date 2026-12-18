@@ -27,3 +27,9 @@ export const Right: Story = { args: { side: "right" } };
 export const Bottom: Story = { args: { side: "bottom" } };
 export const Left: Story = { args: { side: "left" } };
 export const Immediate: Story = { args: { delay: 0 } };
+
+export const Static: Story = {
+  render: () => ({
+    template: "<div class=\"ui-tooltip\" style=\"position: static; display: inline-block\">Ersetzt das Bild auf allen Seiten</div>",
+  }),
+};

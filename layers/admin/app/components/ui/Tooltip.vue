@@ -32,13 +32,12 @@ const { target: portalTarget } = useAdminPortal()
 #{$root} {
   .ui-tooltip {
     max-width: 22rem;
-    padding: var(--k-space-6) var(--k-space-8);
-    background: var(--k-bg-surface);
-    color: var(--k-text);
-    border: 1px solid var(--k-border);
-    border-radius: var(--k-radius-md);
-    box-shadow: var(--k-shadow-popover);
+    padding: var(--k-space-4) var(--k-space-10);
+    background: var(--k-bg-inverse);
+    color: var(--k-on-inverse);
+    border-radius: var(--k-radius-sm);
     font-size: var(--k-text-md);
+    font-weight: var(--k-weight-medium);
     line-height: var(--k-leading-md);
     z-index: var(--k-z-toast);
   }

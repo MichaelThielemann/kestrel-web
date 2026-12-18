@@ -2,6 +2,7 @@
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 
@@ -14,6 +15,8 @@ const emit = defineEmits<{
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
 provide(viewOnlyKey, ref(false))
+const bodyEl = ref<HTMLElement | null>(null)
+const bodyNeedsStop = useScrollStop(bodyEl)
 
 const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'file'])
 
@@ -58,121 +61,158 @@ function onKeydown(e: KeyboardEvent) {
           <DialogClose data-test="dialog-close" class="ui-dialog__close" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
         </header>
         <DialogDescription v-if="description" class="ui-dialog__desc">{{ description }}</DialogDescription>
-        <div class="ui-dialog__body"><slot /></div>
+        <div
+          ref="bodyEl"
+          class="ui-dialog__body"
+          :tabindex="bodyNeedsStop ? 0 : undefined"
+          :role="bodyNeedsStop ? 'region' : undefined"
+          :aria-label="bodyNeedsStop ? title : undefined"
+        ><slot /></div>
         <footer v-if="$slots.footer" class="ui-dialog__footer"><slot name="footer" /></footer>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>
 </template>
 
-<style lang="scss" scoped>
-.ui-dialog__overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--k-z-dialog);
-  background: var(--k-overlay);
-}
-.ui-dialog__content {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: var(--k-z-dialog);
-  max-height: calc(100svh - calc(var(--k-space-16) * 2));
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--k-bg-surface);
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-lg);
-  box-shadow: var(--k-shadow-popover);
-  padding: var(--k-space-10);
+<style lang="scss">
+@use '../../assets/scss/mixins';
+@use '../../assets/scss/scope' as *;
 
-  &:focus,
-  &:focus-visible { outline: none; }
-}
-.ui-dialog__content--md { width: min(32rem, calc(100vw - 2rem)); }
-.ui-dialog__content--lg { width: min(64rem, calc(100vw - 2rem)); }
-.ui-dialog__content--xl { width: min(80rem, calc(100vw - 2rem)); }
-.ui-dialog__content--screen {
-  inset: var(--k-space-16);
-  transform: none;
-  width: auto;
-  max-width: 1600px;
-  max-height: none;
-  margin-inline: auto;
-}
-.ui-dialog__header,
-.ui-dialog__desc,
-.ui-dialog__footer {
-  flex: 0 0 auto;
-}
-.ui-dialog__body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
-.ui-dialog__content--screen > .ui-dialog__body {
-  display: flex;
-  flex-direction: column;
-}
-@media (max-width: 48rem) {
-  .ui-dialog__content--screen { inset: var(--k-space-8); }
-}
-@media (max-width: 40rem) {
-  .ui-dialog__content--screen {
+#{$root} {
+  .ui-dialog__overlay {
+    position: fixed;
     inset: 0;
-    max-width: none;
-    border-radius: 0;
+    z-index: var(--k-z-dialog);
+    background: var(--k-overlay);
   }
-}
-.ui-dialog__overlay--nested,
-.ui-dialog__content--nested {
-  z-index: var(--k-z-popover);
-}
-.ui-dialog__content--nested {
-  max-height: calc(100svh - 6rem);
-  overflow: auto;
-}
-.ui-dialog__content--nested.ui-dialog__content--screen {
-  max-height: none;
-}
-.ui-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--k-space-6);
-  margin-bottom: var(--k-space-8);
-}
-.ui-dialog__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--k-text-lg);
-  line-height: var(--k-leading-lg);
-  font-weight: var(--k-weight-bold);
-  margin: 0;
-}
-.ui-dialog__desc {
-  margin: 0 0 var(--k-space-8);
-  color: var(--k-text-secondary);
-}
-.ui-dialog__close {
-  background: none;
-  border: 0;
-  font-size: var(--k-text-xl);
-  line-height: 1;
-  cursor: pointer;
-  color: var(--k-text-secondary);
-  border-radius: var(--k-radius-sm);
+  .ui-dialog__content {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: var(--k-z-dialog);
+    max-height: calc(100svh - calc(var(--k-space-16) * 2));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--k-bg-surface);
+    color: var(--k-text);
+    border: var(--k-line) solid var(--k-border-strong);
+    border-radius: var(--k-radius-lg);
+    box-shadow: var(--k-shadow-popover);
+    padding: var(--k-space-10);
 
-  &:hover { background: var(--k-bg-subtle); color: var(--k-text); }
-  &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
-}
-.ui-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--k-space-6);
-  margin-top: var(--k-space-10);
+    @include mixins.focus-ring;
+  }
+  .ui-dialog__content--md { width: min(32rem, calc(100vw - 2rem)); }
+  .ui-dialog__content--lg { width: min(64rem, calc(100vw - 2rem)); }
+  .ui-dialog__content--xl { width: min(80rem, calc(100vw - 2rem)); }
+  .ui-dialog__content--screen {
+    inset: var(--k-space-16);
+    transform: none;
+    width: auto;
+    max-width: 1600px;
+    max-height: none;
+    margin-inline: auto;
+  }
+  .ui-dialog__header,
+  .ui-dialog__desc,
+  .ui-dialog__footer {
+    flex: 0 0 auto;
+  }
+  .ui-dialog__body {
+    @include mixins.focus-ring;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .ui-dialog__content--screen > .ui-dialog__body {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 48rem) {
+    .ui-dialog__content--screen { inset: var(--k-space-8); }
+  }
+  @media (max-width: 40rem) {
+    .ui-dialog__content--screen {
+      inset: 0;
+      max-width: none;
+      border-radius: 0;
+    }
+  }
+  .ui-dialog__overlay--nested,
+  .ui-dialog__content--nested {
+    z-index: var(--k-z-popover);
+  }
+  .ui-dialog__content--nested {
+    max-height: calc(100svh - 6rem);
+    overflow: auto;
+  }
+  .ui-dialog__content--nested.ui-dialog__content--screen {
+    max-height: none;
+  }
+  .ui-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--k-space-6);
+    margin-bottom: var(--k-space-8);
+  }
+  .ui-dialog__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--k-text-lg);
+    line-height: var(--k-leading-lg);
+    font-weight: var(--k-weight-bold);
+    margin: 0;
+  }
+  .ui-dialog__desc {
+    margin: 0 0 var(--k-space-8);
+    color: var(--k-text-secondary);
+  }
+  .ui-dialog__close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--k-h-target-min);
+    min-block-size: var(--k-h-target-min);
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--k-text-secondary);
+    border-radius: var(--k-radius-sm);
+
+    @include mixins.hover { background: var(--k-bg-subtle); color: var(--k-text); }
+    &:active { background: var(--k-bg-active); color: var(--k-text); }
+  }
+  .ui-dialog__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--k-space-6);
+    margin-top: var(--k-space-10);
+
+    > p {
+      flex: 1 1 16rem;
+      order: -1;
+      margin: 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+  }
+  @media (max-width: 40rem) {
+    .ui-dialog__footer {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+
+      > p { flex: 0 0 auto; }
+    }
+  }
 }
 </style>

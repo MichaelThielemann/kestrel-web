@@ -35,17 +35,15 @@ const { target: portalTarget } = useAdminPortal()
     overflow-wrap: anywhere;
     padding: var(--k-space-8);
     background: var(--k-bg-surface);
-    border: 1px solid var(--k-border);
+    color: var(--k-text);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     z-index: var(--k-z-popover);
-
-    &:focus-visible {
-      outline: none;
-    }
   }
   .ui-popover__arrow {
     fill: var(--k-bg-surface);
+    stroke: var(--k-border-strong);
   }
 }
 </style>
