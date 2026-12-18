@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
+import { noticeIcon } from '../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ detail: string; when?: string; note?: string; reference?: string }>()
@@ -12,7 +13,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
-    <span v-if="note" class="editor-status-detail__note"><KestrelUiIcon name="triangle-alert" :size="14" />{{ note }}</span>
+    <span v-if="note" class="editor-status-detail__note"><KestrelUiIcon :name="noticeIcon.error" :size="14" />{{ note }}</span>
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">
@@ -66,7 +67,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     &__id {
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-8);
 
       code {
         min-inline-size: 0;

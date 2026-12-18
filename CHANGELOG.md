@@ -135,8 +135,9 @@
   that deletes or overwrites stored content, one per dialog and never on a page. `danger` stays the page trigger.
   The `size` of an icon button also takes `xs`, a 24 px square for a button inside a chip.
 - `KestrelUiBadge` has the variants `info`, `success` and `danger` next to `muted`, `warning` and `counter`, and an
-  `icon` prop. A badge other than the counter now shows a dot, or its icon, before its text; `danger` shows a warning
-  triangle unless an icon is given. The text is clipped with an ellipsis when the badge is narrower than it.
+  `icon` prop. A badge other than the counter now shows an icon, or a dot for `muted`, before its text; the icon is the one
+  of its tone (`info`, `circle-check`, `triangle-alert`, `circle-x`) unless one is given. The text is clipped with an
+  ellipsis when the badge is narrower than it, and the full text shows in a tooltip.
 - `KestrelUiMark` has a `busy` prop that beats its wings (not under `prefers-reduced-motion`). The editor's save status
   shows it while saving. The save and live entries of the editor status are buttons that open a popover with the detail,
   the time, the note and the support reference, which has a copy action; nothing opens by itself.
@@ -925,7 +926,7 @@
   HTTP code, and scrolls sideways on a phone. A record without a title reads as "Untitled" in every list of referring
   records, which show "Collection · Title", and a collection without a label by its spelled-out name. The system tab
   reads "Defekte Verweise" in German, like its heading.
-- The editor status of a page whose re-render failed no longer quotes the stored error text in its tooltip, which was the
+- The editor status of a page whose re-render failed no longer quotes the stored error text in its detail, which was the
   server's English text in every admin language; it names the run or request id the error carries as the support
   reference, as a failed publish does.
 - A failed delete or bulk status change in the editor and in the list names the record by its title in quotes instead of its

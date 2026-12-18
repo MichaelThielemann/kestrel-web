@@ -32,7 +32,7 @@ export function useScrollStop(target: Ref<HTMLElement | null>): Ref<boolean> {
     resize = new ResizeObserver(run)
     resize.observe(element)
     mutation = new MutationObserver(run)
-    mutation.observe(element, { childList: true, subtree: true, attributes: true, characterData: true })
+    mutation.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex', 'href', 'type', 'hidden'], characterData: true })
     run()
   }, { flush: 'post' })
 

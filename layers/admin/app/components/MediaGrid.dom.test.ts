@@ -234,12 +234,12 @@ describe('MediaGrid upload tile', () => {
 
 describe('MediaGrid origin label', () => {
   const originCases = [
-    ['ai', 'AI-generated'],
-    ['mixed', 'Partly AI-generated'],
-    ['unknown', 'Origin unknown'],
+    ['ai', 'AI'],
+    ['mixed', 'Part AI'],
+    ['unknown', 'Unknown'],
   ] as const
 
-  it.each(originCases)('shows the %s origin on the tile outside pick mode', async (origin, label) => {
+  it.each(originCases)('shows the %s origin on the tile in its short form outside pick mode', async (origin, label) => {
     const wrapper = await mountSuspended(MediaGrid, {
       props: { items: [libraryItem(file({ provenance: { origin } }))], isSelected: () => false },
     })

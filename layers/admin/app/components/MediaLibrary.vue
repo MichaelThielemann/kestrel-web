@@ -235,7 +235,7 @@ defineExpose({ clearSelection: selection.clearListed })
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
       @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"
     />
-    <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</div>
+    <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span></div>
   </section>
 </template>
 
@@ -280,6 +280,16 @@ defineExpose({ clearSelection: selection.clearListed })
   line-height: var(--k-leading-lg);
   border-radius: var(--k-radius-md);
   pointer-events: none;
+}
+.media-library__dropzone-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--k-space-6);
+  padding: var(--k-space-16) var(--k-space-24);
+  background: var(--k-bg-surface);
+  border-radius: var(--k-radius-md);
+  box-shadow: var(--k-shadow-popover);
 }
 .media-library__follow-up { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
 .media-library__follow-up--empty { margin-block-start: calc(var(--k-space-10) * -1); }

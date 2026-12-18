@@ -41,18 +41,23 @@ describe('KestrelUiBadge', () => {
     expect(wrapper.attributes('id')).toBe('hint-1')
   })
 
-  it.each(['muted', 'info', 'success', 'warning'] as const)('marks a %s badge with a dot next to its text', async (variant) => {
-    const wrapper = await mountSuspended(Badge, { props: { variant }, slots: { default: 'Label' } })
+  it('marks a muted badge with a dot next to its text', async () => {
+    const wrapper = await mountSuspended(Badge, { slots: { default: 'Label' } })
 
     expect(wrapper.find('.ui-badge__dot').exists()).toBe(true)
     expect(wrapper.find('.ui-badge__icon').exists()).toBe(false)
     expect(wrapper.text()).toBe('Label')
   })
 
-  it('marks a danger badge with an icon instead of a dot', async () => {
-    const wrapper = await mountSuspended(Badge, { props: { variant: 'danger' }, slots: { default: 'Failed' } })
+  it.each([
+    ['info', 'info'],
+    ['success', 'circle-check'],
+    ['warning', 'triangle-alert'],
+    ['danger', 'circle-x'],
+  ] as const)('marks a %s badge with the icon of its tone instead of a dot', async (variant, icon) => {
+    const wrapper = await mountSuspended(Badge, { props: { variant }, slots: { default: 'Label' } })
 
-    expect(wrapper.get('.ui-badge__icon').attributes('data-icon')).toBe('triangle-alert')
+    expect(wrapper.get('.ui-badge__icon').attributes('data-icon')).toBe(icon)
     expect(wrapper.find('.ui-badge__dot').exists()).toBe(false)
   })
 

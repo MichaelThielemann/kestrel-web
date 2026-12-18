@@ -7,6 +7,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
+import { noticeIcon } from '../utils/notice-icon'
 
 const props = defineProps<{
   dirty: boolean
@@ -32,7 +33,7 @@ const { t, lang } = useT()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
 
-const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: 'check', red: 'triangle-alert' }
+const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
 const save = computed<{ tone: Tone; word: string; detail: string }>(() => {
   if (props.saving) return { tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }

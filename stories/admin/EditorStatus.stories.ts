@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, within } from "storybook/test";
 import EditorStatus from "#kestrel-admin/components/EditorStatus.vue";
+import { useToast } from "#kestrel-admin/composables/useToast";
 import type { DeliveryEntry } from "#kestrel-admin/types/api";
 import { labelStyle, matrixStyle } from "../support/states";
 
@@ -59,6 +60,32 @@ export const OpenRenderProblems: Story = {
   args: { ...delivery, delivery: [entry({ state: "error", error: "renderer/nuxt: /ueber-uns rendered without 3 part(s) of the page (blocks that threw or have no component in app/blocks/); the server log names them" })] },
   play: openEntry(/^(Fehler|Error)/),
 };
+
+const staleFailed = entry({ staleFailed: true, staleError: "renderer/nuxt: render timed out (run 3f9a2c7b1e04)" });
+export const OpenStaleFailed: Story = { args: { ...delivery, delivery: [staleFailed] }, play: openEntry(/^(Neu-Rendern fehlgeschlagen|Re-render failed)/) };
+export const OpenOverdue: Story = { args: { ...delivery, delivery: [entry()], deliveryWait: "overdue" }, play: openEntry(/^(Wartet|Waiting)/) };
+
+function clipboardStory(writeText: () => Promise<void>): Story {
+  return {
+    args: { ...delivery, delivery: [failed] },
+    render: (args) => ({
+      components: { EditorStatus },
+      setup() {
+        useToast().clear();
+        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+        return { args };
+      },
+      template: `<div><EditorStatus v-bind="args" /><KestrelUiToasts /></div>`,
+    }),
+    play: async ({ canvasElement }) => {
+      await openEntry(/^(Fehler|Error)/)({ canvasElement });
+      await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("button", { name: /Support-Referenz kopieren|Copy support reference/ }));
+    },
+  };
+}
+
+export const CopyReferenceCopied: Story = clipboardStory(() => Promise.resolve());
+export const CopyReferenceFailed: Story = clipboardStory(() => Promise.reject(new Error("denied")));
 
 export const LiveMatrix: Story = {
   render: () => ({

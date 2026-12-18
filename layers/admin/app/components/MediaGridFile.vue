@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
-import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
+import { isDisclosed, provenanceLabelKey, provenanceOrigin, provenanceShortKey } from '../utils/provenance'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -28,7 +28,10 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
       :variants="fresh?.variants ?? file.variants ?? []"
       :pending="chip?.state === 'pending' && !chip.stalled" />
     <span v-else class="media-grid__badge" aria-hidden="true"><span class="media-grid__badge-text">{{ ext }}</span></span>
-    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai" :title="t(provenanceLabelKey(provenanceOrigin(file.provenance)))">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
+    <KestrelUiTooltip v-if="!pick && isDisclosed(file.provenance)">
+      <KestrelUiBadge class="media-grid__ai">{{ t(provenanceShortKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
+      <template #content>{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</template>
+    </KestrelUiTooltip>
     <span v-if="refused" class="media-grid__processing media-grid__processing--wrap" :title="refused">{{ refused }}</span>
     <span v-else-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />

@@ -1178,8 +1178,8 @@ Kit inventory:
   to a name, `variant="counter"` shows a number; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
   `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
-  shows a dot before its text, or the glyph named by `icon` (`danger` shows a warning triangle by default), so the
-  tone is never carried by colour alone.
+  shows the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
+  shows a dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the

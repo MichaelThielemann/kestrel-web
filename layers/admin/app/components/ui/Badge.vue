@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { IconName } from '../../utils/icons'
+import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
+import { useOverflowing } from '../../composables/useOverflowing'
 
 const props = withDefaults(
   defineProps<{
@@ -10,14 +12,24 @@ const props = withDefaults(
   { variant: 'muted', icon: undefined },
 )
 
-const glyph = computed<IconName | undefined>(() => props.icon ?? (props.variant === 'danger' ? 'triangle-alert' : undefined))
+const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
+const glyph = computed<IconName | undefined>(() => {
+  const tone = tones[props.variant]
+  return props.icon ?? (tone === undefined ? undefined : noticeIcon[tone])
+})
+
+const labelEl = ref<HTMLElement | null>(null)
+const clipped = useOverflowing(labelEl)
 </script>
 
 <template>
   <span class="ui-badge" :data-variant="variant">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
     <span v-else-if="variant !== 'counter'" class="ui-badge__dot" aria-hidden="true" />
-    <span class="ui-badge__label"><slot /></span>
+    <KestrelUiTooltip>
+      <span ref="labelEl" class="ui-badge__label" :tabindex="clipped ? 0 : undefined"><slot /></span>
+      <template #content><slot /></template>
+    </KestrelUiTooltip>
   </span>
 </template>
 

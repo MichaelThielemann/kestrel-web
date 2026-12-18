@@ -18,7 +18,7 @@ const meta = {
   component: ProgressRow,
   args: { title: "titelbild-startseite.jpg", meta: "2,4 MB", tone: "default", truncate: false },
   argTypes: { tone: { control: "select", options: ["default", "muted", "success", "warning", "danger"] } },
-  decorators: [() => ({ template: "<div style=\"width: 28rem\"><story /></div>" })],
+  decorators: [() => ({ template: "<div style=\"width: 28rem; max-width: 100%\"><story /></div>" })],
 } satisfies Meta<ProgressRowArgs>;
 
 export default meta;

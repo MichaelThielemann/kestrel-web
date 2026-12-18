@@ -14,3 +14,6 @@ export function isDisclosed(p: Provenance | null | undefined): boolean {
 }
 
 export const provenanceLabelKey = (origin: ProvenanceOrigin): string => `media.provenance.${origin}`
+
+/** The short form of the origin label, for a badge on a thumbnail. */
+export const provenanceShortKey = (origin: ProvenanceOrigin): string => `media.provenanceShort.${origin}`
