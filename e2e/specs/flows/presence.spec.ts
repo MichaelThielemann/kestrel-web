@@ -29,7 +29,7 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await openRecord(other, "pages", id);
     const line = other.locator(".presence-status");
     await expect(line.locator(".presence-status__line")).toHaveText("admin");
-    await expect(line).toHaveAccessibleDescription("Wird gerade auch von admin bearbeitet");
+    await expect(line).toHaveAccessibleName("Wird gerade auch von admin bearbeitet");
     await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von admin bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 

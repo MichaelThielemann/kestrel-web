@@ -132,7 +132,7 @@ describe('usePresence', () => {
     expect(setup.calls).toHaveLength(1)
   })
 
-  it.each([403, 404])('stops for good after a %i, such as lost write access or a deleted record', async (status) => {
+  it.each([403, 404])('stops for good after a %i, such as lost write access or a presence route the server does not serve', async (status) => {
     vi.useFakeTimers()
     let call = 0
     const setup = harness({ answer: () => (call++ === 0 ? Promise.resolve({ present: ['Ada'] }) : Promise.reject(new ApiError(status, 'Refused', 'REFUSED', true))) })
@@ -230,6 +230,22 @@ describe('usePresence', () => {
     second.wrapper.unmount()
     leaveArrived()
     await vi.advanceTimersByTimeAsync(0)
+  })
+
+  it('sends no leave when the old editor goes after a new one of the same record has mounted, as on a language switch', async () => {
+    vi.useFakeTimers()
+    const setup = harness()
+    const first = await mountProbe(setup)
+    await vi.advanceTimersByTimeAsync(0)
+    const second = await mountProbe(setup)
+    await vi.advanceTimersByTimeAsync(0)
+    first.wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(setup.calls.map((call) => call.method)).toEqual(['POST', 'POST'])
+    expect(second.state.present.value).toEqual(['Ada'])
+
+    second.wrapper.unmount()
+    expect(setup.calls.map((call) => call.method)).toEqual(['POST', 'POST', 'DELETE'])
   })
 
   it('touches a single collection by its name alone', async () => {

@@ -11,13 +11,13 @@ describe('PresenceStatus', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('shows the name beside the icon, announces the full sentence, and describes the focusable control with it, with no native title', async () => {
+  it('shows the name beside the icon and names the focusable control with the full sentence, which it also announces', async () => {
     const wrapper = await mountSuspended(PresenceStatus, { props: { names: ['Ada'] }, attachTo: document.body })
-    const line = wrapper.get('.presence-status')
+    const control = wrapper.get('.presence-status')
     expect(wrapper.get('.presence-status__line').text()).toBe('Ada')
-    expect(line.element.tagName).toBe('BUTTON')
-    expect(line.attributes('title')).toBeUndefined()
-    expect(document.getElementById(line.attributes('aria-describedby') ?? '')?.textContent).toBe('Also being edited by Ada')
+    expect(control.element.tagName).toBe('BUTTON')
+    expect(control.attributes('title')).toBeUndefined()
+    expect(control.attributes('aria-label')).toBe('Also being edited by Ada')
     expect(wrapper.get('[role="status"]').text()).toBe('Also being edited by Ada')
     wrapper.unmount()
   })
@@ -28,30 +28,64 @@ describe('PresenceStatus', () => {
     expect(wrapper.get('[role="status"]').text()).toBe('Also being edited by ada, Ben, and CLEO')
   })
 
-  it('shows the number of people in place of the names once not even the first name fits', async () => {
-    const callbacks: (() => void)[] = []
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(callback: () => void) { callbacks.push(callback) }
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-    })
-    onTestFinished(() => { vi.unstubAllGlobals() })
-    const wrapper = await mountSuspended(PresenceStatus, { props: { names: ['jonas.weber', 'mara'] } })
-    const box = wrapper.get('.presence-status__text').element
-    const probe = wrapper.get('.presence-status__probe').element
-    Object.defineProperty(box, 'clientWidth', { configurable: true, value: 20 })
-    Object.defineProperty(probe, 'offsetWidth', { configurable: true, value: 80 })
-    callbacks.forEach((callback) => callback())
-    await nextTick()
-    expect(wrapper.get('.presence-status__count').text()).toBe('2')
-    expect(wrapper.get('.presence-status__line').attributes('aria-hidden')).toBe('true')
-    expect(wrapper.find('.presence-status__icon').exists()).toBe(true)
+  describe('in less room than the names need', () => {
+    async function fitted(names: string[], room: number, widthOf: (text: string) => number) {
+      const callbacks: (() => void)[] = []
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { callbacks.push(callback) }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      })
+      onTestFinished(() => { vi.unstubAllGlobals() })
+      const wrapper = await mountSuspended(PresenceStatus, { props: { names } })
+      Object.defineProperty(wrapper.get('.presence-status__text').element, 'clientWidth', { configurable: true, value: room })
+      for (const probe of wrapper.findAll('.presence-status__probe')) {
+        Object.defineProperty(probe.element, 'offsetWidth', { configurable: true, value: widthOf(probe.text()) })
+      }
+      callbacks.forEach((callback) => callback())
+      await frame()
+      const resize = async (width: number): Promise<void> => {
+        Object.defineProperty(wrapper.get('.presence-status__text').element, 'clientWidth', { configurable: true, value: width })
+        callbacks.forEach((callback) => callback())
+        await frame()
+      }
+      return Object.assign(wrapper, { resize })
+    }
 
-    Object.defineProperty(box, 'clientWidth', { configurable: true, value: 120 })
-    callbacks.forEach((callback) => callback())
-    await nextTick()
-    expect(wrapper.find('.presence-status__count').exists()).toBe(false)
+    const frame = async (): Promise<void> => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      await nextTick()
+    }
+    const charWidth = (text: string): number => text.length * 10
+
+    it('shows the names that fit and the number of the others', async () => {
+      const wrapper = await fitted(['jonas.weber', 'li', 'mara'], 200, charWidth)
+      expect(wrapper.get('.presence-status__names').text()).toBe('jonas.weber, li')
+      expect(wrapper.get('.presence-status__more').text()).toBe('+1')
+      expect(wrapper.get('.presence-status').classes()).not.toContain('presence-status--compact')
+      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by jonas.weber, li, and mara')
+    })
+
+    it('cuts the first name rather than hiding it while a few of its letters fit', async () => {
+      const wrapper = await fitted(['maximiliane.hohenberg', 'konstantin'], 90, charWidth)
+      expect(wrapper.get('.presence-status__names').text()).toBe('maximiliane.hohenberg')
+      expect(wrapper.get('.presence-status__more').text()).toBe('+1')
+      expect(wrapper.get('.presence-status').classes()).not.toContain('presence-status--compact')
+    })
+
+    it('shows only how many people there are once not even the start of the first name fits, and grows back with room', async () => {
+      const wrapper = await fitted(['jonas.weber', 'mara'], 40, charWidth)
+      expect(wrapper.get('.presence-status').classes()).toContain('presence-status--compact')
+      expect(wrapper.get('.presence-status__count').text()).toBe('2')
+      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by jonas.weber and mara')
+      expect(wrapper.find('.presence-status__icon').exists()).toBe(true)
+
+      await wrapper.resize(300)
+      expect(wrapper.get('.presence-status').classes()).not.toContain('presence-status--compact')
+      expect(wrapper.get('.presence-status__names').text()).toBe('jonas.weber, mara')
+      expect(wrapper.find('.presence-status__more').exists()).toBe(false)
+    })
   })
 })
 

@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, onUnmounted, ref, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { ApiClient } from '../actions/types'
@@ -16,6 +16,7 @@ export const PRESENCE_IDLE_MS = 5 * 60_000
 const ACTIVITY_EVENTS = ['input', 'pointerdown', 'keydown'] as const
 const FINAL_STATUSES = new Set([401, 403, 404])
 const pendingLeaves = new Map<string, Promise<void>>()
+const live = new Set<{ key: () => string, holds: () => boolean }>()
 
 export interface PresenceOptions {
   collection: string
@@ -40,7 +41,9 @@ function namesOf(answer: unknown): string[] {
  * saw an input, a click or a key press in the last five minutes (opening it counts as one), it touches the record
  * every 30 seconds in the background and keeps the names the server answers; otherwise it stops and forgets them
  * until the next activity, which touches at once. A 401, 403 or 404 ends it for good. Unmounting or closing the tab
- * leaves the record, unless a sign-out is under way. Without the verbs it sends nothing and `present` stays empty.
+ * leaves the record, unless a sign-out is under way; unmounting while another editor of this tab holds the same record,
+ * as when a language switch mounts the new page before the old one goes, sends no leave. Without the verbs it sends
+ * nothing and `present` stays empty.
  */
 export function usePresence(options: PresenceOptions) {
   const api = options.api ?? useAdminApi()
@@ -117,10 +120,22 @@ export function usePresence(options: PresenceOptions) {
     else void touch()
   }
 
+  const self = {
+    key: leaveKey,
+    holds: (): boolean => !disposed && !stopped && enabled.value,
+  }
+  live.add(self)
+  onScopeDispose(() => { live.delete(self) })
+
+  function heldElsewhere(key: string): boolean {
+    return [...live].some((other) => other !== self && other.holds() && other.key() === key)
+  }
+
   function leave(keepalive: boolean): void {
     if (!entered || stopped || signingOut() || !capabilities.hasVerb(options.collection, 'leavePresence')) return
     entered = false
     const key = leaveKey()
+    if (!keepalive && heldElsewhere(key)) return
     const sent = api(capabilities.verbRoute(options.collection, 'leavePresence', params()), { background: true, ...(keepalive ? { keepalive } : {}) })
       .then(() => undefined, () => undefined)
       .finally(() => {
@@ -158,6 +173,7 @@ export function usePresence(options: PresenceOptions) {
     listened = null
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', onPagehide)
+    live.delete(self)
     leave(false)
   })
 

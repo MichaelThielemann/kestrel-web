@@ -62,7 +62,10 @@ const { rawSchemaState } = vi.hoisted(() => {
 })
 const schemaState = reactive(rawSchemaState)
 
-const { navigations } = vi.hoisted(() => ({ navigations: { to: [] as string[], onNavigate: null as (() => void) | null } }))
+const { navigations, routeQuery } = vi.hoisted(() => {
+  const query: { value: Record<string, string> } = { value: {} }
+  return { navigations: { to: [] as string[], onNavigate: null as (() => void) | null }, routeQuery: query }
+})
 
 mockNuxtImport('navigateTo', () => (to: unknown) => {
   navigations.to.push(typeof to === 'string' ? to : JSON.stringify(to))
@@ -72,7 +75,7 @@ mockNuxtImport('navigateTo', () => (to: unknown) => {
 
 mockNuxtImport('useRoute', () => () => ({
   params: { collection: 'widgets', id: 'w1' },
-  query: {},
+  query: routeQuery.value,
   path: '/admin/widgets/w1',
   fullPath: '/admin/widgets/w1',
 }))
@@ -335,6 +338,8 @@ describe('who else has the record open', () => {
     navigations.to.length = 0
     navigations.onNavigate = null
     useSigningOut().value = false
+    routeQuery.value = {}
+    schemaState.locales = ['en']
   })
 
   function withPresence(): AdminSchema['collections'][number]['capabilities'] {
@@ -374,7 +379,7 @@ describe('who else has the record open', () => {
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.get('.presence-status__line').text()).toBe('Ada'))
-    expect(wrapper.get('.presence-status__description').text()).toBe('Also being edited by Ada')
+    expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by Ada')
     expect(seen.background).toEqual([true])
 
     const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
@@ -383,6 +388,30 @@ describe('who else has the record open', () => {
 
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
+  })
+
+  it('keeps the person present across a language switch, where the new page mounts before the old one goes', async () => {
+    schemaState.locales = ['en', 'de']
+    schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const order: string[] = []
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1/presence', { method: 'POST', handler: () => { order.push('POST'); return { present: ['Ada'] } } }),
+      registerEndpoint('/api/widgets/w1/presence', { method: 'DELETE', handler: () => { order.push('DELETE'); return { ok: true } } }),
+    )
+
+    const english = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(order).toEqual(['POST']))
+    routeQuery.value = { locale: 'de' }
+    const german = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(order).toEqual(['POST', 'POST']))
+    english.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(order).toEqual(['POST', 'POST'])
+    expect(german.get('.presence-status__line').text()).toBe('Ada')
+
+    german.unmount()
+    await vi.waitFor(() => expect(order).toEqual(['POST', 'POST', 'DELETE']))
   })
 
   it('sends no leave once a sign-out is under way, so signing out from the editor lands on the login page once', async () => {

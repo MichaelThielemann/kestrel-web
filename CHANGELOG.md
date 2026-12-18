@@ -393,14 +393,16 @@
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
 - Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
   collections, settings and, with their feature, redirects) names the other people who have the same record open
-  ("Also being edited by Ada") next to its save status, and the delete, remove-translation and restore confirmations
+  next to its save status, with "+2" for names that do not fit or only their number when none fits, and the full
+  sentence ("Also being edited by Ada") in its tooltip; the delete, remove-translation and restore confirmations
   name them too. Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
   `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The
   preset then composes `touch<Name>Presence` and `leave<Name>Presence` (`POST` and `DELETE /<collection>/:id/presence`
   for a multi collection, `/<collection>/presence` for a single one) for every collection with an editor, behind
   sign-in and `<collection>.write`, and `presence.leaveAll` in `logout`. The editor touches every 30 seconds while its
   tab is visible and there was an input or a click in it in the last five minutes, as a background request that does
-  not keep an idle session alive, and stops after a 401, 403 or 404; closing the editor or the tab leaves at once, and
+  not keep an idle session alive, and stops after a 401, 403 or 404 (signed out, no write access, presence route not
+  served); closing the editor or the tab leaves at once, switching its language does not, and
   an entry ends 90 seconds after its last touch. Presence is per account, not per tab. Names live only in the memory
   of the server process: with several processes the list is incomplete. Without the feature the admin sends nothing
   and shows nothing. `create-kestrel` offers `presence` among the features it does not preselect.
