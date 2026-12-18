@@ -6,7 +6,7 @@ import { useOverflowing } from '../../composables/useOverflowing'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter'
+    variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter' | 'chip'
     icon?: IconName
   }>(),
   { variant: 'muted', icon: undefined },
@@ -25,7 +25,7 @@ const clipped = useOverflowing(labelEl)
 <template>
   <span class="ui-badge" :data-variant="variant">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
-    <span v-else-if="variant !== 'counter'" class="ui-badge__dot" aria-hidden="true" />
+    <span v-else-if="variant !== 'counter' && variant !== 'chip'" class="ui-badge__dot" aria-hidden="true" />
     <KestrelUiTooltip :disabled="!clipped">
       <span ref="labelEl" class="ui-badge__label" :tabindex="clipped ? 0 : undefined"><slot /></span>
       <template #content><slot /></template>
@@ -97,6 +97,20 @@ const clipped = useOverflowing(labelEl)
       --_tint: var(--k-danger-tint);
       --_text: var(--k-danger-text);
       --_mark: var(--k-danger);
+    }
+
+    &[data-variant='chip'] {
+      flex-shrink: 1;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      min-block-size: var(--k-h-target-min);
+      padding-inline: var(--k-space-8);
+      border: 0;
+      background: var(--k-bg-subtle);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-regular);
+      line-height: var(--k-leading-md);
     }
 
     &[data-variant='counter'] {

@@ -6,7 +6,7 @@ const meta = {
   title: "Admin/UI/Badge",
   component: Badge,
   args: { variant: "muted" },
-  argTypes: { variant: { control: "inline-radio", options: ["muted", "info", "success", "warning", "danger", "counter"] } },
+  argTypes: { variant: { control: "inline-radio", options: ["muted", "info", "success", "warning", "danger", "counter", "chip"] } },
   render: (args) => ({
     components: { Badge },
     setup: () => ({ args }),
