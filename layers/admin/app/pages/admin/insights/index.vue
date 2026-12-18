@@ -3,12 +3,13 @@ import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId 
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useT()
+const { t, lang } = useT()
 const capabilities = useCapabilities()
 const hasManifestCapability = computed(() => capabilities.has('insightsManifest'))
 const { manifest, availability, error, loadManifest } = useInsights()
@@ -29,6 +30,15 @@ function setTab(tab: InsightsTabId) {
 
 const tabItems = computed(() => INSIGHTS_TABS.map((id) => ({ id, label: t(`insights.tabs.${id}`) })))
 
+const manifestCounts = computed(() => {
+  if (!manifest.value) return ''
+  const modules = manifest.value.modules.length
+  const pipelines = manifest.value.pipelines.length
+  const moduleText = t(pluralRule(lang.value, modules) === 'one' ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: modules })
+  const pipelineText = t(pluralRule(lang.value, pipelines) === 'one' ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: pipelines })
+  return `${moduleText} · ${pipelineText}`
+})
+
 function onTabSelect(id: string) {
   if (isInsightsTab(id)) void setTab(id)
 }
@@ -37,7 +47,7 @@ function onTabSelect(id: string) {
 <template>
   <section class="insights">
     <KestrelAdminBar :title="t('insights.title')">
-      <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t(manifest.modules.length === 1 ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: manifest.modules.length }) }} · {{ t(manifest.pipelines.length === 1 ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: manifest.pipelines.length }) }}</template>
+      <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ manifestCounts }}</template>
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"

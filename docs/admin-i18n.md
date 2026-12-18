@@ -62,7 +62,8 @@ export function useT() {
   as a pair and whose caller picks the form with `Intl.PluralRules` of the admin language: `validation.minItems_one` /
   `_other`, `validation.maxItems_one` / `_other`, `editor.blocksHaveProblems_one` next to `editor.blocksHaveProblems`,
   and for failed event deliveries `nav.systemDead_one` / `_other`, `events.dashDead_one` / `_other`,
-  `events.dashFailedInline_one` / `_other` and `events.confirmRetryAll_one` / `_other`. The form comes from
+  `events.dashFailedInline_one` / `_other` and `events.confirmRetryAll_one` / `_other`, and for the Insights header
+  `insights.moduleCount_one` / `_other` and `insights.pipelineCount_one` / `_other`. The form comes from
   `pluralRule` in `utils/validation-text.ts`.
   A language with more plural forms than one and other reads every other count as `other`.
 
