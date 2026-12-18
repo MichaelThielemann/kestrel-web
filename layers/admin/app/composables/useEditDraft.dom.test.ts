@@ -103,6 +103,21 @@ describe('useEditDraft', () => {
     expect(entries.get(KEY)?.values.title).toBe('Draft title')
   })
 
+  it('withdraws the offer once the form holds the draft values, and keeps the form from then on', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Draft title', teaser: '' }) })
+    const { values, draft } = await mountDraft({ store })
+    await draft.begin()
+    expect(draft.offer.value).not.toBeNull()
+
+    values.title = 'Draft title'
+    await vi.advanceTimersByTimeAsync(0)
+    expect(draft.offer.value).toBeNull()
+
+    values.title = 'Draft title, typed on'
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(entries.get(KEY)?.values.title).toBe('Draft title, typed on')
+  })
+
   it('offers nothing and drops a stored draft that equals the loaded record', async () => {
     const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Saved', teaser: '' }) })
     const { draft } = await mountDraft({ store })

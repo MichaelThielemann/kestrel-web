@@ -1,4 +1,4 @@
-import { onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
@@ -134,6 +134,17 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     offer.value = null
     writeNow()
   }
+
+  const offerMatchesForm = computed(() => {
+    void opts.valuesRevision?.value
+    const pending = offer.value
+    return pending !== null && Object.entries(pending.changes).every(([name, value]) => valuesEqual(value, values[name]))
+  })
+  watch(offerMatchesForm, (matches) => {
+    if (!matches) return
+    offer.value = null
+    schedule()
+  }, { flush: 'sync' })
 
   return { offer, begin, restore, discard, keep, afterSave }
 }
