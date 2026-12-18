@@ -153,7 +153,7 @@ function onOpen(open: boolean): void {
                 <KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge>
               </p>
               <p class="conflict__note">{{ row.note }}</p>
-              <KestrelUiAlert v-if="row.loss" variant="warning">{{ row.loss }}</KestrelUiAlert>
+              <KestrelUiAlert v-if="row.loss" variant="warning" live="off">{{ row.loss }}</KestrelUiAlert>
             </li>
           </ul>
         </section>

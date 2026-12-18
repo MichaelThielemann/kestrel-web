@@ -157,6 +157,7 @@ describe('EditorConflictDialog', () => {
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: kept() }, { hasRevisions: false })
     expect(dialog().querySelector('.conflict__kept .ui-alert--warning')?.textContent).toContain(en['editor.conflictBlockRemovedNoHistory'])
     expect(dialog().querySelector('.conflict__kept .conflict__note:not(.ui-alert *)')?.textContent).not.toContain(en['editor.conflictBlockRemovedNoHistory'])
+    expect(dialog().querySelector('.conflict__kept .ui-alert--warning')?.getAttribute('role')).toBe('note')
   })
 
   it('says in one text that blocks need a choice and others stay, and explains the kept blocks in their own section', async () => {
