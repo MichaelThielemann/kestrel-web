@@ -91,7 +91,7 @@ export const Matrix: Story = {
 
 const narrow = (text: string) => ({
   render: () => ({
-    template: `<div style="inline-size: 9rem"><KestrelUiBadge>${text}</KestrelUiBadge></div>`,
+    template: `<div style="inline-size: 9rem"><KestrelUiBadge style="max-inline-size: 100%">${text}</KestrelUiBadge></div>`,
   }),
 });
 
