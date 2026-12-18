@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '../utils/validation-text'
 
-const { t } = useT()
+const { t, lang } = useT()
 const { count } = useDeadLetterCount()
-const dead = computed(() => t(count.value === 1 ? 'nav.systemDead_one' : 'nav.systemDead_other', { n: count.value }))
+const dead = computed(() => t(pluralRule(lang.value, count.value) === 'one' ? 'nav.systemDead_one' : 'nav.systemDead_other', { n: count.value }))
 const tip = computed(() => (count.value > 0 ? `${t('nav.system')} · ${dead.value}` : t('nav.system')))
 </script>
 

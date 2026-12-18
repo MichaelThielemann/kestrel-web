@@ -60,7 +60,10 @@ export function useT() {
 - **Plurals** do not exist as a mechanism: no key is chosen by a count, and the 19 older `{count}` strings carry
   one fixed wording that reads in both forms (`'{count} file(s) already exist.'`). The exceptions are keys that come
   as a pair and whose caller picks the form with `Intl.PluralRules` of the admin language: `validation.minItems_one` /
-  `_other`, `validation.maxItems_one` / `_other` and `editor.blocksHaveProblems_one` next to `editor.blocksHaveProblems`.
+  `_other`, `validation.maxItems_one` / `_other`, `editor.blocksHaveProblems_one` next to `editor.blocksHaveProblems`,
+  and for failed event deliveries `nav.systemDead_one` / `_other`, `events.dashDead_one` / `_other`,
+  `events.dashFailedInline_one` / `_other` and `events.confirmRetryAll_one` / `_other`. The form comes from
+  `pluralRule` in `utils/validation-text.ts`.
   A language with more plural forms than one and other reads every other count as `other`.
 
 ## Rejected redirect rules

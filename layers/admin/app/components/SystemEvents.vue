@@ -9,6 +9,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '../utils/validation-text'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
@@ -188,7 +189,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     </template>
 
     <KestrelUiDialog :open="confirmRetryAll" :title="t('events.retryAll')" @update:open="(v) => { if (!v) confirmRetryAll = false }">
-      <p>{{ t(dead.length === 1 ? 'events.confirmRetryAll_one' : 'events.confirmRetryAll_other', { count: dead.length }) }}</p>
+      <p>{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.confirmRetryAll_one' : 'events.confirmRetryAll_other', { count: dead.length }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="retryAllBusy" @click="confirmRetryAll = false">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>

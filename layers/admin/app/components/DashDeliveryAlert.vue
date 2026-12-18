@@ -6,12 +6,19 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { noticeIcon } from '../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '../utils/validation-text'
 
-const { t } = useT()
+const { t, lang } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
 const status = ref<EventDeliveryStatus | null>(null)
+
+function deadText(s: EventDeliveryStatus): string {
+  const one = pluralRule(lang.value, s.dead) === 'one'
+  if (s.scope === 'store') return t(one ? 'events.dashDead_one' : 'events.dashDead_other', { n: s.dead })
+  return t(one ? 'events.dashFailedInline_one' : 'events.dashFailedInline_other', { n: s.dead })
+}
 const notFound = ref(false)
 const loadError = ref<string | null>(null)
 
@@ -30,6 +37,6 @@ try {
   </p>
   <NuxtLink v-else-if="!notFound && status && status.dead > 0" to="/admin/system?tab=events" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-    <span>{{ t(`${status.scope === 'store' ? 'events.dashDead' : 'events.dashFailedInline'}_${status.dead === 1 ? 'one' : 'other'}`, { n: status.dead }) }}</span>
+    <span>{{ deadText(status) }}</span>
   </NuxtLink>
 </template>
