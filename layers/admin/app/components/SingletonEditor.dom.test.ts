@@ -73,6 +73,29 @@ describe('SingletonEditor', () => {
     await vi.waitFor(() => expect(calls).toEqual(['undo']))
   })
 
+  it('drops its untitled bar for a reader, who has nothing to act on there', async () => {
+    stubMatchMedia(false)
+    const ReadOnlyEditor = defineComponent({
+      setup(_props, { expose }) {
+        expose({ canWrite: false, canUndo: false, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => {}, redo: () => {} })
+        return () => h('div')
+      },
+    })
+    const mountAs = (heading: boolean) => mountSuspended(SingletonEditor, {
+      props: { collection: 'settings', title: 'Settings', heading },
+      global: { stubs: { ...stubs, KestrelCollectionEditor: ReadOnlyEditor } },
+    })
+    const untitled = await mountAs(false)
+    await nextTick()
+    expect(untitled.find('.singleton__bar').exists()).toBe(false)
+    untitled.unmount()
+    const titled = await mountAs(true)
+    await nextTick()
+    expect(titled.get('.singleton__bar').text()).toContain('Settings')
+    expect(titled.find('button').exists()).toBe(false)
+    titled.unmount()
+  })
+
   it('leaves the bar to the page when asked, and exposes its editor for the page to render the actions', async () => {
     stubMatchMedia(false)
     const Page = defineComponent({
