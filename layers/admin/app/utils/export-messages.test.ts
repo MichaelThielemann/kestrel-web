@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { exportAnnouncement, exportLines, codeSegments, exportsRecordedSince, robotsPolicyLine } from './export-messages'
+import { exportAnnouncement, exportLines, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine } from './export-messages'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
@@ -160,5 +160,16 @@ describe('codeSegments', () => {
     expect(codeSegments('Set `a` or `b`.')).toEqual([{ text: 'Set ', code: false }, { text: 'a', code: true }, { text: ' or ', code: false }, { text: 'b', code: true }, { text: '.', code: false }])
     expect(codeSegments('`a`')).toEqual([{ text: 'a', code: true }])
     expect(codeSegments('plain')).toEqual([{ text: 'plain', code: false }])
+  })
+
+  it('marks only the file names of a line name as code', () => {
+    expect(fileNameSegments('sitemap.xml, robots.txt und llms-full.txt')).toEqual([
+      { text: 'sitemap.xml', code: true },
+      { text: ', ', code: false },
+      { text: 'robots.txt', code: true },
+      { text: ' und ', code: false },
+      { text: 'llms-full.txt', code: true },
+    ])
+    expect(fileNameSegments('robots.txt-Policy')).toEqual([{ text: 'robots.txt', code: true }, { text: '-Policy', code: false }])
   })
 })

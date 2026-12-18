@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { inlineCodeRuns } from '../utils/inline-code'
+import { codeSegments } from '../utils/export-messages'
 
 const props = defineProps<{ text: string }>()
-const runs = computed(() => inlineCodeRuns(props.text))
+const runs = computed(() => codeSegments(props.text))
 </script>
 
 <template>
