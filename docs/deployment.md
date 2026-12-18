@@ -195,9 +195,11 @@ $ curl -s localhost:8080/api/health
 $ curl -s localhost:8080/api/ready
 {"ready":true,"uptimeSeconds":3}
 $ curl -s localhost:8080/api/limits
-{"maxUploadBytes":5242880,"minPasswordLength":12}
+{"maxUploadBytes":5242880,"maxUploadPixels":52000000,"minPasswordLength":12}
 ```
 
+`maxUploadPixels` is the `maxPixels` of `media-default` (`null` when it sets none), the most pixels an image may have
+for the admin to send it; the admin reads the size from the file header and skips a larger image in the browser.
 `minPasswordLength` is the `minPasswordLength` of the account module (`session.minPasswordLength` in
 `presetModuleConfig()`, default 12); the admin reads it to check a new password before it sends it. The route needs no
 sign-in, and the value is a setting, not a secret.

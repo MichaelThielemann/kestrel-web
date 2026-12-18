@@ -441,8 +441,8 @@ rather than booting with something plausible.
 - **`media-default.maxPixels`** — with the `images` feature, the most pixels (width times height) an image sent to
   `media.upload` may have: `52000000`, the default of `images-default`'s `limitInputPixels`, which the preset leaves
   unset. An `overrides` entry that sets `limitInputPixels` moves `maxPixels` with it; an entry that sets `maxPixels`
-  wins. A larger image is refused with `VALIDATION` before anything is stored, and the admin names its size and the
-  limit. Without the `images` feature nothing is set and no image is refused for its pixels. Set the limit with
+  wins. A larger image is refused with `VALIDATION` before anything is stored; the admin reads the limit from
+  `GET /api/limits` and skips such an image before sending it, naming its size and the limit. Without the `images` feature nothing is set and no image is refused for its pixels. Set the limit with
   `overrides["@michaelthielemann/kestrel-images-default"] = { limitInputPixels: … }`. Uploads that name their id and
   the import do not check it; AVIF, HEIC and TIFF are not checked.
 - **`content-default.liveWhen` and `unfilteredPipelines`** — `liveWhen` for `pages` and every mounted collection with

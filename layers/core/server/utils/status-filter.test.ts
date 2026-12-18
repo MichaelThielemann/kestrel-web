@@ -334,6 +334,12 @@ describe("projectStatusFilter", () => {
     expect(projectStatusFilter([content], other, "content/default", workflowUi, pipelines, ["latestNews"]).warning).toContain('pipeline "latestNews"');
   });
 
+  it("leaves the unfilteredPipelines names of a covered collection to content-default", () => {
+    const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["ghost"] } };
+    const covered = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "live" } } } }];
+    expect(projectStatusFilter([content], covered, "content/default", ui, shapes(news, ui), ["listNews"])).toEqual({});
+  });
+
   it("reports nothing for a project that filters everywhere", () => {
     expect(projectStatusFilter([content], configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
   });

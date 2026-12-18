@@ -1,11 +1,9 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import { isRecord } from "./module-config";
 import type { PresetSink } from "./checkPreset";
 
 type ModuleList = readonly { use: string; config?: unknown }[];
-
-/** The `limitInputPixels` of images-default when nothing overrides it; the preset hands the same value to media-default as `maxPixels`. */
-export const DEFAULT_IMAGE_PIXEL_LIMIT = 52_000_000;
 
 const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
 const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
@@ -28,7 +26,7 @@ export function validatePixelLimits(modules: ModuleList, sink: PresetSink): void
   const images = configOf(modules, IMAGES_MODULE);
   if (media === undefined || images === undefined) return;
   const written = images.limitInputPixels;
-  const limit = typeof written === "number" ? written : DEFAULT_IMAGE_PIXEL_LIMIT;
+  const limit = typeof written === "number" ? written : DEFAULT_LIMIT_INPUT_PIXELS;
   const maxPixels = media.maxPixels;
   if (typeof maxPixels !== "number") {
     sink.warn({ code: "preset/pixel-limit-unset", message: `preset: media-default has no maxPixels while images-default decodes up to ${limit} pixels – an image above that is stored and then gets no variants; set maxPixels to ${limit} (presetModuleConfig() does)` });
@@ -41,9 +39,28 @@ function conditionsOf(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
+function scalarText(value: unknown): string | undefined {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : undefined;
+}
+
+
+function normalised(condition: unknown): string {
+  const scalar = scalarText(condition);
+  if (scalar !== undefined) return JSON.stringify({ eq: scalar });
+  if (!isRecord(condition) || Object.keys(condition).length !== 1) return JSON.stringify(condition);
+  const [operator, operand] = Object.entries(condition)[0] ?? [];
+  const single = scalarText(operand);
+  if ((operator === "eq" || operator === "ne") && single !== undefined) return JSON.stringify({ [operator]: single });
+  if (operator === "in" && Array.isArray(operand)) {
+    const values = [...new Set(operand.map((value) => scalarText(value) ?? JSON.stringify(value)))].sort();
+    return JSON.stringify(values.length === 1 ? { eq: values[0] } : { in: values });
+  }
+  return JSON.stringify(condition);
+}
+
 function sameConditions(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+  return [...keys].every((key) => normalised(a[key]) === normalised(b[key]));
 }
 
 /**

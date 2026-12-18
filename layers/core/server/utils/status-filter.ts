@@ -186,10 +186,10 @@ export function statusFilterFailure(problems: readonly StatusFilterProblem[]): s
   return lines.length === 0 ? undefined : lines.join("\n");
 }
 
-/** The warning for each name in an `unfilteredPipelines` list that no HTTP trigger reaches, which silences nothing. */
-export function unknownUnfilteredPipelines(collectionsUi: Record<string, WorkflowUi>, httpPipelines: readonly string[]): string | undefined {
+/** The warning for each name in an `unfilteredPipelines` list that no HTTP trigger reaches, which silences nothing; collections in `liveWhenCovered` are left to content-default, which warns itself. */
+export function unknownUnfilteredPipelines(collectionsUi: Record<string, WorkflowUi>, httpPipelines: readonly string[], liveWhenCovered: ReadonlySet<string> = new Set()): string | undefined {
   const reached = new Set(httpPipelines);
-  const lines = Object.entries(collectionsUi).flatMap(([collection, ui]) =>
+  const lines = Object.entries(collectionsUi).filter(([collection]) => !liveWhenCovered.has(collection)).flatMap(([collection, ui]) =>
     (ui.unfilteredPipelines ?? []).filter((pipeline) => !reached.has(pipeline)).map((pipeline) => `  ${collection}: unfilteredPipelines names "${pipeline}", which no HTTP trigger reaches`),
   );
   if (lines.length === 0) return undefined;
@@ -217,7 +217,8 @@ export function projectStatusFilter(
   const content = moduleConfigForStep(modules, configModules, contentOwner);
   const shapes = pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps }));
   const collections = contentCollections(content);
-  const failure = statusFilterFailure(statusFilterProblems(collections, collectionsUi, shapes, httpPipelines, coveredByLiveWhen(content, collections, collectionsUi)));
-  const warning = unknownUnfilteredPipelines(collectionsUi, httpPipelines);
+  const covered = coveredByLiveWhen(content, collections, collectionsUi);
+  const failure = statusFilterFailure(statusFilterProblems(collections, collectionsUi, shapes, httpPipelines, covered));
+  const warning = unknownUnfilteredPipelines(collectionsUi, httpPipelines, covered);
   return { ...(failure === undefined ? {} : { failure }), ...(warning === undefined ? {} : { warning }) };
 }

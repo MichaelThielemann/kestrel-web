@@ -76,6 +76,7 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
     clearFinished: upload.clearFinished,
     ensureUploadLimit: upload.ensureUploadLimit,
     maxUploadBytes: upload.maxUploadBytes,
+    maxPixels: upload.maxPixels,
     limitError: upload.limitError,
     gridTileUploads: tiles.gridTileUploads,
     unlistedDone: tiles.unlistedDone,

@@ -120,6 +120,7 @@ describe('MediaLibrary upload status', () => {
   const unregisterAll: (() => void)[] = []
 
   beforeEach(async () => {
+    uploadControl.reset()
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
   })
@@ -189,7 +190,7 @@ describe('MediaLibrary upload status', () => {
     }))
 
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__failed').exists()).toBe(true))
-    expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('0 of 1 uploaded, 1 failed')
+    expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1 skipped')
     expect(wrapper.get('.media-upload-panel').text()).toContain('File type not allowed (application/octet-stream)')
     expect(wrapper.get('.media-upload-tile__failed').text()).toContain('File type not allowed (application/octet-stream)')
 

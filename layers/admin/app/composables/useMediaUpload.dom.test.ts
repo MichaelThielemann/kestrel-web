@@ -88,6 +88,7 @@ describe('useMediaUpload', () => {
     useState('kestrel-upload-limit').value = null
     useState('kestrel-upload-limit-fetched').value = false
     useState('kestrel-upload-limit-error').value = null
+    useState('kestrel-upload-limit-pixels').value = null
   })
 
   afterEach(() => {
@@ -114,6 +115,42 @@ describe('useMediaUpload', () => {
       await api.enqueueUploads([{ file: file('small.png'), folder: '' }])
 
       expect(onQueued).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+  })
+
+  describe('an image with more pixels than the limit', () => {
+    function pngOf(name: string, width: number, height: number): File {
+      const bytes = new Uint8Array(33)
+      bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      new DataView(bytes.buffer).setUint32(16, width)
+      new DataView(bytes.buffer).setUint32(20, height)
+      return new File([bytes], name, { type: 'image/png' })
+    }
+
+    it('is skipped before sending, without counting as an error, while the others upload', async () => {
+      limits(() => ({ maxUploadBytes: null, maxUploadPixels: 52_000_000 }))
+      const onError = vi.fn()
+
+      const { wrapper, api } = await mountProbe({ onError })
+      await api.enqueue([pngOf('huge.png', 8000, 7000), pngOf('fits.png', 8000, 6500), file('plain.bin')], '')
+
+      expect(runningNames()).toEqual(['fits.png', 'plain.bin'])
+      expect(statuses(api)).toEqual([['huge.png', 'skipped'], ['fits.png', 'done'], ['plain.bin', 'done']])
+      expect(onError).not.toHaveBeenCalled()
+      expect(api.queue.value[0]?.code).toBe('TOO_MANY_PIXELS')
+      expect(api.queue.value[0]?.message).toContain('8,000 × 7,000')
+      expect(api.queue.value[0]?.shortMessage).toBe(en['media.upload.tooManyPixelsShort'].replace('{pixels}', '56').replace('{limit}', '52'))
+      wrapper.unmount()
+    })
+
+    it('is sent when the server states no pixel limit, and the server decides', async () => {
+      limits(() => ({ maxUploadBytes: null }))
+
+      const { wrapper, api } = await mountProbe()
+      await api.enqueue([pngOf('huge.png', 8000, 7000)], '')
+
+      expect(runningNames()).toEqual(['huge.png'])
       wrapper.unmount()
     })
   })

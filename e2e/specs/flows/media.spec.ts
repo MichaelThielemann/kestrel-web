@@ -230,7 +230,9 @@ test("a dropped folder whose name leaves nothing is listed under the localized f
   await expect(dialog.locator(".media-upload__renamed li")).not.toContainText("folder");
 });
 
-test("an image with more pixels than the limit is refused in words next to the one that fits", async ({ page }) => {
+const REFUSAL = /Zu viele Pixel: Das Bild hat 8\.000 × 7\.000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\. Bitte verkleinern, etwa auf 7\.700 Pixel an der längeren Seite\./;
+
+async function chooseBigAndSmall(page: Page): Promise<void> {
   await page.goto("/admin/media");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Hochladen" }).click();
@@ -238,11 +240,37 @@ test("an image with more pixels than the limit is refused in words next to the o
     { name: "riesig.png", mimeType: "image/png", buffer: blankPng(8000, 7000) },
     { name: "passt.png", mimeType: "image/png", buffer: gradientPng(300, 200, [20, 140, 90], [220, 200, 60]) },
   ]);
-  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "2 Dateien hochladen" }).click();
+}
 
-  const refused = page.getByRole("list", { name: "Uploads" }).getByText(/Zu viele Pixel: Das Bild hat 8000 × 7000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\. Bitte verkleinern, etwa auf 7700 Pixel an der längeren Seite\./);
-  await expect(refused).toBeVisible({ timeout: 30_000 });
+test("an image with more pixels than the limit is skipped in the dialog before anything is sent", async ({ page }) => {
+  await chooseBigAndSmall(page);
+  const dialog = page.getByRole("dialog", { name: "Dateien hochladen" });
+  await expect(dialog.getByText(REFUSAL)).toBeVisible();
+  await expect(dialog.getByText("Wird übersprungen", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "1 Datei hochladen" }).click();
+
+  const panel = page.getByRole("list", { name: "Uploads" });
+  await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
+  await expect(panel.getByText(REFUSAL)).toBeVisible();
+  await expect(page.getByText("1 übersprungen", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Fehler/)).toHaveCount(0);
+});
+
+test("the server refuses an image over the limit as skipped, next to the one that fits, when the browser knows no limit", async ({ page }) => {
+  await page.route("**/api/limits", async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    await route.fulfill({ response, json: { ...(isRecord(body) ? body : {}), maxUploadPixels: null } });
+  });
+  await chooseBigAndSmall(page);
+  const dialog = page.getByRole("dialog", { name: "Dateien hochladen" });
+  await dialog.getByRole("button", { name: "2 Dateien hochladen" }).click();
+
+  const panel = page.getByRole("list", { name: "Uploads" });
+  await expect(panel.getByText(REFUSAL)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("too-many-pixels")).toHaveCount(0);
   await expect(page.getByText("VALIDATION")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("1 übersprungen", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Fehler/)).toHaveCount(0);
 });

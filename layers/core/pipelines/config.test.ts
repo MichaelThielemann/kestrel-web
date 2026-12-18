@@ -4,8 +4,8 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { normalizeSiteUrl, pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";
 import { DELIVERY_MAX_AGE_SECONDS, presetModuleConfig } from "./config";
-import { DEFAULT_IMAGE_PIXEL_LIMIT } from "./derived-consistency";
 import type { ModuleEntry, PresetModuleConfigOptions } from "./config";
+import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import eventsQueueModule from "@michaelthielemann/kestrel-events-queue";
 import { checkPreset, delaysFor, lanesFor, presetSchemas, referenceSchemas } from "./index";
 import type { Feature } from "./index";
@@ -1192,11 +1192,9 @@ describe("presetModuleConfig: the accept option of a media field override", () =
 });
 
 describe("presetModuleConfig: the pixel limit of uploaded images", () => {
-  it("equals the default of images-default, which the preset leaves unset", async () => {
-    const { DEFAULT_LIMIT_INPUT_PIXELS } = await import("@michaelthielemann/kestrel-images-default/impl");
+  it("equals the default of images-default, which the preset leaves unset", () => {
     const modules = presetModuleConfig(playgroundOptions());
 
-    expect(DEFAULT_IMAGE_PIXEL_LIMIT).toBe(DEFAULT_LIMIT_INPUT_PIXELS);
     expect(fieldOf(configFor(modules, "media-default"), "maxPixels")).toBe(DEFAULT_LIMIT_INPUT_PIXELS);
     expect(modules.find((entry) => entry.use === "@michaelthielemann/kestrel-images-default")?.defaults?.values).not.toHaveProperty("limitInputPixels");
   });

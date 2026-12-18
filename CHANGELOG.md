@@ -397,8 +397,12 @@
   (`preset/pixel-limit-differs`) and a `liveWhen` of `content-default` that differs from the one of its `site-default`
   route (`preset/live-when-differs`); it warns when `images-default` runs without `maxPixels`
   (`preset/pixel-limit-unset`) or a routed type has no `liveWhen` in `content-default` (`preset/live-when-unset`).
-- The admin upload names an image refused for its pixels: its size in pixels and megapixels, the limit and a smaller
-  size, with the refusal not offered for retry.
+- `GET /api/limits` also answers `maxUploadPixels`, the `maxPixels` of `media-default` or `null`. The admin reads the
+  pixel size of an image from its file header before it sends it and skips one above the limit like a file over the
+  size limit: it is not sent, and the dialog and the panel name its size in pixels and megapixels, the limit and a
+  smaller size in the number format of the admin language. An image the server refuses for its pixels, and a file it
+  refuses for its size or type, count as skipped in the panel and are not offered for retry; a refusal a proxy
+  wrote in front of the server stays a failure.
 - `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
   A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
 - `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names

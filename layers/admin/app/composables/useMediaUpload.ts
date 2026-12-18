@@ -5,6 +5,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { PendingUpload } from '../utils/dnd'
 import { humanizeSize } from '../utils/library'
 import { exceedsUploadLimit } from '../utils/upload-limit'
+import { exceedsPixelLimit, imageDimensions, pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import { createUploadQueue, isRetryable, summarizeUploads, type QueueEntry, type QueueStatus } from '../utils/upload-queue'
 import { useUploadLimit } from './useUploadLimit'
 import { useUploadTransport } from './useUploadTransport'
@@ -21,6 +22,8 @@ export interface UploadItem extends QueueEntry {
   requestId?: string
   /** The run id of the last failed attempt, the error id when the answer carried no request id. */
   runId?: string
+  /** A line short enough for a tile when the full `message` is a sentence; the tile falls back to the message. */
+  shortMessage?: string
   result?: MediaItem
 }
 
@@ -48,7 +51,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   const deps = useActionDeps()
   const transport = useUploadTransport()
   const queue = ref<UploadItem[]>([])
-  const { maxUploadBytes, limitError, ensure: ensureUploadLimit } = useUploadLimit()
+  const { maxUploadBytes, maxPixels, limitError, ensure: ensureUploadLimit } = useUploadLimit()
   let seq = 0
 
   const summary = computed(() => summarizeUploads(queue.value))
@@ -85,12 +88,18 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
     queue.value = queue.value.filter((i) => unsettled(i) || (i.status === 'failed' && isRetryable(i)))
   }
 
-  function addItem(pending: PendingUpload, provenance: Provenance | undefined, max: number | null): UploadItem {
+  function addItem(pending: PendingUpload, provenance: Provenance | undefined, max: number | null, size: ImageDimensions | null): UploadItem {
     const item: UploadItem = { id: `u${++seq}`, file: pending.file, filename: pending.file.name, folder: pending.folder, provenance, status: 'queued', progress: 0 }
     if (max !== null && exceedsUploadLimit(pending.file.size, max)) {
       item.status = 'skipped'
       item.code = 'TOO_LARGE'
       item.message = deps.t('media.upload.tooLargeShort', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
+    } else if (exceedsPixelLimit(size, maxPixels.value)) {
+      const refusal = pixelRefusal(deps.t, deps.lang?.(), size, maxPixels.value ?? 0)
+      item.status = 'skipped'
+      item.code = 'TOO_MANY_PIXELS'
+      item.message = refusal.message
+      item.shortMessage = refusal.short
     }
     queue.value.push(item)
     return queue.value[queue.value.length - 1]!
@@ -108,7 +117,9 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
     await ensureUploadLimit()
     if (disposed) return
     if (!active.value) clearForNewBatch()
-    const added = uploads.map((u) => addItem(u, provenance, maxUploadBytes.value))
+    const sizes = maxPixels.value === null ? [] : await Promise.all(uploads.map((u) => imageDimensions(u.file)))
+    if (disposed) return
+    const added = uploads.map((u, i) => addItem(u, provenance, maxUploadBytes.value, sizes[i] ?? null))
     for (const item of added) {
       if (item.status === 'queued') safely(() => options.onQueued?.(item))
       else safely(() => notifySettled(item))
@@ -131,7 +142,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   }
 
   return {
-    queue, active, counts, summary, limitError, maxUploadBytes, ensureUploadLimit,
+    queue, active, counts, summary, limitError, maxUploadBytes, maxPixels, ensureUploadLimit,
     enqueue, enqueueUploads, reset, dismiss, clearFinished,
     retry: runner.retry, retryFailed: runner.retryFailed, cancel: runner.cancel, canRetry: isRetryable,
   }

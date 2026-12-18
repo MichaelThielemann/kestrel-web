@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModuleLike, StepOwnerLookup } from "./modules";
-import { minPasswordLength, uploadLimits } from "./limits";
+import { maxUploadPixels, minPasswordLength, uploadLimits } from "./limits";
 
 const mediaSchema: ModuleLike["configSchema"] = {
   safeParse: (value) => {
@@ -79,5 +79,19 @@ describe("minPasswordLength", () => {
     expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({}))).toBe(12);
     expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({ minPasswordLength: "16" }))).toBe(12);
     expect(minPasswordLength(kestrelFor("authn/multi"), [accounts()], entry({ minPasswordLength: 0 }))).toBe(12);
+  });
+});
+
+describe("maxUploadPixels", () => {
+  const entry = (config: unknown) => [{ use: "@michaelthielemann/kestrel-media-default", config }];
+
+  it("reads maxPixels from the module registering media.upload", () => {
+    expect(maxUploadPixels(kestrelFor("media/default"), [media()], entry({ maxPixels: 52_000_000 }))).toBe(52_000_000);
+  });
+
+  it("answers null when the config sets none, sets a value that is no count, or no module registers the step", () => {
+    expect(maxUploadPixels(kestrelFor("media/default"), [media()], entry({}))).toBeNull();
+    expect(maxUploadPixels(kestrelFor("media/default"), [media()], entry({ maxPixels: 0 }))).toBeNull();
+    expect(maxUploadPixels(kestrelFor(undefined), [media()], entry({ maxPixels: 5 }))).toBeNull();
   });
 });

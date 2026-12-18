@@ -650,7 +650,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.status).toBe('failed')
+    expect(item.status).toBe(status === 422 ? 'failed' : 'skipped')
     expect(item.message).toBe(expected)
   })
 
@@ -662,9 +662,10 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.status).toBe('failed')
+    expect(item.status).toBe('skipped')
     expect(item.code).toBe('TOO_MANY_PIXELS')
-    expect(item.message).toBe('media.upload.tooManyPixels:{"width":15360,"height":8640,"pixels":133,"limit":52,"edge":9600}')
+    expect(item.message).toBe('media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52","edge":"9.600"}')
+    expect(item.shortMessage).toBe('media.upload.tooManyPixelsShort:{"pixels":"133","limit":"52"}')
   })
 
   it('keeps the plain failure text for a validation error without the pixel reason', async () => {
@@ -676,6 +677,16 @@ describe('upload', () => {
 
     expect(item.code).not.toBe('TOO_MANY_PIXELS')
     expect(item.message).toBe('media.upload.failedDetail:{"detail":"folder is invalid"}')
+  })
+
+  it('keeps a size refusal a proxy wrote in front of the server a failure', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([new UploadTransportError(413, 'Request Entity Too Large', 'PAYLOAD_TOO_LARGE', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' })])
+    const item = sizedItem(1)
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('failed')
   })
 
   it('names an expired session on a 401 and records its code', async () => {

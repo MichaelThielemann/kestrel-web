@@ -22,6 +22,7 @@ export function useUploadLimit() {
   const api = useAdminApi()
   const { t } = useT()
   const maxUploadBytes = useState<number | null>('kestrel-upload-limit', () => null)
+  const maxPixels = useState<number | null>('kestrel-upload-limit-pixels', () => null)
   const fetched = useState<boolean>('kestrel-upload-limit-fetched', () => false)
   const limitError = useState<string | null>('kestrel-upload-limit-error', () => null)
 
@@ -29,7 +30,8 @@ export function useUploadLimit() {
     if (fetched.value) return
     let outcome: LimitFetchOutcome
     try {
-      const r = await api<{ maxUploadBytes: number | null }>(LAYER_ROUTES.limits)
+      const r = await api<{ maxUploadBytes: number | null, maxUploadPixels?: number | null }>(LAYER_ROUTES.limits)
+      maxPixels.value = r.maxUploadPixels ?? null
       outcome = { ok: true, maxUploadBytes: r.maxUploadBytes }
     } catch (e) {
       outcome = { ok: false, message: apiErrorText(t, e, t('media.limitLoadError')) }
@@ -40,5 +42,5 @@ export function useUploadLimit() {
     limitError.value = next.limitError
   }
 
-  return { maxUploadBytes, limitError, ensure }
+  return { maxUploadBytes, maxPixels, limitError, ensure }
 }

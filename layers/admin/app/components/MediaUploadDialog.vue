@@ -1,33 +1,46 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { UploadRefusal } from '../composables/useMediaIntake'
 import { folderOrigin } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
+import { exceedsPixelLimit, imageDimensions, pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; maxPixels?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
-const { formatSize } = useAdminFormat()
+const { formatSize, lang } = useAdminFormat()
 
 const origin = ref<ProvenanceOrigin>('human')
 const tool = ref('')
 const model = ref('')
 watch(() => props.open, (o) => { if (o) { origin.value = 'human'; tool.value = ''; model.value = '' } })
 
+const sizes = ref(new Map<File, ImageDimensions | null>())
+let alive = true
+onUnmounted(() => { alive = false })
+watch(() => [props.uploads, props.maxPixels] as const, async ([uploads, maxPixels]) => {
+  if (maxPixels === null || maxPixels === undefined) return
+  const read = await Promise.all(uploads.map(async (u) => [u.file, await imageDimensions(u.file)] as const))
+  if (alive) sizes.value = new Map(read)
+}, { immediate: true })
+
 const rows = computed(() => props.uploads.map((u) => {
-  const tooLarge = exceedsUploadLimit(u.file.size, props.maxBytes ?? null)
+  const large = exceedsUploadLimit(u.file.size, props.maxBytes ?? null)
+  const size = sizes.value.get(u.file) ?? null
+  const pixels = !large && exceedsPixelLimit(size, props.maxPixels ?? null) ? pixelRefusal(t, lang.value, size, props.maxPixels ?? 0) : undefined
+  const tooLarge = large || pixels !== undefined
   return {
     upload: u,
     tooLarge,
     meta: u.folder === props.folder ? formatSize(u.file.size) : `${formatSize(u.file.size)} · ${folderOrigin(u.folder, t('media.topLevel'))}`,
-    message: tooLarge ? t('media.upload.tooLargeShort', { size: formatSize(u.file.size), limit: formatSize(props.maxBytes ?? 0) }) : undefined,
+    message: pixels?.message ?? (large ? t('media.upload.tooLargeShort', { size: formatSize(u.file.size), limit: formatSize(props.maxBytes ?? 0) }) : undefined),
   }
 }))
 const sendable = computed(() => rows.value.filter((r) => !r.tooLarge).length)

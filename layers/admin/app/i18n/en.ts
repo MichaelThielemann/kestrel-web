@@ -1276,6 +1276,7 @@ export const en = {
   'media.upload.closePanel': 'Close uploads',
   'media.upload.tooLargeShort': 'Too large ({size}, limit {limit})',
   'media.upload.tooManyPixels': 'Too many pixels: the image is {width} × {height} pixels ({pixels} megapixels), at most {limit} megapixels are allowed. Please scale it down, for example to {edge} pixels on the longer side.',
+  'media.upload.tooManyPixelsShort': 'Too many pixels ({pixels} MP, max. {limit} MP)',
   'media.upload.confirmOne': 'Upload 1 file',
   'media.upload.confirmCount': 'Upload {n} files',
   'media.tile.queued': 'Waiting…',

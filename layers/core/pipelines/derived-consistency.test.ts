@@ -59,6 +59,12 @@ describe("content-default liveWhen against the site-default routes", () => {
     expect([...codes(result.problems), ...codes(result.warnings)].filter((code) => code.startsWith("preset/live-when"))).toEqual([]);
   });
 
+  it("treats a scalar, eq and a one-value in as the same condition", () => {
+    const eq = run([{ use: CONTENT, config: { liveWhen: { pages: { status: { eq: "published" } } } } }, site]);
+    const single = run([{ use: CONTENT, config: { liveWhen: { pages: { status: { in: ["published"] } } } } }, site]);
+    for (const result of [eq, single]) expect(codes(result.problems)).not.toContain("preset/live-when-differs");
+  });
+
   it("warns when content-default has no condition for a routed type", () => {
     expect(codes(run([{ use: CONTENT }, site]).warnings)).toContain("preset/live-when-unset");
   });

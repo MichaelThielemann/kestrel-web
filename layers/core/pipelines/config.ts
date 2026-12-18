@@ -20,7 +20,7 @@ import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor } from "./index";
-import { DEFAULT_IMAGE_PIXEL_LIMIT } from "./derived-consistency";
+import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import type { Feature } from "./index";
@@ -243,7 +243,7 @@ function requireOption<T>(value: T | undefined, name: string): T {
 
 function imagePixelLimit(overrides: PresetModuleConfigOptions["overrides"]): number {
   const limit = overrides?.[IMAGES_MODULE]?.limitInputPixels;
-  return typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_IMAGE_PIXEL_LIMIT;
+  return typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_LIMIT_INPUT_PIXELS;
 }
 
 function trashRetention(media: PresetMediaPolicy | undefined): Record<string, number> {
