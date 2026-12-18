@@ -40,11 +40,6 @@
   outline-offset: var(--k-focus-offset);
 }
 
-#{$root} ::selection {
-  background: var(--k-selection-bg);
-  color: var(--k-text);
-}
-
 body.admin-body {
   margin: 0;
 }

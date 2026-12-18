@@ -78,7 +78,7 @@ $tracked: '.replication__badge, .rail-account__avatar, .list__badge, .block-pick
 
 #{$root}::selection,
 #{$root} :where(*)::selection {
-  background-color: var(--k-accent-tint);
+  background-color: var(--k-selection-bg);
   color: var(--k-text);
   -webkit-text-fill-color: var(--k-text);
 }
@@ -122,31 +122,37 @@ $tracked: '.replication__badge, .rail-account__avatar, .list__badge, .block-pick
 
 @include element-defaults('h1') {
   font-size: 2em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h2') {
   font-size: 1.5em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h3') {
   font-size: 1.17em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h4') {
   font-size: 1em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h5') {
   font-size: 0.83em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h6') {
   font-size: 0.67em;
+  line-height: 1.25;
   font-weight: var(--k-weight-bold);
 }
 
