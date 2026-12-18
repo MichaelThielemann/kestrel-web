@@ -69,6 +69,14 @@ export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const Invalid: Story = { args: { invalid: true } };
 export const ReadOnly: Story = { args: { readonly: true } };
+export const ReadOnlyDateOnly: Story = {
+  args: { precision: "date", readonly: true },
+  render: (args) => ({
+    components: { DatePicker },
+    setup: () => ({ args, value: ref<string | null>("2026-12-17") }),
+    template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
 export const Warning: Story = {
   render: (args) => ({
     components: { DatePicker, Field },
