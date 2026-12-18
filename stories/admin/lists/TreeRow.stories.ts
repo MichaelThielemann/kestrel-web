@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import "#kestrel-admin/components/BlockTree.vue";
 import BlockTreeRow from "#kestrel-admin/components/BlockTreeRow.vue";
 import { forcedOn, labelStyle, matrixStyle } from "../../support/states";
 
@@ -11,7 +12,7 @@ const meta = {
   render: (args) => ({
     components: { BlockTreeRow },
     setup: () => ({ args }),
-    template: `<div style="max-width: 248px; padding: 16px">
+    template: `<div class="block-tree" style="max-width: 248px; padding: 16px; background: var(--k-bg-surface)">
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="args" /></li></ul>
       <p id="tree-hint" hidden>Die Pfeile verschieben den Block.</p>
     </div>`,
@@ -35,7 +36,7 @@ export const States: Story = {
   render: () => ({
     components: { BlockTreeRow },
     setup: () => ({ base, matrixStyle, labelStyle }),
-    template: `<div :style="matrixStyle + '; padding: 16px; max-width: 420px'">
+    template: `<div class="block-tree" :style="matrixStyle + '; padding: 16px; max-width: 420px; background: var(--k-bg-surface)'">
       <span :style="labelStyle">rest</span>
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="base" /></li></ul>
       <span :style="labelStyle">selected</span>

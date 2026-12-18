@@ -25,9 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Normal: Story = {};
-export const Hover: Story = { parameters: forcedOn({ hover: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
-export const Pressed: Story = { parameters: forcedOn({ active: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
-export const Focus: Story = { parameters: forcedOn({ focusVisible: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
+export const Hover: Story = { parameters: forcedOn({ hover: ".ui-reference-list__item:nth-child(2) .ui-reference-list__chip" }) };
+export const Pressed: Story = { parameters: forcedOn({ active: ".ui-reference-list__item:nth-child(2) .ui-reference-list__chip" }) };
+export const Focus: Story = { parameters: forcedOn({ focusVisible: ".ui-reference-list__item:nth-child(2) .ui-reference-list__chip" }) };
 export const WithoutLabel: Story = { args: { label: undefined } };
 export const Single: Story = { args: { items: items.slice(0, 1) } };
 export const Limited: Story = { args: { limit: 2 } };
