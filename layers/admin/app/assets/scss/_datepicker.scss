@@ -16,6 +16,11 @@
     }
     &__segment {
       @include focus-ring;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--k-h-target-min);
+      min-inline-size: var(--k-h-target-min);
       padding: 0 1px;
       border-radius: var(--k-radius-sm);
 
