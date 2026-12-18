@@ -25,7 +25,7 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto("/admin/system?tab=replication");
     const section = page.locator(".replication");
-    const table = page.locator(".replication .u-scroll");
+    const table = page.locator(".replication .replication__points");
     await expect(page.getByRole("button", { name: "Zu diesem Punkt wiederherstellen" }).first()).toBeVisible();
     expect((await table.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TABLE_HEIGHT);
 
