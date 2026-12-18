@@ -53,11 +53,11 @@ export const ReadOnly: Story = { args: { readonly: true } };
 export const Warning: Story = {
   render: (args) => ({
     components: { DateRangePicker, Field },
-    setup: () => ({ args }),
+    setup: () => ({ args, value: ref<{ start: string; end: string } | null>({ start: "2024-03-05", end: "2024-03-12" }) }),
     template: `
       <div style="max-width: 24rem">
         <Field v-slot="f" label="Veröffentlichung" warning="Das Datum liegt in der Vergangenheit.">
-          <DateRangePicker v-bind="args" :warning="f.class === 'is-warning'" :describedby="f['aria-describedby']" />
+          <DateRangePicker v-bind="args" v-model="value" :warning="f.class === 'is-warning'" :describedby="f['aria-describedby']" />
         </Field>
       </div>`,
   }),
