@@ -255,17 +255,19 @@ async function onConfirm(picked: string[]) {
     box-shadow var(--k-duration) var(--k-ease);
 }
 .field-media__crop { top: calc(80px - 1.75rem - 4px); }
-.field-media__crop:hover {
-  background: var(--k-accent);
-  color: var(--k-on-accent);
-  box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
-  transform: scale(1.08);
-}
-.field-media__remove:hover {
-  background: var(--k-danger);
-  color: var(--k-on-danger);
-  box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
-  transform: scale(1.08);
+@media (hover: hover) {
+  .field-media__crop:hover {
+    background: var(--k-accent);
+    color: var(--k-on-accent);
+    box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
+    transform: scale(1.08);
+  }
+  .field-media__remove:hover {
+    background: var(--k-danger);
+    color: var(--k-on-danger);
+    box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
+    transform: scale(1.08);
+  }
 }
 .field-media__crop:focus-visible,
 .field-media__remove:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
