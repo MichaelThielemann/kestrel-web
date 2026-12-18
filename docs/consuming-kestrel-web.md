@@ -3770,10 +3770,11 @@ reaches.
 
 `preset/authn-storage-migrations` (warning, manual) reports a `kestrel-authn-multi` entry written in
 `kestrel.config.ts` without `storageMigrations` while the file reads `KESTREL_STORAGE_MIGRATIONS` through
-`envStorageMigrations()` for other entries. Kestrel 7 gives `authn-multi` the storage migration
+`envStorageMigrations()` for other entries, or sets `storageMigrations: "apply"` on them. Kestrel 7 gives `authn-multi` the storage migration
 `authn-multi:username-key`, and without the option the module stays on `check`: a server whose variable says `apply`
 still refuses to start on accounts stored by Kestrel 6 until `kestrel upgrade migrate` or `kestrel update` has run it.
-Add `storageMigrations: envStorageMigrations()` to the entry's config. `presetModuleConfig()` passes the variable to
+Add `storageMigrations: envStorageMigrations()` to the entry's config, or the same literal value as on the other
+entries. `presetModuleConfig()` passes the variable to
 its own `authn-multi` entry.
 
 #### preset-delivery-dependencies

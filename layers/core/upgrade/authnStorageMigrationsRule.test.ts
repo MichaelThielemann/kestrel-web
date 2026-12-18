@@ -35,6 +35,19 @@ describe("authnStorageMigrationsRule", () => {
     expect(findings[0]?.suggestion).toContain("storageMigrations: envStorageMigrations()");
   });
 
+  it("warns about a written authn-multi entry without storageMigrations while another entry sets apply literally", async () => {
+    const source = config("{ identifier: \"username\" }", "{ prefix: \"media/\", storageMigrations: \"apply\" }").replace("import { envStorageMigrations } from \"#kestrel/config\";\n", "");
+    const findings = await authnStorageMigrationsRule.check(contextFor(source));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ rule: "preset/authn-storage-migrations", severity: "warning", fix: { kind: "manual" } });
+    expect(findings[0]?.suggestion).toContain('storageMigrations: "apply"');
+  });
+
+  it("is silent when the other entries set check literally and nothing reads the switch", async () => {
+    const source = config("{ identifier: \"username\" }", "{ prefix: \"media/\", storageMigrations: \"check\" }").replace("import { envStorageMigrations } from \"#kestrel/config\";\n", "");
+    expect(await authnStorageMigrationsRule.check(contextFor(source))).toEqual([]);
+  });
+
   it("is silent when the entry sets storageMigrations, in any form", async () => {
     expect(await authnStorageMigrationsRule.check(contextFor(config("{ identifier: \"username\", storageMigrations: envStorageMigrations() }")))).toEqual([]);
     expect(await authnStorageMigrationsRule.check(contextFor(config("{ storageMigrations: \"apply\" }")))).toEqual([]);

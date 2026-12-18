@@ -1155,7 +1155,7 @@
   `storageMigrations`, as it does for `media-default` and `images-default`, so `apply` also runs Kestrel 7's
   `authn-multi:username-key` at start. A hand-written `authn-multi` entry adds `storageMigrations: envStorageMigrations()`
   itself; `kestrel upgrade check` reports one without it as `preset/authn-storage-migrations` (warning, manual) when
-  the config reads the variable for another entry.
+  the config reads the variable for another entry or sets `storageMigrations: "apply"` on one.
 - The `docs` link of an upgrade finding is the absolute URL of the guide in the layer's own release
   (`https://github.com/MichaelThielemann/kestrel-web/blob/v<version>/docs/consuming-kestrel-web.md#<anchor>`) instead
   of the relative path `docs/consuming-kestrel-web.md#<anchor>`, in the human report and in `--json`.

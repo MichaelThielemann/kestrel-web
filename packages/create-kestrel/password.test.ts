@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { verifyPassword } from "@michaelthielemann/kestrel-authn-multi/impl";
+import { SCRYPT2_PARAMS } from "@michaelthielemann/kestrel-contracts/helpers/password";
 import { MIN_PASSWORD_LENGTH, generatePassword, hashPassword, passwordProblem } from "./src/password.mjs";
 
 describe("hashPassword", () => {
   it("produces the scrypt2 format with the parameters kestrel writes, which authn-multi verifies", () => {
     const hash = hashPassword("correct horse battery");
-    expect(hash).toMatch(/^scrypt2\$16384\$8\$5\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
+    const [format, n, r, p, salt, key] = hash.split("$");
+    expect({ format, N: Number(n), r: Number(r), p: Number(p) }).toEqual({ format: "scrypt2", ...SCRYPT2_PARAMS });
+    expect(salt).toMatch(/^[0-9a-f]{32}$/);
+    expect(key).toMatch(/^[0-9a-f]{128}$/);
     expect(verifyPassword("correct horse battery", hash)).toBe(true);
     expect(verifyPassword("wrong horse battery", hash)).toBe(false);
   });
