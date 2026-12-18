@@ -257,6 +257,12 @@ defineExpose({ clearSelection: selection.clearListed })
   > .media-selection-bar { position: absolute; inset: 0 0 auto; }
 }
 .media-library__covered { visibility: hidden; }
+@media (max-width: 40rem) {
+  .media-library__tools--stacked {
+    > .media-selection-bar { position: static; }
+    > .media-library__covered { display: none; }
+  }
+}
 .media-library__items { flex: 1 1 auto; min-height: min(10rem, 25svh); overflow: auto; }
 .media-library__dropzone {
   position: absolute;
