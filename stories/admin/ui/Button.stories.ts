@@ -8,7 +8,7 @@ const meta = {
   args: { variant: "primary", size: "md", disabled: false, loading: false },
   argTypes: {
     variant: { control: "select", options: ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost", "icon", "bare"] },
-    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] },
   },
   render: (args) => ({
     components: { Button },
@@ -72,7 +72,7 @@ export const Matrix: Story = {
   }),
 };
 
-const ICON_SIZES = ["sm", "md", "lg"] as const;
+const ICON_SIZES = ["xs", "sm", "md", "lg"] as const;
 const ICON_STATES = ["normal", "hover", "pressed", "focus", "toggled", "toggled-hover", "disabled", "loading"] as const;
 
 export const IconButtonMatrix: Story = {

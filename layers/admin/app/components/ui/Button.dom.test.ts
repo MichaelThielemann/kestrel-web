@@ -148,6 +148,14 @@ describe('KestrelUiButton', () => {
     expect(large.classes()).toContain('ui-button--icon-lg')
   })
 
+  it('offers a 24 px icon box with size xs and treats xs as small on a text button', async () => {
+    const icon = await mountSuspended(Button, { props: { variant: 'icon', icon: 'x', size: 'xs' } })
+    const text = await mountSuspended(Button, { props: { size: 'xs' }, slots: { default: () => 'Save' } })
+
+    expect(icon.classes()).toContain('ui-button--icon-xs')
+    expect(text.classes()).toContain('ui-button--sm')
+  })
+
   it('shows the kit spinner instead of the icon while loading, and is busy', async () => {
     const wrapper = await mountSuspended(Button, { props: { loading: true, icon: 'x' }, slots: { default: () => 'Save' } })
 

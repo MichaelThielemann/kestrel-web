@@ -5,7 +5,7 @@ import type { IconName } from '../../utils/icons'
 const props = withDefaults(
   defineProps<{
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'bare'
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'xs' | 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
     loading?: boolean
@@ -29,7 +29,7 @@ const unstyled = computed(() => props.variant === 'icon' || props.variant === 'b
 const classes = computed(() => {
   if (props.variant === 'icon') return ['ui-button--icon', props.size ? `ui-button--icon-${props.size}` : null]
   if (props.variant === 'bare') return ['ui-button--bare']
-  return ['ui-button', `ui-button--${props.variant}`, `ui-button--${props.size ?? 'md'}`, props.wrap ? 'ui-button--wrap' : null]
+  return ['ui-button', `ui-button--${props.variant}`, `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`, props.wrap ? 'ui-button--wrap' : null]
 })
 
 const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
@@ -322,6 +322,10 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   transition:
     background-color var(--k-duration) var(--k-ease),
     color var(--k-duration) var(--k-ease);
+}
+#{$root} :where(.ui-button--icon-xs) {
+  min-inline-size: var(--k-h-target-min);
+  min-block-size: var(--k-h-target-min);
 }
 #{$root} :where(.ui-button--icon-sm) {
   min-inline-size: var(--k-h-control-sm);
