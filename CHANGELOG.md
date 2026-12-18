@@ -607,9 +607,15 @@
   list. Below 40rem the tabs take a row of their own. The dashboard shows its notices in the alert look and each
   area as a tile with its count. The replication notice on the dashboard and in System › Replication is one warning with
   the same title and a line on what to do; the server's own text sits behind "Technical details for support" with a
-  copy action. The insights tables and
-  the broken references and links stack into cards at narrow widths, and the remaining wide tables say when they
-  scroll sideways. Chips, configuration values and event errors wrap instead of being cut off.
+  copy action. The insights tables, the broken references and links, users, images, dead letters and migrations
+  stack into cards at narrow widths, and the remaining wide tables say when they scroll sideways. Chips,
+  configuration values and event errors wrap instead of being cut off, and identifiers in Insights may break at
+  camelCase boundaries. Collection lists and the page tree show the status as the same badge with the actions on
+  the right; the list's language switch is the bordered button group; selecting rows brings up the bulk actions at
+  the bottom of the list without moving the table; pagination is hidden while a list is empty. The dashboard names
+  failed event deliveries as System › Events does, with real plurals; image sizes name their source and fit in the
+  admin language; every table writes dates in the one admin format; empty values read "—"; section actions in
+  System move under their heading below 40rem; the tab strip's clipped edge fades visibly in both themes.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have

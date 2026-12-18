@@ -1170,6 +1170,12 @@ bullets, indent and disclosure triangle on purpose, which is exactly what must n
 class takes the admin's own link style and passes. A sanctioned exception is an entry of `EXCEPTIONS` in the test,
 with the file, the tag and the reason.
 
+Every admin page starts with `AdminBar.vue` (`components/`, not the kit): a `title` prop rendered as the page's
+`h1`, or a `title` slot for a page that needs its own heading element (System focuses it on tab change); a
+`context` slot for one line of muted context beside or under the title; a `tabs` slot for the page's `TabList`,
+which takes a row of its own below 40rem; and the default slot for the page's actions, the one filled primary
+first. The page body below it uses the `page-frame` and `page-body` mixins, so only the body scrolls.
+
 Kit inventory:
 - `ActionMenu.vue` — dropdown menu behind a caller-styled trigger button; `triggerTabindex` lets a roving
   listing keep the trigger out of the tab order except on the active item.
