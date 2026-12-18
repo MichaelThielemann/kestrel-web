@@ -6,7 +6,12 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
-defineProps<{ collection: string; title: string; localeParam?: string }>()
+withDefaults(defineProps<{
+  collection: string
+  title: string
+  localeParam?: string
+  heading?: boolean
+}>(), { localeParam: undefined, heading: true })
 
 const { t } = useT()
 
@@ -33,35 +38,32 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
 
 <template>
   <section class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
-    <div class="singleton__head">
-      <h2 class="singleton__title">{{ title }}</h2>
-      <div class="singleton__actions">
-        <KestrelUiActionMenu
-          v-if="canWrite && isPhone"
-          :items="historyItems"
-          :label="t('editor.moreActions')"
-          trigger-class="ui-button--icon ui-button--icon-sm"
-          @select="onHistorySelect"
-        ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-        <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editorRef?.canUndo ?? false" :can-redo="editorRef?.canRedo ?? false" @undo="editorRef?.undo()" @redo="editorRef?.redo()" />
-        <span v-if="canWrite" class="singleton__sep" aria-hidden="true" />
-        <KestrelEditorStatus class="singleton__ampel" :dirty="editorRef?.dirty ?? false" :saving="saving" :workflow="editorRef?.workflow" :status="editorRef?.savedStatus" />
-        <template v-if="canWrite">
-          <KestrelUiButton
-            type="submit"
-            :form="EDITOR_FORM_ID"
-            variant="primary"
-            size="sm"
-            icon="check"
-            :loading="saving"
-            :disabled="!canSave"
-            :title="canSave ? undefined : t('editor.noChangesToSave')"
-            :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-          >{{ editorRef?.gone && editorRef.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
-          <span :id="NO_CHANGES_ID" class="singleton__hint">{{ t('editor.noChangesToSave') }}</span>
-        </template>
-      </div>
-    </div>
+    <KestrelAdminBar class="singleton__bar" :title="heading ? title : undefined">
+      <KestrelUiActionMenu
+        v-if="canWrite && isPhone"
+        :items="historyItems"
+        :label="t('editor.moreActions')"
+        trigger-class="ui-button--icon ui-button--icon-sm"
+        @select="onHistorySelect"
+      ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+      <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editorRef?.canUndo ?? false" :can-redo="editorRef?.canRedo ?? false" @undo="editorRef?.undo()" @redo="editorRef?.redo()" />
+      <span v-if="canWrite" class="singleton__sep" aria-hidden="true" />
+      <KestrelEditorStatus class="singleton__ampel" :dirty="editorRef?.dirty ?? false" :saving="saving" :workflow="editorRef?.workflow" :status="editorRef?.savedStatus" />
+      <template v-if="canWrite">
+        <KestrelUiButton
+          type="submit"
+          :form="EDITOR_FORM_ID"
+          variant="primary"
+          size="sm"
+          icon="check"
+          :loading="saving"
+          :disabled="!canSave"
+          :title="canSave ? undefined : t('editor.noChangesToSave')"
+          :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
+        >{{ editorRef?.gone && editorRef.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+        <span :id="NO_CHANGES_ID" class="singleton__hint">{{ t('editor.noChangesToSave') }}</span>
+      </template>
+    </KestrelAdminBar>
     <KestrelCollectionEditor
       id="single"
       ref="editorRef"
@@ -97,24 +99,10 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       min-height: 0;
     }
 
-    &__head {
-      flex: 0 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--k-space-6) var(--k-space-10);
-    }
-    &__title {
-      font-size: var(--k-text-lg);
-      line-height: var(--k-leading-lg);
-      font-weight: var(--k-weight-bold);
-    }
-    &__actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--k-space-6);
+    &__bar {
+      position: sticky;
+      top: 0;
+      z-index: 1;
     }
     &__sep {
       width: var(--k-line);

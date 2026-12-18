@@ -98,7 +98,7 @@ async function setTab(value: unknown) {
           <KestrelSystemEvents v-else-if="tab === 'events' && canEventsQueue" />
           <KestrelSystemEventsInline v-else-if="tab === 'events'" />
           <KestrelSystemImages v-else-if="tab === 'images'" />
-          <KestrelSingletonEditor v-else-if="tabDef(tab)" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
+          <KestrelSingletonEditor v-else-if="tabDef(tab)" :collection="tab" :title="tabTitle(tab)" :heading="false" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
         </template>
       </div>
     </div>
