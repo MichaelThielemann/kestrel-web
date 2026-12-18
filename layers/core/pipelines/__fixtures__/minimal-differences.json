@@ -198,6 +198,34 @@
       }
     ]
   },
+  "logout": {
+    "reason": "the reference ends the caller's presence entries on logout; presence is a feature the preset wires only when it is listed",
+    "preset": [
+      "authn.requireUser",
+      "authn.logout",
+      "events.emit:auth.loggedOut",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authn.logout",
+          "events.emit:auth.loggedOut",
+          "events.relay"
+        ]
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "presence.leaveAll",
+          "authn.logout",
+          "events.emit:auth.loggedOut",
+          "events.relay"
+        ]
+      }
+    ]
+  },
   "publishAllPages": {
     "reason": "the preset marks every page and requests the indexes, the reference instance publishes them",
     "preset": [
