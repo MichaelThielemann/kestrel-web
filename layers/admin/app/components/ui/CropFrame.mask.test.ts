@@ -57,7 +57,7 @@ describe('KestrelUiCropFrame mask styles', () => {
     const css = compiledStyles()
     expect(css).toMatch(/\.ui-crop-frame__frame:focus-visible\s*\{[^}]*outline: none/)
     const ring = /\.ui-crop-frame__frame:focus-visible \.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(ring).toContain('outline: 3px solid var(--k-focus-ring)')
+    expect(ring).toContain('outline: var(--k-focus-width) solid var(--k-focus-ring)')
     expect(ring).toContain('var(--k-on-media)')
     expect(/\.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1]).toContain('pointer-events: none')
   })

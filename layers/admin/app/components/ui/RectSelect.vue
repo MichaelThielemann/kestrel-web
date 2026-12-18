@@ -264,7 +264,7 @@ const rectStyle = computed(() => {
     &::after {
       content: '';
       position: absolute;
-      inset: 0.4375rem;
+      inset: var(--k-space-6);
       border: 1px solid var(--k-accent);
       border-radius: var(--k-radius-sm);
       background: var(--k-bg-surface);

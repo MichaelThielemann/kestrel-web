@@ -31,14 +31,14 @@ const clamped = computed(() => (props.value === undefined ? undefined : Math.min
 #{$root} {
   .ui-progress {
     --ui-progress-fill: var(--k-accent);
-    height: 0.375rem;
+    height: var(--k-space-6);
     border-radius: var(--k-radius-full);
-    background: var(--k-bg-subtle);
+    background: var(--k-bg-active);
     overflow: hidden;
   }
 
   .ui-progress--sm {
-    height: 0.25rem;
+    height: var(--k-space-4);
   }
 
   .ui-progress--success {
@@ -66,7 +66,7 @@ const clamped = computed(() => (props.value === undefined ? undefined : Math.min
 
   .ui-progress--indeterminate .ui-progress__bar {
     width: 100%;
-    background-image: repeating-linear-gradient(135deg, var(--ui-progress-fill) 0 6px, var(--k-bg-subtle) 6px 12px);
+    background-image: repeating-linear-gradient(135deg, var(--ui-progress-fill) 0 6px, var(--k-bg-active) 6px 12px);
   }
 
   @media (prefers-reduced-motion: reduce) {

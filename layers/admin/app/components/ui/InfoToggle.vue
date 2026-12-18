@@ -26,6 +26,7 @@ const panelId = `${useId()}-info`
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} .ui-info-toggle {
@@ -47,10 +48,22 @@ const panelId = `${useId()}-info`
 
   &__button {
     flex: 0 0 auto;
-  }
+    min-inline-size: var(--k-h-target-min);
+    min-block-size: var(--k-h-target-min);
+    padding: 0;
+    border-radius: var(--k-radius-full);
+    color: var(--k-text-muted);
 
-  &__button[data-state='on'] {
-    color: var(--k-accent);
+    @include mixins.hover {
+      background: var(--k-bg-subtle);
+      color: var(--k-text);
+    }
+    &:active {
+      background: var(--k-bg-active);
+    }
+    &[aria-expanded='true'] {
+      color: var(--k-accent);
+    }
   }
 
   &__panel {

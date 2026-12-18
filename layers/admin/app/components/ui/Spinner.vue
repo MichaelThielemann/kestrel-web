@@ -31,10 +31,10 @@ const dim = computed(() => (typeof props.size === 'number' ? `${props.size}px` :
     flex-shrink: 0;
     width: var(--ui-spinner-size, 1em);
     height: var(--ui-spinner-size, 1em);
-    border: 2px solid currentColor;
+    border: var(--k-line-strong) solid currentColor;
     border-top-color: transparent;
     border-radius: var(--k-radius-full);
-    animation: ui-spinner-spin var(--k-duration) linear infinite;
+    animation: ui-spinner-spin 800ms linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
