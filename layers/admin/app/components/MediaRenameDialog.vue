@@ -37,6 +37,6 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
 
 <style scoped>
 .media-rename__alert {
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--k-space-6);
 }
 </style>

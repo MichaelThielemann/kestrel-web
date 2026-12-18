@@ -40,14 +40,14 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 
 <style lang="scss" scoped>
 .media-grid__thumb-wrap { position: relative; width: 100%; }
-.media-grid__thumb { aspect-ratio: 1; width: 100%; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-bg); display: block; }
+.media-grid__thumb { aspect-ratio: 1; width: 100%; object-fit: cover; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); display: block; }
 .media-grid__thumb.media-thumb--pending { display: grid; place-items: center; }
-.media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--space-2); aspect-ratio: 1; width: 100%; border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-weight: var(--weight-bold); }
+.media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--k-space-6); aspect-ratio: 1; width: 100%; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); color: var(--k-text-secondary); font-weight: var(--k-weight-bold); }
 .media-grid__badge-text { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-grid__ai.ui-badge {
   position: absolute;
-  inset-block-start: var(--space-1);
-  inset-inline-end: var(--space-1);
+  inset-block-start: var(--k-space-4);
+  inset-inline-end: var(--k-space-4);
   max-inline-size: calc(100% - 2rem);
   padding-block: 2px;
   line-height: 1.2;
@@ -59,32 +59,32 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 .media-grid__meta,
 .media-grid__processing {
   position: absolute;
-  padding: 2px var(--space-1);
-  font-size: var(--text-xs);
+  padding: 2px var(--k-space-4);
+  font-size: var(--k-text-sm);
   line-height: 1.35;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-on-primary);
+  color: var(--k-on-accent);
 }
 .media-grid__meta {
   inset-inline: 0;
   bottom: 0;
-  background: linear-gradient(transparent, var(--color-scrim));
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: linear-gradient(transparent, var(--k-overlay));
+  border-radius: 0 0 var(--k-radius-sm) var(--k-radius-sm);
   opacity: 0;
-  transition: opacity var(--motion-fast) var(--ease-standard);
+  transition: opacity var(--k-duration) var(--k-ease);
   pointer-events: none;
 }
 .media-grid__tile:hover .media-grid__meta,
 .media-grid__tile:focus-visible .media-grid__meta { opacity: 1; }
 .media-grid__processing {
-  inset-inline: var(--space-1);
-  bottom: var(--space-1);
-  background: var(--color-overlay);
-  color: var(--color-on-overlay);
-  border-radius: var(--radius-sm);
+  inset-inline: var(--k-space-4);
+  bottom: var(--k-space-4);
+  background: var(--k-media-scrim);
+  color: var(--k-on-media);
+  border-radius: var(--k-radius-sm);
 }
 .media-grid__processing--wrap {
   display: -webkit-box;
@@ -96,9 +96,9 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 }
 .media-grid__variant-chip {
   position: absolute;
-  inset-inline: var(--space-1);
-  bottom: var(--space-1);
+  inset-inline: var(--k-space-4);
+  bottom: var(--k-space-4);
 }
-.media-grid__name { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__folder { direction: rtl; text-align: left; font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--space-1) * -1); }
+.media-grid__name { font-size: var(--k-text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

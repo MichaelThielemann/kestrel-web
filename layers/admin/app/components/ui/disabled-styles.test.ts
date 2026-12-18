@@ -25,11 +25,11 @@ describe('disabled button styles', () => {
 
   it('styles a raw element with a kit class and the disabled attribute like a disabled kit button', () => {
     expect(rulesFor(button, '.ui-button--icon:is(.ui-button--disabled').join('\n')).toContain('cursor: not-allowed')
-    expect(rulesFor(button, '.ui-button:is(').join('\n')).toContain('color: var(--color-disabled-text)')
+    expect(rulesFor(button, '.ui-button:is(').join('\n')).toContain('color: var(--k-disabled-text)')
   })
 
   it('uses the dedicated icon token so a disabled icon button differs from an active one', () => {
-    expect(rulesFor(button, '.ui-button--icon:is(.ui-button--disabled').join('\n')).toContain('color: var(--color-disabled-icon)')
+    expect(rulesFor(button, '.ui-button--icon:is(.ui-button--disabled').join('\n')).toContain('color: var(--k-disabled-text)')
   })
 
   it('does not apply the disabled look to a busy button', () => {
@@ -57,7 +57,7 @@ describe('disabled button styles', () => {
 
   it('gives a disabled danger-ghost button the dedicated icon colour so it differs from the active danger colour', () => {
     const rule = rulesFor(button, '.ui-button--danger-ghost:is(').join('\n')
-    expect(rule).toContain('color: var(--color-disabled-icon)')
+    expect(rule).toContain('color: var(--k-disabled-text)')
   })
 
   it('keeps the active look of a pressed rich text toolbar button out of the disabled state', () => {

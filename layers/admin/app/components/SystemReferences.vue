@@ -157,7 +157,7 @@ function linkProblem(link: BrokenLink): string {
   .refs {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     min-height: 0;
     overflow: hidden;
     flex: 1 1 auto;
@@ -168,32 +168,32 @@ function linkProblem(link: BrokenLink): string {
       overflow: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
 
     &__section {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__section-title {
-      font-size: var(--text-lg);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-lg);
+      font-weight: var(--k-weight-bold);
     }
     &__table { overflow-x: auto; }
     &__table .ui-table { min-width: 40rem; }
     &__link {
-      color: var(--color-primary-text);
+      color: var(--k-accent);
       text-decoration: none;
     }
     &__target {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

@@ -82,20 +82,20 @@ const { t } = useT()
   .insights-triggers {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--k-space-16);
     overflow-y: auto;
     min-height: 0;
 
     &__title {
-      font-size: var(--text-base);
-      font-weight: var(--weight-medium);
-      margin: 0 0 var(--space-2);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      margin: 0 0 var(--k-space-6);
     }
 
     &__empty {
       text-align: center;
-      color: var(--color-text-muted);
-      padding: var(--space-3);
+      color: var(--k-text-secondary);
+      padding: var(--k-space-8);
     }
   }
 }

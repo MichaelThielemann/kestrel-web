@@ -155,25 +155,25 @@ async function retry() {
   .login {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     max-width: 22rem;
     margin-inline: auto;
-    padding-inline: var(--space-1);
+    padding-inline: var(--k-space-4);
     overflow-y: auto;
 
     &__brand {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
-      font-size: var(--text-lg);
-      font-weight: var(--weight-bold);
+      gap: var(--k-space-6);
+      font-size: var(--k-text-lg);
+      font-weight: var(--k-weight-bold);
     }
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }

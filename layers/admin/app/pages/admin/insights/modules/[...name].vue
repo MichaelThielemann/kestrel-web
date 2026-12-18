@@ -133,23 +133,23 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
   .insights-module {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     overflow-y: auto;
     min-height: 0;
 
     &__back {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       align-self: flex-start;
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
 
       &:hover {
-        color: var(--color-text);
+        color: var(--k-text);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }
@@ -157,7 +157,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     &__head {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
 
       > .insights-badge {
         align-self: flex-start;
@@ -166,47 +166,47 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     }
 
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
 
     &__meta {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__chip-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
 
     &__chip-group-label {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-      margin-inline-end: var(--space-1);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      margin-inline-end: var(--k-space-4);
     }
 
     &__section-title {
-      font-size: var(--text-base);
-      font-weight: var(--weight-medium);
-      margin: 0 0 var(--space-2);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      margin: 0 0 var(--k-space-6);
     }
 
     &__missing {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__muted {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
   }
 
   .insights-chip--highlight {
-    border-color: var(--color-primary);
-    color: var(--color-primary-text);
+    border-color: var(--k-accent);
+    color: var(--k-accent);
   }
 }
 </style>

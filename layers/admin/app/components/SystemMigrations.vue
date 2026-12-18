@@ -159,7 +159,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
   .migrations {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
@@ -167,25 +167,25 @@ function absolute(ms: number): string { return formatDateTime(ms) }
     &__bar {
       flex: 0 0 auto;
       display: flex;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__subtitle {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
-      margin-bottom: var(--space-2);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
+      margin-bottom: var(--k-space-6);
     }
 
     &__dry-run-list {
-      margin: var(--space-1) 0 0;
-      padding-left: var(--space-4);
+      margin: var(--k-space-4) 0 0;
+      padding-left: var(--k-space-10);
     }
 
     &__empty {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       text-align: center;
-      padding: var(--space-4);
+      padding: var(--k-space-10);
     }
   }
 }

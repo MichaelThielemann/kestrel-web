@@ -23,8 +23,8 @@ describe('KestrelUiCropFrame mask styles', () => {
   it('dims the outside with the scrim token and draws a contrasting edge, in both colour schemes', () => {
     const css = compiledStyles()
     const mask = /\.ui-crop-frame__mask\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(mask).toContain('box-shadow: 0 0 0 100vmax var(--color-scrim)')
-    expect(mask).toContain('border: 2px solid var(--color-on-overlay)')
+    expect(mask).toContain('box-shadow: 0 0 0 100vmax var(--k-overlay)')
+    expect(mask).toContain('border: 2px solid var(--k-on-media)')
     expect(mask).toContain('pointer-events: none')
   })
 
@@ -57,8 +57,8 @@ describe('KestrelUiCropFrame mask styles', () => {
     const css = compiledStyles()
     expect(css).toMatch(/\.ui-crop-frame__frame:focus-visible\s*\{[^}]*outline: none/)
     const ring = /\.ui-crop-frame__frame:focus-visible \.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(ring).toContain('outline: 3px solid var(--color-focus)')
-    expect(ring).toContain('var(--color-on-overlay)')
+    expect(ring).toContain('outline: 3px solid var(--k-focus-ring)')
+    expect(ring).toContain('var(--k-on-media)')
     expect(/\.ui-crop-frame__ring\s*\{([^}]*)\}/.exec(css)?.[1]).toContain('pointer-events: none')
   })
 })

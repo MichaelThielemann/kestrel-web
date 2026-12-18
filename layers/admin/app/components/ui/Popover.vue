@@ -31,21 +31,21 @@ const { target: portalTarget } = useAdminPortal()
 #{$root} {
   .ui-popover {
     min-width: 16rem;
-    max-width: min(24rem, calc(100vw - 2 * var(--space-4)), var(--reka-popover-content-available-width, 100vw));
+    max-width: min(24rem, calc(100vw - 2 * var(--k-space-10)), var(--reka-popover-content-available-width, 100vw));
     overflow-wrap: anywhere;
-    padding: var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    z-index: var(--z-popover);
+    padding: var(--k-space-8);
+    background: var(--k-bg-surface);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+    z-index: var(--k-z-popover);
 
     &:focus-visible {
       outline: none;
     }
   }
   .ui-popover__arrow {
-    fill: var(--color-surface);
+    fill: var(--k-bg-surface);
   }
 }
 </style>

@@ -74,28 +74,28 @@ function pasteFromPicker(): void {
     &__add-btn {
       display: flex;
       align-items: flex-start;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       width: 100%;
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
       border: 0;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       font: inherit;
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
       text-align: left;
       cursor: pointer;
       min-width: 0;
       transition:
-        background-color var(--motion-fast) var(--ease-standard),
-        color var(--motion-fast) var(--ease-standard);
+        background-color var(--k-duration) var(--k-ease),
+        color var(--k-duration) var(--k-ease);
 
       &:hover:not(:disabled) {
-        background: var(--color-hover);
-        color: var(--color-text);
+        background: var(--k-bg-subtle);
+        color: var(--k-text);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
       > svg {
@@ -110,8 +110,8 @@ function pasteFromPicker(): void {
 
     &__add-btn--active,
     &__add-btn--active:hover:not(:disabled) {
-      background: var(--color-primary-solid);
-      color: var(--color-on-primary);
+      background: var(--k-accent);
+      color: var(--k-on-accent);
     }
   }
 }

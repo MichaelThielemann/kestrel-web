@@ -30,10 +30,10 @@ const clamped = computed(() => (props.value === undefined ? undefined : Math.min
 
 #{$root} {
   .ui-progress {
-    --ui-progress-fill: var(--color-primary);
+    --ui-progress-fill: var(--k-accent);
     height: 0.375rem;
-    border-radius: var(--radius-full);
-    background: var(--color-surface-2);
+    border-radius: var(--k-radius-full);
+    background: var(--k-bg-subtle);
     overflow: hidden;
   }
 
@@ -42,31 +42,31 @@ const clamped = computed(() => (props.value === undefined ? undefined : Math.min
   }
 
   .ui-progress--success {
-    --ui-progress-fill: var(--color-success);
+    --ui-progress-fill: var(--k-success);
   }
 
   .ui-progress--warning {
-    --ui-progress-fill: var(--color-warning-text);
+    --ui-progress-fill: var(--k-warning-icon);
   }
 
   .ui-progress--danger {
-    --ui-progress-fill: var(--color-danger);
+    --ui-progress-fill: var(--k-danger);
   }
 
   .ui-progress--muted {
-    --ui-progress-fill: var(--color-text-muted);
+    --ui-progress-fill: var(--k-text-secondary);
   }
 
   .ui-progress__bar {
     display: block;
     height: 100%;
     background: var(--ui-progress-fill);
-    transition: width var(--motion-fast) var(--ease-standard);
+    transition: width var(--k-duration) var(--k-ease);
   }
 
   .ui-progress--indeterminate .ui-progress__bar {
     width: 100%;
-    background-image: repeating-linear-gradient(135deg, var(--ui-progress-fill) 0 6px, var(--color-surface-2) 6px 12px);
+    background-image: repeating-linear-gradient(135deg, var(--ui-progress-fill) 0 6px, var(--k-bg-subtle) 6px 12px);
   }
 
   @media (prefers-reduced-motion: reduce) {

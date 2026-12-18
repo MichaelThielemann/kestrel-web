@@ -42,17 +42,17 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
   .delivery-exports {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__title {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-bold);
     }
 
     &__list {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -61,26 +61,26 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
     &__row {
       display: flex;
       align-items: flex-start;
-      gap: var(--space-2);
-      font-size: var(--text-sm);
+      gap: var(--k-space-6);
+      font-size: var(--k-text-md);
 
       > svg {
         flex: none;
         margin-top: 0.125rem;
-        color: var(--color-text-muted);
+        color: var(--k-text-secondary);
       }
 
       &[data-tone='current'] > svg {
-        color: var(--color-success);
+        color: var(--k-success-text);
       }
 
       &[data-tone='failed'] > svg {
-        color: var(--color-danger);
+        color: var(--k-danger-text);
       }
 
       &[data-tone='skipped'] > svg,
       &[data-tone='warning'] > svg {
-        color: var(--color-warning-text);
+        color: var(--k-warning-text);
       }
     }
 
@@ -91,23 +91,23 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
     }
 
     &__name {
-      font-family: var(--font-mono, monospace);
-      color: var(--color-text);
+      font-family: var(--k-font-mono);
+      color: var(--k-text);
     }
 
     &__text {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__error,
     &__hint {
-      color: var(--color-text);
+      color: var(--k-text);
       overflow-wrap: anywhere;
     }
 
     &__text code,
     &__hint code {
-      font-family: var(--font-mono, monospace);
+      font-family: var(--k-font-mono);
       overflow-wrap: anywhere;
     }
   }

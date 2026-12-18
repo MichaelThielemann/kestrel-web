@@ -24,11 +24,11 @@ const { t } = useT()
   .section-label {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    font-weight: var(--k-weight-medium);
+    color: var(--k-text-secondary);
 
     &__info {
       display: inline-flex;
@@ -40,16 +40,16 @@ const { t } = useT()
       min-block-size: 1.25rem;
       padding: 0;
       border: 0;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
       color: inherit;
       cursor: help;
 
       &:hover {
-        color: var(--color-primary-text);
+        color: var(--k-accent);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
     }

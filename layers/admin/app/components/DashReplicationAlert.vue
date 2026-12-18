@@ -54,7 +54,7 @@ try {
     &__text {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       min-width: 0;
     }
 
@@ -65,7 +65,7 @@ try {
     }
 
     &__detail {
-      font-weight: var(--weight-normal);
+      font-weight: var(--k-weight-regular);
       overflow-wrap: anywhere;
     }
   }

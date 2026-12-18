@@ -294,25 +294,25 @@ async function confirmDeleteTranslation() {
   .record {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     overflow: hidden;
 
     &__missing {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__back {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       flex: 0 0 auto;
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
       text-decoration: none;
 
       &:hover {
-        color: var(--color-text);
+        color: var(--k-text);
       }
     }
 
@@ -320,7 +320,7 @@ async function confirmDeleteTranslation() {
       flex: 0 0 auto;
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
       flex-wrap: wrap;
     }
     &__translation-note {
@@ -330,12 +330,12 @@ async function confirmDeleteTranslation() {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
 
       min-width: 0;
       overflow: hidden;

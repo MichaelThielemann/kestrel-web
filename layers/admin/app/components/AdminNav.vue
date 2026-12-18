@@ -46,7 +46,7 @@ const capabilities = useCapabilities()
   .admin-nav {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
   }
 }
 </style>

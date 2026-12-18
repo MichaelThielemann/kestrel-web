@@ -30,5 +30,5 @@ const USED_ON_LIMIT = 3
   padding: 0;
   list-style: none;
 }
-.media-removal-list__row + .media-removal-list__row { border-top: 1px solid var(--color-border); }
+.media-removal-list__row + .media-removal-list__row { border-top: 1px solid var(--k-border); }
 </style>

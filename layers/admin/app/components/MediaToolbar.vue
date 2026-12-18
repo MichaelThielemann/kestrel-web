@@ -110,8 +110,8 @@ const fileInput = ref<{ open: () => void } | null>(null)
 .media-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  row-gap: var(--space-2);
+  gap: var(--k-space-8);
+  row-gap: var(--k-space-6);
   align-items: center;
 
   &__search {
@@ -122,13 +122,13 @@ const fileInput = ref<{ open: () => void } | null>(null)
   &__filter {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     margin-inline-end: auto;
   }
 
   &__count {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    color: var(--k-text-secondary);
     white-space: nowrap;
   }
 
@@ -136,15 +136,15 @@ const fileInput = ref<{ open: () => void } | null>(null)
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
   }
 
   &__divider {
     align-self: stretch;
     width: 1px;
     min-height: 1.5rem;
-    background: var(--color-border);
-    margin: 0 var(--space-1);
+    background: var(--k-border);
+    margin: 0 var(--k-space-4);
   }
 }
 </style>

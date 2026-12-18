@@ -92,7 +92,7 @@ function onKeydown(e: KeyboardEvent) {
 .media-trash {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--k-space-10);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -101,17 +101,17 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 .media-trash__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--k-text-lg);
+  font-weight: var(--k-weight-bold);
 }
 .media-trash__lede {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
 }
 .media-trash__bar {
   display: flex;

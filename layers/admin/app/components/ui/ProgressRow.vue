@@ -66,8 +66,8 @@ const truncated = useOverflowing(titleEl)
   .ui-progress-row {
     container-type: inline-size;
     min-width: 0;
-    padding-block: var(--space-2);
-    font-size: var(--text-sm);
+    padding-block: var(--k-space-6);
+    font-size: var(--k-text-md);
   }
 
   .ui-progress-row__body {
@@ -75,20 +75,20 @@ const truncated = useOverflowing(titleEl)
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'leading main status actions';
     align-items: center;
-    row-gap: var(--space-1);
+    row-gap: var(--k-space-4);
   }
 
   .ui-progress-row__leading {
     grid-area: leading;
-    margin-inline-end: var(--space-3);
+    margin-inline-end: var(--k-space-8);
     display: grid;
     place-items: center;
     width: 2rem;
     height: 2rem;
     overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    color: var(--color-text-muted);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-bg-subtle);
+    color: var(--k-text-secondary);
 
     img {
       width: 100%;
@@ -101,14 +101,14 @@ const truncated = useOverflowing(titleEl)
     grid-area: main;
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     min-width: 0;
   }
 
   .ui-progress-row__line {
     display: flex;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     min-width: 0;
   }
 
@@ -119,19 +119,19 @@ const truncated = useOverflowing(titleEl)
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    border-radius: var(--radius-sm);
+    border-radius: var(--k-radius-sm);
   }
 
   .ui-progress-row__meta {
     flex: none;
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
     font-variant-numeric: tabular-nums;
   }
 
   .ui-progress-row__message {
     margin: 0;
     overflow-wrap: anywhere;
-    font-size: var(--text-xs);
+    font-size: var(--k-text-sm);
   }
 
   .ui-progress-row__details {
@@ -139,46 +139,46 @@ const truncated = useOverflowing(titleEl)
   }
 
   .ui-progress-row--muted .ui-progress-row__title {
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   .ui-progress-row--danger .ui-progress-row__message {
-    color: var(--color-danger);
+    color: var(--k-danger-text);
   }
 
   .ui-progress-row__status {
     grid-area: status;
-    margin-inline-start: var(--space-3);
+    margin-inline-start: var(--k-space-8);
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    color: var(--color-text);
+    gap: var(--k-space-4);
+    color: var(--k-text);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
   .ui-progress-row__status--muted {
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   .ui-progress-row__status--success .ui-progress-row__status-icon {
-    color: var(--color-success);
+    color: var(--k-success-text);
   }
 
   .ui-progress-row__status--warning .ui-progress-row__status-icon {
-    color: var(--color-warning-text);
+    color: var(--k-warning-text);
   }
 
   .ui-progress-row__status--danger {
-    color: var(--color-danger);
+    color: var(--k-danger-text);
   }
 
   .ui-progress-row__actions {
     grid-area: actions;
-    margin-inline-start: var(--space-2);
+    margin-inline-start: var(--k-space-6);
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
   }
 
   @container (max-width: 28rem) {

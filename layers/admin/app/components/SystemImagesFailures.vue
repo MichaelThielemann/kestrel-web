@@ -51,11 +51,11 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
   .images-failures {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__count {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__scroll {

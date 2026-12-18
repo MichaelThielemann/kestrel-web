@@ -26,20 +26,20 @@ const emit = defineEmits<{ clear: [] }>()
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  gap: var(--k-space-4);
+  padding: var(--k-space-4) var(--k-space-6);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface);
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
 
   &__count {
     margin: 0;
-    padding-inline-end: var(--space-2);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
+    padding-inline-end: var(--k-space-6);
+    font-size: var(--k-text-md);
+    font-weight: var(--k-weight-medium);
     white-space: nowrap;
   }
 

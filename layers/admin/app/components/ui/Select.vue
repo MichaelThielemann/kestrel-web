@@ -52,28 +52,28 @@ const selectedLabel = computed(() => props.options.find((o) => o.value === model
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    padding-right: calc(var(--space-2) + 1.125rem);
+    padding-right: calc(var(--k-space-6) + 1.125rem);
   }
   .ui-select__field--placeholder {
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
   .ui-select__field--placeholder option {
-    color: var(--color-text);
+    color: var(--k-text);
   }
   .ui-select--slim .ui-select__field {
     @include mixins.input-slim;
-    padding-right: calc(var(--space-2) + 1.25rem);
+    padding-right: calc(var(--k-space-6) + 1.25rem);
   }
   .ui-select--slim .ui-select__icon {
-    right: var(--space-2);
+    right: var(--k-space-6);
   }
   .ui-select__icon {
     position: absolute;
     top: 50%;
-    right: var(--space-2);
+    right: var(--k-space-6);
     transform: translateY(-50%);
     pointer-events: none;
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 }
 </style>

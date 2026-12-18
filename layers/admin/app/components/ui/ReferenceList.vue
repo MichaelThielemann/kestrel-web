@@ -44,7 +44,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -61,28 +61,28 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     min-width: 0;
     max-width: 100%;
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: var(--color-surface-2);
-    color: var(--color-text);
-    font-size: var(--text-xs);
-    line-height: var(--leading-normal);
+    padding: var(--k-space-4) var(--k-space-6);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-full);
+    background: var(--k-bg-subtle);
+    color: var(--k-text);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-md);
     text-decoration: none;
 
     &:hover {
-      border-color: var(--color-border-strong);
-      background: var(--color-hover);
+      border-color: var(--k-border-strong);
+      background: var(--k-bg-subtle);
       text-decoration: underline;
     }
   }
 
   .ui-reference-list__icon {
     flex: none;
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   .ui-reference-list__label {
@@ -94,8 +94,8 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 
   .ui-reference-list__lead,
   .ui-reference-list__more {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-sm);
   }
 }
 </style>

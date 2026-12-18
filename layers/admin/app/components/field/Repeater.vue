@@ -252,7 +252,7 @@ function insertRowAt(at: number) {
   .ui-repeater {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -260,15 +260,15 @@ function insertRowAt(at: number) {
 
     &__legend {
       padding: 0;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      margin-bottom: var(--space-1);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      margin-bottom: var(--k-space-4);
     }
 
     &__hint {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
-      margin-bottom: var(--space-1);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
+      margin-bottom: var(--k-space-4);
     }
 
     &__rows {
@@ -291,7 +291,7 @@ function insertRowAt(at: number) {
         top: 50%;
         transform: translateY(-50%);
         height: 1px;
-        background: var(--color-border);
+        background: var(--k-border);
         opacity: 0;
         transition: opacity 0.1s;
       }
@@ -316,17 +316,17 @@ function insertRowAt(at: number) {
       justify-content: center;
       width: 1.75rem;
       height: 1.75rem;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-surface);
       cursor: pointer;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       opacity: 0;
       transition: opacity 0.1s;
 
       &:hover:not(:disabled) {
-        background: var(--color-bg);
-        color: var(--color-text);
+        background: var(--k-bg-canvas);
+        color: var(--k-text);
       }
 
       &:disabled { cursor: default; }
@@ -340,7 +340,7 @@ function insertRowAt(at: number) {
     &__fields {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       min-inline-size: 0;
     }
 
@@ -367,13 +367,13 @@ function insertRowAt(at: number) {
     &__add {
       @include mixins.focus-ring;
       align-self: flex-start;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface);
-      border-radius: var(--radius-sm);
-      padding: var(--space-1) var(--space-3);
+      border: 1px solid var(--k-border);
+      background: var(--k-bg-surface);
+      border-radius: var(--k-radius-sm);
+      padding: var(--k-space-4) var(--k-space-8);
       cursor: pointer;
-      font-size: var(--text-sm);
-      color: var(--color-text);
+      font-size: var(--k-text-md);
+      color: var(--k-text);
 
       &:disabled {
         opacity: 0.4;
@@ -382,8 +382,8 @@ function insertRowAt(at: number) {
     }
 
     &__error {
-      font-size: var(--text-sm);
-      color: var(--color-danger);
+      font-size: var(--k-text-md);
+      color: var(--k-danger-text);
     }
 
     &__live {

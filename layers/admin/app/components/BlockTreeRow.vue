@@ -124,30 +124,30 @@ const rowMenu = computed<MenuItem[]>(() => [
       @include mixins.focus-ring;
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       flex: 1;
       min-width: 0;
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
       background: transparent;
       font: inherit;
       text-align: left;
-      color: var(--color-text);
+      color: var(--k-text);
       cursor: pointer;
 
       &:hover {
-        background: var(--color-hover);
+        background: var(--k-bg-subtle);
       }
     }
 
     &__node-label--selected {
       @include mixins.selected-accent;
-      color: var(--color-text);
-      font-weight: var(--weight-medium);
+      color: var(--k-text);
+      font-weight: var(--k-weight-medium);
     }
 
     &__node-label--hidden:not(.block-tree__node-label--selected),
     &__node-label--hidden-parent:not(.block-tree__node-label--selected) {
-      border-inline-start-color: var(--color-text-muted);
+      border-inline-start-color: var(--k-text-secondary);
       border-start-start-radius: 0;
       border-end-start-radius: 0;
     }
@@ -158,12 +158,12 @@ const rowMenu = computed<MenuItem[]>(() => [
 
     &__node-label--hidden:not(.block-tree__node-label--selected) .block-tree__node-name,
     &__node-label--hidden-parent:not(.block-tree__node-label--selected) .block-tree__node-name {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__hidden-icon {
       flex-shrink: 0;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__node-text {
@@ -176,9 +176,9 @@ const rowMenu = computed<MenuItem[]>(() => [
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: var(--text-xs);
-      font-weight: var(--weight-normal);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-sm);
+      font-weight: var(--k-weight-regular);
+      color: var(--k-text-secondary);
     }
 
     &__node-name {
@@ -188,27 +188,27 @@ const rowMenu = computed<MenuItem[]>(() => [
     }
 
     &__node--error .block-tree__node-name {
-      color: var(--color-danger);
+      color: var(--k-danger-text);
     }
 
     &__row {
       position: relative;
       display: flex;
       align-items: center;
-      gap: var(--space-1);
-      border-radius: var(--radius-sm);
+      gap: var(--k-space-4);
+      border-radius: var(--k-radius-sm);
     }
 
     &__error-icon {
       flex-shrink: 0;
-      color: var(--color-danger);
+      color: var(--k-danger-text);
     }
     &__error-dot {
       flex-shrink: 0;
       width: 6px;
       height: 6px;
-      border-radius: var(--radius-full);
-      background: var(--color-text-muted);
+      border-radius: var(--k-radius-full);
+      background: var(--k-text-secondary);
     }
 
     &__handle {
@@ -218,7 +218,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       flex-shrink: 0;
       width: 1rem;
       height: 1.5rem;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       cursor: grab;
 
       &:active {
@@ -238,12 +238,12 @@ const rowMenu = computed<MenuItem[]>(() => [
       display: flex;
       align-items: center;
       gap: 1px;
-      padding-left: var(--space-5);
-      border-radius: var(--radius-sm);
-      background: linear-gradient(to right, transparent, var(--color-surface) var(--space-4));
+      padding-left: var(--k-space-16);
+      border-radius: var(--k-radius-sm);
+      background: linear-gradient(to right, transparent, var(--k-bg-surface) var(--k-space-10));
       opacity: 0;
       pointer-events: none;
-      transition: opacity var(--motion-fast) var(--ease-standard);
+      transition: opacity var(--k-duration) var(--k-ease);
     }
     &__row:hover .block-tree__actions,
     &__row:focus-within .block-tree__actions,
@@ -265,20 +265,20 @@ const rowMenu = computed<MenuItem[]>(() => [
       width: 1.5rem;
       height: 1.5rem;
       border: 0;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       cursor: pointer;
       transition:
-        background-color var(--motion-fast) var(--ease-standard),
-        color var(--motion-fast) var(--ease-standard);
+        background-color var(--k-duration) var(--k-ease),
+        color var(--k-duration) var(--k-ease);
 
       &:hover:not(:disabled) {
-        background: var(--color-hover);
-        color: var(--color-text);
+        background: var(--k-bg-subtle);
+        color: var(--k-text);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
       &:disabled {
@@ -286,7 +286,7 @@ const rowMenu = computed<MenuItem[]>(() => [
         cursor: default;
       }
       &--danger:hover:not(:disabled) {
-        color: var(--color-danger);
+        color: var(--k-danger-text);
       }
     }
   }

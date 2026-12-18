@@ -5,7 +5,7 @@ $narrow-stage-height: 40svh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -21,9 +21,9 @@ $narrow-stage-height: 40svh;
 @mixin pane {
   min-width: 0;
   min-height: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  padding: var(--k-space-8);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-lg);
 }
 
 @mixin stage {
@@ -32,7 +32,7 @@ $narrow-stage-height: 40svh;
   container-type: size;
   display: grid;
   place-items: center;
-  background: var(--color-bg);
+  background: var(--k-bg-canvas);
 
   @media (max-width: $narrow) {
     container-type: inline-size;
@@ -45,11 +45,11 @@ $narrow-stage-height: 40svh;
   @include pane;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--k-space-10);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  background: var(--color-surface);
+  background: var(--k-bg-surface);
 
   @media (max-width: $narrow) {
     min-height: auto;
@@ -60,8 +60,8 @@ $narrow-stage-height: 40svh;
 @mixin fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--k-space-6);
+  margin-top: var(--k-space-6);
 
   @media (max-width: $narrow) {
     grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));

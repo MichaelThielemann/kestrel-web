@@ -30,7 +30,7 @@ export const AllIcons: Story = {
     template: `<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem">
       <li v-for="name in names" :key="name" style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem">
         <Icon :name="name" :size="24" />
-        <span style="font-size: 0.75rem; color: var(--color-text-muted); font-family: ui-monospace, monospace">{{ name }}</span>
+        <span style="font-size: 0.75rem; color: var(--k-text-secondary); font-family: ui-monospace, monospace">{{ name }}</span>
       </li>
     </ul>`,
   }),

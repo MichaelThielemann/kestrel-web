@@ -117,41 +117,41 @@ const descLen = computed(() => (props.value.description ?? '').length)
   .seo-fields {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
 
     &__section-label {
       justify-content: flex-end;
-      padding-top: var(--space-2);
-      border-top: 1px solid var(--color-border);
+      padding-top: var(--k-space-6);
+      border-top: 1px solid var(--k-border);
     }
 
     &__noindex {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
-      font-size: var(--text-sm);
+      gap: var(--k-space-6);
+      font-size: var(--k-text-md);
       cursor: pointer;
     }
   }
 
   .seo-preview {
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    padding: var(--k-space-8);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-surface);
 
     &__url {
-      font-size: var(--text-xs, 0.75rem);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-sm, 0.75rem);
+      color: var(--k-text-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     &__title {
-      margin-top: var(--space-1);
-      font-size: var(--text-lg);
+      margin-top: var(--k-space-4);
+      font-size: var(--k-text-lg);
       line-height: 1.3;
-      color: var(--color-link);
+      color: var(--k-accent);
       overflow: hidden;
       text-overflow: ellipsis;
       display: -webkit-box;
@@ -160,17 +160,17 @@ const descLen = computed(() => (props.value.description ?? '').length)
       -webkit-box-orient: vertical;
     }
     &__note {
-      margin: var(--space-1) 0 0;
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      margin: var(--k-space-4) 0 0;
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__desc--pending {
       min-height: 2lh;
     }
     &__desc {
-      margin-top: var(--space-1);
-      font-size: var(--text-sm);
-      color: var(--color-text);
+      margin-top: var(--k-space-4);
+      font-size: var(--k-text-md);
+      color: var(--k-text);
       overflow: hidden;
       display: -webkit-box;
       -webkit-line-clamp: 2;

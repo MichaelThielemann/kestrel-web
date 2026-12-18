@@ -20,11 +20,11 @@ const { t } = useT()
   .insights-step-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__empty {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
   }
 }

@@ -26,18 +26,18 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
   .media-page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     min-height: 0;
     overflow: hidden;
 
     &__title {
       flex: 0 0 auto;
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
 
     &__missing {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

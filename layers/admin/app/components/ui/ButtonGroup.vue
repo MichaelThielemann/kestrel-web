@@ -62,13 +62,13 @@ function onUpdate(v: unknown) {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1px;
-    border: 1px solid var(--color-control-border, var(--color-border));
-    border-radius: var(--radius-md);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
     overflow: hidden;
     width: fit-content;
     min-width: min-content;
     max-width: 100%;
-    background: var(--color-control-border, var(--color-border));
+    background: var(--k-border-strong);
 
     &__item {
       @include mixins.focus-ring;
@@ -76,22 +76,22 @@ function onUpdate(v: unknown) {
       flex: 1 1 auto;
       align-items: center;
       justify-content: center;
-      gap: var(--space-1);
-      padding: var(--space-2) var(--space-3);
+      gap: var(--k-space-4);
+      padding: var(--k-space-6) var(--k-space-8);
       border: 0;
-      background: var(--color-surface);
-      color: var(--color-text);
-      font-size: var(--text-sm);
+      background: var(--k-bg-surface);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
       cursor: pointer;
 
       &:hover {
-        background: var(--color-hover);
+        background: var(--k-bg-subtle);
       }
 
       &[data-state='on'] {
-        background: var(--color-active, var(--color-surface-2));
-        color: var(--color-primary-on-fill, var(--color-primary));
-        font-weight: var(--weight-medium);
+        background: var(--k-accent-tint);
+        color: var(--k-accent);
+        font-weight: var(--k-weight-medium);
       }
       &[data-disabled] {
         opacity: 0.6;

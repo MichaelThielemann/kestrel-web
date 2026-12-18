@@ -232,7 +232,7 @@ defineExpose({ focus: () => frame.value?.focus() })
     position: relative;
     width: var(--ui-crop-frame-width);
     aspect-ratio: var(--ui-crop-frame-ratio);
-    background: var(--color-surface-2);
+    background: var(--k-bg-subtle);
     user-select: none;
 
     &:focus-visible {
@@ -272,8 +272,8 @@ defineExpose({ focus: () => frame.value?.focus() })
   &__mask {
     position: absolute;
     inset: 0;
-    border: 2px solid var(--color-on-overlay);
-    box-shadow: 0 0 0 100vmax var(--color-scrim), inset 0 0 0 1px var(--color-overlay);
+    border: 2px solid var(--k-on-media);
+    box-shadow: 0 0 0 100vmax var(--k-overlay), inset 0 0 0 1px var(--k-media-scrim);
     pointer-events: none;
   }
 
@@ -286,22 +286,22 @@ defineExpose({ focus: () => frame.value?.focus() })
 
   &__frame:focus-visible .ui-crop-frame__ring {
     display: block;
-    outline: 3px solid var(--color-focus);
+    outline: 3px solid var(--k-focus-ring);
     outline-offset: 2px;
-    box-shadow: 0 0 0 7px var(--color-on-overlay);
+    box-shadow: 0 0 0 7px var(--k-on-media);
   }
 
   &__focus {
     position: absolute;
-    border: 2px dashed var(--color-primary);
-    box-shadow: 0 0 0 1px var(--color-overlay-edge-strong), inset 0 0 0 1px var(--color-overlay-edge-strong);
+    border: 2px dashed var(--k-accent);
+    box-shadow: 0 0 0 1px var(--k-media-edge-strong), inset 0 0 0 1px var(--k-media-edge-strong);
     pointer-events: none;
   }
 
   &__focus--point {
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: var(--radius-full);
+    border-radius: var(--k-radius-full);
     transform: translate(-50%, -50%);
   }
 
@@ -316,7 +316,7 @@ defineExpose({ focus: () => frame.value?.focus() })
   &__zoom {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
   }
 
   &__slider {
@@ -329,19 +329,19 @@ defineExpose({ focus: () => frame.value?.focus() })
 
   @media (prefers-reduced-motion: no-preference) {
     &__mask {
-      animation: ui-crop-frame-mask-in var(--motion-base) var(--ease-standard) both;
+      animation: ui-crop-frame-mask-in var(--k-duration) var(--k-ease) both;
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__mask {
-      transition: clip-path var(--motion-fast) var(--ease-standard);
+      transition: clip-path var(--k-duration) var(--k-ease);
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__image {
-      transition: transform var(--motion-fast) var(--ease-standard), width var(--motion-fast) var(--ease-standard);
+      transition: transform var(--k-duration) var(--k-ease), width var(--k-duration) var(--k-ease);
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__focus {
-      transition: left var(--motion-fast) var(--ease-standard), top var(--motion-fast) var(--ease-standard), width var(--motion-fast) var(--ease-standard), height var(--motion-fast) var(--ease-standard);
+      transition: left var(--k-duration) var(--k-ease), top var(--k-duration) var(--k-ease), width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
     }
   }
 }

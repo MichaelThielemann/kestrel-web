@@ -135,11 +135,11 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .collection-delete__warn {
-  margin-block: var(--space-3) var(--space-2);
+  margin-block: var(--k-space-8) var(--k-space-6);
 
   p { margin: 0; }
-  p + p { margin-block-start: var(--space-2); }
-  .collection-delete__refs { margin-block: var(--space-2) var(--space-1); }
-  p + .ui-reference-list { margin-block-start: var(--space-2); }
+  p + p { margin-block-start: var(--k-space-6); }
+  .collection-delete__refs { margin-block: var(--k-space-6) var(--k-space-4); }
+  p + .ui-reference-list { margin-block-start: var(--k-space-6); }
 }
 </style>

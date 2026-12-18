@@ -137,7 +137,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 .editor-status-group {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
 }
 
 .editor-status-sr {
@@ -156,60 +156,60 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 .editor-status-live {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   cursor: help;
 
   &__dot {
     width: 0.6rem;
     height: 0.6rem;
-    border-radius: var(--radius-full);
-    background: var(--_tone, var(--color-text-subtle));
+    border-radius: var(--k-radius-full);
+    background: var(--_tone, var(--k-text-muted));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--_tone, transparent) 22%, transparent);
     flex: none;
   }
   &__word {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    color: var(--k-text-secondary);
     white-space: nowrap;
   }
 
   &[data-tone='amber'] {
-    --_tone: var(--color-warning-text);
+    --_tone: var(--k-warning-icon);
   }
   &[data-tone='green'] {
-    --_tone: var(--color-success);
+    --_tone: var(--k-success);
   }
   &[data-tone='blue'] {
-    --_tone: var(--color-primary);
+    --_tone: var(--k-accent);
   }
   &[data-tone='red'] {
-    --_tone: var(--color-danger);
+    --_tone: var(--k-danger);
   }
   &[data-tone='neutral'] {
-    --_tone: var(--color-text-subtle);
+    --_tone: var(--k-text-muted);
   }
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--k-accent);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--k-radius-sm);
   }
 }
 
 .editor-status-open {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  gap: var(--k-space-4);
+  font-size: var(--k-text-md);
+  color: var(--k-text-secondary);
   text-decoration: none;
 
   &:hover {
-    color: var(--color-text);
+    color: var(--k-text);
   }
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--k-accent);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--k-radius-sm);
   }
 }
 </style>
@@ -221,19 +221,19 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   .editor-status-tip {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
 
     &__when {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
     }
     &__note {
-      color: var(--color-danger);
-      font-size: var(--text-xs);
+      color: var(--k-danger-text);
+      font-size: var(--k-text-sm);
     }
     &__reason {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
       word-break: break-word;
     }
   }

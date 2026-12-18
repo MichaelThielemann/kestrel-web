@@ -43,7 +43,7 @@ function connector(from: number, to: number): string {
 }
 
 function laneColour(colour: number): string {
-  return `var(--color-lane-${colour + 1})`
+  return `var(--k-lane-${colour + 1})`
 }
 
 function timeOf(row: RevisionRow): string {
@@ -120,7 +120,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
         :data-revision="row.revision.id"
         class="history-tree__row"
         :class="{ 'history-tree__row--selected': row.revision.id === selectedId }"
-        :style="{ '--lane-indent': `${row.lane * 12}px`, '--lane-colour': `var(--color-lane-${row.colour + 1})` }"
+        :style="{ '--lane-indent': `${row.lane * 12}px`, '--lane-colour': `var(--k-lane-${row.colour + 1})` }"
         role="option"
         :aria-selected="row.revision.id === selectedId"
         :tabindex="row.revision.id === activeId ? 0 : -1"
@@ -226,13 +226,13 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   @include mixins.focus-ring;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-inline: var(--space-2);
+  gap: var(--k-space-6);
+  padding-inline: var(--k-space-6);
   min-height: 44px;
   cursor: pointer;
   transition: background-color 120ms ease;
 
-  &:hover { background: var(--color-hover); }
+  &:hover { background: var(--k-bg-subtle); }
 }
 .history-tree__row--selected {
   @include mixins.selected-accent;
@@ -247,7 +247,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   fill: none;
 }
 .history-tree__node {
-  fill: var(--color-surface);
+  fill: var(--k-bg-surface);
   stroke: currentColor;
   stroke-width: 2.5;
 }
@@ -260,18 +260,18 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
-  font-size: var(--text-sm);
+  font-size: var(--k-text-md);
 }
 .history-tree__line-1,
 .history-tree__line-2 {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   min-width: 0;
 }
 .history-tree__line-2 {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
 }
 .history-tree__time {
   white-space: nowrap;
@@ -279,36 +279,36 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   text-overflow: ellipsis;
 }
 .history-tree__branch {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
   white-space: nowrap;
 }
 .history-tree__badge {
   flex: 0 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-sm);
+  padding: 0 var(--k-space-4);
+  font-size: var(--k-text-sm);
+  color: var(--k-text-secondary);
   white-space: nowrap;
 }
 .history-tree__badge--head {
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
+  border-color: var(--k-accent);
+  color: var(--k-accent);
 }
 .history-tree__badge--live {
-  border-color: var(--color-success);
-  color: var(--color-success);
+  border-color: var(--k-success);
+  color: var(--k-success-text);
 }
 .history-tree__badge--skipped {
-  border-color: var(--color-warning);
-  color: var(--color-warning-text);
+  border-color: var(--k-warning-icon);
+  color: var(--k-warning-text);
 }
 .history-tree__label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-text);
+  color: var(--k-text);
 }
 .history-tree__sr {
   position: absolute;
@@ -322,13 +322,13 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   border: 0;
 }
 .history-tree__note {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  margin: var(--k-space-6) 0 0;
+  font-size: var(--k-text-sm);
+  color: var(--k-text-secondary);
 }
 .history-tree__more {
   flex: 0 0 auto;
-  padding-block: var(--space-2);
+  padding-block: var(--k-space-6);
 }
 @media (prefers-reduced-motion: reduce) {
   .history-tree__row { transition: none; }
@@ -343,7 +343,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   .history-tree__lanes { display: none; }
   .history-tree__row {
     margin-inline-start: var(--lane-indent, 0);
-    border-inline-start: 3px solid var(--lane-colour, var(--color-border));
+    border-inline-start: 3px solid var(--lane-colour, var(--k-border));
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }

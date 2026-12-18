@@ -124,12 +124,12 @@ $bp-phone: 640px;
   .rail__head,
   .rail__nav,
   .rail__foot {
-    padding: var(--space-2);
+    padding: var(--k-space-6);
   }
   .rail__head {
     flex-direction: column;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
   }
   .rail__brand {
     width: 100%;
@@ -150,9 +150,9 @@ $bp-phone: 640px;
   }
   .rail__badge {
     position: absolute;
-    inset-block-start: calc(var(--space-1) * -1);
-    inset-inline-end: calc(var(--space-1) * -1);
-    box-shadow: 0 0 0 2px var(--color-rail-bg);
+    inset-block-start: calc(var(--k-space-4) * -1);
+    inset-inline-end: calc(var(--k-space-4) * -1);
+    box-shadow: 0 0 0 2px var(--k-bg-surface);
   }
 }
 
@@ -165,16 +165,16 @@ $bp-phone: 640px;
   .admin__rail {
     position: sticky;
     top: 0;
-    flex: 0 0 var(--rail-width);
-    width: var(--rail-width);
+    flex: 0 0 var(--k-w-rail);
+    width: var(--k-w-rail);
     height: 100svh;
     display: flex;
     flex-direction: column;
-    background: var(--color-rail-bg);
-    border-right: 1px solid var(--color-border);
+    background: var(--k-bg-surface);
+    border-right: 1px solid var(--k-border);
     transition:
-      flex-basis var(--motion-base) var(--ease-standard),
-      width var(--motion-base) var(--ease-standard);
+      flex-basis var(--k-duration) var(--k-ease),
+      width var(--k-duration) var(--k-ease);
   }
 
   .admin__main {
@@ -185,7 +185,7 @@ $bp-phone: 640px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: var(--space-2);
+    padding: var(--k-space-6);
 
     &:focus { outline: none; }
   }
@@ -197,8 +197,8 @@ $bp-phone: 640px;
 }
 
 .admin.admin--rail-collapsed .admin__rail {
-  flex-basis: var(--rail-width-collapsed);
-  width: var(--rail-width-collapsed);
+  flex-basis: var(--k-w-rail-collapsed);
+  width: var(--k-w-rail-collapsed);
 }
 
 #{$root} {
@@ -207,23 +207,23 @@ $bp-phone: 640px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-2);
-      padding: var(--space-1);
+      gap: var(--k-space-6);
+      padding: var(--k-space-4);
     }
 
     &__brand {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
       min-width: 0;
-      padding: var(--space-2) var(--space-3);
-      color: var(--color-text);
+      padding: var(--k-space-6) var(--k-space-8);
+      color: var(--k-text);
       text-decoration: none;
-      font-weight: var(--weight-bold);
-      border-radius: var(--radius-sm);
+      font-weight: var(--k-weight-bold);
+      border-radius: var(--k-radius-sm);
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
     }
@@ -233,19 +233,19 @@ $bp-phone: 640px;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      padding: var(--space-1);
+      padding: var(--k-space-4);
       border: 0;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       cursor: pointer;
 
       &:hover {
-        background: var(--color-hover);
-        color: var(--color-text);
+        background: var(--k-bg-subtle);
+        color: var(--k-text);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
     }
@@ -255,43 +255,43 @@ $bp-phone: 640px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
-      padding: var(--space-1);
+      gap: var(--k-space-4);
+      padding: var(--k-space-4);
     }
 
     &__item {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
       width: 100%;
-      padding: var(--space-2) var(--space-3);
+      padding: var(--k-space-6) var(--k-space-8);
       border: 0;
-      border-radius: var(--radius-md);
+      border-radius: var(--k-radius-md);
       background: transparent;
-      color: var(--color-text);
+      color: var(--k-text);
       font: inherit;
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
       text-align: left;
       text-decoration: none;
       cursor: pointer;
 
       &:hover {
-        background: var(--color-hover);
+        background: var(--k-bg-subtle);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
 
       &.router-link-active {
-        background: var(--color-active, var(--color-surface-2));
-        color: var(--color-text);
-        font-weight: var(--weight-medium);
+        background: var(--k-accent-tint);
+        color: var(--k-text);
+        font-weight: var(--k-weight-medium);
       }
     }
 
     &__item.router-link-active .rail__icon {
-      color: var(--color-primary-text);
+      color: var(--k-accent);
     }
 
     &__icon {
@@ -307,8 +307,8 @@ $bp-phone: 640px;
     }
 
     &__foot {
-      padding: var(--space-1);
-      border-top: 1px solid var(--color-border);
+      padding: var(--k-space-4);
+      border-top: 1px solid var(--k-border);
     }
   }
 }
@@ -321,13 +321,13 @@ $bp-phone: 640px;
   #{$root} .admin__scrim {
     position: fixed;
     inset: 0;
-    z-index: calc(var(--z-overlay) - 1);
-    background: var(--color-scrim);
+    z-index: calc(var(--k-z-overlay) - 1);
+    background: var(--k-overlay);
   }
 
   .admin:not(.admin--rail-open) .admin__rail {
-    flex-basis: var(--rail-width-collapsed);
-    width: var(--rail-width-collapsed);
+    flex-basis: var(--k-w-rail-collapsed);
+    width: var(--k-w-rail-collapsed);
   }
 
   .admin:not(.admin--rail-open) {
@@ -338,8 +338,8 @@ $bp-phone: 640px;
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    z-index: var(--z-overlay);
-    box-shadow: var(--shadow-lg);
+    z-index: var(--k-z-overlay);
+    box-shadow: var(--k-shadow-popover);
   }
 }
 </style>

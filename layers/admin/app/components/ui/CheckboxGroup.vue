@@ -43,13 +43,13 @@ function toggle(value: string, checked: boolean) {
   .ui-checkbox-group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__item {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       cursor: pointer;
     }
   }

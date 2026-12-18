@@ -27,15 +27,15 @@ const model = defineModel<boolean>({ default: false })
     @include mixins.focus-ring;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     min-height: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--k-radius-sm);
     background: none;
-    color: var(--color-text);
+    color: var(--k-text);
     font: inherit;
-    font-size: var(--text-sm);
+    font-size: var(--k-text-md);
     text-align: start;
     cursor: pointer;
 
@@ -53,9 +53,9 @@ const model = defineModel<boolean>({ default: false })
       flex: none;
       width: 2.25rem;
       height: 1.25rem;
-      border: 1px solid var(--color-control-border);
-      border-radius: var(--radius-full);
-      background: var(--color-surface);
+      border: 1px solid var(--k-border-strong);
+      border-radius: var(--k-radius-full);
+      background: var(--k-bg-surface);
     }
 
     &__thumb {
@@ -64,25 +64,25 @@ const model = defineModel<boolean>({ default: false })
       left: 0.1875rem;
       width: 0.75rem;
       height: 0.75rem;
-      border-radius: var(--radius-full);
-      background: var(--color-control-border);
+      border-radius: var(--k-radius-full);
+      background: var(--k-border-strong);
       transform: translateY(-50%);
     }
 
     &[aria-checked='true'] .ui-switch__track {
-      border-color: var(--color-primary);
-      background: var(--color-primary);
+      border-color: var(--k-accent);
+      background: var(--k-accent);
     }
 
     &[aria-checked='true'] .ui-switch__thumb {
       left: calc(100% - 0.9375rem);
-      background: var(--color-on-primary);
+      background: var(--k-on-accent);
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .ui-switch__thumb {
-      transition: left var(--motion-fast) var(--ease-standard);
+      transition: left var(--k-duration) var(--k-ease);
     }
   }
 }

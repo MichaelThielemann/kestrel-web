@@ -281,13 +281,13 @@ function closePanelOnEscape(event: KeyboardEvent) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
+    gap: var(--k-space-6);
+    padding: var(--k-space-6);
+    border-bottom: 1px solid var(--k-border);
 
     &__group {
       display: inline-flex;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
     &__block {
       flex-basis: 100%;
@@ -295,7 +295,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
     &__link {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       flex-basis: 100%;
       align-items: center;
       min-inline-size: 0;
@@ -317,14 +317,14 @@ function closePanelOnEscape(event: KeyboardEvent) {
     }
 
     &__group .ui-button.rt-on:not(.ui-button--disabled) {
-      background: var(--color-active, var(--color-surface-2));
-      color: var(--color-text);
+      background: var(--k-accent-tint);
+      color: var(--k-text);
 
       &:hover:not(:disabled) {
-        background: var(--color-active, var(--color-surface-2));
+        background: var(--k-accent-tint);
       }
       .ui-icon {
-        color: var(--color-primary-text);
+        color: var(--k-accent);
       }
     }
   }

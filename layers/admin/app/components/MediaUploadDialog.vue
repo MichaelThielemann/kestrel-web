@@ -120,9 +120,9 @@ function confirm() {
 
 <style lang="scss" scoped>
 .media-upload__renamed {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  margin: 0 0 var(--k-space-8);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
   overflow-wrap: anywhere;
 
   p {
@@ -130,7 +130,7 @@ function confirm() {
   }
 
   ul {
-    margin: var(--space-1) 0 0;
+    margin: var(--k-space-4) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -138,14 +138,14 @@ function confirm() {
 
 .media-upload__list {
   list-style: none;
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--k-space-8);
   padding: 0;
   max-height: 14rem;
   overflow: auto;
-  border-block: 1px solid var(--color-border);
+  border-block: 1px solid var(--k-border);
 
   > li + li {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--k-border);
   }
 }
 </style>

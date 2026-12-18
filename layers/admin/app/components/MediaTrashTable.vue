@@ -79,7 +79,7 @@ const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.f
 .media-trash-table__name {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   min-width: 0;
 }
 .media-trash-table__icon {
@@ -89,15 +89,15 @@ const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.f
 }
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
 .media-trash-table__file { overflow-wrap: anywhere; }
-.media-trash-table__kept { color: var(--color-text-muted); }
-.media-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--color-hover), var(--color-hover)), var(--color-bg); }
-.media-trash-table tbody tr.is-selected > td { background: var(--color-active); }
-.media-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--color-primary); }
-.media-trash-table tbody tr:hover .media-trash-table__size { color: var(--color-text); }
+.media-trash-table__kept { color: var(--k-text-secondary); }
+.media-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+.media-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
+.media-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
+.media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
 .media-trash-table__size {
   display: block;
-  padding-inline-start: calc(1.5rem + var(--space-2));
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  padding-inline-start: calc(1.5rem + var(--k-space-6));
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
 }
 </style>

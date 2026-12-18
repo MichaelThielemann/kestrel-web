@@ -102,6 +102,6 @@ const submit = guard(async () => {
 .user-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
 }
 </style>

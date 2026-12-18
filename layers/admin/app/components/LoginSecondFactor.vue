@@ -32,15 +32,15 @@ const code = ref('')
   .login-factor {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
 
     &__hint {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__actions {
       display: flex;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
   }
 }

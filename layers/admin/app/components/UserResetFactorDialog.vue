@@ -108,12 +108,12 @@ async function confirm() {
   .user-reset-factor__code-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
   }
   .user-reset-factor__code {
     min-width: 0;
     font-family: ui-monospace, monospace;
-    font-size: var(--text-base);
+    font-size: var(--k-text-md);
     word-break: break-all;
   }
 }

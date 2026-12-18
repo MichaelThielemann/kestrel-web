@@ -256,7 +256,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
   .replication {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden auto;
@@ -268,22 +268,22 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__status {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
       flex: 0 0 auto;
     }
 
     &__stat {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       min-width: 8rem;
     }
     &__stat-label {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__stat-value {
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
       overflow-wrap: anywhere;
     }
 
@@ -292,30 +292,30 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       display: flex;
       align-items: flex-end;
       flex-wrap: wrap;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
 
     &__restore-time {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
     &__restore-time-label {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
 
     &__badge {
       display: inline-block;
-      padding: 0 var(--space-1);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      font-size: var(--text-xs, 0.75rem);
+      padding: 0 var(--k-space-4);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      font-size: var(--k-text-sm, 0.75rem);
       letter-spacing: 0.03em;
 
       &--snapshot {
-        border-color: var(--color-primary);
-        color: var(--color-primary-text);
+        border-color: var(--k-accent);
+        color: var(--k-accent);
       }
     }
 
@@ -324,7 +324,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       overflow-wrap: anywhere;
 
       p + p {
-        margin-top: var(--space-1);
+        margin-top: var(--k-space-4);
       }
     }
 
@@ -333,25 +333,25 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       max-width: 60ch;
 
       p + p {
-        margin-top: var(--space-1);
+        margin-top: var(--k-space-4);
       }
     }
 
     &__command {
-      font-family: var(--font-mono, monospace);
+      font-family: var(--k-font-mono);
       white-space: nowrap;
     }
 
     &__empty {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       text-align: center;
-      padding: var(--space-4);
+      padding: var(--k-space-10);
     }
 
     &__confirm-hint {
-      margin-top: var(--space-2);
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      margin-top: var(--k-space-6);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
   }
 }

@@ -64,17 +64,17 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
   .collection {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
 
     &__title {
       flex: 0 0 auto;
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
     &__missing {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

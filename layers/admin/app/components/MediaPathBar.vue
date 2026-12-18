@@ -84,9 +84,9 @@ function onFocusOut(event: FocusEvent) {
 .media-pathbar {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   position: relative;
-  min-block-size: calc(var(--text-base) * 1.5 + var(--space-1) * 2 + 2px);
+  min-block-size: calc(var(--k-text-md) * 1.5 + var(--k-space-4) * 2 + 2px);
 
   &__editor :deep(.ui-input) {
     line-height: 1.5;
@@ -104,11 +104,11 @@ function onFocusOut(event: FocusEvent) {
   }
 
   &__seg--root {
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   &__sep {
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   &__input {
@@ -119,14 +119,14 @@ function onFocusOut(event: FocusEvent) {
     position: absolute;
     top: 100%;
     left: 0;
-    z-index: var(--z-dropdown);
+    z-index: var(--k-z-dropdown);
     list-style: none;
-    margin: var(--space-1) 0 0;
-    padding: var(--space-1);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
+    margin: var(--k-space-4) 0 0;
+    padding: var(--k-space-4);
+    background: var(--k-bg-surface);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
     min-width: 18rem;
   }
 
@@ -134,11 +134,11 @@ function onFocusOut(event: FocusEvent) {
     display: block;
     width: 100%;
     text-align: left;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: var(--k-space-4) var(--k-space-6);
+    border-radius: var(--k-radius-sm);
 
     &:hover {
-      background: var(--color-hover);
+      background: var(--k-bg-subtle);
     }
   }
 }

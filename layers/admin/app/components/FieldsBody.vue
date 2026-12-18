@@ -21,7 +21,7 @@ const ctx = useEditorFormContext()
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
   }
 }
 </style>

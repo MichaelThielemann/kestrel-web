@@ -21,12 +21,12 @@ const { t } = useT()
     min-height: 0;
 
     &__note {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
-      padding: var(--space-3) var(--space-4);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface-2);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
+      padding: var(--k-space-8) var(--k-space-10);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-subtle);
     }
   }
 }

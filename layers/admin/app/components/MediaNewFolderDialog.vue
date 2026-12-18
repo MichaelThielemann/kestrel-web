@@ -63,6 +63,6 @@ function onCreate() {
 <style scoped>
 .folder-alert,
 .folder-suggestion {
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--k-space-6);
 }
 </style>

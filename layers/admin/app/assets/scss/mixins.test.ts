@@ -12,11 +12,11 @@ describe('input-base', () => {
   const css = compiled("@use 'mixins'; .field { @include mixins.input-base; }")
 
   it('draws the focus ring for a focus that is not keyboard-initiated on a field the form marked', () => {
-    expect(css).toMatch(/\.field\[aria-invalid=true\]:focus\s*\{[^}]*outline: 2px solid var\(--color-focus\)/)
+    expect(css).toMatch(/\.field\[aria-invalid=true\]:focus\s*\{[^}]*outline: 2px solid var\(--k-focus-ring\)/)
   })
 
   it('draws it for any keyboard focus as before', () => {
-    expect(css).toMatch(/\.field:focus-visible\s*\{[^}]*outline: 2px solid var\(--color-focus\)/)
+    expect(css).toMatch(/\.field:focus-visible\s*\{[^}]*outline: 2px solid var\(--k-focus-ring\)/)
   })
 
   it('keeps the ring outside the border so the error colour stays visible', () => {
@@ -24,6 +24,6 @@ describe('input-base', () => {
   })
 
   it('keeps the error colour on the border', () => {
-    expect(css).toMatch(/\.field\[aria-invalid=true\]\s*\{[^}]*border-color: var\(--color-danger\)/)
+    expect(css).toMatch(/\.field\[aria-invalid=true\]\s*\{[^}]*border-color: var\(--k-danger\)/)
   })
 })

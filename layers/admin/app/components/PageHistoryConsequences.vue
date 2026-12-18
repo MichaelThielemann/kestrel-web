@@ -75,17 +75,17 @@ const lines = computed(() => {
 <style lang="scss" scoped>
 .page-history-consequences {
   margin: 0;
-  padding-inline-start: var(--space-4);
+  padding-inline-start: var(--k-space-10);
 }
 .page-history-consequences__blocks {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 var(--space-2);
-  padding: 0 0 0 var(--space-3);
-  border-inline-start: 2px solid var(--color-border-strong);
+  gap: var(--k-space-4);
+  margin: var(--k-space-4) 0 var(--k-space-6);
+  padding: 0 0 0 var(--k-space-8);
+  border-inline-start: 2px solid var(--k-border-strong);
   list-style: none;
-  font-weight: var(--weight-medium);
+  font-weight: var(--k-weight-medium);
   overflow-wrap: anywhere;
 }
 .page-history-consequences__blocks > li {

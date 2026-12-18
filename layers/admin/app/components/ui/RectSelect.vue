@@ -194,7 +194,7 @@ const rectStyle = computed(() => {
     @include mixins.focus-ring;
     position: relative;
     margin: 0.75rem;
-    border-radius: var(--radius-md);
+    border-radius: var(--k-radius-md);
     touch-action: none;
     user-select: none;
     cursor: crosshair;
@@ -217,7 +217,7 @@ const rectStyle = computed(() => {
 
   &__image {
     display: block;
-    border-radius: var(--radius-md);
+    border-radius: var(--k-radius-md);
     max-width: calc(100cqw - 1.5rem);
     max-height: calc(100cqh - 1.5rem);
     pointer-events: none;
@@ -231,19 +231,19 @@ const rectStyle = computed(() => {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border-radius: var(--k-radius-md);
     pointer-events: none;
   }
 
   &__scrim {
     position: absolute;
-    box-shadow: 0 0 0 100vmax var(--color-scrim);
+    box-shadow: 0 0 0 100vmax var(--k-overlay);
   }
 
   &__rect {
     position: absolute;
-    border: 2px solid var(--color-overlay-edge-strong);
-    outline: 1px solid var(--color-primary);
+    border: 2px solid var(--k-media-edge-strong);
+    outline: 1px solid var(--k-accent);
     cursor: move;
   }
 
@@ -251,7 +251,7 @@ const rectStyle = computed(() => {
   &__scrim--point {
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: var(--radius-full);
+    border-radius: var(--k-radius-full);
     transform: translate(-50%, -50%);
   }
 
@@ -265,9 +265,9 @@ const rectStyle = computed(() => {
       content: '';
       position: absolute;
       inset: 0.4375rem;
-      border: 1px solid var(--color-primary);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface);
+      border: 1px solid var(--k-accent);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-surface);
     }
 
     &--nw { left: 0; top: 0; cursor: nwse-resize; }

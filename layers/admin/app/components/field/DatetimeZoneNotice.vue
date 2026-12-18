@@ -28,8 +28,8 @@ const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fi
 #{$root} {
   .field-zone-hint {
     margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    color: var(--k-text-secondary);
   }
 }
 </style>

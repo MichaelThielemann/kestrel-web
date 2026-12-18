@@ -29,7 +29,7 @@ const kept = defineModel<boolean>('kept', { default: false })
   .login-recovery {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     padding: 0;
     margin: 0;
     list-style: none;
@@ -38,7 +38,7 @@ const kept = defineModel<boolean>('kept', { default: false })
     &__kept {
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
   }
 }

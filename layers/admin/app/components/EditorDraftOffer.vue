@@ -24,11 +24,11 @@ const { formatDateTime } = useAdminFormat()
 
 <style lang="scss" scoped>
 .editor-draft__text {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--k-space-6);
 }
 .editor-draft__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 </style>

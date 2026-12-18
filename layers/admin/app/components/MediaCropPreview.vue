@@ -33,9 +33,9 @@ const outlineStyle = computed(() => {
   display: block;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-2);
-  box-shadow: 0 0 0 1px var(--color-border);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-subtle);
+  box-shadow: 0 0 0 1px var(--k-border);
 }
 .media-crop-preview__image {
   position: absolute;
@@ -44,13 +44,13 @@ const outlineStyle = computed(() => {
 }
 .media-crop-preview__focus {
   position: absolute;
-  border: 1px solid var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-overlay-edge-strong);
+  border: 1px solid var(--k-accent);
+  box-shadow: 0 0 0 1px var(--k-media-edge-strong);
 }
 .media-crop-preview__focus--point {
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: var(--radius-full);
+  border-radius: var(--k-radius-full);
   transform: translate(-50%, -50%);
 }
 </style>

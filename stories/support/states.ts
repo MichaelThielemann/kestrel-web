@@ -15,4 +15,4 @@ export function forcedOn(states: Partial<Record<PseudoState, string | string[]>>
 export const matrixStyle = "display: grid; grid-template-columns: max-content 1fr; gap: 0.75rem 1.5rem; align-items: center";
 
 /** Style of a row label in a state matrix. */
-export const labelStyle = "font-size: 0.75rem; color: var(--color-text-muted); font-family: ui-monospace, monospace";
+export const labelStyle = "font-size: 0.75rem; color: var(--k-text-secondary); font-family: ui-monospace, monospace";

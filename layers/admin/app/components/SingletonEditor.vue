@@ -81,7 +81,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
   .singleton {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
@@ -100,22 +100,22 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-2) var(--space-4);
+      gap: var(--k-space-6) var(--k-space-10);
     }
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
     &__actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__ampel {
-      margin-inline-start: var(--space-1);
-      padding-inline-start: var(--space-3);
-      border-inline-start: 1px solid var(--color-border);
+      margin-inline-start: var(--k-space-4);
+      padding-inline-start: var(--k-space-8);
+      border-inline-start: 1px solid var(--k-border);
     }
     &__hint {
       @include mixins.sr-only;

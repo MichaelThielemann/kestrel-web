@@ -7,11 +7,11 @@
 
 #{$root} {
   .ui-kbd {
-    padding: 0 var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
+    padding: 0 var(--k-space-4);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-sm);
     font-family: inherit;
-    font-size: var(--text-xs);
+    font-size: var(--k-text-sm);
   }
 }
 </style>

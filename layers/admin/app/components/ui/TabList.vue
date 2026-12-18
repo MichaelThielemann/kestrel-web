@@ -89,12 +89,12 @@ export type { TabListItem } from '../../utils/tab-list'
   display: inline-flex;
   flex-wrap: wrap;
   gap: 1px;
-  border: 1px solid var(--color-control-border, var(--color-border));
-  border-radius: var(--radius-md);
+  border: 1px solid var(--k-border-strong);
+  border-radius: var(--k-radius-md);
   overflow: hidden;
   width: fit-content;
   max-width: 100%;
-  background: var(--color-control-border, var(--color-border));
+  background: var(--k-border-strong);
 }
 
 #{$root} .ui-tabs--segmented .ui-tabs__item {
@@ -104,31 +104,31 @@ export type { TabListItem } from '../../utils/tab-list'
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--k-space-4);
+  padding: var(--k-space-6) var(--k-space-8);
   border: 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-normal);
+  background: var(--k-bg-surface);
+  color: var(--k-text);
+  font-size: var(--k-text-md);
+  font-weight: var(--k-weight-regular);
   letter-spacing: normal;
   text-transform: none;
   cursor: pointer;
 
   &:hover {
-    background: var(--color-hover);
+    background: var(--k-bg-subtle);
   }
 
   &[data-state='on'] {
-    background: var(--color-active, var(--color-surface-2));
-    color: var(--color-primary-on-fill, var(--color-primary));
-    font-weight: var(--weight-medium);
+    background: var(--k-accent-tint);
+    color: var(--k-accent);
+    font-weight: var(--k-weight-medium);
   }
 }
 
 #{$root} .ui-tabs--tiles {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 
   &[data-orientation='vertical'] {
     grid-template-columns: minmax(0, 1fr);
@@ -147,20 +147,20 @@ export type { TabListItem } from '../../utils/tab-list'
   display: block;
   width: 100%;
   min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding: var(--k-space-6);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface);
+  color: var(--k-text);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--k-text-md);
   letter-spacing: normal;
   text-align: start;
   text-transform: none;
   cursor: pointer;
 
   &:hover {
-    background: var(--color-hover);
+    background: var(--k-bg-subtle);
   }
 
   &:focus-visible {
@@ -168,8 +168,8 @@ export type { TabListItem } from '../../utils/tab-list'
   }
 
   &[data-state='on'] {
-    border-color: var(--color-primary);
-    box-shadow: inset 0 0 0 1px var(--color-primary);
+    border-color: var(--k-accent);
+    box-shadow: inset 0 0 0 1px var(--k-accent);
   }
 }
 </style>

@@ -69,24 +69,24 @@ function onKeydown(e: KeyboardEvent) {
 .ui-dialog__overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--z-dialog);
-  background: var(--color-scrim);
+  z-index: var(--k-z-dialog);
+  background: var(--k-overlay);
 }
 .ui-dialog__content {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: var(--z-dialog);
-  max-height: calc(100svh - var(--space-6));
+  z-index: var(--k-z-dialog);
+  max-height: calc(100svh - calc(var(--k-space-16) * 2));
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-4);
+  background: var(--k-bg-surface);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-lg);
+  box-shadow: var(--k-shadow-popover);
+  padding: var(--k-space-10);
 
   &:focus,
   &:focus-visible { outline: none; }
@@ -95,7 +95,7 @@ function onKeydown(e: KeyboardEvent) {
 .ui-dialog__content--lg { width: min(64rem, calc(100vw - 2rem)); }
 .ui-dialog__content--xl { width: min(80rem, calc(100vw - 2rem)); }
 .ui-dialog__content--screen {
-  inset: var(--space-5);
+  inset: var(--k-space-16);
   transform: none;
   width: auto;
   max-width: 1600px;
@@ -117,7 +117,7 @@ function onKeydown(e: KeyboardEvent) {
   flex-direction: column;
 }
 @media (max-width: 48rem) {
-  .ui-dialog__content--screen { inset: var(--space-3); }
+  .ui-dialog__content--screen { inset: var(--k-space-8); }
 }
 @media (max-width: 40rem) {
   .ui-dialog__content--screen {
@@ -128,7 +128,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 .ui-dialog__overlay--nested,
 .ui-dialog__content--nested {
-  z-index: var(--z-popover);
+  z-index: var(--k-z-popover);
 }
 .ui-dialog__content--nested {
   max-height: calc(100svh - 6rem);
@@ -141,37 +141,37 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  gap: var(--k-space-6);
+  margin-bottom: var(--k-space-8);
 }
 .ui-dialog__title {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--k-text-lg);
+  font-weight: var(--k-weight-bold);
   margin: 0;
 }
 .ui-dialog__desc {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-muted);
+  margin: 0 0 var(--k-space-8);
+  color: var(--k-text-secondary);
 }
 .ui-dialog__close {
   background: none;
   border: 0;
-  font-size: var(--text-xl);
+  font-size: var(--k-text-xl);
   line-height: 1;
   cursor: pointer;
-  color: var(--color-text-muted);
-  border-radius: var(--radius-sm);
+  color: var(--k-text-secondary);
+  border-radius: var(--k-radius-sm);
 
-  &:hover { background: var(--color-hover); color: var(--color-text); }
-  &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  &:hover { background: var(--k-bg-subtle); color: var(--k-text); }
+  &:focus-visible { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
 }
 .ui-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: var(--k-space-6);
+  margin-top: var(--k-space-10);
 }
 </style>

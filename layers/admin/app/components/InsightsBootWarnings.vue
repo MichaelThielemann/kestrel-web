@@ -40,16 +40,16 @@ function keyOf(warning: InsightsBootWarning): string {
 
 #{$root} {
   .insights-warnings {
-    border: 1px solid var(--color-warning);
-    border-radius: var(--radius-md);
-    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--k-warning-icon);
+    border-radius: var(--k-radius-md);
+    padding: var(--k-space-6) var(--k-space-8);
 
     &__summary {
       cursor: pointer;
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }
@@ -57,13 +57,13 @@ function keyOf(warning: InsightsBootWarning): string {
     &__summary-label {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__hint {
-      margin: var(--space-2) 0;
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      margin: var(--k-space-6) 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__list {
@@ -72,14 +72,14 @@ function keyOf(warning: InsightsBootWarning): string {
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__item {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
 
       .insights-badge {
         margin-inline-start: 0;
@@ -93,12 +93,12 @@ function keyOf(warning: InsightsBootWarning): string {
     &__fields {
       display: grid;
       grid-template-columns: max-content 1fr;
-      gap: 0 var(--space-2);
+      gap: 0 var(--k-space-6);
       margin: 0;
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
 
       dt {
-        color: var(--color-text-muted);
+        color: var(--k-text-secondary);
       }
       dd {
         margin: 0;

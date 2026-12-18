@@ -84,7 +84,7 @@ function onKeydown(e: KeyboardEvent) {
     width: 100%;
 
     &::placeholder {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
     &--slim {
       @include mixins.input-slim;
@@ -96,13 +96,13 @@ function onKeydown(e: KeyboardEvent) {
     align-items: stretch;
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--color-control-border, var(--color-border));
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-surface);
     overflow: hidden;
 
     &:focus-within {
-      outline: 2px solid var(--color-focus);
+      outline: 2px solid var(--k-focus-ring);
       outline-offset: -2px;
     }
     &[data-disabled] {
@@ -111,23 +111,23 @@ function onKeydown(e: KeyboardEvent) {
     }
 
     &:has(.ui-number-wrap__input[aria-invalid='true']) {
-      border-color: var(--color-danger);
+      border-color: var(--k-danger);
     }
 
     &__input {
       flex: 1 1 auto;
       min-width: 0;
-      padding: var(--space-2) var(--space-4);
+      padding: var(--k-space-6) var(--k-space-10);
       border: 0;
       background: transparent;
-      color: var(--color-text);
-      font-size: var(--text-base);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
 
       &:focus-visible {
         outline: none;
       }
       &::placeholder {
-        color: var(--color-text-muted);
+        color: var(--k-text-secondary);
       }
       &:disabled {
         cursor: not-allowed;
@@ -137,11 +137,11 @@ function onKeydown(e: KeyboardEvent) {
     &__suffix {
       display: inline-flex;
       align-items: center;
-      padding-inline: var(--space-3);
-      background: var(--color-surface-2);
-      color: var(--color-text-muted);
-      border-left: 1px solid var(--color-control-border, var(--color-border));
-      font-size: var(--text-sm);
+      padding-inline: var(--k-space-8);
+      background: var(--k-bg-subtle);
+      color: var(--k-text-secondary);
+      border-left: 1px solid var(--k-border-strong);
+      font-size: var(--k-text-md);
       white-space: nowrap;
     }
   }
@@ -151,7 +151,7 @@ function onKeydown(e: KeyboardEvent) {
       @include mixins.input-slim;
     }
     .ui-number-wrap__suffix {
-      padding-inline: var(--space-2);
+      padding-inline: var(--k-space-6);
     }
   }
 }

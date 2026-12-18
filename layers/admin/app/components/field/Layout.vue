@@ -109,7 +109,7 @@ const renderNodes = computed<RenderNode[]>(() =>
   .ui-field-row {
     display: grid;
     grid-template-columns: var(--ui-field-cols, 1fr);
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     align-items: start;
     min-inline-size: 0;
   }
@@ -124,13 +124,13 @@ const renderNodes = computed<RenderNode[]>(() =>
     border: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
   }
   .ui-field-group__legend {
     padding: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    font-weight: var(--k-weight-medium);
+    color: var(--k-text-secondary);
   }
 
   @media (max-width: 48rem) {

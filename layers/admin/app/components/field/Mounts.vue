@@ -80,12 +80,12 @@ function moves(name: string): string {
 
 <style lang="scss" scoped>
 .field-mounts__path {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
 }
 .field-mounts__row {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--k-space-4);
 }
 </style>

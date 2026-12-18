@@ -123,28 +123,28 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   .rail-account__trigger {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
-    margin-bottom: var(--space-1);
+    padding: var(--k-space-6) var(--k-space-8);
+    margin-bottom: var(--k-space-4);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--k-radius-md);
     background: transparent;
-    color: var(--color-text);
+    color: var(--k-text);
     font: inherit;
-    font-size: var(--text-sm);
+    font-size: var(--k-text-md);
     text-align: left;
     cursor: pointer;
 
     &:hover {
-      background: var(--color-hover);
+      background: var(--k-bg-subtle);
     }
     &:focus-visible {
-      outline: 2px solid var(--color-focus);
+      outline: 2px solid var(--k-focus-ring);
       outline-offset: -2px;
     }
     &[data-state='open'] {
-      background: var(--color-active, var(--color-surface-2));
+      background: var(--k-accent-tint);
     }
   }
 
@@ -155,12 +155,12 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     flex-shrink: 0;
     width: 1.75rem;
     height: 1.75rem;
-    border-radius: var(--radius-full);
-    border: 1px solid var(--color-border-strong, var(--color-border));
-    background: var(--color-surface-2);
-    color: var(--color-text);
-    font-size: var(--text-xs, 0.75rem);
-    font-weight: var(--weight-bold);
+    border-radius: var(--k-radius-full);
+    border: 1px solid var(--k-border-strong);
+    background: var(--k-bg-subtle);
+    color: var(--k-text);
+    font-size: var(--k-text-sm, 0.75rem);
+    font-weight: var(--k-weight-bold);
     letter-spacing: 0.02em;
 
     &--sm {
@@ -173,66 +173,66 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     @include mixins.sr-only;
   }
   .rail-account__name {
-    font-weight: var(--weight-medium);
+    font-weight: var(--k-weight-medium);
   }
   .rail-account__caret {
     margin-left: auto;
     flex: 0 0 auto;
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
   }
 
   .rail-account__menu {
     min-width: 13rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    padding: var(--space-1);
-    z-index: var(--z-popover);
+    background: var(--k-bg-surface);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+    padding: var(--k-space-4);
+    z-index: var(--k-z-popover);
   }
 
   .rail-account__head {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-2);
+    gap: var(--k-space-6);
+    padding: var(--k-space-6) var(--k-space-6);
   }
   .rail-account__head-name {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
+    font-size: var(--k-text-md);
+    font-weight: var(--k-weight-medium);
   }
 
   .rail-account__group-label {
-    padding: var(--space-1) var(--space-2);
-    font-size: var(--text-xs, 0.75rem);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
+    padding: var(--k-space-4) var(--k-space-6);
+    font-size: var(--k-text-sm, 0.75rem);
+    font-weight: var(--k-weight-medium);
+    color: var(--k-text-secondary);
   }
 
   .rail-account__sep {
     height: 1px;
-    margin: var(--space-1) calc(var(--space-1) * -1);
-    background: var(--color-border);
+    margin: var(--k-space-4) calc(var(--k-space-4) * -1);
+    background: var(--k-border);
   }
 
   .rail-account__item {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     width: 100%;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    color: var(--color-text);
+    padding: var(--k-space-4) var(--k-space-6);
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-text-md);
+    color: var(--k-text);
     cursor: pointer;
     user-select: none;
 
     @include mixins.focus-ring;
     &[data-highlighted] {
-      background: var(--color-hover);
+      background: var(--k-bg-subtle);
     }
     &--danger {
-      color: var(--color-danger);
+      color: var(--k-danger-text);
     }
   }
 
@@ -242,7 +242,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     justify-content: center;
     width: 1rem;
     flex-shrink: 0;
-    color: var(--color-primary-text);
+    color: var(--k-accent);
   }
   .rail-account__item-icon {
     flex-shrink: 0;

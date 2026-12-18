@@ -104,9 +104,9 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 .media-upload-panel {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface);
   overflow: hidden;
 }
 
@@ -114,9 +114,9 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--k-space-6) var(--k-space-8);
+  padding: var(--k-space-8) var(--k-space-10);
+  border-bottom: 1px solid var(--k-border);
 }
 
 .media-upload-panel__summary {
@@ -128,32 +128,32 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-size: var(--k-text-md);
+  font-weight: var(--k-weight-medium);
 }
 
 .media-upload-panel__status {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--k-space-4);
 }
 
 .media-upload-panel__status--success .ui-icon {
-  color: var(--color-success);
+  color: var(--k-success-text);
 }
 
 .media-upload-panel__status--warning .ui-icon {
-  color: var(--color-warning-text);
+  color: var(--k-warning-text);
 }
 
 .media-upload-panel__status--danger .ui-icon {
-  color: var(--color-danger);
+  color: var(--k-danger-text);
 }
 
 .media-upload-panel__status--muted .ui-icon {
-  color: var(--color-text-muted);
+  color: var(--k-text-secondary);
 }
 
 .media-upload-panel__live {
@@ -161,9 +161,9 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 }
 
 .media-upload-panel__detail {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  margin: var(--k-space-4) 0 0;
+  font-size: var(--k-text-sm);
+  color: var(--k-text-secondary);
 }
 
 .media-upload-panel__actions {
@@ -172,7 +172,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   margin-inline-start: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 
 .media-upload-panel__overall,
@@ -183,7 +183,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 .media-upload-panel__list {
   list-style: none;
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0 var(--k-space-10);
   max-height: min(16rem, 30vh);
   overflow-y: auto;
 
@@ -194,7 +194,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   }
 
   > li + li {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--k-border);
   }
 }
 </style>

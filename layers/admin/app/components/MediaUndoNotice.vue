@@ -24,17 +24,17 @@ const { t } = useT()
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-inline-start: 4px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
+  gap: var(--k-space-6);
+  padding: var(--k-space-4) var(--k-space-4) var(--k-space-4) var(--k-space-8);
+  border: 1px solid var(--k-border);
+  border-inline-start: 4px solid var(--k-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface);
+  font-size: var(--k-text-md);
 
-  &--success { border-inline-start-color: var(--color-success); }
-  &--error { border-inline-start-color: var(--color-danger); }
-  &--info { border-inline-start-color: var(--color-primary); }
+  &--success { border-inline-start-color: var(--k-success); }
+  &--error { border-inline-start-color: var(--k-danger); }
+  &--info { border-inline-start-color: var(--k-accent); }
 
   &--idle {
     position: absolute;

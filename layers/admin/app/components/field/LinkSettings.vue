@@ -85,8 +85,8 @@ const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype,
     }
   }
   .ui-combobox__anchor .ui-link-settings__trigger {
-    min-block-size: var(--control-icon-size, 1.5rem);
-    min-inline-size: var(--control-icon-size, 1.5rem);
+    min-block-size: var(--k-h-target-min);
+    min-inline-size: var(--k-h-target-min);
   }
   .ui-link-settings__trigger--active::after {
     content: '';
@@ -95,8 +95,8 @@ const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype,
     right: 2px;
     width: 6px;
     height: 6px;
-    border-radius: var(--radius-full);
-    background: var(--color-primary);
+    border-radius: var(--k-radius-full);
+    background: var(--k-accent);
   }
 }
 </style>

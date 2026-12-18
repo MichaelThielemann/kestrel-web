@@ -181,28 +181,28 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
 #{$root} {
   .block-tree {
-    --block-tree-gutter: calc(1rem + var(--space-1));
-    --block-tree-text-inset: calc(var(--block-tree-gutter) + 3px + var(--space-2));
+    --block-tree-gutter: calc(1rem + var(--k-space-4));
+    --block-tree-text-inset: calc(var(--block-tree-gutter) + 3px + var(--k-space-6));
 
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
+    gap: var(--k-space-4);
+    font-size: var(--k-text-md);
 
     &__root {
       @include mixins.focus-ring;
       display: flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       width: 100%;
       min-width: 0;
       padding: 0;
       border: 0;
       background: transparent;
       font: inherit;
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
       text-align: left;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       cursor: pointer;
     }
 
@@ -213,7 +213,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       flex-shrink: 0;
       width: 1rem;
       height: 1.5rem;
-      color: var(--color-text-subtle);
+      color: var(--k-text-muted);
     }
 
     &__root-label {
@@ -223,25 +223,25 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
     }
 
     &__root:hover .block-tree__root-label {
-      background: var(--color-hover);
+      background: var(--k-bg-subtle);
     }
 
     &__root--selected .block-tree__root-label {
       @include mixins.selected-accent;
-      color: var(--color-text);
+      color: var(--k-text);
     }
 
     &__section {
       display: flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       margin: 0;
-      color: var(--color-text-muted);
-      font-weight: var(--weight-medium);
+      color: var(--k-text-secondary);
+      font-weight: var(--k-weight-medium);
     }
     &__section-icon {
       display: flex;
@@ -252,15 +252,15 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       height: 1.5rem;
     }
     &__section-text {
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
       border-inline-start: 3px solid transparent;
     }
 
     &__empty {
       margin: 0;
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
       padding-inline-start: var(--block-tree-text-inset);
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__list {
@@ -275,7 +275,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
     &__node--dragging {
       opacity: 0.5;
@@ -288,8 +288,8 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       left: 0;
       right: 0;
       height: 2px;
-      border-radius: var(--radius-full);
-      background: var(--color-primary);
+      border-radius: var(--k-radius-full);
+      background: var(--k-accent);
       pointer-events: none;
 
       &--after {
@@ -305,11 +305,11 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     &__slots {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
 
-      margin: 2px 0 var(--space-1) var(--space-1);
-      padding-left: var(--space-2);
-      border-left: 1px solid var(--color-border);
+      margin: 2px 0 var(--k-space-4) var(--k-space-4);
+      padding-left: var(--k-space-6);
+      border-left: 1px solid var(--k-border);
     }
     &__slot {
       display: flex;
@@ -318,12 +318,12 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     }
     &__slot-label {
       overflow: hidden;
-      padding: 0 var(--space-2);
+      padding: 0 var(--k-space-6);
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: var(--text-xs);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-sm);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
     }
   }
 }

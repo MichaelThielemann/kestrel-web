@@ -15,33 +15,33 @@ withDefaults(defineProps<{ variant?: 'muted' | 'counter' | 'warning' }>(), { var
     align-items: center;
     flex-shrink: 0;
     min-block-size: 1.25rem;
-    padding-inline: var(--space-2);
+    padding-inline: var(--k-space-6);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-text-sm);
+    font-weight: var(--k-weight-medium);
     line-height: 1;
     white-space: nowrap;
 
     &[data-variant='muted'] {
-      background: var(--color-surface-2);
-      border-color: var(--color-border);
-      color: var(--color-text-muted);
+      background: var(--k-bg-subtle);
+      border-color: var(--k-border);
+      color: var(--k-text-secondary);
     }
 
     &[data-variant='warning'] {
-      background: var(--color-surface-2);
-      border-color: var(--color-warning);
-      color: var(--color-warning-text);
+      background: var(--k-bg-subtle);
+      border-color: var(--k-warning-icon);
+      color: var(--k-warning-text);
     }
 
     &[data-variant='counter'] {
       justify-content: center;
       min-inline-size: 1.25rem;
-      padding-inline: var(--space-1);
-      border-radius: var(--radius-full);
-      background: var(--color-badge-bg);
-      color: var(--color-badge-text);
+      padding-inline: var(--k-space-4);
+      border-radius: var(--k-radius-full);
+      background: var(--k-bg-inverse);
+      color: var(--k-on-inverse);
       font-variant-numeric: tabular-nums;
     }
   }

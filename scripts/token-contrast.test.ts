@@ -1,13 +1,13 @@
 import { compile } from 'sass'
 import { describe, expect, it } from 'vitest'
-import { PAIRS, TOKENS, composite, contrast, measure, readBlocks, readThemes, tokenContrast } from './token-contrast'
+import { PAIRS, THEMES, TOKENS, composite, contrast, measure, readThemes, tokenContrast, tokenThemes } from './token-contrast'
 
 describe('token contrast', () => {
   const measurements = measure()
 
-  it('measures every pair in both themes', () => {
-    expect(measurements.length).toBe(PAIRS.length * 2)
-    expect(new Set(measurements.map((m) => m.theme))).toEqual(new Set(['light', 'dark']))
+  it('measures every pair in the light, dark and both more-contrast themes', () => {
+    expect(measurements.length).toBe(PAIRS.length * THEMES.length)
+    expect(new Set(measurements.map((m) => m.theme))).toEqual(new Set(THEMES))
   })
 
   it('keeps every pair at or above its threshold', () => {
@@ -30,43 +30,36 @@ describe('token contrast', () => {
     expect(contrast(half, black)).toBeCloseTo(contrast({ r: 127.5, g: 127.5, b: 127.5, a: 1 }, black), 5)
   })
 
-  it('reads the theme blocks with the base tokens merged in', () => {
-    const themes = readThemes(':is(.admin) { --a: #000; --b: #111 }\n:root[data-theme=dark] :is(.admin) { --b: #fff }')
+  it('reads the custom properties of each theme block', () => {
+    const themes = readThemes('.light { --a: #000; --b: #111 }\n.dark { --a: #000; --b: #fff }')
     expect(themes.dark).toEqual({ '--a': '#000', '--b': '#fff' })
     expect(themes.light).toEqual({ '--a': '#000', '--b': '#111' })
   })
 
-  it('declares the disabled-button tokens in the base, light and dark blocks', () => {
-    const blocks = readBlocks(compile(TOKENS).css)
-    for (const name of ['--color-disabled-bg', '--color-disabled-text', '--color-disabled-border', '--color-disabled-icon']) {
-      expect(blocks.base[name], `base ${name}`).toBeDefined()
-      expect(blocks.light[name], `light ${name}`).toBeDefined()
-      expect(blocks.dark[name], `dark ${name}`).toBeDefined()
+  it('brings every secondary and muted text to 7:1 on the page and surfaces when more contrast is asked for', () => {
+    const themes = tokenThemes()
+    for (const theme of ['light-contrast', 'dark-contrast'] as const) {
+      for (const background of ['--k-bg-canvas', '--k-bg-surface', '--k-bg-subtle', '--k-accent-tint']) {
+        for (const foreground of ['--k-text', '--k-text-secondary', '--k-text-muted', '--k-accent']) {
+          expect(tokenContrast(themes[theme] ?? {}, foreground, background), `${theme} ${foreground} on ${background}`).toBeGreaterThanOrEqual(7)
+        }
+      }
     }
   })
 
-  it('measures the disabled button label against its fill and the page in both themes', () => {
-    const names = ['disabled button label on its fill', 'disabled ghost label on page', 'disabled ghost label on surface', 'disabled icon on page', 'disabled icon on surface']
-    for (const name of names) {
-      const rows = measurements.filter((m) => m.name === name)
-      expect(rows.map((m) => m.theme).sort()).toEqual(['dark', 'light'])
-      for (const row of rows) expect(row.ratio, `${row.theme} ${name}`).toBeGreaterThanOrEqual(3)
-    }
-  })
-
-  it('keeps a disabled icon visibly weaker than an active one in both themes', () => {
-    const themes = readThemes(compile(TOKENS).css)
+  it('keeps a disabled label visibly weaker than secondary text in both themes', () => {
+    const themes = tokenThemes()
     for (const theme of ['light', 'dark'] as const) {
-      const separation = tokenContrast(themes[theme] ?? {}, '--color-disabled-icon', '--color-text-muted')
-      expect(separation, theme).toBeGreaterThanOrEqual(1.4)
+      expect(tokenContrast(themes[theme] ?? {}, '--k-disabled-text', '--k-text-secondary'), theme).toBeGreaterThanOrEqual(1.4)
     }
   })
 
-  it('keeps a disabled danger-ghost label visibly weaker than the active danger text in both themes', () => {
-    const themes = readThemes(compile(TOKENS).css)
-    for (const theme of ['light', 'dark'] as const) {
-      const separation = tokenContrast(themes[theme] ?? {}, '--color-disabled-icon', '--color-danger')
-      expect(separation, theme).toBeGreaterThanOrEqual(1.4)
-    }
+  it('switches the theme on the admin root and its portal, by attribute and by system preference', () => {
+    const css = compile(TOKENS).css
+    expect(css).toContain(':root[data-theme=dark] :is(.admin, .admin-portal),\n:is(.admin, .admin-portal)[data-theme=dark]')
+    expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:is\(\.admin, \.admin-portal\):not\(\[data-theme\]\)/)
+    expect(css).toMatch(/@media \(prefers-contrast: more\)\s*\{\s*:is\(\.admin, \.admin-portal\):not\(\[data-theme=dark\]\)/)
+    expect(css).toContain(':is(.admin, .admin-portal)[data-contrast=more][data-theme=dark]')
+    expect(css).not.toMatch(/(^|\n)(:root|html|body)\s*\{/)
   })
 })

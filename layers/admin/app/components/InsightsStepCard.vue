@@ -84,67 +84,67 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
 
 #{$root} {
   .insights-step {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    padding: var(--k-space-6) var(--k-space-8);
 
     &__summary {
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       flex-wrap: wrap;
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }
 
     &__name {
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
     }
 
     &__summary-text {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__body {
-      margin-top: var(--space-3);
+      margin-top: var(--k-space-8);
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
 
     &__muted {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       font-style: italic;
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
     }
 
     &__badges {
       display: flex;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       flex-wrap: wrap;
     }
 
     &__row {
       display: flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       flex-wrap: wrap;
     }
     &__row-label {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-      margin-inline-end: var(--space-1);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      margin-inline-end: var(--k-space-4);
     }
 
     &__section-title {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      margin: 0 0 var(--space-1);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      margin: 0 0 var(--k-space-4);
     }
   }
 }

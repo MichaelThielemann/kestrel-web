@@ -18,7 +18,7 @@ const meta = {
     setup: () => ({ args }),
     template: `
       <Menu v-bind="args">
-        <div id="menu-target" tabindex="0" style="padding: 2rem; border: 1px dashed var(--color-border); border-radius: var(--radius-md); max-width: 20rem">Rechtsklick auf die Seite „Über uns“</div>
+        <div id="menu-target" tabindex="0" style="padding: 2rem; border: 1px dashed var(--k-border); border-radius: var(--k-radius-md); max-width: 20rem">Rechtsklick auf die Seite „Über uns“</div>
       </Menu>`,
   }),
   play: ({ canvasElement }) => {

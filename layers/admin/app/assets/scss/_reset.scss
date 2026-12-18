@@ -78,14 +78,14 @@ $tracked: '.replication__badge, .rail-account__avatar, .list__badge, .block-pick
 
 #{$root}::selection,
 #{$root} :where(*)::selection {
-  background-color: var(--color-primary-soft);
-  color: var(--color-text);
-  -webkit-text-fill-color: var(--color-text);
+  background-color: var(--k-accent-tint);
+  color: var(--k-text);
+  -webkit-text-fill-color: var(--k-text);
 }
 
 #{$root} :where(input, textarea)::placeholder {
-  color: var(--color-text-muted);
-  -webkit-text-fill-color: var(--color-text-muted);
+  color: var(--k-text-secondary);
+  -webkit-text-fill-color: var(--k-text-secondary);
   font: inherit;
   letter-spacing: inherit;
   text-transform: none;
@@ -122,32 +122,32 @@ $tracked: '.replication__badge, .rail-account__avatar, .list__badge, .block-pick
 
 @include element-defaults('h1') {
   font-size: 2em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h2') {
   font-size: 1.5em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h3') {
   font-size: 1.17em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h4') {
   font-size: 1em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h5') {
   font-size: 0.83em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('h6') {
   font-size: 0.67em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 
 @include element-defaults('ul, ol') {

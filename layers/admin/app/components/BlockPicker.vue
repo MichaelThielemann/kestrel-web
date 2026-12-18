@@ -191,13 +191,13 @@ watch(
     &__vh { @include mixins.sr-only; }
 
     &__paste {
-      margin-bottom: var(--space-3);
+      margin-bottom: var(--k-space-8);
     }
     &__filters {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
-      margin-bottom: var(--space-3);
+      gap: var(--k-space-6);
+      margin-bottom: var(--k-space-8);
     }
     &__search {
       width: 100%;
@@ -206,7 +206,7 @@ watch(
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__matches-list {
       list-style: none;
@@ -214,32 +214,32 @@ watch(
       padding: 0;
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__count {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__body {
       max-height: min(60vh, 32rem);
       overflow-y: auto;
     }
     &__group + .block-picker__group {
-      margin-top: var(--space-4);
+      margin-top: var(--k-space-10);
     }
     &__group-heading {
-      margin: 0 0 var(--space-2);
-      font-size: var(--text-xs);
-      font-weight: var(--weight-medium);
+      margin: 0 0 var(--k-space-6);
+      font-size: var(--k-text-sm);
+      font-weight: var(--k-weight-medium);
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
     &__grid {
       list-style: none;
@@ -247,11 +247,11 @@ watch(
       padding: 0;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__grid--large {
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
     &__grid--list {
       grid-template-columns: 1fr;

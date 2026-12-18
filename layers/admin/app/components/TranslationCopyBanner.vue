@@ -38,7 +38,7 @@ const sourceId = 'translation-copy-source'
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__text {
       margin: 0;
@@ -47,15 +47,15 @@ const sourceId = 'translation-copy-source'
     &__actions {
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__source {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__source-label {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

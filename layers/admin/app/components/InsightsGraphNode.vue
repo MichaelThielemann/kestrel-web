@@ -58,31 +58,31 @@ const triggerLabel = computed(() => {
   .insights-graph-node {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     width: 100%;
     height: 100%;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
+    padding: var(--k-space-6) var(--k-space-8);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-surface);
+    color: var(--k-text);
     box-sizing: border-box;
     overflow: hidden;
 
     &--trigger {
       align-items: center;
       justify-content: center;
-      background: var(--color-surface-2);
+      background: var(--k-bg-subtle);
       border-style: dashed;
     }
 
     &--selected {
-      border-color: var(--color-primary);
-      box-shadow: 0 0 0 2px var(--color-primary-soft);
+      border-color: var(--k-accent);
+      box-shadow: 0 0 0 2px var(--k-accent-tint);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--color-focus);
+      outline: 2px solid var(--k-focus-ring);
       outline-offset: 2px;
     }
 
@@ -90,40 +90,40 @@ const triggerLabel = computed(() => {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__name {
-      font-weight: var(--weight-bold);
-      font-size: var(--text-sm);
+      font-weight: var(--k-weight-bold);
+      font-size: var(--k-text-md);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     &__version {
-      font-size: var(--text-xs);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-sm);
+      color: var(--k-text-secondary);
     }
 
     &__chips {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
 
     &__chip {
-      font-size: var(--text-xs);
-      padding: 0 var(--space-1);
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-sm);
+      padding: 0 var(--k-space-4);
+      border-radius: var(--k-radius-sm);
+      border: 1px solid var(--k-border);
+      background: var(--k-bg-subtle);
+      color: var(--k-text-secondary);
 
       &--provides {
-        background: var(--color-primary-soft);
-        border-color: var(--color-primary);
-        color: var(--color-primary-text);
+        background: var(--k-accent-tint);
+        border-color: var(--k-accent);
+        color: var(--k-accent);
       }
 
       &--optional {
@@ -134,28 +134,28 @@ const triggerLabel = computed(() => {
     &__meta {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2);
-      font-size: var(--text-xs);
-      color: var(--color-text-muted);
+      gap: var(--k-space-6);
+      font-size: var(--k-text-sm);
+      color: var(--k-text-secondary);
       margin-top: auto;
     }
 
     &__badge {
-      padding: 0 var(--space-1);
-      border-radius: var(--radius-sm);
-      background: var(--color-warning);
-      color: var(--color-bg);
+      padding: 0 var(--k-space-4);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-warning);
+      color: var(--k-on-warning);
     }
 
     &__trigger-label {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
     }
 
     &__handle {
       width: 8px;
       height: 8px;
-      background: var(--color-border-strong);
+      background: var(--k-border-strong);
       border: none;
     }
   }

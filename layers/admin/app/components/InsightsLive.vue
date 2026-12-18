@@ -189,51 +189,51 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
   .insights-live {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     overflow-y: auto;
     min-height: 0;
 
     &__bar {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
       flex-wrap: wrap;
     }
 
     &__updated {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__stats {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
 
     &__stat {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       min-width: 6rem;
     }
     &__stat-label {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__stat-value {
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
     }
 
     &__title {
-      font-size: var(--text-base);
-      font-weight: var(--weight-medium);
-      margin: 0 0 var(--space-2);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      margin: 0 0 var(--k-space-6);
     }
 
     &__empty {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
   }
 }

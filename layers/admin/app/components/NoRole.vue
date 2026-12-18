@@ -37,29 +37,29 @@ async function signOut() {
     align-items: center;
     justify-content: center;
     min-height: 100svh;
-    padding: var(--space-5);
-    background: var(--color-bg);
+    padding: var(--k-space-16);
+    background: var(--k-bg-canvas);
 
     &__panel {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
       max-width: 32rem;
-      padding: var(--space-5);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
+      padding: var(--k-space-16);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
     }
 
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
-      color: var(--color-text);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
+      color: var(--k-text);
     }
 
     &__message {
-      color: var(--color-text);
+      color: var(--k-text);
     }
   }
 }

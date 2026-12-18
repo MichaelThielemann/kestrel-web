@@ -212,7 +212,7 @@ async function onSave(): Promise<void> {
   display: grid;
   grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
@@ -222,12 +222,12 @@ async function onSave(): Promise<void> {
   align-self: center;
   min-width: 0;
   margin: 0;
-  margin-inline-end: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  margin-inline-end: var(--k-space-8);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
   text-align: end;
 
-  &:empty { margin-inline-end: calc(var(--space-2) * -1); }
+  &:empty { margin-inline-end: calc(var(--k-space-6) * -1); }
 }
 .media-crop__panel {
   display: grid;
@@ -240,11 +240,11 @@ async function onSave(): Promise<void> {
   display: grid;
   place-items: center;
   min-height: 12rem;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  color: var(--color-text-muted);
+  padding: var(--k-space-8);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-lg);
+  background: var(--k-bg-canvas);
+  color: var(--k-text-secondary);
 
   p { margin: 0; }
 }

@@ -1,18 +1,18 @@
 @use 'scope' as *;
 
 #{$root} {
-  font-family: var(--font-sans);
-  font-size: var(--text-root);
-  font-weight: var(--weight-normal);
+  font-family: var(--k-font);
+  font-size: var(--k-text-md);
+  font-weight: var(--k-weight-regular);
   font-style: normal;
   font-variant: normal;
   font-variant-numeric: normal;
   font-feature-settings: normal;
   font-kerning: auto;
-  line-height: var(--leading-normal);
+  line-height: var(--k-leading-md);
   letter-spacing: normal;
   word-spacing: normal;
-  color: var(--color-text);
+  color: var(--k-text);
   -webkit-text-fill-color: currentcolor;
   text-align: start;
   text-indent: 0;
@@ -27,12 +27,22 @@
   list-style: disc outside none;
   cursor: auto;
   caret-color: auto;
-  accent-color: var(--color-primary);
+  accent-color: var(--k-accent);
   visibility: visible;
   scroll-behavior: auto;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
+}
+
+#{$root} :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--k-focus-width) solid var(--k-focus-ring);
+  outline-offset: var(--k-focus-offset);
+}
+
+#{$root} ::selection {
+  background: var(--k-selection-bg);
+  color: var(--k-text);
 }
 
 body.admin-body {
@@ -41,7 +51,7 @@ body.admin-body {
 
 .admin {
   min-height: 100svh;
-  background: var(--color-bg);
+  background: var(--k-bg-canvas);
 }
 
 .admin-portal {
@@ -49,19 +59,19 @@ body.admin-body {
 }
 
 @include element-defaults('a') {
-  color: var(--color-primary-text);
+  color: var(--k-accent);
   text-decoration: underline;
 }
 
 #{$root} :where(.u-measure) {
-  max-width: var(--content-measure);
+  max-width: var(--k-w-content);
   margin-inline: auto;
 }
 
 #{$root} :where(.u-stack) {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
 }
 
 #{$root} .u-scroll {

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
-import { compile } from 'sass'
+import { dirname } from 'node:path'
+import { compileString } from 'sass'
 
 export type Role = 'text' | 'ui' | 'inactive-text' | 'decorative'
 
@@ -23,58 +24,104 @@ export const THRESHOLDS: Record<Role, number> = { text: 4.5, ui: 3, 'inactive-te
 
 export const TOKENS = fileURLToPath(new URL('../layers/admin/app/assets/scss/_tokens.scss', import.meta.url))
 
+export const THEMES = ['light', 'dark', 'light-contrast', 'dark-contrast'] as const
+
 export const PAIRS: Pair[] = [
-  { name: 'body text on page', foreground: '--color-text', background: '--color-bg', role: 'text' },
-  { name: 'body text on surface', foreground: '--color-text', background: '--color-surface', role: 'text' },
-  { name: 'body text on raised surface', foreground: '--color-text', background: '--color-surface-2', role: 'text' },
-  { name: 'body text on rail', foreground: '--color-text', background: '--color-rail-bg', role: 'text' },
-  { name: 'muted text on page', foreground: '--color-text-muted', background: '--color-bg', role: 'text' },
-  { name: 'muted text on surface', foreground: '--color-text-muted', background: '--color-surface', role: 'text' },
-  { name: 'muted text on raised surface', foreground: '--color-text-muted', background: '--color-surface-2', role: 'text' },
-  { name: 'muted text on rail', foreground: '--color-text-muted', background: '--color-rail-bg', role: 'text' },
-  { name: 'link/accent text on page', foreground: '--color-primary-text', background: '--color-bg', role: 'text' },
-  { name: 'link/accent text on surface', foreground: '--color-primary-text', background: '--color-surface', role: 'text' },
-  { name: 'SERP preview link on surface', foreground: '--color-link', background: '--color-surface', role: 'text' },
-  { name: 'danger text on page', foreground: '--color-danger', background: '--color-bg', role: 'text' },
-  { name: 'danger text on surface', foreground: '--color-danger', background: '--color-surface', role: 'text' },
-  { name: 'warning text on page', foreground: '--color-warning-text', background: '--color-bg', role: 'text' },
-  { name: 'warning text on surface', foreground: '--color-warning-text', background: '--color-surface', role: 'text' },
-  { name: 'success text on page', foreground: '--color-success', background: '--color-bg', role: 'text' },
-  { name: 'success text on surface', foreground: '--color-success', background: '--color-surface', role: 'text' },
-  { name: 'primary button label', foreground: '--color-on-primary', background: '--color-primary', role: 'text' },
-  { name: 'solid primary label', foreground: '--color-on-primary', background: '--color-primary-solid', role: 'text' },
-  { name: 'primary button label (hover)', foreground: '--color-on-primary', background: '--color-primary-hover', role: 'text' },
-  { name: 'danger button label', foreground: '--color-on-danger', background: '--color-danger-solid', role: 'text' },
-  { name: 'highlighted text', foreground: '--color-on-highlight', background: '--color-highlight', role: 'text' },
-  { name: 'selected tab label', foreground: '--color-primary-on-fill', background: '--color-active', role: 'text' },
-  { name: 'chip text on page', foreground: '--color-text', background: '--color-primary-soft over --color-bg', role: 'text' },
-  { name: 'chip text on surface', foreground: '--color-text', background: '--color-primary-soft over --color-surface', role: 'text' },
-  { name: 'origin label text on selected row', foreground: '--color-text', background: '--color-primary-soft over --color-active', role: 'text' },
-  { name: 'badge text (warning) on surface', foreground: '--color-warning-text', background: '--color-surface', role: 'text' },
-  { name: 'overlay button label', foreground: '--color-on-overlay', background: '--color-overlay over --color-bg', role: 'text' },
-  { name: 'disabled button label on its fill', foreground: '--color-disabled-text', background: '--color-disabled-bg', role: 'inactive-text' },
-  { name: 'disabled ghost label on page', foreground: '--color-disabled-text', background: '--color-bg', role: 'inactive-text' },
-  { name: 'disabled ghost label on surface', foreground: '--color-disabled-text', background: '--color-surface', role: 'inactive-text' },
-  { name: 'disabled icon on page', foreground: '--color-disabled-icon', background: '--color-bg', role: 'inactive-text' },
-  { name: 'disabled icon on surface', foreground: '--color-disabled-icon', background: '--color-surface', role: 'inactive-text' },
-  { name: 'disabled secondary border on surface', foreground: '--color-disabled-border', background: '--color-surface', role: 'decorative' },
-  { name: 'control border on page', foreground: '--color-control-border', background: '--color-bg', role: 'ui' },
-  { name: 'control border on surface', foreground: '--color-control-border', background: '--color-surface', role: 'ui' },
-  { name: 'strong border on page', foreground: '--color-border-strong', background: '--color-bg', role: 'ui' },
-  { name: 'strong border on surface', foreground: '--color-border-strong', background: '--color-surface', role: 'ui' },
-  { name: 'chip/selection border on page', foreground: '--color-primary', background: '--color-bg', role: 'ui' },
-  { name: 'chip/selection border on surface', foreground: '--color-primary', background: '--color-surface', role: 'ui' },
-  { name: 'focus ring on page', foreground: '--color-focus', background: '--color-bg', role: 'ui' },
-  { name: 'focus ring on surface', foreground: '--color-focus', background: '--color-surface', role: 'ui' },
-  { name: 'focus ring on raised surface', foreground: '--color-focus', background: '--color-surface-2', role: 'ui' },
-  { name: 'focus ring on rail', foreground: '--color-focus', background: '--color-rail-bg', role: 'ui' },
-  { name: 'focus ring on primary fill', foreground: '--color-focus-on-fill', background: '--color-primary', role: 'ui' },
-  { name: 'focus ring on danger fill', foreground: '--color-focus-on-fill', background: '--color-danger-solid', role: 'ui' },
-  { name: 'icon/status graphic on page', foreground: '--color-text-subtle', background: '--color-bg', role: 'ui' },
-  { name: 'icon/status graphic on surface', foreground: '--color-text-subtle', background: '--color-surface', role: 'ui' },
-  { name: 'status dot (danger) on surface', foreground: '--color-danger', background: '--color-surface', role: 'ui' },
-  { name: 'separator border on page', foreground: '--color-border', background: '--color-bg', role: 'decorative' },
-  { name: 'separator border on surface', foreground: '--color-border', background: '--color-surface', role: 'decorative' },
+  { name: 'body text on bg-canvas', foreground: '--k-text', background: '--k-bg-canvas', role: 'text' },
+  { name: 'secondary text on bg-canvas', foreground: '--k-text-secondary', background: '--k-bg-canvas', role: 'text' },
+  { name: 'body text on bg-surface', foreground: '--k-text', background: '--k-bg-surface', role: 'text' },
+  { name: 'secondary text on bg-surface', foreground: '--k-text-secondary', background: '--k-bg-surface', role: 'text' },
+  { name: 'body text on bg-subtle', foreground: '--k-text', background: '--k-bg-subtle', role: 'text' },
+  { name: 'secondary text on bg-subtle', foreground: '--k-text-secondary', background: '--k-bg-subtle', role: 'text' },
+  { name: 'body text on accent-tint', foreground: '--k-text', background: '--k-accent-tint', role: 'text' },
+  { name: 'secondary text on accent-tint', foreground: '--k-text-secondary', background: '--k-accent-tint', role: 'text' },
+  { name: 'body text on accent-tint-hover', foreground: '--k-text', background: '--k-accent-tint-hover', role: 'text' },
+  { name: 'secondary text on accent-tint-hover', foreground: '--k-text-secondary', background: '--k-accent-tint-hover', role: 'text' },
+  { name: 'body text on accent-tint-active', foreground: '--k-text', background: '--k-accent-tint-active', role: 'text' },
+  { name: 'secondary text on accent-tint-active', foreground: '--k-text-secondary', background: '--k-accent-tint-active', role: 'text' },
+  { name: 'body text on bg-active', foreground: '--k-text', background: '--k-bg-active', role: 'text' },
+  { name: 'secondary text on bg-active', foreground: '--k-text-secondary', background: '--k-bg-active', role: 'text' },
+  { name: 'muted text on bg-canvas', foreground: '--k-text-muted', background: '--k-bg-canvas', role: 'text' },
+  { name: 'accent text on bg-canvas', foreground: '--k-accent', background: '--k-bg-canvas', role: 'text' },
+  { name: 'visited link on bg-canvas', foreground: '--k-link-visited', background: '--k-bg-canvas', role: 'text' },
+  { name: 'muted text on bg-surface', foreground: '--k-text-muted', background: '--k-bg-surface', role: 'text' },
+  { name: 'accent text on bg-surface', foreground: '--k-accent', background: '--k-bg-surface', role: 'text' },
+  { name: 'visited link on bg-surface', foreground: '--k-link-visited', background: '--k-bg-surface', role: 'text' },
+  { name: 'muted text on bg-subtle', foreground: '--k-text-muted', background: '--k-bg-subtle', role: 'text' },
+  { name: 'accent text on bg-subtle', foreground: '--k-accent', background: '--k-bg-subtle', role: 'text' },
+  { name: 'visited link on bg-subtle', foreground: '--k-link-visited', background: '--k-bg-subtle', role: 'text' },
+  { name: 'muted text on accent-tint', foreground: '--k-text-muted', background: '--k-accent-tint', role: 'text' },
+  { name: 'accent text on accent-tint', foreground: '--k-accent', background: '--k-accent-tint', role: 'text' },
+  { name: 'visited link on accent-tint', foreground: '--k-link-visited', background: '--k-accent-tint', role: 'text' },
+  { name: 'accent text on selected row (hover)', foreground: '--k-accent-hover', background: '--k-accent-tint-hover', role: 'text' },
+  { name: 'accent text on selected row (pressed)', foreground: '--k-accent-active', background: '--k-accent-tint-active', role: 'text' },
+  { name: 'label on accent', foreground: '--k-on-accent', background: '--k-accent', role: 'text' },
+  { name: 'label on accent-hover', foreground: '--k-on-accent', background: '--k-accent-hover', role: 'text' },
+  { name: 'label on accent-active', foreground: '--k-on-accent', background: '--k-accent-active', role: 'text' },
+  { name: 'danger text on bg-canvas', foreground: '--k-danger-text', background: '--k-bg-canvas', role: 'text' },
+  { name: 'danger text on bg-surface', foreground: '--k-danger-text', background: '--k-bg-surface', role: 'text' },
+  { name: 'danger text on bg-subtle', foreground: '--k-danger-text', background: '--k-bg-subtle', role: 'text' },
+  { name: 'danger text on danger-tint', foreground: '--k-danger-text', background: '--k-danger-tint', role: 'text' },
+  { name: 'danger text on danger-tint-active', foreground: '--k-danger-text', background: '--k-danger-tint-active', role: 'text' },
+  { name: 'danger as text on bg-canvas', foreground: '--k-danger', background: '--k-bg-canvas', role: 'text' },
+  { name: 'danger as text on bg-surface', foreground: '--k-danger', background: '--k-bg-surface', role: 'text' },
+  { name: 'danger as text on bg-subtle', foreground: '--k-danger', background: '--k-bg-subtle', role: 'text' },
+  { name: 'label on danger', foreground: '--k-on-danger', background: '--k-danger', role: 'text' },
+  { name: 'label on danger-hover', foreground: '--k-on-danger', background: '--k-danger-hover', role: 'text' },
+  { name: 'label on danger-active', foreground: '--k-on-danger', background: '--k-danger-active', role: 'text' },
+  { name: 'success text on bg-canvas', foreground: '--k-success-text', background: '--k-bg-canvas', role: 'text' },
+  { name: 'success text on bg-surface', foreground: '--k-success-text', background: '--k-bg-surface', role: 'text' },
+  { name: 'success text on bg-subtle', foreground: '--k-success-text', background: '--k-bg-subtle', role: 'text' },
+  { name: 'success text on success-tint', foreground: '--k-success-text', background: '--k-success-tint', role: 'text' },
+  { name: 'success as text on bg-canvas', foreground: '--k-success', background: '--k-bg-canvas', role: 'text' },
+  { name: 'success as text on bg-surface', foreground: '--k-success', background: '--k-bg-surface', role: 'text' },
+  { name: 'label on success', foreground: '--k-on-success', background: '--k-success', role: 'text' },
+  { name: 'label on success-hover', foreground: '--k-on-success', background: '--k-success-hover', role: 'text' },
+  { name: 'label on success-active', foreground: '--k-on-success', background: '--k-success-active', role: 'text' },
+  { name: 'warning text on bg-canvas', foreground: '--k-warning-text', background: '--k-bg-canvas', role: 'text' },
+  { name: 'warning text on bg-surface', foreground: '--k-warning-text', background: '--k-bg-surface', role: 'text' },
+  { name: 'warning text on bg-subtle', foreground: '--k-warning-text', background: '--k-bg-subtle', role: 'text' },
+  { name: 'warning text on warning-tint', foreground: '--k-warning-text', background: '--k-warning-tint', role: 'text' },
+  { name: 'label on warning', foreground: '--k-on-warning', background: '--k-warning', role: 'text' },
+  { name: 'label on warning-hover', foreground: '--k-on-warning', background: '--k-warning-hover', role: 'text' },
+  { name: 'label on warning-active', foreground: '--k-on-warning', background: '--k-warning-active', role: 'text' },
+  { name: 'info text on info tint', foreground: '--k-info-text', background: '--k-info-tint', role: 'text' },
+  { name: 'neutral badge text', foreground: '--k-neutral-text', background: '--k-neutral-tint', role: 'text' },
+  { name: 'tooltip text', foreground: '--k-on-inverse', background: '--k-bg-inverse', role: 'text' },
+  { name: 'search hit', foreground: '--k-text', background: '--k-highlight', role: 'text' },
+  { name: 'current search hit', foreground: '--k-on-warning', background: '--k-highlight-current', role: 'text' },
+  { name: 'selected text', foreground: '--k-text', background: '--k-selection-bg', role: 'text' },
+  { name: 'label on media scrim', foreground: '--k-on-media', background: '--k-media-scrim over --k-bg-canvas', role: 'text' },
+  { name: 'preview text on preview canvas', foreground: '--k-preview-text', background: '--k-preview-bg', role: 'text' },
+  { name: 'control border on bg-canvas', foreground: '--k-border-strong', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'control border on bg-surface', foreground: '--k-border-strong', background: '--k-bg-surface', role: 'ui' },
+  { name: 'control border on bg-subtle', foreground: '--k-border-strong', background: '--k-bg-subtle', role: 'ui' },
+  { name: 'focus ring on bg-canvas', foreground: '--k-focus-ring', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'focus ring on bg-surface', foreground: '--k-focus-ring', background: '--k-bg-surface', role: 'ui' },
+  { name: 'focus ring on bg-subtle', foreground: '--k-focus-ring', background: '--k-bg-subtle', role: 'ui' },
+  { name: 'focus ring on accent-tint', foreground: '--k-focus-ring', background: '--k-accent-tint', role: 'ui' },
+  { name: 'focus ring on accent-tint-active', foreground: '--k-focus-ring', background: '--k-accent-tint-active', role: 'ui' },
+  { name: 'focus ring on bg-active', foreground: '--k-focus-ring', background: '--k-bg-active', role: 'ui' },
+  { name: 'danger graphic on bg-canvas', foreground: '--k-danger', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'success graphic on bg-canvas', foreground: '--k-success', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'warning graphic on bg-canvas', foreground: '--k-warning-icon', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'icon on bg-canvas', foreground: '--k-text-muted', background: '--k-bg-canvas', role: 'ui' },
+  { name: 'danger graphic on bg-surface', foreground: '--k-danger', background: '--k-bg-surface', role: 'ui' },
+  { name: 'success graphic on bg-surface', foreground: '--k-success', background: '--k-bg-surface', role: 'ui' },
+  { name: 'warning graphic on bg-surface', foreground: '--k-warning-icon', background: '--k-bg-surface', role: 'ui' },
+  { name: 'icon on bg-surface', foreground: '--k-text-muted', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 1 on surface', foreground: '--k-lane-1', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 2 on surface', foreground: '--k-lane-2', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 3 on surface', foreground: '--k-lane-3', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 4 on surface', foreground: '--k-lane-4', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 5 on surface', foreground: '--k-lane-5', background: '--k-bg-surface', role: 'ui' },
+  { name: 'history lane 6 on surface', foreground: '--k-lane-6', background: '--k-bg-surface', role: 'ui' },
+  { name: 'disabled label on bg-canvas', foreground: '--k-disabled-text', background: '--k-bg-canvas', role: 'inactive-text' },
+  { name: 'disabled label on bg-surface', foreground: '--k-disabled-text', background: '--k-bg-surface', role: 'inactive-text' },
+  { name: 'disabled label on bg-subtle', foreground: '--k-disabled-text', background: '--k-bg-subtle', role: 'inactive-text' },
+  { name: 'set disabled control mark', foreground: '--k-disabled-bg', background: '--k-disabled-fill', role: 'inactive-text' },
+  { name: 'separator on bg-canvas', foreground: '--k-border', background: '--k-bg-canvas', role: 'decorative' },
+  { name: 'separator on bg-surface', foreground: '--k-border', background: '--k-bg-surface', role: 'decorative' },
 ]
 
 interface Rgba { r: number; g: number; b: number; a: number }
@@ -125,32 +172,37 @@ export function composite(front: Rgba, back: Rgba): Rgba {
   }
 }
 
-export interface ThemeBlocks {
-  base: Record<string, string>
-  light: Record<string, string>
-  dark: Record<string, string>
-}
+const THEME_SOURCE = `
+@use 'sass:map';
+@use 'tokens';
+$light: map.merge(tokens.$scale, tokens.$light);
+$dark: map.merge($light, tokens.$dark);
+.light { @include tokens.emit($light); }
+.dark { @include tokens.emit($dark); }
+.light-contrast { @include tokens.emit(map.merge($light, tokens.$contrast-light)); }
+.dark-contrast { @include tokens.emit(map.merge($dark, tokens.$contrast-dark)); }
+`
 
-export function readBlocks(css: string): ThemeBlocks {
-  const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  const out: ThemeBlocks = { base: {}, light: {}, dark: {} }
-  for (const block of blocks) {
-    const selector = (block[1] ?? '').trim()
-    const target = selector.includes('data-theme=light') ? out.light : selector.includes('data-theme=dark') ? out.dark : selector.includes('data-theme]') ? null : out.base
-    if (!target) continue
+/** Reads custom-property declarations of the top-level `.name { … }` blocks of a stylesheet. */
+export function readThemes(css: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {}
+  for (const block of css.matchAll(/(?:^|\n)\.([a-z-]+)\s*\{([^{}]*)\}/g)) {
+    const tokens: Record<string, string> = {}
     for (const declaration of (block[2] ?? '').split(';')) {
       const [name, ...rest] = declaration.split(':')
       const key = (name ?? '').trim()
-      if (!key.startsWith('--')) continue
-      target[key] = rest.join(':').trim()
+      if (key.startsWith('--')) tokens[key] = rest.join(':').trim()
     }
+    out[block[1] ?? ''] = tokens
   }
   return out
 }
 
-export function readThemes(css: string): Record<string, Record<string, string>> {
-  const { base, light, dark } = readBlocks(css)
-  return { light: { ...base, ...light }, dark: { ...base, ...dark } }
+/** Every theme of the admin's token set, each with its full map of `--k-*` values. */
+export function tokenThemes(): Record<string, Record<string, string>> {
+  const css = compileString(THEME_SOURCE, { loadPaths: [dirname(TOKENS)] }).css
+  const themes = readThemes(css)
+  return Object.fromEntries(THEMES.map((theme) => [theme, themes[theme] ?? {}]))
 }
 
 function resolve(tokens: Record<string, string>, name: string, seen = new Set<string>()): string | null {
@@ -187,7 +239,7 @@ export function tokenContrast(tokens: Record<string, string>, foreground: string
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-export function measure(themes: Record<string, Record<string, string>> = readThemes(compile(TOKENS).css)): Measurement[] {
+export function measure(themes: Record<string, Record<string, string>> = tokenThemes()): Measurement[] {
   const out: Measurement[] = []
   for (const [theme, tokens] of Object.entries(themes)) {
     for (const pair of PAIRS) {

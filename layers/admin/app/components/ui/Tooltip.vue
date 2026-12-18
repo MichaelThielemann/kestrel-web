@@ -31,15 +31,15 @@ const { target: portalTarget } = useAdminPortal()
 #{$root} {
   .ui-tooltip {
     max-width: 22rem;
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-    z-index: var(--z-toast);
+    padding: var(--k-space-6) var(--k-space-8);
+    background: var(--k-bg-surface);
+    color: var(--k-text);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    z-index: var(--k-z-toast);
   }
 }
 </style>

@@ -131,7 +131,7 @@ const { formatDate } = useAdminFormat()
   .users {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
@@ -141,7 +141,7 @@ const { formatDate } = useAdminFormat()
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
   }
 }

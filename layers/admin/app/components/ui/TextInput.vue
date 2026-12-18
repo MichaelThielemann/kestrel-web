@@ -71,7 +71,7 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     width: 100%;
 
     &::placeholder {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &--slim {
@@ -83,16 +83,16 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     }
 
     &--icon {
-      padding-inline-start: calc(var(--space-4) + 1.25rem);
+      padding-inline-start: calc(var(--k-space-10) + 1.25rem);
     }
   }
 
   .ui-input__icon {
     position: absolute;
     top: 50%;
-    left: var(--space-2);
+    left: var(--k-space-6);
     transform: translateY(-50%);
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
     pointer-events: none;
   }
 
@@ -107,16 +107,16 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
 
     min-inline-size: 2.25rem;
     padding-block: 0;
-    padding-inline: var(--space-2);
+    padding-inline: var(--k-space-6);
     border: 0;
-    border-start-end-radius: var(--radius-md);
-    border-end-end-radius: var(--radius-md);
+    border-start-end-radius: var(--k-radius-md);
+    border-end-end-radius: var(--k-radius-md);
     background: transparent;
-    color: var(--color-text-muted);
+    color: var(--k-text-secondary);
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      color: var(--color-text);
+      color: var(--k-text);
     }
     &:disabled {
       cursor: not-allowed;

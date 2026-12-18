@@ -20,15 +20,15 @@ defineProps<{ labels: string[] }>()
     flex-wrap: wrap;
     align-items: center;
     align-content: center;
-    gap: var(--space-2);
-    min-block-size: var(--control-height);
+    gap: var(--k-space-6);
+    min-block-size: var(--k-h-control);
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--color-text);
+    color: var(--k-text);
 
     &--empty {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
   .ui-value-chips__item {

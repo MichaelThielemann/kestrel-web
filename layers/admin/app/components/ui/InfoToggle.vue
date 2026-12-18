@@ -31,13 +31,13 @@ const panelId = `${useId()}-info`
 #{$root} .ui-info-toggle {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   min-width: 0;
 
   &__head {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
   }
 
   &__title {
@@ -50,12 +50,12 @@ const panelId = `${useId()}-info`
   }
 
   &__button[data-state='on'] {
-    color: var(--color-primary-on-fill, var(--color-primary));
+    color: var(--k-accent);
   }
 
   &__panel {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: var(--k-text-md);
+    color: var(--k-text-secondary);
   }
 
   &__panel[hidden] {

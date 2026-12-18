@@ -153,71 +153,71 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
   .dash {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     overflow-y: auto;
 
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
     &__lede {
-      color: var(--color-text-muted);
-      font-size: var(--text-base);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__alert {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       align-self: flex-start;
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-warning);
-      border-radius: var(--radius-md);
-      color: var(--color-warning-text);
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      padding: var(--k-space-6) var(--k-space-8);
+      border: 1px solid var(--k-warning-icon);
+      border-radius: var(--k-radius-md);
+      color: var(--k-warning-text);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
       text-decoration: none;
     }
     &__grid {
       list-style: none;
-      margin: var(--space-3) 0 0;
+      margin: var(--k-space-8) 0 0;
       padding: 0;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
     &__card {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
-      padding: var(--space-4);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      background: var(--color-surface);
+      gap: var(--k-space-4);
+      padding: var(--k-space-10);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-lg);
+      background: var(--k-bg-surface);
       text-decoration: none;
-      color: var(--color-text);
-      transition: border-color var(--motion-fast) var(--ease-standard);
+      color: var(--k-text);
+      transition: border-color var(--k-duration) var(--k-ease);
 
       &:hover {
-        border-color: var(--color-border-strong);
+        border-color: var(--k-border-strong);
       }
       &:focus-visible {
-        border-color: var(--color-primary);
+        border-color: var(--k-accent);
       }
     }
     &__icon {
-      color: var(--color-primary-text);
+      color: var(--k-accent);
     }
     &__name {
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
     }
     &__mode {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__tile-error {
-      font-size: var(--text-xs);
-      color: var(--color-danger);
+      font-size: var(--k-text-sm);
+      color: var(--k-danger-text);
     }
   }
 }

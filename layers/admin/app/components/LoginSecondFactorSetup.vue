@@ -16,8 +16,8 @@ const qr = computed(() => qrPath(props.setup.uri))
     <h1 class="login__title" tabindex="-1">{{ t('secondFactor.setupTitle') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.setupHint') }}</p>
     <svg class="login-factor__qr" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" :aria-label="t('secondFactor.qrLabel')" shape-rendering="crispEdges">
-      <rect :width="qr.size" :height="qr.size" fill="#fff" />
-      <path :d="qr.d" fill="#000" />
+      <rect :width="qr.size" :height="qr.size" fill="white" />
+      <path :d="qr.d" fill="black" />
     </svg>
     <p class="login-factor__hint">{{ t('secondFactor.manualHint') }}</p>
     <code class="login-factor__secret">{{ groupedSecret(props.setup.secret) }}</code>
@@ -41,13 +41,13 @@ const qr = computed(() => qrPath(props.setup.uri))
   .login-factor__qr {
     width: 12rem;
     height: 12rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
   }
 
   .login-factor__secret {
     font-family: ui-monospace, monospace;
-    font-size: var(--text-base);
+    font-size: var(--k-text-md);
     word-break: break-all;
   }
 }

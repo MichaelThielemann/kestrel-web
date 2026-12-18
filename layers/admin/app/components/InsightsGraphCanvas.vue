@@ -85,7 +85,7 @@ defineExpose({ fitView: () => fitView() })
   .insights-graph-canvas {
     width: 100%;
     height: 100%;
-    background: var(--color-bg);
+    background: var(--k-bg-canvas);
 
     .vue-flow__node {
       background: transparent;
@@ -94,9 +94,9 @@ defineExpose({ fitView: () => fitView() })
       width: 220px;
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
-        border-radius: var(--radius-md);
+        border-radius: var(--k-radius-md);
       }
     }
 
@@ -105,7 +105,7 @@ defineExpose({ fitView: () => fitView() })
     }
 
     .vue-flow__edge-path {
-      stroke: var(--color-border-strong);
+      stroke: var(--k-border-strong);
       stroke-width: 1.5;
     }
 
@@ -114,32 +114,32 @@ defineExpose({ fitView: () => fitView() })
     }
 
     .insights-graph-edge--pipeline .vue-flow__edge-path {
-      stroke: var(--color-primary);
+      stroke: var(--k-accent);
       stroke-width: 2;
     }
 
     .insights-graph-edge--trigger .vue-flow__edge-path {
-      stroke: var(--color-warning);
+      stroke: var(--k-warning-icon);
       stroke-dasharray: 2 3;
     }
 
     .vue-flow__edge-textbg {
-      fill: var(--color-surface);
+      fill: var(--k-bg-surface);
     }
 
     .vue-flow__edge-text {
-      fill: var(--color-text);
-      font-size: var(--text-xs);
+      fill: var(--k-text);
+      font-size: var(--k-text-sm);
     }
 
     .vue-flow__edge.selected .vue-flow__edge-path,
     .vue-flow__edge:focus-visible .vue-flow__edge-path {
       outline: none;
-      stroke: var(--color-focus);
+      stroke: var(--k-focus-ring);
     }
 
     .vue-flow__background {
-      background: var(--color-bg);
+      background: var(--k-bg-canvas);
     }
   }
 }

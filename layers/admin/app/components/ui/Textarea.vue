@@ -34,11 +34,11 @@ const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.r
     @include mixins.input-base;
     width: 100%;
     font-family: inherit;
-    line-height: var(--leading-normal);
+    line-height: var(--k-leading-md);
     resize: vertical;
 
     &::placeholder {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

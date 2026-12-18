@@ -148,7 +148,7 @@ function onOverflowSelect(value: string) {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     margin-left: auto;
 
     &__hint {
@@ -156,9 +156,9 @@ function onOverflowSelect(value: string) {
     }
 
     &__ampel {
-      margin-inline-start: var(--space-1);
-      padding-inline-start: var(--space-3);
-      border-inline-start: 1px solid var(--color-border);
+      margin-inline-start: var(--k-space-4);
+      padding-inline-start: var(--k-space-8);
+      border-inline-start: 1px solid var(--k-border);
     }
   }
 }

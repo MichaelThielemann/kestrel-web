@@ -24,16 +24,16 @@ const { t } = useT()
 #{$root} {
   .insights-graph-text {
     list-style: none;
-    margin: var(--space-2) 0 0;
+    margin: var(--k-space-6) 0 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__name {
       display: block;
-      color: var(--color-text);
-      font-weight: var(--weight-medium);
+      color: var(--k-text);
+      font-weight: var(--k-weight-medium);
     }
   }
 }

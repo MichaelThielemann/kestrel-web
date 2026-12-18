@@ -113,7 +113,7 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
       overflow-y: hidden;
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: -2px;
       }
     }
@@ -132,29 +132,29 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
     }
 
     &__empty {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__dot {
       display: inline-block;
       width: 0.5rem;
       height: 0.5rem;
-      border-radius: var(--radius-full, 50%);
-      margin-inline-end: var(--space-1);
-      background: var(--color-text-muted);
+      border-radius: var(--k-radius-full, 50%);
+      margin-inline-end: var(--k-space-4);
+      background: var(--k-text-secondary);
 
       &--set {
-        background: var(--color-success);
+        background: var(--k-success);
       }
       &--default {
-        background: var(--color-primary);
+        background: var(--k-accent);
       }
       &--danger {
-        background: var(--color-danger);
+        background: var(--k-danger);
       }
       &--muted {
-        background: var(--color-text-muted);
+        background: var(--k-text-secondary);
       }
     }
   }

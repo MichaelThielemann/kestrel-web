@@ -78,7 +78,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
   .insights-config-tab {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
@@ -87,7 +87,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--space-2) var(--space-3);
+      gap: var(--k-space-6) var(--k-space-8);
     }
 
     &__filter {
@@ -95,36 +95,36 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
     }
 
     &__count {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__body {
       display: flex;
       flex-direction: column;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
     }
 
     &__group {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__module {
-      font-size: var(--text-base);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
     }
 
     &__rest {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__rest-list {
-      padding-block-end: var(--space-2);
+      padding-block-end: var(--k-space-6);
     }
   }
 }

@@ -19,25 +19,25 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    color: var(--color-text);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    color: var(--k-text);
+    font-size: var(--k-text-md);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
     overflow: hidden;
 
     th,
     td {
       color: inherit;
       text-align: start;
-      padding: var(--space-2) var(--space-3);
-      border-bottom: 1px solid var(--color-border);
+      padding: var(--k-space-6) var(--k-space-8);
+      border-bottom: 1px solid var(--k-border);
       vertical-align: top;
     }
 
     thead th {
-      color: var(--color-text-muted);
-      font-weight: var(--weight-medium);
-      background: var(--color-bg);
+      color: var(--k-text-secondary);
+      font-weight: var(--k-weight-medium);
+      background: var(--k-bg-canvas);
     }
 
     tbody tr:last-child td {
@@ -56,7 +56,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     }
 
     tbody tr:hover {
-      background: var(--color-hover);
+      background: var(--k-bg-subtle);
     }
 
     &--plain {
@@ -65,7 +65,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
 
       th,
       td {
-        padding: var(--space-1) var(--space-2);
+        padding: var(--k-space-4) var(--k-space-6);
       }
 
       thead th {
@@ -78,7 +78,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     }
 
     &__row--muted td {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       font-style: italic;
     }
 
@@ -89,7 +89,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
       width: 1%;
       white-space: nowrap;
       vertical-align: middle;
-      background: var(--color-bg);
+      background: var(--k-bg-canvas);
     }
     &__col--select {
       left: 0;
@@ -102,7 +102,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     &__actions {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
 
     &__action-gap {

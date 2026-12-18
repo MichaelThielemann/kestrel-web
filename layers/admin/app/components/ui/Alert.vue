@@ -27,29 +27,29 @@ const role = computed(() => {
 
 #{$root} {
   .ui-alert {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-border);
+    padding: var(--k-space-8) var(--k-space-10);
+    border: 1px solid var(--k-border);
     border-inline-start-width: 4px;
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    font-size: var(--text-sm);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-surface);
+    font-size: var(--k-text-md);
 
     &__title {
-      font-weight: var(--weight-bold);
-      margin-bottom: var(--space-1);
+      font-weight: var(--k-weight-bold);
+      margin-bottom: var(--k-space-4);
     }
 
     &--info {
-      border-inline-start-color: var(--color-primary);
+      border-inline-start-color: var(--k-accent);
     }
     &--success {
-      border-inline-start-color: var(--color-success);
+      border-inline-start-color: var(--k-success);
     }
     &--warning {
-      border-inline-start-color: var(--color-warning);
+      border-inline-start-color: var(--k-warning-icon);
     }
     &--error {
-      border-inline-start-color: var(--color-danger);
+      border-inline-start-color: var(--k-danger);
     }
   }
 }

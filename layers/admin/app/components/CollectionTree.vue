@@ -177,20 +177,20 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     overflow: auto;
 
     &__empty {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
     &__row--context .collection-tree__label {
-      color: var(--color-text-muted);
-      font-weight: var(--weight-normal);
+      color: var(--k-text-secondary);
+      font-weight: var(--k-weight-regular);
     }
     &__count {
       margin: 0;
-      padding-block: var(--space-2);
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      padding-block: var(--k-space-6);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
     &__row:focus-visible {
-      outline: 2px solid var(--color-focus);
+      outline: 2px solid var(--k-focus-ring);
       outline-offset: -2px;
     }
     &__vh {
@@ -203,7 +203,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       white-space: nowrap;
     }
     &__main {
-      padding-inline-start: calc(var(--space-3) + var(--tree-depth, 0) * 1.5rem) !important;
+      padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * 1.5rem) !important;
       white-space: nowrap;
     }
     &__toggle {
@@ -211,13 +211,13 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       width: 1.25rem;
       justify-content: center;
       cursor: pointer;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       vertical-align: middle;
     }
     &__label {
-      color: var(--color-text);
-      font-weight: var(--weight-medium);
-      font-size: var(--text-base);
+      color: var(--k-text);
+      font-weight: var(--k-weight-medium);
+      font-size: var(--k-text-md);
       text-decoration: none;
 
       &:hover {
@@ -226,30 +226,30 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__fallback {
       display: inline-block;
-      margin-inline-start: var(--space-2);
-      padding: 0 var(--space-1);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      color: var(--color-text-muted);
-      font-size: var(--text-xs, 0.75rem);
+      margin-inline-start: var(--k-space-6);
+      padding: 0 var(--k-space-4);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm, 0.75rem);
     }
     &__path {
       width: 100%;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       text-align: end;
       overflow-wrap: anywhere;
     }
     &__badge {
       display: inline-block;
-      padding: 0 var(--space-2);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      color: var(--color-text-muted);
+      padding: 0 var(--k-space-6);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      color: var(--k-text-secondary);
       white-space: nowrap;
 
       &--live {
-        border-color: var(--color-success);
-        color: var(--color-text);
+        border-color: var(--k-success);
+        color: var(--k-text);
       }
     }
     &__actions {
@@ -260,10 +260,10 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       padding-inline-start: 1.25rem;
 
       .collection-tree__badge {
-        margin-inline-start: var(--space-2);
+        margin-inline-start: var(--k-space-6);
       }
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
       overflow-wrap: anywhere;
     }
   }

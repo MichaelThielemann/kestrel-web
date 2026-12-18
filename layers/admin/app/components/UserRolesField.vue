@@ -37,9 +37,9 @@ const hint = computed(() => {
 .user-roles__loading {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font-size: var(--k-text-md);
+  color: var(--k-text-secondary);
 }
 </style>

@@ -73,7 +73,7 @@ function onTabSelect(id: string) {
   .insights {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
 
@@ -82,21 +82,21 @@ function onTabSelect(id: string) {
       display: flex;
       align-items: baseline;
       flex-wrap: wrap;
-      gap: var(--space-2) var(--space-4);
+      gap: var(--k-space-6) var(--k-space-10);
     }
 
     &__title {
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
     }
 
     &__meta {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__missing {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__tabs {
@@ -104,7 +104,7 @@ function onTabSelect(id: string) {
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__tablist {
@@ -123,7 +123,7 @@ function onTabSelect(id: string) {
       }
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }

@@ -63,12 +63,12 @@ function onCopy(): void {
   .insights-value {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     max-width: 100%;
 
     &--redacted,
     &--none {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__text {
@@ -80,7 +80,7 @@ function onCopy(): void {
       white-space: nowrap;
       text-overflow: ellipsis;
       vertical-align: bottom;
-      font-size: var(--text-xs);
+      font-size: var(--k-text-sm);
     }
   }
 }

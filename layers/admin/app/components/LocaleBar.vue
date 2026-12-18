@@ -69,51 +69,51 @@ const up = (s: string) => s.toUpperCase()
   .locale-bar {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__item {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      gap: var(--k-space-4);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
 
       &--active {
-        padding: var(--space-1) var(--space-2);
-        border-radius: var(--radius-sm);
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        color: var(--color-text);
+        padding: var(--k-space-4) var(--k-space-6);
+        border-radius: var(--k-radius-sm);
+        background: var(--k-bg-surface);
+        border: 1px solid var(--k-border);
+        color: var(--k-text);
       }
 
       &--missing {
         border-style: dashed;
-        color: var(--color-text-muted);
+        color: var(--k-text-secondary);
       }
     }
     &__btn {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
-      padding: var(--space-1) var(--space-2);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
+      gap: var(--k-space-4);
+      padding: var(--k-space-4) var(--k-space-6);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
       background: transparent;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       text-decoration: none;
       cursor: pointer;
 
       &:hover {
-        border-color: var(--color-text-muted);
-        color: var(--color-text);
+        border-color: var(--k-text-secondary);
+        color: var(--k-text);
       }
       &--unavailable {
         border-style: dashed;
         cursor: default;
 
         &:hover {
-          border-color: var(--color-border);
-          color: var(--color-text-muted);
+          border-color: var(--k-border);
+          color: var(--k-text-secondary);
         }
       }
       &--add {

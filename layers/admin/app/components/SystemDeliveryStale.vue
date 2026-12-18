@@ -79,14 +79,14 @@ async function onRetry() {
   .delivery-stale {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
 
     &__line {
       display: flex;
       align-items: flex-start;
-      gap: var(--space-2);
-      font-size: var(--text-sm);
-      color: var(--color-text);
+      gap: var(--k-space-6);
+      font-size: var(--k-text-md);
+      color: var(--k-text);
 
       > svg {
         flex: none;
@@ -94,25 +94,25 @@ async function onRetry() {
       }
 
       &[data-tone='waiting'] > svg {
-        color: var(--color-warning);
+        color: var(--k-warning-text);
       }
 
       &[data-tone='failed'] > svg {
-        color: var(--color-danger);
+        color: var(--k-danger-text);
       }
 
       &[data-tone='current'] > svg {
-        color: var(--color-success);
+        color: var(--k-success-text);
       }
 
       &[data-tone='unknown'] > svg {
-        color: var(--color-text-muted);
+        color: var(--k-text-secondary);
       }
     }
 
     &__progress-text {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
 
     &__actions {

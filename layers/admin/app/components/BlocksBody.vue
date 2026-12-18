@@ -190,7 +190,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
   .editor3 {
     display: grid;
     grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 22rem);
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     flex: 1 1 auto;
     min-height: 0;
 
@@ -210,9 +210,9 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
     &__pane-label {
       margin: 0;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
     }
 
     &__tree,
@@ -222,26 +222,19 @@ function onTreeKeydown(e: KeyboardEvent): void {
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
-      padding: var(--space-3);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      background: var(--color-surface);
+      gap: var(--k-space-8);
+      padding: var(--k-space-8);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-lg);
+      background: var(--k-bg-surface);
     }
 
     &__tree {
-      --text-base: 0.875rem;
-      --text-sm: 0.8125rem;
-      --text-lg: 1rem;
-      --text-xl: 1.125rem;
-      --space-3: 0.5rem;
-      --space-4: 0.75rem;
-      --space-5: 1rem;
-      font-size: var(--text-base);
-      line-height: 1.4;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__preview {
-      background: var(--color-bg);
+      background: var(--k-bg-canvas);
     }
 
     &__live {

@@ -241,22 +241,22 @@ function moveChip(from: number, to: number) {
       flex-wrap: nowrap;
       align-items: center;
       gap: 0;
-      min-height: var(--control-height);
-      padding-block: var(--space-2);
-      padding-inline: var(--space-4) var(--space-1);
-      border: 1px solid var(--color-control-border, var(--color-border));
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
+      min-height: var(--k-h-control);
+      padding-block: var(--k-space-6);
+      padding-inline: var(--k-space-10) var(--k-space-4);
+      border: 1px solid var(--k-border-strong);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
 
-      &:focus-within { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-      &[aria-invalid='true'] { border-color: var(--color-danger); }
+      &:focus-within { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
+      &[aria-invalid='true'] { border-color: var(--k-danger); }
 
-      &[data-multiple] { flex-wrap: wrap; gap: var(--space-2); }
+      &[data-multiple] { flex-wrap: wrap; gap: var(--k-space-6); }
     }
     &__chips {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       list-style: none;
       margin: 0;
       padding: 0;
@@ -264,12 +264,12 @@ function moveChip(from: number, to: number) {
     &__chip {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-1);
-      padding: 0 var(--space-1) 0 var(--space-2);
-      background: var(--color-bg);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      font-size: var(--text-sm);
+      gap: var(--k-space-4);
+      padding: 0 var(--k-space-4) 0 var(--k-space-6);
+      background: var(--k-bg-canvas);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      font-size: var(--k-text-md);
     }
     &__chip-remove {
       @include mixins.focus-ring;
@@ -281,8 +281,8 @@ function moveChip(from: number, to: number) {
       border: 0;
       background: transparent;
       cursor: pointer;
-      color: var(--color-text-muted);
-      font-size: var(--text-base);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
       line-height: 1;
     }
     &__chip-move {
@@ -294,8 +294,8 @@ function moveChip(from: number, to: number) {
       border: 0;
       background: transparent;
       cursor: pointer;
-      color: var(--color-text-muted);
-      font-size: var(--text-base);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
       line-height: 1;
 
       opacity: 0;
@@ -314,7 +314,7 @@ function moveChip(from: number, to: number) {
         .ui-combobox__chip-move:not(:disabled) {
           opacity: 1;
           max-width: 1.5rem;
-          padding: 0 var(--space-1);
+          padding: 0 var(--k-space-4);
         }
       }
     }
@@ -322,11 +322,11 @@ function moveChip(from: number, to: number) {
       &__chip-move:not(:disabled) {
         opacity: 1;
         max-width: 1.5rem;
-        padding: 0 var(--space-1);
+        padding: 0 var(--k-space-4);
       }
     }
     &__chip--over {
-      outline: 2px solid var(--color-primary);
+      outline: 2px solid var(--k-accent);
       outline-offset: -2px;
     }
     &__input {
@@ -335,66 +335,66 @@ function moveChip(from: number, to: number) {
       border: 0;
       outline: none;
       background: transparent;
-      color: var(--color-text);
-      font-size: var(--text-base);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
       padding: 0;
       text-overflow: ellipsis;
     }
     &__anchor:not([data-multiple]) .ui-combobox__input { min-inline-size: 4rem; }
     &__icon {
       @include mixins.control-icon;
-      min-block-size: var(--control-icon-size, 1.5rem);
-      min-inline-size: var(--control-icon-size, 1.5rem);
+      min-block-size: var(--k-h-target-min);
+      min-inline-size: var(--k-h-target-min);
     }
     &__content {
-      z-index: calc(var(--z-dropdown) + 1);
+      z-index: calc(var(--k-z-dropdown) + 1);
       width: var(--reka-combobox-trigger-width);
       max-height: 16rem;
       overflow: hidden;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-md);
+      background: var(--k-bg-surface);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      box-shadow: var(--k-shadow-popover);
     }
     &__viewport {
       max-height: 16rem;
       overflow-y: auto;
-      padding: var(--space-1);
+      padding: var(--k-space-4);
     }
     &__placeholder,
     &__input--placeholder {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
     &__error {
-      margin-top: var(--space-1);
-      color: var(--color-danger);
-      font-size: var(--text-sm);
+      margin-top: var(--k-space-4);
+      color: var(--k-danger-text);
+      font-size: var(--k-text-md);
     }
     &__note {
-      padding: var(--space-2) var(--space-3);
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-      &--error { color: var(--color-danger); }
+      padding: var(--k-space-6) var(--k-space-8);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      &--error { color: var(--k-danger-text); }
     }
     &__item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-2);
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-sm);
+      gap: var(--k-space-6);
+      padding: var(--k-space-6) var(--k-space-8);
+      border-radius: var(--k-radius-sm);
       cursor: pointer;
-      font-size: var(--text-base);
+      font-size: var(--k-text-md);
 
-      &[data-highlighted] { background: var(--color-hover); outline: none; }
-      &[data-state='checked'] { font-weight: var(--weight-medium); }
+      &[data-highlighted] { background: var(--k-bg-subtle); outline: none; }
+      &[data-state='checked'] { font-weight: var(--k-weight-medium); }
     }
     &__option {
       display: flex;
       flex: 1;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-1) var(--space-2);
+      gap: var(--k-space-4) var(--k-space-6);
       min-inline-size: 0;
       overflow-wrap: break-word;
     }
@@ -402,13 +402,13 @@ function moveChip(from: number, to: number) {
       display: block;
       flex-shrink: 1;
       min-inline-size: 0;
-      margin-inline: var(--space-2) var(--space-1);
+      margin-inline: var(--k-space-6) var(--k-space-4);
       overflow: hidden;
       line-height: 1.25rem;
       text-overflow: ellipsis;
       cursor: pointer;
     }
-    &__check { color: var(--color-primary-text); }
+    &__check { color: var(--k-accent); }
   }
 }
 </style>

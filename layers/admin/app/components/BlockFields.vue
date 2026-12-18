@@ -101,26 +101,26 @@ function onShownChange(shown: boolean): void {
   .block-fields {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
 
     &__title {
       @include mixins.focus-ring;
       margin: 0;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
     }
     &__empty {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__alert {
       margin: 0;
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-danger);
-      border-radius: var(--radius-sm);
-      color: var(--color-danger);
-      font-size: var(--text-sm);
+      padding: var(--k-space-6) var(--k-space-8);
+      border: 1px solid var(--k-danger);
+      border-radius: var(--k-radius-sm);
+      color: var(--k-danger-text);
+      font-size: var(--k-text-md);
     }
   }
 }

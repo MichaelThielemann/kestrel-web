@@ -22,29 +22,29 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-4);
+    gap: var(--k-space-6);
+    padding: calc(var(--k-space-16) * 2) var(--k-space-10);
     text-align: center;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-lg);
+    background: var(--k-bg-surface);
 
     &__icon {
-      margin-bottom: var(--space-1);
-      color: var(--color-text-subtle);
+      margin-bottom: var(--k-space-4);
+      color: var(--k-text-muted);
     }
     &__title {
-      font-size: var(--text-base);
-      font-weight: var(--weight-medium);
-      color: var(--color-text);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text);
     }
     &__desc {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
       max-width: 40ch;
     }
     &__action {
-      margin-top: var(--space-2);
+      margin-top: var(--k-space-6);
     }
   }
 }

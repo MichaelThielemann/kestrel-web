@@ -204,7 +204,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
   .events {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
@@ -212,33 +212,33 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__status {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-4);
+      gap: var(--k-space-10);
       flex: 0 0 auto;
     }
 
     &__stat {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       min-width: 8rem;
     }
     &__stat-label {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__stat-value {
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
     }
 
     &__bar {
       flex: 0 0 auto;
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
 
     &__mono.events__mono {
-      font-family: var(--font-mono, monospace);
+      font-family: var(--k-font-mono);
     }
 
     &__error {
@@ -249,9 +249,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     }
 
     &__empty {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       text-align: center;
-      padding: var(--space-4);
+      padding: var(--k-space-10);
     }
   }
 }

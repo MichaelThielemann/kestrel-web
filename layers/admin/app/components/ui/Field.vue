@@ -41,23 +41,23 @@ const slotProps = computed(() => ({
   .ui-field {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
 
     &__label {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
     }
     &__required {
-      color: var(--color-danger);
-      margin-inline-start: var(--space-1);
+      color: var(--k-danger-text);
+      margin-inline-start: var(--k-space-4);
     }
     &__hint {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__error {
-      font-size: var(--text-sm);
-      color: var(--color-danger);
+      font-size: var(--k-text-md);
+      color: var(--k-danger-text);
     }
   }
 }

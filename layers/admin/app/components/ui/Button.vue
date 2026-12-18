@@ -134,32 +134,32 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     border: 1px solid transparent;
-    border-radius: var(--radius-md);
-    font-weight: var(--weight-medium);
+    border-radius: var(--k-radius-md);
+    font-weight: var(--k-weight-medium);
     line-height: 1;
     text-decoration: none;
     transition:
-      background-color var(--motion-fast) var(--ease-standard),
-      border-color var(--motion-fast) var(--ease-standard);
+      background-color var(--k-duration) var(--k-ease),
+      border-color var(--k-duration) var(--k-ease);
 
     &--sm {
-      padding: var(--space-1) var(--space-2);
-      font-size: var(--text-sm);
+      padding: var(--k-space-4) var(--k-space-6);
+      font-size: var(--k-text-md);
     }
     &--md {
-      padding: var(--space-2) var(--space-4);
-      font-size: var(--text-base);
+      padding: var(--k-space-6) var(--k-space-10);
+      font-size: var(--k-text-md);
     }
     &--lg {
-      padding: var(--space-3) var(--space-5);
-      font-size: var(--text-lg);
+      padding: var(--k-space-8) var(--k-space-16);
+      font-size: var(--k-text-lg);
     }
 
     &--wrap {
       max-inline-size: 100%;
-      line-height: var(--leading-normal);
+      line-height: var(--k-leading-md);
       text-align: start;
       white-space: normal;
       overflow-wrap: anywhere;
@@ -168,39 +168,39 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     &--primary,
     &--danger {
       &:focus-visible {
-        outline-color: var(--color-focus-on-fill);
+        outline-color: var(--k-bg-surface);
       }
     }
 
     &--primary {
-      background: var(--color-primary);
-      color: var(--color-on-primary);
+      background: var(--k-accent);
+      color: var(--k-on-accent);
 
       &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--color-primary-hover);
+        background: var(--k-accent-hover);
       }
     }
     &--secondary {
-      background: var(--color-surface);
-      color: var(--color-text);
-      border-color: var(--color-control-border, var(--color-border-strong));
+      background: var(--k-bg-surface);
+      color: var(--k-text);
+      border-color: var(--k-border-strong);
 
       &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--color-surface-2);
-        border-color: var(--color-border-strong);
+        background: var(--k-bg-subtle);
+        border-color: var(--k-border-strong);
       }
     }
     &--ghost {
       background: transparent;
-      color: var(--color-text);
+      color: var(--k-text);
 
       &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--color-hover);
+        background: var(--k-bg-subtle);
       }
     }
     &--danger {
-      background: var(--color-danger-solid);
-      color: var(--color-on-danger);
+      background: var(--k-danger);
+      color: var(--k-on-danger);
 
       &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
         filter: brightness(0.93);
@@ -208,29 +208,29 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     }
     &--danger-ghost {
       background: transparent;
-      color: var(--color-danger);
+      color: var(--k-danger-text);
 
       &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--color-danger-soft, var(--color-hover));
+        background: var(--k-danger-tint);
       }
     }
 
     &#{$disabled} {
-      background: var(--color-disabled-bg);
+      background: var(--k-disabled-bg);
       border-color: transparent;
-      color: var(--color-disabled-text);
+      color: var(--k-disabled-text);
       cursor: not-allowed;
     }
     &--secondary#{$disabled} {
       background: transparent;
-      border-color: var(--color-disabled-border);
+      border-color: var(--k-disabled-border);
     }
     &--ghost#{$disabled},
     &--danger-ghost#{$disabled} {
       background: transparent;
     }
     &--danger-ghost#{$disabled} {
-      color: var(--color-disabled-icon);
+      color: var(--k-disabled-text);
     }
   }
 
@@ -242,18 +242,18 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     }
   }
   .ui-button--primary[aria-busy='true'] {
-    background: color-mix(in srgb, var(--color-primary) 60%, transparent);
+    background: color-mix(in srgb, var(--k-accent) 60%, transparent);
   }
   .ui-button--danger[aria-busy='true'] {
-    background: color-mix(in srgb, var(--color-danger-solid) 60%, transparent);
+    background: color-mix(in srgb, var(--k-danger) 60%, transparent);
   }
   :is(.ui-button--primary, .ui-button--danger)[aria-busy='true']:focus-visible {
-    outline-color: var(--color-focus);
+    outline-color: var(--k-focus-ring);
     outline-offset: 2px;
   }
   .ui-button--secondary[aria-busy='true'] {
-    background: color-mix(in srgb, var(--color-surface) 60%, transparent);
-    border-color: color-mix(in srgb, var(--color-control-border, var(--color-border-strong)) 60%, transparent);
+    background: color-mix(in srgb, var(--k-bg-surface) 60%, transparent);
+    border-color: color-mix(in srgb, var(--k-border-strong) 60%, transparent);
   }
 }
 
@@ -265,9 +265,9 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   min-block-size: 1.5rem;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--k-radius-sm);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--k-text-secondary);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -285,10 +285,10 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   min-block-size: 2.5rem;
 }
 #{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
-  color: var(--color-text);
+  color: var(--k-text);
 }
 #{$root} :where(.ui-button--icon:is(.ui-button--disabled, :disabled:not([aria-busy='true']))) {
-  color: var(--color-disabled-icon);
+  color: var(--k-disabled-text);
   cursor: not-allowed;
 }
 

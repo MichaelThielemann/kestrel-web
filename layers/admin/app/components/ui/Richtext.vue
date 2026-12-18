@@ -136,50 +136,50 @@ watchEffect(() => {
 
 #{$root} {
   .ui-richtext {
-    border: 1px solid var(--color-control-border, var(--color-border));
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-surface);
 
     &__loss {
-      margin: var(--space-2);
+      margin: var(--k-space-6);
 
-      p + p { margin-top: var(--space-2); }
+      p + p { margin-top: var(--k-space-6); }
     }
 
     &__content {
       .ProseMirror { white-space: pre-wrap; }
       .tiptap {
-        padding: var(--space-2) var(--space-4);
+        padding: var(--k-space-6) var(--k-space-10);
         min-height: 8rem;
         outline: none;
 
-        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--space-3); }
+        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--k-space-8); }
         :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child { margin-bottom: 0; }
-        ul, ol { padding-inline-start: var(--space-5); }
+        ul, ol { padding-inline-start: var(--k-space-16); }
         blockquote {
-          border-inline-start: 3px solid var(--color-border);
-          padding-inline-start: var(--space-3);
-          color: var(--color-text-muted);
+          border-inline-start: 3px solid var(--k-border);
+          padding-inline-start: var(--k-space-8);
+          color: var(--k-text-secondary);
         }
         pre {
-          background: var(--color-bg);
-          padding: var(--space-3);
-          border-radius: var(--radius-sm);
+          background: var(--k-bg-canvas);
+          padding: var(--k-space-8);
+          border-radius: var(--k-radius-sm);
           overflow-x: auto;
         }
-        strong, b { font-weight: var(--weight-bold); }
+        strong, b { font-weight: var(--k-weight-bold); }
         em, i { font-style: italic; }
         code {
           font-family: ui-monospace, monospace;
           font-size: 0.9em;
-          background: var(--color-bg);
-          padding: 0 var(--space-1);
-          border-radius: var(--radius-sm);
+          background: var(--k-bg-canvas);
+          padding: 0 var(--k-space-4);
+          border-radius: var(--k-radius-sm);
         }
         pre code { background: none; padding: 0; }
-        a { color: var(--color-primary-text); }
-        mark { background: var(--color-highlight); color: var(--color-on-highlight); }
-        hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-4) 0; }
+        a { color: var(--k-accent); }
+        mark { background: var(--k-highlight); color: var(--k-text); }
+        hr { border: 0; border-top: 1px solid var(--k-border); margin: var(--k-space-10) 0; }
       }
     }
   }

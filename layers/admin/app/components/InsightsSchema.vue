@@ -64,48 +64,48 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
   .insights-schema {
     list-style: none;
     margin: 0;
-    padding-inline-start: var(--space-3);
+    padding-inline-start: var(--k-space-8);
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
+    gap: var(--k-space-4);
+    font-size: var(--k-text-md);
 
     &__item {
-      border-inline-start: 2px solid var(--color-border);
-      padding-inline-start: var(--space-2);
+      border-inline-start: 2px solid var(--k-border);
+      padding-inline-start: var(--k-space-6);
     }
 
     &__name {
-      font-weight: var(--weight-medium);
-      margin-inline-end: var(--space-2);
+      font-weight: var(--k-weight-medium);
+      margin-inline-end: var(--k-space-6);
     }
 
     &__type {
-      color: var(--color-text-muted);
-      margin-inline-end: var(--space-2);
+      color: var(--k-text-secondary);
+      margin-inline-end: var(--k-space-6);
     }
 
     &__desc {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
       margin: 0;
     }
 
     &__items-label {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
-      margin: var(--space-1) 0 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      margin: var(--k-space-4) 0 0;
     }
 
     &__note {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
       font-style: italic;
     }
 
     &__truncated {
-      color: var(--color-text-muted);
-      font-size: var(--text-xs);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
       font-style: italic;
       margin: 0;
     }

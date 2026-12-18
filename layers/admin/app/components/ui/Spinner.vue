@@ -33,8 +33,8 @@ const dim = computed(() => (typeof props.size === 'number' ? `${props.size}px` :
     height: var(--ui-spinner-size, 1em);
     border: 2px solid currentColor;
     border-top-color: transparent;
-    border-radius: var(--radius-full);
-    animation: ui-spinner-spin var(--motion-base) linear infinite;
+    border-radius: var(--k-radius-full);
+    animation: ui-spinner-spin var(--k-duration) linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {

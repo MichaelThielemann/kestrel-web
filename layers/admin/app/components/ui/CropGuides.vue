@@ -32,13 +32,13 @@ const percent = (at: number) => `${Math.round(at * 100000) / 1000}%`
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--color-overlay-edge) calc(100% / 3 - 0.5px), var(--color-overlay-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--color-overlay-edge) calc(200% / 3 - 0.5px), var(--color-overlay-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),
-    linear-gradient(to bottom, transparent calc(100% / 3 - 0.5px), var(--color-overlay-edge) calc(100% / 3 - 0.5px), var(--color-overlay-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--color-overlay-edge) calc(200% / 3 - 0.5px), var(--color-overlay-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px));
+    linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),
+    linear-gradient(to bottom, transparent calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px));
 
   &__line {
     position: absolute;
-    background: var(--color-on-overlay);
-    box-shadow: 0 0 0 1px var(--color-overlay);
+    background: var(--k-on-media);
+    box-shadow: 0 0 0 1px var(--k-media-scrim);
 
     &[data-axis='x'] {
       top: 0;
@@ -57,11 +57,11 @@ const percent = (at: number) => `${Math.round(at * 100000) / 1000}%`
 
   &__label {
     position: absolute;
-    padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--color-overlay);
-    color: var(--color-on-overlay);
-    font-size: var(--text-xs);
+    padding: 1px var(--k-space-4);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-media-scrim);
+    color: var(--k-on-media);
+    font-size: var(--k-text-sm);
     line-height: 1.3;
     white-space: nowrap;
   }

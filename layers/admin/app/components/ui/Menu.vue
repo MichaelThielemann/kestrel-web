@@ -35,25 +35,25 @@ const { target: portalTarget } = useAdminPortal()
 #{$root} {
   .ui-menu {
     min-width: 11rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    padding: var(--space-1);
-    z-index: var(--z-popover);
+    background: var(--k-bg-surface);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+    padding: var(--k-space-4);
+    z-index: var(--k-z-popover);
   }
   .ui-menu__item {
     display: block;
     width: 100%;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
+    padding: var(--k-space-4) var(--k-space-8);
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-text-md);
     cursor: pointer;
     user-select: none;
     @include mixins.focus-ring;
-    &[data-highlighted] { background: var(--color-hover); }
-    &[data-disabled] { color: var(--color-text-muted); cursor: default; }
-    &--danger { color: var(--color-danger); }
+    &[data-highlighted] { background: var(--k-bg-subtle); }
+    &[data-disabled] { color: var(--k-text-secondary); cursor: default; }
+    &--danger { color: var(--k-danger-text); }
   }
 }
 </style>

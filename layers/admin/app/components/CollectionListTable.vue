@@ -171,10 +171,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     .list-table__sub {
       display: flex;
       flex-wrap: wrap;
-      gap: 0 var(--space-3);
-      margin-top: var(--space-1);
-      color: var(--color-text-muted);
-      font-size: var(--text-xs, 0.75rem);
+      gap: 0 var(--k-space-8);
+      margin-top: var(--k-space-4);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm, 0.75rem);
     }
 
     .list-table__sub > span {
@@ -184,11 +184,11 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
   .list__badge {
     display: inline-block;
-    margin-inline-start: var(--space-2);
-    padding: 0 var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-xs, 0.75rem);
+    margin-inline-start: var(--k-space-6);
+    padding: 0 var(--k-space-4);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-sm);
+    font-size: var(--k-text-sm, 0.75rem);
     font-style: normal;
     letter-spacing: 0.03em;
   }

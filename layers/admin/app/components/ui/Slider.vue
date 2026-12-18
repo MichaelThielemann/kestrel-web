@@ -57,12 +57,12 @@ const value = computed<number>({
   .ui-slider {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     min-width: 0;
 
     &__label {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
       white-space: nowrap;
 
       &--hidden {
@@ -76,7 +76,7 @@ const value = computed<number>({
       min-width: 0;
       min-height: 1.5rem;
       margin: 0;
-      accent-color: var(--color-primary);
+      accent-color: var(--k-accent);
       cursor: pointer;
 
       &:focus-visible {

@@ -57,19 +57,19 @@ watch(() => props.state, (next, prev) => {
 </template>
 
 <style lang="scss" scoped>
-.media-remove__alert { margin-bottom: var(--space-3); }
+.media-remove__alert { margin-bottom: var(--k-space-8); }
 .media-remove__muted {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  margin: var(--k-space-6) 0 0;
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
 }
 .media-remove__recursive {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--k-space-6);
+  margin-top: var(--k-space-6);
 }
 .media-remove__progress,
-.media-remove__moved { margin-top: var(--space-3); }
-.media-remove__moved { margin-bottom: 0; font-size: var(--text-sm); }
+.media-remove__moved { margin-top: var(--k-space-8); }
+.media-remove__moved { margin-bottom: 0; font-size: var(--k-text-md); }
 </style>

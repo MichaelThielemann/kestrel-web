@@ -49,7 +49,7 @@ async function onRepairPublicMedia() {
   .delivery {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     min-height: 0;
     overflow: hidden;
     flex: 1 1 auto;
@@ -57,21 +57,21 @@ async function onRepairPublicMedia() {
     &__section {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
     &__section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__section-title {
-      font-size: var(--text-lg);
-      font-weight: var(--weight-bold);
+      font-size: var(--k-text-lg);
+      font-weight: var(--k-weight-bold);
     }
     &__desc {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
   }
 }

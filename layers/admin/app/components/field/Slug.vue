@@ -137,26 +137,26 @@ function onFocus(event: FocusEvent) {
 <style lang="scss" scoped>
 .field-slug {
   display: flex; align-items: stretch; min-width: 0;
-  border: 1px solid var(--color-control-border, var(--color-border)); border-radius: var(--radius-md);
-  background: var(--color-surface); overflow: hidden;
+  border: 1px solid var(--k-border-strong); border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface); overflow: hidden;
 }
 .field-slug__prefix {
-  display: inline-flex; align-items: center; padding: var(--space-2) var(--space-4);
-  background: var(--color-surface-2); color: var(--color-text-muted);
-  border-right: 1px solid var(--color-border); font-size: var(--text-sm); white-space: nowrap;
+  display: inline-flex; align-items: center; padding: var(--k-space-6) var(--k-space-10);
+  background: var(--k-bg-subtle); color: var(--k-text-secondary);
+  border-right: 1px solid var(--k-border); font-size: var(--k-text-md); white-space: nowrap;
 }
 .field-slug :deep(.ui-input-wrap) { flex: 1 1 auto; min-width: 0; width: auto; }
 .field-slug :deep(.field-slug__input) {
-  width: 100%; padding: var(--space-2) var(--space-4);
-  border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-base);
+  width: 100%; padding: var(--k-space-6) var(--k-space-10);
+  border: 0; border-radius: 0; background: transparent; color: var(--k-text); font: inherit; font-size: var(--k-text-md);
   &:focus, &:focus-visible { outline: none; }
-  &.field-slug__input--auto { color: var(--color-text-muted); }
+  &.field-slug__input--auto { color: var(--k-text-secondary); }
 }
-.field-slug:focus-within { border-color: var(--color-primary); }
-.field-slug:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.field-slug:focus-within { border-color: var(--k-accent); }
+.field-slug:has(:focus-visible) { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;
-  display: flex; flex-direction: column; gap: var(--space-1);
-  font-size: var(--text-sm); color: var(--color-warning-text);
+  display: flex; flex-direction: column; gap: var(--k-space-4);
+  font-size: var(--k-text-md); color: var(--k-warning-text);
 }
 </style>

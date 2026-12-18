@@ -237,7 +237,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   .editor {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--k-space-16);
     flex: 1 1 auto;
     min-height: 0;
 
@@ -246,12 +246,12 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-3);
-      padding: var(--space-3) var(--space-4);
-      border: 1px solid var(--color-danger);
-      border-radius: var(--radius-sm);
-      color: var(--color-danger);
-      font-size: var(--text-sm);
+      gap: var(--k-space-8);
+      padding: var(--k-space-8) var(--k-space-10);
+      border: 1px solid var(--k-danger);
+      border-radius: var(--k-radius-sm);
+      color: var(--k-danger-text);
+      font-size: var(--k-text-md);
     }
     &__error > span {
       flex: 1 1 14rem;
@@ -262,28 +262,28 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       flex-shrink: 0;
       max-width: 100%;
       border: 1px solid currentColor;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
-      padding: var(--space-1) var(--space-2);
+      padding: var(--k-space-4) var(--k-space-6);
       color: inherit;
       font: inherit;
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
       cursor: pointer;
       white-space: normal;
       text-align: start;
 
       &:hover {
-        background: var(--color-danger);
-        color: var(--color-on-danger);
+        background: var(--k-danger);
+        color: var(--k-on-danger);
       }
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }
     &__actions {
       display: flex;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__hint {
       @include mixins.sr-only;

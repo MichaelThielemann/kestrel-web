@@ -26,15 +26,15 @@ const { t } = useT()
   .session-notice {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
     margin: 0;
-    color: var(--color-danger);
-    font-size: var(--text-sm);
+    color: var(--k-danger-text);
+    font-size: var(--k-text-md);
 
     &--boxed {
-      padding: var(--space-3) var(--space-4);
-      border: 1px solid var(--color-danger);
-      border-radius: var(--radius-sm);
+      padding: var(--k-space-8) var(--k-space-10);
+      border: 1px solid var(--k-danger);
+      border-radius: var(--k-radius-sm);
     }
 
     .ui-icon {
@@ -46,16 +46,16 @@ const { t } = useT()
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
 
     a {
       color: inherit;
-      font-weight: var(--weight-medium);
+      font-weight: var(--k-weight-medium);
       text-decoration: underline;
 
       &:focus-visible {
-        outline: 2px solid var(--color-focus);
+        outline: 2px solid var(--k-focus-ring);
         outline-offset: 2px;
       }
     }

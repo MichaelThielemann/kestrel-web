@@ -54,7 +54,7 @@ watch(() => props.indeterminate, syncIndeterminate)
     @include mixins.focus-ring;
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--color-primary);
+    accent-color: var(--k-accent);
     cursor: pointer;
 
     &:disabled {

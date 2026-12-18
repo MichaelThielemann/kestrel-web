@@ -230,22 +230,22 @@ onUnmounted(() => {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--k-space-6);
 
     &__bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       flex: 0 0 auto;
     }
 
     &__label {
       margin: 0;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
       flex: 0 0 auto;
     }
 
@@ -254,21 +254,21 @@ onUnmounted(() => {
       flex-wrap: wrap;
       align-items: center;
       justify-content: flex-end;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       flex: 1 1 auto;
       min-width: 0;
     }
     &__group {
       display: flex;
       align-items: center;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
 
     .ui-button.block-preview__seg--active {
       &,
       &:hover:not(:disabled) {
-        color: var(--color-on-primary);
-        background: var(--color-primary-solid);
+        color: var(--k-on-accent);
+        background: var(--k-accent);
       }
     }
 
@@ -276,20 +276,20 @@ onUnmounted(() => {
       align-self: stretch;
       width: 1px;
       min-height: 1.25rem;
-      background: var(--color-border);
+      background: var(--k-border);
     }
     &__pct {
       min-width: 3.5ch;
       text-align: right;
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
     &__dims {
       display: flex;
       align-items: center;
-      gap: var(--space-1);
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      gap: var(--k-space-4);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
 
     &__dims .ui-number {
@@ -304,9 +304,9 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
-      border-top: 1px solid var(--color-border);
-      background: var(--color-surface-2);
+      margin: 0 calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8));
+      border-top: 1px solid var(--k-border);
+      background: var(--k-bg-subtle);
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-gutter: stable;
@@ -318,15 +318,15 @@ onUnmounted(() => {
 
     &__viewport {
       flex: 0 0 auto;
-      box-shadow: 0 0 0 1px var(--color-border);
-      background: var(--color-canvas);
+      box-shadow: 0 0 0 1px var(--k-border);
+      background: var(--k-preview-bg);
       overflow: hidden;
       transition: width 160ms ease, height 160ms ease;
     }
     &__canvas {
       display: block;
       border: 0;
-      background: var(--color-canvas);
+      background: var(--k-preview-bg);
       transition: transform 160ms ease;
     }
   }

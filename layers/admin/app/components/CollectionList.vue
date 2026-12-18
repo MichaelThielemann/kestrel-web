@@ -254,7 +254,7 @@ await fetchRows()
 
 #{$root} {
   .list__retry {
-    margin-inline-start: var(--space-3);
+    margin-inline-start: var(--k-space-8);
   }
 
   .list__sr-status,
@@ -273,7 +273,7 @@ await fetchRows()
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
 
@@ -288,24 +288,24 @@ await fetchRows()
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__locales {
       display: flex;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
     }
     &__locale {
-      padding: var(--space-1) var(--space-2);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
-      color: var(--color-text-muted);
+      padding: var(--k-space-4) var(--k-space-6);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-sm);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
       text-decoration: none;
 
       &--active {
-        background: var(--color-surface);
-        color: var(--color-text);
+        background: var(--k-bg-surface);
+        color: var(--k-text);
       }
     }
 
@@ -320,31 +320,31 @@ await fetchRows()
     &__search-status {
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       margin: 0;
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
     &__search-status {
-      padding-block: var(--space-2);
+      padding-block: var(--k-space-6);
     }
     &__searching {
       justify-content: center;
-      padding: var(--space-6) var(--space-4);
+      padding: calc(var(--k-space-16) * 2) var(--k-space-10);
     }
 
     &__new {
       margin-left: auto;
-      padding: var(--space-2) var(--space-4);
-      border-radius: var(--radius-md);
-      background: var(--color-primary);
-      color: var(--color-on-primary);
+      padding: var(--k-space-6) var(--k-space-10);
+      border-radius: var(--k-radius-md);
+      background: var(--k-accent);
+      color: var(--k-on-accent);
       text-decoration: none;
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
 
       &:hover {
-        background: var(--color-primary-hover);
+        background: var(--k-accent-hover);
       }
     }
   }

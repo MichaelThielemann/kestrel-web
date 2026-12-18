@@ -24,7 +24,7 @@ describe.each([
 
   it('draws the keyboard focus ring inwards in the focus colour', () => {
     const ring = ruleBodies(css, `${item}:focus-visible`)
-    expect(ring).toContain('outline: 2px solid var(--color-focus)')
+    expect(ring).toContain('outline: 2px solid var(--k-focus-ring)')
     expect(ring).toContain('outline-offset: -2px')
   })
 

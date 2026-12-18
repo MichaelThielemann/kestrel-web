@@ -31,17 +31,17 @@ const direction = computed(() => sortDirection(props.sort, props.field))
     @include mixins.focus-ring;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
     background: none;
     border: 0;
     padding: 0;
     font: inherit;
-    font-weight: var(--weight-medium);
+    font-weight: var(--k-weight-medium);
     color: inherit;
     cursor: pointer;
 
     &:hover {
-      color: var(--color-text);
+      color: var(--k-text);
     }
   }
 }

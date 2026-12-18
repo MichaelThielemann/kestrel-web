@@ -88,7 +88,7 @@ const filtered = computed(() => {
   .insights-modules {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--k-space-8);
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
@@ -97,12 +97,12 @@ const filtered = computed(() => {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
 
     &__count {
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
     }
 
     &__filter {
@@ -111,8 +111,8 @@ const filtered = computed(() => {
 
     &__empty {
       text-align: center;
-      color: var(--color-text-muted);
-      padding: var(--space-4);
+      color: var(--k-text-secondary);
+      padding: var(--k-space-10);
     }
   }
 }

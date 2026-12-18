@@ -21,19 +21,19 @@ const { t } = useT()
   .field-unsupported {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--k-space-4);
 
     &__label {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-medium);
+      font-size: var(--k-text-md);
+      font-weight: var(--k-weight-medium);
     }
     &__note {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface-2);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
+      padding: var(--k-space-6) var(--k-space-8);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-subtle);
     }
   }
 }

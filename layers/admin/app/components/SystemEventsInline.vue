@@ -96,33 +96,33 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
   .events-inline {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--k-space-10);
 
     &__facts {
       display: grid;
       grid-template-columns: fit-content(60%) minmax(0, 1fr);
-      gap: var(--space-1) var(--space-3);
+      gap: var(--k-space-4) var(--k-space-8);
       margin: 0;
 
       dt {
-        color: var(--color-text-muted);
-        font-size: var(--text-sm);
+        color: var(--k-text-secondary);
+        font-size: var(--k-text-md);
       }
       dd {
         margin: 0;
-        font-weight: var(--weight-medium);
+        font-weight: var(--k-weight-medium);
       }
     }
 
     &__hint {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
 
     &__bar {
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
     }
   }
 }

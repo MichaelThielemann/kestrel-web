@@ -27,34 +27,34 @@ const { t } = useT()
     align-items: center;
     justify-content: center;
     min-height: 100svh;
-    padding: var(--space-5);
-    background: var(--color-bg);
+    padding: var(--k-space-16);
+    background: var(--k-bg-canvas);
 
     &__panel {
       max-width: 32rem;
-      padding: var(--space-5);
-      border: 1px solid var(--color-border);
+      padding: var(--k-space-16);
+      border: 1px solid var(--k-border);
       border-inline-start-width: 4px;
-      border-inline-start-color: var(--color-danger);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
+      border-inline-start-color: var(--k-danger);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
     }
 
     &__title {
-      margin-bottom: var(--space-3);
-      font-size: var(--text-xl);
-      font-weight: var(--weight-bold);
-      color: var(--color-text);
+      margin-bottom: var(--k-space-8);
+      font-size: var(--k-text-xl);
+      font-weight: var(--k-weight-bold);
+      color: var(--k-text);
     }
 
     &__message {
-      margin-bottom: var(--space-3);
-      color: var(--color-text);
+      margin-bottom: var(--k-space-8);
+      color: var(--k-text);
       white-space: pre-wrap;
     }
 
     &__hint {
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
     }
   }
 }

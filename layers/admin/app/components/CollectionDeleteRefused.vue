@@ -30,5 +30,5 @@ const USED_ON_LIMIT = 3
   padding: 0;
   list-style: none;
 }
-.collection-refused__row + .collection-refused__row { border-top: 1px solid var(--color-border); }
+.collection-refused__row + .collection-refused__row { border-top: 1px solid var(--k-border); }
 </style>

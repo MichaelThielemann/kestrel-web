@@ -40,13 +40,13 @@ const shortText = computed(() => {
   .media-variant-chip {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--color-badge-bg);
-    color: var(--color-badge-text);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
+    gap: var(--k-space-4);
+    padding: 2px var(--k-space-4);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-bg-inverse);
+    color: var(--k-on-inverse);
+    font-size: var(--k-text-sm);
+    font-weight: var(--k-weight-bold);
     line-height: 1.35;
     max-width: 100%;
   }

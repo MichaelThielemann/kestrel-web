@@ -167,7 +167,7 @@ async function onLabel(label: string | null): Promise<void> {
 .page-history {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-5);
+  gap: var(--k-space-16);
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -176,8 +176,8 @@ async function onLabel(label: string | null): Promise<void> {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  border-inline-end: 1px solid var(--color-border);
-  padding-inline-end: var(--space-4);
+  border-inline-end: 1px solid var(--k-border);
+  padding-inline-end: var(--k-space-10);
 }
 .page-history__details {
   min-width: 0;
@@ -190,8 +190,8 @@ async function onLabel(label: string | null): Promise<void> {
 }
 .page-history__muted {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
 }
 @media (max-width: 48rem) {
   .page-history {
@@ -204,8 +204,8 @@ async function onLabel(label: string | null): Promise<void> {
   .page-history__tree {
     border-inline-end: 0;
     padding-inline-end: 0;
-    border-block-end: 1px solid var(--color-border);
-    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--k-border);
+    padding-block-end: var(--k-space-8);
   }
 }
 </style>

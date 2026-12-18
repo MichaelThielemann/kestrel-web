@@ -107,15 +107,15 @@ async function confirm() {
 .user-delete {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
 
   p {
     margin: 0;
   }
 
   &__note {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-md);
   }
 }
 </style>

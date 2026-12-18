@@ -85,12 +85,12 @@ const { t } = useT()
     &__row {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       align-items: start;
-      padding: var(--space-3);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
+      padding: var(--k-space-8);
+      border: 1px solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
 
       &--readonly { grid-template-columns: minmax(0, 1fr); }
 
@@ -99,7 +99,7 @@ const { t } = useT()
     }
 
     &__row-wrap--over .ui-repeater__row {
-      outline: 2px solid var(--color-primary);
+      outline: 2px solid var(--k-accent);
       outline-offset: -2px;
     }
 
@@ -107,24 +107,24 @@ const { t } = useT()
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: var(--space-1);
-      padding-top: var(--space-1);
+      gap: var(--k-space-4);
+      padding-top: var(--k-space-4);
       cursor: grab;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       user-select: none;
 
       &:active { cursor: grabbing; }
     }
 
     &__index {
-      font-size: var(--text-sm);
+      font-size: var(--k-text-md);
       line-height: 1;
     }
 
     &__actions {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: var(--k-space-4);
       opacity: 0;
       transition: opacity 0.1s;
     }
@@ -143,16 +143,16 @@ const { t } = useT()
       width: 1.75rem;
       height: 1.75rem;
       border: 1px solid transparent;
-      border-radius: var(--radius-sm);
+      border-radius: var(--k-radius-sm);
       background: transparent;
       cursor: pointer;
-      color: var(--color-text-muted);
+      color: var(--k-text-secondary);
       transition: background 0.1s, border-color 0.1s, color 0.1s;
 
       &:hover:not(:disabled) {
-        background: var(--color-bg);
-        border-color: var(--color-border);
-        color: var(--color-text);
+        background: var(--k-bg-canvas);
+        border-color: var(--k-border);
+        color: var(--k-text);
       }
 
       &:disabled {
@@ -162,11 +162,11 @@ const { t } = useT()
     }
 
     &__remove {
-      color: var(--color-danger);
+      color: var(--k-danger-text);
 
       &:hover:not(:disabled) {
-        color: var(--color-danger);
-        border-color: var(--color-danger);
+        color: var(--k-danger-text);
+        border-color: var(--k-danger);
       }
     }
 

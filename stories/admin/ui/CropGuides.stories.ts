@@ -9,7 +9,7 @@ const meta = {
     components: { CropGuides },
     setup: () => ({ args }),
     template: `
-      <div style="position: relative; width: 28rem; height: 18rem; background: var(--color-surface-muted, var(--color-surface)); border: 1px solid var(--color-border); border-radius: var(--radius-md)">
+      <div style="position: relative; width: 28rem; height: 18rem; background: var(--k-bg-subtle); border: 1px solid var(--k-border); border-radius: var(--k-radius-md)">
         <CropGuides v-bind="args" />
       </div>`,
   }),

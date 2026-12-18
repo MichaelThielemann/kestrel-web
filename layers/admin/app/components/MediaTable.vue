@@ -143,24 +143,24 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 </template>
 
 <style lang="scss" scoped>
-.media-table__ai { margin-inline-start: var(--space-2); }
+.media-table__ai { margin-inline-start: var(--k-space-6); }
 .media-table__row { cursor: pointer; }
-.media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--color-hover), var(--color-hover)), var(--color-bg); }
-.media-table__row.is-selected > td { background: var(--color-active); }
-.media-table__row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--color-primary); }
-.media-table__row.is-drop-target { outline: 2px dashed var(--color-primary); outline-offset: -2px; background: var(--color-surface); }
+.media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+.media-table__row.is-selected > td { background: var(--k-accent-tint); }
+.media-table__row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
+.media-table__row.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: -2px; background: var(--k-bg-surface); }
 .media-table__row.is-blocked { cursor: not-allowed; }
 .media-table__row.is-blocked .media-table__name { opacity: 0.6; }
-.media-table__row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.media-table__row:focus-visible { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
 .media-table__folder,
 .media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-table__folder-line { display: none; margin-block-start: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
-.media-table__processing { margin-inline-start: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+.media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); color: var(--k-text-secondary); }
+.media-table__processing { margin-inline-start: var(--k-space-6); font-size: var(--k-text-sm); color: var(--k-text-secondary); }
 @media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,
   .media-table__col-dimensions { display: none; }
   .media-table__folder-line { display: block; inline-size: 0; min-inline-size: 100%; max-inline-size: none; }
-  .media-table__processing { display: block; margin-inline-start: 0; margin-block-start: var(--space-1); }
+  .media-table__processing { display: block; margin-inline-start: 0; margin-block-start: var(--k-space-4); }
 }
 </style>

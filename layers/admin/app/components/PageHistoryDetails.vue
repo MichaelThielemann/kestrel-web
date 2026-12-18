@@ -160,60 +160,60 @@ function onLabel(): void {
 .history-details {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--k-space-10);
   min-width: 0;
 }
 .history-details__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--k-text-lg);
+  font-weight: var(--k-weight-bold);
 }
 .history-details__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--k-space-4) var(--k-space-8);
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--k-text-md);
 
-  dt { color: var(--color-text-muted); }
+  dt { color: var(--k-text-secondary); }
   dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
 .history-details__live {
-  margin-inline-start: var(--space-1);
-  border: 1px solid var(--color-success);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-success);
+  margin-inline-start: var(--k-space-4);
+  border: 1px solid var(--k-success);
+  border-radius: var(--k-radius-sm);
+  padding: 0 var(--k-space-4);
+  font-size: var(--k-text-sm);
+  color: var(--k-success-text);
 }
 .history-details__section {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 .history-details__actions {
   margin-top: auto;
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
+  border-top: 1px solid var(--k-border);
+  padding-top: var(--k-space-8);
 }
 .history-details__gap {
   margin: 0;
 }
 .history-details__muted {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
 }
 .history-details__diff {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--k-text-md);
   overflow-wrap: anywhere;
 }
 .history-details__blocks {
   margin: 0;
-  padding-inline-start: var(--space-4);
-  font-size: var(--text-sm);
+  padding-inline-start: var(--k-space-10);
+  font-size: var(--k-text-md);
   overflow-wrap: anywhere;
 }
 </style>

@@ -44,21 +44,21 @@ function next() {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--k-space-8);
     }
     &__page {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
 
     &__perpage {
       display: inline-flex;
       flex: none;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--k-space-6);
       margin-inline-start: auto;
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
+      font-size: var(--k-text-md);
+      color: var(--k-text-secondary);
     }
   }
 }
