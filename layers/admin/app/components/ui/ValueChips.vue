@@ -43,7 +43,9 @@ defineProps<{ labels: string[] }>()
     max-inline-size: 100%;
 
     > .ui-badge[data-variant='chip'] {
-      padding-inline: var(--k-space-6);
+      padding-inline: calc(var(--k-space-6) - var(--k-line));
+      border: var(--k-line) solid var(--k-border);
+      background: var(--k-bg-surface);
     }
   }
   .ui-value-chips__text {
