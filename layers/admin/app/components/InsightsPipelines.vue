@@ -39,7 +39,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
         <template #head>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
           <th scope="col">{{ t('insights.colSteps') }}</th>
-          <th scope="col">{{ t('insights.colTriggers') }}</th>
+          <th scope="col" class="insights-pipelines__triggers">{{ t('insights.colTriggers') }}</th>
           <th scope="col" class="insights-num">{{ t('insights.colRuns') }}</th>
           <th scope="col" class="insights-num">{{ t('insights.colFailed') }}</th>
           <th scope="col" class="insights-num">{{ t('insights.colP95') }}</th>
@@ -50,16 +50,16 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
-                  <span v-if="segment.kind === 'step'" class="insights-chip" :title="segment.step.module">{{ segment.step.spec }}</span>
+                  <span v-if="segment.kind === 'step'" class="insights-chip" :title="segment.step.module"><KestrelInsightsName :name="segment.step.spec" /></span>
                   <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')" :title="t('insights.pipelines.atomic')">
-                    <span v-for="s in segment.steps" :key="s.spec" class="insights-chip" :title="s.module">{{ s.spec }}</span>
+                    <span v-for="s in segment.steps" :key="s.spec" class="insights-chip" :title="s.module"><KestrelInsightsName :name="s.spec" /></span>
                   </span>
                 </template>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip" :title="tr.label">{{ tr.label }}</span>
+                <span v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip" :title="tr.label"><KestrelInsightsName :name="tr.label" /></span>
               </div>
             </td>
             <td class="insights-num">{{ statsByName.get(p.name)?.count ?? '—' }}</td>
@@ -102,6 +102,12 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 
     &__filter {
       max-width: 20rem;
+    }
+
+    &__triggers {
+      @media (min-width: 64rem) {
+        min-width: 14rem;
+      }
     }
 
     &__empty {

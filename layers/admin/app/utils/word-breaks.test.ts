@@ -6,6 +6,7 @@ describe('wordBreakParts', () => {
     expect(wordBreakParts('recordAttemptedUsername')).toEqual(['record', 'Attempted', 'Username'])
     expect(wordBreakParts('bootstrap.passwordHash')).toEqual(['bootstrap.', 'password', 'Hash'])
     expect(wordBreakParts('audit/persistence')).toEqual(['audit/', 'persistence'])
+    expect(wordBreakParts('kestrel-persistence:createEntry')).toEqual(['kestrel-', 'persistence:', 'create', 'Entry'])
     expect(wordBreakParts('URL')).toEqual(['URL'])
     expect(wordBreakParts('')).toEqual([])
   })
