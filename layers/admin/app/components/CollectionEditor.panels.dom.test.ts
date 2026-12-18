@@ -99,7 +99,7 @@ async function mountSingle(collection: string, body: unknown[] = [first, second]
 }
 
 const order = (wrapper: Awaited<ReturnType<typeof mountSingle>>) => wrapper.findAll('.editor3__tree [data-block-id]').map((node) => node.attributes('data-block-id'))
-const visible = (wrapper: Awaited<ReturnType<typeof mountSingle>>, selector: string) => (wrapper.get(selector).element as HTMLElement).style.display !== 'none'
+const visible = (wrapper: Awaited<ReturnType<typeof mountSingle>>, selector: string) => !(wrapper.get(selector).attributes('style') ?? '').includes('display: none')
 
 describe('block editor panels', () => {
   it('names the selected block in the inspector and moves, duplicates and removes it from there', async () => {
