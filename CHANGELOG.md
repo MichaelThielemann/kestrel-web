@@ -123,6 +123,10 @@
 
 ### Added
 
+- `choiceField` takes `sortable: true` together with `multiple: true`: the admin lists the chosen values as numbered
+  rows the editor reorders by arrow buttons, by dragging the grip, or with Space and the arrow keys on the grip, each
+  move announced to screen readers, and adds further values from a select below. The stored array keeps the order of
+  the rows; the block schema does not change. Without `multiple`, or together with `display`, `choiceField` throws.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different

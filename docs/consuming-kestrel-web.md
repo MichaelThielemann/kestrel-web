@@ -1830,7 +1830,7 @@ needs a new major and is listed under Breaking.
 | `numberField` | `number` | `min`, `max`, `integer`, `decimals`, `unit`, `units` |
 | `booleanField` | `boolean` | — |
 | `datetimeField` | `number` (ms epoch) | `precision` |
-| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display` |
+| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
 | `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` |
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |

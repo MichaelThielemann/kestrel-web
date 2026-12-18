@@ -897,6 +897,8 @@ export const de: Record<CatalogKey, string> = {
   'field.repeater.duplicate_label': 'Eintrag {n} duplizieren',
   'field.repeater.remove_label': 'Eintrag {n} entfernen',
   'field.repeater.add': 'Eintrag hinzufügen',
+  'field.choice.add': 'Wert hinzufügen',
+  'field.choice.addTo': 'Wert zu {name} hinzufügen',
   'field.media.empty': 'Keine Medien ausgewählt.',
   'field.media.add': 'Medien hinzufügen',
   'field.media.replace': 'Ersetzen',

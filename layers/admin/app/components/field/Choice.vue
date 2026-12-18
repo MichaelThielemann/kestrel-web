@@ -6,6 +6,8 @@ import UiSelect from '../ui/Select.vue'
 import UiValueChips from '../ui/ValueChips.vue'
 import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
+import UiSortList from '../ui/SortList.vue'
+import { reorder } from '../../utils/reorder'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -15,16 +17,18 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
 
-const { lang } = useT()
+const { t, lang } = useT()
 
 const cfg = computed(() => {
   const field = props.field
-  if (!fieldIs(field, 'choice')) return { choices: [] as { label: string; value: string }[], multiple: false, buttons: false }
+  if (!fieldIs(field, 'choice')) return { choices: [] as { label: string; value: string }[], multiple: false, buttons: false, sortable: false }
   const o = field.options
+  const sortable = !!o.multiple && !!o.sortable
   return {
     choices: o.choices.map((c) => ({ ...c, label: resolveLocalized(c.label, lang.value) ?? c.value })),
     multiple: !!o.multiple,
-    buttons: o.display === 'buttons',
+    buttons: !sortable && o.display === 'buttons',
+    sortable,
   }
 })
 const required = computed(() => !!props.field.required)
@@ -46,6 +50,15 @@ const multi = computed<string[]>({
   get: () => (Array.isArray(model.value) ? model.value : []),
   set: (v) => { model.value = v },
 })
+
+const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
+const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
+const remaining = computed(() => cfg.value.choices.filter((c) => !multi.value.includes(c.value)))
+const addChoice = (value: string | null | undefined) => {
+  if (value && !multi.value.includes(value)) multi.value = [...multi.value, value]
+}
+const moveChoice = (from: number, to: number) => { multi.value = reorder(multi.value, from, to) }
+const removeChoice = (value: string) => { multi.value = multi.value.filter((v) => v !== value) }
 </script>
 
 <template>
@@ -57,6 +70,33 @@ const multi = computed<string[]>({
       <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :error="error" :required="required">
+    <template #default="f">
+      <div class="field-choice-sort">
+        <UiSortList
+          v-if="sortItems.length"
+          :items="sortItems"
+          :label="name"
+          :disabled="disabled"
+          :reorderable="!disabled"
+          :removable="!disabled"
+          numbered
+          @move="moveChoice"
+          @remove="removeChoice"
+        />
+        <UiSelect
+          v-if="!disabled && remaining.length"
+          :model-value="null"
+          :options="remaining"
+          :placeholder="t('field.choice.add')"
+          :aria-label="t('field.choice.addTo', { name })"
+          :aria-describedby="f['aria-describedby']"
+          :aria-invalid="f['aria-invalid']"
+          @update:model-value="addChoice"
+        />
+      </div>
+    </template>
+  </UiFieldset>
   <UiFieldset v-else :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <UiButtonGroup
@@ -77,3 +117,11 @@ const multi = computed<string[]>({
     </template>
   </UiFieldset>
 </template>
+
+<style lang="scss" scoped>
+.field-choice-sort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-6);
+}
+</style>

@@ -895,6 +895,8 @@ export const en = {
   'field.repeater.duplicate_label': 'Duplicate item {n}',
   'field.repeater.remove_label': 'Remove item {n}',
   'field.repeater.add': 'Add item',
+  'field.choice.add': 'Add a value',
+  'field.choice.addTo': 'Add a value to {name}',
   'field.media.empty': 'No media selected.',
   'field.media.add': 'Add media',
   'field.media.replace': 'Replace',

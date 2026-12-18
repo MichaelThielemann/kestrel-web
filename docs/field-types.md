@@ -229,6 +229,27 @@ Ctrl+Z, Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo the whole record unless the 
 or a `contenteditable` element, which keep their own undo. A field with an undo of its own keeps the focus in such an
 element, or calls `preventDefault()` on the undo keys it handles; otherwise the record's undo runs as well.
 
+### The choice field
+
+`choice` (from `choiceField`, or a collection's `enum`) stores one value or, with `multiple`, a list of values from
+`choices`. A single choice is a select; a multiple choice shows checkboxes, or a button group with
+`display: "buttons"`. Both store the values in the order they were ticked.
+
+`sortable: true` together with `multiple: true` lets the editor put the chosen values in order:
+
+```ts
+colours: choiceField({ choices: [{ value: "red" }, { value: "green" }, { value: "blue" }], multiple: true, sortable: true }),
+```
+
+The field then lists the chosen values as numbered rows with a select below that adds one of the others at the end.
+A row moves by its up and down arrows, by dragging its grip, or from the keyboard: Space on the grip lifts it, the
+arrow keys move it, Space drops it and Escape puts it back; a screen reader hears each move. The stored value stays
+an array of values, in the order of the rows, and the block schema is the same as without `sortable`. A stored value
+that is no longer one of the `choices` keeps its row under its raw value, so it can be removed. A read-only field
+shows the values in their stored order. `sortable` takes the place of `display`: the types refuse it without
+`multiple: true` or together with `display`, and so does `choiceField` at run time, which fails the block build with
+the reason.
+
 ### The media field
 
 `media` (from `mediaField`, or a collection's `ref(media)`) stores media ids, one or a list with

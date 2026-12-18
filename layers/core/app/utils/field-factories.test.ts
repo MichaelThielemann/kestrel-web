@@ -43,3 +43,23 @@ describe("media field accept", () => {
     expect(mediaField({ accept: ["video/*", ".mp4"] })[KESTREL_FIELD].options).toEqual({ accept: ["video/*", ".mp4"] });
   });
 });
+
+describe("sortable choice field", () => {
+  const choices = [{ value: "red" }, { value: "blue" }];
+
+  it("serializes sortable next to multiple and stores an array", () => {
+    const declaration = choiceField({ choices, multiple: true, sortable: true });
+    expect(declaration[KESTREL_FIELD].options).toEqual({ choices, multiple: true, sortable: true });
+    expect(declaration.type).toBe(Array);
+  });
+
+  it("refuses sortable on a single choice with a message that names the missing option", () => {
+    // @ts-expect-error sortable needs multiple: true
+    expect(() => choiceField({ choices, sortable: true })).toThrow("`sortable` needs `multiple: true`");
+  });
+
+  it("refuses sortable together with display", () => {
+    // @ts-expect-error sortable takes the place of display
+    expect(() => choiceField({ choices, multiple: true, sortable: true, display: "buttons" })).toThrow("drop `display`");
+  });
+});

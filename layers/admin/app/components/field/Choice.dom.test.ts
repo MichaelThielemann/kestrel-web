@@ -1,0 +1,114 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it } from 'vitest'
+import { h, provide, ref } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
+import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { boundaryCast } from '#kestrel/cast'
+import { viewOnlyKey } from '../../composables/useViewOnly'
+import FieldChoice from './Choice.vue'
+
+const choices = [{ label: 'Red', value: 'red' }, { label: 'Green', value: 'green' }, { label: 'Blue', value: 'blue' }]
+
+function field(options: Record<string, unknown>): FieldDef {
+  return boundaryCast<FieldDef>({ type: 'choice', required: false, options: { choices, ...options } }, 'json')
+}
+
+async function mountChoice(options: Record<string, unknown>, modelValue: string | string[] | null, extra: Record<string, unknown> = {}) {
+  const updates: unknown[] = []
+  const wrapper = await mountSuspended(FieldChoice, {
+    props: { field: field(options), name: 'Colours', locale: 'en', modelValue, 'onUpdate:modelValue': (v: unknown) => updates.push(v), ...extra },
+    attachTo: document.body,
+  })
+  return { wrapper, updates }
+}
+
+describe('field/Choice sortable', () => {
+  it('lists the chosen values in their stored order, numbered, with the unchosen ones to add', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'])
+    expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Blue', 'Red'])
+    expect(wrapper.findAll('.ui-sort-row__pos').map((n) => n.text())).toEqual(['1', '2'])
+    expect(wrapper.findAll('select option:not([disabled])').map((o) => o.text())).toEqual(['Green'])
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('moves a value with the arrow buttons and stores the new order', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red', 'green'])
+    await wrapper.get('li[data-key="green"] [data-sort="up"]').trigger('click')
+    expect(updates.at(-1)).toEqual(['blue', 'green', 'red'])
+    wrapper.unmount()
+  })
+
+  it('moves a value by pointer drag and stores the new order', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red', 'green'])
+    const rows = wrapper.findAll('li')
+    rows.forEach((row, i) => {
+      row.element.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 34 })
+    })
+    const grip = rows[2]!.get('[data-sort="grip"]')
+    await grip.trigger('pointerdown', { pointerId: 3, clientY: 90 })
+    await grip.trigger('pointermove', { pointerId: 3, clientY: 5 })
+    await grip.trigger('pointerup', { pointerId: 3, clientY: 5 })
+    expect(updates.at(-1)).toEqual(['green', 'blue', 'red'])
+    wrapper.unmount()
+  })
+
+  it('adds a value at the end and removes one, keeping the rest in order', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'])
+    await wrapper.get('select').setValue('green')
+    expect(updates.at(-1)).toEqual(['blue', 'red', 'green'])
+    await wrapper.get('li[data-key="blue"] [data-sort="remove"]').trigger('click')
+    expect(updates.at(-1)).toEqual(['red'])
+    wrapper.unmount()
+  })
+
+  it('keeps a stored value that is no longer a choice visible, so it can be removed', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['red', 'purple'])
+    expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Red', 'purple'])
+    await wrapper.get('li[data-key="purple"] [data-sort="remove"]').trigger('click')
+    expect(updates.at(-1)).toEqual(['red'])
+    wrapper.unmount()
+  })
+
+  it('names the add control after the field', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, [])
+    expect(wrapper.get('select').attributes('aria-label')).toBe(en['field.choice.addTo'].replace('{name}', 'Colours'))
+    expect(wrapper.find('.ui-sort-list').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows the order without controls when the field is disabled', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'], { disabled: true })
+    expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Blue', 'Red'])
+    expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
+    expect(wrapper.find('[data-sort="remove"]').exists()).toBe(false)
+    expect(wrapper.find('select').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the checkboxes of a multiple choice without sortable', async () => {
+    const { wrapper } = await mountChoice({ multiple: true }, ['blue'])
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(3)
+    expect(wrapper.find('.ui-sort-list').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('ignores sortable on a single choice and keeps the select', async () => {
+    const { wrapper } = await mountChoice({ sortable: true }, 'red')
+    expect(wrapper.find('.ui-sort-list').exists()).toBe(false)
+    expect(wrapper.get('select').element.value).toBe('red')
+    wrapper.unmount()
+  })
+
+  it('shows the stored order to a reader who may not write', async () => {
+    const Host = {
+      setup() {
+        provide(viewOnlyKey, ref(true))
+        return () => h(FieldChoice, { field: field({ multiple: true, sortable: true }), name: 'Colours', locale: 'en', modelValue: ['blue', 'green', 'red'] })
+      },
+    }
+    const wrapper = await mountSuspended(Host)
+    expect(wrapper.findAll('.ui-value-chips li').map((li) => li.text())).toEqual(['Blue', 'Green', 'Red'])
+    expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
+  })
+})

@@ -94,9 +94,19 @@ export interface ChoiceFieldOptions extends BaseFieldOptions {
   choices: { value: string; label?: Localized }[];
   display?: "select" | "buttons" | "checkboxes";
 }
-export function choiceField(opts: ChoiceFieldOptions & { multiple: true }): FieldProp<string[] | null>;
-export function choiceField(opts: ChoiceFieldOptions & { multiple?: false }): FieldProp<string | null>;
-export function choiceField(opts: ChoiceFieldOptions & { multiple?: boolean }): FieldProp<string | string[] | null> {
+/** Options of a multiple choice whose chosen values the editor puts in order. `sortable` takes the place of `display`. */
+export interface SortableChoiceFieldOptions extends BaseFieldOptions {
+  choices: { value: string; label?: Localized }[];
+  multiple: true;
+  /** Shows the chosen values as a list the editor reorders; the stored array keeps that order. */
+  sortable: true;
+  display?: never;
+}
+export function choiceField(opts: SortableChoiceFieldOptions | (ChoiceFieldOptions & { multiple: true; sortable?: false })): FieldProp<string[] | null>;
+export function choiceField(opts: ChoiceFieldOptions & { multiple?: false; sortable?: false }): FieldProp<string | null>;
+export function choiceField(opts: (ChoiceFieldOptions | Omit<SortableChoiceFieldOptions, "multiple" | "sortable">) & { multiple?: boolean; sortable?: boolean }): FieldProp<string | string[] | null> {
+  if (opts.sortable && !opts.multiple) throw new Error("choiceField: `sortable` needs `multiple: true`");
+  if (opts.sortable && opts.display !== undefined) throw new Error("choiceField: `sortable` shows its own list; drop `display`");
   return prop(serialize("choice", opts), opts.multiple ? Array : String);
 }
 
