@@ -70,6 +70,7 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}) {
       fieldKeys: FIELD_KEYS,
       fieldLabels: { layout: 'Layout', shareImage: 'Share image' },
       blocksField: 'body',
+      expectedUpdatedAt: 5,
     },
     attachTo: document.body,
   })

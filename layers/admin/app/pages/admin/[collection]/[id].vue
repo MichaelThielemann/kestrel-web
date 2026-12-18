@@ -137,9 +137,8 @@ const translationScope = computed(() =>
 )
 
 async function onSaved(record: unknown) {
-  if (id !== 'new') return
   const newId = boundaryCast<{ id?: string } | null>(record, 'json')?.id
-  if (!newId) return
+  if (!newId || newId === id) return
   const result = await runAction(leaveEditor, {
     navigate,
     bypassGuard,
@@ -189,6 +188,8 @@ async function confirmDeleteTranslation() {
   if (!target) return
   const r = await runAction(deleteTranslation, {
     deps, collection, id, locale: currentLocale.value, confirmed: true, ops: deleteOps, navigate, bypassGuard,
+    expectedUpdatedAt: editorRef.value?.expectedUpdatedAt ?? null,
+    onStale: () => editorRef.value?.checkFreshness(),
     to: `/admin/${collection}/${id}?locale=${target}`,
   })
   toastUnexpected(deps, r)
@@ -275,8 +276,10 @@ async function confirmDeleteTranslation() {
       :field-keys="editorRef?.fieldKeys ?? []"
       :field-labels="fieldLabels"
       :blocks-field="editorRef?.blocksField ?? ''"
+      :expected-updated-at="editorRef?.expectedUpdatedAt ?? null"
       @update:open="historyOpen = $event"
       @restored="onRestored"
+      @stale="editorRef?.checkFreshness()"
     />
     </template>
   </section>

@@ -34,6 +34,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 const {
   formError, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, draftOffer, restoreDraft, discardDraft,
+  conflict, storedChange,
 } = f
 
 const noChangesId = useId()
@@ -43,6 +44,10 @@ const { primary: primaryLocale } = useContentLocales()
 
 const renderable = computed(() =>
   Object.fromEntries(Object.entries(f.renderableFields.value).map(([name, field]) => [name, asFieldDef(withStatusWords(name, field, workflow.value, t))])),
+)
+
+const conflictFields = computed(() =>
+  Object.fromEntries(Object.entries(f.fields.value).map(([name, field]) => [name, withStatusWords(name, field, workflow.value, t)])),
 )
 
 const heading = computed(() => recordTitle(renderable.value, f.values))
@@ -95,6 +100,8 @@ defineExpose({
   fieldKeys,
   blocksField: f.blocksField,
   reload: f.reload,
+  expectedUpdatedAt: f.expectedUpdatedAt,
+  checkFreshness: f.checkFreshness,
 } satisfies EditorExposeSource)
 
 await f.ready
@@ -126,6 +133,18 @@ async function setStatus(next: string) {
   else await focusFirstInvalid()
 }
 
+async function onResolveConflict(mine: string[]) {
+  const r = await f.resolveOverlap(mine)
+  if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
+}
+
+async function onRecreate() {
+  const r = await f.recreate()
+  if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
+}
+
 async function onCopyTranslation(source: string) {
   const confirmed = !dirty.value || confirm(t('editor.copyOverwriteConfirm', { locale: source.toUpperCase() }))
   if (confirmed) await f.copyTranslation(source, confirmed)
@@ -150,6 +169,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     </p>
     <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
     <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
+    <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
     <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
     <KestrelTranslationCopyBanner
       v-if="showCopyTranslation && canWrite"
@@ -175,6 +195,18 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiButton type="button" variant="secondary" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
       <span :id="noChangesId" class="editor__hint">{{ t('editor.noChangesToSave') }}</span>
     </div>
+    <KestrelEditorConflictDialog
+      v-if="conflict"
+      :conflict="conflict"
+      :fields="conflictFields"
+      :values="fieldValues"
+      :blocks-field="f.blocksField.value"
+      :busy="saving"
+      @resolve="onResolveConflict"
+      @take-stored="f.takeStored"
+      @recreate="onRecreate"
+      @close="f.dismissConflict"
+    />
   </form>
 </template>
 

@@ -16,6 +16,9 @@ import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
 import { useEditDraft } from './useEditDraft'
+import { useEditFormFreshness } from './useEditFormFreshness'
+import { headAuthor } from '../utils/revision-author'
+import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -91,7 +94,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
@@ -250,13 +253,31 @@ export function useEditForm(opts: UseEditFormOptions) {
     recheckSession,
     editorOpen,
     toasts: useToast(),
+    locale,
+    baseline,
+    loadedUpdatedAt,
+    readStored: () => readStored(),
+    rebaseOnto,
   })
-  const { copyTranslation, revealError, registerRevealError } = actions
+  const { copyTranslation, revealError, registerRevealError, conflict } = actions
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
   const submit = (): Promise<SubmitResult> => (canWrite.value ? actions.submit() : refused())
   const setStatus = (next: string): Promise<SubmitResult> => (canWrite.value ? actions.setStatus(next) : refused())
 
   const ready = init().then(() => draft.begin())
+
+  const freshness = useEditFormFreshness({
+    enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
+    dirty: () => dirty.value,
+    loadedUpdatedAt: () => loadedUpdatedAt.value,
+    fieldKeys,
+    baseline: () => baseline.value,
+    readStored: () => readStored(true),
+    apply: (record) => rebaseOnto(record, {}),
+    reload,
+    confirmDiscard: () => confirmDiscard(deps.t('editor.discardConfirm')),
+    author: () => headAuthor(deps, collection, id, locale.value),
+  })
 
   return {
     collection,
@@ -310,6 +331,16 @@ export function useEditForm(opts: UseEditFormOptions) {
     submit,
     setStatus,
     reload,
+    expectedUpdatedAt: loadedUpdatedAt,
+    conflict,
+    resolveOverlap: actions.resolveOverlap,
+    takeStored: actions.takeStored,
+    recreate: (): Promise<SubmitResult> => (capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create') ? actions.recreate() : refused()),
+    dismissConflict: actions.dismissConflict,
+    storedChange: freshness.change,
+    checkFreshness: freshness.check,
+    reloadStored: freshness.reload,
+    dismissStoredChange: freshness.dismiss,
     registerRevealError,
     revealError,
     undo,

@@ -26,7 +26,7 @@ function fakeOps() {
   return { ops, errors, refused }
 }
 
-const scope = { collection: 'pages', id: 'p 1', locale: 'de' }
+const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt: 5 }
 const LABELS = { title: 'Title', teaser: 'Teaser' }
 
 describe('loadRevisions', () => {
@@ -64,7 +64,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh })
 
     expect(result).toEqual({ ok: true, result: null })
-    expect(calls[0]).toEqual({ route: { method: 'POST', path: '/admin/pages/p%201/revisions/r1/restore' }, body: undefined, query: { locale: 'de' } })
+    expect(calls[0]).toEqual({ route: { method: 'POST', path: '/admin/pages/p%201/revisions/r1/restore' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } })
     expect(refresh).toHaveBeenCalledOnce()
     expect(toast.success).toHaveBeenCalledWith('revisions.restored')
   })
@@ -86,6 +86,28 @@ describe('restoreRevision', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toEqual([])
+  })
+
+  it('says the record was stored meanwhile, lets the restore be tried again and asks the editor to check the record', async () => {
+    const { deps } = fakeDeps([apiError(409, 'pages/p 1 was changed since it was read', { reason: 'stale', updatedAt: 9 })])
+    const { ops, errors, refused } = fakeOps()
+    const refresh = vi.fn()
+    const onStale = vi.fn()
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh, onStale })
+
+    expect(result).toEqual({ ok: false, error: 'revisions.restoreStale' })
+    expect(errors).toEqual([null, 'revisions.restoreStale'])
+    expect(refused).toEqual([false])
+    expect(onStale).toHaveBeenCalledOnce()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('sends no token for a record the editor holds none of', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'p1' }])
+    const { ops } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, expectedUpdatedAt: null, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+
+    expect(calls[0]?.query).toEqual({ locale: 'de' })
   })
 
   it('explains a 409 as a version without stored content and leaves the editor untouched', async () => {

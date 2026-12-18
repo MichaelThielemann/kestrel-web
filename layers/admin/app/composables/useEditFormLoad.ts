@@ -4,6 +4,7 @@ import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types
 import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { initialValues, mergeInFlightEdits, slugFromWire, snapshotValues, stripLinkResolution } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
+import type { StoredRecord } from '../utils/save-conflict'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import type { ValueVersions, ValueVersionsHandle } from './useValueVersions'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
@@ -61,9 +62,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     inFlightSnapshot = snap
   }
 
-  function rebaseline(source: Record<string, unknown> | null) {
-    stored.value = source !== null
-    loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
+  function formValuesOf(source: Record<string, unknown> | null): Record<string, unknown> {
     const next = initialValues(fields.value)
     if (source) {
       for (const k of fieldKeys()) {
@@ -73,6 +72,13 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     if (blocksField.value) next[blocksField.value] ??= []
 
     for (const k of slugKeys.value) next[k] = slugFromWire(next[k], homeSlugOf(schema.value))
+    return next
+  }
+
+  function rebaseline(source: Record<string, unknown> | null) {
+    stored.value = source !== null
+    loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
+    const next = formValuesOf(source)
 
     const merged = inFlightSnapshot ? mergeInFlightEdits(next, inFlightSnapshot, snapshotValues(values)) : next
     for (const k of Object.keys(merged)) {
@@ -90,17 +96,40 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     baselineGeneration.value += 1
   }
 
-  async function loadRow(): Promise<Document | null> {
+  async function loadRow(background = false): Promise<Document | null> {
+    const options = { query: { locale: locale.value }, ...(background ? { background } : {}) }
     if (mode.value === 'single') {
       try {
         const verb = capabilities.hasVerb(collection, 'getAny') ? 'getAny' : 'get'
-        return await api<Document>(capabilities.verbRoute(collection, verb), { query: { locale: locale.value } })
+        return await api<Document>(capabilities.verbRoute(collection, verb), options)
       } catch (e) {
         if (apiErrorCode(e) !== 'NOT_FOUND') throw e
         return null
       }
     }
-    return id === 'new' ? null : await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: locale.value } })
+    return id === 'new' ? null : await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), options)
+  }
+
+  async function readStored(background = false): Promise<StoredRecord | null> {
+    if (id === 'new' && mode.value === 'multi') return null
+    let row: Document | null
+    try {
+      row = await loadRow(background)
+    } catch (e) {
+      if (apiErrorCode(e) === 'NOT_FOUND') return null
+      throw e
+    }
+    if (row === null || typeof row.updatedAt !== 'number') return null
+    return { row, values: formValuesOf(row), updatedAt: row.updatedAt }
+  }
+
+  function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
+    setTranslations(record.row)
+    rebaseline(record.row)
+    for (const [k, value] of Object.entries(keep)) {
+      values[k] = value
+      versions.bump(k)
+    }
   }
 
   async function reload() {
@@ -129,5 +158,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadPrimaryTitle(), loadDelivery()])
   }
 
-  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, loadedUpdatedAt, baselineGeneration }
+  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration }
 }

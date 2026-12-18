@@ -1,0 +1,109 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import type { StoredRecord } from '../utils/save-conflict'
+import { useEditFormFreshness, type UseEditFormFreshnessOptions } from './useEditFormFreshness'
+
+const BASELINE = { title: 'Old', teaser: 'Short' }
+
+function stored(values: Record<string, unknown>, updatedAt = 9): StoredRecord {
+  return { row: { id: 'p1', createdAt: 1, updatedAt }, values, updatedAt }
+}
+
+async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
+  const apply = vi.fn()
+  const reload = vi.fn(() => Promise.resolve())
+  const options: UseEditFormFreshnessOptions = {
+    enabled: () => true,
+    dirty: () => false,
+    loadedUpdatedAt: () => 2,
+    fieldKeys: () => ['title', 'teaser'],
+    baseline: () => BASELINE,
+    readStored: () => Promise.resolve(stored({ title: 'New', teaser: 'Short' })),
+    apply,
+    reload,
+    confirmDiscard: () => true,
+    author: () => Promise.resolve('Alex'),
+    ...over,
+  }
+  let api: ReturnType<typeof useEditFormFreshness> | undefined
+  const Probe = defineComponent({
+    setup() {
+      api = useEditFormFreshness(options)
+      return () => h('div')
+    },
+  })
+  const wrapper = await mountSuspended(Probe, { attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  if (!api) throw new Error('probe did not mount')
+  return { api, apply, reload, wrapper }
+}
+
+async function returnToTab(): Promise<void> {
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => new Promise((resolve) => setTimeout(resolve, 0)))
+}
+
+describe('useEditFormFreshness', () => {
+  it('loads a record stored elsewhere into an unchanged form on return to the tab and says by whom', async () => {
+    const { api, apply } = await mountProbe({})
+
+    await returnToTab()
+
+    await vi.waitFor(() => expect(api.change.value).toEqual({ at: 9, author: 'Alex', reloaded: true }))
+    expect(apply).toHaveBeenCalledWith(stored({ title: 'New', teaser: 'Short' }))
+  })
+
+  it('keeps the edits of a changed form and offers to load the stored record only after asking', async () => {
+    const confirmDiscard = vi.fn(() => false)
+    const { api, apply, reload } = await mountProbe({ dirty: () => true, confirmDiscard })
+
+    await returnToTab()
+    await vi.waitFor(() => expect(api.change.value).toMatchObject({ at: 9, reloaded: false }))
+    expect(apply).not.toHaveBeenCalled()
+
+    await api.reload()
+    expect(confirmDiscard).toHaveBeenCalledOnce()
+    expect(reload).not.toHaveBeenCalled()
+
+    confirmDiscard.mockReturnValue(true)
+    await api.reload()
+    expect(reload).toHaveBeenCalledOnce()
+    expect(api.change.value).toBeNull()
+  })
+
+  it('says nothing to a changed form when no field it was read with differs', async () => {
+    const { api, apply } = await mountProbe({ dirty: () => true, readStored: () => Promise.resolve(stored(BASELINE)) })
+
+    await api.check()
+
+    expect(api.change.value).toBeNull()
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for an unchanged record, while it may not check, and when the read fails', async () => {
+    const unchanged = await mountProbe({ readStored: () => Promise.resolve(stored(BASELINE, 2)) })
+    await unchanged.api.check()
+    expect(unchanged.api.change.value).toBeNull()
+
+    const readStored = vi.fn(() => Promise.resolve(stored({ title: 'New' })))
+    const disabled = await mountProbe({ enabled: () => false, readStored })
+    await disabled.api.check()
+    expect(readStored).not.toHaveBeenCalled()
+
+    const failing = await mountProbe({ readStored: () => Promise.reject(new Error('offline')) })
+    await failing.api.check()
+    expect(failing.api.change.value).toBeNull()
+    expect(failing.apply).not.toHaveBeenCalled()
+  })
+
+  it('stops listening once the editor is gone', async () => {
+    const readStored = vi.fn(() => Promise.resolve(null))
+    const { wrapper } = await mountProbe({ readStored })
+    wrapper.unmount()
+
+    await returnToTab()
+
+    expect(readStored).not.toHaveBeenCalled()
+  })
+})

@@ -18,8 +18,9 @@ const props = defineProps<{
   fieldKeys: readonly string[]
   fieldLabels: Record<string, string>
   blocksField: string
+  expectedUpdatedAt: number | null
 }>()
-const emit = defineEmits<{ 'update:open': [boolean]; restored: [] }>()
+const emit = defineEmits<{ 'update:open': [boolean]; restored: []; stale: [] }>()
 
 const { t } = useT()
 
@@ -31,6 +32,8 @@ const history = usePageHistory({
   locale,
   fieldLabels,
   onRestored: () => emit('restored'),
+  expectedUpdatedAt: () => props.expectedUpdatedAt,
+  onStale: () => emit('stale'),
 })
 
 const report = computed(() => history.detail.value?.restore)

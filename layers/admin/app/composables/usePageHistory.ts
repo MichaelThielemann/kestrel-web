@@ -14,6 +14,10 @@ export interface UsePageHistoryOptions {
   locale: Ref<string>
   fieldLabels: Ref<Record<string, string>>
   onRestored: () => Promise<void> | void
+  /** The `updatedAt` of the record as the editor holds it, sent with a restore. */
+  expectedUpdatedAt: () => number | null
+  /** Called when a restore was refused because the record was stored elsewhere since the editor read it. */
+  onStale: () => Promise<void> | void
 }
 
 export function usePageHistory(opts: UsePageHistoryOptions) {
@@ -120,6 +124,11 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       confirmed: true,
       fieldLabels: opts.fieldLabels.value,
       ops: restoreOps,
+      expectedUpdatedAt: opts.expectedUpdatedAt(),
+      onStale: async () => {
+        await opts.onStale()
+        await reload()
+      },
       refresh: async () => {
         await opts.onRestored()
         await reload()

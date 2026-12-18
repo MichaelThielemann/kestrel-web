@@ -1,3 +1,4 @@
+import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it, vi } from 'vitest'
 import type { ActionContext } from '#kestrel-core/app/utils/actions'
 import type { ApiFieldError } from '#kestrel-admin/types/api'
@@ -45,6 +46,7 @@ function run(failure: SaveFailure) {
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},
+    ...noConflict(),
   }
   const api: ApiClient = <T>(_route: ApiRoute): Promise<T> => { throw new Error('api should not be called') }
   const t = vi.fn((key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key))

@@ -8,6 +8,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
+import { planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseEditFormActionsOptions {
@@ -47,6 +48,11 @@ export interface UseEditFormActionsOptions {
   recheckSession: () => Promise<void>
   editorOpen: () => boolean
   toasts: { error: (message: string) => number, dismiss: (id: number) => void }
+  locale: Ref<string>
+  baseline: Ref<Record<string, unknown>>
+  loadedUpdatedAt: Ref<number | null>
+  readStored: () => Promise<StoredRecord | null>
+  rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -54,8 +60,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
     validateAll, validateBlocksClientSide, invalidBlockInputs, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
-    editorOpen, toasts,
+    editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
+
+  const conflict = shallowRef<SaveConflict | null>(null)
 
   let revealErrorFn: (() => void) | null = null
 
@@ -126,6 +134,18 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       trackDelivery,
       noteDeliveryToast,
       revealError,
+      expectedUpdatedAt: () => loadedUpdatedAt.value,
+      readStored,
+      rebasePlan: (stored) => planRebase({
+        fieldKeys: fieldKeys(),
+        baseline: baseline.value,
+        values: snapshotValues(values),
+        stored: stored.values,
+        blocksField: blocksField.value,
+        locale: locale.value,
+      }),
+      rebaseOnto,
+      showConflict: (next) => { conflict.value = next },
     }
   }
 
@@ -179,5 +199,31 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result.ok
   }
 
-  return { submit, setStatus, copyTranslation, revealError, registerRevealError }
+  function resolveOverlap(mine: readonly string[]): Promise<SubmitResult> {
+    const open = conflict.value
+    if (open?.kind !== 'overlap' || open.blocks) return Promise.resolve({ ok: false })
+    conflict.value = null
+    const own = snapshotValues(values)
+    rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])) })
+    return submit()
+  }
+
+  function takeStored(): void {
+    const open = conflict.value
+    if (open?.kind !== 'overlap') return
+    conflict.value = null
+    rebaseOnto(open.stored, open.keep)
+  }
+
+  function recreate(): Promise<SubmitResult> {
+    conflict.value = null
+    const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null }
+    return write(() => runAction(saveRecord, { deps: trackedDeps, form }))
+  }
+
+  function dismissConflict(): void {
+    conflict.value = null
+  }
+
+  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, resolveOverlap, takeStored, recreate, dismissConflict }
 }

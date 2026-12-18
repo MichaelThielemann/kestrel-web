@@ -8,12 +8,14 @@ import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
+import { formRebase } from './steps/rebase'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { hasReportedFailure, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
-import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, SaveOutcome, Translate, WithDeps } from './types'
+import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
+import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 
 export type { SaveOutcome } from './types'
 
@@ -52,6 +54,10 @@ export interface DeleteTranslationInput extends WithDeps {
   collection: string
   id: string
   locale: string
+  /** The `updatedAt` of the record as the editor holds it; the removal is refused when the record was stored since. */
+  expectedUpdatedAt: number | null
+  /** Called when the removal was refused because the record was stored elsewhere since the editor read it. */
+  onStale?: RefreshPort
   confirmed: boolean
   ops: BusyPort
   navigate: NavigatePort
@@ -95,12 +101,13 @@ function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     formValidate<I>(),
     formSaving<I, SaveOutcome>(true),
     apiWrite<I>(),
+    formRebase<I>(),
     deliveryRefresh<I>(),
     deliveryToast<I>(),
     formRebaseline<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
-    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: 'toast.saved' })),
+    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: ctx.result?.merged ? 'toast.savedMerged' : 'toast.saved' })),
   ]
 }
 
@@ -109,7 +116,7 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     formSaving<I, SaveOutcome>(false),
     formRevealError<I>(),
     defineUiStep<I, SaveOutcome>('toast.error', (ctx) => {
-      if (!ctx.result?.failed) return
+      if (!ctx.result?.failed || ctx.result.conflict) return
       const { deps, form } = ctx.input
       if (form.sessionExpired()) return
       const failure = ctx.result.failure ?? {}
@@ -213,10 +220,20 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
     dialogConfirm<DeleteTranslationInput, undefined>((ctx) => ctx.input.confirmed),
     opsBusy<DeleteTranslationInput, undefined>(true),
     apiRequest<DeleteTranslationInput, undefined, unknown>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', { id: ctx.input.id, locale: ctx.input.locale }) }),
+      call: (ctx) => {
+        const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', { id: ctx.input.id, locale: ctx.input.locale })
+        return query === undefined ? { route } : { route, query }
+      },
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
+        if (isStaleConflict(err)) {
+          ctx.input.ops.setError?.(t('editor.translationDeleteStale'), 'warning')
+          void ctx.input.onStale?.()
+          ctx.fail(err.message)
+          return
+        }
         toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), err)
         ctx.fail(err.message)
       },

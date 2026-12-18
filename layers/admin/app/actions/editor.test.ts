@@ -7,6 +7,8 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
+import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
+import { noConflict } from './__fixtures__/conflict-port'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 
@@ -96,6 +98,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     trackDelivery: (_before, queued) => { state.tracked.push(queued) },
     noteDeliveryToast: () => {},
     revealError: () => { state.revealed++ },
+    ...noConflict(2),
     ...overrides,
   }
 
@@ -667,7 +670,7 @@ describe('deleteTranslation', () => {
     const navigate = vi.fn(() => Promise.resolve(undefined))
     const bypassGuard = vi.fn()
     return {
-      input: { deps, collection: 'pages', id: 'p1', locale: 'en', confirmed, ops, navigate, bypassGuard, to: '/admin/pages/p1?locale=de' },
+      input: { deps, collection: 'pages', id: 'p1', locale: 'en', expectedUpdatedAt: 7, confirmed, ops, navigate, bypassGuard, to: '/admin/pages/p1?locale=de' },
       ops,
       navigate,
       bypassGuard,
@@ -692,7 +695,7 @@ describe('deleteTranslation', () => {
     const result = await runAction(deleteTranslation, input)
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1/translations/en' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1/translations/en' }, body: undefined, query: { expectedUpdatedAt: 7 } }])
     expect(bypassGuard).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages/p1?locale=de' })
     expect(toast.success).toHaveBeenCalledWith('toast.translationDeleted')
@@ -1020,5 +1023,144 @@ describe('duplicateRecord', () => {
     expect(result.ok).toBe(true)
     expect(calls[0]!.query).toBeUndefined()
     expect(calls[1]!.body).toEqual({ title: 'Widget (copy)' })
+  })
+})
+
+describe('saving a record changed or deleted meanwhile', () => {
+  const stale = (updatedAt: number | null) => apiError(409, 'pages/p1 was changed since it was read', { reason: 'stale', ...(updatedAt === null ? {} : { updatedAt }) })
+  const stored = (updatedAt: number): StoredRecord => ({ row: doc({ updatedAt, title: 'Theirs' }), values: { title: 'Theirs' }, updatedAt })
+
+  function conflictForm(plan: RebasePlan, reads: Array<StoredRecord | null> = [stored(9)]) {
+    let token = 2
+    const shown: SaveConflict[] = []
+    const rebased: Array<{ updatedAt: number, keep: Record<string, unknown> }> = []
+    const { form, state } = fakeForm({
+      expectedUpdatedAt: () => token,
+      readStored: () => Promise.resolve(reads.shift() ?? null),
+      rebasePlan: () => plan,
+      rebaseOnto: (record, keep) => { token = record.updatedAt; rebased.push({ updatedAt: record.updatedAt, keep }) },
+      showConflict: (conflict) => { shown.push(conflict) },
+    })
+    return { form, state, shown, rebased }
+  }
+
+  it('sends the record\'s updatedAt with a patch and a put, and none with a create or a single type never stored', async () => {
+    const patch = fakeDeps([doc()])
+    await runAction(saveRecord, { deps: patch.deps, form: fakeForm().form })
+    expect(patch.calls[0]?.query).toEqual({ expectedUpdatedAt: 2 })
+
+    const put = fakeDeps([doc()])
+    await runAction(saveRecord, { deps: put.deps, form: fakeForm({ collection: 'settings', mode: 'single', deliveryEnabled: false, fieldKeys: () => ['title'] }).form })
+    expect(put.calls[0]).toMatchObject({ route: { method: 'PUT' }, query: { expectedUpdatedAt: 2 } })
+
+    const create = fakeDeps([doc()])
+    await runAction(saveRecord, { deps: create.deps, form: fakeForm({ id: 'new' }).form })
+    expect(create.calls[0]?.query).toBeUndefined()
+
+    const fresh = fakeDeps([doc()])
+    await runAction(saveRecord, { deps: fresh.deps, form: fakeForm({ collection: 'settings', mode: 'single', deliveryEnabled: false, fieldKeys: () => ['title'], expectedUpdatedAt: () => null }).form })
+    expect(fresh.calls[0]?.query).toBeUndefined()
+  })
+
+  it('carries the own edits over onto the stored record and saves again with its updatedAt when no field overlaps', async () => {
+    const { deps, calls, toast } = fakeDeps([stale(9), doc({ updatedAt: 10 })])
+    const { form, state, shown, rebased } = conflictForm({ kind: 'merge', keep: { title: 'A' } })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(true)
+    expect(rebased).toEqual([{ updatedAt: 9, keep: { title: 'A' } }])
+    expect(calls.map((call) => call.query)).toEqual([{ expectedUpdatedAt: 2 }, { expectedUpdatedAt: 9 }])
+    expect(shown).toEqual([])
+    expect(state.applied).toEqual([doc({ updatedAt: 10 })])
+    expect(toast.success).toHaveBeenCalledWith('toast.savedMerged')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing more when the stored record already holds every own edit', async () => {
+    const { deps, calls } = fakeDeps([stale(9)])
+    const { form, state } = conflictForm({ kind: 'merge', keep: {} })
+    form.dirtyKeys = () => []
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(state.applied).toEqual([stored(9).row])
+  })
+
+  it('never overwrites a field both sides changed: it asks, saves nothing and shows no error toast', async () => {
+    const { deps, calls, toast } = fakeDeps([stale(9)])
+    const { form, state, shown, rebased } = conflictForm({ kind: 'overlap', keep: { teaser: 'Mine' }, fields: ['title'], blocks: false })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(rebased).toEqual([])
+    expect(shown).toEqual([{ kind: 'overlap', stored: stored(9), keep: { teaser: 'Mine' }, fields: ['title'], blocks: false }])
+    expect(state.formError).toBe('editor.conflictOverlap')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('reports a record deleted meanwhile and keeps the form', async () => {
+    const { deps, calls } = fakeDeps([apiError(404, 'pages/p1 not found')])
+    const { form, state, shown } = conflictForm({ kind: 'merge', keep: {} }, [null])
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(shown).toEqual([{ kind: 'gone' }])
+    expect(state.formError).toBe('editor.conflictGone')
+    expect(state.applied).toEqual([])
+  })
+
+  it('reports a single type that is no longer stored as deleted', async () => {
+    const { deps } = fakeDeps([stale(null)])
+    const { form, shown } = conflictForm({ kind: 'merge', keep: {} }, [null])
+    const single = { ...form, collection: 'settings', mode: 'single' as const, deliveryEnabled: false }
+
+    await runAction(saveRecord, { deps, form: single })
+
+    expect(shown).toEqual([{ kind: 'gone' }])
+  })
+
+  it('gives up after two attempts on a record that keeps changing and says so', async () => {
+    const { deps, calls } = fakeDeps([stale(9), stale(10), stale(11)])
+    const { form, state, rebased } = conflictForm({ kind: 'merge', keep: { title: 'A' } }, [stored(9), stored(10)])
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(3)
+    expect(rebased.map((entry) => entry.updatedAt)).toEqual([9, 10])
+    expect(state.formError).toBe('editor.conflictStale')
+  })
+
+  it('keeps the message of a path conflict, which is no version conflict', async () => {
+    const { deps } = fakeDeps([apiError(409, 'path taken')])
+    const { form, state, shown } = conflictForm({ kind: 'merge', keep: {} })
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(shown).toEqual([])
+    expect(state.formError).not.toContain('editor.conflict')
+  })
+})
+
+describe('deleteTranslation of a record changed meanwhile', () => {
+  it('refuses with a warning in the dialog and asks the editor to check the record again', async () => {
+    const { deps } = fakeDeps([apiError(409, 'pages/p1 was changed since it was read', { reason: 'stale', updatedAt: 9 })])
+    const ops = { setBusy: vi.fn(), busy: () => false, setError: vi.fn() }
+    const onStale = vi.fn()
+    const navigate = vi.fn()
+
+    const result = await runAction(deleteTranslation, { deps, collection: 'pages', id: 'p1', locale: 'en', expectedUpdatedAt: 7, onStale, confirmed: true, ops, navigate, bypassGuard: vi.fn(), to: '/admin/pages/p1?locale=de' })
+
+    expect(result.ok).toBe(false)
+    expect(ops.setError).toHaveBeenCalledWith('editor.translationDeleteStale', 'warning')
+    expect(onStale).toHaveBeenCalledOnce()
+    expect(navigate).not.toHaveBeenCalled()
   })
 })

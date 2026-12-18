@@ -1,3 +1,4 @@
+import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it, vi } from 'vitest'
 import { defineAction, runAction, type ActionContext } from '#kestrel-core/app/utils/actions'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
@@ -61,6 +62,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},
+    ...noConflict(),
   }
   return { form, state }
 }

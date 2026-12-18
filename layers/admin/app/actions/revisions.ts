@@ -7,6 +7,7 @@ import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
 import { fieldNames, restoreProblems } from '../utils/revision-restore'
 import { localizedPathProblems } from './path-problems'
+import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import type { BusyPort, RefreshPort, WithDeps } from './types'
 
 export interface RevisionScope extends WithDeps {
@@ -35,6 +36,10 @@ export interface RestoreRevisionInput extends RevisionScope {
   fieldLabels: Record<string, string>
   ops: RestorePort
   refresh: RefreshPort
+  /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. */
+  expectedUpdatedAt: number | null
+  /** Called when the restore was refused because the record was stored elsewhere since the editor read it. */
+  onStale?: RefreshPort
 }
 
 export interface LabelRevisionInput extends RevisionScope {
@@ -84,7 +89,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
     apiRequest<RestoreRevisionInput, RestoreReport | null, RevisionRestoreResponse>('api.request:restore', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
-        query: { locale: ctx.input.locale },
+        query: withExpectedUpdatedAt({ locale: ctx.input.locale }, ctx.input.expectedUpdatedAt),
       }),
       onSuccess: (ctx, response) => {
         ctx.result = response.restore ?? null
@@ -93,6 +98,14 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         const { deps } = ctx.input
         const { t } = deps
         const lead = t('revisions.restoreFailed')
+        if (isStaleConflict(err)) {
+          const stale = t('revisions.restoreStale')
+          ctx.input.ops.setRefused(false)
+          ctx.input.ops.setError?.(stale)
+          void ctx.input.onStale?.()
+          ctx.fail(stale)
+          return
+        }
         const conflict = err.code === 'CONFLICT'
         let refused: boolean
         let message: string

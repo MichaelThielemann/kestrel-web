@@ -1,3 +1,4 @@
+import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it } from 'vitest'
 import type { ActionContext } from '#kestrel-core/app/utils/actions'
 import type { EventRelayStatus } from '#kestrel-admin/types/api'
@@ -42,6 +43,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},
+    ...noConflict(),
   }
 }
 

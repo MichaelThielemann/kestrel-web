@@ -58,4 +58,10 @@ export interface EditorExpose {
   blocksField: string
 
   reload: () => Promise<void>
+
+  /** The `updatedAt` of the record as last read or saved: the precondition every write of this record sends. `null` for a record not stored yet. */
+  expectedUpdatedAt: number | null
+
+  /** Reads the record again and loads it, or says it changed, when it was stored elsewhere since it was read. */
+  checkFreshness: () => Promise<void>
 }

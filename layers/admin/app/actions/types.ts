@@ -4,6 +4,7 @@ import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
 import type { BlockRow } from '../utils/block-tree'
 import type { RowErrorMap } from '../utils/row-errors'
+import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 
 /** The HTTP method of an `ApiRoute`, re-exported for code that builds routes for the action dependencies. @public */
 export type { HttpMethod }
@@ -103,6 +104,16 @@ export interface EditFormPort {
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
   revealError: () => void
+  /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
+  expectedUpdatedAt: () => number | null
+  /** Reads the record as stored now; `null` when it no longer exists or was never stored. */
+  readStored: () => Promise<StoredRecord | null>
+  /** How the form's own edits meet `stored`. */
+  rebasePlan: (stored: StoredRecord) => RebasePlan
+  /** Takes `stored` as the record the form was read from and puts the values of `keep` back into the form. */
+  rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
+  /** Hands a conflict the editor cannot resolve on its own to the person editing. */
+  showConflict: (conflict: SaveConflict) => void
 }
 
 export interface ApiFailure {
@@ -179,4 +190,8 @@ export interface SaveOutcome {
   events: EventRelayStatus | null
   failure: SaveFailure | null
   failed: boolean
+  /** The save met a record changed or deleted meanwhile and was handed to the person editing. */
+  conflict?: SaveConflict['kind']
+  /** The save was sent again on top of changes stored meanwhile, which it kept. */
+  merged?: boolean
 }

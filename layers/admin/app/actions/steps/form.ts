@@ -3,6 +3,7 @@ import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../utils/api-failure'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
+import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { schemaRowErrorsOf } from '../../utils/row-errors'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
@@ -191,6 +192,16 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
         return
       }
       setFormError(hasAdditionalPropertiesProblem(details) ? `${t('editor.unknownFieldSent')} ${message}` : shown)
+      return
+    }
+
+    if (ctx.result?.conflict === 'gone') {
+      form.setFormError(t('editor.conflictGone'))
+      return
+    }
+
+    if (isStaleConflict(failure)) {
+      form.setFormError(t(ctx.result?.conflict === 'overlap' ? 'editor.conflictOverlap' : 'editor.conflictStale'))
       return
     }
 

@@ -6,37 +6,48 @@ import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErr
 import { defineUiStep } from '../define'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
-import type { ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
+import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
+import { withExpectedUpdatedAt } from '../../utils/save-conflict'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
+function failureOf(e: unknown): ApiFailure {
+  return {
+    status: apiErrorStatus(e),
+    code: apiErrorCode(e),
+    retryable: apiErrorRetryable(e),
+    message: apiErrorMessage(e),
+    runId: apiErrorRunId(e),
+    step: apiErrorStep(e),
+    details: apiErrorDetails(e),
+    requestId: apiErrorRequestId(e),
+    reached: apiErrorReached(e),
+  }
+}
+
+/** Sends the form's write once, with the record's `expectedUpdatedAt` when it has one, and records the answer or the failure in `out`. */
+export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveOutcome): Promise<void> {
+  const single = form.mode === 'single'
+  const create = form.id === 'new'
+  const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, 'update', { id: form.id })
+  const body = single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
+  const query = create ? undefined : withExpectedUpdatedAt(undefined, form.expectedUpdatedAt())
+
+  try {
+    const res = await deps.api<WriteResponse>(route, query === undefined ? { body } : { body, query })
+    out.record = res
+    out.events = res._events ?? null
+    out.failure = null
+    out.failed = false
+  } catch (e) {
+    out.failure = failureOf(e)
+    out.failed = true
+  }
+}
+
 export function apiWrite<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('api.write', async (ctx) => {
-    const { deps, form } = ctx.input
-    const out = saveOutcome(ctx, 'api.write')
-    const single = form.mode === 'single'
-    const create = form.id === 'new'
-    const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, 'update', { id: form.id })
-    const body = single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
-
-    try {
-      const res = await deps.api<WriteResponse>(route, { body })
-      out.record = res
-      out.events = res._events ?? null
-    } catch (e) {
-      out.failure = {
-        status: apiErrorStatus(e),
-        code: apiErrorCode(e),
-        retryable: apiErrorRetryable(e),
-        message: apiErrorMessage(e),
-        runId: apiErrorRunId(e),
-        step: apiErrorStep(e),
-        details: apiErrorDetails(e),
-        requestId: apiErrorRequestId(e),
-        reached: apiErrorReached(e),
-      }
-      out.failed = true
-    }
+    await writeForm(ctx.input.deps, ctx.input.form, saveOutcome(ctx, 'api.write'))
   })
 }
 
@@ -52,17 +63,7 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
       opts.onSuccess(ctx, value)
     } catch (e) {
       if (!opts.onError) throw e
-      opts.onError(ctx, {
-        status: apiErrorStatus(e),
-        code: apiErrorCode(e),
-        retryable: apiErrorRetryable(e),
-        message: apiErrorMessage(e),
-        runId: apiErrorRunId(e),
-        step: apiErrorStep(e),
-        details: apiErrorDetails(e),
-        requestId: apiErrorRequestId(e),
-        reached: apiErrorReached(e),
-      })
+      opts.onError(ctx, failureOf(e))
     }
   })
 }

@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { StoredChange } from '../composables/useEditFormFreshness'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
+
+const props = defineProps<{ change: StoredChange }>()
+const emit = defineEmits<{ reload: []; dismiss: [] }>()
+
+const { t } = useT()
+const { formatDateTime } = useAdminFormat()
+
+const when = computed(() => {
+  const date = formatDateTime(props.change.at)
+  return props.change.author ? t('editor.storedChangeWhenBy', { date, author: props.change.author }) : date
+})
+</script>
+
+<template>
+  <KestrelUiAlert variant="info" class="stored-change">
+    <template #title>{{ t('editor.storedChangeTitle') }}</template>
+    <p class="stored-change__text">{{ t(change.reloaded ? 'editor.storedChangeReloaded' : 'editor.storedChangeKept', { when }) }}</p>
+    <div class="stored-change__actions">
+      <KestrelUiButton v-if="!change.reloaded" type="button" variant="secondary" size="sm" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
+      <KestrelUiButton type="button" variant="ghost" size="sm" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>
+    </div>
+  </KestrelUiAlert>
+</template>
+
+<style lang="scss" scoped>
+.stored-change__text {
+  margin: 0 0 var(--space-2);
+}
+.stored-change__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+</style>
