@@ -118,22 +118,24 @@ function onOpen(open: boolean): void {
       </template>
     </div>
     <template #footer>
-      <template v-if="blocks && confirmingMine">
-        <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
-      </template>
-      <template v-else>
-        <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
-        <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
-        <template v-else-if="blocks">
-          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
-          <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+      <div class="conflict__footer">
+        <template v-if="blocks && confirmingMine">
+          <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
         </template>
-        <template v-else-if="conflict.kind === 'overlap'">
-          <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t('editor.conflictChooseHint') }}</p>
-          <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
+        <template v-else>
+          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
+          <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
+          <template v-else-if="blocks">
+            <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+          </template>
+          <template v-else-if="conflict.kind === 'overlap'">
+            <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t('editor.conflictChooseHint') }}</p>
+            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
+          </template>
         </template>
-      </template>
+      </div>
     </template>
   </KestrelUiDialog>
 </template>
@@ -159,7 +161,16 @@ function onOpen(open: boolean): void {
   flex-direction: column;
   gap: var(--k-space-6);
 }
+.conflict__footer {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--k-space-6);
+}
 .conflict__hint {
+  flex: 1 1 16rem;
+  order: -1;
   margin: 0;
   align-self: center;
   color: var(--k-text-secondary);
