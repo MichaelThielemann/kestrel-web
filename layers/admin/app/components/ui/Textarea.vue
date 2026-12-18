@@ -37,6 +37,11 @@ const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.r
     padding-block: var(--k-space-6);
     font-family: inherit;
     resize: vertical;
+
+    &[readonly],
+    &:disabled {
+      resize: none;
+    }
   }
 }
 </style>
