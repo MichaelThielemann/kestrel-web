@@ -28,7 +28,7 @@ const emit = defineEmits<{ clear: [] }>()
   align-items: center;
   gap: var(--k-space-4);
   padding: var(--k-space-4) var(--k-space-6);
-  border: 1px solid var(--k-border);
+  border: var(--k-line) solid var(--k-border);
   border-radius: var(--k-radius-md);
   background: var(--k-bg-surface);
   flex: 0 1 auto;
@@ -41,9 +41,8 @@ const emit = defineEmits<{ clear: [] }>()
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     font-weight: var(--k-weight-medium);
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-
-  &__clear { min-height: 1.5rem; }
 }
 </style>
