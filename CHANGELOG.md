@@ -129,7 +129,8 @@
   `class` or `style` given to the component still lands on the inner `.ui-tabs` element, but a stylesheet that
   styles the tab list through its parent, places it in a grid or flex layout by a child selector such as
   `.toolbar > .ui-tabs`, or reads `.ui-tabs` as the first or only child, now meets `.ui-tabs-frame` there instead.
-  Upgrade rule: none; a selector that reaches the tab list through its position cannot be told apart in code.
+  Upgrade rule: a selector that places or styles the tab list through its parent or a child combinator targets
+  `.ui-tabs-frame` instead of `.ui-tabs`.
 
 ### Added
 
