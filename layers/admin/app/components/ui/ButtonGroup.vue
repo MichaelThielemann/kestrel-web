@@ -10,8 +10,9 @@ const props = withDefaults(
     options: { label: string; value: string; icon?: IconName }[]
     multiple?: boolean
     disabled?: boolean
+    checkmark?: boolean
   }>(),
-  { multiple: false, disabled: false },
+  { multiple: false, disabled: false, checkmark: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -19,6 +20,10 @@ const model = defineModel<string | string[] | null>()
 const current = computed(() =>
   props.multiple ? (Array.isArray(model.value) ? model.value : []) : (model.value ?? undefined),
 )
+
+function chosen(value: string): boolean {
+  return Array.isArray(current.value) ? current.value.includes(value) : current.value === value
+}
 
 function onUpdate(v: unknown) {
   if (props.multiple) model.value = Array.isArray(v) ? boundaryCast<string[]>(v, 'dom') : []
@@ -41,7 +46,8 @@ function onUpdate(v: unknown) {
       :disabled="disabled"
       class="ui-btngroup__item"
     >
-      <UiIcon v-if="o.icon" :name="o.icon" :size="15" />
+      <UiIcon v-if="checkmark && chosen(o.value)" name="check" :size="15" />
+      <UiIcon v-else-if="o.icon" :name="o.icon" :size="15" />
       {{ o.label }}
     </ToggleGroupItem>
   </ToggleGroupRoot>

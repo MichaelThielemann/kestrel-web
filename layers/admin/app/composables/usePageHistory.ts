@@ -32,6 +32,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const error = ref<string | null>(null)
   const restoreError = ref<string | null>(null)
   const restoreRefused = ref(false)
+  const restoreWarning = ref(false)
   const selectedId = ref<string | null>(null)
   const detail = ref<RevisionDetail | null>(null)
   const detailLoading = ref(false)
@@ -44,7 +45,10 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   const restoreOps: RestorePort = {
     ...ops,
-    setError: (message) => { restoreError.value = message },
+    setError: (message, tone) => {
+      restoreError.value = message
+      restoreWarning.value = tone === 'warning'
+    },
     setRefused: (refused) => { restoreRefused.value = refused },
   }
 
@@ -148,5 +152,5 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
 }

@@ -16,14 +16,15 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 function fakeOps() {
   const errors: (string | null)[] = []
   const refused: boolean[] = []
+  const tones: ('warning' | undefined)[] = []
   let busy = false
   const ops: RestorePort = {
     setBusy: (on) => { busy = on },
     busy: () => busy,
-    setError: (message) => { errors.push(message) },
+    setError: (message, tone) => { errors.push(message); tones.push(tone) },
     setRefused: (on) => { refused.push(on) },
   }
-  return { ops, errors, refused }
+  return { ops, errors, refused, tones }
 }
 
 const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt: 5 }
@@ -90,13 +91,14 @@ describe('restoreRevision', () => {
 
   it('says the record was stored meanwhile, lets the restore be tried again and asks the editor to check the record', async () => {
     const { deps } = fakeDeps([apiError(409, 'pages/p 1 was changed since it was read', { reason: 'stale', updatedAt: 9 })])
-    const { ops, errors, refused } = fakeOps()
+    const { ops, errors, refused, tones } = fakeOps()
     const refresh = vi.fn()
     const onStale = vi.fn()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh, onStale })
 
     expect(result).toEqual({ ok: false, error: 'revisions.restoreStale' })
     expect(errors).toEqual([null, 'revisions.restoreStale'])
+    expect(tones.at(-1)).toBe('warning')
     expect(refused).toEqual([false])
     expect(onStale).toHaveBeenCalledOnce()
     expect(refresh).not.toHaveBeenCalled()

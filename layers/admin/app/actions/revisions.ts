@@ -101,7 +101,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         if (isStaleConflict(err)) {
           const stale = t('revisions.restoreStale')
           ctx.input.ops.setRefused(false)
-          ctx.input.ops.setError?.(stale)
+          ctx.input.ops.setError?.(stale, 'warning')
           void ctx.input.onStale?.()
           ctx.fail(stale)
           return

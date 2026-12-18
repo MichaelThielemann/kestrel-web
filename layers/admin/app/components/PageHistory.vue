@@ -146,7 +146,7 @@ async function onLabel(label: string | null): Promise<void> {
         <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'">{{ history.restoreError.value }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value || history.restoreWarning.value ? 'warning' : 'error'">{{ history.restoreError.value }}</KestrelUiAlert>
       <template #footer>
         <KestrelUiButton :id="cancelId" variant="ghost" :disabled="history.busy.value" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton :variant="offlineChange ? 'danger' : 'primary'" :loading="history.busy.value" :disabled="history.restoreRefused.value" @click="onRestore">{{ t('revisions.restoreAction') }}</KestrelUiButton>

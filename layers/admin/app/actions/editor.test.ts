@@ -33,6 +33,7 @@ const pagesReferrers = { method: 'GET' as const, path: '/admin/references/to/pag
 
 interface FormState {
   formError: string
+  formErrorTone: 'error' | 'warning'
   saving: boolean
   savingLog: boolean[]
   fieldErrors: Record<string, string>
@@ -50,6 +51,7 @@ interface FormState {
 function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, invalidBlockInputs?: number, blocks?: BlockRow[] } = {}) {
   const state: FormState = {
     formError: '',
+    formErrorTone: 'error',
     saving: false,
     savingLog: [],
     fieldErrors: {},
@@ -85,7 +87,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setFieldError: (name, message) => { state.fieldErrors[name] = message },
     setRowErrors: (field, errors) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors) => { state.blockErrors = errors },
-    setFormError: (message) => { state.formError = message },
+    setFormError: (message, tone = 'error') => { state.formError = message; state.formErrorTone = tone },
     setSessionExpired: (on) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
@@ -1100,6 +1102,7 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(rebased).toEqual([])
     expect(shown).toEqual([{ kind: 'overlap', stored: stored(9), keep: { teaser: 'Mine' }, fields: ['title'], blocks: false }])
     expect(state.formError).toBe('editor.conflictOverlap')
+    expect(state.formErrorTone).toBe('warning')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -1113,6 +1116,7 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(calls).toHaveLength(1)
     expect(shown).toEqual([{ kind: 'gone' }])
     expect(state.formError).toBe('editor.conflictGone')
+    expect(state.formErrorTone).toBe('warning')
     expect(state.applied).toEqual([])
   })
 
@@ -1126,8 +1130,8 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(shown).toEqual([{ kind: 'gone' }])
   })
 
-  it('gives up after two attempts on a record that keeps changing and says so', async () => {
-    const { deps, calls } = fakeDeps([stale(9), stale(10), stale(11)])
+  it('gives up after two attempts on a record that keeps changing and says so as a warning, without an error toast', async () => {
+    const { deps, calls, toast } = fakeDeps([stale(9), stale(10), stale(11)])
     const { form, state, rebased } = conflictForm({ kind: 'merge', keep: { title: 'A' } }, [stored(9), stored(10)])
 
     const result = await runAction(saveRecord, { deps, form })
@@ -1136,6 +1140,8 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(calls).toHaveLength(3)
     expect(rebased.map((entry) => entry.updatedAt)).toEqual([9, 10])
     expect(state.formError).toBe('editor.conflictStale')
+    expect(state.formErrorTone).toBe('warning')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('keeps the message of a path conflict, which is no version conflict', async () => {

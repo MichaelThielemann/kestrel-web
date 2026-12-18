@@ -78,7 +78,7 @@ function onOpen(open: boolean): void {
       <template v-else-if="blocks">
         <p>{{ t('editor.conflictBlocksBody') }}</p>
         <p>{{ t('editor.conflictAffected', { fields: affected }) }}</p>
-        <p>{{ t('editor.conflictBlocksChoice') }}</p>
+        <p>{{ t(rows.length ? 'editor.conflictBlocksChoiceFields' : 'editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
         <p>{{ t('editor.conflictBody') }}</p>
@@ -94,6 +94,7 @@ function onOpen(open: boolean): void {
             <KestrelUiButtonGroup
               :model-value="choices[row.name] ?? null"
               :options="sideOptions"
+              checkmark
               :aria-label="t('editor.conflictChoose', { field: row.label })"
               :disabled="busy"
               @update:model-value="choose(row.name, $event)"

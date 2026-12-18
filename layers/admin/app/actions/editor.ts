@@ -120,6 +120,7 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       const { deps, form } = ctx.input
       if (form.sessionExpired()) return
       const failure = ctx.result.failure ?? {}
+      if (isStaleConflict(failure)) return
       toastFailureText(deps, form.formError() || failureText(deps.t, deps.t('editor.saveFailed'), failure), failure)
     }),
   ]

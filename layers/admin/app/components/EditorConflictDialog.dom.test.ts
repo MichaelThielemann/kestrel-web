@@ -42,7 +42,7 @@ async function mount(conflict: SaveConflict) {
 }
 
 describe('EditorConflictDialog', () => {
-  it('shows both versions of every overlapping field in readable form and saves only after each field got a choice', async () => {
+  it('shows both versions of every overlapping field in readable form, marks the chosen one with a check and saves only after each field got a choice', async () => {
     const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title', 'intro'], blocks: false })
     const text = dialog().textContent ?? ''
     expect(text).toContain('Their title')
@@ -53,6 +53,8 @@ describe('EditorConflictDialog', () => {
 
     groupButton('Title', en['editor.conflictTakeMine']).click()
     await nextTick()
+    expect(groupButton('Title', en['editor.conflictTakeMine']).querySelector('svg')).not.toBeNull()
+    expect(groupButton('Title', en['editor.conflictTakeStored']).querySelector('svg')).toBeNull()
     expect(button(en['editor.conflictApply']).disabled).toBe(true)
     groupButton('Intro', en['editor.conflictTakeStored']).click()
     await nextTick()
@@ -65,6 +67,7 @@ describe('EditorConflictDialog', () => {
     const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title'], blocks: true })
     expect(dialog().textContent).toContain(en['editor.conflictBlocksTitle'])
     expect(dialog().textContent).toContain(`${en['editor.conflictBlocks']}, Title`)
+    expect(dialog().textContent).toContain(en['editor.conflictBlocksChoiceFields'])
     expect(dialog().querySelector('[role="group"]')).toBeNull()
     expect(dialog().textContent).not.toContain(en['editor.conflictApply'])
 

@@ -23,6 +23,8 @@ export interface UseEditFormFreshnessOptions {
   readStored: () => Promise<StoredRecord | null>
   /** Shows `stored` in the form in place of what it holds. */
   apply: (stored: StoredRecord) => void
+  /** Takes `updatedAt` as the version the form was read from, for a stored record whose fields equal the form's baseline. */
+  adopt: (updatedAt: number) => void
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => boolean
@@ -33,7 +35,8 @@ export interface UseEditFormFreshnessOptions {
 /**
  * Checks, whenever the editor's tab becomes visible again, whether the record was stored anew elsewhere. A form
  * without edits loads the stored record and says so; a form with edits keeps them and offers to load the stored
- * record when a field differs from what the form was read from.
+ * record when a field differs from what the form was read from. When no field differs, the form's edits still
+ * apply to the stored record, which becomes the version the form was read from.
  */
 export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   const change = ref<StoredChange | null>(null)
@@ -57,7 +60,10 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
         change.value = { at: stored.updatedAt, author: null, reloaded: true }
       } else if (differs(stored)) {
         change.value = { at: stored.updatedAt, author: null, reloaded: false }
-      } else return
+      } else {
+        opts.adopt(stored.updatedAt)
+        return
+      }
       const author = await opts.author()
       if (!disposed && change.value?.at === stored.updatedAt) change.value = { ...change.value, author }
     } catch {

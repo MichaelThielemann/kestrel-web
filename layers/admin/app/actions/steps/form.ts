@@ -196,12 +196,12 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     if (ctx.result?.conflict === 'gone') {
-      form.setFormError(t('editor.conflictGone'))
+      form.setFormError(t('editor.conflictGone'), 'warning')
       return
     }
 
     if (isStaleConflict(failure)) {
-      form.setFormError(t(ctx.result?.conflict === 'overlap' ? 'editor.conflictOverlap' : 'editor.conflictStale'))
+      form.setFormError(t(ctx.result?.conflict === 'overlap' ? 'editor.conflictOverlap' : 'editor.conflictStale'), 'warning')
       return
     }
 

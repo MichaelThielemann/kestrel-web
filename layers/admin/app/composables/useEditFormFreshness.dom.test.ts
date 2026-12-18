@@ -12,6 +12,7 @@ function stored(values: Record<string, unknown>, updatedAt = 9): StoredRecord {
 
 async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
   const apply = vi.fn()
+  const adopt = vi.fn()
   const reload = vi.fn(() => Promise.resolve())
   const options: UseEditFormFreshnessOptions = {
     enabled: () => true,
@@ -21,6 +22,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
     baseline: () => BASELINE,
     readStored: () => Promise.resolve(stored({ title: 'New', teaser: 'Short' })),
     apply,
+    adopt,
     reload,
     confirmDiscard: () => true,
     author: () => Promise.resolve('Alex'),
@@ -36,7 +38,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
   const wrapper = await mountSuspended(Probe, { attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   if (!api) throw new Error('probe did not mount')
-  return { api, apply, reload, wrapper }
+  return { api, apply, adopt, reload, wrapper }
 }
 
 async function returnToTab(): Promise<void> {
@@ -56,11 +58,12 @@ describe('useEditFormFreshness', () => {
 
   it('keeps the edits of a changed form and offers to load the stored record only after asking', async () => {
     const confirmDiscard = vi.fn(() => false)
-    const { api, apply, reload } = await mountProbe({ dirty: () => true, confirmDiscard })
+    const { api, apply, adopt, reload } = await mountProbe({ dirty: () => true, confirmDiscard })
 
     await returnToTab()
     await vi.waitFor(() => expect(api.change.value).toMatchObject({ at: 9, reloaded: false }))
     expect(apply).not.toHaveBeenCalled()
+    expect(adopt).not.toHaveBeenCalled()
 
     await api.reload()
     expect(confirmDiscard).toHaveBeenCalledOnce()
@@ -72,13 +75,14 @@ describe('useEditFormFreshness', () => {
     expect(api.change.value).toBeNull()
   })
 
-  it('says nothing to a changed form when no field it was read with differs', async () => {
-    const { api, apply } = await mountProbe({ dirty: () => true, readStored: () => Promise.resolve(stored(BASELINE)) })
+  it('keeps the edits of a changed form and takes the newer version when no field it was read with differs', async () => {
+    const { api, apply, adopt } = await mountProbe({ dirty: () => true, readStored: () => Promise.resolve(stored(BASELINE)) })
 
     await api.check()
 
     expect(api.change.value).toBeNull()
     expect(apply).not.toHaveBeenCalled()
+    expect(adopt).toHaveBeenCalledExactlyOnceWith(9)
   })
 
   it('does nothing for an unchanged record, while it may not check, and when the read fails', async () => {
