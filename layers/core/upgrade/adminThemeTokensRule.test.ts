@@ -40,19 +40,32 @@ describe("adminThemeTokensRule", () => {
     });
     const findings = await adminThemeTokensRule.check(ctx);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.message).toContain("--color-primary at line 2");
-    expect(findings[0]?.message).toContain("--color-text-muted at line 3");
+    expect(findings[0]?.message).toContain("sets --color-primary at line 2");
+    expect(findings[0]?.message).toContain("sets --color-text-muted at line 3");
     expect(findings[0]?.suggestion).toContain("--color-primary → --k-accent");
     expect(findings[0]?.suggestion).toContain("--color-text-muted → --k-text-secondary");
     expect(findings[0]?.severity).toBe("warning");
     expect(findings[0]?.fix.kind).toBe("manual");
   });
 
-  it("is quiet about the site's own tokens, reads of a token and a class that only starts with admin", async () => {
+  it("reports the reads of a field component written for the 3.x admin, and a name without a counterpart", async () => {
+    const ctx = projectWith({
+      "app/components/ColorField.vue": "<template><span class=\"color-field\" /></template>\n\n<style lang=\"scss\">\n.admin .color-field {\n  display: flex;\n  gap: var(--space-2);\n\n  &__swatch {\n    border: 1px solid var(--color-border);\n    border-radius: var(--radius-md);\n    background: var(--color-surface-2);\n    box-shadow: var(--shadow-sm);\n  }\n}\n</style>\n",
+    });
+    const findings = await adminThemeTokensRule.check(ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("reads --space-2 at line 6");
+    expect(findings[0]?.message).toContain("reads --color-surface-2 at line 11");
+    expect(findings[0]?.suggestion).toContain("--space-2 → --k-space-6");
+    expect(findings[0]?.suggestion).toContain("--radius-md → --k-radius-md");
+    expect(findings[0]?.suggestion).toContain("--shadow-sm has no counterpart for project components");
+  });
+
+  it("is quiet about the site's own tokens, the admin's new tokens and a class that only starts with admin", async () => {
     const ctx = projectWith({
       "app/assets/site.css": ":root {\n  --color-primary: #7a1f5c;\n}\n",
       "app/components/AdminLink.vue": "<style>\n.admin-link { --color-text: red; color: var(--color-primary); }\n</style>\n",
-      "app/assets/admin-reads.css": ".admin .note { color: var(--color-text); }\n",
+      "app/assets/admin-reads.css": ".admin .note { color: var(--k-text); padding: var(--k-space-6); }\n",
     });
     expect(await adminThemeTokensRule.check(ctx)).toEqual([]);
   });

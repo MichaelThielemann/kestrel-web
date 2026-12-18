@@ -24,16 +24,16 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
 .admin .color-field {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
   min-inline-size: 0;
 
   &__swatch {
     flex: none;
     inline-size: 1.75rem;
     block-size: 1.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-2);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-subtle);
   }
 }
 </style>

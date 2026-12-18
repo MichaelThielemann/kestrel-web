@@ -7,8 +7,15 @@ attribute of a template (`fill`, `stroke`, `style`, …).
 
 ## Where the tokens apply
 
-The tokens are declared on the admin roots, `:is(.admin, .admin-portal)`, never on `:root`. The public site
-never sees them, and a project's own `--k-*` or `--color-*` properties on `:root` do not reach the admin.
+The tokens are declared on the admin roots, `:is(.admin, .admin-portal)`, never on `:root`, so the public site
+never sees them. A project's custom properties on `:root` still inherit into the admin: a `--k-*` name there is
+shadowed by the admin's own declaration, and any other name, such as the public stylesheet's `--color-*`, is
+simply never read by the admin. A component under the admin roots must therefore read `--k-*` names only.
+
+From 4.0 the `--k-*` token names are public for project components rendered under the admin roots, such as a field
+component (`docs/field-types.md`): renaming or removing one is a breaking change and comes with a major version.
+Their values are not part of that promise and change with the look of the admin. The tokens marked admin-internal
+below are not for project components.
 
 | Mode | Selector |
 |---|---|
@@ -49,19 +56,29 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
 - Put hover inside `@media (hover: hover)`: `@include mixins.hover { … }` from `_mixins.scss` does that.
 - The focus ring is `--k-focus-width` in `--k-focus-ring`, `--k-focus-offset` away. `_base.scss` gives it to
   every link, button, field, summary and element with a `tabindex`; a component may move it, never remove it.
+  Inside a container that clips its children (`overflow` other than `visible`), the ring is drawn inwards,
+  `calc(-1 * var(--k-focus-width))`, so the clip cannot cut it off. The `focus-ring` mixin in `_mixins.scss` draws
+  it inwards today, and so do the rows and items of scrolled lists: the block tree and its rows, the collection
+  tree, the media grid and table, the menus and the account menu, the combobox options, the repeater rows, the
+  rail navigation, the insights graph and configuration table, the dialog body, the media viewer, the section
+  labels and the slug and number inputs. Everything else takes the ring outside.
 - A selected item shows more than a tint: a mark in `accent` (bar, check or border) and text in semibold.
 - A status, error or warning carries a word or an icon, never colour alone.
 
-## Tokens for admin-only surfaces
+## Tokens the shared palette lacks
 
-A few tokens serve admin surfaces the shared palette does not cover:
+`_tokens.scss` keeps these in their own maps, `$admin-light` and `$admin-dark`, apart from the palette and the
+scale. A sync of the palette replaces `$light`, `$dark`, `$contrast-*` and `$scale` and leaves these two maps alone.
 
-| Token | Use |
-|---|---|
-| `--k-media-scrim`, `--k-on-media`, `--k-media-edge`, `--k-media-edge-strong` | buttons and frames laid over an image; the same in both themes, because the image decides the background |
-| `--k-preview-bg`, `--k-preview-text` | the block preview, which shows the public site and so stays light in both themes |
-| `--k-lane-1` … `--k-lane-6` | the branch lanes of the page history graph |
-| `--k-font-mono` | code and identifiers |
+| Token | Use | For project components |
+|---|---|---|
+| `--k-font-mono` | code and identifiers | yes |
+| `--k-duration`, `--k-ease` | transitions | yes |
+| `--k-z-dropdown`, `--k-z-overlay`, `--k-z-dialog`, `--k-z-popover`, `--k-z-toast` | stacking | yes |
+| `--k-w-content` | the widest a reading column grows | yes |
+| `--k-media-scrim`, `--k-on-media`, `--k-media-edge`, `--k-media-edge-strong` | buttons and frames laid over an image; the same in both themes, because the image decides the background | admin-internal |
+| `--k-preview-bg`, `--k-preview-text` | the block preview, which shows the public site and so stays light in both themes | admin-internal |
+| `--k-lane-1` … `--k-lane-6` | the branch lanes of the page history graph | admin-internal |
 
 ## Icons and the mark
 

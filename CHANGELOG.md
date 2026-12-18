@@ -8,9 +8,12 @@
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
   custom properties (`--color-*`, the spacing, type and radius scale, `--rail-width`, `--control-height` and the
-  rest) are gone; a project that set them on `.admin` or `.admin-portal` to restyle the admin sets the `--k-*` token
-  that replaced each one (`docs/admin-tokens.md`). Public pages are unchanged.
-  Upgrade rule: `admin/theme-tokens` reports every such override under `app/` and names its replacement (manual).
+  rest) are gone. A project that set them on `.admin` or `.admin-portal` to restyle the admin, or read them in a
+  component under the admin such as a field component, uses the `--k-*` token that replaced each one
+  (`docs/admin-tokens.md`); a read of an old name now gets the public stylesheet's value from `:root`, or none. The
+  `--k-*` names are public for such components from 4.0 on; their values are not. Public pages are unchanged.
+  Upgrade rule: `admin/theme-tokens` reports every such override or read under `app/` and names its replacement
+  (manual).
 - The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
   `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
   `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),

@@ -332,8 +332,9 @@ It is an ordinary consumer component and lives in the consumer's own `app/compon
 - The **UI-kit-first ESLint rule only covers `layers/admin/app/**/*.vue`**, so it does not run on a
   consumer component — but the rule behind it still applies. Build the component from
   `layers/admin/app/components/ui` (`KestrelUiField` for the label/error/description frame,
-  `KestrelUiTextInput`/`KestrelUiSelect`/… for the control) and take the tokens from the admin roots
-  rather than restyling. A control the kit does not have yet belongs in the kit, not in a consumer
+  `KestrelUiTextInput`/`KestrelUiSelect`/… for the control) and style it with the admin's `--k-*`
+  tokens (`docs/admin-tokens.md`) rather than restyling. Never read a `--color-*` name in an admin
+  component: the public stylesheet declares several of them on `:root`, and the admin inherits those. A control the kit does not have yet belongs in the kit, not in a consumer
   component (`architecture.md` § UI kit first).
 - The **admin CSS scope test only covers the layer's own stylesheet**, so scope the component's rules
   yourself: it only ever renders under `.admin`, so prefix its selectors with `.admin` and introduce
