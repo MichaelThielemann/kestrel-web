@@ -10,7 +10,8 @@ import type { MediaItem } from "#kestrel-admin/types/api";
 import type { LibraryItem } from "#kestrel-admin/utils/library";
 import { forcedOn } from "../../support/states";
 
-if (!("$fetch" in globalThis)) Object.assign(globalThis, { $fetch: () => new Promise<never>(() => undefined) });
+const unanswered = Object.assign(() => new Promise<never>(() => undefined), { create: (): unknown => unanswered });
+if (!("$fetch" in globalThis)) Object.assign(globalThis, { $fetch: unanswered });
 
 const picture = (tone: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="${tone}"/><circle cx="1.2" cy="1" r=".4" fill="white"/><path d="M0 3 L1.6 1.6 L2.6 2.4 L4 1.2 L4 3 Z" fill="seagreen"/></svg>`)}`;
 
