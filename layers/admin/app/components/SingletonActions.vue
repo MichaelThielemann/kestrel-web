@@ -28,15 +28,8 @@ function onHistorySelect(value: string) {
 
 <template>
   <div class="singleton-actions">
-    <KestrelUiActionMenu
-      v-if="canWrite && isPhone"
-      :items="historyItems"
-      :label="t('editor.moreActions')"
-      trigger-class="ui-button--icon ui-button--icon-sm"
-      @select="onHistorySelect"
-    ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-    <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
-    <span v-if="canWrite" class="singleton-actions__sep" aria-hidden="true" />
+    <KestrelEditHistoryButtons v-if="canWrite && !isPhone" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
+    <span v-if="canWrite && !isPhone" class="singleton-actions__sep" aria-hidden="true" />
     <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
     <template v-if="canWrite">
       <KestrelUiButton
@@ -51,6 +44,13 @@ function onHistorySelect(value: string) {
         :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
       >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
       <span :id="NO_CHANGES_ID" class="singleton-actions__hint">{{ t('editor.noChangesToSave') }}</span>
+      <KestrelUiActionMenu
+        v-if="isPhone"
+        :items="historyItems"
+        :label="t('editor.moreActions')"
+        trigger-class="ui-button--icon ui-button--icon-sm"
+        @select="onHistorySelect"
+      ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
     </template>
   </div>
 </template>
@@ -75,6 +75,10 @@ function onHistorySelect(value: string) {
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;
+
+      @media (max-width: 40rem) {
+        min-inline-size: 112px;
+      }
     }
     &__hint {
       @include mixins.sr-only;

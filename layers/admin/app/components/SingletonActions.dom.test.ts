@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
 import type { SingletonActionsEditor } from '../utils/editor-expose'
 import SingletonActions from './SingletonActions.vue'
 
@@ -12,9 +13,11 @@ function editor(overrides: Partial<SingletonActionsEditor>): SingletonActionsEdi
 }
 
 describe('SingletonActions', () => {
+  const phone = { on: false }
   beforeEach(() => {
+    phone.on = false
     window.matchMedia = (media: string) => ({
-      matches: false,
+      matches: phone.on && media === '(max-width: 640px)',
       media,
       onchange: null,
       addListener: () => {},
@@ -34,5 +37,13 @@ describe('SingletonActions', () => {
     const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canWrite: false }) } })
     expect(wrapper.text()).toBe('')
     expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('puts the more-actions menu last on a phone, after save', async () => {
+    phone.on = true
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true }) } })
+    const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
+    expect(labels.at(-1)).toBe(en['editor.moreActions'])
+    expect(labels.at(-2)).toBe(en['common.save'])
   })
 })
