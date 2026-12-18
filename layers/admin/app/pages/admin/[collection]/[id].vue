@@ -319,7 +319,13 @@ async function confirmDeleteTranslation() {
     }
 
     &__bar {
+      flex-wrap: nowrap;
       gap: var(--k-space-12);
+
+      > .admin-bar__head {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+      }
     }
 
     > .editor {
