@@ -10,6 +10,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -22,7 +23,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     color: var(--k-text);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
-    border: 1px solid var(--k-border-strong);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     overflow: hidden;
 
@@ -30,15 +31,28 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     td {
       color: inherit;
       text-align: start;
-      padding: var(--k-space-6) var(--k-space-8);
-      border-bottom: 1px solid var(--k-border);
+      padding: var(--k-space-4) var(--k-space-10);
+      border-bottom: var(--k-line) solid var(--k-border);
       vertical-align: top;
     }
 
     thead th {
-      color: var(--k-text-secondary);
-      font-weight: var(--k-weight-medium);
+      padding: var(--k-space-6) var(--k-space-10);
+      color: var(--k-text-muted);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-semibold);
       background: var(--k-bg-canvas);
+    }
+
+    td[data-numeric] {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:focus-visible {
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
 
     tbody tr:last-child td {
@@ -56,8 +70,10 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
       z-index: 3;
     }
 
-    tbody tr:hover {
-      background: var(--k-bg-subtle);
+    tbody tr {
+      @include mixins.hover {
+        background: var(--k-bg-subtle);
+      }
     }
 
     &--plain {
@@ -73,8 +89,10 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
         background: transparent;
       }
 
-      tbody tr:hover {
-        background: transparent;
+      tbody tr {
+        @include mixins.hover {
+          background: transparent;
+        }
       }
     }
 

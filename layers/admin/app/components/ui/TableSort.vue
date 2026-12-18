@@ -15,7 +15,7 @@ const direction = computed(() => sortDirection(props.sort, props.field))
     <UiIcon
       v-if="direction"
       :name="direction === 'asc' ? 'chevron-up' : 'chevron-down'"
-      :size="13"
+      :size="12"
       class="ui-table-sort__icon"
       aria-hidden="true"
     />
@@ -32,15 +32,18 @@ const direction = computed(() => sortDirection(props.sort, props.field))
     display: inline-flex;
     align-items: center;
     gap: var(--k-space-4);
+    min-block-size: var(--k-h-target-min);
+    margin-block: calc(-1 * var(--k-space-4));
     background: none;
     border: 0;
+    border-radius: var(--k-radius-sm);
     padding: 0;
     font: inherit;
-    font-weight: var(--k-weight-medium);
+    font-weight: inherit;
     color: inherit;
     cursor: pointer;
 
-    &:hover {
+    @include mixins.hover {
       color: var(--k-text);
     }
   }
