@@ -70,6 +70,9 @@ body.admin-body {
   &:active {
     color: var(--k-accent-active);
   }
+  &:focus-visible {
+    outline-offset: 0;
+  }
   &[aria-disabled='true'] {
     color: var(--k-disabled-text);
     text-decoration: none;
