@@ -242,6 +242,19 @@ describe('RecordHeaderActions', () => {
       expect(wrapper.emitted('cancel')).toEqual([[]])
     })
 
+    it('puts the menu last in the row, after cancel and save, as on a phone', async () => {
+      stubMatchMedia('compact')
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      const main = wrapper.get('.record-actions__main')
+      const labels = main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())
+      expect(labels.at(-1)).toBe(en['editor.moreActions'])
+      expect(labels.slice(0, 2)).toEqual([en['common.cancel'], en['common.save']])
+      expect(wrapper.get('.record-actions').element.lastElementChild).toBe(main.element)
+    })
+
     it('asks the page to delete from the menu', async () => {
       const { wrapper, items } = await openCompactMenu({})
       items.find((el) => el.textContent === en['common.delete'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
