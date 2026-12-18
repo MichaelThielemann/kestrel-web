@@ -11,10 +11,12 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
 import { fieldIs, type LinkType, type LinkValue } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const ALL: LinkType[] = ['external', 'email', 'tel', 'internal']
 
 const { t } = useT()
+const viewOnly = useViewOnly()
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<LinkValue | null>()
 
@@ -48,7 +50,7 @@ const hasSettings = computed(() => hasExtras(model.value))
           />
           <div class="ui-link__text-suffix">
             <UiButton
-              v-if="url"
+              v-if="url && !viewOnly"
               variant="icon"
               class="ui-link__text-clear"
               :disabled="disabled"
@@ -76,7 +78,7 @@ const hasSettings = computed(() => hasExtras(model.value))
           />
           <div class="ui-link__text-suffix">
             <UiButton
-              v-if="email"
+              v-if="email && !viewOnly"
               variant="icon"
               class="ui-link__text-clear"
               :disabled="disabled"
@@ -104,7 +106,7 @@ const hasSettings = computed(() => hasExtras(model.value))
           />
           <div class="ui-link__text-suffix">
             <UiButton
-              v-if="tel"
+              v-if="tel && !viewOnly"
               variant="icon"
               class="ui-link__text-clear"
               :disabled="disabled"

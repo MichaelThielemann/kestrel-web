@@ -94,13 +94,13 @@ const { t } = useT()
 
       &--readonly { grid-template-columns: minmax(0, 1fr); }
 
-      &:hover .ui-repeater__actions { opacity: 1; }
+      @include mixins.hover { .ui-repeater__actions { opacity: 1; } }
       &:focus-within .ui-repeater__actions { opacity: 1; transition: none; }
     }
 
     &__row-wrap--over .ui-repeater__row {
-      outline: 2px solid var(--k-accent);
-      outline-offset: calc(-1 * var(--k-focus-width));
+      outline: var(--k-line-strong) solid var(--k-accent);
+      outline-offset: calc(-1 * var(--k-line-strong));
     }
 
     &__gutter {
@@ -126,7 +126,7 @@ const { t } = useT()
       flex-direction: column;
       gap: var(--k-space-4);
       opacity: 0;
-      transition: opacity 0.1s;
+      transition: opacity var(--k-duration) var(--k-ease);
     }
 
     @media (hover: none) {
@@ -147,31 +147,41 @@ const { t } = useT()
       background: transparent;
       cursor: pointer;
       color: var(--k-text-secondary);
-      transition: background 0.1s, border-color 0.1s, color 0.1s;
+      transition:
+        background-color var(--k-duration) var(--k-ease),
+        border-color var(--k-duration) var(--k-ease),
+        color var(--k-duration) var(--k-ease);
 
-      &:hover:not(:disabled) {
-        background: var(--k-bg-canvas);
-        border-color: var(--k-border);
-        color: var(--k-text);
+      @include mixins.hover {
+        &:not(:disabled) {
+          background: var(--k-bg-subtle);
+          border-color: var(--k-border);
+          color: var(--k-text);
+        }
       }
 
       &:disabled {
-        opacity: 0.4;
-        cursor: default;
+        color: var(--k-disabled-text);
+        cursor: not-allowed;
       }
     }
 
     &__remove {
       color: var(--k-danger-text);
 
-      &:hover:not(:disabled) {
-        color: var(--k-danger-text);
-        border-color: var(--k-danger);
+      @include mixins.hover {
+        &:not(:disabled) {
+          color: var(--k-danger-text);
+          border-color: var(--k-danger);
+        }
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &__actions { transition: none; }
+      &__actions,
+      &__move,
+      &__duplicate,
+      &__remove { transition: none; }
     }
   }
 }

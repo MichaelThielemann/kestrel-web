@@ -307,7 +307,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
       min-inline-size: 0;
 
       > .ui-input-wrap {
-        flex: 1 1 12rem;
+        flex: 1 1 8rem;
         min-inline-size: 0;
       }
 

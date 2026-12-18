@@ -44,6 +44,8 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
           @select="onHistorySelect"
         ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
         <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editorRef?.canUndo ?? false" :can-redo="editorRef?.canRedo ?? false" @undo="editorRef?.undo()" @redo="editorRef?.redo()" />
+        <span v-if="canWrite" class="singleton__sep" aria-hidden="true" />
+        <KestrelEditorStatus class="singleton__ampel" :dirty="editorRef?.dirty ?? false" :saving="saving" :workflow="editorRef?.workflow" :status="editorRef?.savedStatus" />
         <template v-if="canWrite">
           <KestrelUiButton
             type="submit"
@@ -58,7 +60,6 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
           >{{ editorRef?.gone && editorRef.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
           <span :id="NO_CHANGES_ID" class="singleton__hint">{{ t('editor.noChangesToSave') }}</span>
         </template>
-        <KestrelEditorStatus class="singleton__ampel" :dirty="editorRef?.dirty ?? false" :saving="saving" :workflow="editorRef?.workflow" :status="editorRef?.savedStatus" />
       </div>
     </div>
     <KestrelCollectionEditor
@@ -115,10 +116,15 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       align-items: center;
       gap: var(--k-space-6);
     }
+    &__sep {
+      width: var(--k-line);
+      height: 20px;
+      margin-inline: var(--k-space-2);
+      background: var(--k-border);
+    }
     &__ampel {
-      margin-inline-start: var(--k-space-4);
-      padding-inline-start: var(--k-space-8);
-      border-inline-start: 1px solid var(--k-border);
+      margin-inline-end: var(--k-space-4);
+      white-space: nowrap;
     }
     &__hint {
       @include mixins.sr-only;
