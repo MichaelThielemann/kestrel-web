@@ -66,4 +66,13 @@ describe('revealAboveToasts', () => {
     expect(scroller.scrollTop).toBe(50)
     expect(scroller.style.paddingBottom).toBe('')
   })
+
+  it('drops a reveal that a later one overtook while the scroll settled', async () => {
+    const { scroller, input } = setup(760, 780)
+    scroller.scrollTop = 100
+    const first = revealAboveToasts(input)
+    const second = revealAboveToasts(input)
+    await Promise.all([first, second])
+    expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780)
+  })
 })

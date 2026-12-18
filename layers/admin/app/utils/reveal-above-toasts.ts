@@ -2,6 +2,7 @@ const TOAST_GAP_PX = 8
 const TOASTS = '.ui-toasts .ui-toast'
 
 let releaseRoom: (() => void) | null = null
+let generation = 0
 
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
@@ -27,15 +28,16 @@ function addRoomUntilToastsLeave(scroller: HTMLElement, extra: number): void {
   const previous = scroller.style.paddingBottom
   const padding = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0
   scroller.style.paddingBottom = `${padding + extra}px`
-  const observer = new MutationObserver(() => {
-    if (!document.querySelector(TOASTS)) releaseRoom?.()
-  })
-  observer.observe(region, { childList: true, subtree: true })
-  releaseRoom = () => {
+  const release = () => {
     observer.disconnect()
     scroller.style.paddingBottom = previous
-    releaseRoom = null
+    if (releaseRoom === release) releaseRoom = null
   }
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector(TOASTS)) release()
+  })
+  observer.observe(region, { childList: true, subtree: true })
+  releaseRoom = release
 }
 
 function nextFrame(): Promise<void> {
@@ -60,9 +62,11 @@ async function settled(field: HTMLElement): Promise<void> {
  */
 export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   releaseRoom?.()
+  const own = ++generation
   const field = target.closest<HTMLElement>('.ui-field, .ui-fieldset') ?? target
   if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' })
   await settled(field)
+  if (own !== generation) return
   const rect = field.getBoundingClientRect()
   const toastTop = toastTopOver(rect)
   if (toastTop === null) return
