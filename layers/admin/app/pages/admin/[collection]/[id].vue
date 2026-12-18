@@ -60,7 +60,7 @@ const canSave = computed(() => editorRef.value?.canSave ?? false)
 const recordName = computed(() => editorRef.value?.recordTitle?.trim() || editorRef.value?.primaryTitle?.trim() || '')
 const hasRecordTitle = computed(() => id !== 'new' && recordName.value !== '')
 const loading = computed(() => editorRef.value === null)
-const heading = computed(() => (id === 'new' ? newTitle.value : loading.value ? t('editor.loading') : hasRecordTitle.value ? recordName.value : t('editor.untitled')))
+const heading = computed(() => (id === 'new' ? newTitle.value : hasRecordTitle.value ? recordName.value : t('editor.untitled')))
 
 const translationNote = computed(() =>
   editorRef.value?.missingTranslation && editorRef.value.primaryTitle
@@ -215,7 +215,8 @@ async function confirmDeleteTranslation() {
     <template v-else>
     <KestrelAdminBar class="record__bar">
       <template #title>
-        <KestrelRecordTitle :heading="heading" :generic="!hasRecordTitle" :list-path="listPath" :plural="plural" :note="translationNote" />
+        <h1 v-if="loading" class="admin-bar__title">{{ plural }}</h1>
+        <KestrelRecordTitle v-else :heading="heading" :generic="!hasRecordTitle" :list-path="listPath" :plural="plural" :note="translationNote" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"

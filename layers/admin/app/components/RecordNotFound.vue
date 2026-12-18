@@ -13,17 +13,19 @@ const { t } = useT()
 <template>
   <div class="record-missing">
     <KestrelAdminBar :title="unknownCollection ? t('editor.notFoundCollectionTitle') : t('editor.notFound')" />
-    <div class="record-missing__body">
-      <p>{{ unknownCollection ? t('editor.notFoundCollection') : t('editor.notFoundBody') }}</p>
-      <NuxtLink :to="backPath" class="record-missing__back">
-        <KestrelUiIcon name="arrow-left" :size="14" />{{ unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel }) }}
-      </NuxtLink>
-    </div>
+    <KestrelUiEmptyState
+      class="record-missing__body"
+      icon="search"
+      :title="unknownCollection ? t('editor.notFoundCollection') : t('editor.notFoundBody')"
+    >
+      <template #action>
+        <KestrelUiButton :to="backPath" variant="secondary" icon="arrow-left">{{ unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel }) }}</KestrelUiButton>
+      </template>
+    </KestrelUiEmptyState>
   </div>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -32,30 +34,7 @@ const { t } = useT()
     flex-direction: column;
 
     &__body {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--k-space-8);
-      padding: var(--k-space-16) var(--k-space-12);
-      color: var(--k-text-secondary);
-    }
-
-    &__back {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-6);
-      min-block-size: var(--k-h-target-min);
-      color: var(--k-accent);
-      font-weight: var(--k-weight-semibold);
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      border-radius: var(--k-radius-sm);
-
-      @include mixins.hover {
-        color: var(--k-accent-hover);
-      }
-
-      @include mixins.focus-ring;
+      padding-block: var(--k-space-24);
     }
   }
 }
