@@ -92,6 +92,7 @@ onUnmounted(() => {
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
+    <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ?? t('error.sessionExpired')" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
     <template v-else>
       <template v-if="translation">

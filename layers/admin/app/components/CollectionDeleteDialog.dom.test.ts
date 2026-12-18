@@ -270,4 +270,15 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain('refused')
     expect(document.body.querySelector('.ui-dialog__footer')?.textContent).toContain(en['common.delete'])
   })
+
+  it('offers the sign-in link when a delete was refused because the session expired', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), error: en['error.sessionExpired'], errorTone: 'warning', sessionExpired: true },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.querySelector('.session-notice a')?.getAttribute('href')).toBe('/admin/login')
+    expect(document.body.textContent).toContain(en['error.sessionExpired'])
+  })
 })
