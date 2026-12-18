@@ -138,18 +138,10 @@ const rowMenu = computed<MenuItem[]>(() => [
       cursor: pointer;
       transition: background-color var(--k-duration) var(--k-ease);
 
-      @include mixins.hover {
-        background: var(--k-bg-subtle);
-      }
-
       &[aria-pressed='true'] {
         background: var(--k-accent-tint);
         box-shadow: inset 4px 0 0 var(--k-accent);
         font-weight: var(--k-weight-semibold);
-
-        @include mixins.hover {
-          background: var(--k-accent-tint-hover);
-        }
       }
     }
 
@@ -268,10 +260,23 @@ const rowMenu = computed<MenuItem[]>(() => [
     &__node--selected > .block-tree__row:not(.block-tree__row--readonly) .block-tree__node-label {
       padding-right: 96px;
     }
+    &__node-label[aria-pressed='true'] ~ .block-tree__actions {
+      background: linear-gradient(to right, transparent, var(--k-accent-tint) var(--k-space-10));
+    }
     @media (hover: hover) {
+      &__row:hover > .block-tree__node-label {
+        background: var(--k-bg-subtle);
+      }
+      &__row:hover > .block-tree__node-label[aria-pressed='true'] {
+        background: var(--k-accent-tint-hover);
+      }
       &__row:hover .block-tree__actions {
         opacity: 1;
         pointer-events: auto;
+        background: linear-gradient(to right, transparent, var(--k-bg-subtle) var(--k-space-10));
+      }
+      &__row:hover > .block-tree__node-label[aria-pressed='true'] ~ .block-tree__actions {
+        background: linear-gradient(to right, transparent, var(--k-accent-tint-hover) var(--k-space-10));
       }
       &__row:not(.block-tree__row--readonly):hover .block-tree__node-label {
         padding-right: 96px;
