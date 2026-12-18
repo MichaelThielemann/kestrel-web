@@ -35,7 +35,7 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
       <code class="insights-schema__name">{{ name }}</code>
       <span class="insights-schema__type">{{ typeLabel(propSchema) }}</span>
       <span v-if="requiredKeys.has(String(name))" class="insights-badge insights-badge--info">{{ t('insights.schemaRequired') }}</span>
-      <p v-if="propSchema.description" class="insights-schema__desc">{{ propSchema.description }}</p>
+      <p v-if="propSchema.description" class="insights-schema__desc"><KestrelInlineCodeText :text="String(propSchema.description)" /></p>
       <KestrelInsightsSchema v-if="propSchema.properties || propSchema.oneOf || propSchema.anyOf" :schema="propSchema" :depth="depth + 1" />
       <template v-if="propSchema.items">
         <p class="insights-schema__items-label">{{ t('insights.schemaItems') }}</p>

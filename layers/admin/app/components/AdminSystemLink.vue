@@ -4,7 +4,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const { count } = useDeadLetterCount()
-const dead = computed(() => t('nav.systemDead', { n: count.value }))
+const dead = computed(() => t(count.value === 1 ? 'nav.systemDead_one' : 'nav.systemDead_other', { n: count.value }))
 const tip = computed(() => (count.value > 0 ? `${t('nav.system')} · ${dead.value}` : t('nav.system')))
 </script>
 

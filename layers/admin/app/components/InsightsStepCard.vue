@@ -14,7 +14,7 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
     <summary class="insights-step__summary">
       <code class="insights-step__name"><KestrelInsightsName :name="step.name" /></code>
       <span v-if="step.factory" class="insights-badge insights-badge--info">{{ t('insights.factoryBadge') }}</span>
-      <span v-if="description" class="insights-step__summary-text">{{ description.summary }}</span>
+      <KestrelInlineCodeText v-if="description" class="insights-step__summary-text" :text="description.summary" />
     </summary>
 
     <div class="insights-step__body">
@@ -69,7 +69,7 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
             <template #body>
               <tr v-for="[status, message] in errorEntries" :key="status">
                 <td>{{ status }}</td>
-                <td>{{ message }}</td>
+                <td><KestrelInlineCodeText :text="message" /></td>
               </tr>
             </template>
           </KestrelUiTable>

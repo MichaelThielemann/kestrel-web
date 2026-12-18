@@ -99,6 +99,7 @@ useHead(() => ({
       </div>
     </aside>
 
+    <KestrelAdminProgress />
     <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed }" tabindex="-1" :inert="isPhone && railOpen"><slot /></main>
     <KestrelUiToasts />
   </div>

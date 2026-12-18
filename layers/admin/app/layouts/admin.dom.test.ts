@@ -178,7 +178,7 @@ describe('the admin rail dead-letter count', () => {
   it('names the link after its label and the count and announces nothing by itself', async () => {
     const wrapper = await mountRailWithCount()
     const link = wrapper.get('a[href="/admin/system"]').element
-    expect(accessibleName(link)).toBe(`System ${en['nav.systemDead'].replace('{n}', '3')}`)
+    expect(accessibleName(link)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '3')}`)
     expect(link.hasAttribute('aria-label')).toBe(false)
     expect(link.querySelector('[aria-live], [role="status"], [role="alert"]')).toBeNull()
     wrapper.unmount()
@@ -189,7 +189,7 @@ describe('the admin rail dead-letter count', () => {
     try {
       const wrapper = await mountRailWithCount()
       const link = wrapper.get('a[href="/admin/system"]')
-      expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead'].replace('{n}', '3')}`)
+      expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '3')}`)
       await link.trigger('focus')
       await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('3'))
       wrapper.unmount()

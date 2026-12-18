@@ -34,7 +34,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
 <template>
   <section class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
     <div class="singleton__head">
-      <h1 class="singleton__title">{{ title }}</h1>
+      <h2 class="singleton__title">{{ title }}</h2>
       <div class="singleton__actions">
         <KestrelUiActionMenu
           v-if="canWrite && isPhone"
@@ -93,6 +93,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     }
     &--stacked > .editor {
       flex: 0 0 auto;
+      min-height: 0;
     }
 
     &__head {
@@ -104,8 +105,8 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       gap: var(--k-space-6) var(--k-space-10);
     }
     &__title {
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
+      font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__actions {
