@@ -64,19 +64,30 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     gap: var(--k-space-4);
     min-width: 0;
     max-width: 100%;
-    padding: var(--k-space-4) var(--k-space-6);
-    border: 1px solid var(--k-border);
-    border-radius: var(--k-radius-full);
-    background: var(--k-bg-subtle);
-    color: var(--k-text);
+    min-block-size: var(--k-h-target-min);
+    padding: 0 var(--k-space-6);
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-bg-surface);
+    color: var(--k-accent);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
+    font-weight: var(--k-weight-medium);
     text-decoration: none;
+    transition:
+      background-color var(--k-duration) var(--k-ease),
+      border-color var(--k-duration) var(--k-ease);
 
-    &:hover {
+    @include mixins.hover {
       border-color: var(--k-border-strong);
       background: var(--k-bg-subtle);
+      color: var(--k-accent-hover);
       text-decoration: underline;
+    }
+
+    &:active {
+      background: var(--k-bg-active);
+      color: var(--k-accent-active);
     }
   }
 
