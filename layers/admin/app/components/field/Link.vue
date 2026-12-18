@@ -44,7 +44,8 @@ const hasSettings = computed(() => hasExtras(model.value))
           <UiTextInput
             v-model="url"
             type="url"
-            :disabled="disabled"
+            :disabled="disabled && !viewOnly"
+            :readonly="viewOnly"
             :placeholder="t('field.link.url_placeholder')"
             v-bind="f"
           />
@@ -58,6 +59,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               @click="url = ''"
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
+              v-if="!viewOnly"
               v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
@@ -73,7 +75,8 @@ const hasSettings = computed(() => hasExtras(model.value))
           <UiTextInput
             v-model="email"
             type="email"
-            :disabled="disabled"
+            :disabled="disabled && !viewOnly"
+            :readonly="viewOnly"
             v-bind="f"
           />
           <div class="ui-link__text-suffix">
@@ -86,6 +89,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               @click="email = ''"
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
+              v-if="!viewOnly"
               v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
@@ -101,7 +105,8 @@ const hasSettings = computed(() => hasExtras(model.value))
           <UiTextInput
             v-model="tel"
             type="tel"
-            :disabled="disabled"
+            :disabled="disabled && !viewOnly"
+            :readonly="viewOnly"
             v-bind="f"
           />
           <div class="ui-link__text-suffix">
@@ -114,6 +119,7 @@ const hasSettings = computed(() => hasExtras(model.value))
               @click="tel = ''"
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
+              v-if="!viewOnly"
               v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
@@ -139,6 +145,7 @@ const hasSettings = computed(() => hasExtras(model.value))
         >
           <template #suffix>
             <LinkSettings
+              v-if="!viewOnly"
               v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"

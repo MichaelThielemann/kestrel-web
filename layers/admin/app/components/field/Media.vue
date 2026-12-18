@@ -82,6 +82,7 @@ onMediaRemoved(reresolve)
 onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
+const pickLabel = computed(() => (multiple.value ? t('field.media.add') : resolved.value.length ? t('field.media.replace') : t('field.media.select')))
 const listed = computed(() => (loadFailed.value ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
 async function refresh(id: string) {
@@ -205,11 +206,12 @@ async function onConfirm(picked: string[]) {
           :id="f.id"
           type="button"
           variant="secondary"
+          :aria-label="name ? `${pickLabel}, ${name}` : undefined"
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="f['aria-describedby']"
           @click="pickerOpen = true"
         >
-          {{ multiple ? t('field.media.add') : (resolved.length ? t('field.media.replace') : t('field.media.select')) }}
+          {{ pickLabel }}
         </KestrelUiButton>
       </div>
       <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="openingSizes" @saved="onFramed" />

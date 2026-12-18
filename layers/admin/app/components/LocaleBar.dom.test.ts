@@ -58,4 +58,11 @@ describe('LocaleBar', () => {
     const writer = await mountBar(false)
     expect(writer.get('a.locale-bar__btn:not(.locale-bar__btn--add)').find('svg').exists()).toBe(true)
   })
+
+  it('marks the current language with a check besides its colour, and as current for assistive technology', async () => {
+    const wrapper = await mountBar(false)
+    const current = wrapper.get('[aria-current="true"]')
+    expect(current.text()).toBe('DE')
+    expect(current.find('svg').exists()).toBe(true)
+  })
 })

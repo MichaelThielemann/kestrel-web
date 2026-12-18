@@ -7,6 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { viewOnlyKey } from '../../composables/useViewOnly'
 import FieldBoolean from './Boolean.vue'
 import FieldChoice from './Choice.vue'
+import FieldLink from './Link.vue'
 import FieldNumber from './Number.vue'
 import FieldRichtext from './Richtext.vue'
 
@@ -70,5 +71,23 @@ describe('fields shown to a reader who may not write', () => {
   it('keeps the rich text toolbar for a reader who may write', async () => {
     const wrapper = await mountSuspended(FieldRichtext, { props: { field: field({ type: 'richtext' }), name: 'Body', locale: 'en', modelValue: '<p>Text</p>' } })
     expect(wrapper.find('.ui-rt-toolbar').exists()).toBe(true)
+  })
+
+  it('shows an external link as a read-only address, not as a disabled field, and offers no clear or settings button', async () => {
+    const wrapper = await mountViewOnly(FieldLink, { field: field({ type: 'link' }), name: 'Link', locale: 'en', disabled: true, modelValue: { type: 'external', url: 'https://example.test/' } })
+    const input = wrapper.get('input')
+    expect((input.element as HTMLInputElement).value).toBe('https://example.test/')
+    expect(input.attributes('readonly')).toBeDefined()
+    expect(input.attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('button')).toHaveLength(0)
+  })
+
+  it('shows an internal link as one read-only field instead of a disabled area select and search', async () => {
+    const wrapper = await mountViewOnly(FieldLink, { field: field({ type: 'link' }), name: 'Link', locale: 'en', disabled: true, modelValue: { type: 'internal', collection: 'pages', id: 'p1' } })
+    const inputs = wrapper.findAll('input')
+    expect(inputs).toHaveLength(1)
+    expect(inputs[0]!.attributes('readonly')).toBeDefined()
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
+    expect(wrapper.findAll('button')).toHaveLength(0)
   })
 })

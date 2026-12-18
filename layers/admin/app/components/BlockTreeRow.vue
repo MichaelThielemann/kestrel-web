@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import { noticeIcon } from '../utils/notice-icon'
 
 const props = defineProps<{
   label: string
@@ -85,7 +86,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       />
       <KestrelUiIcon
         v-if="directError"
-        name="triangle-alert"
+        :name="noticeIcon.error"
         :size="16"
         class="block-tree__error-icon"
         :label="t('blocks.hasProblems')"

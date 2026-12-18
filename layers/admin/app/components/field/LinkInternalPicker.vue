@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, toRef } from 'vue'
 import UiSelect from '../ui/Select.vue'
 import UiCombobox from '../ui/Combobox.vue'
+import UiTextInput from '../ui/TextInput.vue'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { resolveLocalized } from '../../utils/localized'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -47,12 +49,26 @@ function onPickCollection(value: string | null | undefined) {
 const coll = computed(() => collection.value ?? '')
 const ids = computed(() => (recordId.value != null ? [recordId.value] : []))
 const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(coll, ids, toRef(props, 'locale'))
+
+const viewOnly = useViewOnly()
+const readOnlyText = computed(() => {
+  const record = selected.value.find((option) => option.value === recordId.value)?.label ?? ''
+  const area = collectionOptions.value.find((option) => option.value === collection.value)?.label ?? ''
+  return showSelect.value && area && record ? `${area}: ${record}` : record
+})
 </script>
 
 <template>
   <div class="ui-link-internal">
+    <UiTextInput
+      v-if="viewOnly"
+      :id="inputId"
+      :model-value="readOnlyText"
+      readonly
+      :aria-describedby="describedby"
+    />
     <UiSelect
-      v-if="showSelect"
+      v-else-if="showSelect"
       :model-value="collection"
       :options="collectionOptions"
       :disabled="disabled"
@@ -63,6 +79,7 @@ const { options, selected, loading, error: loadFailed, onSearch } = useRecordOpt
       @update:model-value="onPickCollection"
     />
     <UiCombobox
+      v-if="!viewOnly"
       v-model="recordId"
       :options="options"
       :selected="selected"

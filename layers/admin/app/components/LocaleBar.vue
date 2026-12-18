@@ -31,7 +31,7 @@ const up = (s: string) => s.toUpperCase()
         class="locale-bar__item locale-bar__item--active"
         :class="{ 'locale-bar__item--missing': !translated(loc) }"
         aria-current="true"
-      >{{ up(loc) }}</span>
+      ><KestrelUiIcon name="check" :size="14" />{{ up(loc) }}</span>
 
       <NuxtLink
         v-else-if="translated(loc)"
@@ -63,6 +63,7 @@ const up = (s: string) => s.toUpperCase()
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -82,14 +83,16 @@ const up = (s: string) => s.toUpperCase()
       &--active {
         padding: var(--k-space-4) var(--k-space-6);
         border-radius: var(--k-radius-sm);
-        background: var(--k-bg-surface);
-        border: 1px solid var(--k-border);
-        color: var(--k-text);
+        background: var(--k-accent-tint);
+        border: 1px solid var(--k-accent);
+        box-shadow: inset 0 0 0 1px var(--k-accent);
+        color: var(--k-accent);
+        font-weight: var(--k-weight-semibold);
       }
 
       &--missing {
         border-style: dashed;
-        color: var(--k-text-secondary);
+        box-shadow: none;
       }
     }
     &__btn {
@@ -104,7 +107,7 @@ const up = (s: string) => s.toUpperCase()
       text-decoration: none;
       cursor: pointer;
 
-      &:hover {
+      @include mixins.hover {
         border-color: var(--k-text-secondary);
         color: var(--k-text);
       }
@@ -112,18 +115,13 @@ const up = (s: string) => s.toUpperCase()
         border-style: dashed;
         cursor: default;
 
-        &:hover {
+        @include mixins.hover {
           border-color: var(--k-border);
           color: var(--k-text-secondary);
         }
       }
       &--add {
         border-style: dashed;
-        opacity: 0.75;
-
-        &:hover {
-          opacity: 1;
-        }
       }
     }
   }

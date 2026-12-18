@@ -88,6 +88,12 @@ describe('field/Media load watch', () => {
     }
   })
 
+  it('names the pick button by its visible text, followed by the field name', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'Image', locale: 'en', modelValue: null } })
+    const button = wrapper.findAll('button').find((el) => el.text() === en['field.media.select'])
+    expect(button?.attributes('aria-label')).toBe(`${en['field.media.select']}, Image`)
+  })
+
   it('keeps a stored unavailable id and shows a hint instead of removing it', async () => {
     apiHandler.fn = () => Promise.resolve({ items: [mediaItem({ id: 'f1', available: false })], total: 1 })
 
