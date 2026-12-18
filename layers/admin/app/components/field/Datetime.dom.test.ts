@@ -107,6 +107,13 @@ describe('field/Datetime in the site time zone', () => {
     wrapper.unmount()
   })
 
+  it('names the site time zone with the offset of the stored day under the field', async () => {
+    useZones('Europe/Berlin', 'UTC')
+    const wrapper = await mountField({ precision: 'datetime' }, Date.UTC(2026, 6, 1, 10))
+    expect(wrapper.get('.ui-field__hint').text()).toContain('Europe/Berlin (UTC+2)')
+    wrapper.unmount()
+  })
+
   it('lets Today and Now of the picker read the site time zone', async () => {
     useZones('Pacific/Auckland', 'UTC')
     const wrapper = await mountField({ precision: 'datetime' })

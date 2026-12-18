@@ -63,6 +63,34 @@ describe('KestrelUiTimeInput typing', () => {
     expect(message.text()).toContain('HH:MM')
   })
 
+  it('reports a text that is no time and its correction', async () => {
+    const wrapper = await mountTime('08:00')
+    const input = wrapper.get('input')
+    await input.setValue('9:75')
+    await input.trigger('blur')
+    await input.setValue('9:45')
+    await input.trigger('blur')
+    expect(wrapper.emitted('invalid')).toEqual([[true], [false]])
+  })
+
+  it('leaves a value it cannot show untouched when the field only gains and loses focus', async () => {
+    const wrapper = await mountTime('9.30 Uhr')
+    const input = wrapper.get('input')
+    await input.trigger('focus')
+    await input.trigger('blur')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('never changes the value of a read-only field', async () => {
+    const wrapper = await mountTime('08:00', { readonly: true })
+    const input = wrapper.get('input')
+    await input.setValue('10:00')
+    await input.trigger('blur')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('passes the field attributes to the text input', async () => {
     const wrapper = await mountTime('08:00', { 'id': 'start', 'aria-describedby': 'start-hint', 'class': 'is-warning' })
     const input = wrapper.get('input')

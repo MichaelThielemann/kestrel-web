@@ -1243,7 +1243,14 @@ Kit inventory:
   stage leaves the touch gestures to the browser (`touch-action: auto`), so a swipe scrolls; `focus()` is
   exposed.
 - `DatePicker.vue` / `DateRangePicker.vue` / `TimeInput.vue` — ISO date, date-range and time entry; the two pickers
-  take `invalid`, `warning`, `disabled` and `readonly`.
+  take `invalid`, `warning`, `disabled`, `readonly` and `timeZone` (IANA name that Today and Now read, default the
+  browser's zone). The calendar ends in a footer: Today and Clear for a date and a range; for a date with a time a
+  `TimeInput` with Now, then Clear and Apply, where the chosen day and time are a draft until Apply. Apply waits for a
+  day and a valid time; Clear acts at once; a read-only picker has no footer. The date picker writes
+  `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`. `TimeInput` is a text field that reads a typed time (`9`, `930`, `9:30`,
+  `09.30`) as `HH:MM` on blur or Enter, and only after an edit, never while read-only or disabled; its clock button
+  opens a list of times `step` minutes apart (default 30). A text that is no time keeps the value, marks the field
+  invalid with a message under it and emits `invalid`.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
   re-emits `openAutoFocus` (prevent it and focus another element to choose where focus starts) and
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long

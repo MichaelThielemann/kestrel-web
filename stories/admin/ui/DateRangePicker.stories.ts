@@ -39,6 +39,14 @@ export const WithTime: Story = {
     template: '<div style="max-width: 32rem"><DateRangePicker v-bind="args" v-model="value" /></div>',
   }),
 };
+export const WithTimeNarrow: Story = {
+  args: { precision: "datetime" },
+  render: (args) => ({
+    components: { DateRangePicker },
+    setup: () => ({ args, value: ref<{ start: string; end: string } | null>({ start: "2026-12-01T08:00", end: "2026-12-24T18:00" }) }),
+    template: '<div style="width: 288px"><DateRangePicker v-bind="args" v-model="value" /></div>',
+  }),
+};
 export const Open: Story = {
   play: ({ canvasElement }) => {
     canvasElement.querySelector<HTMLElement>(".ui-datepicker__trigger")?.click();

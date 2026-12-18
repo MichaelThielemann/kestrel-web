@@ -132,8 +132,9 @@
   Upgrade rule: a selector that places or styles the tab list through its parent or a child combinator targets
   `.ui-tabs-frame` instead of `.ui-tabs`.
 - `KestrelUiTextInput` no longer takes `type="datetime-local"`; its `type` is one of `text`, `password`, `email`, `url`,
-  `search` and `tel`. A date with a time is entered with `KestrelUiDatePicker` and `precision="datetime"`, which takes
-  and gives the same `YYYY-MM-DDTHH:mm` text.
+  `search` and `tel`. A date with a time is entered with `KestrelUiDatePicker` and `precision="datetime"`. It reads
+  `YYYY-MM-DDTHH:mm` and `YYYY-MM-DDTHH:mm:ss` and gives `YYYY-MM-DDTHH:mm:ss`, so code that compares or splits the
+  value of a former `datetime-local` input expects the seconds.
   Upgrade rule: none; replace such a `KestrelUiTextInput` with `KestrelUiDatePicker precision="datetime"` by hand,
   `nuxt typecheck` reports the value where it type-checks the template.
 - `KestrelUiTimeInput` is a text field with a list of times instead of the browser's time control. A typed time
@@ -635,10 +636,14 @@
   the draft, the restore points and the version history.
 - The calendar of `KestrelUiDatePicker` and `KestrelUiDateRangePicker` closes with a footer. For a date it holds
   Today and Clear. For a date with a time it holds a time field with Now, then Clear and Apply: a chosen day, the time
-  and Now change the value only on Apply, and closing the calendar otherwise keeps the value. Both pickers take a
-  `timeZone` prop (IANA name, default the browser's zone) that Today and Now read; the datetime field passes the
-  site's zone. Today on a range sets a range of one day; with times it keeps the range's times, or spans 00:00 to
-  23:59.
+  and Now change the value only on Apply, and closing the calendar otherwise keeps the value. Apply waits for a day
+  and a time and is refused while the typed time is no time of day; Clear acts at once. A read-only picker shows the
+  calendar without the footer. Both pickers take a `timeZone` prop (IANA name, default the browser's zone) that Today
+  and Now read; the datetime field passes the site's zone and names it under the field with the offset of the stored
+  day ("Time zone: Europe/Berlin (UTC+1)"). Today on a range sets a range of one day; with times it keeps the range's
+  times, or spans 00:00 to 23:59, written as `YYYY-MM-DDTHH:mm:ss` like a typed value. Day and month show two digits
+  (`01.12.2026`), the weekday headers their short names (Mo, Di, …), and the calendar button sits at the right edge of
+  the field.
 - The media page head names the page and holds Upload, New folder and the trash entry; the trash page head holds the
   way back. The path bar, the viewer's folder row, the trash and the upload dialog name the top level All media and
   a folder by its names instead of a slash path; the way back from the trash is labelled Media. The parent folder is

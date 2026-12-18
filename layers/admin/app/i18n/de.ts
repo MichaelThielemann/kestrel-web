@@ -945,6 +945,7 @@ export const de: Record<CatalogKey, string> = {
   'field.datetime.zone_unknown': 'Dieser Browser kennt die Zeitzone der Website „{zone}“ nicht, daher lassen sich die Werte der Datums- und Zeitfelder hier weder anzeigen noch ändern. Nutzen Sie einen aktuellen Browser oder bitten Sie den Betreiber der Website, die Zeitzone zu prüfen.',
   'field.datetime.zone_unavailable': 'Nicht verfügbar, siehe Hinweis oben.',
   'field.datetime.zone_hint': 'Zeitzone der Website: {zone}',
+  'field.datetime.zone_field': 'Zeitzone: {zone}',
   'field.link.type_internal': 'Intern',
   'field.link.type_url': 'URL',
   'field.link.type_email': 'E-Mail',

@@ -11,6 +11,16 @@ describe('parseTimeText', () => {
     expect(parseTimeText('23:59')).toBe('23:59')
   })
 
+  it('pins how short and unusual digit runs are read', () => {
+    expect(parseTimeText('123')).toBe('01:23')
+    expect(parseTimeText('0930')).toBe('09:30')
+    expect(parseTimeText('0')).toBe('00:00')
+    expect(parseTimeText('9:75')).toBeUndefined()
+    expect(parseTimeText('12345')).toBeUndefined()
+    expect(parseTimeText('9:3')).toBeUndefined()
+    expect(parseTimeText('-1')).toBeUndefined()
+  })
+
   it('reads an empty text as no time', () => {
     expect(parseTimeText('')).toBeNull()
     expect(parseTimeText('   ')).toBeNull()

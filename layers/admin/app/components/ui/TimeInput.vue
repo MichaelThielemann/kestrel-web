@@ -22,6 +22,7 @@ const props = withDefaults(
 )
 
 const model = defineModel<string | null>()
+const emit = defineEmits<{ invalid: [invalid: boolean] }>()
 const { t } = useT()
 const attrs = useAttrs()
 const { target: portalTarget } = useAdminPortal()
@@ -29,6 +30,7 @@ const { target: portalTarget } = useAdminPortal()
 const open = ref(false)
 const text = ref(timeTextOf(model.value))
 const typedInvalid = ref(false)
+let edited = false
 const invalidId = useId()
 const listEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
@@ -47,22 +49,29 @@ const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] 
 
 watch(model, (v) => {
   text.value = timeTextOf(v)
+  edited = false
   typedInvalid.value = false
 })
 
+watch(typedInvalid, (invalid) => emit('invalid', invalid), { flush: 'sync' })
+
 function commit() {
+  if (!edited || locked.value) return
   const parsed = parseTimeText(text.value)
   if (parsed === undefined) {
     typedInvalid.value = true
     return
   }
+  edited = false
   typedInvalid.value = false
   text.value = parsed ?? ''
   if (parsed !== timeTextOf(model.value) || (parsed === null && model.value != null)) model.value = parsed
 }
 
 function onInput(event: Event) {
-  if (event.target instanceof HTMLInputElement) text.value = event.target.value
+  if (locked.value || !(event.target instanceof HTMLInputElement)) return
+  text.value = event.target.value
+  edited = true
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -77,6 +86,7 @@ function onKeydown(event: KeyboardEvent) {
 function pick(value: unknown) {
   if (typeof value === 'string') {
     text.value = value
+    edited = false
     typedInvalid.value = false
     model.value = value
   }

@@ -11,6 +11,7 @@ import {
 } from 'reka-ui'
 import { getLocalTimeZone, today, type DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
+import { segmentText } from '../../utils/date-segment'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -50,15 +51,16 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
   },
 })
 
-function timeOf(iso: string | undefined, fallback: string): string {
-  return iso && iso.length > 10 ? iso.slice(11) : fallback
+function onDay(day: string, iso: string | undefined, fallback: string): string {
+  const time = iso && iso.length > 10 ? iso.slice(11) : fallback
+  return dateToIso(isoToDate(`${day}T${time}`, 'datetime')) ?? `${day}T${fallback}:00`
 }
 
 function pickToday() {
   const day = today(props.timeZone ?? getLocalTimeZone()).toString()
   model.value = props.precision === 'date'
     ? { start: day, end: day }
-    : { start: `${day}T${timeOf(model.value?.start, '00:00')}`, end: `${day}T${timeOf(model.value?.end, '23:59')}` }
+    : { start: onDay(day, model.value?.start, '00:00'), end: onDay(day, model.value?.end, '23:59') }
   open.value = false
 }
 
@@ -69,7 +71,7 @@ function clear() {
 </script>
 
 <template>
-  <DateRangePickerRoot v-model="value" v-model:open="open" :granularity="granularity" :disabled="disabled" :readonly="readonly" :locale="displayLocale">
+  <DateRangePickerRoot v-model="value" v-model:open="open" :granularity="granularity" :disabled="disabled" :readonly="readonly" :locale="displayLocale" weekday-format="short">
     <DateRangePickerField
       v-slot="{ segments }"
       class="ui-datepicker__field"
@@ -80,17 +82,19 @@ function clear() {
       :data-warning="warning || undefined"
       :aria-required="required || undefined"
     >
-      <template v-for="item in segments.start" :key="`s-${item.part}`">
-        <DateRangePickerInput :part="item.part" type="start" class="ui-datepicker__segment">{{ item.value }}</DateRangePickerInput>
-      </template>
-      <span class="ui-datepicker__sep" aria-hidden="true">–</span>
-      <template v-for="item in segments.end" :key="`e-${item.part}`">
-        <DateRangePickerInput :part="item.part" type="end" class="ui-datepicker__segment">{{ item.value }}</DateRangePickerInput>
-      </template>
+      <span class="ui-datepicker__segments">
+        <template v-for="item in segments.start" :key="`s-${item.part}`">
+          <DateRangePickerInput :part="item.part" type="start" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateRangePickerInput>
+        </template>
+        <span class="ui-datepicker__sep" aria-hidden="true">–</span>
+        <template v-for="item in segments.end" :key="`e-${item.part}`">
+          <DateRangePickerInput :part="item.part" type="end" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateRangePickerInput>
+        </template>
+      </span>
       <DateRangePickerTrigger class="ui-datepicker__trigger" :aria-label="t('dateRange.openCalendar')"><UiIcon name="calendar" :size="16" /></DateRangePickerTrigger>
     </DateRangePickerField>
 
-    <DateRangePickerContent class="ui-datepicker__content" :aria-label="t('dateRange.chooseRange')" :side-offset="6" :portal="{ to: portalTarget }">
+    <DateRangePickerContent class="ui-datepicker__content" :aria-label="t('dateRange.chooseRange')" :side-offset="6" :collision-padding="8" :portal="{ to: portalTarget }">
       <DateRangePickerArrow class="ui-datepicker__arrow" />
       <DateRangePickerCalendar v-slot="{ weekDays, grid }" class="ui-datepicker__calendar">
         <DateRangePickerHeader class="ui-datepicker__header">

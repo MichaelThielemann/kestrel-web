@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { boundaryCast } from "#kestrel/cast";
 import type { FieldDef } from "#kestrel-admin/types/kestrel";
 import FieldDatetime from "#kestrel-admin/components/field/Datetime.vue";
+import { useRuntimeConfig } from "../../.storybook/nuxt-stubs";
 
 const meta = {
   title: "Admin/Fields/Datetime",
@@ -14,8 +15,11 @@ type Story = StoryObj<typeof meta>;
 
 const STORED = Date.UTC(2026, 10, 24, 8, 0);
 
-function story(precision: "date" | "datetime" | "time", label: string, opener: string): Story {
+function story(precision: "date" | "datetime" | "time", label: string, opener?: string): Story {
   return {
+    beforeEach: () => {
+      Reflect.set(useRuntimeConfig().public, "kestrelTimeZone", "Europe/Berlin");
+    },
     args: { field: boundaryCast<FieldDef>({ type: "datetime", label, options: { precision } }, "json"), name: label, locale: "de" },
     render: (args) => ({
       components: { FieldDatetime },
@@ -23,7 +27,7 @@ function story(precision: "date" | "datetime" | "time", label: string, opener: s
       template: '<div style="width: 288px"><FieldDatetime v-bind="args" v-model="value" /></div>',
     }),
     play: ({ canvasElement }) => {
-      canvasElement.querySelector<HTMLElement>(opener)?.click();
+      if (opener) canvasElement.querySelector<HTMLElement>(opener)?.click();
     },
   };
 }
@@ -31,3 +35,5 @@ function story(precision: "date" | "datetime" | "time", label: string, opener: s
 export const DateOpen: Story = story("date", "Veröffentlicht am", ".ui-datepicker__trigger");
 export const DateTimeOpen: Story = story("datetime", "Geplant für", ".ui-datepicker__trigger");
 export const TimeOpen: Story = story("time", "Beginn", ".ui-time__toggle");
+export const DateTimeClosed: Story = story("datetime", "Geplant für");
+export const TimeClosed: Story = story("time", "Beginn");
