@@ -271,6 +271,7 @@ $bp-phone: 640px;
       color: var(--k-text);
       font: inherit;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       text-align: left;
       text-decoration: none;
       cursor: pointer;
@@ -285,8 +286,9 @@ $bp-phone: 640px;
 
       &.router-link-active {
         background: var(--k-accent-tint);
+        box-shadow: inset var(--k-line-strong) 0 0 var(--k-accent);
         color: var(--k-text);
-        font-weight: var(--k-weight-medium);
+        font-weight: var(--k-weight-semibold);
       }
     }
 
