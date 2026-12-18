@@ -4,6 +4,7 @@ import { computed, defineComponent, h, nextTick, provide } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { notifyMediaChanged, notifyMediaFramed, notifyMediaRemoved } from '../../composables/useMediaChanges'
 import { blockImageSizesKey } from '../../utils/media-crop'
@@ -588,6 +589,20 @@ describe('field/Media order of a multiple field', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f2', 'f1', 'f9']])
   })
 
+  it('names a file that cannot be found with the same words wherever it moves, and marks its row', async () => {
+    apiHandler.fn = (_path, options) => {
+      const items = (queryIds(options) ?? '').split(',').filter((id) => id && id !== 'f9').map((id) => mediaItem({ id, filename: `${id}.jpg`, available: true }))
+      return Promise.resolve({ items, total: items.length })
+    }
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f9', 'f2'] }, attachTo: document.body })
+    await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', en['field.media.notFound'], 'f2.jpg']))
+    const row = wrapper.get('li[data-key="f9"]')
+    expect(row.classes()).toContain('is-warning')
+    expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
+    await row.get('[data-sort="down"]').trigger('click')
+    expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.moved'], { label: en['field.media.notFound'], pos: 3, total: 3 }))
+  })
+
   it('keeps the set order when the picker confirms again, adding new files at the end', async () => {
     apiHandler.fn = (_path, options) => byIds(options)
     const Picker = defineComponent({
@@ -611,6 +626,7 @@ describe('field/Media order of a multiple field', () => {
     await vi.waitFor(() => expect(names(disabled)).toEqual(['f1.jpg', 'f2.jpg']))
     expect(disabled.find('[data-sort="grip"]').exists()).toBe(false)
     expect(disabled.find('[data-sort="up"]').exists()).toBe(false)
+    for (const crop of disabled.findAll('.field-media__row-crop')) expect(crop.attributes('disabled')).toBeDefined()
     const single = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(names(single)).toEqual(['f1.jpg']))
     expect(single.find('[data-sort="grip"]').exists()).toBe(false)

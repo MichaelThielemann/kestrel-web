@@ -116,9 +116,10 @@ function onFramed(item: MediaItem) {
 }
 onMediaFramed(onFramed)
 
-const nameOf = (id: string, item: MediaItem | null, i: number) => item?.filename ?? trashed.value[id] ?? t('field.media.itemAt', { pos: i + 1 })
+const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t('field.media.notFound')
 
-const sortItems = computed(() => listed.value.map((r, i) => ({ key: r.id, label: nameOf(r.id, r.item, i) })))
+const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
+const missingIds = computed(() => listed.value.filter((r) => r.item === null).map((r) => r.id))
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
   model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
@@ -170,6 +171,7 @@ async function onConfirm(picked: string[]) {
           :label="name"
           :reorderable="!disabled"
           :removable="!disabled"
+          :warnings="missingIds"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           @move="moveItem"
@@ -185,16 +187,16 @@ async function onConfirm(picked: string[]) {
             <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
           </template>
           <template #actions="{ item }">
-            <KestrelUiButton v-if="canCrop(itemOf(item.key))" variant="icon" class="field-media__row-crop" :aria-label="t('mediaCrop.openFor', { name: item.label })" :title="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
+            <KestrelUiButton v-if="canCrop(itemOf(item.key))" variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" :title="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
           </template>
         </KestrelUiSortList>
         <ul v-else-if="listed.length" class="field-media__items">
-          <li v-for="(r, i) in listed" :key="r.id" class="field-media__item">
+          <li v-for="r in listed" :key="r.id" class="field-media__item">
             <KestrelMediaThumb :path="r.item?.path ?? null" class="field-media__thumb" :content-type="r.item?.contentType" :alt="r.item?.alt ?? r.item?.filename ?? ''" />
-            <span class="field-media__filename">{{ nameOf(r.id, r.item, i) }}</span>
+            <span class="field-media__filename">{{ nameOf(r.id, r.item) }}</span>
             <span v-if="!r.item && trashed[r.id] !== undefined" class="field-media__trashed">{{ t('field.media.trashed') }}</span>
-            <KestrelUiButton v-if="r.item && canCrop(r.item)" variant="icon" class="field-media__crop" :aria-label="t('mediaCrop.openFor', { name: nameOf(r.id, r.item, i) })" @click="r.item && openCrop(r.item)"><KestrelUiIcon name="crop" size="1rem" /></KestrelUiButton>
-            <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item, i) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
+            <KestrelUiButton v-if="r.item && canCrop(r.item)" variant="icon" class="field-media__crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: nameOf(r.id, r.item) })" @click="r.item && openCrop(r.item)"><KestrelUiIcon name="crop" size="1rem" /></KestrelUiButton>
+            <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
           </li>
         </ul>
         <p v-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
