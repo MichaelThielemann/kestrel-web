@@ -42,7 +42,7 @@ export const WithTabs: Story = {
   render: (args) => ({
     components: { AdminBar, TabList },
     setup: () => ({ args, tabs: TABS }),
-    template: `<AdminBar v-bind="args"><template #context>Kern 7.0.0 · 14 Module · 9 Pipelines</template><template #tabs><TabList :tabs="tabs" model-value="modules" id-prefix="story" label="Insights-Bereiche" /></template></AdminBar>`,
+    template: `<AdminBar v-bind="args"><template #context>Kern 7.0.0 · 14 Module · 9 Pipelines</template><template #tabs><TabList :tabs="tabs" model-value="modules" id-prefix="story" label="Insights-Bereiche" /></template></AdminBar><div v-for="tab in tabs" :id="'story-panel-' + tab.id" :key="tab.id" role="tabpanel" :aria-labelledby="'story-tab-' + tab.id" :hidden="tab.id !== 'modules'" style="padding: 12px">Bereich „{{ tab.label }}“</div>`,
   }),
 };
 
