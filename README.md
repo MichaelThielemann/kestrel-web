@@ -136,6 +136,7 @@ overrides:
 | [`docs/architecture.md`](docs/architecture.md) | You are changing kestrel-web itself, or need to know why it behaves the way it does: layers and aliases, the embedded backend, the pipeline preset, the admin client, the UI kit and CSS isolation, UI actions, blocks, images, delivery. |
 | [`docs/paths.md`](docs/paths.md) | Pages' public paths: what is unique, automatic redirects on a move, `_paths` in every answer, the admin's path preview, and what an override must keep. |
 | [`docs/field-types.md`](docs/field-types.md) | A field needs an editing control the built-in types don't have: the factories, the admin field registry, the generated schema, and what `field("myType")` does and does not get you. |
+| [`docs/admin-tokens.md`](docs/admin-tokens.md) | You are styling an admin component: the `--k-*` tokens, light, dark and more contrast, states, icons, the bird mark and the font. |
 | [`docs/admin-i18n.md`](docs/admin-i18n.md) | The admin's own language: the two catalogs, the language cookie, how `Localized` labels resolve, and what overriding a string costs. |
 | [`docs/migrations.md`](docs/migrations.md) | Stored content has to be rewritten after a block or model change: enabling the module, writing migrations, run modes, the admin tab. |
 | [`docs/insights.md`](docs/insights.md) | The `/admin/insights` page: what it shows, the two routes behind it, enabling it, the wiring graph. |

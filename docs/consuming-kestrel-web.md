@@ -3634,6 +3634,13 @@ built-in type such as `resolveFieldComponent("text")` returns `undefined`. Rende
 `<KestrelFieldRenderer>`, which resolves a registered component first and the built-in one second, or use the
 component of a built-in type directly (`KestrelFieldText` and its siblings).
 
+#### admin-theme-tokens
+
+`admin/theme-tokens` (warning, manual) reports a stylesheet under `app/` that styles the admin root (`.admin` or
+`.admin-portal`) and sets one of the admin's 3.x custom properties, such as `--color-primary` or `--color-text-muted`.
+The admin reads only its `--k-*` tokens in 4.0 (`docs/admin-tokens.md`), so such an override has no effect any
+more. The finding names the `--k-*` token that took each property's place; set that one instead, on the same selector.
+
 #### migrations-wiring
 
 `migrations/wiring` (error, manual) reports a project whose migrations directory (`migrations/`, or

@@ -1215,7 +1215,7 @@ Kit inventory:
   frame, per axis, never past the edge of the image and never on an axis that leaves the crop at most two pixels of room
   (`utils/crop-snap.ts`). The guide it snapped to is drawn
   until the gesture ends (after the wheel, 600 ms later) as a 2 px white line with a 1 px edge of
-  `--color-overlay`, which keeps one of the two at 3:1 or more against any image. Alt held during the
+  `--k-media-scrim`, which keeps one of the two at 3:1 or more against any image. Alt held during the
   gesture, the keys, the slider and the number fields place the crop exactly. `CropGuides.vue` draws the
   thirds and the snapped guides. The pointer and wheel logic is `usePanZoom()` on top of
   `usePointerDrag()`, whose `move` and `pinch` handlers receive the pointer event last. `usePanZoom()` takes an
@@ -1307,11 +1307,10 @@ exposes `focus()` for components that move focus after a list edit; it focuses t
 well as the button.
 
 A disabled button of any styled variant, and `icon`, carries `.ui-button--disabled` and takes the
-`--color-disabled-bg`, `--color-disabled-text` and `--color-disabled-border` tokens instead of a flat opacity:
+`--k-disabled-bg`, `--k-disabled-text` and `--k-disabled-border` tokens instead of a flat opacity:
 `primary` and `danger` turn into a flat grey fill, `secondary` into an outline, `ghost` keeps only a weaker label
-colour, `danger-ghost` takes `--color-disabled-icon` (lighter in the light theme, darker in the dark theme than `--color-danger`, and at least 1.4:1 away from it in both) and `icon` uses
-`--color-disabled-icon`, which is clearly lighter (light theme) or darker (dark theme) than the active
-`--color-text-muted`. `bare` is unstyled by definition: its call site shows the disabled state itself, and the kit
+colour, and `danger-ghost` and `icon` take `--k-disabled-text`, which is clearly lighter (light theme) or darker
+(dark theme) than the active `--k-text-secondary`. `bare` is unstyled by definition: its call site shows the disabled state itself, and the kit
 only sets the `not-allowed` cursor. The same look applies to a raw element that carries a kit class and the
 `disabled` attribute, such as the trigger of `KestrelUiActionMenu`. A disabled button never reacts to hover and
 shows the `not-allowed` cursor. A disabled `to` button renders a plain `<a>` without a destination, with
@@ -1337,15 +1336,12 @@ mixins every rule in `assets/scss/` goes through:
   `Toasts.vue` region and `BootFailure.vue`, which renders instead of the layout. `.admin-portal` is
   `display: contents`, so it carries the inherited base (font, colour, line height) and the design tokens
   without adding a box.
-- `_tokens.scss` also declares the admin's density tokens (`--text-base`, the tightened `--space-2…5`,
-  `--control-height`, `--control-icon-size`) on `$root`, not on `.admin`, so a teleported overlay is sized
-  like the rest of the admin.
-- `_tokens.scss` declares the tokens on `$root`, not on `:root`: a consumer that defines `--color-text` or
-  `--color-border` on `:root` no longer reaches the admin (the admin's own declaration on `.admin` shadows
-  it by inheritance, not by the cascade), and the admin no longer redefines the consumer's tokens on the
-  public site. Only `color-scheme` stays on `:root[data-theme=…]`, because the UA reads it from the
+- `_tokens.scss` declares the `--k-*` tokens on `$root`, not on `.admin` and not on `:root`: a teleported
+  overlay gets the same values as the rest of the admin, a consumer that defines `--k-text` on `:root` does not
+  reach the admin (the admin's own declaration shadows it by inheritance, not by the cascade), and the admin
+  never redefines the consumer's tokens on the public site. Only `color-scheme` stays on `:root[data-theme=…]`, because the UA reads it from the
   document root; the attribute is set by the admin layout, so it exists only on admin routes.
-- `_base.scss` binds the inherited base — `font-family`, `font-size` (`--text-root`), `line-height`,
+- `_base.scss` binds the inherited base — `font-family` (`--k-font`), `font-size` (`--k-text-md`), `line-height`,
   `color`, `-webkit-font-smoothing` — to `$root` (0,1,0), so it outranks the consumer's `body` (0,0,1) and
   ends inheritance from it.
 - `_base.scss` also owns the layout utilities that more than one view uses: `.u-stack`, `.u-measure` and
@@ -1455,95 +1451,117 @@ but geometry is a real leak.
 | `2` | wrong call, or the sign-in did not leave the login page |
 
 ### Design tokens and contrast
-`assets/scss/_tokens.scss` is the only place in `layers/admin` that names a colour. Every other rule
-reads a token, so both themes can be checked by measuring the tokens alone. The contract: **the admin
-meets WCAG 2.2 AA in the light and the dark theme** — 4.5:1 for text against the surface it sits on,
-3:1 for the borders and graphics that identify a control and for the focus ring. The tokens split by
-that role:
+`assets/scss/_tokens.scss` is the only place in `layers/admin` that names a colour; every other rule reads a
+`--k-*` token, and `assets/scss/no-hex-colours.test.ts` fails on a hex colour anywhere else. How components use
+the tokens, the modes and the tokens for admin-only surfaces are described in `docs/admin-tokens.md`.
 
-- Text: `--color-text`, `--color-text-muted`, `--color-primary-text` (accent text and links, separate
-  from the accent *fill* `--color-primary`), `--color-link` (the SERP preview only), `--color-danger`,
-  `--color-success`, `--color-warning-text` (`--color-warning` is a fill and border colour, never text),
-  `--color-on-primary`, `--color-on-danger`, `--color-on-highlight`, `--color-on-overlay`,
-  `--color-on-canvas`, `--color-primary-on-fill`.
-- Controls and graphics (3:1): `--color-control-border` / `--color-border-strong` (input, select and
-  secondary-button outlines), `--color-primary` (selection and chip borders), `--color-text-subtle`
-  (icons, the status dot), `--color-focus` and `--color-focus-on-fill` — the ring on a filled primary
-  or danger button, where `--color-focus` would sit on its own colour because the ring is drawn inside
-  the button.
-- Inactive controls (3:1): `--color-disabled-text` on `--color-disabled-bg` (the fill of a disabled
-  primary or danger button), on the page and on a surface (disabled ghost and secondary buttons);
-  `--color-disabled-icon` on the page and on a surface (disabled icon buttons and danger-ghost labels).
-  1.4.3 exempts inactive components; the kit keeps the label readable anyway. `--color-disabled-border`
-  outlines a disabled secondary button and is decorative.
-- Decorative: `--color-border` (table rules, card outlines, separators). 1.4.11 does not apply to it;
-  it is reported by the script without a threshold. The dark value (`#5e5e6a`, 3.09:1 against the page)
-  is high enough to stay visible; the light value stays low on purpose — a 3:1 hairline would turn every
-  card into a box.
-- Surfaces: `--color-bg`, `--color-surface`, `--color-surface-2`, `--color-rail-bg`, `--color-active`,
-  `--color-hover`, `--color-primary-soft`, `--color-highlight`, `--color-scrim`, `--color-overlay`
-  (+ `--color-overlay-edge`, the hairline around an overlay button) and `--color-canvas`, the block
-  preview's page surface. The preview simulates the public site, so `--color-canvas` is white in both
-  themes by design, with `--color-on-canvas` as its text colour.
+The contract: **the admin meets WCAG 2.2 AA in the light and the dark theme, and in both with more contrast** —
+4.5:1 for text against the surface it sits on, 3:1 for the borders and graphics that identify a control and for
+the focus ring. With more contrast, secondary and muted text and accent text reach 7:1 on the page, the
+surfaces and the accent tint. Inactive controls keep their label at 3:1 although 1.4.3 exempts them. `--k-border`
+is decorative: 1.4.11 does not apply, and the script reports it without a threshold.
 
-The pairs below are measured in both themes by `scripts/token-contrast.ts`
-(`node --experimental-strip-types scripts/token-contrast.ts` prints the table) and again by
-`scripts/token-contrast.test.ts` in `pnpm test`, so a new or retuned token cannot drop below its
-threshold.
+The pairs below are measured in all four modes by `scripts/token-contrast.ts`
+(`node --experimental-strip-types scripts/token-contrast.ts` prints the light and dark columns) and again by
+`scripts/token-contrast.test.ts` in `pnpm test`, so a new or retuned token cannot drop below its threshold.
 
 | Pair | Foreground | Background | Required | Light | Dark |
 |---|---|---|---|---|---|
-| body text on page | `--color-text` | `--color-bg` | 4.5:1 | #18181b on #f5f5fa — 16.30:1 | #fafafa on #09090b — 19.06:1 |
-| body text on surface | `--color-text` | `--color-surface` | 4.5:1 | #18181b on #ffffff — 17.72:1 | #fafafa on #18181b — 16.97:1 |
-| body text on raised surface | `--color-text` | `--color-surface-2` | 4.5:1 | #18181b on #f4f4f5 — 16.12:1 | #fafafa on #27272a — 14.27:1 |
-| body text on rail | `--color-text` | `--color-rail-bg` | 4.5:1 | #18181b on #ffffff — 17.72:1 | #fafafa on #111113 — 18.07:1 |
-| muted text on page | `--color-text-muted` | `--color-bg` | 4.5:1 | #6b6b73 on #f5f5fa — 4.86:1 | #a1a1aa on #09090b — 7.76:1 |
-| muted text on surface | `--color-text-muted` | `--color-surface` | 4.5:1 | #6b6b73 on #ffffff — 5.28:1 | #a1a1aa on #18181b — 6.91:1 |
-| muted text on raised surface | `--color-text-muted` | `--color-surface-2` | 4.5:1 | #6b6b73 on #f4f4f5 — 4.81:1 | #a1a1aa on #27272a — 5.81:1 |
-| muted text on rail | `--color-text-muted` | `--color-rail-bg` | 4.5:1 | #6b6b73 on #ffffff — 5.28:1 | #a1a1aa on #111113 — 7.36:1 |
-| link/accent text on page | `--color-primary-text` | `--color-bg` | 4.5:1 | #4f46e5 on #f5f5fa — 5.79:1 | #a5b4fc on #09090b — 9.98:1 |
-| link/accent text on surface | `--color-primary-text` | `--color-surface` | 4.5:1 | #4f46e5 on #ffffff — 6.29:1 | #a5b4fc on #18181b — 8.89:1 |
-| SERP preview link on surface | `--color-link` | `--color-surface` | 4.5:1 | #1a0dab on #ffffff — 12.43:1 | #8ab4f8 on #18181b — 8.41:1 |
-| danger text on page | `--color-danger` | `--color-bg` | 4.5:1 | #d41d1d on #f5f5fa — 4.84:1 | #f87171 on #09090b — 7.19:1 |
-| danger text on surface | `--color-danger` | `--color-surface` | 4.5:1 | #d41d1d on #ffffff — 5.26:1 | #f87171 on #18181b — 6.40:1 |
-| warning text on page | `--color-warning-text` | `--color-bg` | 4.5:1 | #b45309 on #f5f5fa — 4.62:1 | #fbbf24 on #09090b — 11.92:1 |
-| warning text on surface | `--color-warning-text` | `--color-surface` | 4.5:1 | #b45309 on #ffffff — 5.02:1 | #fbbf24 on #18181b — 10.61:1 |
-| success text on page | `--color-success` | `--color-bg` | 4.5:1 | #137a37 on #f5f5fa — 5.00:1 | #4ade80 on #09090b — 11.42:1 |
-| success text on surface | `--color-success` | `--color-surface` | 4.5:1 | #137a37 on #ffffff — 5.43:1 | #4ade80 on #18181b — 10.17:1 |
-| primary button label | `--color-on-primary` | `--color-primary` | 4.5:1 | #ffffff on #4f46e5 — 6.29:1 | #ffffff on #6062ef — 4.68:1 |
-| solid primary label | `--color-on-primary` | `--color-primary-solid` | 4.5:1 | #ffffff on #4f46e5 — 6.29:1 | #ffffff on #4f46e5 — 6.29:1 |
-| primary button label (hover) | `--color-on-primary` | `--color-primary-hover` | 4.5:1 | #ffffff on #4338ca — 7.90:1 | #ffffff on #5a5ceb — 5.04:1 |
-| danger button label | `--color-on-danger` | `--color-danger-solid` | 4.5:1 | #ffffff on #d41d1d — 5.26:1 | #ffffff on #dc2626 — 4.83:1 |
-| highlighted text | `--color-on-highlight` | `--color-highlight` | 4.5:1 | #18181b on #fde68a — 14.23:1 | #fef3c7 on #854d0e — 6.15:1 |
-| selected tab label | `--color-primary-on-fill` | `--color-active` | 4.5:1 | #4f46e5 on #f1f1f4 — 5.58:1 | #818cf8 on #232327 — 5.25:1 |
-| chip text on page | `--color-text` | `--color-primary-soft over --color-bg` | 4.5:1 | #18181b on rgba(79, 70, 229, 0.1) over #f5f5fa — 14.10:1 | #fafafa on rgba(99, 102, 241, 0.16) over #09090b — 16.64:1 |
-| chip text on surface | `--color-text` | `--color-primary-soft over --color-surface` | 4.5:1 | #18181b on rgba(79, 70, 229, 0.1) over #ffffff — 15.25:1 | #fafafa on rgba(99, 102, 241, 0.16) over #18181b — 14.36:1 |
-| origin label text on selected row | `--color-text` | `--color-primary-soft over --color-active` | 4.5:1 | #18181b on rgba(79, 70, 229, 0.1) over #f1f1f4 — 13.61:1 | #fafafa on rgba(99, 102, 241, 0.16) over #232327 — 12.65:1 |
-| badge text (warning) on surface | `--color-warning-text` | `--color-surface` | 4.5:1 | #b45309 on #ffffff — 5.02:1 | #fbbf24 on #18181b — 10.61:1 |
-| overlay button label | `--color-on-overlay` | `--color-overlay over --color-bg` | 4.5:1 | #ffffff on rgba(9, 9, 11, 0.72) over #f5f5fa — 8.68:1 | #ffffff on rgba(9, 9, 11, 0.72) over #09090b — 19.90:1 |
-| disabled button label on its fill | `--color-disabled-text` | `--color-disabled-bg` | 3:1 | #6e6e76 on #e4e4e7 — 3.98:1 | #8b8b94 on #27272a — 4.41:1 |
-| disabled ghost label on page | `--color-disabled-text` | `--color-bg` | 3:1 | #6e6e76 on #f5f5fa — 4.65:1 | #8b8b94 on #09090b — 5.89:1 |
-| disabled ghost label on surface | `--color-disabled-text` | `--color-surface` | 3:1 | #6e6e76 on #ffffff — 5.05:1 | #8b8b94 on #18181b — 5.25:1 |
-| disabled icon on page | `--color-disabled-icon` | `--color-bg` | 3:1 | #8a8a92 on #f5f5fa — 3.15:1 | #71717a on #09090b — 4.12:1 |
-| disabled icon on surface | `--color-disabled-icon` | `--color-surface` | 3:1 | #8a8a92 on #ffffff — 3.43:1 | #71717a on #18181b — 3.67:1 |
-| disabled secondary border on surface | `--color-disabled-border` | `--color-surface` | decorative | #d4d4d8 on #ffffff — 1.48:1 | #3f3f46 on #18181b — 1.70:1 |
-| control border on page | `--color-control-border` | `--color-bg` | 3:1 | #87878f on #f5f5fa — 3.28:1 | #71717a on #09090b — 4.12:1 |
-| control border on surface | `--color-control-border` | `--color-surface` | 3:1 | #87878f on #ffffff — 3.56:1 | #71717a on #18181b — 3.67:1 |
-| strong border on page | `--color-border-strong` | `--color-bg` | 3:1 | #87878f on #f5f5fa — 3.28:1 | #71717a on #09090b — 4.12:1 |
-| strong border on surface | `--color-border-strong` | `--color-surface` | 3:1 | #87878f on #ffffff — 3.56:1 | #71717a on #18181b — 3.67:1 |
-| chip/selection border on page | `--color-primary` | `--color-bg` | 3:1 | #4f46e5 on #f5f5fa — 5.79:1 | #6062ef on #09090b — 4.25:1 |
-| chip/selection border on surface | `--color-primary` | `--color-surface` | 3:1 | #4f46e5 on #ffffff — 6.29:1 | #6062ef on #18181b — 3.79:1 |
-| focus ring on page | `--color-focus` | `--color-bg` | 3:1 | #4f46e5 on #f5f5fa — 5.79:1 | #818cf8 on #09090b — 6.67:1 |
-| focus ring on surface | `--color-focus` | `--color-surface` | 3:1 | #4f46e5 on #ffffff — 6.29:1 | #818cf8 on #18181b — 5.94:1 |
-| focus ring on raised surface | `--color-focus` | `--color-surface-2` | 3:1 | #4f46e5 on #f4f4f5 — 5.72:1 | #818cf8 on #27272a — 4.99:1 |
-| focus ring on rail | `--color-focus` | `--color-rail-bg` | 3:1 | #4f46e5 on #ffffff — 6.29:1 | #818cf8 on #111113 — 6.32:1 |
-| focus ring on primary fill | `--color-focus-on-fill` | `--color-primary` | 3:1 | #ffffff on #4f46e5 — 6.29:1 | #ffffff on #6062ef — 4.68:1 |
-| focus ring on danger fill | `--color-focus-on-fill` | `--color-danger-solid` | 3:1 | #ffffff on #d41d1d — 5.26:1 | #ffffff on #dc2626 — 4.83:1 |
-| icon/status graphic on page | `--color-text-subtle` | `--color-bg` | 3:1 | #87878f on #f5f5fa — 3.28:1 | #71717a on #09090b — 4.12:1 |
-| icon/status graphic on surface | `--color-text-subtle` | `--color-surface` | 3:1 | #87878f on #ffffff — 3.56:1 | #71717a on #18181b — 3.67:1 |
-| status dot (danger) on surface | `--color-danger` | `--color-surface` | 3:1 | #d41d1d on #ffffff — 5.26:1 | #f87171 on #18181b — 6.40:1 |
-| separator border on page | `--color-border` | `--color-bg` | decorative | #c4c4cc on #f5f5fa — 1.60:1 | #5e5e6a on #09090b — 3.11:1 |
-| separator border on surface | `--color-border` | `--color-surface` | decorative | #c4c4cc on #ffffff — 1.73:1 | #5e5e6a on #18181b — 2.77:1 |
+| body text on bg-canvas | `--k-text` | `--k-bg-canvas` | 4.5:1 | #1c2128 on #f3f4f6 — 14.71:1 | #e2e5ea on #15181d — 14.09:1 |
+| secondary text on bg-canvas | `--k-text-secondary` | `--k-bg-canvas` | 4.5:1 | #47505e on #f3f4f6 — 7.40:1 | #aeb5c0 on #15181d — 8.62:1 |
+| body text on bg-surface | `--k-text` | `--k-bg-surface` | 4.5:1 | #1c2128 on #fcfcfd — 15.78:1 | #e2e5ea on #1c2027 — 12.94:1 |
+| secondary text on bg-surface | `--k-text-secondary` | `--k-bg-surface` | 4.5:1 | #47505e on #fcfcfd — 7.95:1 | #aeb5c0 on #1c2027 — 7.91:1 |
+| body text on bg-subtle | `--k-text` | `--k-bg-subtle` | 4.5:1 | #1c2128 on #e9ebef — 13.56:1 | #e2e5ea on #252a33 — 11.41:1 |
+| secondary text on bg-subtle | `--k-text-secondary` | `--k-bg-subtle` | 4.5:1 | #47505e on #e9ebef — 6.83:1 | #aeb5c0 on #252a33 — 6.98:1 |
+| body text on accent-tint | `--k-text` | `--k-accent-tint` | 4.5:1 | #1c2128 on #e8eef7 — 13.88:1 | #e2e5ea on #1e2b40 — 11.28:1 |
+| secondary text on accent-tint | `--k-text-secondary` | `--k-accent-tint` | 4.5:1 | #47505e on #e8eef7 — 6.99:1 | #aeb5c0 on #1e2b40 — 6.90:1 |
+| body text on accent-tint-hover | `--k-text` | `--k-accent-tint-hover` | 4.5:1 | #1c2128 on #dee7f4 — 12.98:1 | #e2e5ea on #223250 — 10.14:1 |
+| secondary text on accent-tint-hover | `--k-text-secondary` | `--k-accent-tint-hover` | 4.5:1 | #47505e on #dee7f4 — 6.54:1 | #aeb5c0 on #223250 — 6.20:1 |
+| body text on accent-tint-active | `--k-text` | `--k-accent-tint-active` | 4.5:1 | #1c2128 on #d5e0f1 — 12.15:1 | #e2e5ea on #27395a — 9.14:1 |
+| secondary text on accent-tint-active | `--k-text-secondary` | `--k-accent-tint-active` | 4.5:1 | #47505e on #d5e0f1 — 6.12:1 | #aeb5c0 on #27395a — 5.59:1 |
+| body text on bg-active | `--k-text` | `--k-bg-active` | 4.5:1 | #1c2128 on #dde1e7 — 12.33:1 | #e2e5ea on #2f3541 — 9.75:1 |
+| secondary text on bg-active | `--k-text-secondary` | `--k-bg-active` | 4.5:1 | #47505e on #dde1e7 — 6.21:1 | #aeb5c0 on #2f3541 — 5.96:1 |
+| muted text on bg-canvas | `--k-text-muted` | `--k-bg-canvas` | 4.5:1 | #5f6978 on #f3f4f6 — 5.05:1 | #8c95a3 on #15181d — 5.88:1 |
+| accent text on bg-canvas | `--k-accent` | `--k-bg-canvas` | 4.5:1 | #244e87 on #f3f4f6 — 7.59:1 | #86ace6 on #15181d — 7.67:1 |
+| visited link on bg-canvas | `--k-link-visited` | `--k-bg-canvas` | 4.5:1 | #753861 on #f3f4f6 — 7.65:1 | #debad2 on #15181d — 10.22:1 |
+| muted text on bg-surface | `--k-text-muted` | `--k-bg-surface` | 4.5:1 | #5f6978 on #fcfcfd — 5.42:1 | #8c95a3 on #1c2027 — 5.40:1 |
+| accent text on bg-surface | `--k-accent` | `--k-bg-surface` | 4.5:1 | #244e87 on #fcfcfd — 8.15:1 | #86ace6 on #1c2027 — 7.05:1 |
+| visited link on bg-surface | `--k-link-visited` | `--k-bg-surface` | 4.5:1 | #753861 on #fcfcfd — 8.21:1 | #debad2 on #1c2027 — 9.38:1 |
+| muted text on bg-subtle | `--k-text-muted` | `--k-bg-subtle` | 4.5:1 | #5f6978 on #e9ebef — 4.66:1 | #8c95a3 on #252a33 — 4.76:1 |
+| accent text on bg-subtle | `--k-accent` | `--k-bg-subtle` | 4.5:1 | #244e87 on #e9ebef — 7.00:1 | #86ace6 on #252a33 — 6.21:1 |
+| visited link on bg-subtle | `--k-link-visited` | `--k-bg-subtle` | 4.5:1 | #753861 on #e9ebef — 7.05:1 | #debad2 on #252a33 — 8.27:1 |
+| muted text on accent-tint | `--k-text-muted` | `--k-accent-tint` | 4.5:1 | #5f6978 on #e8eef7 — 4.76:1 | #8c95a3 on #1e2b40 — 4.71:1 |
+| accent text on accent-tint | `--k-accent` | `--k-accent-tint` | 4.5:1 | #244e87 on #e8eef7 — 7.16:1 | #86ace6 on #1e2b40 — 6.14:1 |
+| visited link on accent-tint | `--k-link-visited` | `--k-accent-tint` | 4.5:1 | #753861 on #e8eef7 — 7.22:1 | #debad2 on #1e2b40 — 8.18:1 |
+| accent text on selected row (hover) | `--k-accent-hover` | `--k-accent-tint-hover` | 4.5:1 | #1b3d6c on #dee7f4 — 8.72:1 | #9dbcec on #223250 — 6.61:1 |
+| accent text on selected row (pressed) | `--k-accent-active` | `--k-accent-tint-active` | 4.5:1 | #142f55 on #d5e0f1 — 10.06:1 | #b5cdf2 on #27395a — 7.13:1 |
+| label on accent | `--k-on-accent` | `--k-accent` | 4.5:1 | #fcfcfd on #244e87 — 8.15:1 | #15181d on #86ace6 — 7.67:1 |
+| label on accent-hover | `--k-on-accent` | `--k-accent-hover` | 4.5:1 | #fcfcfd on #1b3d6c — 10.61:1 | #15181d on #9dbcec — 9.18:1 |
+| label on accent-active | `--k-on-accent` | `--k-accent-active` | 4.5:1 | #fcfcfd on #142f55 — 13.07:1 | #15181d on #b5cdf2 — 11.00:1 |
+| danger text on bg-canvas | `--k-danger-text` | `--k-bg-canvas` | 4.5:1 | #8c2113 on #f3f4f6 — 8.15:1 | #f0796f on #15181d — 6.50:1 |
+| danger text on bg-surface | `--k-danger-text` | `--k-bg-surface` | 4.5:1 | #8c2113 on #fcfcfd — 8.75:1 | #f0796f on #1c2027 — 5.97:1 |
+| danger text on bg-subtle | `--k-danger-text` | `--k-bg-subtle` | 4.5:1 | #8c2113 on #e9ebef — 7.51:1 | #f0796f on #252a33 — 5.26:1 |
+| danger text on danger-tint | `--k-danger-text` | `--k-danger-tint` | 4.5:1 | #8c2113 on #fbece8 — 7.80:1 | #f0796f on #3a1f1d — 5.50:1 |
+| danger text on danger-tint-active | `--k-danger-text` | `--k-danger-tint-active` | 4.5:1 | #8c2113 on #f5d6ce — 6.57:1 | #f0796f on #4b2724 — 4.75:1 |
+| danger as text on bg-canvas | `--k-danger` | `--k-bg-canvas` | 4.5:1 | #b8321f on #f3f4f6 — 5.43:1 | #f0796f on #15181d — 6.50:1 |
+| danger as text on bg-surface | `--k-danger` | `--k-bg-surface` | 4.5:1 | #b8321f on #fcfcfd — 5.83:1 | #f0796f on #1c2027 — 5.97:1 |
+| danger as text on bg-subtle | `--k-danger` | `--k-bg-subtle` | 4.5:1 | #b8321f on #e9ebef — 5.01:1 | #f0796f on #252a33 — 5.26:1 |
+| label on danger | `--k-on-danger` | `--k-danger` | 4.5:1 | #fcfcfd on #b8321f — 5.83:1 | #15181d on #f0796f — 6.50:1 |
+| label on danger-hover | `--k-on-danger` | `--k-danger-hover` | 4.5:1 | #fcfcfd on #9f2a19 — 7.26:1 | #15181d on #f39389 — 7.92:1 |
+| label on danger-active | `--k-on-danger` | `--k-danger-active` | 4.5:1 | #fcfcfd on #84220f — 9.24:1 | #15181d on #f6aca4 — 9.62:1 |
+| success text on bg-canvas | `--k-success-text` | `--k-bg-canvas` | 4.5:1 | #125a45 on #f3f4f6 — 7.41:1 | #74cfb0 on #15181d — 9.57:1 |
+| success text on bg-surface | `--k-success-text` | `--k-bg-surface` | 4.5:1 | #125a45 on #fcfcfd — 7.96:1 | #74cfb0 on #1c2027 — 8.79:1 |
+| success text on bg-subtle | `--k-success-text` | `--k-bg-subtle` | 4.5:1 | #125a45 on #e9ebef — 6.84:1 | #74cfb0 on #252a33 — 7.75:1 |
+| success text on success-tint | `--k-success-text` | `--k-success-tint` | 4.5:1 | #125a45 on #e5f4ee — 7.19:1 | #74cfb0 on #15302a — 7.59:1 |
+| success as text on bg-canvas | `--k-success` | `--k-bg-canvas` | 4.5:1 | #1b7a5e on #f3f4f6 — 4.78:1 | #74cfb0 on #15181d — 9.57:1 |
+| success as text on bg-surface | `--k-success` | `--k-bg-surface` | 4.5:1 | #1b7a5e on #fcfcfd — 5.13:1 | #74cfb0 on #1c2027 — 8.79:1 |
+| label on success | `--k-on-success` | `--k-success` | 4.5:1 | #fcfcfd on #1b7a5e — 5.13:1 | #15181d on #74cfb0 — 9.57:1 |
+| label on success-hover | `--k-on-success` | `--k-success-hover` | 4.5:1 | #fcfcfd on #166650 — 6.71:1 | #15181d on #8cd9bf — 10.84:1 |
+| label on success-active | `--k-on-success` | `--k-success-active` | 4.5:1 | #fcfcfd on #11523f — 8.90:1 | #15181d on #a5e2ce — 12.17:1 |
+| warning text on bg-canvas | `--k-warning-text` | `--k-bg-canvas` | 4.5:1 | #6b4700 on #f3f4f6 — 7.55:1 | #e8be4e on #15181d — 10.09:1 |
+| warning text on bg-surface | `--k-warning-text` | `--k-bg-surface` | 4.5:1 | #6b4700 on #fcfcfd — 8.11:1 | #e8be4e on #1c2027 — 9.26:1 |
+| warning text on bg-subtle | `--k-warning-text` | `--k-bg-subtle` | 4.5:1 | #6b4700 on #e9ebef — 6.96:1 | #e8be4e on #252a33 — 8.17:1 |
+| warning text on warning-tint | `--k-warning-text` | `--k-warning-tint` | 4.5:1 | #6b4700 on #fdf4d7 — 7.56:1 | #e8be4e on #3a2f14 — 7.46:1 |
+| label on warning | `--k-on-warning` | `--k-warning` | 4.5:1 | #1c2128 on #f2c230 — 9.66:1 | #15181d on #e8be4e — 10.09:1 |
+| label on warning-hover | `--k-on-warning` | `--k-warning-hover` | 4.5:1 | #1c2128 on #e3b01e — 8.09:1 | #15181d on #edcb6e — 11.33:1 |
+| label on warning-active | `--k-on-warning` | `--k-warning-active` | 4.5:1 | #1c2128 on #cf9f12 — 6.64:1 | #15181d on #f1d78d — 12.58:1 |
+| info text on info tint | `--k-info-text` | `--k-info-tint` | 4.5:1 | #1b3d6c on #e8eef7 — 9.33:1 | #9dbcec on #1e2b40 — 7.35:1 |
+| neutral badge text | `--k-neutral-text` | `--k-neutral-tint` | 4.5:1 | #47505e on #e9ebef — 6.83:1 | #aeb5c0 on #252a33 — 6.98:1 |
+| tooltip text | `--k-on-inverse` | `--k-bg-inverse` | 4.5:1 | #fcfcfd on #1c2128 — 15.78:1 | #15181d on #e2e5ea — 14.09:1 |
+| search hit | `--k-text` | `--k-highlight` | 4.5:1 | #1c2128 on #fdf4d7 — 14.72:1 | #e2e5ea on #3a2f14 — 10.42:1 |
+| current search hit | `--k-on-warning` | `--k-highlight-current` | 4.5:1 | #1c2128 on #f2c230 — 9.66:1 | #15181d on #e8be4e — 10.09:1 |
+| selected text | `--k-text` | `--k-selection-bg` | 4.5:1 | #1c2128 on #d5e0f1 — 12.15:1 | #e2e5ea on #27395a — 9.14:1 |
+| label on media scrim | `--k-on-media` | `--k-media-scrim over --k-bg-canvas` | 4.5:1 | #ffffff on rgba(9, 9, 11, 0.72) over #f3f4f6 — 8.74:1 | #ffffff on rgba(9, 9, 11, 0.72) over #15181d — 19.40:1 |
+| preview text on preview canvas | `--k-preview-text` | `--k-preview-bg` | 4.5:1 | #18181b on #ffffff — 17.72:1 | #18181b on #ffffff — 17.72:1 |
+| control border on bg-canvas | `--k-border-strong` | `--k-bg-canvas` | 3:1 | #7e8796 on #f3f4f6 — 3.29:1 | #6f7887 on #15181d — 3.99:1 |
+| control border on bg-surface | `--k-border-strong` | `--k-bg-surface` | 3:1 | #7e8796 on #fcfcfd — 3.54:1 | #6f7887 on #1c2027 — 3.67:1 |
+| control border on bg-subtle | `--k-border-strong` | `--k-bg-subtle` | 3:1 | #7e8796 on #e9ebef — 3.04:1 | #6f7887 on #252a33 — 3.23:1 |
+| focus ring on bg-canvas | `--k-focus-ring` | `--k-bg-canvas` | 3:1 | #244e87 on #f3f4f6 — 7.59:1 | #86ace6 on #15181d — 7.67:1 |
+| focus ring on bg-surface | `--k-focus-ring` | `--k-bg-surface` | 3:1 | #244e87 on #fcfcfd — 8.15:1 | #86ace6 on #1c2027 — 7.05:1 |
+| focus ring on bg-subtle | `--k-focus-ring` | `--k-bg-subtle` | 3:1 | #244e87 on #e9ebef — 7.00:1 | #86ace6 on #252a33 — 6.21:1 |
+| focus ring on accent-tint | `--k-focus-ring` | `--k-accent-tint` | 3:1 | #244e87 on #e8eef7 — 7.16:1 | #86ace6 on #1e2b40 — 6.14:1 |
+| focus ring on accent-tint-active | `--k-focus-ring` | `--k-accent-tint-active` | 3:1 | #244e87 on #d5e0f1 — 6.27:1 | #86ace6 on #27395a — 4.98:1 |
+| focus ring on bg-active | `--k-focus-ring` | `--k-bg-active` | 3:1 | #244e87 on #dde1e7 — 6.36:1 | #86ace6 on #2f3541 — 5.31:1 |
+| danger graphic on bg-canvas | `--k-danger` | `--k-bg-canvas` | 3:1 | #b8321f on #f3f4f6 — 5.43:1 | #f0796f on #15181d — 6.50:1 |
+| success graphic on bg-canvas | `--k-success` | `--k-bg-canvas` | 3:1 | #1b7a5e on #f3f4f6 — 4.78:1 | #74cfb0 on #15181d — 9.57:1 |
+| warning graphic on bg-canvas | `--k-warning-icon` | `--k-bg-canvas` | 3:1 | #946200 on #f3f4f6 — 4.76:1 | #e8be4e on #15181d — 10.09:1 |
+| icon on bg-canvas | `--k-text-muted` | `--k-bg-canvas` | 3:1 | #5f6978 on #f3f4f6 — 5.05:1 | #8c95a3 on #15181d — 5.88:1 |
+| danger graphic on bg-surface | `--k-danger` | `--k-bg-surface` | 3:1 | #b8321f on #fcfcfd — 5.83:1 | #f0796f on #1c2027 — 5.97:1 |
+| success graphic on bg-surface | `--k-success` | `--k-bg-surface` | 3:1 | #1b7a5e on #fcfcfd — 5.13:1 | #74cfb0 on #1c2027 — 8.79:1 |
+| warning graphic on bg-surface | `--k-warning-icon` | `--k-bg-surface` | 3:1 | #946200 on #fcfcfd — 5.11:1 | #e8be4e on #1c2027 — 9.26:1 |
+| icon on bg-surface | `--k-text-muted` | `--k-bg-surface` | 3:1 | #5f6978 on #fcfcfd — 5.42:1 | #8c95a3 on #1c2027 — 5.40:1 |
+| history lane 1 on surface | `--k-lane-1` | `--k-bg-surface` | 3:1 | #244e87 on #fcfcfd — 8.15:1 | #86ace6 on #1c2027 — 7.05:1 |
+| history lane 2 on surface | `--k-lane-2` | `--k-bg-surface` | 3:1 | #946200 on #fcfcfd — 5.11:1 | #e8be4e on #1c2027 — 9.26:1 |
+| history lane 3 on surface | `--k-lane-3` | `--k-bg-surface` | 3:1 | #1b7a5e on #fcfcfd — 5.13:1 | #74cfb0 on #1c2027 — 8.79:1 |
+| history lane 4 on surface | `--k-lane-4` | `--k-bg-surface` | 3:1 | #7c3aed on #fcfcfd — 5.56:1 | #c4a2fc on #1c2027 — 7.72:1 |
+| history lane 5 on surface | `--k-lane-5` | `--k-bg-surface` | 3:1 | #b8321f on #fcfcfd — 5.83:1 | #f0796f on #1c2027 — 5.97:1 |
+| history lane 6 on surface | `--k-lane-6` | `--k-bg-surface` | 3:1 | #0e7490 on #fcfcfd — 5.23:1 | #67c8d8 on #1c2027 — 8.43:1 |
+| disabled label on bg-canvas | `--k-disabled-text` | `--k-bg-canvas` | 3:1 | #7e8796 on #f3f4f6 — 3.29:1 | #6f7887 on #15181d — 3.99:1 |
+| disabled label on bg-surface | `--k-disabled-text` | `--k-bg-surface` | 3:1 | #7e8796 on #fcfcfd — 3.54:1 | #6f7887 on #1c2027 — 3.67:1 |
+| disabled label on bg-subtle | `--k-disabled-text` | `--k-bg-subtle` | 3:1 | #7e8796 on #e9ebef — 3.04:1 | #6f7887 on #252a33 — 3.23:1 |
+| set disabled control mark | `--k-disabled-bg` | `--k-disabled-fill` | 3:1 | #e9ebef on #7e8796 — 3.04:1 | #252a33 on #6f7887 — 3.23:1 |
+| separator on bg-canvas | `--k-border` | `--k-bg-canvas` | decorative | #d5d9e0 on #f3f4f6 — 1.29:1 | #343a46 on #15181d — 1.56:1 |
+| separator on bg-surface | `--k-border` | `--k-bg-surface` | decorative | #d5d9e0 on #fcfcfd — 1.38:1 | #343a46 on #1c2027 — 1.43:1 |
 
 ## UI actions
 Every user-triggered write in `layers/admin` — save, publish, delete, discard, bulk status, media

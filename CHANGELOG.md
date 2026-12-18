@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
+  (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
+  its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
+  custom properties (`--color-*`, the spacing, type and radius scale, `--rail-width`, `--control-height` and the
+  rest) are gone; a project that set them on `.admin` or `.admin-portal` to restyle the admin sets the `--k-*` token
+  that replaced each one (`docs/admin-tokens.md`). Public pages are unchanged.
+  Upgrade rule: `admin/theme-tokens` reports every such override under `app/` and names its replacement (manual).
 - The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
   `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
   `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),
