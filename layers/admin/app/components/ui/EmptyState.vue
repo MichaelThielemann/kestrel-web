@@ -6,7 +6,7 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
 
 <template>
   <div class="ui-empty">
-    <KestrelUiIcon v-if="icon" :name="icon" size="1.5rem" class="ui-empty__icon" />
+    <KestrelUiIcon v-if="icon" :name="icon" :size="22" class="ui-empty__icon" />
     <p class="ui-empty__title">{{ title }}</p>
     <p v-if="description" class="ui-empty__desc">{{ description }}</p>
     <div v-if="$slots.action" class="ui-empty__action"><slot name="action" /></div>
@@ -23,15 +23,21 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
     align-items: center;
     justify-content: center;
     gap: var(--k-space-6);
-    padding: calc(var(--k-space-16) * 2) var(--k-space-10);
+    padding: var(--k-space-24) var(--k-space-12);
     text-align: center;
-    border: 1px solid var(--k-border);
-    border-radius: var(--k-radius-lg);
+    border: var(--k-line-strong) dashed var(--k-border-strong);
+    border-radius: var(--k-radius-md);
     background: var(--k-bg-surface);
+    color: var(--k-text-secondary);
+
+    &.is-drop-target {
+      border-color: var(--k-accent);
+      background: var(--k-accent-tint);
+      color: var(--k-text);
+    }
 
     &__icon {
       margin-bottom: var(--k-space-4);
-      color: var(--k-text-muted);
     }
     &__title {
       font-size: var(--k-text-md);
@@ -40,9 +46,9 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
       color: var(--k-text);
     }
     &__desc {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      color: inherit;
       max-width: 40ch;
     }
     &__action {

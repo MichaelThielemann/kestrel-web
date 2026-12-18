@@ -235,7 +235,7 @@ defineExpose({ clearSelection: selection.clearListed })
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
       @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"
     />
-    <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true">{{ t('media.dropToUpload') }}</div>
+    <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</div>
   </section>
 </template>
 
@@ -268,10 +268,14 @@ defineExpose({ clearSelection: selection.clearListed })
   position: absolute;
   inset: 0;
   z-index: var(--k-z-overlay);
-  display: grid;
-  place-items: center;
-  background: var(--k-overlay);
-  color: var(--k-on-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--k-space-6);
+  background: color-mix(in srgb, var(--k-accent-tint) 90%, transparent);
+  border: var(--k-line-strong) dashed var(--k-accent);
+  color: var(--k-text);
   font-size: var(--k-text-lg);
   line-height: var(--k-leading-lg);
   border-radius: var(--k-radius-md);

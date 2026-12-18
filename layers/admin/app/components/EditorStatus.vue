@@ -5,6 +5,7 @@ import { deliveryReference } from '../utils/delivery-reference'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { IconName } from '../utils/icons'
 
 const props = defineProps<{
   dirty: boolean
@@ -29,6 +30,8 @@ const props = defineProps<{
 const { t, lang } = useT()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
+
+const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: 'check', red: 'triangle-alert' }
 
 const save = computed<{ tone: Tone; word: string; detail: string }>(() => {
   if (props.saving) return { tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
@@ -100,8 +103,10 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 
     <KestrelUiTooltip side="bottom">
 
-      <span class="editor-status" tabindex="0" :data-tone="save.tone" :aria-label="`${save.word} — ${save.detail}`">
-        <span class="editor-status__dot" aria-hidden="true" />
+      <span class="editor-status" tabindex="0" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
+        <KestrelUiSpinner v-if="saving" :size="14" class="editor-status__mark" />
+        <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
+        <span v-else class="editor-status__dot" aria-hidden="true" />
         <span class="editor-status__word">{{ save.word }}</span>
       </span>
       <template #content>
@@ -113,7 +118,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 
     <KestrelUiTooltip v-if="live" side="bottom">
       <span class="editor-status-live" tabindex="0" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-        <span class="editor-status-live__dot" aria-hidden="true" />
+        <KestrelUiIcon v-if="toneIcon[live.tone]" :name="toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
+        <span v-else class="editor-status-live__dot" aria-hidden="true" />
         <span class="editor-status-live__word">{{ live.word }}</span>
       </span>
       <template #content>
@@ -134,6 +140,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 </template>
 
 <style scoped lang="scss">
+@use '../assets/scss/mixins';
+
 .editor-status-group {
   display: inline-flex;
   align-items: center;
@@ -154,45 +162,51 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 
 .editor-status,
 .editor-status-live {
+  --_mark: var(--k-text-muted);
+  --_text: var(--k-text-muted);
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-6);
   cursor: help;
+  border-radius: var(--k-radius-sm);
 
   &__dot {
-    width: 0.6rem;
-    height: 0.6rem;
+    inline-size: var(--k-space-6);
+    block-size: var(--k-space-6);
     border-radius: var(--k-radius-full);
-    background: var(--_tone, var(--k-text-muted));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--_tone, transparent) 22%, transparent);
+    background: var(--_mark);
     flex: none;
   }
+  &__mark {
+    color: var(--_mark);
+  }
   &__word {
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    color: var(--k-text-secondary);
+    font-size: var(--k-text-sm);
+    font-weight: var(--k-weight-medium);
+    line-height: var(--k-leading-sm);
+    color: var(--_text);
     white-space: nowrap;
   }
 
   &[data-tone='amber'] {
-    --_tone: var(--k-warning-icon);
+    --_mark: var(--k-warning-icon);
+    --_text: var(--k-warning-text);
   }
   &[data-tone='green'] {
-    --_tone: var(--k-success);
+    --_mark: var(--k-success);
+    --_text: var(--k-success-text);
   }
   &[data-tone='blue'] {
-    --_tone: var(--k-accent);
+    --_mark: var(--k-info);
+    --_text: var(--k-info-text);
   }
   &[data-tone='red'] {
-    --_tone: var(--k-danger);
+    --_mark: var(--k-danger);
+    --_text: var(--k-danger-text);
   }
-  &[data-tone='neutral'] {
-    --_tone: var(--k-text-muted);
-  }
-  &:focus-visible {
-    outline: var(--k-focus-width) solid var(--k-focus-ring);
-    outline-offset: var(--k-focus-offset);
-    border-radius: var(--k-radius-sm);
+  &[aria-busy='true'] {
+    --_mark: var(--k-accent);
+    --_text: var(--k-text);
   }
 }
 
@@ -200,18 +214,14 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-4);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-text-secondary);
   text-decoration: none;
+  border-radius: var(--k-radius-sm);
 
-  &:hover {
+  @include mixins.hover {
     color: var(--k-text);
-  }
-  &:focus-visible {
-    outline: var(--k-focus-width) solid var(--k-focus-ring);
-    outline-offset: var(--k-focus-offset);
-    border-radius: var(--k-radius-sm);
   }
 }
 </style>

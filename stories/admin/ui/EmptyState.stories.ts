@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import EmptyState from "#kestrel-admin/components/ui/EmptyState.vue";
 import Button from "#kestrel-admin/components/ui/Button.vue";
+import { labelStyle, matrixStyle } from "../../support/states";
 
 const meta = {
   title: "Admin/UI/EmptyState",
@@ -25,6 +26,14 @@ export const WithAction: Story = {
     template: "<EmptyState v-bind=\"args\"><template #action><Button variant=\"primary\">Seite anlegen</Button></template></EmptyState>",
   }),
 };
+export const DropTarget: Story = {
+  args: { icon: "upload", title: "Dateien hier ablegen", description: "Lassen Sie die Dateien los, um sie hochzuladen." },
+  render: (args) => ({
+    components: { EmptyState },
+    setup: () => ({ args }),
+    template: "<EmptyState v-bind=\"args\" class=\"is-drop-target\" />",
+  }),
+};
 export const Media: Story = { args: { icon: "image", title: "Die Mediathek ist leer", description: "Laden Sie Bilder hoch, um sie auf Seiten zu verwenden." } };
 export const LongText: Story = {
   args: {
@@ -35,5 +44,16 @@ export const LongText: Story = {
     components: { EmptyState },
     setup: () => ({ args }),
     template: "<EmptyState v-bind=\"args\" style=\"max-width: 22rem\" />",
+  }),
+};
+
+export const Matrix: Story = {
+  render: () => ({
+    components: { EmptyState },
+    setup: () => ({ matrixStyle, labelStyle }),
+    template: `<div :style="matrixStyle">
+      <span :style="labelStyle">leer</span><EmptyState icon="image" title="Noch kein Bild" description="Wählen Sie ein Bild aus der Mediathek oder laden Sie eines hoch." />
+      <span :style="labelStyle">datei darüber</span><EmptyState class="is-drop-target" icon="upload" title="Datei hier ablegen" description="Lassen Sie die Datei los, um sie hochzuladen." />
+    </div>`,
   }),
 };
