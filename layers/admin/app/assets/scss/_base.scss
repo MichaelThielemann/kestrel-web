@@ -58,6 +58,25 @@ body.admin-body {
   text-decoration: underline;
 }
 
+@include unclassed-defaults('a') {
+  &:visited {
+    color: var(--k-link-visited);
+  }
+  @media (hover: hover) {
+    &:hover {
+      color: var(--k-accent-hover);
+    }
+  }
+  &:active {
+    color: var(--k-accent-active);
+  }
+  &[aria-disabled='true'] {
+    color: var(--k-disabled-text);
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+}
+
 #{$root} :where(.u-measure) {
   max-width: var(--k-w-content);
   margin-inline: auto;
