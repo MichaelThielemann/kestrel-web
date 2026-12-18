@@ -82,6 +82,7 @@ function onKeydown(e: KeyboardEvent) {
   .ui-number {
     @include mixins.input-base;
     @include mixins.input-placeholder;
+    @include mixins.no-spin;
     width: 100%;
     font-family: inherit;
 
@@ -108,6 +109,7 @@ function onKeydown(e: KeyboardEvent) {
 
     &__input {
       @include mixins.input-placeholder;
+      @include mixins.no-spin;
       flex: 1 1 auto;
       min-width: 0;
       padding: var(--k-space-4) var(--k-space-8);
