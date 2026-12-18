@@ -80,7 +80,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
     let dialog = page.getByRole("dialog", { name: "Löschen" });
-    await expect(dialog.getByText("Auf 1 davon verweisen andere Einträge")).toBeVisible();
+    await expect(dialog.getByText("Andere Einträge verweisen auf diesen Eintrag")).toBeVisible();
     await expect(dialog.getByText("Verweis geloescht")).toBeVisible();
     await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Nicht gelöscht" }).getByText("Ein Eintrag wurde nicht gelöscht, weil andere Einträge darauf verweisen.")).toBeVisible();
@@ -92,7 +92,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Löschen" });
-    await expect(dialog.getByText("Auf 1 davon verweisen andere Einträge")).toBeHidden();
+    await expect(dialog.getByText("Andere Einträge verweisen auf diesen Eintrag")).toBeHidden();
     const deleted = waitForPageWrite(page, "DELETE");
     await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
     await deleted;

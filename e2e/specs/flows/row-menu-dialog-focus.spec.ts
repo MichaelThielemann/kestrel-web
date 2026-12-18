@@ -60,7 +60,7 @@ for (const view of ["tree", "list"]) {
     await page.getByRole("menuitem", { name: "Löschen" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await dialog.getByRole("button", { name: /^(Abbrechen|Schließen)$/ }).last().click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
