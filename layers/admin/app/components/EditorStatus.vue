@@ -115,7 +115,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
-        <KestrelUiButton variant="bare" class="editor-status" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
+        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
           <KestrelUiMark v-if="saving" :size="14" busy class="editor-status__mark" />
           <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
           <span v-else class="editor-status__dot" aria-hidden="true" />
@@ -210,6 +210,9 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
         grid-area: 1 / 1;
       }
     }
+  }
+  &--steady &__dot {
+    margin-inline: var(--k-space-4);
   }
   &__ghost {
     block-size: 0;
