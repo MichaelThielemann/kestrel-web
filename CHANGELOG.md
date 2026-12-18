@@ -548,6 +548,14 @@
 
 ### Changed
 
+- The admin frame follows the new design. The rail is 208 px wide and 56 px collapsed, with 36 px entries, the brand
+  in a 44 px row and Insights, System, the account and the collapse toggle in its lower group; the toggle now shows
+  its label. A collapsed entry names itself in a tooltip on hover and keyboard focus instead of the browser's `title`.
+  The account menu opens at the rail's width above its trigger, or beside the collapsed rail, and marks the chosen
+  language in semibold next to its check. A skip link leads past the rail to the main region. The login, the notice
+  for an account without a role and the start failure sit centred in a card. The page builder's structure and
+  inspector columns take `--k-w-structure` (248 px) and `--k-w-inspector` (288 px).
+
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
