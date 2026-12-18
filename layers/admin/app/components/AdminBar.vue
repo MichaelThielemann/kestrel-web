@@ -67,7 +67,7 @@ defineProps<{ title?: string }>()
       max-width: 100%;
       margin-block: calc(-1 * var(--k-space-6));
 
-      > .ui-tabs--segmented {
+      .ui-tabs--segmented {
         border-block-end: 0;
       }
     }

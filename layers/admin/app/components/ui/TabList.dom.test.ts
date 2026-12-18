@@ -122,4 +122,32 @@ describe('KestrelUiTabList', () => {
     expect(list?.hasAttribute('data-fade-end')).toBe(false)
     wrapper.unmount()
   })
+
+  it('shows a scroll cue on each edge with tabs beyond it, which pages the list along when pressed', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+    const list = document.querySelector<HTMLElement>('.ui-tabs')!
+    const geometry = { clientWidth: 100, scrollWidth: 300, scrollLeft: 0 }
+    for (const key of ['clientWidth', 'scrollWidth', 'scrollLeft'] as const) {
+      Object.defineProperty(list, key, { configurable: true, get: () => geometry[key] })
+    }
+    const scrolled: number[] = []
+    Object.defineProperty(list, 'scrollBy', { configurable: true, value: (options: ScrollToOptions) => { scrolled.push(options.left ?? 0) } })
+    list.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    expect(document.querySelector('.ui-tabs-frame__cue--start')).toBeNull()
+    const end = document.querySelector<HTMLButtonElement>('.ui-tabs-frame__cue--end')!
+    expect(end.getAttribute('aria-hidden')).toBe('true')
+    expect(end.tabIndex).toBe(-1)
+    end.click()
+    expect(scrolled).toEqual([75])
+
+    geometry.scrollLeft = 200
+    list.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(document.querySelector('.ui-tabs-frame__cue--end')).toBeNull()
+    document.querySelector<HTMLButtonElement>('.ui-tabs-frame__cue--start')!.click()
+    expect(scrolled).toEqual([75, -75])
+    wrapper.unmount()
+  })
 })

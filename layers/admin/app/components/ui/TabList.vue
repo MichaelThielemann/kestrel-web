@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
   variant?: 'segmented' | 'tiles'
 }>(), { orientation: 'horizontal', variant: 'segmented' })
 
+defineOptions({ inheritAttrs: false })
+
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{ tab?: (scope: { tab: T, selected: boolean }) => unknown }>()
 
@@ -67,7 +69,16 @@ onUnmounted(() => {
   resizeObserver = null
 })
 
-watch(() => [props.tabs, props.orientation], () => { void nextTick(updateFade) })
+const stopWatch = watch(() => [props.tabs, props.orientation], () => { void nextTick(updateFade) })
+onUnmounted(stopWatch)
+
+function page(direction: 1 | -1) {
+  const el = list.value
+  if (!el) return
+  const reduce = import.meta.client && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const rtl = getComputedStyle(el).direction === 'rtl' ? -1 : 1
+  el.scrollBy({ left: direction * rtl * el.clientWidth * 0.75, behavior: reduce ? 'auto' : 'smooth' })
+}
 
 function onKeydown(event: KeyboardEvent) {
   const ids = props.tabs.map((tab) => tab.id)
@@ -94,40 +105,97 @@ export type { TabListItem } from '../../utils/tab-list'
 </script>
 
 <template>
-  <div
-    ref="list"
-    class="ui-tabs"
-    :class="`ui-tabs--${variant}`"
-    role="tablist"
-    :aria-label="label"
-    :aria-orientation="orientation === 'vertical' ? 'vertical' : undefined"
-    :data-orientation="orientation"
-    :data-fade-start="fadeStart || undefined"
-    :data-fade-end="fadeEnd || undefined"
-    @keydown="onKeydown"
-    @focusin="revealFocused"
-  >
-    <KestrelUiButton
-      v-for="tab in tabs"
-      :id="`${idPrefix}-tab-${tab.id}`"
-      :key="tab.id"
-      variant="bare"
-      role="tab"
-      class="ui-tabs__item"
-      :aria-selected="tab.id === modelValue"
-      :aria-controls="`${idPrefix}-panel-${tab.id}`"
-      :tabindex="tab.id === modelValue ? 0 : -1"
-      :data-state="tab.id === modelValue ? 'on' : 'off'"
-      @click="select(tab.id)"
+  <div class="ui-tabs-frame" :data-orientation="orientation">
+    <div
+      ref="list"
+      v-bind="$attrs"
+      class="ui-tabs"
+      :class="`ui-tabs--${variant}`"
+      role="tablist"
+      :aria-label="label"
+      :aria-orientation="orientation === 'vertical' ? 'vertical' : undefined"
+      :data-orientation="orientation"
+      :data-fade-start="fadeStart || undefined"
+      :data-fade-end="fadeEnd || undefined"
+      @keydown="onKeydown"
+      @focusin="revealFocused"
     >
-      <slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot>
-    </KestrelUiButton>
+      <KestrelUiButton
+        v-for="tab in tabs"
+        :id="`${idPrefix}-tab-${tab.id}`"
+        :key="tab.id"
+        variant="bare"
+        role="tab"
+        class="ui-tabs__item"
+        :aria-selected="tab.id === modelValue"
+        :aria-controls="`${idPrefix}-panel-${tab.id}`"
+        :tabindex="tab.id === modelValue ? 0 : -1"
+        :data-state="tab.id === modelValue ? 'on' : 'off'"
+        @click="select(tab.id)"
+      >
+        <slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot>
+      </KestrelUiButton>
+    </div>
+    <button v-if="fadeStart" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--start" tabindex="-1" aria-hidden="true" @click="page(-1)">
+      <KestrelUiIcon name="chevron-left" :size="16" />
+    </button>
+    <button v-if="fadeEnd" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--end" tabindex="-1" aria-hidden="true" @click="page(1)">
+      <KestrelUiIcon name="chevron-right" :size="16" />
+    </button>
   </div>
 </template>
 
 <style lang="scss">
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
+
+#{$root} .ui-tabs-frame {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+
+  > .ui-tabs {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  &[data-orientation='vertical'] {
+    display: block;
+  }
+
+  &__cue {
+    @include mixins.focus-ring;
+
+    position: absolute;
+    inset-block: 0 var(--k-line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--k-h-target-min);
+    padding: 0;
+    border: 0;
+    background: var(--ui-tabs-cue-bg, var(--k-bg-surface));
+    color: var(--k-text-secondary);
+    cursor: pointer;
+
+    @include mixins.hover {
+      color: var(--k-text);
+    }
+
+    &--start {
+      inset-inline-start: 0;
+    }
+
+    &--end {
+      inset-inline-end: 0;
+    }
+
+    &:dir(rtl) > * {
+      transform: scaleX(-1);
+    }
+  }
+}
 
 #{$root} .ui-tabs--segmented {
   display: flex;
