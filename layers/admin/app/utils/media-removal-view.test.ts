@@ -22,6 +22,7 @@ describe('removalView before a final delete', () => {
     const view = removalView(t, deleteState([entry('a', [page('p1')]), entry('b', [page('p2')]), entry('c', [page('p1')])]))
 
     expect(view.blocked).toBe(true)
+    expect(view.title).toBe(en['media.remove.title.blocked'])
     expect(view.confirmLabel).toBe('Delete 3 files')
     expect(view.alerts).toEqual([{ variant: 'warning', text: 'All 3 files are still in use and cannot be deleted.' }])
     expect(view.hint).toBeNull()
@@ -124,6 +125,7 @@ describe('removalView with folders', () => {
     }))
 
     expect(view.blocked).toBe(true)
+    expect(view.title).toBe(en['media.remove.title.blocked'])
     expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.allInUseItems'] }])
     expect(view.hint).toBeNull()
     expect(view.rows.map((r) => [r.id, r.entry, r.meta, r.status?.text])).toEqual([['archive', null, '3 files', 'In use']])

@@ -449,7 +449,7 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(dialog()?.querySelector('.media-removal-list__used')?.closest('.media-removal-list__row')?.textContent).toContain('b.jpg')
   })
 
-  it('does not offer to delete when every selected file is in use', async () => {
+  it('titles the dialog as not deleted and offers no delete when every selected file is in use', async () => {
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
     schema.features = ['references']
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
@@ -467,8 +467,8 @@ describe('MediaLibrary final delete without the trash', () => {
     await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(text('media.remove.allInUsePlural', { n: 2 })))
     expect(dialog()?.querySelectorAll('.media-removal-list__row')).toHaveLength(2)
     expect(dialog()?.querySelectorAll('.media-removal-list__used a')).toHaveLength(3)
-    const confirm = dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
-    expect(confirm?.disabled).toBe(true)
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')).toBeNull()
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blocked'])
     expect(deleted).toEqual([])
   })
 
@@ -555,7 +555,7 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
   })
 
-  it('does not offer to delete a folder that holds a file in use, and names the pages', async () => {
+  it('titles a folder that holds a file in use as not deleted, offers only closing, and names the pages', async () => {
     files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
     folders = ['docs']
     schema.features = ['references']
@@ -573,7 +573,9 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(rows[0]?.textContent).toContain('docs')
     expect(rows[0]?.textContent).toContain(text('media.remove.filesPlural', { n: 2 }))
     expect(rows[0]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled).toBe(true)
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')).toBeNull()
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blocked'])
+    expect(Array.from(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? []).map((b) => b.textContent?.trim())).toEqual([en['media.remove.close']])
     expect(dialog()?.textContent).not.toContain(en['media.deleteHint'])
     expect(dialog()?.querySelector('.media-remove__recursive')).toBeNull()
   })

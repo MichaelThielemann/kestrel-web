@@ -44,6 +44,14 @@ async function settled(dialog: Locator): Promise<void> {
   await expect(dialog.locator(".media-removal-list__row").first()).toBeVisible();
 }
 
+async function refused(page: Page, dialog: Locator): Promise<void> {
+  await expect(page.getByRole("dialog", { name: "Nicht gelöscht" })).toBeVisible();
+  await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
+  await expect(dialog.locator(".media-removal-list__row").first()).toBeVisible();
+  await expect(dialog.locator("[data-test=remove-confirm]")).toHaveCount(0);
+  await expect(dialog.locator("[data-test=remove-cancel]")).toHaveText("Schließen");
+}
+
 const referrersLookup = "**/api/admin/references/to/media?*";
 
 async function checkPassed(page: Page): Promise<void> {
@@ -73,8 +81,7 @@ for (const setup of SETUPS) {
 
     test("every selected file in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED, FILE_MANY, FILE_LONG]);
-      await settled(dialog);
-      await expect(dialog.locator("[data-test=remove-confirm]")).toBeDisabled();
+      await refused(page, dialog);
       await shot(dialog, "all-in-use");
     });
 
@@ -127,8 +134,7 @@ for (const setup of SETUPS) {
 
     test("one file, in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED]);
-      await settled(dialog);
-      await expect(dialog.locator("[data-test=remove-confirm]")).toBeDisabled();
+      await refused(page, dialog);
       await shot(dialog, "single-in-use");
     });
 
@@ -141,8 +147,7 @@ for (const setup of SETUPS) {
 
     test("a folder holding a file in use", async ({ page }) => {
       const dialog = await openDelete(page, ["Archiv"]);
-      await settled(dialog);
-      await expect(dialog.locator("[data-test=remove-confirm]")).toBeDisabled();
+      await refused(page, dialog);
       await shot(dialog, "folder-in-use");
     });
 

@@ -99,7 +99,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   return alerts
 }
 
-/** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete that finds pages using some of the files offers to delete the rest, and one that finds every file in use offers nothing. */
+/** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete that finds pages using some of the files offers to delete the rest, and one that finds every file in use is titled as not deleted and offers nothing but closing. */
 export function removalView(t: Translate, state: RemovalDialogState): RemovalView {
   const final = state.mode === 'delete' && !state.finished
   const known = final && !state.unverified && state.deletable !== null && state.deletableFolders !== null
@@ -113,7 +113,7 @@ export function removalView(t: Translate, state: RemovalDialogState): RemovalVie
     : previewRows(t, state)
   const showHint = !state.finished && !(state.mode === 'delete' && (state.entries.some((e) => e.refs.length) || state.folderRows.some((f) => f.refs.length)))
   return {
-    title: title(t, state),
+    title: blocked ? t('media.remove.title.blocked') : title(t, state),
     confirmLabel: confirmLabel(t, state, mixed),
     blocked,
     rows,

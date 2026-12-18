@@ -12,7 +12,8 @@ const { t } = useT()
 const view = computed(() => (props.state ? removalView(t, props.state) : null))
 const progress = computed(() => props.state?.progress ?? null)
 const stoppable = computed(() => props.busy === true && props.state?.stoppable === true)
-const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : props.state?.finished ? t('media.remove.close') : t('common.cancel')))
+const closing = computed(() => props.state?.finished === true || view.value?.blocked === true)
+const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : closing.value ? t('media.remove.close') : t('common.cancel')))
 const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null))
 const outcome = computed(() => (view.value && props.state?.finished ? [view.value.title, held.value?.message].filter(Boolean).join('. ') : ''))
 
@@ -50,8 +51,8 @@ watch(() => props.state, (next, prev) => {
     </template>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
-      <KestrelUiButton ref="cancelButton" :variant="state?.finished ? 'secondary' : 'ghost'" data-test="remove-cancel" :disabled="busy && !stoppable" @click="emit('cancel')">{{ cancelLabel }}</KestrelUiButton>
-      <KestrelUiButton v-if="!state?.finished" variant="danger-primary" :loading="busy" :disabled="busy || view?.blocked" data-test="remove-confirm" @click="emit('confirm', recursive)">{{ view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton ref="cancelButton" :variant="closing ? 'secondary' : 'ghost'" data-test="remove-cancel" :disabled="busy && !stoppable" @click="emit('cancel')">{{ cancelLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy" data-test="remove-confirm" @click="emit('confirm', recursive)">{{ view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
