@@ -7,7 +7,7 @@ const meta = {
   component: Button,
   args: { variant: "primary", size: "md", disabled: false, loading: false },
   argTypes: {
-    variant: { control: "select", options: ["primary", "secondary", "ghost", "danger", "danger-ghost", "icon", "bare"] },
+    variant: { control: "select", options: ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost", "icon", "bare"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
   },
   render: (args) => ({
@@ -41,7 +41,7 @@ export const IconOnly: Story = {
   render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args" aria-label="Löschen" />' }),
 };
 
-const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-ghost"] as const;
+const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost"] as const;
 const STATES = ["normal", "hover", "pressed", "focus", "loading", "disabled"] as const;
 
 export const Matrix: Story = {
@@ -69,5 +69,57 @@ export const Matrix: Story = {
           </div>
         </template>
       </div>`,
+  }),
+};
+
+const ICON_SIZES = ["sm", "md", "lg"] as const;
+const ICON_STATES = ["normal", "hover", "pressed", "focus", "toggled", "toggled-hover", "disabled", "loading"] as const;
+
+export const IconButtonMatrix: Story = {
+  parameters: forcedOn({
+    hover: ICON_SIZES.flatMap((size) => [`#icon-${size}-hover`, `#icon-${size}-toggled-hover`]),
+    active: ICON_SIZES.map((size) => `#icon-${size}-pressed`),
+    focusVisible: ICON_SIZES.map((size) => `#icon-${size}-focus`),
+  }),
+  render: () => ({
+    components: { Button },
+    setup: () => ({ sizes: ICON_SIZES, states: ICON_STATES, matrixStyle, labelStyle }),
+    template: `
+      <div :style="matrixStyle">
+        <template v-for="size in sizes" :key="size">
+          <span :style="labelStyle">icon / {{ size }}</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem">
+            <Button
+              v-for="state in states"
+              :id="'icon-' + size + '-' + state"
+              :key="state"
+              variant="icon"
+              :size="size"
+              icon="eye"
+              :aria-label="state"
+              :aria-pressed="state.startsWith('toggled') ? true : undefined"
+              :loading="state === 'loading'"
+              :disabled="state === 'disabled'"
+            />
+          </div>
+        </template>
+      </div>`,
+  }),
+};
+
+export const SmallButtons: Story = {
+  args: { size: "sm" },
+  render: (args) => ({
+    components: { Button },
+    setup: () => ({ args, variants: VARIANTS }),
+    template: `<div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center"><Button v-for="variant in variants" :key="variant" v-bind="args" :variant="variant" icon="plus">{{ variant }}</Button><Button v-bind="args" variant="ghost" icon="x" aria-label="Schließen" /></div>`,
+  }),
+};
+
+export const Sizes: Story = {
+  render: (args) => ({
+    components: { Button },
+    setup: () => ({ args }),
+    template: `<div style="display: flex; gap: 0.75rem; align-items: center"><Button v-bind="args" size="sm">Klein</Button><Button v-bind="args" size="md">Standard</Button><Button v-bind="args" size="lg">Groß</Button></div>`,
   }),
 };

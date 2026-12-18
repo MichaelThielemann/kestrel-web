@@ -4,7 +4,7 @@ import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'icon' | 'bare'
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'bare'
     size?: 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
@@ -127,30 +127,33 @@ defineExpose({ focus })
 @use '../../assets/scss/scope' as *;
 
 $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
+$idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
 
 #{$root-where} {
   .ui-button {
-    @include mixins.focus-ring;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--k-space-6);
-    border: 1px solid transparent;
+    border: var(--k-line) solid transparent;
     border-radius: var(--k-radius-md);
     font-weight: var(--k-weight-medium);
     line-height: 1;
     text-decoration: none;
     transition:
       background-color var(--k-duration) var(--k-ease),
-      border-color var(--k-duration) var(--k-ease);
+      border-color var(--k-duration) var(--k-ease),
+      color var(--k-duration) var(--k-ease);
 
     &--sm {
-      padding: var(--k-space-4) var(--k-space-6);
+      min-block-size: var(--k-h-control-sm);
+      padding: var(--k-space-2) var(--k-space-8);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
     &--md {
-      padding: var(--k-space-6) var(--k-space-10);
+      min-block-size: var(--k-h-control);
+      padding: var(--k-space-4) var(--k-space-10);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
@@ -158,6 +161,14 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       padding: var(--k-space-8) var(--k-space-16);
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);
+    }
+
+    &:not(:has(.ui-button__label)) {
+      padding-inline: 0;
+      min-inline-size: var(--k-h-control);
+    }
+    &--sm:not(:has(.ui-button__label)) {
+      min-inline-size: var(--k-h-control-sm);
     }
 
     &--wrap {
@@ -168,129 +179,188 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
       overflow-wrap: anywhere;
     }
 
-    &--primary,
-    &--danger {
-      &:focus-visible {
-        outline-color: var(--k-bg-surface);
-      }
-    }
-
     &--primary {
+      border-color: var(--k-accent);
       background: var(--k-accent);
       color: var(--k-on-accent);
 
-      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--k-accent-hover);
+      @include mixins.hover {
+        &#{$idle} {
+          border-color: var(--k-accent-hover);
+          background: var(--k-accent-hover);
+        }
+      }
+      &:active#{$idle} {
+        border-color: var(--k-accent-active);
+        background: var(--k-accent-active);
       }
     }
     &--secondary {
+      border-color: var(--k-border-strong);
       background: var(--k-bg-surface);
       color: var(--k-text);
-      border-color: var(--k-border-strong);
 
-      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--k-bg-subtle);
-        border-color: var(--k-border-strong);
+      @include mixins.hover {
+        &#{$idle} {
+          background: var(--k-bg-subtle);
+        }
+      }
+      &:active#{$idle} {
+        border-color: var(--k-text-muted);
+        background: var(--k-bg-active);
       }
     }
     &--ghost {
       background: transparent;
       color: var(--k-text);
 
-      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--k-bg-subtle);
+      @include mixins.hover {
+        &#{$idle} {
+          background: var(--k-bg-subtle);
+        }
+      }
+      &:active#{$idle} {
+        background: var(--k-bg-active);
       }
     }
     &--danger {
+      border-color: var(--k-border-strong);
+      background: var(--k-bg-surface);
+      color: var(--k-danger-text);
+
+      @include mixins.hover {
+        &#{$idle} {
+          background: var(--k-danger-tint);
+        }
+      }
+      &:active#{$idle} {
+        border-color: var(--k-text-muted);
+        background: var(--k-danger-tint-active);
+      }
+    }
+    &--danger-primary {
+      border-color: var(--k-danger);
       background: var(--k-danger);
       color: var(--k-on-danger);
 
-      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        filter: brightness(0.93);
+      @include mixins.hover {
+        &#{$idle} {
+          border-color: var(--k-danger-hover);
+          background: var(--k-danger-hover);
+        }
+      }
+      &:active#{$idle} {
+        border-color: var(--k-danger-active);
+        background: var(--k-danger-active);
       }
     }
     &--danger-ghost {
       background: transparent;
       color: var(--k-danger-text);
 
-      &:hover:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
-        background: var(--k-danger-tint);
+      @include mixins.hover {
+        &#{$idle} {
+          background: var(--k-danger-tint);
+        }
+      }
+      &:active#{$idle} {
+        background: var(--k-danger-tint-active);
       }
     }
 
     &#{$disabled} {
+      border-color: var(--k-disabled-border);
       background: var(--k-disabled-bg);
-      border-color: transparent;
       color: var(--k-disabled-text);
       cursor: not-allowed;
     }
-    &--secondary#{$disabled} {
-      background: transparent;
-      border-color: var(--k-disabled-border);
-    }
     &--ghost#{$disabled},
     &--danger-ghost#{$disabled} {
+      border-color: transparent;
       background: transparent;
-    }
-    &--danger-ghost#{$disabled} {
       color: var(--k-disabled-text);
     }
+  }
+
+  .ui-button__icon {
+    inline-size: var(--k-icon-md);
+    block-size: var(--k-icon-md);
+  }
+  .ui-button--sm .ui-button__icon {
+    inline-size: var(--k-icon-sm);
+    block-size: var(--k-icon-sm);
   }
 
   :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true'] {
     cursor: progress;
+  }
+}
 
-    > * {
-      opacity: 0.6;
-    }
-  }
-  .ui-button--primary[aria-busy='true'] {
-    background: color-mix(in srgb, var(--k-accent) 60%, transparent);
-  }
-  .ui-button--danger[aria-busy='true'] {
-    background: color-mix(in srgb, var(--k-danger) 60%, transparent);
-  }
-  :is(.ui-button--primary, .ui-button--danger)[aria-busy='true']:focus-visible {
-    outline-color: var(--k-focus-ring);
-    outline-offset: var(--k-focus-offset);
-  }
-  .ui-button--secondary[aria-busy='true'] {
-    background: color-mix(in srgb, var(--k-bg-surface) 60%, transparent);
-    border-color: color-mix(in srgb, var(--k-border-strong) 60%, transparent);
-  }
+#{$root} .ui-button .ui-button__spinner {
+  inline-size: var(--k-icon-md);
+  block-size: var(--k-icon-md);
+}
+#{$root} .ui-button--sm .ui-button__spinner {
+  inline-size: var(--k-icon-sm);
+  block-size: var(--k-icon-sm);
 }
 
 #{$root} :where(.ui-button--icon) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 1.5rem;
-  min-block-size: 1.5rem;
+  min-inline-size: var(--k-h-control-sm);
+  min-block-size: var(--k-h-control-sm);
   padding: 0;
   border: 0;
-  border-radius: var(--k-radius-sm);
+  border-radius: var(--k-radius-md);
   background: transparent;
   color: var(--k-text-secondary);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color var(--k-duration) var(--k-ease),
+    color var(--k-duration) var(--k-ease);
 }
 #{$root} :where(.ui-button--icon-sm) {
-  min-inline-size: 1.5rem;
-  min-block-size: 1.5rem;
+  min-inline-size: var(--k-h-control-sm);
+  min-block-size: var(--k-h-control-sm);
 }
 #{$root} :where(.ui-button--icon-md) {
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
+  min-inline-size: var(--k-h-control);
+  min-block-size: var(--k-h-control);
 }
 #{$root} :where(.ui-button--icon-lg) {
-  min-inline-size: 2.5rem;
-  min-block-size: 2.5rem;
+  min-inline-size: calc(var(--k-h-control) + var(--k-space-8));
+  min-block-size: calc(var(--k-h-control) + var(--k-space-8));
 }
-#{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+#{$root} :where(.ui-button--icon[aria-pressed='true']) {
+  background: var(--k-accent-tint);
+  box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+  color: var(--k-accent);
+}
+@media (hover: hover) {
+  #{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+    background: var(--k-bg-subtle);
+    color: var(--k-text);
+  }
+  #{$root} :where(.ui-button--icon[aria-pressed='true']:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+    background: var(--k-accent-tint-hover);
+    color: var(--k-accent);
+  }
+}
+#{$root} :where(.ui-button--icon:active:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+  background: var(--k-bg-active);
   color: var(--k-text);
 }
+#{$root} :where(.ui-button--icon[aria-pressed='true']:active:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+  background: var(--k-accent-tint-active);
+  color: var(--k-accent);
+}
 #{$root} :where(.ui-button--icon:is(.ui-button--disabled, :disabled:not([aria-busy='true']))) {
+  background: transparent;
+  box-shadow: none;
   color: var(--k-disabled-text);
   cursor: not-allowed;
 }
@@ -309,10 +379,15 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   cursor: not-allowed;
 }
 
-#{$root-where} {
-  .ui-button--icon,
-  .ui-button--bare {
-    @include mixins.focus-ring;
-  }
+#{$root-where} .ui-button--bare {
+  @include mixins.focus-ring;
+}
+#{$root-where} .ui-button--icon:focus-visible {
+  outline: var(--k-focus-width) solid var(--k-focus-ring);
+  outline-offset: var(--k-focus-offset);
+}
+
+#{$root} :is(td, th, [role='cell'], [role='gridcell'], [role='row']) :where(.ui-button--icon) {
+  @include mixins.focus-ring;
 }
 </style>

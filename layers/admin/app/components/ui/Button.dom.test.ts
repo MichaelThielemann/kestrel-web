@@ -158,7 +158,7 @@ describe('KestrelUiButton', () => {
   })
 
   describe('disabled state', () => {
-    const variants = ['primary', 'secondary', 'ghost', 'danger', 'danger-ghost', 'icon', 'bare'] as const
+    const variants = ['primary', 'secondary', 'ghost', 'danger', 'danger-primary', 'danger-ghost', 'icon', 'bare'] as const
 
     it.each(variants)('marks a disabled %s button with the disabled class', async (variant) => {
       const wrapper = await mountSuspended(Button, { props: { variant, disabled: true }, slots: { default: () => 'Go' } })
