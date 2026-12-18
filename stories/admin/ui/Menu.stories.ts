@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import Menu, { type MenuItem } from "#kestrel-admin/components/ui/Menu.vue";
 import { forced } from "../../support/states";
@@ -32,6 +33,20 @@ type Story = StoryObj<typeof meta>;
 
 export const Open: Story = {};
 export const HoveredItem: Story = { parameters: forced("hover") };
+export const HighlightedItem: Story = {
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector("#menu-target")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 120 }));
+    await userEvent.hover(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "Bearbeiten" }));
+  },
+};
+export const HighlightedDangerItem: Story = {
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector("#menu-target")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 120 }));
+    const item = await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "In den Papierkorb verschieben" });
+    await userEvent.hover(item);
+    await expect(item).toHaveAttribute("data-highlighted");
+  },
+};
 export const ManyItems: Story = {
   args: {
     items: Array.from({ length: 12 }, (_, index) => ({ label: `Seite ${index + 1} verschieben`, value: `move-${index + 1}` })),

@@ -9,7 +9,7 @@ const { target: portalTarget } = useAdminPortal()
 </script>
 
 <template>
-  <ContextMenuRoot>
+  <ContextMenuRoot :modal="false">
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>
@@ -34,27 +34,40 @@ const { target: portalTarget } = useAdminPortal()
 
 #{$root} {
   .ui-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-line);
     min-width: 11rem;
     background: var(--k-bg-surface);
-    border: 1px solid var(--k-border);
+    border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
   }
   .ui-menu__item {
-    display: block;
+    @include mixins.focus-ring;
+    display: flex;
+    align-items: center;
     width: 100%;
+    min-block-size: var(--k-h-control);
     padding: var(--k-space-4) var(--k-space-8);
     border-radius: var(--k-radius-sm);
+    color: var(--k-text);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
+    font-weight: var(--k-weight-regular);
     cursor: pointer;
     user-select: none;
-    @include mixins.focus-ring;
     &[data-highlighted] { background: var(--k-bg-subtle); }
-    &[data-disabled] { color: var(--k-text-secondary); cursor: default; }
-    &--danger { color: var(--k-danger-text); }
+    &:active:not([data-disabled]) { background: var(--k-bg-active); }
+    &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+    &--danger {
+      color: var(--k-danger-text);
+      &[data-highlighted] { background: var(--k-danger-tint); }
+      &:active:not([data-disabled]) { background: var(--k-danger-tint-active); }
+      &[data-disabled] { color: var(--k-disabled-text); }
+    }
   }
 }
 </style>
