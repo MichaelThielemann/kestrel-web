@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { UploadRefusal } from '../composables/useMediaIntake'
-import { displayFolderPath } from '../utils/library'
+import { folderOrigin } from '../utils/library'
 import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -25,14 +25,14 @@ const rows = computed(() => props.uploads.map((u) => {
   return {
     upload: u,
     tooLarge,
-    meta: u.folder === props.folder ? formatSize(u.file.size) : `${formatSize(u.file.size)} · ${displayFolderPath(u.folder)}`,
+    meta: u.folder === props.folder ? formatSize(u.file.size) : `${formatSize(u.file.size)} · ${folderOrigin(u.folder, t('media.topLevel'))}`,
     message: tooLarge ? t('media.upload.tooLargeShort', { size: formatSize(u.file.size), limit: formatSize(props.maxBytes ?? 0) }) : undefined,
   }
 }))
 const sendable = computed(() => rows.value.filter((r) => !r.tooLarge).length)
 const confirmLabel = computed(() => (sendable.value === 1 ? t('media.upload.confirmOne') : t('media.upload.confirmCount', { n: sendable.value })))
 const description = computed(() => {
-  const folder = props.folder === '' ? t('media.rootFolder') : displayFolderPath(props.folder)
+  const folder = folderOrigin(props.folder, t('media.topLevel'))
   const sending = sendable.value === 1 ? t('media.upload.descOne', { folder }) : t('media.upload.descCount', { n: sendable.value, folder })
   const skipped = rows.value.length - sendable.value
   const refused = props.refusal?.names.length ?? 0

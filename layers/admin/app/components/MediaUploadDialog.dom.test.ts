@@ -99,7 +99,7 @@ describe('MediaUploadDialog', () => {
   it('describes only the files that will be sent and how many are skipped', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB), sized('a.jpg', 1024), sized('b.jpg', 1024)], 20 * MiB)
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 2 files to root. 1 file will be skipped.')
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 2 files to “All media”. 1 file will be skipped.')
   })
 
   it('names the count of refused files in the description the dialog is described by', async () => {
@@ -123,13 +123,13 @@ describe('MediaUploadDialog', () => {
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(`${en['media.upload.descOne'].replace('{folder}', en['media.rootFolder'])} ${en['media.upload.refusedOne']}`)
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(`${en['media.upload.descOne'].replace('{folder}', en['media.topLevel'])} ${en['media.upload.refusedOne']}`)
   })
 
   it('describes a single file in the singular and mentions no skip when nothing is skipped', async () => {
     await mountDialog([sized('a.jpg', 1024)], 20 * MiB)
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 1 file to root.')
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 1 file to “All media”.')
   })
 
   it('names a single file in the singular', async () => {

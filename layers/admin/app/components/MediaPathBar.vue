@@ -54,7 +54,7 @@ function onFocusOut(event: FocusEvent) {
   <div class="media-pathbar">
     <template v-if="!editing">
       <nav class="media-pathbar__segments" :aria-label="t('mediaPath.navAriaLabel')">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')">{{ t('mediaPath.root') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')">{{ t('media.topLevel') }}</KestrelUiButton>
         <template v-for="(seg, i) in segments" :key="seg.path">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
           <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="i === segments.length - 1 ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>

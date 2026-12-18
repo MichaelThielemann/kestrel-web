@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MediaTrashItem } from '#kestrel-admin/types/api'
-import { displayFolderPath } from '../utils/library'
+import { folderOrigin } from '../utils/library'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -27,7 +27,7 @@ const expiresIn = (item: MediaTrashItem) => {
   return new Intl.RelativeTimeFormat(lang.value, { numeric: 'auto' }).format(days, 'day')
 }
 const expiresOn = (item: MediaTrashItem) => new Date(item.expiresAt).toLocaleDateString(lang.value, { dateStyle: 'medium' })
-const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.folder) : t('media.topLevel'))
+const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topLevel'))
 </script>
 
 <template>

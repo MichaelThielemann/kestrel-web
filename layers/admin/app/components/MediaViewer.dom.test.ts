@@ -180,7 +180,7 @@ describe('MediaViewer type', () => {
 
   it('shows the folder as a path, and the top level in words', async () => {
     const nested = await open({ folder: 'brand/2026' })
-    expect(rowOf(en['mediaViewer.folder'])?.textContent).toBe('/brand/2026/')
+    expect(rowOf(en['mediaViewer.folder'])?.textContent).toBe('brand › 2026')
     nested.unmount()
 
     const top = await open({ folder: '' })

@@ -13,6 +13,6 @@ describe('MediaPickBar', () => {
 
   it('disables the confirm button without a selection', async () => {
     const wrapper = await mountSuspended(MediaPickBar, { props: { count: 0, blocked: false, confirming: false, refusal: '' } })
-    expect(wrapper.findAll('.media-pick-bar__buttons button')[0]?.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('.media-pick-bar__buttons button').at(-1)?.attributes('disabled')).toBeDefined()
   })
 })

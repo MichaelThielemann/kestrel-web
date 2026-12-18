@@ -12,8 +12,8 @@ const { t } = useT()
     <div class="media-pick-bar__actions">
       <span class="media-pick-bar__count">{{ count === 1 ? t('media.pick.count') : t('media.pick.countPlural', { n: count }) }}</span>
       <div class="media-pick-bar__buttons">
-        <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>
         <KestrelUiButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>
       </div>
     </div>
   </div>
