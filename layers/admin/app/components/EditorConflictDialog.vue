@@ -121,7 +121,7 @@ function onOpen(open: boolean): void {
       <div class="conflict__footer">
         <template v-if="blocks && confirmingMine">
           <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
-          <KestrelUiButton variant="danger" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
         </template>
         <template v-else>
           <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>

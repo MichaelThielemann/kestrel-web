@@ -293,7 +293,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <p>{{ t(orphanBlobs.length === 1 ? 'media.reconcile.deleteConfirm_one' : 'media.reconcile.deleteConfirm_other', { count: orphanBlobs.length }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="reconcileBusy" @click="reconcileConfirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" :loading="reconcileBusy" @click="onConfirmReconcileDelete">{{ t('media.reconcile.delete') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="reconcileBusy" @click="onConfirmReconcileDelete">{{ t('media.reconcile.delete') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
 
@@ -310,7 +310,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <KestrelUiAlert v-if="pruneError" variant="error">{{ pruneError }}</KestrelUiAlert>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="pruneBusy" @click="closePrune">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" :loading="pruneBusy" @click="onConfirmPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="pruneBusy" @click="onConfirmPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

@@ -58,7 +58,7 @@ onMounted(() => { void load() })
     <KestrelUiDialog :open="pending !== null" :title="t('redirects.auto.confirmTitle')" :description="t('redirects.auto.confirm', { from: pending ?? '' })" @update:open="(open) => { if (!open) pending = null }">
       <template #footer>
         <KestrelUiButton variant="ghost" @click="pending = null">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" @click="confirmRemove">{{ t('redirects.auto.removeConfirm') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" @click="confirmRemove">{{ t('redirects.auto.removeConfirm') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

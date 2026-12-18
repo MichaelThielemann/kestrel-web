@@ -241,7 +241,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint', { at: absoluteWithZone(confirmAt) }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" :loading="confirmBusy" @click="confirmRestore">
+        <KestrelUiButton variant="danger-primary" :loading="confirmBusy" @click="confirmRestore">
           {{ t('replication.restore') }}
         </KestrelUiButton>
       </template>
