@@ -112,6 +112,15 @@
 
 ### Added
 
+- The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
+  version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
+  the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
+  fields are saved together without a question, also for a single type whose save replaces the whole language. A
+  field both sides changed opens a dialog with both values and a choice per field; blocks changed on both sides are
+  not merged, nothing is saved and the dialog offers to load the stored version. A record deleted meanwhile keeps the
+  form and can be created again from it. When the editor's tab becomes visible again, an unchanged form loads a
+  record stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
+
 - `definePreset({ migrateOnRestore: true })` runs `migrations.upgrade:<collection>` right after
   `revisions.restore:<collection>` in every `restore<Singular>Revision` pipeline, so a revision recorded before a
   content migration is restored in the shape the migrations applied since then produce. It takes effect with the

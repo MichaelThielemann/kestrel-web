@@ -1668,6 +1668,7 @@ listed name is never registered.
 | `form.setStatus` | `steps/form.ts` | Writes the requested status into the form before the save. |
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
+| `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
 | `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
 | `form.revealError` | `steps/form.ts` | Scrolls the first flagged block into view. |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
@@ -1695,22 +1696,53 @@ listed name is never registered.
 
 `api.write` picks its request from the form's mode and id: `PUT /{collection}` in single mode,
 `POST /{collection}` for a new record, `PATCH /{collection}/{id}` for an existing one. Only the `PATCH`
-sends a partial body — the dirty keys; the other two send every field key. The response **is** the saved
+sends a partial body — the dirty keys; the other two send every field key. The `PUT` and the `PATCH`
+carry `?expectedUpdatedAt=` with the `updatedAt` of the record as the form last read or saved it
+(`form.expectedUpdatedAt()`); the `POST` and the `PUT` of a single type never stored carry none. The response **is** the saved
 document; `api.write` reads its `_events` member (added by `events.relay`, absent for a pipeline with no
 subscriber) into the outcome's `events` field and leaves everything else of the response on `record`
 untouched — a document with extra sibling members (`_locales`, `_translations`, or `PUT /redirects`'s
 `redirects` field) passes through exactly as before.
 
+#### Saving a record changed meanwhile
+
+Every write of an open record sends the record's `updatedAt` as `?expectedUpdatedAt=`
+(`withExpectedUpdatedAt` in `utils/save-conflict.ts`): `api.write`, `restoreRevision` and
+`deleteTranslation`. Kestrel answers a write whose token no longer matches with `409` and
+`details: { reason: "stale", updatedAt }`, and an update of a deleted record with `404`. `updatedAt`
+belongs to the whole record, so a save in another language or of another field makes the token stale
+too; that is why the editor never stops at the `409` alone:
+
+1. `form.rebase` reads the record again (`form.readStored()`, the editor's own read pipeline in the
+   language being edited) and compares, field by field, the form's values, the values it was read with
+   and the values stored now (`planRebase`). The block aliases are compared for the edited language only.
+2. When no field was changed on both sides to different values, the form takes the stored record as its
+   new baseline, puts its own edits back (`form.rebaseOnto`) and sends the write again with the new
+   token, at most twice (`MAX_REBASES`); the success toast says that changes stored meanwhile were kept.
+   A single type is covered too: its `PUT` replaces the whole language, but after the rebase every field
+   the form did not change carries the stored value.
+3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
+   stored and the own value of each such field and saves only after a choice per field. When the blocks
+   or their aliases were changed on both sides, nothing is saved: the dialog offers to load the stored
+   version of the overlapping fields, keeping the form's other edits, or to keep editing.
+4. When the record no longer exists, the dialog offers to create it again from the form (`POST` for a
+   multi type, `PUT` without token for a single type) and never discards the form.
+
+`restoreRevision` and `deleteTranslation` do not rebase: a stale answer says the record was stored
+meanwhile and asks the editor to check it again. The editor also checks on its own whenever its tab
+becomes visible (`useEditFormFreshness`): a form without edits loads the stored record and says so,
+a form with edits keeps them and offers to load the stored record when a field it was read with differs.
+
 ### Actions
 | action | file | steps | called from |
 |---|---|---|---|
-| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `api.write`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
+| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
 | `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
 | `previewDeleteRecord` | `actions/editor.ts` | `guard.selection`, `references.precheck` | the delete dialog of `pages/admin/[collection]/[id].vue` |
 | `deleteRecord` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `delivery.deleteToast`, `guard.anySucceeded`, `toast.partialFailure`, `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's confirm |
-| `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}`; a 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
+| `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}?expectedUpdatedAt=`; a stale 409 shows a warning in the dialog and asks the editor to check the record again; any other 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
 | `copyTranslation` | `actions/editor.ts` | `dialog.confirm` (only required when the form is dirty — the caller passes `confirmed`), `api.request` (`GET /admin/{collection}/{id}?locale={source}`; on success runs `translationSourceValues` and writes each entry through `form.setField`; toasts and fails on error), `toast.success` | `useEditForm.copyTranslation`, from `TranslationCopyBanner.vue`'s copy button |
 | `switchSystemTab` | `actions/editor.ts` | `guard.tab`, `guard.unsaved`, `route.navigate` | `pages/admin/system.vue::setTab` |
 | `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `ops.busy:on`, `api.each`, `toast.failureSummary`, `toast.summary`, `list.refresh`; always `ops.busy:off` | the list's bulk bar |
