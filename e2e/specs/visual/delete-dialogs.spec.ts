@@ -227,7 +227,12 @@ for (const setup of SETUPS) {
     test("records that other records refer to", async ({ page, seed }) => {
       await referrers(page, seed);
       await page.goto("/admin/pages");
-      await page.getByRole("button", { name: "Projekte löschen" }).click();
+      if (setup.width < 600) {
+        await page.getByRole("button", { name: "Weitere Aktionen für Projekte" }).click();
+        await page.getByRole("menuitem", { name: "Löschen" }).click();
+      } else {
+        await page.getByRole("button", { name: "Projekte löschen" }).click();
+      }
       const dialog = page.getByRole("dialog");
       await expect(dialog.locator(".collection-delete__warn a").first()).toBeVisible();
       await expect(dialog.locator(".ui-reference-list__label", { hasText: /^(pages|blog)\// })).toHaveCount(0);

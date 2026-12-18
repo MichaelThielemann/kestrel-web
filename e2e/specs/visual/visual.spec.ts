@@ -28,6 +28,7 @@ for (const viewport of VIEWPORTS) {
 
     test("the page editor looks as recorded", async ({ page, seed }) => {
       await page.goto(`/admin/pages/${seed.about}?locale=de`);
+      if (viewport.width < 600) await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
       await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Über uns");
       await settle(page);
       await expect(page).toHaveScreenshot(`editor-${viewport.name}.png`, { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//)] });
@@ -47,6 +48,7 @@ test.describe("at 390 px, scrolled to the page fields", () => {
 
   test("the page editor form looks as recorded", async ({ page, seed }) => {
     await page.goto(`/admin/pages/${seed.about}?locale=de`);
+    await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Über uns");
     await settle(page);
     await page.locator(".editor3__pane-label").evaluate((element) => element.scrollIntoView({ block: "start" }));
