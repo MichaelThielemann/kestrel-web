@@ -4,6 +4,7 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuItemIndicator, DropdownMenuItem,
 } from 'reka-ui'
+import type { ComponentPublicInstance } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { langLabel } from '#kestrel-admin/i18n/lang'
 import { boundaryCast } from '#kestrel/cast'
@@ -22,6 +23,11 @@ const { collections } = useCollections()
 const { target: portalTarget } = useAdminPortal()
 const capabilities = useCapabilities()
 const collapsed = inject(RAIL_COLLAPSED, ref(false))
+const triggerRef = ref<ComponentPublicInstance | null>(null)
+const triggerElement = computed(() => {
+  const el: unknown = triggerRef.value?.$el
+  return el instanceof HTMLElement ? el : undefined
+})
 
 const displayName = computed(() => username.value || t('account.name'))
 const initials = computed(() => (username.value.slice(0, 2).toUpperCase() || 'AD'))
@@ -37,19 +43,22 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 <template>
   <DropdownMenuRoot>
-    <DropdownMenuTrigger as-child>
-      <KestrelUiButton variant="bare" class="rail__item rail-account__trigger" :title="collapsed ? displayName : undefined">
-        <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
-        <span class="rail-account__name rail__label">{{ displayName }}</span>
-        <span class="rail-account__sr">{{ t('account.label') }}</span>
-        <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
-      </KestrelUiButton>
-    </DropdownMenuTrigger>
+    <KestrelAdminRailTip :label="displayName">
+      <DropdownMenuTrigger as-child>
+        <KestrelUiButton ref="triggerRef" variant="bare" class="rail__item rail-account__trigger">
+          <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
+          <span class="rail-account__name rail__label">{{ displayName }}</span>
+          <span class="rail-account__sr">{{ t('account.label') }}</span>
+          <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
+        </KestrelUiButton>
+      </DropdownMenuTrigger>
+    </KestrelAdminRailTip>
 
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent
         class="rail-account__menu"
         :class="{ 'rail-account__menu--beside': collapsed }"
+        :reference="triggerElement"
         :side="collapsed ? 'right' : 'top'"
         :align="collapsed ? 'end' : 'start'"
         :side-offset="6"
@@ -190,9 +199,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   }
   .rail-account__head-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     font-weight: var(--k-weight-semibold);
