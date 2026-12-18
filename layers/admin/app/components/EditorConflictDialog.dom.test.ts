@@ -64,10 +64,12 @@ describe('EditorConflictDialog', () => {
     expect(text).not.toContain('<strong>')
     const apply = button(en['editor.conflictApply'])
     expect(apply.disabled).toBe(true)
-    expect(document.getElementById(apply.getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHint'])
+    const hint = () => document.getElementById(apply.getAttribute('aria-describedby') ?? '')?.textContent
+    expect(hint()).toBe(`${en['editor.conflictChooseHint']} ${en['editor.conflictOpenCount'].replace('{n}', '2')}`)
 
     groupButton('Title', en['editor.conflictTakeMine']).click()
     await nextTick()
+    expect(hint()).toBe(`${en['editor.conflictChooseHint']} ${en['editor.conflictOpenCount_one'].replace('{n}', '1')}`)
     expect(groupButton('Title', en['editor.conflictTakeMine']).querySelector('svg')).not.toBeNull()
     expect(groupButton('Title', en['editor.conflictTakeStored']).querySelector('svg')).toBeNull()
     expect(button(en['editor.conflictApply']).disabled).toBe(true)
@@ -90,7 +92,7 @@ describe('EditorConflictDialog', () => {
     expect(text).toContain('One mine')
     expect(text).not.toContain('Two theirs')
     expect(text).not.toContain(en['editor.conflictLoadStored'])
-    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHintBlocks'])
+    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(`${en['editor.conflictChooseHintBlocks']} ${en['editor.conflictOpenCount'].replace('{n}', '2')}`)
 
     const block = [...dialog().querySelectorAll('[role="group"]')].map((group) => group.getAttribute('aria-label') ?? '').find((name) => name !== en['editor.conflictChoose'].replace('{field}', 'Title'))
     if (!block) throw new Error('expected a choice for the block')
@@ -142,6 +144,19 @@ describe('EditorConflictDialog', () => {
     expect(dialog().textContent).toContain(en['editor.conflictBlockKeptContainerMine'])
   })
 
+  it('names the blocks a kept container loses and says whether the version history still holds them', async () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    const kept = () => choices([prose('x', 'X'), columns([prose('y', 'Unchanged neighbour')])], [columns([prose('x', 'X'), prose('y', 'Unchanged neighbour')])], [prose('x', 'X')])
+    const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: kept() })
+    const note = dialog().querySelector('.conflict__kept .conflict__note:last-child')?.textContent ?? ''
+    expect(note).toMatch(/Deleted as in the saved version: “.*Unchanged neighbour”\./)
+    expect(note).toContain(en['editor.conflictBlockRemovedHistory'])
+    wrapper.unmount()
+
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: kept() }, { hasRevisions: false })
+    expect(dialog().textContent).toContain(en['editor.conflictBlockRemovedNoHistory'])
+  })
+
   it('says in one text that blocks need a choice and others stay, and explains the kept blocks in their own section', async () => {
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
       [prose('b1', 'One'), prose('b2', 'Two')],
@@ -152,7 +167,7 @@ describe('EditorConflictDialog', () => {
     expect(text).toContain(en['editor.conflictBodyMixed'])
     expect(text).not.toContain(en['editor.conflictBodyBlocks'])
     expect(text).toContain(en['editor.conflictKeptExplain'])
-    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHintBlocks'])
+    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(`${en['editor.conflictChooseHintBlocks']} ${en['editor.conflictOpenCount_one'].replace('{n}', '1')}`)
     expect([...dialog().querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([en['editor.conflictChooseHeading'], en['editor.conflictKeptHeading']])
   })
 

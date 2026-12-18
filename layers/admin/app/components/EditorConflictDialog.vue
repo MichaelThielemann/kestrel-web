@@ -4,6 +4,7 @@ import type { SaveConflict } from '../utils/save-conflict'
 import { conflictValuePair } from '../utils/conflict-values'
 import { blockConflictRows } from '../utils/conflict-blocks'
 import { humanizeFieldName } from '../utils/humanize'
+import { pluralRule } from '../utils/validation-text'
 import { resolveLocalized } from '../utils/localized'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -41,7 +42,7 @@ const { blocks: blockDefinitions } = useBlocks()
 const blockRows = computed(() => {
   const open = props.conflict
   if (open.kind !== 'overlap' || !open.blockChoices) return { choose: [], kept: [] }
-  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])))
+  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions)
 })
 
 const BLOCK_KEY = 'block:'
@@ -70,7 +71,12 @@ const affected = computed(() => {
   if (open.kind !== 'overlap') return ''
   return [...(open.blocks ? [t('editor.conflictBlocks')] : []), ...open.fields.map(label)].join(', ')
 })
-const complete = computed(() => rows.value.every((row) => choices.value[row.name] !== undefined))
+const openCount = computed(() => rows.value.filter((row) => choices.value[row.name] === undefined).length)
+const complete = computed(() => openCount.value === 0)
+const hint = computed(() => {
+  const ask = t(blockRows.value.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint')
+  return `${ask} ${t(pluralRule(lang.value, openCount.value) === 'one' ? 'editor.conflictOpenCount_one' : 'editor.conflictOpenCount', { n: openCount.value })}`
+})
 
 const title = computed(() => {
   if (props.conflict.kind === 'gone') return t('editor.conflictGoneTitle')
@@ -166,7 +172,7 @@ function onOpen(open: boolean): void {
             <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
           </template>
           <template v-else-if="conflict.kind === 'overlap'">
-            <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t(blockRows.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint') }}</p>
+            <p v-if="!complete" :id="hintId" class="conflict__hint">{{ hint }}</p>
             <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
           </template>
         </template>

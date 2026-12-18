@@ -256,6 +256,15 @@ describe('mergeBlockTrees', () => {
       expect(plan.resolve(new Set()).blocks).toEqual([columns([prose('x', 'X')])])
     })
 
+    it('names the blocks a kept container loses, and none of those it keeps', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X'), prose('y', 'Y')])] },
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X mine'), prose('y', 'Y')])] },
+        { blocks: [prose('a', 'A')] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.removed.map((child) => child.node.id)])).toEqual([['cols', ['y']], ['x', []]])
+    })
+
     it('keeps the container when the form added a new block inside it', () => {
       const plan = choose(mergeBlockTrees(
         { blocks: [prose('a', 'A'), columns([prose('x', 'X')])] },

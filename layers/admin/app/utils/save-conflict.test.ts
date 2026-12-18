@@ -80,6 +80,43 @@ describe('planRebase', () => {
     }))
     expect(plan).toMatchObject({ kind: 'overlap', fields: [], blocks: false, blockChoices: { conflicts: [{ id: 'b1', aliasDiffers: true }] } })
   })
+  describe('with the blocks and their aliases as one unit', () => {
+    const two = [{ id: 'b1', type: 'text' }, { id: 'b2', type: 'text' }]
+    const base = { title: 'Old', teaser: 'Short', status: 'draft', body: two, blockAliases: { de: { b1: 'intro' } } }
+
+    it('keeps a block the form deleted when the other side only gave it an alias, and marks it', () => {
+      const plan = planRebase(input({
+        baseline: base,
+        values: { ...base, body: [two[0]] },
+        stored: { ...base, blockAliases: { de: { b1: 'intro', b2: 'contact' } } },
+      }))
+      expect(plan).toMatchObject({ kind: 'overlap', keep: {}, fields: [], blocks: false, blockChoices: { conflicts: [], kept: [{ id: 'b2', editedBy: 'stored', alias: 'contact' }] } })
+    })
+
+    it('keeps the alias the form gave a block the other side deleted, and marks the block', () => {
+      const plan = planRebase(input({
+        baseline: base,
+        values: { ...base, blockAliases: { de: { b1: 'intro', b2: 'contact' } } },
+        stored: { ...base, body: [two[0]] },
+      }))
+      expect(plan).toMatchObject({ kind: 'overlap', keep: {}, fields: [], blocks: false, blockChoices: { conflicts: [], kept: [{ id: 'b2', editedBy: 'mine', alias: 'contact' }] } })
+    })
+
+    it('still takes the blocks and aliases field by field when only one side touched them', () => {
+      const own = planRebase(input({
+        baseline: base,
+        values: { ...base, body: [two[0]], blockAliases: { de: { b1: 'start' } } },
+        stored: { ...base, title: 'Theirs' },
+      }))
+      expect(own).toEqual({ kind: 'merge', keep: { body: [two[0]], blockAliases: { de: { b1: 'start' } } } })
+      const theirs = planRebase(input({
+        baseline: base,
+        values: { ...base, title: 'Mine' },
+        stored: { ...base, body: [two[0]], blockAliases: { de: { b1: 'start' } } },
+      }))
+      expect(theirs).toEqual({ kind: 'merge', keep: { title: 'Mine' } })
+    })
+  })
 })
 
 describe('sameFieldValue', () => {

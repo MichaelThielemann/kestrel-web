@@ -73,16 +73,20 @@ function planBlocks(input: RebaseInput): BlockMergePlan {
 
 /**
  * Compares the form's own edits with what another write stored meanwhile, field by field; the alias maps only for the
- * locale being edited. Blocks changed on both sides are merged block by block.
+ * locale being edited. The blocks and their aliases count as one unit: when both sides changed either, the block trees
+ * are merged block by block.
  */
 export function planRebase(input: RebaseInput): RebasePlan {
   const { baseline, values, stored, blocksField, locale } = input
   const keep: Record<string, unknown> = {}
   const fields: string[] = []
-  let blocks = false
+  const unit = blocksField && input.fieldKeys.includes(blocksField) ? [blocksField, BLOCK_ALIASES_FIELD].filter((key) => input.fieldKeys.includes(key)) : []
+  const unitDiffers = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => unit.some((key) => !sameFieldValue(key, a[key], b[key], locale))
+  let blocks = unitDiffers(values, baseline) && unitDiffers(stored, baseline) && unitDiffers(stored, values)
 
   for (const key of input.fieldKeys) {
     const aliases = key === BLOCK_ALIASES_FIELD
+    if (blocks && unit.includes(key)) continue
     if (sameFieldValue(key, values[key], baseline[key], locale)) continue
     if (sameFieldValue(key, stored[key], baseline[key], locale) || sameFieldValue(key, stored[key], values[key], locale)) {
       keep[key] = ownValue(key, stored, values, locale)

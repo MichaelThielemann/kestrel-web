@@ -57,6 +57,8 @@ export interface KeptBlockEntry extends BlockPlace {
   /** The kept version of the block and its alias in the edited locale. */
   node: BlockNode
   alias?: string
+  /** For a kept container: the blocks it held in the kept version that the merged tree leaves out, with their aliases. */
+  removed: { node: BlockNode, alias?: string }[]
 }
 
 export interface MergedBlocks {
@@ -262,9 +264,13 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     })
   }
   const keptEntries: KeptBlockEntry[] = [...kept].flatMap(([id, { side, reason }]) => {
-    const flat = (side === 'mine' ? m : s).byId.get(id)
+    const tree = side === 'mine' ? m : s
+    const flat = tree.byId.get(id)
     if (!flat) return []
-    return [{ id, type: flat.node.type, ...placeOf(id), editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }) }]
+    const removed = [...tree.byId.values()]
+      .filter((child) => child.parent === id && child.node.id !== undefined && !places.has(child.node.id))
+      .map((child) => ({ node: child.node, ...(child.alias === undefined ? {} : { alias: child.alias }) }))
+    return [{ id, type: flat.node.type, ...placeOf(id), editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }), removed }]
   })
 
   if (conflicts.length === 0 && keptEntries.length === 0) return { kind: 'merged', result: merged }

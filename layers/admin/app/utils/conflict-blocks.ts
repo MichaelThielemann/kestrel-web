@@ -3,7 +3,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import type { BlockConflictEntry, BlockPlace, KeptBlockEntry, KeptReason } from './block-merge'
 import { slotLabel } from './slot-label'
-import { blockDisplayName } from './block-tree'
+import { blockDisplayName, blockExcerpt } from './block-tree'
 import { conflictValueText } from './conflict-values'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
@@ -40,8 +40,8 @@ function displayName(defs: Record<string, SerializedBlock>, lang: string, node: 
   return blockDisplayName(row, defs[node.type], lang)
 }
 
-function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace): string {
-  const block = displayName(defs, lang, node, alias)
+function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace, storedType?: string): string {
+  const block = storedType === undefined ? displayName(defs, lang, node, alias) : typesName(t, lang, defs, node, alias, storedType)
   if (!place.parent) return t('editor.conflictBlockLabel', { block, position: place.position })
   const { node: parentNode, alias: parentAlias, slot } = place.parent
   const named = slotLabel(defs[parentNode.type], slot, lang)
@@ -51,6 +51,20 @@ function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedB
 
 function typeLabel(defs: Record<string, SerializedBlock>, lang: string, type: string): string {
   return resolveLocalized(defs[type]?.label, lang) ?? humanizeFieldName(type)
+}
+
+function typesName(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, storedType: string): string {
+  const types = t('editor.conflictBlockTypes', { stored: typeLabel(defs, lang, storedType), mine: typeLabel(defs, lang, node.type) })
+  const excerpt = blockExcerpt({ id: node.id ?? '', type: node.type, props: node.props ?? {}, ...(alias === undefined ? {} : { alias }) }, defs[node.type])
+  return excerpt ? `${types} – ${excerpt}` : types
+}
+
+function keptNote(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean): string {
+  const note = t(KEPT_NOTES[entry.reason][entry.editedBy])
+  if (!entry.removed.length) return note
+  const blocks = entry.removed.map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias) })).join(', ')
+  const removed = t(entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored', { blocks })
+  return `${note} ${removed} ${t(hasRevisions ? 'editor.conflictBlockRemovedHistory' : 'editor.conflictBlockRemovedNoHistory')}`
 }
 
 function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
@@ -67,24 +81,29 @@ function versionText(t: Translate, lang: string, defs: Record<string, Serialized
   return parts.length ? parts.join('; ') : t('editor.conflictBlockSame')
 }
 
-/** The rows of the conflict dialog for blocks changed on both sides and for blocks kept against a deletion, in the order of the merged tree. */
+/**
+ * The rows of the conflict dialog for blocks changed on both sides and for blocks kept against a deletion, in the order
+ * of the merged tree. `hasRevisions` says whether the record keeps a version history that still holds the blocks a kept
+ * container loses.
+ */
 export function blockConflictRows(
   t: Translate,
   lang: string,
   choices: BlockChoices,
   defs: Record<string, SerializedBlock>,
+  hasRevisions: boolean,
 ): { choose: BlockConflictRow[], kept: KeptBlockRow[] } {
   return {
     choose: choices.conflicts.map((entry) => ({
       id: entry.id,
-      label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry),
+      label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry, entry.typeDiffers ? entry.storedType : undefined),
       stored: versionText(t, lang, defs, entry, entry.stored, entry.storedAlias),
       mine: versionText(t, lang, defs, entry, entry.mine, entry.mineAlias),
     })),
     kept: choices.kept.map((entry) => ({
       id: entry.id,
       label: blockLabel(t, lang, defs, entry.node, entry.alias, entry),
-      note: t(KEPT_NOTES[entry.reason][entry.editedBy]),
+      note: keptNote(t, lang, defs, entry, hasRevisions),
     })),
   }
 }

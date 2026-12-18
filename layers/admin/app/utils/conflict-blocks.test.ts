@@ -16,7 +16,7 @@ const DEFS: Record<string, SerializedBlock> = {
 function rows(base: BlockVersion, mine: BlockVersion, stored: BlockVersion) {
   const plan = mergeBlockTrees(base, mine, stored)
   if (plan.kind !== 'choose') throw new Error(`expected a choice, got ${plan.kind}`)
-  return blockConflictRows(t, 'en', plan, DEFS)
+  return blockConflictRows(t, 'en', plan, DEFS, true)
 }
 
 const block = (type: string, body: string, extra: Partial<BlockNode> = {}): BlockNode => ({ id: 'a', type, props: { body }, ...extra })
@@ -26,6 +26,11 @@ describe('blockConflictRows', () => {
     const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Hi')] }, { blocks: [block('callout', 'Hi')] }).choose
     expect(row?.stored).toBe('Type: Callout')
     expect(row?.mine).toBe('Type: Quote')
+  })
+
+  it('names both types in the heading of a block whose type changed on both sides', () => {
+    const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Hi')] }, { blocks: [block('callout', 'Hi')] }).choose
+    expect(row?.label).toBe('Callout or Quote – Hi (position 1)')
   })
 
   it('labels the props of each version with the fields of that version\'s own type', () => {
