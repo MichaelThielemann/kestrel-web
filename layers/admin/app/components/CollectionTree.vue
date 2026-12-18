@@ -16,7 +16,7 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import type { MenuItem } from './ui/Menu.vue'
 
 const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
-const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()
+const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id: string] }>()
 
 const { t, lang } = useT()
 const deps = useActionDeps()
@@ -46,7 +46,7 @@ function overflowItems(row: PageTreeRow): MenuItem[] {
 
 function onOverflow(row: PageTreeRow, value: string) {
   if (value === 'duplicate') emit('duplicate', row.node.id)
-  else if (value === 'delete') emit('delete', [row.node.id])
+  else if (value === 'delete') emit('delete', [row.node.id], labelOf(row))
 }
 
 const focusedId = ref<string | null>(null)
@@ -195,7 +195,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id])" />
+              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
             </template>
           </td>
         </tr>
@@ -244,7 +244,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__main {
       padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * var(--k-space-16)) !important;
-      white-space: nowrap;
     }
     &__text {
       display: flow-root;
@@ -253,6 +252,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       float: inline-start;
       display: inline-flex;
       width: 20px;
+      height: var(--k-leading-md);
+      align-items: center;
       justify-content: center;
       cursor: pointer;
       color: var(--k-text-secondary);
@@ -280,7 +281,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       line-height: var(--k-leading-sm);
     }
     &__path {
-      width: 100%;
+      width: 30%;
+      padding-inline-start: var(--k-space-16) !important;
       color: var(--k-text-secondary);
       text-align: end;
       overflow-wrap: anywhere;
@@ -305,9 +307,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     .collection-tree__path,
     .collection-tree__status {
       display: none;
-    }
-    .collection-tree__main {
-      white-space: normal;
     }
     .collection-tree__sub {
       display: block;

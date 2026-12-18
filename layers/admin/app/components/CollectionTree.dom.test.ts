@@ -180,7 +180,7 @@ describe('CollectionTree', () => {
     expect(team.attributes('aria-setsize')).toBe('1')
     expect(team.find('.collection-tree__badge').text()).toBe('Not published')
     await team.get('button[aria-label="Delete Team"]').trigger('click')
-    expect(wrapper.emitted('delete')).toEqual([[['team']]])
+    expect(wrapper.emitted('delete')).toEqual([[['team'], 'Team']])
     wrapper.unmount()
   })
 

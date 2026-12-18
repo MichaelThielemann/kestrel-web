@@ -226,6 +226,7 @@ onUpdated(labelCells)
           flex: 0 0 40%;
           content: attr(data-label);
           color: var(--k-text-muted);
+          font-family: var(--k-font);
           font-size: var(--k-text-sm);
           line-height: var(--k-leading-sm);
           font-weight: var(--k-weight-semibold);
