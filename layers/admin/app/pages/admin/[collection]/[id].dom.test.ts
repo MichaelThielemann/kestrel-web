@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { useAuth, useSigningOut } from '#kestrel-admin/composables/useAuth'
 import RecordPage from './[id].vue'
 
 beforeEach(() => {
@@ -60,6 +61,14 @@ const { rawSchemaState } = vi.hoisted(() => {
   }
 })
 const schemaState = reactive(rawSchemaState)
+
+const { navigations } = vi.hoisted(() => ({ navigations: { to: [] as string[], onNavigate: null as (() => void) | null } }))
+
+mockNuxtImport('navigateTo', () => (to: unknown) => {
+  navigations.to.push(typeof to === 'string' ? to : JSON.stringify(to))
+  navigations.onNavigate?.()
+  return Promise.resolve(undefined)
+})
 
 mockNuxtImport('useRoute', () => () => ({
   params: { collection: 'widgets', id: 'w1' },
@@ -323,6 +332,9 @@ describe('who else has the record open', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     schemaState.collection = { ...schemaState.collection, capabilities: widgetsCapabilities(false) }
+    navigations.to.length = 0
+    navigations.onNavigate = null
+    useSigningOut().value = false
   })
 
   function withPresence(): AdminSchema['collections'][number]['capabilities'] {
@@ -361,15 +373,44 @@ describe('who else has the record open', () => {
     const seen = servePresence(['Ada'])
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.get('.presence-status').text()).toBe('Ada is editing this entry'))
+    await vi.waitFor(() => expect(wrapper.get('.presence-status').text()).toBe('Also being edited by Ada'))
     expect(seen.background).toEqual([true])
 
     const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
     await deleteButton?.trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('.presence-note')?.textContent).toBe('Ada is editing this entry.'))
+    await vi.waitFor(() => expect(document.querySelector('.presence-note')?.textContent).toBe('Also being edited by Ada.'))
 
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
+  })
+
+  it('sends no leave once a sign-out is under way, so signing out from the editor lands on the login page once', async () => {
+    schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/logout', { method: 'POST', handler: () => ({ ok: true }) }))
+    let leaves = 0
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1/presence', { method: 'POST', handler: () => ({ present: ['Ada'] }) }),
+      registerEndpoint('/api/widgets/w1/presence', {
+        method: 'DELETE',
+        handler: (event) => {
+          leaves += 1
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.presence-status').exists()).toBe(true))
+    navigations.onNavigate = () => wrapper.unmount()
+
+    await useAuth().logout()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(document.querySelector('.record')).toBeNull()
+    expect(leaves).toBe(0)
+    expect(navigations.to).toEqual(['/admin/login'])
   })
 
   it('shows no line while nobody else has the record open', async () => {

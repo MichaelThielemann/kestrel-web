@@ -3,8 +3,9 @@
 import type { EditorExpose } from '../utils/editor-expose'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { usePresence } from '#kestrel-admin/composables/usePresence'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   collection: string
   title: string
   localeParam?: string
@@ -16,16 +17,18 @@ const { t } = useT()
 
 const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
+const root = ref<HTMLElement | null>(null)
+const { present, enabled: presenceEnabled } = usePresence({ collection: props.collection, root })
 
-defineExpose({ editor: editorRef })
+defineExpose({ editor: editorRef, present })
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
 </script>
 
 <template>
-  <section class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
-    <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :title="heading ? title : undefined">
-      <KestrelSingletonActions :editor="editorRef" />
+  <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
+    <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :class="{ 'singleton__bar--presence': presenceEnabled }" :title="heading ? title : undefined">
+      <KestrelSingletonActions :editor="editorRef" :present="present" />
     </KestrelAdminBar>
     <KestrelCollectionEditor
       id="single"
@@ -78,6 +81,16 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
           flex-wrap: wrap;
           row-gap: var(--k-space-6);
         }
+      }
+    }
+    &__bar > .admin-bar__actions {
+      flex-shrink: 100000;
+      min-width: min-content;
+    }
+    &__bar--presence > .admin-bar__actions {
+      @media (max-width: 40rem) {
+        flex: 1 0 100%;
+        justify-content: flex-end;
       }
     }
   }

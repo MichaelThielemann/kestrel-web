@@ -15,6 +15,8 @@ export interface ApiRequestOptions {
   query?: Record<string, unknown>
   /** A request no person asked for, such as a timer's poll: it carries `x-kestrel-background`, so it does not keep an idle session alive. */
   background?: boolean
+  /** Lets the request outlive the page, for one sent while the tab closes; a 401 on it does not ask to sign in again. */
+  keepalive?: boolean
 }
 
 export type ApiClient = <T>(route: ApiRoute, options?: ApiRequestOptions) => Promise<T>

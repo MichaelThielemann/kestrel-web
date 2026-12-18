@@ -259,7 +259,7 @@ async function confirmDeleteTranslation() {
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       >
-        <template #status><KestrelPresenceStatus :names="present" :collection="collection" /></template>
+        <template #status><KestrelPresenceStatus :names="present" /></template>
       </KestrelRecordHeaderActions>
     </KestrelAdminBar>
     <Suspense>
@@ -335,13 +335,18 @@ async function confirmDeleteTranslation() {
       gap: var(--k-space-6) var(--k-space-12);
 
       > .admin-bar__head {
-        flex: 1 1 0;
+        flex: 1 1 auto;
         flex-wrap: nowrap;
         min-width: min-content;
       }
 
       > .admin-bar__actions {
         flex: 0 0 auto;
+      }
+
+      > .admin-bar__actions {
+        flex-shrink: 100000;
+        min-width: min-content;
       }
     }
 

@@ -143,7 +143,7 @@ async function onLabel(label: string | null): Promise<void> {
       @update:open="confirmOpen = $event"
     >
       <KestrelUiAlert v-if="staleRefusal" variant="warning"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
-      <template v-else>
+      <div v-else class="ui-dialog__stack">
         <KestrelPresenceNote v-if="!history.restoreRefused.value" :names="present ?? []" :collection="collection" />
         <p>{{ t('revisions.confirmBody') }}</p>
         <KestrelPageHistoryConsequences v-if="!history.restoreRefused.value" :consequences="consequences" :field-labels="fieldLabels" />
@@ -153,7 +153,7 @@ async function onLabel(label: string | null): Promise<void> {
         </KestrelUiAlert>
         <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
-      </template>
+      </div>
       <template #footer>
         <KestrelUiButton v-if="staleRefusal" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
         <template v-else>

@@ -1,3 +1,4 @@
+import type { Ref } from 'vue'
 import { ADMIN_BOOTSTRAP_ROUTES, ADMIN_OPTIONAL_BOOTSTRAP_ROUTES } from '#kestrel-core/fixed-routes'
 import type { Identity, LoginResponse } from '#kestrel-admin/types/api'
 import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
@@ -50,8 +51,14 @@ export function sessionStateFor(error: unknown, t: Translate): AuthState {
   return { identity: null, checked: true, error: apiErrorText(t, error, t('bootFailure.sessionCheckFailed')) }
 }
 
+/** Whether a sign-out is under way: true from its start until the next sign-in, so nothing leaves records behind it. */
+export function useSigningOut(): Ref<boolean> {
+  return useState<boolean>('kestrel-signing-out', () => false)
+}
+
 export function useAuth() {
   const state = useState<AuthState>('kestrel-auth', () => ({ identity: null, checked: false, error: null }))
+  const signingOut = useSigningOut()
   const rawApi = useApi()
   const api = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
   const { t } = useT()
@@ -64,6 +71,7 @@ export function useAuth() {
     try {
       const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
       state.value = { identity: me, checked: true, error: null }
+      signingOut.value = false
       if (previousId !== undefined && previousId !== me.id) { schema.clear(); clearInsightsState(); clearRecordLists() }
     } catch (e) {
       state.value = sessionStateFor(e, t)
@@ -82,6 +90,7 @@ export function useAuth() {
     clearRecordLists()
     const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, { body: code === undefined ? { username, password } : { username, password, code } })
     state.value = { identity: r.identity, checked: true, error: null }
+    signingOut.value = false
     return r
   }
 
@@ -97,6 +106,7 @@ export function useAuth() {
   }
 
   async function logout() {
+    signingOut.value = true
     await logoutAndReset({
       call: () => api(ADMIN_BOOTSTRAP_ROUTES.logout),
       reset,

@@ -78,6 +78,31 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).not.toContain(en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'))
   })
 
+  it.each([
+    ['pages', en['list.deleteLastTranslationNote']],
+    ['blog', en['list.deleteLastTranslationNoteEntry']],
+  ])('says deleting the only translation of a record of %s removes the page or the entry', async (collection, note) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection, report: reportOf({}), translation: { locale: 'en', others: [], defaultLocale: 'en' } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).toContain(note)
+  })
+
+  it('keeps one gap between every part of the confirmation, the presence note included', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'blog', present: ['Ada'], report: reportOf({ checked: false, verifiable: true }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const stack = document.body.querySelector('.ui-dialog__body > .ui-dialog__stack')
+    expect(stack?.firstElementChild?.textContent).toContain('Also being edited by Ada.')
+    expect(stack?.querySelector('.ui-alert:not(.presence-note)')?.textContent).toContain(en['list.deleteRefsUnverified'])
+  })
+
   it('still offers deleting all locales when the whole record can be deleted', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: {

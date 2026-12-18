@@ -341,6 +341,7 @@ export const en = {
   'list.deleteTranslationOnly': 'Delete only the {locale} translation',
   'list.deleteAllLocales': 'Delete the page in all languages ({locales})',
   'list.deleteLastTranslationNote': 'This is the only translation; deleting it removes the page.',
+  'list.deleteLastTranslationNoteEntry': 'This is the only translation; deleting it removes the entry.',
   'list.opFailed': 'The action could not be completed.',
   'list.refCheckFailed': 'References could not be checked.',
   'list.actionConfirm': 'Run "{name}" on {n} entries?',
@@ -2160,8 +2161,5 @@ export const en = {
   'redirects.reason.tooComplex': 'These redirect rules are too complex to check for redirect loops. Use fewer wildcard rules that can match the same paths, or shorter targets.',
   'field.mounts.limit_one': 'One save may move at most {limit} address.',
   'field.mounts.limit_other': 'One save may move at most {limit} addresses.',
-  'presence.page_one': '{names} is editing this page',
-  'presence.page_other': '{names} are editing this page',
-  'presence.entry_one': '{names} is editing this entry',
-  'presence.entry_other': '{names} are editing this entry',
+  'presence.alsoEditing': 'Also being edited by {names}',
 } satisfies Record<string, string>

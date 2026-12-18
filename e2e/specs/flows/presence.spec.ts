@@ -28,8 +28,8 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await openRecord(page, "pages", id);
     await openRecord(other, "pages", id);
     const line = other.locator(".presence-status");
-    await expect(line).toHaveText("admin bearbeitet diese Seite");
-    await expect(other.getByRole("status").filter({ hasText: "admin bearbeitet diese Seite" })).toHaveCount(1);
+    await expect(line).toHaveText("Wird gerade auch von admin bearbeitet");
+    await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von admin bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
     const left = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().endsWith(`/api/pages/${id}/presence`));
@@ -48,14 +48,30 @@ test("the delete confirmation of a collection entry names the person who has it 
   try {
     await openRecord(page, "blog", id);
     await openRecord(other, "blog", id);
-    await expect(other.locator(".presence-status")).toHaveText("admin bearbeitet diesen Eintrag");
+    await expect(other.locator(".presence-status")).toHaveText("Wird gerade auch von admin bearbeitet");
 
     await other.getByRole("button", { name: "Löschen", exact: true }).click();
     const dialog = other.getByRole("dialog");
-    await expect(dialog).toContainText("admin bearbeitet diesen Eintrag.");
+    await expect(dialog).toContainText("Wird gerade auch von admin bearbeitet.");
     await dialog.getByRole("button", { name: "Abbrechen" }).click();
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/blog/${id}`);
+  }
+});
+
+test("the System bar names the person who has the redirects open", async ({ page, browser, baseURL, csp }) => {
+  const other = await editorSession(browser, baseURL, csp);
+  try {
+    const touched = (target: Page) => target.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/api/redirects/presence"));
+    const first = touched(page);
+    await page.goto("/admin/system?tab=redirects");
+    expect((await first).status()).toBe(200);
+    const second = touched(other);
+    await other.goto("/admin/system?tab=redirects");
+    expect((await second).status()).toBe(200);
+    await expect(other.locator(".admin-bar .singleton-actions .presence-status")).toHaveText("Wird gerade auch von admin bearbeitet");
+  } finally {
+    await other.context().close();
   }
 });

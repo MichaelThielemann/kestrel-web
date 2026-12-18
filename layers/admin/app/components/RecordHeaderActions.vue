@@ -229,6 +229,7 @@ function onOverflowSelect(value: string) {
 
     &__status {
       display: flex;
+      flex-shrink: 100000;
       align-items: center;
       gap: var(--k-space-8);
       min-width: 0;
@@ -256,7 +257,6 @@ function onOverflowSelect(value: string) {
       &__status {
         order: 3;
         flex: 1 1 100%;
-        flex-wrap: wrap;
         white-space: normal;
 
         .editor-status-group {

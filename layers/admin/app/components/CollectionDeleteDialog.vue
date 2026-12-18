@@ -88,19 +88,19 @@ onUnmounted(() => {
 
 <template>
   <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
-    <template v-if="refused && collection && conflicts">
+    <div v-if="refused && collection && conflicts" class="ui-dialog__stack">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
         {{ refusedText }}
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
-    </template>
+    </div>
     <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ? plainText(error) : t('error.sessionExpired')" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-    <template v-else>
+    <div v-else class="ui-dialog__stack">
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-        <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else variant="warning">{{ t(collection === 'pages' ? 'list.deleteLastTranslationNote' : 'list.deleteLastTranslationNoteEntry') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ report.count === 1 ? (name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')) : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
@@ -122,7 +122,7 @@ onUnmounted(() => {
         </KestrelUiAlert>
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </template>
-    </template>
+    </div>
     <template #footer>
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
@@ -141,8 +141,6 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .collection-delete__warn {
-  margin-block: var(--k-space-8) var(--k-space-6);
-
   p { margin: 0; }
   p + p { margin-block-start: var(--k-space-6); }
   .collection-delete__refs { margin-block: var(--k-space-6) var(--k-space-4); }

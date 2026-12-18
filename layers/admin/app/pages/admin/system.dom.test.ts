@@ -5,6 +5,7 @@ import type { AdminSchema, EventDeliveryStatus, EventsQueueStatus } from '#kestr
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import SystemPage from './system.vue'
+import SingletonEditor from '../../components/SingletonEditor.vue'
 
 const { rawSchemaState } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
@@ -252,5 +253,67 @@ describe('the system page Users tab bar', () => {
     for (let i = 0; i < 3; i++) await nextTick()
     expect(wrapper.findAll('.admin-bar button').some((button) => button.text() === en['users.new'])).toBe(false)
     wrapper.unmount()
+  })
+})
+
+describe('who else has a single collection open', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schemaState.collections = []
+  })
+
+  const WritableEditor = defineComponent({
+    setup(_props, { expose }) {
+      expose({ canWrite: true, canSave: false, saving: false, dirty: false, canUndo: false, canRedo: false, undo: () => {}, redo: () => {}, workflow: undefined, savedStatus: '', gone: false, canRecreate: false, formId: 'singleton-editor' })
+      return () => h('div')
+    },
+  })
+
+  function singleWithPresence(name: string, placement: 'system' | 'rail') {
+    schemaState.collections = boundaryCast<AdminSchema['collections']>([{
+      name, mode: 'single', placement, translatable: false, routed: false, published: false, hasSlug: false, seo: false,
+      status: false, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: false, fields: {}, label: { singular: name },
+      capabilities: {
+        get: { method: 'GET', path: `/admin/${name}` },
+        presence: { method: 'POST', path: `/${name}/presence` },
+        leavePresence: { method: 'DELETE', path: `/${name}/presence` },
+      },
+    }], 'json')
+    window.matchMedia = (media: string) => ({
+      matches: false, media, onchange: null,
+      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    })
+    const seen = { touches: 0, leaves: 0 }
+    unregisterAll.push(
+      registerEndpoint(`/api/${name}/presence`, { method: 'POST', handler: () => { seen.touches += 1; return { present: ['mara.k'] } } }),
+      registerEndpoint(`/api/${name}/presence`, { method: 'DELETE', handler: () => { seen.leaves += 1; return { ok: true } } }),
+    )
+    return seen
+  }
+
+  it('names the other person in the System bar beside the actions of the tab shown, and leaves when the tab closes', async () => {
+    const seen = singleWithPresence('settings', 'system')
+    const wrapper = await mountSuspended(SystemPage, {
+      route: { path: '/admin/system', query: { tab: 'settings' } },
+      global: { stubs: { KestrelCollectionEditor: WritableEditor } },
+    })
+    await vi.waitFor(() => expect(wrapper.find('.admin-bar .singleton-actions .presence-status').text()).toBe('Also being edited by mara.k'))
+    expect(seen.touches).toBe(1)
+    wrapper.unmount()
+    await vi.waitFor(() => expect(seen.leaves).toBe(1))
+  })
+
+  it('names the other person in the bar of a single collection with its own editor', async () => {
+    const seen = singleWithPresence('footer', 'rail')
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'footer', title: 'Footer' },
+      global: { stubs: { KestrelCollectionEditor: WritableEditor } },
+    })
+    await vi.waitFor(() => expect(wrapper.find('.singleton__bar .presence-status').text()).toBe('Also being edited by mara.k'))
+    expect(wrapper.get('.singleton__bar').classes()).toContain('singleton__bar--presence')
+    wrapper.unmount()
+    await vi.waitFor(() => expect(seen.leaves).toBe(1))
   })
 })

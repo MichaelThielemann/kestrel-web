@@ -9,6 +9,7 @@ import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { ComponentPublicInstance } from 'vue'
 import { isSingletonActionsEditor } from '../../utils/editor-expose'
@@ -20,6 +21,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 const route = useRoute()
 const router = useRouter()
 const { t, lang } = useT()
+const isPhone = useIsPhone()
 const deps = useActionDeps()
 const { tabIds: TAB_IDS, visibleTabs, hasAccess, systemCollections, canEventsQueue } = useSystemTabs()
 const localeParam = computed(() => (typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined))
@@ -68,6 +70,12 @@ const singletonEditor = computed(() => {
   if (held === null || held.tab !== activeTab.value) return null
   const editor = 'editor' in held.instance ? held.instance.editor : null
   return isSingletonActionsEditor(editor) ? editor : null
+})
+const singletonPresent = computed<string[]>(() => {
+  const held = singleton.value
+  if (held === null || held.tab !== activeTab.value || !('present' in held.instance)) return []
+  const present: unknown = held.instance.present
+  return Array.isArray(present) ? present.filter((name): name is string => typeof name === 'string') : []
 })
 
 const createPanel = shallowRef<CreatePanel | null>(null)
@@ -119,10 +127,10 @@ async function setTab(value: unknown) {
           @update:model-value="setTab"
         />
       </template>
-      <template v-if="singletonEditor?.canWrite" #secondary>
+      <template v-if="singletonEditor?.canWrite && !isPhone" #secondary>
         <KestrelSingletonActions part="secondary" :editor="singletonEditor" />
       </template>
-      <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" />
+      <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" :present="singletonPresent" />
       <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="sm" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
     </KestrelAdminBar>
 

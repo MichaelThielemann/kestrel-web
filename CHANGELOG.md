@@ -391,18 +391,21 @@
   tooltip on a tab stop around it, which a disabled control cannot be itself.
 - `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
-- Feature `presence`: the record editor of a page or a collection entry names the other people who have the same
-  record open ("Ada is editing this page") in its head, next to the save status, and the delete, remove-translation
-  and restore confirmations name them too. Editing stays possible; nothing is locked. Turn it on by adding
-  `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your dependencies;
-  `presetModuleConfig()` adds the module. The preset then composes `touch<Name>Presence` and `leave<Name>Presence`
-  (`POST` and `DELETE /<collection>/:id/presence`) for `pages` and every generic `multi` collection, behind sign-in
-  and `<collection>.write`, and `presence.leaveAll` in `logout`. The editor touches every 30 seconds while its tab is
-  visible and there was an input or a click in it in the last five minutes, as a background request that does not
-  keep an idle session alive, and stops after a 401; closing the editor leaves at once, and an entry ends 90 seconds
-  after its last touch. Names live only in the memory of the server process: with several processes the list is
-  incomplete. Without the feature the admin sends nothing and shows nothing. `create-kestrel` offers `presence`
-  among the features it does not preselect.
+- Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
+  collections, settings and, with their feature, redirects) names the other people who have the same record open
+  ("Also being edited by Ada") next to its save status, and the delete, remove-translation and restore confirmations
+  name them too. Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
+  `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The
+  preset then composes `touch<Name>Presence` and `leave<Name>Presence` (`POST` and `DELETE /<collection>/:id/presence`
+  for a multi collection, `/<collection>/presence` for a single one) for every collection with an editor, behind
+  sign-in and `<collection>.write`, and `presence.leaveAll` in `logout`. The editor touches every 30 seconds while its
+  tab is visible and there was an input or a click in it in the last five minutes, as a background request that does
+  not keep an idle session alive, and stops after a 401, 403 or 404; closing the editor or the tab leaves at once, and
+  an entry ends 90 seconds after its last touch. Presence is per account, not per tab. Names live only in the memory
+  of the server process: with several processes the list is incomplete. Without the feature the admin sends nothing
+  and shows nothing. `create-kestrel` offers `presence` among the features it does not preselect.
+- The confirmation to delete the only translation of a collection entry says that it removes the entry; it spoke of
+  the page for every collection.
 - `runtimeConfig.kestrel.limits.maxJsonBodyBytes` and `jsonBodyReadTimeoutMs` (see the Breaking entry on request body
   limits).
 - `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`
@@ -1516,8 +1519,8 @@
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow
-  status field. Every change the admin sends (any request other than `GET`) and every change of the signed-in user
-  discards the shared lists, so a field opened after a record was created, renamed or deleted shows the current state.
+  status field. Every change the admin sends (any request other than `GET`, except background requests such as the
+  presence touches) and every change of the signed-in user discards the shared lists, so a field opened after a record was created, renamed or deleted shows the current state.
   A system page with eight internal links to one collection loads its list once per locale instead of eight times.
 - A public page no longer prefetches the admin. The admin layer's build marks every client chunk and stylesheet that
   no public entry point reaches with `prefetch: false` in the build manifest: the admin pages, the project's own pages

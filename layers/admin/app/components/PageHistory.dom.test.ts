@@ -93,7 +93,7 @@ describe('PageHistory restore confirmation', () => {
   it('names the people who have the page open', async () => {
     serveHistory({ ...SAVED, title: 'Old title' })
     await openConfirm({}, ['Ada', 'Ben'])
-    expect(document.querySelector('.presence-note')?.textContent).toBe('Ada and Ben are editing this page.')
+    expect(document.querySelector('.presence-note')?.textContent).toBe('Also being edited by Ada and Ben.')
   })
 
   it('names nobody while nobody else has the page open', async () => {

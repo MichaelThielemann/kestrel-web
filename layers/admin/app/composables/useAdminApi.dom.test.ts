@@ -3,6 +3,9 @@ import type { NavigationFailure } from 'vue-router'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { ApiRequestOptions } from '../actions/types'
+import type { ApiRoute } from '../utils/capabilities'
+import { sharedRecordList } from '../utils/record-lists'
 import { useAdminApi } from './useAdminApi'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
@@ -45,7 +48,7 @@ beforeAll(() => {
 afterAll(() => removeRoutes.splice(0).forEach((remove) => remove()))
 
 async function mountProbe(options: { dirty?: () => boolean } = {}) {
-  let call: ((route: { method: 'GET'; path: string }, options?: { background?: boolean }) => Promise<unknown>) | undefined
+  let call: ((route: ApiRoute, options?: ApiRequestOptions) => Promise<unknown>) | undefined
   let plainCall: ((path: string) => Promise<unknown>) | undefined
   const Probe = defineComponent({
     setup() {
@@ -228,6 +231,7 @@ describe('every admin request carries a fresh request id', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     navigateCalls.length = 0
     callOrder.length = 0
+    useAuth().reset()
   })
 
   it('sends a new x-request-id on each call of both clients and keeps it on the error of a refused call', async () => {
@@ -276,6 +280,45 @@ describe('every admin request carries a fresh request id', () => {
 
     expect(seen.map((s) => s.background)).toEqual(['1', undefined])
     for (const { id } of seen) expect(id).toMatch(/^[0-9a-f]{12}$/)
+    wrapper.unmount()
+  })
+
+  it('counts a write a person made, not a background one, as a change that reloads the record lists', async () => {
+    unregisterAll.push(registerEndpoint('/api/probe-write', { method: 'POST', handler: () => ({ ok: true }) }))
+    let loads = 0
+    const list = () => sharedRecordList('probe-list', () => { loads++; return Promise.resolve([]) }).records
+    await list()
+
+    const { wrapper, call } = await mountProbe()
+    await call({ method: 'POST', path: '/probe-write' }, { background: true })
+    await list()
+    expect(loads).toBe(1)
+
+    await call({ method: 'POST', path: '/probe-write' })
+    await list()
+    expect(loads).toBe(2)
+    wrapper.unmount()
+  })
+
+  it('sends a request that outlives the page without asking to sign in again on its 401', async () => {
+    unregisterAll.push(registerEndpoint('/api/login', {
+      method: 'POST',
+      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+    }))
+    unregisterAll.push(registerEndpoint('/api/probe-leave', {
+      method: 'DELETE',
+      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
+    }))
+    const auth = useAuth()
+    await auth.login('ada', 'secret')
+
+    const { wrapper, call } = await mountProbe()
+    const refused = await call({ method: 'DELETE', path: '/probe-leave' }, { background: true, keepalive: true }).then(() => null, (e: unknown) => e)
+
+    if (!(refused instanceof ApiError)) throw new Error('expected an ApiError')
+    expect(refused.status).toBe(401)
+    expect(navigateCalls).toEqual([])
+    expect(auth.authenticated.value).toBe(true)
     wrapper.unmount()
   })
 

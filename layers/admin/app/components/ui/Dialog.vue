@@ -149,6 +149,13 @@ function onKeydown(e: KeyboardEvent) {
     min-height: 0;
     overflow: auto;
   }
+  .ui-dialog__stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-8);
+
+    > * { margin-block: 0; }
+  }
   .ui-dialog__body:focus-visible {
     outline: var(--k-focus-width) solid var(--k-focus-ring);
     outline-offset: var(--k-focus-offset);

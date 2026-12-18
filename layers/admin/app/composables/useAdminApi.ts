@@ -27,23 +27,24 @@ export function useAdminApi(): ApiClient {
     refreshSchema: () => { void useSchema().refresh() },
     hasUnsavedChanges,
   })
-  const client = $fetch.create({
-    baseURL: MOUNT_PATH,
-    retry: 0,
-    credentials: 'same-origin',
-    onRequest: setRequestId,
-    onResponse: refuseAnswerFromFront,
-    onResponseError,
-  })
+  const base = { baseURL: MOUNT_PATH, retry: 0, credentials: 'same-origin', onRequest: setRequestId, onResponse: refuseAnswerFromFront } as const
+  const client = $fetch.create({ ...base, onResponseError })
+  const unloading = $fetch.create(base)
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, { background, ...options }: ApiRequestOptions): Promise<T> => {
+  const once = async <T>(route: ApiRoute, { background, keepalive, ...options }: ApiRequestOptions): Promise<T> => {
     try {
-      const answer = boundaryCast<T>(await client(route.path, { ...options, method: route.method, ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}) }), 'json')
-      if (route.method !== 'GET') noteAdminWrite()
+      const send = keepalive === true ? unloading : client
+      const answer = boundaryCast<T>(await send(route.path, {
+        ...options,
+        method: route.method,
+        ...(keepalive === true ? { keepalive: true } : {}),
+        ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}),
+      }), 'json')
+      if (route.method !== 'GET' && background !== true) noteAdminWrite()
       return answer
     } catch (e) {
       throw toApiError(e)
     }
   }
-  return <T>(route: ApiRoute, options: ApiRequestOptions = {}): Promise<T> => retryAfterReauth(() => once<T>(route, options), reauth.request)
+  return <T>(route: ApiRoute, options: ApiRequestOptions = {}): Promise<T> => (options.keepalive === true ? once<T>(route, options) : retryAfterReauth(() => once<T>(route, options), reauth.request))
 }
