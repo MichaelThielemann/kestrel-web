@@ -37,16 +37,14 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 <template>
   <DropdownMenuRoot>
-    <KestrelAdminRailTip :label="displayName">
-      <DropdownMenuTrigger as-child>
-        <KestrelUiButton variant="bare" class="rail__item rail-account__trigger">
-          <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
-          <span class="rail-account__name rail__label">{{ displayName }}</span>
-          <span class="rail-account__sr">{{ t('account.label') }}</span>
-          <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
-        </KestrelUiButton>
-      </DropdownMenuTrigger>
-    </KestrelAdminRailTip>
+    <DropdownMenuTrigger as-child>
+      <KestrelUiButton variant="bare" class="rail__item rail-account__trigger" :title="collapsed ? displayName : undefined">
+        <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="rail-account__name rail__label">{{ displayName }}</span>
+        <span class="rail-account__sr">{{ t('account.label') }}</span>
+        <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
+      </KestrelUiButton>
+    </DropdownMenuTrigger>
 
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent
