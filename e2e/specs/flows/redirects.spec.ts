@@ -18,7 +18,8 @@ test("a redirect source under a path the server answers itself is refused at its
   await expect(from).toHaveAccessibleDescription(reason);
   await expect(page.locator(".editor__error")).toContainText(`Speichern fehlgeschlagen — Zeile 1: ${reason.slice(0, -1)}`);
   await expect(page.locator(".editor__error")).not.toContainText("HTTP 400");
-  await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(reason.slice(0, -1))).toBeVisible();
+  await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText("Nicht gespeichert. Den Grund finden Sie über dem Formular.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(reason.slice(0, -1))).toHaveCount(0);
   await expect(page.locator(".editor__error")).not.toContainText("can match the reserved path");
   await expect(from).toHaveValue("/admin/x");
 });

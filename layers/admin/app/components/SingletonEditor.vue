@@ -103,6 +103,18 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       position: sticky;
       top: 0;
       z-index: 1;
+
+      @media (max-width: 40rem) {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: var(--k-h-bar);
+        padding-block: var(--k-space-6);
+
+        .admin-bar__actions {
+          flex-wrap: wrap;
+          row-gap: var(--k-space-6);
+        }
+      }
     }
     &__sep {
       width: var(--k-line);
