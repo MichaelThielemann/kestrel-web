@@ -212,7 +212,7 @@ async function confirmDeleteTranslation() {
     <template v-else>
     <KestrelAdminBar class="record__bar">
       <template #title>
-        <KestrelRecordTitle :heading="loading && id !== 'new' ? t('editor.loading') : heading" :generic="loading || !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
+        <KestrelRecordTitle :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"

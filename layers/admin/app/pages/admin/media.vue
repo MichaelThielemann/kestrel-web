@@ -38,6 +38,10 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
       }
     }
 
+    > .media-library .media-library__items {
+      margin-inline: calc(-1 * (var(--k-focus-width) + var(--k-space-4) + 2 * var(--k-line-strong)));
+    }
+
     &__missing {
       padding: var(--k-space-12);
       color: var(--k-text-secondary);

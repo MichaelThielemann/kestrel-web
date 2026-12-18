@@ -81,7 +81,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </p>
 
       <div class="events-inline__bar">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="rotate-cw" @click="load">
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">
           {{ t('events.refresh') }}
         </KestrelUiButton>
       </div>

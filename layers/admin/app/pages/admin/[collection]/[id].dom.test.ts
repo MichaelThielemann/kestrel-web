@@ -86,14 +86,16 @@ describe('the record page head', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
   })
 
-  it('keeps the shape of the loaded head while the record loads: the way back to the list, then the title', async () => {
+  it('keeps the shape of the loaded head while the record loads, with a neutral title, and says it is loading only once', async () => {
     let answer: (record: Document) => void = () => {}
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => new Promise<Document>((resolve) => { answer = resolve }) }))
 
     const wrapper = await mountSuspended(RecordPage)
     const loadingHead = wrapper.get('.record-title')
     expect(loadingHead.get('.record-title__back').attributes('href')).toBe('/admin/widgets')
-    expect(loadingHead.get('h1').text()).toBe(en['editor.loading'])
+    expect(loadingHead.get('h1').text()).not.toBe('')
+    expect(loadingHead.get('h1').text()).not.toContain(en['editor.loading'])
+    expect(wrapper.text().split(en['editor.loading']).length - 1).toBe(1)
 
     answer(baseRecord())
     await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('A widget'))
