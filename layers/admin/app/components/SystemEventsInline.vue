@@ -12,6 +12,12 @@ const { t, lang } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
+const PLACE = '\u0000'
+const hint = computed(() => {
+  const [before = '', after = ''] = t('events.seeInsightsAt', { place: PLACE }).split(PLACE)
+  return [before, after] as const
+})
+
 const status = ref<EventDeliveryStatus | null>(null)
 const notFound = ref(false)
 const loadError = ref<string | null>(null)
@@ -76,8 +82,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </dl>
 
       <p class="events-inline__hint">
-        <NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.seeInsights') }}</NuxtLink>
-        <template v-else>{{ t('events.seeInsights') }}</template>
+        {{ hint[0] }}<NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.insightsLive') }}</NuxtLink><template v-else>{{ t('events.insightsLive') }}</template>{{ hint[1] }}
       </p>
 
       <div class="events-inline__bar">

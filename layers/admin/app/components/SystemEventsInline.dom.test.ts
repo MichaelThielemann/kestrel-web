@@ -56,7 +56,8 @@ describe('SystemEventsInline', () => {
     const link = wrapper.find('a')
     expect(link.exists()).toBe(true)
     expect(link.attributes('href')).toBe('/admin/insights?tab=live')
-    expect(link.text()).toBe(en['events.seeInsights'])
+    expect(link.text()).toBe(en['events.insightsLive'])
+    expect(wrapper.get('.events-inline__hint').text()).toBe(en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']))
     wrapper.unmount()
   })
 
@@ -67,7 +68,7 @@ describe('SystemEventsInline', () => {
 
     const wrapper = await mountSuspended(SystemEventsInline)
     expect(wrapper.find('a').exists()).toBe(false)
-    expect(wrapper.get('.events-inline__hint').text()).toBe(en['events.seeInsights'])
+    expect(wrapper.get('.events-inline__hint').text()).toBe(en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']))
     wrapper.unmount()
   })
 
