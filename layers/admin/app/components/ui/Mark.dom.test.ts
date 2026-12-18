@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { markCuts } from '../../utils/kestrel-mark'
+import { MARK_TILT, markCuts } from '../../utils/kestrel-mark'
 import Mark from './Mark.vue'
 
 describe('Mark', () => {
@@ -20,5 +20,19 @@ describe('Mark', () => {
     const labelled = await mountSuspended(Mark, { props: { label: 'Kestrel' } })
     expect(labelled.find('svg').attributes('role')).toBe('img')
     expect(labelled.find('svg').attributes('aria-label')).toBe('Kestrel')
+  })
+  it('wraps the shapes in the shared tilt and puts each wing in its own group so the wings can beat on their own', async () => {
+    const wrapper = await mountSuspended(Mark, { props: { size: 32, busy: true } })
+    expect(wrapper.get('svg > g').attributes('transform')).toBe(MARK_TILT)
+    expect(wrapper.findAll('path').filter((path) => path.attributes('transform')?.includes(MARK_TILT))).toHaveLength(0)
+    expect(wrapper.get('.ui-mark__wing-right').findAll('path')).toHaveLength(1)
+    expect(wrapper.get('.ui-mark__wing-left').findAll('path')).toHaveLength(1)
+    expect(wrapper.get('.ui-mark__wing-right').attributes('transform')).toBeUndefined()
+    expect(wrapper.get('svg').classes()).toContain('ui-mark--busy')
+  })
+
+  it('does not beat unless it is busy', async () => {
+    const wrapper = await mountSuspended(Mark)
+    expect(wrapper.get('svg').classes()).not.toContain('ui-mark--busy')
   })
 })

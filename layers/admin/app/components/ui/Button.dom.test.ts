@@ -287,4 +287,13 @@ describe('KestrelUiButton', () => {
       expect(wrapper.get('button').classes()).not.toContain('ui-button--disabled')
     })
   })
+
+  describe('aria-busy given by the caller', () => {
+    it('is kept without blocking the button', async () => {
+      const wrapper = await mountSuspended(Button, { props: { variant: 'bare' }, attrs: { 'aria-busy': true }, slots: { default: () => 'Saving' } })
+
+      expect(wrapper.get('button').attributes('aria-busy')).toBe('true')
+      expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
+    })
+  })
 })

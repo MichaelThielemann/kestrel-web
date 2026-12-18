@@ -14,3 +14,5 @@ export const Normal: Story = {};
 export const Small: Story = { args: { size: 16 } };
 export const Medium: Story = { args: { size: 24 } };
 export const Named: Story = { args: { size: 64, label: "Kestrel" } };
+export const Busy: Story = { args: { size: 14, busy: true, label: "Saving" } };
+export const BusyLarge: Story = { args: { size: 64, busy: true } };

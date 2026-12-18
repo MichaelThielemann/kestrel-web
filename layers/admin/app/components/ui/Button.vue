@@ -45,6 +45,7 @@ function focus(options?: FocusOptions): void {
 }
 
 const blocked = computed(() => props.loading && !props.disabled)
+const busy = computed(() => props.loading || attrs['aria-busy'] === true || attrs['aria-busy'] === 'true')
 
 const buttonAttrs = (): Record<string, unknown> => {
   if (!blocked.value) return attrs
@@ -111,7 +112,7 @@ defineExpose({ focus })
     v-bind="buttonAttrs()"
     :class="[classes, { 'ui-button--disabled': disabled && !loading }]"
     :disabled="disabled"
-    :aria-busy="loading || undefined"
+    :aria-busy="busy || undefined"
   >
     <KestrelUiSpinner v-if="loading" class="ui-button__spinner" />
     <KestrelUiIcon v-else-if="icon" :name="icon" class="ui-button__icon" />
