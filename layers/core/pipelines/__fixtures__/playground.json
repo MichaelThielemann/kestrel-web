@@ -367,6 +367,18 @@
       "authz.require:pages.write",
       "revisions.label:pages"
     ],
+    "leaveBlogPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "presence.leave:blog"
+    ],
+    "leavePagePresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "presence.leave:pages"
+    ],
     "listAllBlog": [
       "authn.requireUser",
       "authz.requireRole",
@@ -451,6 +463,7 @@
     ],
     "logout": [
       "authn.requireUser",
+      "presence.leaveAll",
       "authn.logout",
       "events.emit:auth.loggedOut",
       "events.relay"
@@ -964,6 +977,18 @@
     "syncPublicMedia": [
       "media.syncPublic",
       "images.syncPublic"
+    ],
+    "touchBlogPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "presence.touch:blog"
+    ],
+    "touchPagePresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "presence.touch:pages"
     ],
     "trashMedia": [
       "authn.requireUser",
@@ -1741,6 +1766,22 @@
     {
       "event": "user.deleted",
       "pipeline": "forgetSecondFactor"
+    },
+    {
+      "http": "POST /pages/:id/presence",
+      "pipeline": "touchPagePresence"
+    },
+    {
+      "http": "DELETE /pages/:id/presence",
+      "pipeline": "leavePagePresence"
+    },
+    {
+      "http": "POST /blog/:id/presence",
+      "pipeline": "touchBlogPresence"
+    },
+    {
+      "http": "DELETE /blog/:id/presence",
+      "pipeline": "leaveBlogPresence"
     }
   ]
 }

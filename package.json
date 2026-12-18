@@ -80,6 +80,7 @@
     "@michaelthielemann/kestrel-mfa-totp": "^6.1.0",
     "@michaelthielemann/kestrel-migrations-default": "^6.1.0",
     "@michaelthielemann/kestrel-persistence-sqlite": "^6.1.0",
+    "@michaelthielemann/kestrel-presence-memory": "^6.1.0",
     "@michaelthielemann/kestrel-ratelimit-memory": "^6.1.0",
     "@michaelthielemann/kestrel-redirects-default": "^6.1.0",
     "@michaelthielemann/kestrel-references-default": "^6.1.0",

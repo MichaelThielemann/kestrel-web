@@ -751,6 +751,14 @@
         "tree": {
           "method": "GET",
           "path": "/admin/pages/tree"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/pages/:id/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/pages/:id/presence"
         }
       }
     },
@@ -1065,6 +1073,14 @@
         "publishAll": {
           "method": "POST",
           "path": "/admin/publish-all/blog"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/blog/:id/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/blog/:id/presence"
         }
       }
     }
@@ -1081,7 +1097,8 @@
     "audit",
     "sanitizeSvg",
     "insights",
-    "revisions"
+    "revisions",
+    "presence"
   ],
   "capabilities": {
     "login": {

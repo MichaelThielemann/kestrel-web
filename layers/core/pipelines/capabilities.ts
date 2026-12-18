@@ -6,10 +6,12 @@ import { routedPipelineNames } from "./delivery-names";
 import { REDIRECTS_PIPELINES } from "./features/redirects";
 import { PATH_PIPELINES, parentFieldOf } from "./paths";
 import { revisionPipelineNames } from "./features/revisions";
+import { presencePipelineNames } from "./features/presence";
 
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll",
+  "presence", "leavePresence",
 ] as const;
 
 export const SINGLE_VERBS = ["get", "getAny", "set"] as const;
@@ -51,6 +53,9 @@ export function collectionVerbs(
 
   const verbs = namesOf(collectionPipelines(name, model, ui, customFields));
   if (model.kind === "multi") {
+    const presence = presencePipelineNames(name);
+    verbs.presence = presence.touch;
+    verbs.leavePresence = presence.leave;
     const revisionNames = revisionPipelineNames(name);
     verbs.revisions = revisionNames.revisions;
     verbs.revision = revisionNames.revision;

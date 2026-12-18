@@ -19,6 +19,7 @@ import mediaDefault from "@michaelthielemann/kestrel-media-default";
 import mfaTotp from "@michaelthielemann/kestrel-mfa-totp";
 import migrationsDefault from "@michaelthielemann/kestrel-migrations-default";
 import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
+import presenceMemory from "@michaelthielemann/kestrel-presence-memory";
 import ratelimitMemory from "@michaelthielemann/kestrel-ratelimit-memory";
 import redirectsDefault from "@michaelthielemann/kestrel-redirects-default";
 import referencesDefault from "@michaelthielemann/kestrel-references-default";
@@ -48,6 +49,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-mfa-totp": mfaTotp,
   "@michaelthielemann/kestrel-migrations-default": migrationsDefault,
   "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
+  "@michaelthielemann/kestrel-presence-memory": presenceMemory,
   "@michaelthielemann/kestrel-ratelimit-memory": ratelimitMemory,
   "@michaelthielemann/kestrel-redirects-default": redirectsDefault,
   "@michaelthielemann/kestrel-references-default": referencesDefault,

@@ -39,6 +39,7 @@ import audit, { AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "
 import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
+import presence, { presencePipelineNames } from "./features/presence";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
@@ -50,7 +51,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence";
 
 export interface FeatureModule {
   modules: string[];
@@ -92,6 +93,7 @@ export const staticPipelineNames = [
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
+  "touchPagePresence", "leavePagePresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
 ] as const;
@@ -240,6 +242,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   eventsQueue,
   revisions,
   mfa,
+  presence,
 };
 
 function featureKeys(factories: Record<Feature, unknown>): readonly Feature[] {
@@ -772,6 +775,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       sink.report({ code: "preset/merge-collision", pipeline: name, message: err instanceof Error ? err.message : String(err) });
     }
     if (model.kind === "multi") {
+      const presenceNames = presencePipelineNames(name);
+      composablePipelineNames.add(presenceNames.touch);
+      composablePipelineNames.add(presenceNames.leave);
       const names = revisionPipelineNames(name);
       composablePipelineNames.add(names.revisions);
       composablePipelineNames.add(names.revision);

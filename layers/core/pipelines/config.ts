@@ -716,6 +716,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     }, { ...mfa }));
   }
   if (enabled.has("insights")) modules.push({ use: "@michaelthielemann/kestrel-insights", config: {} });
+  if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: {} });
   if (enabled.has("migrations")) {
     const migrations = requireOption(options.migrations, "migrations");
     modules.push(preset("@michaelthielemann/kestrel-migrations-default", {

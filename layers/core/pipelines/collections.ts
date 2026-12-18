@@ -246,6 +246,8 @@ export type RevisionPipelineName<K extends string> =
   | `label${Capitalized<K>}Revision`
   | `restore${Capitalized<K>}Revision`;
 
+export type PresencePipelineName<K extends string> = `touch${Capitalized<K>}Presence` | `leave${Capitalized<K>}Presence`;
+
 export type MultiCollectionPipelineName<K extends string> =
   | `list${Capitalized<K>}`
   | `listAll${Capitalized<K>}`
@@ -264,7 +266,8 @@ export type MultiCollectionPipelineName<K extends string> =
   | `preview${Capitalized<K>}Path`
   | `publishAll${Capitalized<K>}`
   | `resolve${Capitalized<K>}`
-  | RevisionPipelineName<K>;
+  | RevisionPipelineName<K>
+  | PresencePipelineName<K>;
 
 export type SingleCollectionPipelineName<K extends string> = `get${Capitalized<K>}` | `set${Capitalized<K>}` | `${K}Dependents`;
 

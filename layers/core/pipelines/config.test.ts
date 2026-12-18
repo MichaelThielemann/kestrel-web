@@ -169,6 +169,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       { use: "@michaelthielemann/kestrel-events-direct", config: {} },
       { use: "@michaelthielemann/kestrel-ratelimit-memory", ...preset({ buckets: { login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900, key: "username", field: "username", counts: "failures", knownDevices: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900, key: "identity", counts: "failures" } }, deviceCookies: { secretKey: deviceKeys().secretKey, secure: true } }) },
       { use: "@michaelthielemann/kestrel-insights", config: {} },
+      { use: "@michaelthielemann/kestrel-presence-memory", config: {} },
     ]);
   });
 });
@@ -715,6 +716,7 @@ describe("feature gating", () => {
       sanitizeSvg: ["@michaelthielemann/kestrel-sanitize-svg"],
       insights: ["@michaelthielemann/kestrel-insights"],
       revisions: ["@michaelthielemann/kestrel-revisions-default"],
+      presence: ["@michaelthielemann/kestrel-presence-memory"],
     });
   });
 
