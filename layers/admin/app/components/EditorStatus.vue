@@ -216,10 +216,6 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   }
 }
 
-.editor-status.editor-status[aria-busy='true'] > * {
-  opacity: 1;
-}
-
 .editor-status-open {
   display: inline-flex;
   align-items: center;

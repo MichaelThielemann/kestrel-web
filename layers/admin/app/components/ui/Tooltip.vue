@@ -40,10 +40,6 @@ const { target: portalTarget } = useAdminPortal()
     font-weight: var(--k-weight-medium);
     line-height: var(--k-leading-md);
     z-index: var(--k-z-toast);
-
-    .ui-kbd {
-      border-color: currentcolor;
-    }
   }
 }
 </style>
