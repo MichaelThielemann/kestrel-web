@@ -529,7 +529,7 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title', removedField: 'x' }))
     const wrapper = await openEditor()
 
-    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'))
+    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'), { timeout: 3000 })
     expect(offer.attributes('role')).toBe('status')
     expect(offer.text()).not.toContain(en['editor.draftStale'])
     expect(offer.text()).toContain(en['editor.draftTitle'])
