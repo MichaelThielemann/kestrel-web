@@ -8,6 +8,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
+import { focusLost } from '#kestrel-admin/composables/useMediaKeyboard'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
@@ -32,6 +33,27 @@ const newOpen = ref(false)
 const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
 const resetFactorUser = ref<User | null>(null)
+
+const root = ref<HTMLElement | null>(null)
+let focusTimer: ReturnType<typeof setTimeout> | null = null
+const stopFocusWatch = watch([editUser, deleteUser, resetFactorUser], (now, before) => {
+  const closed = before.find((u, i) => u !== null && now[i] === null)
+  if (!closed) return
+  if (focusTimer) clearTimeout(focusTimer)
+  focusTimer = setTimeout(() => returnFocus(closed.id), 0)
+})
+onUnmounted(() => {
+  stopFocusWatch()
+  if (focusTimer) clearTimeout(focusTimer)
+})
+
+function returnFocus(id: string) {
+  if (!focusLost()) return
+  const actions = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-user-actions]') ?? [])
+  const own = actions.find((cell) => cell.dataset.userActions === id) ?? actions[0]
+  const target = own?.querySelector<HTMLElement>('button') ?? root.value?.querySelector<HTMLElement>('.users__bar button')
+  target?.focus()
+}
 
 function isSelf(u: User) { return identity.value?.id === u.id }
 
@@ -61,7 +83,7 @@ const { formatDateTime } = useAdminFormat()
 </script>
 
 <template>
-  <section class="users">
+  <section ref="root" class="users">
     <div class="users__bar">
       <KestrelUiButton v-if="deps.capabilities.has('createUser')" type="button" variant="primary" size="sm" icon="plus" @click="newOpen = true">{{ t('users.new') }}</KestrelUiButton>
     </div>
@@ -85,7 +107,7 @@ const { formatDateTime } = useAdminFormat()
           <td v-if="enrolled !== null">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</td>
           <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
           <td class="ui-table__col--actions">
-            <div class="ui-table__actions">
+            <div class="ui-table__actions" :data-user-actions="u.id">
               <KestrelUiActionMenu
                 :items="rowMenu(u)"
                 :label="t('users.rowActions', { username: u.username })"
