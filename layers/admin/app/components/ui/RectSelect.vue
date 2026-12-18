@@ -200,7 +200,7 @@ const rectStyle = computed(() => {
     cursor: crosshair;
 
     &:focus-visible {
-      outline-offset: 2px;
+      outline-offset: var(--k-focus-offset);
     }
 
     @media (max-width: crop-stage.$narrow) {

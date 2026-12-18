@@ -248,7 +248,7 @@ function moveChip(from: number, to: number) {
       border-radius: var(--k-radius-md);
       background: var(--k-bg-surface);
 
-      &:focus-within { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
+      &:focus-within { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
       &[aria-invalid='true'] { border-color: var(--k-danger); }
 
       &[data-multiple] { flex-wrap: wrap; gap: var(--k-space-6); }
@@ -327,7 +327,7 @@ function moveChip(from: number, to: number) {
     }
     &__chip--over {
       outline: 2px solid var(--k-accent);
-      outline-offset: -2px;
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
     &__input {
       flex: 1;

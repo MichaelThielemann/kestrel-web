@@ -56,12 +56,6 @@ $light: (
   'warning-tint': #fdf4d7,
   'highlight': var(--k-warning-tint),
   'highlight-current': var(--k-warning),
-  'lane-1': #244e87,
-  'lane-2': #946200,
-  'lane-3': #1b7a5e,
-  'lane-4': #7c3aed,
-  'lane-5': #b8321f,
-  'lane-6': #0e7490,
 );
 
 $dark: (
@@ -107,12 +101,6 @@ $dark: (
   'warning-icon': #e8be4e,
   'warning-text': #e8be4e,
   'warning-tint': #3a2f14,
-  'lane-1': #86ace6,
-  'lane-2': #e8be4e,
-  'lane-3': #74cfb0,
-  'lane-4': #c4a2fc,
-  'lane-5': #f0796f,
-  'lane-6': #67c8d8,
 );
 
 $contrast-light: (
@@ -133,7 +121,6 @@ $contrast-dark: (
 
 $scale: (
   'font': (string.unquote("'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif")),
-  'font-mono': (string.unquote("ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace")),
   'text-sm': 12px,
   'text-md': 14px,
   'text-lg': 16px,
@@ -186,6 +173,10 @@ $scale: (
   'w-structure': 248px,
   'w-inspector': 288px,
   'w-folders': 208px,
+);
+
+$admin-light: (
+  'font-mono': (string.unquote("ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace")),
   'w-content': 1152px,
   'duration': 120ms,
   'ease': (string.unquote('cubic-bezier(0.2, 0, 0, 1)')),
@@ -200,6 +191,21 @@ $scale: (
   'media-edge-strong': rgba(255, 255, 255, 0.7),
   'preview-bg': #ffffff,
   'preview-text': #18181b,
+  'lane-1': #244e87,
+  'lane-2': #946200,
+  'lane-3': #1b7a5e,
+  'lane-4': #7c3aed,
+  'lane-5': #b8321f,
+  'lane-6': #0e7490,
+);
+
+$admin-dark: (
+  'lane-1': #86ace6,
+  'lane-2': #e8be4e,
+  'lane-3': #74cfb0,
+  'lane-4': #c4a2fc,
+  'lane-5': #f0796f,
+  'lane-6': #67c8d8,
 );
 
 @mixin emit($tokens) {
@@ -212,18 +218,21 @@ $scale: (
   color-scheme: light;
   @include emit($light);
   @include emit($scale);
+  @include emit($admin-light);
 }
 
 :root[data-theme='dark'] #{$root},
 #{$root}[data-theme='dark'] {
   color-scheme: dark;
   @include emit($dark);
+  @include emit($admin-dark);
 }
 
 @media (prefers-color-scheme: dark) {
   #{$root}:not([data-theme]) {
     color-scheme: dark;
     @include emit($dark);
+    @include emit($admin-dark);
   }
 }
 

@@ -153,7 +153,7 @@ function onFocus(event: FocusEvent) {
   &.field-slug__input--auto { color: var(--k-text-secondary); }
 }
 .field-slug:focus-within { border-color: var(--k-accent); }
-.field-slug:has(:focus-visible) { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
+.field-slug:has(:focus-visible) { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: var(--k-space-4);

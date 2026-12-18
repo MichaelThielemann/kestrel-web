@@ -265,7 +265,7 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   overflow-y: auto;
   padding-inline-end: var(--k-space-4);
 
-  &:focus-visible { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
+  &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 }
 .media-viewer__details > * { min-width: 0; }
 .media-viewer__delete { margin-right: auto; }

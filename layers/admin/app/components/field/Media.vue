@@ -224,7 +224,7 @@ async function onConfirm(picked: string[]) {
   transform: scale(1.08);
 }
 .field-media__crop:focus-visible,
-.field-media__remove:focus-visible { outline: 2px solid var(--k-focus-ring); outline-offset: 2px; }
+.field-media__remove:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
 @media (prefers-reduced-motion: reduce) {
   .field-media__crop,
   .field-media__remove { transition: none; }

@@ -100,7 +100,7 @@ const { t } = useT()
 
     &__row-wrap--over .ui-repeater__row {
       outline: 2px solid var(--k-accent);
-      outline-offset: -2px;
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
 
     &__gutter {

@@ -49,8 +49,8 @@ function keyOf(warning: InsightsBootWarning): string {
       font-weight: var(--k-weight-medium);
 
       &:focus-visible {
-        outline: 2px solid var(--k-focus-ring);
-        outline-offset: 2px;
+        outline: var(--k-focus-width) solid var(--k-focus-ring);
+        outline-offset: var(--k-focus-offset);
       }
     }
 

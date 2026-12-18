@@ -190,8 +190,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       font-size: var(--k-text-md);
     }
     &__row:focus-visible {
-      outline: 2px solid var(--k-focus-ring);
-      outline-offset: -2px;
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
     &__vh {
       position: absolute;

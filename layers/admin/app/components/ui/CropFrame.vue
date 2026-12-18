@@ -287,7 +287,7 @@ defineExpose({ focus: () => frame.value?.focus() })
   &__frame:focus-visible .ui-crop-frame__ring {
     display: block;
     outline: 3px solid var(--k-focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--k-focus-offset);
     box-shadow: 0 0 0 7px var(--k-on-media);
   }
 

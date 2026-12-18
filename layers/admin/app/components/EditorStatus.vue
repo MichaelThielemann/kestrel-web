@@ -189,8 +189,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     --_tone: var(--k-text-muted);
   }
   &:focus-visible {
-    outline: 2px solid var(--k-accent);
-    outline-offset: 2px;
+    outline: var(--k-focus-width) solid var(--k-focus-ring);
+    outline-offset: var(--k-focus-offset);
     border-radius: var(--k-radius-sm);
   }
 }
@@ -207,8 +207,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     color: var(--k-text);
   }
   &:focus-visible {
-    outline: 2px solid var(--k-accent);
-    outline-offset: 2px;
+    outline: var(--k-focus-width) solid var(--k-focus-ring);
+    outline-offset: var(--k-focus-offset);
     border-radius: var(--k-radius-sm);
   }
 }

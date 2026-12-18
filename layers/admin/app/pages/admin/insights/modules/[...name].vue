@@ -149,8 +149,8 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         color: var(--k-text);
       }
       &:focus-visible {
-        outline: 2px solid var(--k-focus-ring);
-        outline-offset: 2px;
+        outline: var(--k-focus-width) solid var(--k-focus-ring);
+        outline-offset: var(--k-focus-offset);
       }
     }
 

@@ -175,8 +175,8 @@ export function composite(front: Rgba, back: Rgba): Rgba {
 const THEME_SOURCE = `
 @use 'sass:map';
 @use 'tokens';
-$light: map.merge(tokens.$scale, tokens.$light);
-$dark: map.merge($light, tokens.$dark);
+$light: map.merge(map.merge(tokens.$scale, tokens.$light), tokens.$admin-light);
+$dark: map.merge(map.merge($light, tokens.$dark), tokens.$admin-dark);
 .light { @include tokens.emit($light); }
 .dark { @include tokens.emit($dark); }
 .light-contrast { @include tokens.emit(map.merge($light, tokens.$contrast-light)); }

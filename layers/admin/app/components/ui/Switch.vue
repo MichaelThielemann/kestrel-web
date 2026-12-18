@@ -40,7 +40,7 @@ const model = defineModel<boolean>({ default: false })
     cursor: pointer;
 
     &:focus-visible {
-      outline-offset: 2px;
+      outline-offset: var(--k-focus-offset);
     }
 
     &:disabled {

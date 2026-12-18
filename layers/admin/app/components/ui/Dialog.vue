@@ -166,7 +166,7 @@ function onKeydown(e: KeyboardEvent) {
   border-radius: var(--k-radius-sm);
 
   &:hover { background: var(--k-bg-subtle); color: var(--k-text); }
-  &:focus-visible { outline: 2px solid var(--k-focus-ring); outline-offset: -2px; }
+  &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 }
 .ui-dialog__footer {
   display: flex;

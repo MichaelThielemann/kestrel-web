@@ -80,7 +80,7 @@ const value = computed<number>({
       cursor: pointer;
 
       &:focus-visible {
-        outline-offset: 2px;
+        outline-offset: var(--k-focus-offset);
       }
       &:disabled {
         opacity: 0.6;

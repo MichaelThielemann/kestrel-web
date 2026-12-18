@@ -249,7 +249,7 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
   }
   :is(.ui-button--primary, .ui-button--danger)[aria-busy='true']:focus-visible {
     outline-color: var(--k-focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--k-focus-offset);
   }
   .ui-button--secondary[aria-busy='true'] {
     background: color-mix(in srgb, var(--k-bg-surface) 60%, transparent);

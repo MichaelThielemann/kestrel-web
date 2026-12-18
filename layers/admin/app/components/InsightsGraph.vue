@@ -253,8 +253,8 @@ $bp-phone: 640px;
       }
 
       &:focus-visible {
-        outline: 2px solid var(--k-focus-ring);
-        outline-offset: -2px;
+        outline: var(--k-focus-width) solid var(--k-focus-ring);
+        outline-offset: calc(-1 * var(--k-focus-width));
       }
     }
 
