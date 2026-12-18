@@ -30,6 +30,18 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    contrast: {
+      description: "Contrast the operating system asks for",
+      toolbar: {
+        title: "Contrast",
+        icon: "contrast",
+        items: [
+          { value: "standard", title: "Standard contrast" },
+          { value: "more", title: "More contrast" },
+        ],
+        dynamicTitle: true,
+      },
+    },
     lang: {
       description: "Admin language",
       toolbar: {
@@ -43,7 +55,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: "light", lang: "de" },
+  initialGlobals: { theme: "light", contrast: "standard", lang: "de" },
   parameters: {
     layout: "fullscreen",
     controls: { expanded: true },

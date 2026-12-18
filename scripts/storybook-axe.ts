@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 
 const STATIC_DIR = fileURLToPath(new URL("../storybook-static/", import.meta.url));
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const THEMES = (process.env.STORYBOOK_AXE_THEMES ?? "light,dark").split(",");
+const THEMES = (process.env.STORYBOOK_AXE_THEMES ?? "light,dark,light-more,dark-more").split(",");
 const REPORT = process.env.STORYBOOK_AXE_REPORT;
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
 
@@ -52,7 +52,8 @@ try {
       const errors: string[] = [];
       const onError = (error: Error): void => { errors.push(error.message); };
       page.on("pageerror", onError);
-      await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`);
+      const [scheme, contrast] = theme.split("-");
+      await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme ?? "light"};contrast:${contrast ?? "standard"}`);
       await page.waitForSelector("#storybook-root > *, .sb-show-errordisplay", { timeout: 15_000 });
       await page.waitForTimeout(150);
       page.off("pageerror", onError);
@@ -70,8 +71,8 @@ try {
   server.close();
 }
 
-for (const failure of failures) console.log(`render error  ${failure.theme.padEnd(5)}  ${failure.story}: ${failure.error}`);
-for (const finding of findings) console.log(`${finding.impact.padEnd(8)}  ${finding.theme.padEnd(5)}  ${finding.rule.padEnd(28)}  ${finding.story}  (${finding.nodes}× ${finding.targets.join(", ")})`);
+for (const failure of failures) console.log(`render error  ${failure.theme.padEnd(10)}  ${failure.story}: ${failure.error}`);
+for (const finding of findings) console.log(`${finding.impact.padEnd(8)}  ${finding.theme.padEnd(10)}  ${finding.rule.padEnd(28)}  ${finding.story}  (${finding.nodes}× ${finding.targets.join(", ")})`);
 console.log(`${stories.length} stories × ${THEMES.length} themes: ${findings.length} axe violations, ${failures.length} render errors`);
 if (REPORT !== undefined) writeFileSync(REPORT, JSON.stringify({ findings, failures }, null, 2));
 process.exitCode = findings.length > 0 || failures.length > 0 ? 1 : 0;
