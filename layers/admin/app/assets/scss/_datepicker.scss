@@ -20,8 +20,9 @@
       align-items: center;
       justify-content: center;
       min-block-size: var(--k-h-target-min);
-      min-inline-size: var(--k-h-target-min);
       padding: 0 1px;
+
+      &:not([data-reka-date-field-segment='literal']) { min-inline-size: var(--k-h-target-min); }
       border-radius: var(--k-radius-sm);
 
       &[data-placeholder] { color: var(--k-text-secondary); }
