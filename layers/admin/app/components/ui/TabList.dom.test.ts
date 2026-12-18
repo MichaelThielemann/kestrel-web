@@ -156,7 +156,10 @@ describe('KestrelUiTabList', () => {
     const listScroll: number[] = []
     const patched = ['scrollLeft', 'getBoundingClientRect', 'scrollIntoView'] as const
     const originals = new Map(patched.map((name) => [name, Object.getOwnPropertyDescriptor(name === 'scrollLeft' ? Element.prototype : name === 'scrollIntoView' ? HTMLElement.prototype : Element.prototype, name)]))
-    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
+    const rect = (left: number, right: number): DOMRect => {
+      const box: DOMRect = { left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }
+      return box
+    }
 
     afterEach(() => {
       listScroll.splice(0)
