@@ -36,7 +36,7 @@ function withContent(content: string): Story["render"] {
 
 export const Normal: Story = {};
 export const Hover: Story = { parameters: forcedOn({ hover: [".ui-richtext"] }) };
-export const Focus: Story = { parameters: forcedOn({ focusWithin: [".ui-richtext"] }) };
+export const Focus: Story = { parameters: forcedOn({ focusWithin: [".ui-richtext"], focusVisible: [".ui-richtext .tiptap"], focus: [".ui-richtext .tiptap"] }) };
 export const Empty: Story = { render: withContent("") };
 export const Error: Story = { args: { invalid: true } };
 export const ReadOnly: Story = { args: { readonly: true } };

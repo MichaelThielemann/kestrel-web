@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import ReferenceList from "#kestrel-admin/components/ui/ReferenceList.vue";
+import { forcedOn } from "../../support/states";
 
 const items = [
   { key: "about", label: "Über uns", to: "/pages/about" },
@@ -24,6 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Normal: Story = {};
+export const Hover: Story = { parameters: forcedOn({ hover: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
+export const Pressed: Story = { parameters: forcedOn({ active: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
+export const Focus: Story = { parameters: forcedOn({ focusVisible: ".ui-reference-list__item:first-of-type .ui-reference-list__chip" }) };
 export const WithoutLabel: Story = { args: { label: undefined } };
 export const Single: Story = { args: { items: items.slice(0, 1) } };
 export const Limited: Story = { args: { limit: 2 } };

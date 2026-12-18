@@ -63,12 +63,13 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   Inside a container that clips its children (`overflow` other than `visible`), the ring is drawn inwards,
   `calc(-1 * var(--k-focus-width))`, so the clip cannot cut it off. The `focus-ring` mixin in `_mixins.scss` draws
   it inwards today, and so do the rows and items of scrolled lists: the block tree and its rows, the collection
-  tree, the media grid and table, the menus and the account menu, the combobox options, the repeater rows, the
-  insights graph and configuration table, the dialog body, the media viewer, the section
-  labels, the slug and number inputs and the rail's brand link, which runs edge to edge. Everything else takes the ring outside. A page container that clips its
-  content (the dashboard, the collection list, the record editor, the singleton editor, media, system and both insights
-  pages) includes the `focus-room` mixin, which pads it by the ring's reach and pulls it back by the same amount, so a
-  ring at its edge stays whole.
+  tree, the table rows and their sort buttons, the media table, the controls of a sortable list row, the reference
+  chips, the menus and the account menu, the combobox options, the repeater rows, the insights graph and
+  configuration table, the dialog body, the media viewer, the section labels, the slug and number inputs and the
+  rail's brand link, which runs edge to edge. Everything else takes the ring outside, the media grid's tiles and the
+  rich text editor among them. A page container that clips its content (the dashboard, the collection list, the
+  record editor, the singleton editor, media, system and both insights pages) includes the `focus-room` mixin,
+  which pads it by the ring's reach and pulls it back by the same amount, so a ring at its edge stays whole.
 - A selected item shows more than a tint: a mark in `accent` (bar, check or border) and text in semibold. The rail's
   current item draws a 4 × 24 px bar in `accent` at the rail's leading edge.
 - A status, error or warning carries a word or an icon, never colour alone.
