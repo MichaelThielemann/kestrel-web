@@ -2,16 +2,17 @@
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number }>(), {
+withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number; disabled?: boolean }>(), {
   side: 'top',
   delay: 150,
+  disabled: false,
 })
 
 const { target: portalTarget } = useAdminPortal()
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="delay">
+  <TooltipProvider :delay-duration="delay" :disabled="disabled">
     <TooltipRoot>
       <TooltipTrigger as-child>
         <slot />
