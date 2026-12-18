@@ -615,7 +615,13 @@
   the bottom of the list without moving the table; pagination is hidden while a list is empty. The dashboard names
   failed event deliveries as System › Events does, with real plurals; image sizes name their source and fit in the
   admin language; every table writes dates in the one admin format; empty values read "—"; section actions in
-  System move under their heading below 40rem; the tab strip's clipped edge fades visibly in both themes.
+  System move under their heading below 40rem; the tab strip's clipped edge fades visibly in both themes. The page
+  tree names each page's status with the list's word, takes its row actions into a "…" menu on a phone like the
+  list, and indents a wrapped title under its first line. Every admin page shows a thin progress bar while a slow
+  navigation loads. Failed event deliveries carry that one name everywhere, with real plurals. A row's actions
+  button in System › Users takes the focus back when a dialog opened from its menu closes. An empty repeater
+  says so; the singleton editors in System have a section heading and no empty space below their rules. Insights
+  step descriptions show `backticked` names as inline code, and image sizes say in words whether they are in use.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
