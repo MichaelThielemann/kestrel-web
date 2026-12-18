@@ -54,6 +54,13 @@ describe('token contrast', () => {
     }
   })
 
+  it('keeps a disabled danger-ghost label visibly weaker than the active danger text in both themes', () => {
+    const themes = tokenThemes()
+    for (const theme of ['light', 'dark'] as const) {
+      expect(tokenContrast(themes[theme] ?? {}, '--k-disabled-text', '--k-danger-text'), theme).toBeGreaterThanOrEqual(1.4)
+    }
+  })
+
   it('switches the theme on the admin root and its portal, by attribute and by system preference', () => {
     const css = compile(TOKENS).css
     expect(css).toContain(':root[data-theme=dark] :is(.admin, .admin-portal),\n:is(.admin, .admin-portal)[data-theme=dark]')
