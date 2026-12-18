@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { revealAboveToasts } from './reveal-above-toasts'
+
+function rect(top: number, height: number, left = 0, width = 300): DOMRect {
+  return { top, bottom: top + height, left, right: left + width, width, height, x: left, y: top, toJSON: () => ({}) }
+}
+
+function setup(fieldTop: number, toastTop: number | null) {
+  const scroller = document.createElement('div')
+  scroller.style.overflowY = 'auto'
+  const field = document.createElement('div')
+  field.className = 'ui-field'
+  const input = document.createElement('input')
+  field.append(input)
+  scroller.append(field)
+  document.body.append(scroller)
+  Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => 1000 })
+  Object.defineProperty(scroller, 'clientHeight', { configurable: true, get: () => 800 })
+  field.getBoundingClientRect = () => rect(fieldTop, 60)
+  field.scrollIntoView = () => {}
+  if (toastTop !== null) {
+    const region = document.createElement('div')
+    region.className = 'ui-toasts'
+    const toast = document.createElement('div')
+    toast.className = 'ui-toast'
+    toast.getBoundingClientRect = () => rect(toastTop, 48)
+    region.append(toast)
+    document.body.append(region)
+  }
+  return { scroller, input }
+}
+
+afterEach(() => {
+  document.body.replaceChildren()
+})
+
+describe('revealAboveToasts', () => {
+  it('scrolls a field with its message up until the toast no longer covers it', () => {
+    const { scroller, input } = setup(760, 780)
+    scroller.scrollTop = 100
+    revealAboveToasts(input)
+    expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780)
+  })
+
+  it('adds room at the end of the container when the field sits too close to it', () => {
+    const { scroller, input } = setup(760, 780)
+    scroller.scrollTop = 200
+    revealAboveToasts(input)
+    expect(scroller.style.paddingBottom).toBe(`${48 - 0}px`)
+  })
+
+  it('leaves the scroll position alone when no toast covers the field', () => {
+    const { scroller, input } = setup(300, 780)
+    scroller.scrollTop = 50
+    revealAboveToasts(input)
+    expect(scroller.scrollTop).toBe(50)
+    expect(scroller.style.paddingBottom).toBe('')
+  })
+})
