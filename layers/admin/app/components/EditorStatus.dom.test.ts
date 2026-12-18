@@ -255,3 +255,18 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
   })
 })
+
+describe('a steady save status', () => {
+  it('reserves the width of every save word it can show, hidden from assistive technology', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf' } })
+    const word = wrapper.get('.editor-status__word--steady')
+    const ghosts = word.findAll('.editor-status__ghost')
+    expect(ghosts.map((ghost) => ghost.text())).toEqual([
+      en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.saved'],
+      en['editorStatus.word.draft'], en['editorStatus.word.published'],
+    ])
+    expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
+    wrapper.unmount()
+  })
+})

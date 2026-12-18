@@ -28,6 +28,8 @@ const props = defineProps<{
   locale?: string
 
   publicUrl?: string
+
+  steady?: boolean
 }>()
 const { t, lang } = useT()
 
@@ -35,6 +37,15 @@ type Tone = 'amber' | 'green' | 'blue' | 'neutral'
 
 const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
+const saveWords = computed(() => {
+  const keys = ['saving', 'unsaved', 'saved'] as const
+  const words: string[] = keys.map((key) => t(`editorStatus.word.${key}`))
+  if (props.workflow) {
+    words.push(t('editorStatus.word.draft'), t('editorStatus.word.published'))
+    if (props.workflow.done !== undefined) words.push(t('editorStatus.word.finished'))
+  }
+  return words
+})
 const save = computed<{ tone: Tone; word: string; detail: string }>(() => {
   if (props.saving) return { tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
@@ -109,7 +120,11 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
           <KestrelUiMark v-if="saving" :size="14" busy class="editor-status__mark" />
           <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
           <span v-else class="editor-status__dot" aria-hidden="true" />
-          <span class="editor-status__word">{{ save.word }}</span>
+          <span v-if="steady" class="editor-status__word editor-status__word--steady">
+            <span>{{ save.word }}</span>
+            <span v-for="word in saveWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>
+          </span>
+          <span v-else class="editor-status__word">{{ save.word }}</span>
         </KestrelUiButton>
       </template>
       <EditorStatusDetail :detail="save.detail" />
@@ -188,6 +203,18 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     line-height: var(--k-leading-sm);
     color: var(--_text);
     white-space: nowrap;
+
+    &--steady {
+      display: inline-grid;
+
+      > * {
+        grid-area: 1 / 1;
+      }
+    }
+  }
+  &__ghost {
+    block-size: 0;
+    overflow: hidden;
   }
 
   &[data-tone='amber'] {

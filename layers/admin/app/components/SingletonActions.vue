@@ -30,7 +30,7 @@ function onHistorySelect(value: string) {
   <div class="singleton-actions">
     <KestrelEditHistoryButtons v-if="canWrite && !isPhone" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
     <span v-if="canWrite && !isPhone" class="singleton-actions__sep" aria-hidden="true" />
-    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
+    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" steady :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
     <template v-if="canWrite">
       <KestrelUiButton
         type="submit"
@@ -75,10 +75,6 @@ function onHistorySelect(value: string) {
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;
-
-      @media (max-width: 40rem) {
-        min-inline-size: 112px;
-      }
     }
     &__hint {
       @include mixins.sr-only;
