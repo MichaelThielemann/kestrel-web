@@ -113,7 +113,7 @@ test("the media viewer scrolls only its details panel while the preview and the 
 });
 
 test("the insights variable table sizes its columns to the content, keeps short cells on one line and bounds wrapping values", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin/insights?tab=config");
   const table = page.locator(".insights-table").first();
   await expect(table).toBeVisible();
@@ -141,6 +141,22 @@ test("the insights variable table sizes its columns to the content, keeps short 
   expect(wrapping.wordBreak).toBe("normal");
   expect(wrapping.maxWidth).toBeCloseTo(wrapping.forty, 0);
   expect(wrapping.width).toBeLessThanOrEqual(wrapping.forty + 1);
+});
+
+test("the insights variable table stacks its rows into labelled cards at 390 px, without sideways page scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/insights?tab=config");
+  const table = page.locator(".insights-table").first();
+  await expect(table).toBeVisible();
+
+  expect((await styles(table, ["display"])).display).toBe("block");
+  const cell = table.locator("tbody td").first();
+  expect(await cell.getAttribute("data-label")).toBe("Pfad");
+  expect(await cell.evaluate((element) => getComputedStyle(element, "::before").content)).toBe('"Pfad"');
+  const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(width.scroll).toBeLessThanOrEqual(width.client);
+  const box = await table.boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
 });
 
 test("the block preview stage reserves its scrollbar gutter", async ({ page, seed }) => {
