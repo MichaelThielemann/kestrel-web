@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
   editor: SingletonActionsEditor | null
   part?: 'all' | 'primary' | 'secondary'
   present?: readonly string[]
-}>(), { part: 'all', present: () => [] })
+  presenceEnabled?: boolean
+}>(), { part: 'all', present: () => [], presenceEnabled: false })
 
 const { t } = useT()
 const NO_CHANGES_ID = 'singleton-editor-no-changes'
@@ -34,7 +35,7 @@ function onHistorySelect(value: string) {
       <KestrelEditHistoryButtons :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
       <span v-if="part === 'all'" class="singleton-actions__sep" aria-hidden="true" />
     </template>
-    <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" />
+    <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
     <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
     <template v-if="canWrite && part !== 'secondary'">
       <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
@@ -73,7 +74,8 @@ function onHistorySelect(value: string) {
     gap: var(--k-space-6) var(--k-space-4);
 
     @media (min-width: 23.75rem) {
-      &:has(.presence-status) {
+      &:has(.presence-slot) {
+        flex: 1 1 auto;
         flex-wrap: nowrap;
         min-width: 0;
       }

@@ -1464,20 +1464,21 @@ before the restore, in the confirmation, and in the toast afterwards.
 
 #### Who else is editing (`presence`)
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your
-dependencies; `presetModuleConfig()` adds the module. It covers every collection with an editor: pages, the entries of
-every collection, every single collection, `settings`, and `redirects` while their feature is on. While an editor has
-a record open, its editor shows beside the save status the names of the others who have the same record open, with
-"+2" for names that do not fit, or only their number when not even one fits; the full sentence ("Also being edited
-by Ada") is in its tooltip and is announced to screen readers. The confirmations to delete the record, to remove a
-translation and to restore a version name them as well. It is a notice, not a lock: everyone can keep editing, and a save over a newer version is
-caught as a conflict as before. Only accounts with `<collection>.write` see it and are seen; the name shown is the
-account's username exactly as stored.
+dependencies; `presetModuleConfig()` adds the module. It covers every collection with an editor: pages, the entries
+of every collection, every single collection, `settings`, and `redirects` while their feature is on. While an editor
+has a record open, its editor shows beside the save status the names of the others who have the same record open,
+with "+2" for names that do not fit, or only their number when not even one fits; on wide screens the line keeps
+room for one name, and the bar does not move when someone comes or goes. The full sentence ("Also being edited by
+Ada") is in its tooltip, and screen readers announce it after what the line shows. The confirmations to delete the
+record, to remove a translation and to restore a version name them as well. It is a notice, not a lock: everyone can
+keep editing, and a save over a newer version is caught as a conflict as before. Only accounts with
+`<collection>.write` see it and are seen; the name shown is the account's username exactly as stored.
 
 The editor tells the server every 30 seconds that it is still open, but only while its browser tab is visible and
-there was an input or a click in it in the last five minutes; these are background requests that do not keep an
-idle session alive, and they stop for good after a 401 (signed out), 403 (no write access) or 404 (the presence route
-is not served). Leaving the editor, closing or reloading the tab and
-signing out end the entry at once; otherwise it ends 90 seconds after the last of these requests.
+there was an input or a click in it in the last five minutes; these are background requests that do not keep an idle
+session alive, and they stop for good after a 401 (signed out), 403 (no write access) or 404 (the presence route is
+not served). Leaving the editor, closing or reloading the tab and signing out end the entry at once; otherwise it
+ends 90 seconds after the last of these requests.
 
 Presence is kept per account, not per tab. With the same record open in two tabs of one account, closing one of them
 ends the account's entry until the other tab touches again, so the others may not see that person for up to 30

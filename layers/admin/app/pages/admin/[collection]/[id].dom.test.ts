@@ -379,7 +379,7 @@ describe('who else has the record open', () => {
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.get('.presence-status__line').text()).toBe('Ada'))
-    expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by Ada')
+    expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Ada – Also being edited by Ada')
     expect(seen.background).toEqual([true])
 
     const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
@@ -452,6 +452,7 @@ describe('who else has the record open', () => {
     await vi.waitFor(() => expect(seen.touches).toBe(1))
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
     expect(wrapper.find('.presence-status').exists()).toBe(false)
+    expect(wrapper.find('.presence-slot').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -467,6 +468,7 @@ describe('who else has the record open', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteSummaryIrreversible']))
 
     expect(wrapper.find('.presence-status').exists()).toBe(false)
+    expect(wrapper.find('.presence-slot').exists()).toBe(false)
     expect(document.querySelector('.presence-note')).toBeNull()
     wrapper.unmount()
     expect(seen).toEqual({ touches: 0, leaves: 0, background: [] })

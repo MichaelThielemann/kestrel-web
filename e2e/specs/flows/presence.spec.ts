@@ -29,7 +29,13 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await openRecord(other, "pages", id);
     const line = other.locator(".presence-status");
     await expect(line.locator(".presence-status__line")).toHaveText("admin");
-    await expect(line).toHaveAccessibleName("Wird gerade auch von admin bearbeitet");
+    await expect(line).toHaveAccessibleName("admin – Wird gerade auch von admin bearbeitet");
+    await line.focus();
+    await expect(other.getByRole("tooltip")).toContainText("Wird gerade auch von admin bearbeitet");
+    await expect(line).toHaveAccessibleDescription("");
+    await line.blur();
+    const deleteButton = other.getByRole("button", { name: "Löschen", exact: true });
+    const before = await deleteButton.boundingBox();
     await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von admin bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
@@ -37,6 +43,8 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await page.locator(".record-title__back").click();
     expect((await left).status()).toBe(200);
     await expect(line).toHaveCount(0, { timeout: 45_000 });
+    await expect(other.locator(".presence-slot")).toHaveCount(1);
+    expect((await deleteButton.boundingBox())?.x).toBe(before?.x);
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/pages/${id}`);

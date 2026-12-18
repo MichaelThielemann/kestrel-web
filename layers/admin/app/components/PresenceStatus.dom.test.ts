@@ -11,13 +11,23 @@ describe('PresenceStatus', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('shows the name beside the icon and names the focusable control with the full sentence, which it also announces', async () => {
+  it('keeps an empty slot with nothing to focus while the editor tracks presence and nobody else is there', async () => {
+    const wrapper = await mountSuspended(PresenceStatus, { props: { names: [], enabled: true } })
+    expect(wrapper.find('.presence-slot').exists()).toBe(true)
+    expect(wrapper.find('.presence-slot').text()).toBe('')
+    expect(wrapper.find('button').exists()).toBe(false)
+    await wrapper.setProps({ names: ['Ada'] })
+    expect(wrapper.get('.presence-slot .presence-status__names').text()).toBe('Ada')
+  })
+
+  it('shows the name beside the icon and names the focusable control with what it shows and the full sentence, which it also announces', async () => {
     const wrapper = await mountSuspended(PresenceStatus, { props: { names: ['Ada'] }, attachTo: document.body })
     const control = wrapper.get('.presence-status')
     expect(wrapper.get('.presence-status__line').text()).toBe('Ada')
     expect(control.element.tagName).toBe('BUTTON')
     expect(control.attributes('title')).toBeUndefined()
-    expect(control.attributes('aria-label')).toBe('Also being edited by Ada')
+    expect(control.attributes('aria-label')).toBe('Ada – Also being edited by Ada')
+    expect(control.attributes('aria-describedby')).toBeUndefined()
     expect(wrapper.get('[role="status"]').text()).toBe('Also being edited by Ada')
     wrapper.unmount()
   })
@@ -39,14 +49,14 @@ describe('PresenceStatus', () => {
       })
       onTestFinished(() => { vi.unstubAllGlobals() })
       const wrapper = await mountSuspended(PresenceStatus, { props: { names } })
-      Object.defineProperty(wrapper.get('.presence-status__text').element, 'clientWidth', { configurable: true, value: room })
-      for (const probe of wrapper.findAll('.presence-status__probe')) {
+      Object.defineProperty(wrapper.get('.presence-slot').element, 'clientWidth', { configurable: true, value: room })
+      for (const probe of wrapper.findAll('.presence-slot__probe')) {
         Object.defineProperty(probe.element, 'offsetWidth', { configurable: true, value: widthOf(probe.text()) })
       }
       callbacks.forEach((callback) => callback())
       await frame()
       const resize = async (width: number): Promise<void> => {
-        Object.defineProperty(wrapper.get('.presence-status__text').element, 'clientWidth', { configurable: true, value: width })
+        Object.defineProperty(wrapper.get('.presence-slot').element, 'clientWidth', { configurable: true, value: width })
         callbacks.forEach((callback) => callback())
         await frame()
       }
@@ -64,7 +74,7 @@ describe('PresenceStatus', () => {
       expect(wrapper.get('.presence-status__names').text()).toBe('jonas.weber, li')
       expect(wrapper.get('.presence-status__more').text()).toBe('+1')
       expect(wrapper.get('.presence-status').classes()).not.toContain('presence-status--compact')
-      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by jonas.weber, li, and mara')
+      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('jonas.weber, li +1 – Also being edited by jonas.weber, li, and mara')
     })
 
     it('cuts the first name rather than hiding it while a few of its letters fit', async () => {
@@ -78,7 +88,8 @@ describe('PresenceStatus', () => {
       const wrapper = await fitted(['jonas.weber', 'mara'], 40, charWidth)
       expect(wrapper.get('.presence-status').classes()).toContain('presence-status--compact')
       expect(wrapper.get('.presence-status__count').text()).toBe('2')
-      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Also being edited by jonas.weber and mara')
+      expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('2 – Also being edited by jonas.weber and mara')
+      expect(wrapper.find('.presence-status__line').exists()).toBe(false)
       expect(wrapper.find('.presence-status__icon').exists()).toBe(true)
 
       await wrapper.resize(300)

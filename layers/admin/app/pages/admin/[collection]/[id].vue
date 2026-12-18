@@ -117,7 +117,7 @@ const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && 
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const recordRoot = ref<HTMLElement | null>(null)
-const { present } = usePresence({ collection, id, root: recordRoot })
+const { present, enabled: presenceEnabled } = usePresence({ collection, id, root: recordRoot })
 
 const fieldLabels = computed(() =>
   Object.fromEntries(
@@ -259,7 +259,7 @@ async function confirmDeleteTranslation() {
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       >
-        <template #status><KestrelPresenceStatus :names="present" /></template>
+        <template #status><KestrelPresenceStatus :names="present" :enabled="presenceEnabled" /></template>
       </KestrelRecordHeaderActions>
     </KestrelAdminBar>
     <Suspense>
