@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    type?: 'text' | 'password' | 'email' | 'url' | 'search' | 'tel' | 'datetime-local'
+    type?: 'text' | 'password' | 'email' | 'url' | 'search' | 'tel'
     placeholder?: string
     disabled?: boolean
 

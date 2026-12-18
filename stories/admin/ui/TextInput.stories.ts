@@ -9,7 +9,7 @@ const meta = {
   component: TextInput,
   args: { type: "text", placeholder: "Seitentitel eingeben", disabled: false, reveal: false, slim: false },
   argTypes: {
-    type: { control: "select", options: ["text", "password", "email", "url", "search", "tel", "datetime-local"] },
+    type: { control: "select", options: ["text", "password", "email", "url", "search", "tel"] },
   },
   render: (args) => ({
     components: { TextInput },

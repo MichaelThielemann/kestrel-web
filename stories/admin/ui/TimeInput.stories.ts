@@ -26,6 +26,20 @@ export const Empty: Story = {
     template: '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" aria-label="Veröffentlichungszeit" /></div>',
   }),
 };
+export const Open: Story = {
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>(".ui-time__toggle")?.click();
+  },
+};
+export const TypedInvalid: Story = {
+  play: ({ canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>(".ui-time__input");
+    if (!input) return;
+    input.value = "25:00";
+    input.dispatchEvent(new Event("input"));
+    input.dispatchEvent(new Event("blur"));
+  },
+};
 export const Hover: Story = { parameters: forced("hover") };
 export const Pressed: Story = { parameters: forced("active") };
 export const Focus: Story = { parameters: forced("focusVisible") };

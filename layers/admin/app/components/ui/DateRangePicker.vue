@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import UiIcon from './Icon.vue'
+import UiButton from './Button.vue'
 import {
   DateRangePickerRoot, DateRangePickerField, DateRangePickerInput, DateRangePickerTrigger,
   DateRangePickerContent, DateRangePickerArrow, DateRangePickerCalendar,
@@ -8,7 +9,7 @@ import {
   DateRangePickerGrid, DateRangePickerGridHead, DateRangePickerGridBody, DateRangePickerGridRow,
   DateRangePickerHeadCell, DateRangePickerCell, DateRangePickerCellTrigger,
 } from 'reka-ui'
-import type { DateValue } from '@internationalized/date'
+import { getLocalTimeZone, today, type DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -21,6 +22,7 @@ const props = withDefaults(
     disabled?: boolean
     readonly?: boolean
     locale?: string
+    timeZone?: string
 
     ariaLabel?: string
     describedby?: string
@@ -32,6 +34,7 @@ const props = withDefaults(
 )
 const model = defineModel<{ start: string; end: string } | null>()
 
+const open = ref(false)
 const displayLocale = computed(() => props.locale ?? (typeof navigator !== 'undefined' ? navigator.language : 'en'))
 const granularity = computed(() => (props.precision === 'date' ? 'day' : 'minute'))
 const value = computed<{ start: DateValue | undefined; end: DateValue | undefined }>({
@@ -46,10 +49,27 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
     model.value = start || end ? { start: start ?? '', end: end ?? '' } : null
   },
 })
+
+function timeOf(iso: string | undefined, fallback: string): string {
+  return iso && iso.length > 10 ? iso.slice(11) : fallback
+}
+
+function pickToday() {
+  const day = today(props.timeZone ?? getLocalTimeZone()).toString()
+  model.value = props.precision === 'date'
+    ? { start: day, end: day }
+    : { start: `${day}T${timeOf(model.value?.start, '00:00')}`, end: `${day}T${timeOf(model.value?.end, '23:59')}` }
+  open.value = false
+}
+
+function clear() {
+  model.value = null
+  open.value = false
+}
 </script>
 
 <template>
-  <DateRangePickerRoot v-model="value" :granularity="granularity" :disabled="disabled" :readonly="readonly" :locale="displayLocale">
+  <DateRangePickerRoot v-model="value" v-model:open="open" :granularity="granularity" :disabled="disabled" :readonly="readonly" :locale="displayLocale">
     <DateRangePickerField
       v-slot="{ segments }"
       class="ui-datepicker__field"
@@ -70,7 +90,7 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
       <DateRangePickerTrigger class="ui-datepicker__trigger" :aria-label="t('dateRange.openCalendar')"><UiIcon name="calendar" :size="16" /></DateRangePickerTrigger>
     </DateRangePickerField>
 
-    <DateRangePickerContent class="ui-datepicker__content" :side-offset="6" :portal="{ to: portalTarget }">
+    <DateRangePickerContent class="ui-datepicker__content" :aria-label="t('dateRange.chooseRange')" :side-offset="6" :portal="{ to: portalTarget }">
       <DateRangePickerArrow class="ui-datepicker__arrow" />
       <DateRangePickerCalendar v-slot="{ weekDays, grid }" class="ui-datepicker__calendar">
         <DateRangePickerHeader class="ui-datepicker__header">
@@ -93,6 +113,10 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
           </DateRangePickerGridBody>
         </DateRangePickerGrid>
       </DateRangePickerCalendar>
+      <div v-if="!readonly" class="ui-datepicker__footer">
+        <UiButton size="sm" @click="pickToday">{{ t('datePicker.today') }}</UiButton>
+        <UiButton size="sm" @click="clear">{{ t('datePicker.clear') }}</UiButton>
+      </div>
     </DateRangePickerContent>
   </DateRangePickerRoot>
 </template>

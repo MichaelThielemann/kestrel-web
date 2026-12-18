@@ -107,6 +107,13 @@ describe('field/Datetime in the site time zone', () => {
     wrapper.unmount()
   })
 
+  it('lets Today and Now of the picker read the site time zone', async () => {
+    useZones('Pacific/Auckland', 'UTC')
+    const wrapper = await mountField({ precision: 'datetime' })
+    expect(wrapper.getComponent(UiDatePicker).props('timeZone')).toBe('Pacific/Auckland')
+    wrapper.unmount()
+  })
+
   it('reads and writes in the zone of the process without a site time zone', async () => {
     useZones('', 'America/New_York')
     const wrapper = await mountField({ precision: 'date' })

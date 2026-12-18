@@ -48,6 +48,7 @@ const single = computed<string | null>({
         :disabled="disabled || zoneUnknown"
         :aria-label="name"
         :locale="lang"
+        :time-zone="zoneName ?? undefined"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"
         :required="!!f.required"

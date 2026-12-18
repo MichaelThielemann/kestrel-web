@@ -1,11 +1,182 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false })
+import { computed, nextTick, onUnmounted, ref, useAttrs, useId, watch } from 'vue'
+import {
+  PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent,
+  ListboxRoot, ListboxContent, ListboxItem, ListboxItemIndicator,
+} from 'reka-ui'
+import UiIcon from './Icon.vue'
+import { noticeIcon } from '../../utils/notice-icon'
+import { parseTimeText, timeSlots, timeTextOf } from '../../utils/time-text'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useT } from '#kestrel-admin/composables/useT'
+
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<{
+    disabled?: boolean
+    readonly?: boolean
+    step?: number
+  }>(),
+  { disabled: false, readonly: false, step: 30 },
+)
 
 const model = defineModel<string | null>()
+const { t } = useT()
+const attrs = useAttrs()
+const { target: portalTarget } = useAdminPortal()
+
+const open = ref(false)
+const text = ref(timeTextOf(model.value))
+const typedInvalid = ref(false)
+const invalidId = useId()
+const listEl = ref<HTMLElement | null>(null)
+const inputEl = ref<HTMLInputElement | null>(null)
+let returnToInput = false
+
+const slots = computed(() => timeSlots(props.step))
+const selected = computed(() => timeTextOf(model.value) || undefined)
+const locked = computed(() => props.disabled || props.readonly)
+
+const inputAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs
+  return rest
+})
+const describedby = computed(() => [attrs['aria-describedby'], typedInvalid.value ? invalidId : undefined].filter(Boolean).join(' ') || undefined)
+const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true ? 'true' : undefined))
+
+watch(model, (v) => {
+  text.value = timeTextOf(v)
+  typedInvalid.value = false
+})
+
+function commit() {
+  const parsed = parseTimeText(text.value)
+  if (parsed === undefined) {
+    typedInvalid.value = true
+    return
+  }
+  typedInvalid.value = false
+  text.value = parsed ?? ''
+  if (parsed !== timeTextOf(model.value) || (parsed === null && model.value != null)) model.value = parsed
+}
+
+function onInput(event: Event) {
+  if (event.target instanceof HTMLInputElement) text.value = event.target.value
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Enter') commit()
+  else if (event.key === 'ArrowDown' && !locked.value) {
+    event.preventDefault()
+    returnToInput = true
+    open.value = true
+  }
+}
+
+function pick(value: unknown) {
+  if (typeof value === 'string') {
+    text.value = value
+    typedInvalid.value = false
+    model.value = value
+  }
+  open.value = false
+}
+
+let scrollFrame: number | null = null
+
+function centreChecked(list: HTMLElement) {
+  const option = list.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (option) list.scrollTop = option.offsetTop - (list.clientHeight - option.offsetHeight) / 2
+}
+
+function onOpenAutoFocus(event: Event) {
+  event.preventDefault()
+  void nextTick(() => {
+    const list = listEl.value?.querySelector<HTMLElement>('[role="listbox"]')
+    if (!list) return
+    list.focus({ preventScroll: true })
+    if (scrollFrame !== null) cancelAnimationFrame(scrollFrame)
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = null
+      centreChecked(list)
+    })
+  })
+}
+
+function onCloseAutoFocus(event: Event) {
+  if (!returnToInput) return
+  event.preventDefault()
+  returnToInput = false
+  inputEl.value?.focus()
+}
+
+onUnmounted(() => {
+  if (scrollFrame !== null) cancelAnimationFrame(scrollFrame)
+  scrollFrame = null
+})
 </script>
 
 <template>
-  <input v-model="model" type="time" :disabled="disabled" class="ui-time">
+  <div class="ui-time" :style="attrs.style">
+    <PopoverRoot v-model:open="open">
+      <PopoverAnchor as-child>
+        <div class="ui-time__control">
+          <input
+            ref="inputEl"
+            v-bind="inputAttrs"
+            :value="text"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            :placeholder="readonly ? '—' : t('timeInput.placeholder')"
+            :disabled="disabled"
+            :readonly="readonly"
+            :aria-invalid="ariaInvalid"
+            :aria-describedby="describedby"
+            class="ui-time__input"
+            :class="attrs.class"
+            @input="onInput"
+            @blur="commit"
+            @keydown="onKeydown"
+          >
+          <PopoverTrigger
+            class="ui-time__toggle"
+            :disabled="locked"
+            :aria-label="t('timeInput.showTimes')"
+            :title="t('timeInput.showTimes')"
+          >
+            <UiIcon name="clock" :size="16" />
+          </PopoverTrigger>
+        </div>
+      </PopoverAnchor>
+      <PopoverPortal :to="portalTarget">
+        <PopoverContent
+          class="ui-time__content"
+          :aria-label="t('timeInput.list')"
+          align="end"
+          :side-offset="4"
+          :collision-padding="8"
+          @open-auto-focus="onOpenAutoFocus"
+          @close-auto-focus="onCloseAutoFocus"
+        >
+          <div ref="listEl">
+          <ListboxRoot :model-value="selected" @update:model-value="pick">
+            <ListboxContent class="ui-time__list" :aria-label="t('timeInput.list')">
+              <ListboxItem v-for="slot in slots" :key="slot" :value="slot" class="ui-time__option">
+                <span>{{ slot }}</span>
+                <ListboxItemIndicator class="ui-time__check"><UiIcon name="check" :size="14" /></ListboxItemIndicator>
+              </ListboxItem>
+            </ListboxContent>
+          </ListboxRoot>
+          </div>
+        </PopoverContent>
+      </PopoverPortal>
+    </PopoverRoot>
+    <p v-if="typedInvalid" :id="invalidId" class="ui-time__invalid">
+      <UiIcon :name="noticeIcon.error" :size="14" />{{ t('timeInput.invalid') }}
+    </p>
+  </div>
 </template>
 
 <style lang="scss">
@@ -14,8 +185,90 @@ const model = defineModel<string | null>()
 
 #{$root} {
   .ui-time {
+    display: block;
+    width: 100%;
+  }
+  .ui-time__control {
+    position: relative;
+  }
+  .ui-time__input {
     @include mixins.input-base;
+    @include mixins.input-placeholder;
+    width: 100%;
+    padding-inline-end: calc(var(--k-h-target-min) + var(--k-space-4));
     font-family: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-time__toggle {
+    @include mixins.focus-ring;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--k-space-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--k-h-target-min);
+    margin-block: auto;
+    block-size: var(--k-h-target-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--k-radius-sm);
+    background: transparent;
+    color: var(--k-text-secondary);
+    cursor: pointer;
+
+    @include mixins.hover {
+      &:not(:disabled) { color: var(--k-text); }
+    }
+    &[data-state='open'] { color: var(--k-accent); }
+    &:disabled { color: var(--k-disabled-text); cursor: not-allowed; }
+  }
+  .ui-time__content {
+    z-index: var(--k-z-popover);
+    min-inline-size: max(8rem, var(--reka-popover-trigger-width, 0px));
+    padding: var(--k-space-4);
+    background: var(--k-bg-surface);
+    border: var(--k-line) solid var(--k-border-strong);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+  }
+  .ui-time__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-line);
+    max-block-size: 12rem;
+    overflow-y: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-time__option {
+    @include mixins.focus-ring;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--k-space-6);
+    min-block-size: var(--k-h-control);
+    padding-inline: var(--k-space-8);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    cursor: pointer;
+
+    &[data-highlighted] { background: var(--k-bg-subtle); }
+    &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
+  }
+  .ui-time__check { color: var(--k-accent); }
+  .ui-time__invalid {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--k-space-4);
+    margin-top: var(--k-space-4);
+    color: var(--k-danger-text);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+
+    > svg { flex: none; }
   }
 }
 </style>

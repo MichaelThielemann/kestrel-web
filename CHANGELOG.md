@@ -131,6 +131,17 @@
   `.toolbar > .ui-tabs`, or reads `.ui-tabs` as the first or only child, now meets `.ui-tabs-frame` there instead.
   Upgrade rule: a selector that places or styles the tab list through its parent or a child combinator targets
   `.ui-tabs-frame` instead of `.ui-tabs`.
+- `KestrelUiTextInput` no longer takes `type="datetime-local"`; its `type` is one of `text`, `password`, `email`, `url`,
+  `search` and `tel`. A date with a time is entered with `KestrelUiDatePicker` and `precision="datetime"`, which takes
+  and gives the same `YYYY-MM-DDTHH:mm` text.
+  Upgrade rule: none; replace such a `KestrelUiTextInput` with `KestrelUiDatePicker precision="datetime"` by hand,
+  `nuxt typecheck` reports the value where it type-checks the template.
+- `KestrelUiTimeInput` is a text field with a list of times instead of the browser's time control. A typed time
+  (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, and a text that is no time
+  of day is marked invalid with a message under the field and leaves the value unchanged. Its `step` prop sets the
+  minutes between the listed times (default 30); a `step`, `min` or `max` attribute given for the browser's control in
+  seconds no longer applies.
+  Upgrade rule: none; a `step` given in seconds becomes a `step` in minutes by hand.
 
 ### Added
 
@@ -622,6 +633,12 @@
   references. `users.secondFactorOff` reads "Not set up" in place of a dash, and the automatic redirects section
   names its reload button with the new `redirects.auto.reload`. A restore action carries `rotate-ccw` everywhere:
   the draft, the restore points and the version history.
+- The calendar of `KestrelUiDatePicker` and `KestrelUiDateRangePicker` closes with a footer. For a date it holds
+  Today and Clear. For a date with a time it holds a time field with Now, then Clear and Apply: a chosen day, the time
+  and Now change the value only on Apply, and closing the calendar otherwise keeps the value. Both pickers take a
+  `timeZone` prop (IANA name, default the browser's zone) that Today and Now read; the datetime field passes the
+  site's zone. Today on a range sets a range of one day; with times it keeps the range's times, or spans 00:00 to
+  23:59.
 - The media page head names the page and holds Upload, New folder and the trash entry; the trash page head holds the
   way back. The path bar, the viewer's folder row, the trash and the upload dialog name the top level All media and
   a folder by its names instead of a slash path; the way back from the trash is labelled Media. The parent folder is
