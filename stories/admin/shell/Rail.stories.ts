@@ -25,7 +25,7 @@ const Rail = defineComponent({
     onUnmounted(() => frame.value?.closest(".admin")?.classList.remove("admin--rail-collapsed"));
     return { frame, toggleLabel, toggleText };
   },
-  template: `<div ref="frame" style="display: flex; height: 560px; border: 1px solid var(--k-border); background: var(--k-bg-canvas)">
+  template: `<div ref="frame" style="display: flex; width: 100%; height: 560px; border: 1px solid var(--k-border); background: var(--k-bg-canvas)">
     <aside class="admin__rail" style="position: relative; height: 100%">
       <a href="/admin" class="rail__brand"><Brand /><span class="rail__brand-word rail__label">kestrel</span></a>
       <div class="rail__nav">
