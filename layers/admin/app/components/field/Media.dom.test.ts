@@ -146,7 +146,7 @@ describe('field/Media load watch', () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: multiple, name: 'gallery', locale: 'en', modelValue: ['f1'] } })
     await vi.waitFor(() => expect(asked).toEqual(['f1']))
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.loadFailed']))
-    expect(wrapper.find('.field-media__item').exists()).toBe(false)
+    expect(wrapper.find('.ui-sort-row').exists()).toBe(false)
 
     failing = false
     await wrapper.setProps({ modelValue: ['f1', 'f2'] })
@@ -564,7 +564,7 @@ describe('field/Media order of a multiple field', () => {
     apiHandler.fn = (_path, options) => byIds(options)
     const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2', 'f3'] }, attachTo: document.body })
     await vi.waitFor(() => expect(names(wrapper)).toHaveLength(3))
-    const rows = wrapper.findAll('li.field-media__item')
+    const rows = wrapper.findAll('li.ui-sort-row')
     rows.forEach((row, i) => {
       row.element.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 38 })
     })

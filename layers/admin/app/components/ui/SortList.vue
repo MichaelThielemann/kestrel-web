@@ -19,17 +19,30 @@ const props = withDefaults(defineProps<{
   reorderable?: boolean
   numbered?: boolean
   warnings?: readonly string[]
-  rowClass?: string
-}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], rowClass: undefined })
+  describedBy?: string
+  invalid?: boolean
+}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], describedBy: undefined, invalid: false })
 
 const emit = defineEmits<{
   move: [from: number, to: number]
   remove: [key: string]
+  empty: []
 }>()
 
 const { t } = useT()
 const hintId = `${useId()}-sort-hint`
 const listRef = ref<HTMLElement | null>(null)
+const rootRef = ref<HTMLElement | null>(null)
+const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+function focusAfterList() {
+  const root = rootRef.value
+  if (!root) return
+  const after = [...(root.parentElement?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
+    .find((el) => !root.contains(el) && (root.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+  const target = after ?? root
+  target.focus()
+}
 const live = ref('')
 
 const lifted = ref<{ key: string; from: number; order: string[] } | null>(null)
@@ -40,8 +53,13 @@ const shown = computed<SortListItem[]>(() => {
   return state.order.map((key) => byKey.get(key)).filter((item): item is SortListItem => item !== undefined)
 })
 
+function announce(text: string) {
+  live.value = ''
+  void nextTick(() => { live.value = text })
+}
+
 const say = (key: string, label: string, pos: number) => {
-  live.value = t(key, { label, pos: pos + 1, total: props.items.length })
+  announce(t(key, { label, pos: pos + 1, total: props.items.length }))
 }
 
 function focusIn(key: string, control: string) {
@@ -68,10 +86,16 @@ function onMove(index: number, dir: -1 | 1) {
 
 function onRemove(key: string) {
   const index = props.items.findIndex((item) => item.key === key)
+  const label = props.items[index]?.label ?? key
   emit('remove', key)
+  announce(t('sortList.removed', { label }))
   void nextTick(() => {
     const next = props.items[Math.min(index, props.items.length - 1)]
     if (next) focusIn(next.key, 'remove')
+    else {
+      emit('empty')
+      focusAfterList()
+    }
   })
 }
 
@@ -140,13 +164,12 @@ const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === 
 </script>
 
 <template>
-  <div class="ui-sort-list">
-    <ul :ref="setList" class="ui-sort-list__rows" role="list" :aria-label="label">
+  <div ref="rootRef" class="ui-sort-list" tabindex="-1">
+    <ul v-show="shown.length" :ref="setList" class="ui-sort-list__rows" role="list" :aria-label="label" :aria-describedby="describedBy" :aria-invalid="invalid ? 'true' : undefined">
       <UiSortRow
         v-for="(item, i) in shown"
         :key="item.key"
         :data-key="item.key"
-        :class="rowClass"
         :label="item.label"
         :index="i"
         :total="shown.length"
@@ -176,7 +199,7 @@ const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === 
         <template #actions><slot name="actions" :item="item" :index="i" /></template>
       </UiSortRow>
     </ul>
-    <p v-if="reorderable" :id="hintId" class="ui-sort-list__vh">{{ t('sortList.keyHint') }}</p>
+    <p v-if="reorderable && shown.length" :id="hintId" class="ui-sort-list__vh">{{ t('sortList.keyHint') }}</p>
     <p class="ui-sort-list__vh" role="status" aria-live="polite">{{ live }}</p>
   </div>
 </template>

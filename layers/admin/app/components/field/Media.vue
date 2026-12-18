@@ -164,13 +164,14 @@ async function onConfirm(picked: string[]) {
           <KestrelUiButton type="button" size="sm" variant="secondary" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
         </KestrelUiAlert>
         <KestrelUiSortList
-          v-if="multiple && listed.length"
+          v-if="multiple"
           class="field-media__list"
-          row-class="field-media__item"
           :items="sortItems"
           :label="name"
           :reorderable="!disabled"
           :removable="!disabled"
+          :described-by="f['aria-describedby']"
+          :invalid="!!error"
           @move="moveItem"
           @remove="removeId"
         >
@@ -196,7 +197,7 @@ async function onConfirm(picked: string[]) {
             <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item, i) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
           </li>
         </ul>
-        <p v-else-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <p v-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
         <KestrelUiButton
           v-if="!disabled && capabilities.has('listMediaFolders')"
           :id="f.id"

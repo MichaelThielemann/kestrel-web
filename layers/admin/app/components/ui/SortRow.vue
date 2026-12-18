@@ -69,11 +69,15 @@ function step(dir: -1 | 1) {
     </button>
     <span v-if="numbered" class="ui-sort-row__pos" aria-hidden="true">{{ index + 1 }}</span>
     <span v-if="slots.lead" class="ui-sort-row__lead"><slot name="lead" /></span>
-    <span class="ui-sort-row__label"><slot name="label">{{ label }}</slot></span>
+    <span class="ui-sort-row__label" :title="label"><slot name="label">{{ label }}</slot></span>
+    <span v-if="warning" class="ui-sort-row__warning" :title="t('sortList.warning')">
+      <UiIcon name="triangle-alert" :size="16" />
+      <span class="ui-sort-row__vh">{{ t('sortList.warning') }}</span>
+    </span>
     <slot name="meta" />
     <slot name="actions" />
     <button
-      v-if="reorderable"
+      v-if="reorderable && total > 1"
       type="button"
       class="ui-sort-row__btn"
       data-sort="up"
@@ -86,7 +90,7 @@ function step(dir: -1 | 1) {
       <UiIcon name="arrow-up" :size="16" />
     </button>
     <button
-      v-if="reorderable"
+      v-if="reorderable && total > 1"
       type="button"
       class="ui-sort-row__btn"
       data-sort="down"
@@ -198,7 +202,6 @@ function step(dir: -1 | 1) {
   }
 
   .ui-sort-row__grip {
-    width: 20px;
     color: var(--k-text-muted);
     cursor: grab;
 
@@ -253,6 +256,16 @@ function step(dir: -1 | 1) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .ui-sort-row__warning {
+    display: inline-flex;
+    flex: none;
+    color: var(--k-warning-icon);
+  }
+
+  .ui-sort-row__vh {
+    @include mixins.sr-only;
   }
 
   .ui-sort-row__drop {

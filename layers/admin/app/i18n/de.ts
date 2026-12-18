@@ -936,6 +936,8 @@ export const de: Record<CatalogKey, string> = {
   'sortList.moved': '{label}, Position {pos} von {total}',
   'sortList.dropped': '{label} an Position {pos} von {total} abgelegt',
   'sortList.cancelled': 'Verschieben abgebrochen, {label} bleibt an Position {pos} von {total}',
+  'sortList.removed': '{label} entfernt',
+  'sortList.warning': 'Braucht Aufmerksamkeit',
   'rectSelect.help': 'Über das Bild ziehen zeichnet den Bereich, Ziehen am Bereich verschiebt ihn, Ziehen an seinen Griffen ändert die Größe; ein Doppelklick setzt einen Punkt. Mit der Tastatur: Pfeiltasten verschieben den Bereich, mit Umschalt in größeren Schritten, Alt und Pfeiltasten ändern die Größe, Eingabe legt ihn an und Entfernen löscht ihn.',
   'rectSelect.fields': 'Bereich in Prozent des Bildes',
   'rectSelect.x': 'Links',

@@ -934,6 +934,8 @@ export const en = {
   'sortList.moved': '{label}, position {pos} of {total}',
   'sortList.dropped': '{label} dropped at position {pos} of {total}',
   'sortList.cancelled': 'Move cancelled, {label} stays at position {pos} of {total}',
+  'sortList.removed': '{label} removed',
+  'sortList.warning': 'Needs attention',
   'rectSelect.help': 'Drag across the image to draw the area, drag the area to move it and its handles to resize it; a double-click sets a point. With the keyboard: the arrow keys move the area, with Shift in larger steps, Alt and the arrow keys resize it, Enter creates it and Delete removes it.',
   'rectSelect.fields': 'Area in percent of the image',
   'rectSelect.x': 'Left',

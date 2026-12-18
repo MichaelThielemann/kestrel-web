@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import SortList from './SortList.vue'
@@ -100,10 +100,38 @@ describe('KestrelUiSortList', () => {
     wrapper.unmount()
   })
 
-  it('emits the key of a removed entry', async () => {
+  it('emits the key of a removed entry and announces the removal', async () => {
     const wrapper = await mountList()
     await wrapper.find('li[data-key="b"] [data-sort="remove"]').trigger('click')
     expect(wrapper.emitted('remove')).toEqual([['b']])
+    expect(live(wrapper)).toBe(interpolate(en['sortList.removed'], { label: 'Ben' }))
+    wrapper.unmount()
+  })
+
+  it('moves focus to the control after the list when its last entry is removed', async () => {
+    const Host = defineComponent({
+      setup() {
+        const list = ref([items[0]!])
+        return () => h('div', [
+          h(SortList, { items: list.value, label: 'Team', removable: true, onRemove: () => { list.value = [] } }),
+          h('button', { type: 'button', class: 'after' }, 'Add'),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    await wrapper.get('[data-sort="remove"]').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(wrapper.get('.after').element)
+    expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.removed'], { label: 'Anna' }))
+    wrapper.unmount()
+  })
+
+  it('shows no arrows for a single entry and keeps a cut label readable through its title', async () => {
+    const wrapper = await mountList({ items: [items[0]!] })
+    expect(wrapper.find('[data-sort="up"]').exists()).toBe(false)
+    expect(wrapper.find('[data-sort="down"]').exists()).toBe(false)
+    expect(wrapper.get('.ui-sort-row__label').attributes('title')).toBe('Anna')
     wrapper.unmount()
   })
 
@@ -114,6 +142,7 @@ describe('KestrelUiSortList', () => {
     expect(wrapper.find('[data-sort="up"]').exists()).toBe(false)
     expect(wrapper.find('[data-sort="remove"]').exists()).toBe(false)
     expect(wrapper.get('li[data-key="c"]').classes()).toContain('is-warning')
+    expect(wrapper.get('li[data-key="c"]').text()).toContain(en['sortList.warning'])
     wrapper.unmount()
   })
 })

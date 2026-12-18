@@ -74,12 +74,13 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
-          v-if="sortItems.length"
           :items="sortItems"
           :label="name"
           :disabled="disabled"
           :reorderable="!disabled"
           :removable="!disabled"
+          :described-by="f['aria-describedby']"
+          :invalid="!!error"
           numbered
           @move="moveChoice"
           @remove="removeChoice"

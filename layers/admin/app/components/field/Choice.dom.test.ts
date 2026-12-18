@@ -73,7 +73,18 @@ describe('field/Choice sortable', () => {
   it('names the add control after the field', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, [])
     expect(wrapper.get('select').attributes('aria-label')).toBe(en['field.choice.addTo'].replace('{name}', 'Colours'))
-    expect(wrapper.find('.ui-sort-list').exists()).toBe(false)
+    expect(wrapper.findAll('li')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('keeps the error on the list when every value is chosen and no add control is left', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'green', 'blue'], { error: 'Pick fewer' })
+    expect(wrapper.find('select').exists()).toBe(false)
+    const list = wrapper.get('ul')
+    expect(list.attributes('aria-invalid')).toBe('true')
+    const described = list.attributes('aria-describedby') ?? ''
+    expect(described).not.toBe('')
+    expect(described.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')).toContain('Pick fewer')
     wrapper.unmount()
   })
 
