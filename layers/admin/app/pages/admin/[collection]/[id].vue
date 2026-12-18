@@ -208,10 +208,7 @@ async function confirmDeleteTranslation() {
       :back-label="plural"
       :unknown-collection="unknownCollection"
     />
-    <template v-else-if="!hasCapability">
-      <KestrelAdminBar :title="plural" />
-      <p class="record__missing">{{ t('capability.unavailable') }}</p>
-    </template>
+    <KestrelRecordNotFound v-else-if="!hasCapability" :back-path="listPath" :back-label="plural" unavailable />
     <template v-else>
     <KestrelAdminBar class="record__bar">
       <template #title>
@@ -318,11 +315,6 @@ async function confirmDeleteTranslation() {
       gap: var(--k-space-8);
       padding: var(--k-space-16) var(--k-space-12);
       border-top: var(--k-line) solid var(--k-border);
-      color: var(--k-text-secondary);
-    }
-
-    &__missing {
-      padding: var(--k-space-12);
       color: var(--k-text-secondary);
     }
 

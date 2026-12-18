@@ -17,4 +17,11 @@ describe('RecordNotFound', () => {
     expect(wrapper.get('h1').text()).toBe(en['editor.notFoundCollectionTitle'])
     expect(wrapper.get('a').text()).toBe(en['editor.notFoundBackDashboard'])
   })
+
+  it('says the list is not available to the account, under the list name, and links back to it', async () => {
+    const wrapper = await mountSuspended(RecordNotFound, { props: { backPath: '/admin/pages', backLabel: 'Pages', unavailable: true } })
+    expect(wrapper.get('h1').text()).toBe('Pages')
+    expect(wrapper.text()).toContain(en['capability.unavailable'])
+    expect(wrapper.get('a').attributes('href')).toBe('/admin/pages')
+  })
 })
