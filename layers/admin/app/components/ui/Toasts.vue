@@ -3,6 +3,7 @@ import { onUnmounted } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { noticeIcon } from '../../utils/notice-icon'
 
 const toasts = useToast()
 const { t } = useT()
@@ -66,10 +67,11 @@ onUnmounted(() => toasts.clear())
             @focusin="toasts.hold(toast.id, 'focus')"
             @focusout="onFocusOut(toast.id, $event)"
           >
+            <KestrelUiIcon :name="noticeIcon[toast.type]" :size="16" class="ui-toast__icon" />
             <span class="ui-toast__msg">{{ toast.message }}</span>
             <KestrelUiButton v-if="toast.action" variant="ghost" size="sm" class="ui-toast__action" @click="leave($event, () => toasts.runAction(toast.id))">{{ toast.action.label }}</KestrelUiButton>
             <button type="button" class="ui-toast__close" :aria-label="t('toast.dismiss')" @click="leave($event, () => toasts.dismiss(toast.id))">
-              <KestrelUiIcon name="x" size="0.875rem" />
+              <KestrelUiIcon name="x" :size="14" />
             </button>
           </div>
         </TransitionGroup>
@@ -98,6 +100,7 @@ onUnmounted(() => toasts.clear())
   }
 
   .ui-toast {
+    --_tone: var(--k-border-strong);
     pointer-events: auto;
     display: flex;
     align-items: center;
@@ -105,40 +108,43 @@ onUnmounted(() => toasts.clear())
     padding: var(--k-space-8) var(--k-space-8) var(--k-space-8) var(--k-space-10);
     background: var(--k-bg-surface);
     color: var(--k-text);
-    border: 1px solid var(--k-border);
-    border-inline-start: 4px solid var(--k-border-strong);
+    border: var(--k-line) solid var(--k-border-strong);
+    border-inline-start: var(--k-line-strong) solid var(--_tone);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
 
-    &--success { border-inline-start-color: var(--k-success); }
-    &--error { border-inline-start-color: var(--k-danger); }
-    &--warning { border-inline-start-color: var(--k-warning-icon); }
-    &--info { border-inline-start-color: var(--k-accent); }
+    &--success { --_tone: var(--k-success); }
+    &--error { --_tone: var(--k-danger); }
+    &--warning { --_tone: var(--k-warning-icon); }
+    &--info { --_tone: var(--k-info); }
+
+    &__icon { flex-shrink: 0; color: var(--_tone); }
 
     &__msg { flex: 1 1 auto; min-width: 0; }
 
     &__action {
       flex-shrink: 0;
-      min-height: 1.5rem;
+      min-height: var(--k-h-target-min);
     }
 
     &__close {
-      @include mixins.focus-ring;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 1.5rem;
-      min-height: 1.5rem;
-      padding: var(--k-space-4);
+      min-width: var(--k-h-target-min);
+      min-height: var(--k-h-target-min);
+      padding: 0;
       border: 0;
       border-radius: var(--k-radius-sm);
       background: transparent;
       color: var(--k-text-secondary);
+      cursor: pointer;
 
-      &:hover { background: var(--k-bg-subtle); color: var(--k-text); }
+      @include mixins.hover { background: var(--k-bg-subtle); color: var(--k-text); }
+      &:active { background: var(--k-bg-active); color: var(--k-text); }
     }
   }
 

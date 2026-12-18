@@ -74,7 +74,9 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   amount, so a ring at its edge stays whole.
 - A selected item shows more than a tint: a mark in `accent` (bar, check or border) and text in semibold. The rail's
   current item draws a 4 × 24 px bar in `accent` at the rail's leading edge.
-- A status, error or warning carries a word or an icon, never colour alone.
+- A status, error or warning carries a word or an icon, never colour alone. The alert and the toast share one
+  look for their four tones (`info`, `success`, `warning`, `error`): the tone's icon from `utils/notice-icon.ts`
+  in the tone's colour, a `line-strong` bar on the leading edge, and, on the alert, the tone's tint as its ground.
 
 ## Tokens the shared palette lacks
 

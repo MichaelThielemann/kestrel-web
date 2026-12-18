@@ -129,4 +129,19 @@ describe('Toasts', () => {
     expect(useToast().items).toEqual([])
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it.each([
+    ['success', 'circle-check'],
+    ['info', 'info'],
+    ['warning', 'triangle-alert'],
+    ['error', 'circle-x'],
+  ] as const)('shows a %s toast with its own icon, hidden from assistive technology', async (type, icon) => {
+    useToast().push(type, 'Message')
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+    const glyph = document.body.querySelector(`.ui-toast--${type} .ui-toast__icon`)
+    expect(glyph?.getAttribute('data-icon')).toBe(icon)
+    expect(glyph?.getAttribute('aria-hidden')).toBe('true')
+    wrapper.unmount()
+  })
 })

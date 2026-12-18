@@ -17,4 +17,22 @@ describe('KestrelUiAlert', () => {
     const wrapper = await mountSuspended(Alert, { props: { variant: 'warning', live: 'off' }, slots: { default: 'Text' } })
     expect(wrapper.attributes('role')).toBe('note')
   })
+
+  it.each([
+    ['info', 'info'],
+    ['success', 'circle-check'],
+    ['warning', 'triangle-alert'],
+    ['error', 'circle-x'],
+  ] as const)('shows a %s alert with its own icon, hidden from assistive technology', async (variant, icon) => {
+    const wrapper = await mountSuspended(Alert, { props: { variant }, slots: { default: 'Text' } })
+    const glyph = wrapper.get('.ui-alert__icon')
+    expect(glyph.attributes('data-icon')).toBe(icon)
+    expect(glyph.attributes('aria-hidden')).toBe('true')
+  })
+
+  it('renders the title above the body when one is given', async () => {
+    const wrapper = await mountSuspended(Alert, { slots: { title: 'Heads up', default: 'Body text' } })
+    expect(wrapper.get('.ui-alert__title').text()).toBe('Heads up')
+    expect(wrapper.get('.ui-alert__body').text()).toBe('Body text')
+  })
 })

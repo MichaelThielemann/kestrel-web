@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'info' | 'success' | 'warning' | 'error'
+    variant?: NoticeTone
     live?: 'auto' | 'off'
   }>(),
   { variant: 'info', live: 'auto' },
@@ -17,8 +18,11 @@ const role = computed(() => {
 
 <template>
   <div class="ui-alert" :class="`ui-alert--${variant}`" :role="role">
-    <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>
-    <div class="ui-alert__body"><slot /></div>
+    <KestrelUiIcon :name="noticeIcon[variant]" :size="16" class="ui-alert__icon" />
+    <div class="ui-alert__content">
+      <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>
+      <div class="ui-alert__body"><slot /></div>
+    </div>
   </div>
 </template>
 
@@ -27,30 +31,51 @@ const role = computed(() => {
 
 #{$root} {
   .ui-alert {
+    --_tone: var(--k-info);
+    --_tint: var(--k-info-tint);
+    --_text: var(--k-info-text);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--k-space-8);
     padding: var(--k-space-8) var(--k-space-10);
-    border: 1px solid var(--k-border);
-    border-inline-start-width: 4px;
+    border: var(--k-line) solid var(--k-border);
+    border-inline-start: var(--k-line-strong) solid var(--_tone);
     border-radius: var(--k-radius-md);
-    background: var(--k-bg-surface);
+    background: var(--_tint);
+    color: var(--k-text);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
 
-    &__title {
-      font-weight: var(--k-weight-bold);
-      margin-bottom: var(--k-space-4);
+    &__icon {
+      margin-top: var(--k-space-2);
+      color: var(--_tone);
     }
 
-    &--info {
-      border-inline-start-color: var(--k-accent);
+    &__content {
+      flex: 1 1 auto;
+      min-width: 0;
     }
+
+    &__title {
+      margin-bottom: var(--k-space-4);
+      color: var(--_text);
+      font-weight: var(--k-weight-semibold);
+    }
+
     &--success {
-      border-inline-start-color: var(--k-success);
+      --_tone: var(--k-success);
+      --_tint: var(--k-success-tint);
+      --_text: var(--k-success-text);
     }
     &--warning {
-      border-inline-start-color: var(--k-warning-icon);
+      --_tone: var(--k-warning-icon);
+      --_tint: var(--k-warning-tint);
+      --_text: var(--k-warning-text);
     }
     &--error {
-      border-inline-start-color: var(--k-danger);
+      --_tone: var(--k-danger);
+      --_tint: var(--k-danger-tint);
+      --_text: var(--k-danger-text);
     }
   }
 }
