@@ -131,6 +131,8 @@ describe('KestrelUiSortList', () => {
     const wrapper = await mountList({ items: [items[0]!] })
     expect(wrapper.find('[data-sort="up"]').exists()).toBe(false)
     expect(wrapper.find('[data-sort="down"]').exists()).toBe(false)
+    expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
+    expect(wrapper.find('.ui-sort-row__grip-room').exists()).toBe(true)
     expect(wrapper.get('.ui-sort-row__label').attributes('title')).toBe('Anna')
     wrapper.unmount()
   })

@@ -212,6 +212,7 @@ const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === 
   .ui-sort-list {
     position: relative;
     min-width: 0;
+    container: sort-list / inline-size;
   }
 
   .ui-sort-list__rows {

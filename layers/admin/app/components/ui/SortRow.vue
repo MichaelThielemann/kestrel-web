@@ -47,8 +47,9 @@ function step(dir: -1 | 1) {
     :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'is-dragging': dragging || lifted, 'is-warning': warning }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
+    <span v-if="reorderable && total < 2" class="ui-sort-row__grip-room" aria-hidden="true"></span>
     <button
-      v-if="reorderable"
+      v-else-if="reorderable"
       type="button"
       class="ui-sort-row__grip"
       data-sort="grip"
@@ -56,7 +57,7 @@ function step(dir: -1 | 1) {
       :aria-describedby="hintId"
       :aria-pressed="lifted ? 'true' : 'false'"
       :title="t('sortList.gripTitle')"
-      :disabled="disabled || total < 2"
+      :disabled="disabled"
       :style="{ touchAction: 'none' }"
       @keydown="emit('gripKeydown', $event)"
       @blur="emit('gripBlur', $event)"
@@ -69,12 +70,14 @@ function step(dir: -1 | 1) {
     </button>
     <span v-if="numbered" class="ui-sort-row__pos" aria-hidden="true">{{ index + 1 }}</span>
     <span v-if="slots.lead" class="ui-sort-row__lead"><slot name="lead" /></span>
-    <span class="ui-sort-row__label" :title="label"><slot name="label">{{ label }}</slot></span>
+    <span class="ui-sort-row__body">
+      <span class="ui-sort-row__label" :title="label"><slot name="label">{{ label }}</slot></span>
+      <slot name="meta" />
+    </span>
     <span v-if="warning" class="ui-sort-row__warning" :title="t('sortList.warning')">
       <UiIcon name="triangle-alert" :size="16" />
       <span class="ui-sort-row__vh">{{ t('sortList.warning') }}</span>
     </span>
-    <slot name="meta" />
     <slot name="actions" />
     <button
       v-if="reorderable && total > 1"
@@ -246,6 +249,25 @@ function step(dir: -1 | 1) {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+  }
+
+  .ui-sort-row__grip-room {
+    flex: none;
+    width: var(--k-h-control-sm);
+  }
+
+  .ui-sort-row__body {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+  }
+
+  @container sort-list (max-width: 20rem) {
+    .ui-sort-row__body {
+      flex-direction: column;
+      align-items: stretch;
     }
   }
 
