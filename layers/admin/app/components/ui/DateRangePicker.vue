@@ -19,6 +19,7 @@ const props = withDefaults(
   defineProps<{
     precision?: IsoPrecision
     disabled?: boolean
+    readonly?: boolean
     locale?: string
 
     ariaLabel?: string
@@ -27,7 +28,7 @@ const props = withDefaults(
     warning?: boolean
     required?: boolean
   }>(),
-  { precision: 'datetime', disabled: false },
+  { precision: 'datetime', disabled: false, readonly: false },
 )
 const model = defineModel<{ start: string; end: string } | null>()
 
@@ -48,7 +49,7 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
 </script>
 
 <template>
-  <DateRangePickerRoot v-model="value" :granularity="granularity" :disabled="disabled" :locale="displayLocale">
+  <DateRangePickerRoot v-model="value" :granularity="granularity" :disabled="disabled" :readonly="readonly" :locale="displayLocale">
     <DateRangePickerField
       v-slot="{ segments }"
       class="ui-datepicker__field"

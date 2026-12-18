@@ -15,4 +15,12 @@ describe('KestrelUiDatePicker warning', () => {
     onTestFinished(() => wrapper.unmount())
     expect(wrapper.get('.ui-datepicker__field').attributes('data-warning')).toBe('true')
   })
+
+  it('marks the date field read-only without disabling it', async () => {
+    const wrapper = await mountSuspended(DatePicker, { props: { precision: 'date', modelValue: null, readonly: true } })
+    onTestFinished(() => wrapper.unmount())
+    const field = wrapper.get('.ui-datepicker__field')
+    expect(field.attributes('data-readonly')).toBeDefined()
+    expect(field.attributes('data-disabled')).toBeUndefined()
+  })
 })

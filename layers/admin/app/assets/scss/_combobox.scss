@@ -51,6 +51,7 @@
     &__chip-remove,
     &__chip-move {
       @include focus-ring;
+      inline-size: var(--k-h-target-min);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -65,8 +66,6 @@
       line-height: 1;
     }
     &__chip-remove {
-      inline-size: var(--k-h-target-min);
-
       @include hover {
         &:not(:disabled) {
           background: var(--k-bg-active);

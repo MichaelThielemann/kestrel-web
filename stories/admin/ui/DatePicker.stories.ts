@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { ref } from "vue";
 import DatePicker from "#kestrel-admin/components/ui/DatePicker.vue";
+import Field from "#kestrel-admin/components/ui/Field.vue";
 import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
 
 const meta = {
@@ -46,9 +47,21 @@ export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker_
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const Invalid: Story = { args: { invalid: true } };
-export const Warning: Story = { args: { warning: true } };
+export const ReadOnly: Story = { args: { readonly: true } };
+export const Warning: Story = {
+  render: (args) => ({
+    components: { DatePicker, Field },
+    setup: () => ({ args }),
+    template: `
+      <div style="max-width: 24rem">
+        <Field v-slot="f" label="Veröffentlichung" warning="Das Datum liegt in der Vergangenheit.">
+          <DatePicker v-bind="args" :warning="f.class === 'is-warning'" :describedby="f['aria-describedby']" />
+        </Field>
+      </div>`,
+  }),
+};
 
-const STATES = ["normal", "hover", "pressed", "focus", "error", "warning", "disabled"] as const;
+const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "warning", "disabled"] as const;
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -70,6 +83,7 @@ export const Matrix: Story = {
               :aria-label="'Veröffentlichungsdatum ' + state"
               :invalid="state === 'error'"
               :warning="state === 'warning'"
+              :readonly="state === 'readonly'"
               :disabled="state === 'disabled'"
             />
           </div>
