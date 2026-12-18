@@ -11,11 +11,13 @@ const props = defineProps<{
   current: string
 
   translations?: Record<string, boolean>
+  disabled?: boolean
 }>()
 
 const { locales } = useContentLocales()
 const { t } = useT()
 const viewOnly = useViewOnly()
+const locked = computed(() => props.disabled === true && !viewOnly.value)
 
 const base = computed(() => (props.mode === 'single' ? `/admin/${props.collection}` : `/admin/${props.collection}/${props.id}`))
 const linkTo = (loc: string): string => `${base.value}?locale=${encodeURIComponent(loc)}`
@@ -32,6 +34,14 @@ const up = (s: string) => s.toUpperCase()
         :class="{ 'locale-bar__item--missing': !translated(loc) }"
         aria-current="true"
       ><KestrelUiIcon name="check" :size="14" />{{ up(loc) }}</span>
+
+      <span
+        v-else-if="locked"
+        class="locale-bar__item locale-bar__btn locale-bar__btn--locked"
+        role="link"
+        aria-disabled="true"
+        :aria-label="up(loc)"
+      >{{ up(loc) }}</span>
 
       <NuxtLink
         v-else-if="translated(loc)"
@@ -122,6 +132,17 @@ const up = (s: string) => s.toUpperCase()
       }
       &--add {
         border-style: dashed;
+      }
+      &--locked {
+        border-color: var(--k-disabled-border);
+        background: var(--k-disabled-bg);
+        color: var(--k-disabled-text);
+        cursor: not-allowed;
+
+        @include mixins.hover {
+          border-color: var(--k-disabled-border);
+          color: var(--k-disabled-text);
+        }
       }
     }
   }

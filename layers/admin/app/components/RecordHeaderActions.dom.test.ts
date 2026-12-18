@@ -97,7 +97,7 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).not.toContain(en['common.publish'])
 
     expect(wrapper.text()).toContain(en['common.cancel'])
-    expect(wrapper.text()).toContain(en['common.delete'])
+    expect(wrapper.findAll('button').some((el) => el.text() === en['common.delete'])).toBe(false)
     expect(wrapper.text()).toContain(en['common.save'])
 
     const words = wrapper.findAll('.editor-status__word, .editor-status-live__word')
@@ -112,7 +112,34 @@ describe('RecordHeaderActions', () => {
     await trigger.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)
-    expect(items).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['common.publish']])
+    expect(items).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['common.publish'], en['common.delete']])
+  })
+
+  it('puts the menu after cancel and save on a phone, ahead of the status', async () => {
+    stubMatchMedia(true)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    const main = wrapper.get('.record-actions__main')
+    expect(main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())).toEqual([en['common.cancel'], en['common.save'], en['editor.moreActions']])
+    expect(wrapper.get('.record-actions').element.lastElementChild).toBe(main.element)
+  })
+
+  it('disables delete while the record saves', async () => {
+    stubMatchMedia('desktop')
+    const wide = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, saving: true }, attachTo: document.body })
+    expect(wide.findAll('button').find((el) => el.text() === en['common.delete'])?.attributes('disabled')).toBeDefined()
+    wide.unmount()
+
+    stubMatchMedia('phone')
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, saving: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const remove = Array.from(document.querySelectorAll('.ui-menu__item')).find((el) => el.textContent === en['common.delete'])
+    expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
   })
 
   it('never marks the actions row itself as clipping overflow', async () => {
@@ -148,7 +175,7 @@ describe('RecordHeaderActions', () => {
 
   it('shows the history entry directly on a phone when the menu would hold nothing else without the write verb', async () => {
     stubMatchMedia(true)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false, workflow: undefined }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false, canDelete: false, workflow: undefined }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -188,7 +215,7 @@ describe('RecordHeaderActions', () => {
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item'))
-    expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.publish']])
+    expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.publish'], en['common.delete']])
     items.find((el) => el.textContent === en['editor.duplicate'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await vi.waitFor(() => expect(wrapper.emitted('duplicate')).toEqual([[]]))
   })
@@ -221,7 +248,7 @@ describe('RecordHeaderActions', () => {
       await vi.waitFor(() => expect(wrapper.emitted('delete')).toEqual([[]]))
     })
 
-    it.each([['gone', { gone: true }], ['deleting', { deleting: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
+    it.each([['gone', { gone: true }], ['deleting', { deleting: true }], ['saving', { saving: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
       const { items } = await openCompactMenu(props)
       const remove = items.find((el) => el.textContent === en['common.delete'])
       expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()

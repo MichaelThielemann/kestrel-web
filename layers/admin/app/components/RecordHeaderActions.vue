@@ -54,7 +54,7 @@ const NO_CHANGES_ID = 'record-editor-no-changes'
 const compactItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
   ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
-  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.gone || props.deleting, danger: true }] : []),
+  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
 ])
 
 const hasLeading = computed(() => props.showHistory || props.canDuplicate || props.canDelete)
@@ -77,6 +77,7 @@ const overflowItems = computed<MenuItem[]>(() => [
           : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
+  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
 ])
 
 const overflowHandlers: Record<string, () => void> = {
@@ -120,16 +121,7 @@ function onOverflowSelect(value: string) {
         @select="onOverflowSelect"
       ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
     </template>
-    <KestrelUiButton v-else-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
-    <KestrelUiActionMenu
-      v-else-if="overflowItems.length"
-      :items="overflowItems"
-      :label="t('editor.moreActions')"
-      :busy="duplicating"
-      trigger-class="ui-button--icon ui-button--icon-sm"
-      @select="onOverflowSelect"
-    ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-    <KestrelUiButton v-if="canDelete && (isPhone || !isCompact)" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+    <KestrelUiButton v-if="canDelete && !isPhone && !isCompact" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
 
     <span v-if="!isPhone && canWrite && hasLeading" class="record-actions__sep" aria-hidden="true" />
     <KestrelEditHistoryButtons v-if="!isPhone && canWrite" :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
@@ -170,6 +162,17 @@ function onOverflowSelect(value: string) {
       <template v-if="!isPhone">
         <KestrelUiButton v-if="publishFirst" type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
         <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+      </template>
+      <template v-else>
+        <KestrelUiButton v-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
+        <KestrelUiActionMenu
+          v-else-if="overflowItems.length"
+          :items="overflowItems"
+          :label="t('editor.moreActions')"
+          :busy="duplicating || deleting"
+          trigger-class="ui-button--icon ui-button--icon-sm"
+          @select="onOverflowSelect"
+        ><KestrelUiSpinner v-if="duplicating || deleting" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
       </template>
     </div>
   </div>

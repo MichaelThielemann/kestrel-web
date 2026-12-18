@@ -65,4 +65,10 @@ describe('LocaleBar', () => {
     expect(current.text()).toBe('DE')
     expect(current.find('svg').exists()).toBe(true)
   })
+
+  it('offers no other language while the entry saves', async () => {
+    const wrapper = await mountSuspended(LocaleBar, { props: { ...props, disabled: true } })
+    expect(wrapper.findAll('a')).toHaveLength(0)
+    expect(wrapper.findAll('[aria-disabled="true"]').map((el) => el.text())).toEqual(['EN', 'FR'])
+  })
 })
