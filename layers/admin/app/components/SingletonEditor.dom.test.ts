@@ -1,7 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
+import type { EditorExpose } from '../utils/editor-expose'
+import SingletonActions from './SingletonActions.vue'
 import SingletonEditor from './SingletonEditor.vue'
 
 const stubs = { KestrelCollectionEditor: true, KestrelRedirectsAuto: true, KestrelEditorStatus: true }
@@ -71,19 +73,20 @@ describe('SingletonEditor', () => {
     await vi.waitFor(() => expect(calls).toEqual(['undo']))
   })
 
-  it('puts its actions into the bar of the page instead of a bar of its own when the page names one', async () => {
+  it('leaves the bar to the page when asked, and exposes its editor for the page to render the actions', async () => {
     stubMatchMedia(false)
-    const target = document.createElement('div')
-    target.id = 'page-bar-actions'
-    document.body.append(target)
-    onTestFinished(() => target.remove())
-    const wrapper = await mountSuspended(SingletonEditor, {
-      props: { collection: 'settings', title: 'Settings', actionsTo: '#page-bar-actions' },
-      global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } },
-      attachTo: document.body,
+    const Page = defineComponent({
+      setup() {
+        const singleton = ref<{ editor: EditorExpose | null } | null>(null)
+        return () => h('div', [
+          h(SingletonActions, { editor: singleton.value?.editor ?? null }),
+          h(SingletonEditor, { ref: singleton, collection: 'settings', title: 'Settings', bar: false }),
+        ])
+      },
     })
+    const wrapper = await mountSuspended(Page, { global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    await vi.waitFor(() => expect(target.querySelector(`[aria-label="${en['history.undo']}"]`)).not.toBeNull())
     expect(wrapper.find('.singleton__bar').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.find(`.singleton-actions [aria-label="${en['history.undo']}"]`).exists()).toBe(true))
   })
 })

@@ -7,7 +7,6 @@ const appDir = fileURLToPath(new URL('..', import.meta.url))
 
 const PORTAL_TARGET = ':to="portalTarget"'
 const NESTED_PORTAL_TARGET = ':portal="{ to: portalTarget }"'
-const IN_PAGE_TARGETS: Record<string, string> = { 'components/SingletonEditor.vue': ':to="actionsTo"' }
 
 const NESTED_PORTAL_COMPONENTS = ['DatePickerContent', 'DateRangePickerContent']
 const HOST_FILE = 'components/ui/PortalHost.vue'
@@ -62,8 +61,6 @@ describe('portal targets', () => {
       const name = relative(appDir, file)
       for (const opening of openingTags(source, 'Teleport')) {
         if (name === HOST_FILE ? opening.includes('to="body"') : opening.includes(PORTAL_TARGET)) continue
-        const inPage = IN_PAGE_TARGETS[name]
-        if (inPage !== undefined && opening.includes(inPage)) continue
         offenders.push(`${name}: <Teleport> ${opening}`)
       }
     }

@@ -4,10 +4,10 @@ import type { MenuItem } from './ui/Menu.vue'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   editor: EditorExpose | null
-  formId: string
-}>()
+  formId?: string
+}>(), { formId: 'singleton-editor' })
 
 const { t } = useT()
 const NO_CHANGES_ID = 'singleton-editor-no-changes'

@@ -9,25 +9,24 @@ withDefaults(defineProps<{
   title: string
   localeParam?: string
   heading?: boolean
-  actionsTo?: string
-}>(), { localeParam: undefined, heading: true, actionsTo: undefined })
+  bar?: boolean
+}>(), { localeParam: undefined, heading: true, bar: true })
 
 const { t } = useT()
 
 const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
 
+defineExpose({ editor: editorRef })
+
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
 </script>
 
 <template>
   <section class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
-    <KestrelAdminBar v-if="!actionsTo" class="singleton__bar" :title="heading ? title : undefined">
+    <KestrelAdminBar v-if="bar" class="singleton__bar" :title="heading ? title : undefined">
       <KestrelSingletonActions :editor="editorRef" :form-id="EDITOR_FORM_ID" />
     </KestrelAdminBar>
-    <Teleport v-else defer :to="actionsTo">
-      <KestrelSingletonActions :editor="editorRef" :form-id="EDITOR_FORM_ID" />
-    </Teleport>
     <KestrelCollectionEditor
       id="single"
       ref="editorRef"
