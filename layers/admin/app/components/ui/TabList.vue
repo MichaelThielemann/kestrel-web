@@ -55,9 +55,17 @@ function updateFade() {
 }
 
 function revealSelected() {
-  if (props.orientation === 'vertical') return
+  const el = list.value
+  if (!el || props.orientation === 'vertical') return
   const tab = document.getElementById(`${props.idPrefix}-tab-${props.modelValue}`)
-  if (tab && typeof tab.scrollIntoView === 'function') tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (!tab || !el.contains(tab)) return
+  const style = getComputedStyle(el)
+  const padLeft = Number.parseFloat(style.scrollPaddingLeft) || 0
+  const padRight = Number.parseFloat(style.scrollPaddingRight) || 0
+  const frame = el.getBoundingClientRect()
+  const box = tab.getBoundingClientRect()
+  if (box.left < frame.left + padLeft) el.scrollLeft += box.left - frame.left - padLeft
+  else if (box.right > frame.right - padRight) el.scrollLeft += box.right - frame.right + padRight
 }
 
 onMounted(() => {

@@ -151,28 +151,58 @@ describe('KestrelUiTabList', () => {
     wrapper.unmount()
   })
   describe('the selected tab', () => {
-    const revealed: string[] = []
-    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const TAB_BOXES: Record<string, [number, number]> = { 'tiles-tab-focus': [0, 60], 'tiles-tab-wide': [60, 120], 'tiles-tab-square': [120, 180] }
+    const scrolled = new WeakMap<Element, number>()
+    const listScroll: number[] = []
+    const patched = ['scrollLeft', 'getBoundingClientRect', 'scrollIntoView'] as const
+    const originals = new Map(patched.map((name) => [name, Object.getOwnPropertyDescriptor(name === 'scrollLeft' ? Element.prototype : name === 'scrollIntoView' ? HTMLElement.prototype : Element.prototype, name)]))
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
 
     afterEach(() => {
-      revealed.splice(0)
-      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
-      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      listScroll.splice(0)
+      for (const name of patched) {
+        const target = name === 'scrollIntoView' ? HTMLElement.prototype : Element.prototype
+        const original = originals.get(name)
+        if (original) Object.defineProperty(target, name, original)
+        else Reflect.deleteProperty(target, name)
+      }
     })
 
-    it('comes into view in a scrolling list when the list mounts and whenever the selection changes', async () => {
-      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    it('scrolls only the list to it when the list mounts and whenever the selection changes, and leaves the page where it is', async () => {
+      let pageScrolls = 0
+      Object.defineProperty(Element.prototype, 'scrollLeft', {
         configurable: true,
-        value(this: HTMLElement, options: ScrollIntoViewOptions) {
-          if (this.getAttribute('role') === 'tab') revealed.push(`${this.id} ${options.inline ?? ''} ${options.block ?? ''}`)
+        get(this: Element) { return scrolled.get(this) ?? 0 },
+        set(this: Element, value: number) {
+          scrolled.set(this, value)
+          if (this.getAttribute('role') === 'tablist') listScroll.push(value)
         },
       })
+      Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
+        configurable: true,
+        value(this: Element) {
+          if (this.getAttribute('role') === 'tablist') return rect(0, 100)
+          const box = TAB_BOXES[this.id]
+          const offset = scrolled.get(this.closest('[role="tablist"]') ?? this) ?? 0
+          return box ? rect(box[0] - offset, box[1] - offset) : rect(0, 0)
+        },
+      })
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value() { pageScrolls += 1 } })
+      const before = [window.scrollX, window.scrollY]
+
       const wrapper = await mountTabs({ variant: 'segmented', modelValue: 'square' })
-      expect(revealed).toEqual(['tiles-tab-square nearest nearest'])
+      expect(listScroll).toEqual([80])
 
       await wrapper.setProps({ modelValue: 'wide' })
       await nextTick()
-      expect(revealed).toEqual(['tiles-tab-square nearest nearest', 'tiles-tab-wide nearest nearest'])
+      expect(listScroll).toEqual([80, 60])
+
+      await wrapper.setProps({ modelValue: 'focus' })
+      await nextTick()
+      expect(listScroll).toEqual([80, 60, 0])
+
+      expect(pageScrolls).toBe(0)
+      expect([window.scrollX, window.scrollY]).toEqual(before)
       wrapper.unmount()
     })
   })
