@@ -125,9 +125,16 @@
   queries measure the inspector, not the window. A field row stacks its fields when the container is under 22rem. Check
   such a component at 288 px and size it with container queries (`@container`) rather than media queries.
   Upgrade rule: none; the layout of a component cannot be read from its code.
+- `KestrelUiTabList` renders an outer `.ui-tabs-frame` element around its tab list, which holds the scroll chevrons. A
+  `class` or `style` given to the component still lands on the inner `.ui-tabs` element, but a stylesheet that
+  styles the tab list through its parent, places it in a grid or flex layout by a child selector such as
+  `.toolbar > .ui-tabs`, or reads `.ui-tabs` as the first or only child, now meets `.ui-tabs-frame` there instead.
+  Upgrade rule: none; a selector that reaches the tab list through its position cannot be told apart in code.
 
 ### Added
 
+- `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
+  A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
 - `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
   itself, and `bar` (default `true`). With `:bar="false"` it renders no bar of its own, and the page renders
   `<KestrelSingletonActions :editor="ref.editor" />` (undo, status and save) in its own admin bar, with the `editor`
@@ -919,11 +926,10 @@
   status line and the version history; the head of a version in the history no longer spells out the weekday and
   the full month.
 - A tab list with more tabs than fit shows a chevron button on each clipped edge that scrolls the tabs along, and the
-  selected tab scrolls into view when the list appears or the selection changes. `KestrelUiTabList` now renders an
-  outer `.ui-tabs-frame` element around the tab list; a `class` or `style` given to the component still lands on the
-  inner `.ui-tabs` element.
-- `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
-  A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
+  selected tab scrolls into view within the list when the list appears or the selection changes; the page itself
+  does not move.
+- In the System › Events view, only "Insights → Live" in the sentence under the counts is the link.
+- A value in Insights › Configuration that wraps over several lines keeps its copy button beside the first line.
 - Insights › Pipelines explains the dashed frame around an atomic group beside its count, and that count and the
   modules count name what they count ("12 of 142 pipelines").
 - Table heads in the admin stay at the top while their page scrolls; a table scrolls sideways in a region of its own
@@ -1386,6 +1392,8 @@
 
 ### Upgrading
 
+- A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
+  `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.
 - Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses
   `replication.noteTitle` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
   `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
@@ -1399,8 +1407,10 @@
   `insights.pipelineListCount_one` / `insights.pipelineListCount_other`. `field.mounts.moves` and
   `field.mounts.movesOf` became `field.mounts.moves_one` / `field.mounts.moves_other` and `field.mounts.limit`;
   `field.mounts.path` now reads "Addresses like {path}" and takes `field.mounts.pathExample` as the example address.
-  `delivery.exportDone` became `delivery.exportDone_one` / `delivery.exportDone_other`. An override of an old key in
-  `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
+  `delivery.exportDone` became `delivery.exportDone_one` / `delivery.exportDone_other`. `events.seeInsights` became
+  `events.seeInsightsAt`, a sentence with a `{place}` slot, and `events.insightsLive`, the link text that fills it.
+  An override of an old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the
+  unknown key.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
