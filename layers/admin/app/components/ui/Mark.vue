@@ -4,12 +4,11 @@ import { MARK_VIEWBOX, markCut, markCuts } from '../../utils/kestrel-mark'
 
 const props = withDefaults(defineProps<{ size?: number; label?: string }>(), { size: 32, label: undefined })
 
-const body = computed(() => markCuts[markCut(props.size)])
+const shapes = computed(() => markCuts[markCut(props.size)])
 </script>
 
 <template>
-  <!-- eslint-disable-next-line vue/no-v-html -- constant markup from kestrel-mark.ts, never user input -->
-  <svg v-html="body"
+  <svg
     class="ui-mark"
     :width="size"
     :height="size"
@@ -17,7 +16,16 @@ const body = computed(() => markCuts[markCut(props.size)])
     :role="label ? 'img' : undefined"
     :aria-label="label || undefined"
     :aria-hidden="label ? undefined : 'true'"
-  />
+  >
+    <path
+      v-for="(shape, index) in shapes"
+      :key="index"
+      :d="shape.d"
+      :transform="shape.transform"
+      :fill-rule="shape.evenOdd ? 'evenodd' : undefined"
+      fill="currentColor"
+    />
+  </svg>
 </template>
 
 <style lang="scss">
