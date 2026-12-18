@@ -70,5 +70,20 @@ describe('SingletonEditor', () => {
     items[0]?.click()
     await vi.waitFor(() => expect(calls).toEqual(['undo']))
   })
-})
 
+  it('puts its actions into the bar of the page instead of a bar of its own when the page names one', async () => {
+    stubMatchMedia(false)
+    const target = document.createElement('div')
+    target.id = 'page-bar-actions'
+    document.body.append(target)
+    onTestFinished(() => target.remove())
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'settings', title: 'Settings', actionsTo: '#page-bar-actions' },
+      global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(target.querySelector(`[aria-label="${en['history.undo']}"]`)).not.toBeNull())
+    expect(wrapper.find('.singleton__bar').exists()).toBe(false)
+  })
+})
