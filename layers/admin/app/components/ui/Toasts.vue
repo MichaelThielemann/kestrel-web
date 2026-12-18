@@ -103,7 +103,7 @@ onUnmounted(() => toasts.clear())
     --_tone: var(--k-border-strong);
     pointer-events: auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--k-space-8);
     padding: var(--k-space-8) var(--k-space-8) var(--k-space-8) var(--k-space-10);
     background: var(--k-bg-surface);
@@ -120,9 +120,9 @@ onUnmounted(() => toasts.clear())
     &--warning { --_tone: var(--k-warning-icon); }
     &--info { --_tone: var(--k-info); }
 
-    &__icon { flex-shrink: 0; color: var(--_tone); }
+    &__icon { flex-shrink: 0; margin-block-start: var(--k-space-4); color: var(--_tone); }
 
-    &__msg { flex: 1 1 auto; min-width: 0; }
+    &__msg { flex: 1 1 auto; min-width: 0; padding-block: var(--k-space-2); }
 
     &__action {
       flex-shrink: 0;

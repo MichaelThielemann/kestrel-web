@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { deliveryReference } from '../utils/delivery-reference'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
@@ -110,7 +111,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
           <span class="editor-status__word">{{ save.word }}</span>
         </KestrelUiButton>
       </template>
-      <KestrelEditorStatusDetail :detail="save.detail" />
+      <EditorStatusDetail :detail="save.detail" />
     </KestrelUiPopover>
 
     <KestrelUiPopover v-if="live" side="bottom" align="start">
@@ -121,7 +122,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
           <span class="editor-status-live__word">{{ live.word }}</span>
         </KestrelUiButton>
       </template>
-      <KestrelEditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
+      <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
     </KestrelUiPopover>
 
     <a v-if="online && publicUrl" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">

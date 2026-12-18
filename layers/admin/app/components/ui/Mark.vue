@@ -49,7 +49,9 @@ const shapes = computed(() => markCuts[markCut(props.size)])
       .ui-mark__wing-right,
       .ui-mark__wing-left {
         transform-box: fill-box;
-        animation: 400ms ease-in-out infinite;
+        animation-duration: 400ms;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
       }
       .ui-mark__wing-right {
         transform-origin: 0% 72%;

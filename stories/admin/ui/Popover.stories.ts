@@ -72,3 +72,23 @@ export const LongText: Story = {
       </div>`,
   }),
 };
+export const WithAction: Story = {
+  render: (args) => ({
+    components: { Popover },
+    setup() {
+      const open = ref(false);
+      return { args, open };
+    },
+    template: `
+      <div style="padding: 8rem 4rem">
+        <Popover v-bind="args" v-model:open="open">
+          <template #trigger>
+            <KestrelUiButton variant="secondary">Veröffentlichung</KestrelUiButton>
+          </template>
+          <strong>Veröffentlichung planen</strong>
+          <p style="margin: 0">Die Seite erscheint zum gewählten Zeitpunkt automatisch.</p>
+          <KestrelUiButton variant="primary" size="sm" @click="open = false">Planen</KestrelUiButton>
+        </Popover>
+      </div>`,
+  }),
+};
