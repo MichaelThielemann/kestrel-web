@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { idOf } from "../../support/api.ts";
 import { save, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -86,4 +87,24 @@ test("the title, the meta fields and the text props of a block carry the languag
 
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveAttribute("lang", "de");
+});
+
+test("a long title gives way in the editor head at 1440 px, so cancel and save stay inside the bar", async ({ page, adminApi }) => {
+  const title = "Ein sehr langer Seitentitel, der in der Kopfzeile des Editors keinen Platz mehr hat und gekürzt werden muss";
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `lang-${Date.now()}`, title, status: "draft" }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  const bar = page.locator("main header.admin-bar").first();
+  await expect(bar.getByRole("heading", { level: 1 })).toBeVisible();
+  const barBox = await bar.boundingBox();
+  for (const name of ["Abbrechen", "Speichern"]) {
+    const box = await bar.getByRole("button", { name, exact: true }).boundingBox();
+    expect(box, name).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    if (box === null || barBox === null) continue;
+    expect(box.y, name).toBeGreaterThanOrEqual(barBox.y);
+    expect(box.y + box.height, name).toBeLessThanOrEqual(barBox.y + barBox.height);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(barBox.x + barBox.width);
+  }
+  await adminApi.call("DELETE", `/pages/${id}`);
 });

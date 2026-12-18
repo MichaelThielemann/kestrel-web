@@ -213,7 +213,7 @@ function onOverflowSelect(value: string) {
 
     &__main {
       display: flex;
-      flex-wrap: wrap;
+      flex-shrink: 0;
       align-items: center;
       gap: var(--k-space-6) var(--k-space-8);
     }
@@ -222,6 +222,11 @@ function onOverflowSelect(value: string) {
       flex-wrap: wrap;
       row-gap: var(--k-space-6);
       margin-inline-start: 0;
+
+      &__main {
+        flex-wrap: wrap;
+        flex-shrink: 1;
+      }
 
       &__status {
         order: 3;
