@@ -44,7 +44,7 @@ const emit = defineEmits<{ restore: []; label: [string | null] }>()
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
 
-const dateFmt = computed(() => new Intl.DateTimeFormat(lang.value, { dateStyle: 'full', timeStyle: 'medium' }))
+const { formatDateTime } = useAdminFormat()
 
 const labelDraft = ref('')
 watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? '' }, { immediate: true })
@@ -82,7 +82,7 @@ function onLabel(): void {
   <div class="history-details">
     <KestrelUiEmptyState v-if="!summary" :title="t('revisions.selectHint')" />
     <template v-else>
-      <h3 class="history-details__title">{{ dateFmt.format(new Date(summary.createdAt)) }}</h3>
+      <h3 class="history-details__title">{{ formatDateTime(summary.createdAt) }}</h3>
       <dl class="history-details__facts">
         <dt>{{ t('revisions.author') }}</dt>
         <dd>{{ revisionAuthorName(t, summary.author) }}</dd>

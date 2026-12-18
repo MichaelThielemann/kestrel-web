@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import type { RevisionLayout, RevisionRow } from '../utils/revision-lanes'
 import { revisionAuthorName } from '../utils/revision-author'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -12,7 +13,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [string]; loadMore: [] }>()
 
-const { t, lang } = useT()
+const { t } = useT()
 
 const ROW_HEIGHT = 44
 const LANE_WIDTH = 16
@@ -20,7 +21,7 @@ const LANE_INSET = 10
 const NODE_RADIUS = 5
 const BEND = 8
 
-const dateFmt = computed(() => new Intl.DateTimeFormat(lang.value, { dateStyle: 'medium', timeStyle: 'medium' }))
+const { formatDateTime } = useAdminFormat()
 
 const laneWidth = computed(() => LANE_INSET + Math.max(props.layout.lanes, 1) * LANE_WIDTH)
 const rows = computed(() => props.layout.rows)
@@ -47,7 +48,7 @@ function laneColour(colour: number): string {
 }
 
 function timeOf(row: RevisionRow): string {
-  return dateFmt.value.format(new Date(row.revision.createdAt))
+  return formatDateTime(row.revision.createdAt)
 }
 
 function authorOf(row: RevisionRow): string {

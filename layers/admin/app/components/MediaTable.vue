@@ -10,7 +10,7 @@ import type { MenuItem } from '../utils/ops'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const { t, lang } = useT()
+const { t } = useT()
 const { formatSize } = useAdminFormat()
 const props = defineProps<{
   items: LibraryItem[]
@@ -68,8 +68,9 @@ function onFileOpen(item: LibraryItem, pointer = false) {
   emit('open', item, pointer)
 }
 const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
-const uploaded = (f: MediaItem) => new Date(f.createdAt).toLocaleString(lang.value)
-const uploadedDate = (f: MediaItem) => new Date(f.createdAt).toLocaleDateString(lang.value)
+const { formatDateTime, formatDate } = useAdminFormat()
+const uploaded = (f: MediaItem) => formatDateTime(f.createdAt)
+const uploadedDate = (f: MediaItem) => formatDate(f.createdAt)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
 

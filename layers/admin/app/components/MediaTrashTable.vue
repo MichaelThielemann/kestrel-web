@@ -21,12 +21,13 @@ const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
 const DAY_MS = 86_400_000
 
-const trashedOn = (item: MediaTrashItem) => new Date(item.trashedAt).toLocaleString(lang.value, { dateStyle: 'medium', timeStyle: 'short' })
+const { formatDateTime, formatDate } = useAdminFormat()
+const trashedOn = (item: MediaTrashItem) => formatDateTime(item.trashedAt)
 const expiresIn = (item: MediaTrashItem) => {
   const days = Math.ceil((item.expiresAt - props.now) / DAY_MS)
   return new Intl.RelativeTimeFormat(lang.value, { numeric: 'auto' }).format(days, 'day')
 }
-const expiresOn = (item: MediaTrashItem) => new Date(item.expiresAt).toLocaleDateString(lang.value, { dateStyle: 'medium' })
+const expiresOn = (item: MediaTrashItem) => formatDate(item.expiresAt)
 const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topLevel'))
 </script>
 

@@ -15,8 +15,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: string | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem] }>()
-const { t, lang } = useT()
-const { formatSize } = useAdminFormat()
+const { t } = useT()
+const { formatSize, formatDateTime } = useAdminFormat()
 const { locales, primary } = useContentLocales()
 const api = useAdminApi()
 const capabilities = useCapabilities()
@@ -30,7 +30,7 @@ watch(() => props.open, (o) => { if (!o) cropOpen.value = false })
 const ext = computed(() => (props.file ? typeLabel(props.file, t('media.typeFile')) : ''))
 const uploaded = computed(() => {
   const c = props.file?.createdAt
-  return c ? new Date(c).toLocaleString(lang.value) : '—'
+  return c ? formatDateTime(c) : '—'
 })
 const dimensions = computed(() => (props.file ? dimensionsLabel(props.file) : '—'))
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
@@ -31,7 +32,8 @@ const props = defineProps<{
 
   steady?: boolean
 }>()
-const { t, lang } = useT()
+const { t } = useT()
+const { formatDateTime } = useAdminFormat()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
 
@@ -62,7 +64,7 @@ const publishedAtLabel = computed(() => {
   if (!entry?.publishedAt) return ''
   const d = new Date(entry.publishedAt)
   if (Number.isNaN(d.getTime())) return ''
-  return t('editorStatus.live.updatedAt', { time: d.toLocaleString(lang.value) })
+  return t('editorStatus.live.updatedAt', { time: formatDateTime(d.getTime()) })
 })
 
 const deliveryEntry = computed<DeliveryEntry | null>(() => props.delivery?.find((d) => d.locale === props.locale) ?? null)
