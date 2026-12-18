@@ -49,6 +49,20 @@ describe('blockConflictRows', () => {
     expect(row?.mine).toBe('Body: Hi mine; Visibility: hidden')
   })
 
+  it('quotes the blocks a kept container loses without the sentence end of their excerpt', () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    const plan = mergeBlockTrees(
+      { blocks: [block('prose', 'Start'), columns([{ id: 'x', type: 'prose', props: { body: 'X' } }, { id: 'y', type: 'prose', props: { body: 'Opening hours.' } }])] },
+      { blocks: [block('prose', 'Start'), columns([{ id: 'x', type: 'prose', props: { body: 'X mine' } }, { id: 'y', type: 'prose', props: { body: 'Opening hours.' } }])] },
+      { blocks: [block('prose', 'Start')] },
+    )
+    if (plan.kind !== 'choose') throw new Error(`expected a choice, got ${plan.kind}`)
+    const [container] = blockConflictRows(t, 'en', plan, DEFS, true).kept
+    expect(container?.note).toContain('Deleted as in the saved version: “Text – Opening hours”. The version history still holds them.')
+    expect(container?.loss).toBeUndefined()
+    expect(blockConflictRows(t, 'en', plan, DEFS, false).kept[0]?.loss).toBe(t('editor.conflictBlockRemovedNoHistory'))
+  })
+
   it('shortens a long excerpt in the block name with an ellipsis character, as the block tree does', () => {
     const long = 'A sentence long enough to be shortened in the name of the block where the dialog lists it'
     const [row] = rows({ blocks: [block('prose', long)] }, { blocks: [block('prose', `${long} mine`)] }, { blocks: [block('prose', `${long} theirs`)] }).choose

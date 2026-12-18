@@ -102,6 +102,30 @@ describe('planRebase', () => {
       expect(plan).toMatchObject({ kind: 'overlap', keep: {}, fields: [], blocks: false, blockChoices: { conflicts: [], kept: [{ id: 'b2', editedBy: 'mine', alias: 'contact' }] } })
     })
 
+    it('merges the blocks the form changed with the aliases the other side gave another block, without a question', () => {
+      const plan = planRebase(input({
+        baseline: base,
+        values: { ...base, body: [{ id: 'b1', type: 'text', props: { text: 'mine' } }, two[1]] },
+        stored: { ...base, blockAliases: { de: { b1: 'intro', b2: 'contact' }, en: { b1: 'top' } } },
+      }))
+      expect(plan).toEqual({ kind: 'merge', keep: {
+        body: [{ id: 'b1', type: 'text', props: { text: 'mine' } }, { id: 'b2', type: 'text' }],
+        blockAliases: { de: { b1: 'intro', b2: 'contact' }, en: { b1: 'top' } },
+      } })
+    })
+
+    it('merges the aliases the form gave a block with the blocks the other side changed elsewhere, without a question', () => {
+      const plan = planRebase(input({
+        baseline: base,
+        values: { ...base, blockAliases: { de: { b1: 'intro', b2: 'contact' } } },
+        stored: { ...base, body: [{ id: 'b1', type: 'text', props: { text: 'theirs' } }, two[1]], blockAliases: { de: { b1: 'intro' }, en: { b1: 'top' } } },
+      }))
+      expect(plan).toEqual({ kind: 'merge', keep: {
+        body: [{ id: 'b1', type: 'text', props: { text: 'theirs' } }, { id: 'b2', type: 'text' }],
+        blockAliases: { de: { b1: 'intro', b2: 'contact' }, en: { b1: 'top' } },
+      } })
+    })
+
     it('still takes the blocks and aliases field by field when only one side touched them', () => {
       const own = planRebase(input({
         baseline: base,

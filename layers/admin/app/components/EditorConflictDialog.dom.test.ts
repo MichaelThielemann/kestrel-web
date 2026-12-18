@@ -144,17 +144,19 @@ describe('EditorConflictDialog', () => {
     expect(dialog().textContent).toContain(en['editor.conflictBlockKeptContainerMine'])
   })
 
-  it('names the blocks a kept container loses and says whether the version history still holds them', async () => {
+  it('names the blocks a kept container loses and says whether the version history still holds them, as a warning when it does not', async () => {
     const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
     const kept = () => choices([prose('x', 'X'), columns([prose('y', 'Unchanged neighbour')])], [columns([prose('x', 'X'), prose('y', 'Unchanged neighbour')])], [prose('x', 'X')])
     const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: kept() })
     const note = dialog().querySelector('.conflict__kept .conflict__note:last-child')?.textContent ?? ''
     expect(note).toMatch(/Deleted as in the saved version: “.*Unchanged neighbour”\./)
     expect(note).toContain(en['editor.conflictBlockRemovedHistory'])
+    expect(dialog().querySelector('.conflict__kept .ui-alert')).toBeNull()
     wrapper.unmount()
 
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: kept() }, { hasRevisions: false })
-    expect(dialog().textContent).toContain(en['editor.conflictBlockRemovedNoHistory'])
+    expect(dialog().querySelector('.conflict__kept .ui-alert--warning')?.textContent).toContain(en['editor.conflictBlockRemovedNoHistory'])
+    expect(dialog().querySelector('.conflict__kept .conflict__note:not(.ui-alert *)')?.textContent).not.toContain(en['editor.conflictBlockRemovedNoHistory'])
   })
 
   it('says in one text that blocks need a choice and others stay, and explains the kept blocks in their own section', async () => {

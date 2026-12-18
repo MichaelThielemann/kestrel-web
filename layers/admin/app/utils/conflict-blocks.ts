@@ -22,6 +22,8 @@ export interface KeptBlockRow {
   id: string
   label: string
   note: string
+  /** Set when the blocks a kept container loses cannot be restored, because the record keeps no version history. */
+  loss?: string
 }
 
 /** The i18n key of the note on a kept block in the block structure and the block fields, by the reason it stays. */
@@ -59,12 +61,16 @@ function typesName(t: Translate, lang: string, defs: Record<string, SerializedBl
   return excerpt ? `${types} – ${excerpt}` : types
 }
 
-function keptNote(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean): string {
+function keptRow(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean): KeptBlockRow {
+  const label = blockLabel(t, lang, defs, entry.node, entry.alias, entry)
   const note = t(KEPT_NOTES[entry.reason][entry.editedBy])
-  if (!entry.removed.length) return note
-  const blocks = entry.removed.map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias) })).join(', ')
+  if (!entry.removed.length) return { id: entry.id, label, note }
+  const blocks = entry.removed
+    .map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias).replace(/[.!?;:,]+$/, '') }))
+    .join(', ')
   const removed = t(entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored', { blocks })
-  return `${note} ${removed} ${t(hasRevisions ? 'editor.conflictBlockRemovedHistory' : 'editor.conflictBlockRemovedNoHistory')}`
+  if (!hasRevisions) return { id: entry.id, label, note: `${note} ${removed}`, loss: t('editor.conflictBlockRemovedNoHistory') }
+  return { id: entry.id, label, note: `${note} ${removed} ${t('editor.conflictBlockRemovedHistory')}` }
 }
 
 function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
@@ -100,10 +106,6 @@ export function blockConflictRows(
       stored: versionText(t, lang, defs, entry, entry.stored, entry.storedAlias),
       mine: versionText(t, lang, defs, entry, entry.mine, entry.mineAlias),
     })),
-    kept: choices.kept.map((entry) => ({
-      id: entry.id,
-      label: blockLabel(t, lang, defs, entry.node, entry.alias, entry),
-      note: keptNote(t, lang, defs, entry, hasRevisions),
-    })),
+    kept: choices.kept.map((entry) => keptRow(t, lang, defs, entry, hasRevisions)),
   }
 }
