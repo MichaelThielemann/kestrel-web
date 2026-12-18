@@ -96,7 +96,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             </template>
             <template #body>
               <tr v-for="p in stats.pipelines" :key="p.name">
-                <td>{{ p.name }}</td>
+                <td><KestrelInsightsName :name="p.name" /></td>
                 <td class="insights-num">{{ p.count }}</td>
                 <td class="insights-num">{{ p.failed }}</td>
                 <td class="insights-num">{{ p.errors }}</td>

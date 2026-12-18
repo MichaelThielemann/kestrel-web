@@ -46,7 +46,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
         </template>
         <template #body>
           <tr v-for="p in filtered" :key="p.name">
-            <td>{{ p.name }}</td>
+            <td><KestrelInsightsName :name="p.name" /></td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">

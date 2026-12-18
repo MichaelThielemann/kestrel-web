@@ -140,23 +140,23 @@ export type { TabListItem } from '../../utils/tab-list'
   border-block-end: var(--k-line) solid var(--k-border);
 
   &[data-fade-end] {
-    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24)), transparent);
+    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
   }
 
   &[data-fade-start] {
-    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24)), transparent);
+    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
   }
 
   &[data-fade-start][data-fade-end] {
-    mask-image: linear-gradient(to right, transparent, currentcolor var(--k-space-24), currentcolor calc(100% - var(--k-space-24)), transparent);
+    mask-image: linear-gradient(to right, transparent, currentcolor calc(var(--k-space-24) * 2), currentcolor calc(100% - var(--k-space-24) * 2), transparent);
   }
 
   &:dir(rtl)[data-fade-end] {
-    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24)), transparent);
+    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
   }
 
   &:dir(rtl)[data-fade-start] {
-    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24)), transparent);
+    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
   }
 
   &[data-orientation='vertical'] {

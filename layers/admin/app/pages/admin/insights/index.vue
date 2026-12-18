@@ -15,6 +15,12 @@ const { manifest, availability, error, loadManifest } = useInsights()
 
 if (hasManifestCapability.value) await loadManifest()
 
+const view = computed(() => {
+  if (!hasManifestCapability.value) return 'missing'
+  if (availability.value === 'notFound' || availability.value === 'forbidden' || availability.value === 'error') return availability.value
+  return manifest.value ? 'ready' : 'loading'
+})
+
 const activeTab = computed<InsightsTabId>(() => insightsTabFromQuery(route.query.tab))
 
 function setTab(tab: InsightsTabId) {
@@ -32,7 +38,7 @@ function onTabSelect(id: string) {
   <section class="insights">
     <KestrelAdminBar :title="t('insights.title')">
       <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t(manifest.modules.length === 1 ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: manifest.modules.length }) }} · {{ t(manifest.pipelines.length === 1 ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: manifest.pipelines.length }) }}</template>
-      <template v-if="hasManifestCapability && !['notFound', 'forbidden', 'error'].includes(availability) && manifest" #tabs>
+      <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"
           :tabs="tabItems"
@@ -47,12 +53,12 @@ function onTabSelect(id: string) {
     <div class="insights__body">
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
-      <p v-if="!hasManifestCapability" class="insights__missing">{{ t('capability.unavailable') }}</p>
-      <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="availability === 'error'" variant="error">{{ error }}</KestrelUiAlert>
+      <p v-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="view === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="view === 'error'" variant="error">{{ error }}</KestrelUiAlert>
 
-      <div v-else-if="manifest" class="insights__tabs">
+      <div v-else-if="view === 'ready' && manifest" class="insights__tabs">
         <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">
           <template v-if="tab === activeTab">
             <KestrelInsightsConfig v-if="tab === 'config'" :manifest="manifest" />
