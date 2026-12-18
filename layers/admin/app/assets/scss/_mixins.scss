@@ -12,6 +12,24 @@
   margin: calc(-1 * (var(--k-focus-width) + var(--k-focus-offset)));
 }
 
+@mixin page-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  margin: calc(-1 * var(--k-space-6));
+}
+
+@mixin page-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-10);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--k-space-12);
+}
+
 @mixin hover {
   @media (hover: hover) {
     &:hover {

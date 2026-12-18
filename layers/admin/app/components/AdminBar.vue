@@ -4,9 +4,12 @@ defineProps<{ title?: string }>()
 
 <template>
   <header class="admin-bar">
-    <slot name="title">
-      <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
-    </slot>
+    <div class="admin-bar__head">
+      <slot name="title">
+        <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
+      </slot>
+      <p v-if="$slots.context" class="admin-bar__context"><slot name="context" /></p>
+    </div>
     <div v-if="$slots.tabs" class="admin-bar__tabs">
       <slot name="tabs" />
     </div>
@@ -22,37 +25,67 @@ defineProps<{ title?: string }>()
 #{$root} {
   .admin-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-8);
+    gap: var(--k-space-6) var(--k-space-8);
     flex: 0 0 auto;
     min-width: 0;
-    height: var(--k-h-bar);
-    padding: 0 var(--k-space-8) 0 var(--k-space-12);
+    min-height: var(--k-h-bar);
+    padding: var(--k-space-6) var(--k-space-8) var(--k-space-6) var(--k-space-12);
     border-bottom: 1px solid var(--k-border);
     background: var(--k-bg-surface);
 
+    &__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--k-space-2) var(--k-space-10);
+      min-width: 0;
+    }
+
     &__title {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
       color: var(--k-text);
     }
 
+    &__context {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
     &__tabs {
       display: flex;
       align-self: stretch;
       min-width: 0;
+      max-width: 100%;
+      margin-block: calc(-1 * var(--k-space-6));
+
+      > .ui-tabs--segmented {
+        border-block-end: 0;
+      }
     }
 
     &__actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-8);
       margin-inline-start: auto;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .admin-bar__tabs {
+      order: 3;
+      flex: 1 0 100%;
+      margin-block-start: 0;
     }
   }
 }
