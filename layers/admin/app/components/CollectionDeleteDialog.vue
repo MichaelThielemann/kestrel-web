@@ -15,6 +15,7 @@ export interface TranslationScope {
 const props = withDefaults(defineProps<{
   open: boolean
   report: BatchDeleteReport | null
+  name?: string
   busy?: boolean
   error?: string | null
   errorTone?: 'warning' | null
@@ -35,7 +36,7 @@ const mountBlocksSingle = computed(() => mountedCount.value === 1 && props.repor
 const closeOnly = computed(() => refused.value || declined.value || mountBlocksSingle.value)
 const title = computed(() => {
   if (declined.value || mountBlocksSingle.value) return t('list.deleteRefusedTitle')
-  if (!refused.value) return t('common.delete')
+  if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
 
@@ -97,10 +98,10 @@ onUnmounted(() => {
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
       </template>
-      <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ report.count === 1 ? t('list.deleteSummary') : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
+      <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ report.count === 1 ? (name ? t('list.deleteSummaryNamed', { name }) : t('list.deleteSummary')) : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
-          <p>{{ t('list.deleteReferrersWarn', { n: plainCount }) }}</p>
+          <p>{{ report.count === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount }) }}</p>
           <p class="collection-delete__refs">{{ t(uniquePages(plainRefs).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(plainRefs).length }) }}</p>
           <KestrelReferrerList :refs="plainRefs" :limit="REF_PREVIEW" />
         </template>

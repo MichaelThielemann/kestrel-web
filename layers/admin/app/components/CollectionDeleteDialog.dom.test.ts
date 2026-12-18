@@ -49,6 +49,19 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).not.toContain(en['list.deleteRefsUnverified'])
   })
 
+  it('names the one entry it deletes in its title and question, and speaks of it in the singular', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, name: 'Kontakt', report: reportOf({ referencedCount: 1, plainCount: 1, references: [] }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const dialog = document.body.querySelector('[role="dialog"]')
+    expect(dialog?.querySelector('h2')?.textContent).toBe(en['list.deleteTitleNamed'].replace('{name}', 'Kontakt'))
+    expect(dialog?.textContent).toContain(en['list.deleteSummaryNamed'].replace('{name}', 'Kontakt'))
+    expect(dialog?.textContent).toContain(en['list.deleteReferrersWarnOne'])
+  })
+
   it('keeps the translation-only delete option when the whole record cannot be deleted', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: {

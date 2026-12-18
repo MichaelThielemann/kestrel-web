@@ -1,4 +1,4 @@
-import { ref, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
@@ -35,6 +35,8 @@ export function useListBatchActions(
   const deleteConflicts = ref<DeleteConflict[]>([])
   const deleteOutcome = ref<{ done: number; total: number } | null>(null)
 
+  const deleteName = computed(() => (deleteIds.value.length === 1 && deleteIds.value[0] !== undefined ? names?.(deleteIds.value[0]) : undefined))
+
   async function askDelete(ids: string[]) {
     if (!ids.length) return
     deleteIds.value = ids
@@ -65,5 +67,5 @@ export function useListBatchActions(
     toastUnexpected(deps, r)
   }
 
-  return { busy, error, errorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
+  return { busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
 }

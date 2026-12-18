@@ -90,11 +90,16 @@ function setLocale(loc: string | string[] | null | undefined) {
   if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
 }
 
-const { busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
+const { busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow, (id) => {
     const row = rows.value.find((r) => String(r.id) === id)
-    return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || undefined
+    return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
   })
+const treeNames = ref<Record<string, string>>({})
+function askTreeDelete(ids: string[], name: string) {
+  if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
+  void askDelete(ids)
+}
 
 const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
 const rowsBusy = computed(() => opsBusy.value || duplicating.value)
@@ -154,7 +159,7 @@ await fetchRows()
         :search="search"
         :can-duplicate="canDuplicate"
         :duplicating-id="duplicatingId"
-        @delete="askDelete"
+        @delete="askTreeDelete"
         @duplicate="duplicate"
       />
 
@@ -241,6 +246,7 @@ await fetchRows()
       <KestrelCollectionDeleteDialog
         :open="deleteOpen"
         :report="deleteReport"
+        :name="deleteName"
         :busy="opsBusy"
         :error="opsError"
         :error-tone="opsErrorTone"
