@@ -1185,7 +1185,7 @@ Kit inventory:
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
-- `ButtonGroup.vue` — segmented single- or multi-select toggle group.
+- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen.
 - `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may
   carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a
@@ -1722,13 +1722,18 @@ too; that is why the editor never stops at the `409` alone:
    A single type is covered too: its `PUT` replaces the whole language, but after the rebase every field
    the form did not change carries the stored value.
 3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
-   stored and the own value of each such field and saves only after a choice per field. When the blocks
-   or their aliases were changed on both sides, nothing is saved: the dialog offers to load the stored
-   version of the overlapping fields, keeping the form's other edits, or to keep editing.
+   stored and the own value of each such field (`conflictValuePair`: long texts from where they part, how
+   many entries of a list or which parts of an object differ) and saves only after a choice per field. When
+   the blocks or their aliases were changed on both sides, nothing is saved. The dialog offers to load the
+   stored version of the overlapping fields, keeping the form's other edits and the given-up own values as
+   the browser draft (`useEditDraft.keep`, offered at once above the form); to save the own version over the
+   stored one (`ownVersionOver`) after saying what it replaces and whether the version history keeps it; or to
+   keep editing. The dialog stays open, and cannot be closed, until its save returns.
 4. When the record no longer exists, the dialog offers to create it again from the form (`POST` for a
    multi type, `PUT` without token for a single type) and never discards the form. Until the record is
-   created again, the header's save button reads "Create again" and does the same, and delete and publish
-   are off.
+   created again, the save button in the header of a record or a single type reads "Create again" and does
+   the same, and delete and publish are off. Without the collection's `create` (or, for a single type, `set`)
+   verb the dialog only says the record is gone, and saving stays off.
 
 Expected refusals (overlap, deleted, still stale after the last rebase) show as a warning, not as an error.
 
@@ -1740,11 +1745,17 @@ it was read with differs. When no such field differs (another language or a fiel
 already had was saved), the form takes the stored `updatedAt` as its token, so the next restore or
 translation removal is not refused again.
 
-Two writes carry no token. `bulkSetStatus` sends a status-only `PATCH` per selected record from the list,
-which holds no form whose edits could be lost; an editor open on one of these records gets the `409` on
-its next save and rebases onto the new status. The first `PUT` of a single type that was never stored
-carries none either, because kestrel has no precondition for "not stored yet": two editors storing it for
-the first time at the same moment are not detected, and the later write wins.
+These writes carry no token:
+
+- `bulkSetStatus` sends a status-only `PATCH` per selected record from the list, which holds no form whose
+  edits could be lost; an editor open on one of these records gets the `409` on its next save and rebases
+  onto the new status.
+- `deleteRecord` deletes whatever is stored: kestrel's `remove` takes no precondition, and an editor still open
+  on the record meets the deletion on its next save.
+- Creating a record again after it was deleted: a `POST` for a multi type, a `PUT` for a single type.
+- Duplicating a record, which creates a new one with a `POST`.
+- The first `PUT` of a single type that was never stored, because kestrel has no precondition for "not stored
+  yet": two editors storing it for the first time at the same moment are not detected, and the later write wins.
 
 ### Actions
 | action | file | steps | called from |

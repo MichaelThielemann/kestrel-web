@@ -6,7 +6,7 @@ import { expect, test, type CspWatch } from "../../support/fixtures.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
-const MERGED_TOAST = "Gespeichert. Änderungen, die eine andere Person inzwischen gespeichert hat, sind erhalten geblieben.";
+const MERGED_TOAST = "Gespeichert. Änderungen, die inzwischen an anderer Stelle gespeichert wurden, sind erhalten geblieben.";
 
 async function secondEditor(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
   const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin" });
@@ -145,9 +145,36 @@ test("blocks changed by both editors are not merged: nothing is saved until the 
     await dialog.getByRole("button", { name: "Gespeicherte Fassung laden" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(treeBlock(page, "Fließtext")).toContainText("Gespeicherter Absatz.");
+    await expect(page.getByText("Lokale Sicherung gefunden")).toBeVisible();
     const preview = page.getByRole("region", { name: "Live-Vorschau" }).locator("iframe").contentFrame();
     await expect(preview.getByText("Gespeicherter Absatz.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("blocks changed by both editors can be saved in the editor's own version after a confirmation that names what it replaces", async ({ page, adminApi }) => {
+  const prose = (html: string): Json => ({ id: "b1", type: "prose", props: { body: html } });
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-eigene", title: "Ausgangstitel", status: "draft", body: [prose("<p>Erster Absatz.</p>")] }));
+  try {
+    await openPage(page, id);
+    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("<p>Gespeicherter Absatz.</p>")] });
+
+    await treeBlock(page, "Fließtext").click();
+    await page.getByRole("textbox", { name: "Text" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Meins.");
+    expect((await submitSave(page)).status()).toBe(409);
+    const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
+    await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
+    await expect(dialog).toContainText("Ihre Fassung ersetzt die gespeicherte Fassung von: Inhaltsblöcke.");
+    await expect(dialog).toContainText("bleibt im Versionsverlauf");
+    const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
+    await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
+    expect((await written).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Erster Absatz. Meins.");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

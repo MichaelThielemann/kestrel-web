@@ -117,9 +117,12 @@
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
   fields are saved together without a question, also for a single type whose save replaces the whole language. A
   field both sides changed opens a dialog with both values and a choice per field; blocks changed on both sides are
-  not merged, nothing is saved and the dialog offers to load the stored version. A record deleted meanwhile keeps the
+  not merged: nothing is saved, and the dialog offers to load the stored version, keeping the editor's own as a draft
+  in the browser, or to save the own version after saying what it replaces. A record deleted meanwhile keeps the
   form and can be created again from it. When the editor's tab becomes visible again, an unchanged form loads a
   record stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
+- `<KestrelUiButtonGroup checkmark>` marks the chosen option with a check icon, for a choice that must not rest on
+  colour alone. While an option is chosen the check takes the place of its own icon.
 
 - `definePreset({ migrateOnRestore: true })` runs `migrations.upgrade:<collection>` right after
   `revisions.restore:<collection>` in every `restore<Singular>Revision` pipeline, so a revision recorded before a
