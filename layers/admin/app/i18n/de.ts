@@ -35,6 +35,7 @@ export const de: Record<CatalogKey, string> = {
   'lang.label': 'Sprache',
 
   'account.label': 'Konto',
+  'account.railTip': '{name} · Konto',
   'account.name': 'Admin',
   'account.collections': 'Weitere',
 

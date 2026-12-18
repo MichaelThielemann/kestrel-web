@@ -33,6 +33,7 @@ export const en = {
   'lang.label': 'Language',
 
   'account.label': 'Account',
+  'account.railTip': '{name} · Account',
   'account.name': 'Admin',
   'account.collections': 'More',
 

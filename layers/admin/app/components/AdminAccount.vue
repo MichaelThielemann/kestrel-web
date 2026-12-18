@@ -14,6 +14,7 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useTheme } from '#kestrel-admin/composables/useTheme'
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 
 const { t, lang } = useT()
@@ -30,6 +31,10 @@ const triggerElement = computed(() => {
 })
 
 const displayName = computed(() => username.value || t('account.name'))
+const triggerName = ref<HTMLElement | null>(null)
+const headName = ref<HTMLElement | null>(null)
+const triggerTruncated = useTruncated(triggerName, () => displayName.value)
+const headTruncated = useTruncated(headName, () => displayName.value)
 const initials = computed(() => (username.value.slice(0, 2).toUpperCase() || 'AD'))
 const accountCollections = computed(() => collections.value.filter((c) => c.mode === 'single' && c.nav !== false && c.placement === 'account' && capabilities.hasVerb(c.name, 'get')))
 
@@ -43,11 +48,11 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 <template>
   <DropdownMenuRoot>
-    <KestrelAdminRailTip :label="displayName">
+    <KestrelAdminRailTip :label="t('account.railTip', { name: displayName })" :force="triggerTruncated">
       <DropdownMenuTrigger as-child>
         <KestrelUiButton ref="triggerRef" variant="bare" class="rail__item rail-account__trigger">
           <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
-          <span class="rail-account__name rail__label">{{ displayName }}</span>
+          <span ref="triggerName" class="rail-account__name rail__label">{{ displayName }}</span>
           <span class="rail-account__sr">{{ t('account.label') }}</span>
           <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
         </KestrelUiButton>
@@ -66,7 +71,10 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
       >
         <DropdownMenuLabel class="rail-account__head">
           <span class="rail-account__avatar rail-account__avatar--sm" aria-hidden="true">{{ initials }}</span>
-          <span class="rail-account__head-name">{{ displayName }}</span>
+          <KestrelUiTooltip side="top" :disabled="!headTruncated">
+            <span ref="headName" class="rail-account__head-name">{{ displayName }}</span>
+            <template #content>{{ displayName }}</template>
+          </KestrelUiTooltip>
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator class="rail-account__sep" />
@@ -199,7 +207,9 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   }
   .rail-account__head-name {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     font-weight: var(--k-weight-semibold);
