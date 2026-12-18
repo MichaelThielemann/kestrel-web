@@ -191,7 +191,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <p>{{ t('events.confirmRetryAll', { count: dead.length }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="retryAllBusy" @click="confirmRetryAll = false">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger-primary" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>
