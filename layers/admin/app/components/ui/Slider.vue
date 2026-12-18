@@ -109,7 +109,7 @@ const value = computed<number>({
     }
 
     &[data-disabled] .ui-slider__value {
-      color: var(--k-disabled-text);
+      color: var(--k-text-muted);
     }
 
     &__input {
