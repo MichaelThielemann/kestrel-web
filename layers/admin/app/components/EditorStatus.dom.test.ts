@@ -1,9 +1,23 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
+
+class ResizeObserverStub implements ResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const CUSTOM: Workflow = { field: 'status', live: 'live', draft: 'entwurf' }
 
@@ -154,43 +168,78 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     wrapper.unmount()
   })
 
-  describe('the tooltip of a refused publish or a failed re-render', () => {
-    async function tooltipOf(delivery: DeliveryEntry): Promise<string> {
+  describe('the popover of a refused publish or a failed re-render', () => {
+    async function popoverOf(delivery: DeliveryEntry): Promise<{ text: string, copyLabel: string | null, idText: string | null }> {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] }, attachTo: document.body })
-      await wrapper.find('.editor-status-live').trigger('focus')
-      await vi.waitFor(() => expect(document.body.querySelector('.editor-status-tip__detail')).not.toBeNull())
-      const text = [...document.body.querySelectorAll('.editor-status-tip')].map((tip) => tip.textContent ?? '').join(' ')
+      await wrapper.find('.editor-status-live').trigger('click')
+      await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__text')).not.toBeNull())
+      const text = [...document.body.querySelectorAll('.editor-status-detail')].map((node) => node.textContent ?? '').join(' ')
+      const copyLabel = document.body.querySelector('.editor-status-detail__id button')?.getAttribute('aria-label') ?? null
+      const idText = document.body.querySelector('.editor-status-detail__id code')?.textContent ?? null
       wrapper.unmount()
-      return text
+      return { text, copyLabel, idText }
     }
 
     it('shows only the translated text for a reason that names left-out parts, not the English reason', async () => {
       const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
-      const text = await tooltipOf(entry({ state: 'error', error: reason }))
+      const { text } = await popoverOf(entry({ state: 'error', error: reason }))
       expect(text).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))
       expect(text).not.toContain('renderer/nuxt')
       expect(text).not.toContain('app/blocks')
     })
 
-    it('shows no English reason for any other failure, and the id it names as a support reference', async () => {
-      const text = await tooltipOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }))
+    it('shows no English reason for any other failure, and the id it names under the support reference label with a copy action', async () => {
+      const { text, copyLabel, idText } = await popoverOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }))
       expect(text).toContain(en['editorStatus.live.error'])
-      expect(text).toContain(en['editorStatus.live.reference'].replace('{id}', '66d8c99e-3469-43c5-a883-c9749681133c'))
+      expect(text).toContain(en['editorStatus.live.referenceLabel'])
+      expect(idText).toBe('66d8c99e-3469-43c5-a883-c9749681133c')
+      expect(copyLabel).toBe(en['editorStatus.live.referenceCopy'])
       expect(text).not.toContain('responded 502')
     })
 
     it('shows the run id a failed re-render names as the support reference, and not its error text', async () => {
-      const text = await tooltipOf(entry({ staleFailed: true, staleError: 'renderer/nuxt: render timed out (run 3f9a2c7b1e04)' }))
+      const { text, idText } = await popoverOf(entry({ staleFailed: true, staleError: 'renderer/nuxt: render timed out (run 3f9a2c7b1e04)' }))
       expect(text).toContain(en['editorStatus.delivery.staleFailed'])
-      expect(text).toContain(en['editorStatus.live.reference'].replace('{id}', '3f9a2c7b1e04'))
+      expect(idText).toBe('3f9a2c7b1e04')
       expect(text).not.toContain('render timed out')
     })
 
     it('shows no reference line for a failure without an id', async () => {
-      const text = await tooltipOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
+      const { text, idText } = await popoverOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
       expect(text).toContain(en['editorStatus.live.error'])
-      expect(text).not.toContain(en['editorStatus.live.reference'].replace('{id}', ''))
+      expect(text).not.toContain(en['editorStatus.live.referenceLabel'])
+      expect(idText).toBeNull()
       expect(text).not.toContain('responded 404')
+    })
+
+    it('copies the reference to the clipboard from the copy action', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'failed (3f9a2c7b1e04)' })] }, attachTo: document.body })
+      await wrapper.find('.editor-status-live').trigger('click')
+      await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__id button')).not.toBeNull())
+      document.body.querySelector<HTMLButtonElement>('.editor-status-detail__id button')?.click()
+      await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('3f9a2c7b1e04'))
+      wrapper.unmount()
+    })
+  })
+
+  describe('the status entries', () => {
+    it('are buttons that open nothing by themselves, not even on an error', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'x' })] }, attachTo: document.body })
+      const live = wrapper.get('.editor-status-live')
+      expect(live.element.tagName).toBe('BUTTON')
+      expect(live.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.get('.editor-status').element.tagName).toBe('BUTTON')
+      expect(document.body.querySelector('.editor-status-detail')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('keep the busy mark and aria-busy while saving', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true }, attachTo: document.body })
+      expect(wrapper.get('.editor-status').attributes('aria-busy')).toBe('true')
+      expect(wrapper.get('.editor-status .ui-mark').classes()).toContain('ui-mark--busy')
+      wrapper.unmount()
     })
   })
 })

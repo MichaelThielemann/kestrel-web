@@ -1176,8 +1176,10 @@ Kit inventory:
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number; neither announces itself, so a caller that wants a screen reader
-  to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="warning"` marks
-  a state that needs attention, in the warning colours, still as text.
+  to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
+  `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
+  shows a dot before its text, or the glyph named by `icon` (`danger` shows a warning triangle by default), so the
+  tone is never carried by colour alone.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
@@ -1234,7 +1236,8 @@ Kit inventory:
   Enter in a text field submits the field's `<form>` through `requestSubmit()`, with or without a submit button, and
   cancels the submit event's native default, so a form without `@submit.prevent` never navigates. A
   field outside a form, or one whose own `keydown` already prevented Enter, keeps Enter blocked. A footer button
-  reaches a form in the body with `type="submit"` and `form="<id>"`.
+  reaches a form in the body with `type="submit"` and `form="<id>"`. A body that scrolls and holds nothing
+  focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot.
 - `Field.vue` / `Fieldset.vue` — label, hint and error wrappers that hand `id` and `aria-*` to the control slot.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.

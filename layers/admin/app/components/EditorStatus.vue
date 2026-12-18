@@ -101,36 +101,28 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 
     <span class="editor-status-sr" role="status" aria-live="polite">{{ save.detail }}</span>
 
-    <KestrelUiTooltip side="bottom">
-
-      <span class="editor-status" tabindex="0" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
-        <KestrelUiSpinner v-if="saving" :size="14" class="editor-status__mark" />
-        <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
-        <span v-else class="editor-status__dot" aria-hidden="true" />
-        <span class="editor-status__word">{{ save.word }}</span>
-      </span>
-      <template #content>
-        <span class="editor-status-tip">
-          <strong class="editor-status-tip__detail">{{ save.detail }}</strong>
-        </span>
+    <KestrelUiPopover side="bottom" align="start">
+      <template #trigger>
+        <KestrelUiButton variant="bare" class="editor-status" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
+          <KestrelUiMark v-if="saving" :size="14" busy class="editor-status__mark" />
+          <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
+          <span v-else class="editor-status__dot" aria-hidden="true" />
+          <span class="editor-status__word">{{ save.word }}</span>
+        </KestrelUiButton>
       </template>
-    </KestrelUiTooltip>
+      <KestrelEditorStatusDetail :detail="save.detail" />
+    </KestrelUiPopover>
 
-    <KestrelUiTooltip v-if="live" side="bottom">
-      <span class="editor-status-live" tabindex="0" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-        <KestrelUiIcon v-if="toneIcon[live.tone]" :name="toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
-        <span v-else class="editor-status-live__dot" aria-hidden="true" />
-        <span class="editor-status-live__word">{{ live.word }}</span>
-      </span>
-      <template #content>
-        <span class="editor-status-tip">
-          <strong class="editor-status-tip__detail">{{ live.detail }}</strong>
-          <span v-if="live.when" class="editor-status-tip__when">{{ live.when }}</span>
-          <span v-if="live.note" class="editor-status-tip__note">{{ live.note }}</span>
-          <span v-if="live.reference" class="editor-status-tip__reason">{{ t('editorStatus.live.reference', { id: live.reference }) }}</span>
-        </span>
+    <KestrelUiPopover v-if="live" side="bottom" align="start">
+      <template #trigger>
+        <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
+          <KestrelUiIcon v-if="toneIcon[live.tone]" :name="toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
+          <span v-else class="editor-status-live__dot" aria-hidden="true" />
+          <span class="editor-status-live__word">{{ live.word }}</span>
+        </KestrelUiButton>
       </template>
-    </KestrelUiTooltip>
+      <KestrelEditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
+    </KestrelUiPopover>
 
     <a v-if="online && publicUrl" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />
@@ -167,8 +159,16 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-6);
-  cursor: help;
+  min-block-size: var(--k-h-target-min);
+  padding: 0 var(--k-space-4);
   border-radius: var(--k-radius-sm);
+
+  @include mixins.hover {
+    background: var(--k-bg-subtle);
+  }
+  &:active {
+    background: var(--k-bg-active);
+  }
 
   &__dot {
     inline-size: var(--k-space-6);
@@ -208,6 +208,14 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     --_mark: var(--k-accent);
     --_text: var(--k-text);
   }
+
+  &:focus-visible {
+    outline-offset: var(--k-focus-offset);
+  }
+}
+
+.editor-status.editor-status[aria-busy='true'] > * {
+  opacity: 1;
 }
 
 .editor-status-open {
@@ -222,35 +230,6 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
 
   @include mixins.hover {
     color: var(--k-text);
-  }
-}
-</style>
-
-<style lang="scss">
-@use '../assets/scss/scope' as *;
-
-#{$root} {
-  .editor-status-tip {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-4);
-
-    &__when {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-    &__note {
-      color: var(--k-danger-text);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-    &__reason {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      word-break: break-word;
-    }
   }
 }
 </style>

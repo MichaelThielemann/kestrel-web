@@ -134,6 +134,12 @@
 - `KestrelUiButton` has a variant `danger-primary`: a filled destructive button for the confirming button of a dialog
   that deletes or overwrites stored content, one per dialog and never on a page. `danger` stays the page trigger.
   The `size` of an icon button also takes `xs`, a 24 px square for a button inside a chip.
+- `KestrelUiBadge` has the variants `info`, `success` and `danger` next to `muted`, `warning` and `counter`, and an
+  `icon` prop. A badge other than the counter now shows a dot, or its icon, before its text; `danger` shows a warning
+  triangle unless an icon is given. The text is clipped with an ellipsis when the badge is narrower than it.
+- `KestrelUiMark` has a `busy` prop that beats its wings (not under `prefers-reduced-motion`). The editor's save status
+  shows it while saving. The save and live entries of the editor status are buttons that open a popover with the detail,
+  the time, the note and the support reference, which has a copy action; nothing opens by itself.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different

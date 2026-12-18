@@ -1,8 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { expect, userEvent, within } from "storybook/test";
 import EditorStatus from "#kestrel-admin/components/EditorStatus.vue";
+import type { DeliveryEntry } from "#kestrel-admin/types/api";
 import { labelStyle, matrixStyle } from "../support/states";
 
+function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
+  return {
+    type: "pages", docId: "p1", locale: "de", state: "live", path: "/ueber-uns", error: null, publishedAt: 1_766_000_000_000,
+    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, ...over,
+  };
+}
+
+const failed = entry({ state: "error", publishedAt: null, error: "render failed for run 3f2a9c1e-5b7d-4e8a-9c3b-1a2b3c4d5e6f" });
+
 const workflow = { field: "status", draft: "draft", done: "done", live: "live" };
+const delivery = { deliveryEnabled: true, locale: "de", workflow, status: "live" };
 
 const meta = {
   title: "Admin/EditorStatus",
@@ -24,6 +36,44 @@ export const Draft: Story = { args: { status: "draft" } };
 export const Finished: Story = { args: { status: "done" } };
 export const Unsaved: Story = { args: { dirty: true } };
 export const Saving: Story = { args: { dirty: true, saving: true } };
+
+export const LiveOnline: Story = { args: { ...delivery, delivery: [entry()] } };
+export const LiveError: Story = { args: { ...delivery, delivery: [failed] } };
+export const LiveRenderProblems: Story = {
+  args: { ...delivery, delivery: [entry({ state: "error", error: "renderer/nuxt: /ueber-uns rendered without 3 part(s) of the page (blocks that threw or have no component in app/blocks/); the server log names them" })] },
+};
+export const LiveNotLive: Story = { args: { ...delivery, delivery: [entry({ state: "draft" })] } };
+export const LiveWaiting: Story = { args: { ...delivery, delivery: [entry()], deliveryWait: "pending" } };
+export const LiveLoading: Story = { args: { ...delivery, delivery: [], deliveryLoading: true } };
+export const LiveUnknown: Story = { args: { ...delivery, delivery: [] } };
+
+const openEntry = (name: RegExp) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name }));
+  await expect(await within(canvasElement.ownerDocument.body).findByRole("dialog")).toBeInTheDocument();
+};
+
+export const OpenSaved: Story = { play: openEntry(/Veröffentlicht|Published|Saved|Gespeichert/) };
+export const OpenLive: Story = { args: { ...delivery, delivery: [entry()] }, play: openEntry(/^(Live)/) };
+export const OpenError: Story = { args: { ...delivery, delivery: [failed] }, play: openEntry(/^(Fehler|Error)/) };
+export const OpenRenderProblems: Story = {
+  args: { ...delivery, delivery: [entry({ state: "error", error: "renderer/nuxt: /ueber-uns rendered without 3 part(s) of the page (blocks that threw or have no component in app/blocks/); the server log names them" })] },
+  play: openEntry(/^(Fehler|Error)/),
+};
+
+export const LiveMatrix: Story = {
+  render: () => ({
+    components: { EditorStatus },
+    setup: () => ({ matrixStyle, labelStyle, delivery, failed, entry }),
+    template: `<div :style="matrixStyle">
+      <span :style="labelStyle">live</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[entry()]" />
+      <span :style="labelStyle">not live</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[entry({ state: 'draft' })]" />
+      <span :style="labelStyle">error</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[failed]" />
+      <span :style="labelStyle">waiting</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[entry()]" deliveryWait="pending" />
+      <span :style="labelStyle">loading</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[]" :deliveryLoading="true" />
+      <span :style="labelStyle">unknown</span><EditorStatus :dirty="false" v-bind="delivery" :delivery="[]" />
+    </div>`,
+  }),
+};
 
 export const Matrix: Story = {
   render: () => ({
