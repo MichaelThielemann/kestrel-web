@@ -145,10 +145,17 @@ describe('hiding a block in the editor', () => {
   })
 
   it('shows the visibility as read-only text, without a switch, to a role that cannot change the content', async () => {
+    const readOnlyValues = (w: Awaited<ReturnType<typeof mountSingle>>['wrapper']) =>
+      w.findAll('.editor3__fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
     const { wrapper } = await mountSingle('readHome')
     expect(wrapper.find('.editor3__fields [role="switch"]').exists()).toBe(false)
+    expect(readOnlyValues(wrapper)).toContain(en['switch.on'])
     expect(wrapper.find('.editor3__tree .block-tree__actions').exists()).toBe(false)
     wrapper.unmount()
+
+    const { wrapper: hidden } = await mountSingle('readHome', [{ ...welcome, hidden: true }])
+    expect(readOnlyValues(hidden)).toContain(en['switch.off'])
+    hidden.unmount()
   })
 })
 

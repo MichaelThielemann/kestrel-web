@@ -15,6 +15,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
 
 const props = defineProps<FieldComponentProps>()
@@ -82,6 +83,7 @@ onMediaRemoved(reresolve)
 onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
+const viewOnly = useViewOnly()
 const pickLabel = computed(() => (multiple.value ? t('field.media.add') : resolved.value.length ? t('field.media.replace') : t('field.media.select')))
 const listed = computed(() => (loadFailed.value ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
@@ -200,7 +202,8 @@ async function onConfirm(picked: string[]) {
             <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
           </li>
         </ul>
-        <p v-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" :model-value="t('field.media.empty')" readonly :aria-describedby="f['aria-describedby']" />
+        <p v-else-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
         <KestrelUiButton
           v-if="!disabled && capabilities.has('listMediaFolders')"
           :id="f.id"
@@ -223,6 +226,7 @@ async function onConfirm(picked: string[]) {
 <style lang="scss" scoped>
 .field-media { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
 .field-media__list { align-self: stretch; }
+.field-media__read { align-self: stretch; }
 .field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
 .field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
 .field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }

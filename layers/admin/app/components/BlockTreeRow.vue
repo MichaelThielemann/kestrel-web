@@ -60,6 +60,7 @@ const rowMenu = computed<MenuItem[]>(() => [
     >
       <KestrelUiIcon name="grip" :size="16" />
     </div>
+    <span v-else class="block-tree__gutter" aria-hidden="true" />
     <KestrelUiButton
       variant="bare"
       class="block-tree__node-label"
@@ -231,6 +232,10 @@ const rowMenu = computed<MenuItem[]>(() => [
       &:active {
         cursor: grabbing;
       }
+    }
+    &__gutter {
+      flex-shrink: 0;
+      width: 20px;
     }
     &__handle--disabled {
       color: var(--k-disabled-text);

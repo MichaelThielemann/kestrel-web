@@ -282,13 +282,13 @@ function closePanelOnEscape(event: KeyboardEvent) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-4) var(--k-space-16);
+    gap: var(--k-space-4) var(--k-space-8);
     padding: var(--k-space-4) var(--k-space-6);
     border-bottom: var(--k-line) solid var(--k-border);
 
     &__group {
       display: inline-flex;
-      flex-wrap: wrap;
+      flex-shrink: 0;
       gap: var(--k-space-2);
 
       > * {

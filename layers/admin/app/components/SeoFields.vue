@@ -64,7 +64,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
 
-    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :hint="`${titleLen}/${TITLE_MAX}`">
+    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :hint="viewOnly ? undefined : `${titleLen}/${TITLE_MAX}`">
       <template #default="f">
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
@@ -78,7 +78,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       </template>
     </KestrelUiField>
 
-    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :hint="`${descLen}/${DESC_MAX}`">
+    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :hint="viewOnly ? undefined : `${descLen}/${DESC_MAX}`">
       <template #default="f">
         <KestrelUiTextarea
           :model-value="value.description ?? ''"
@@ -93,10 +93,11 @@ const descLen = computed(() => (props.value.description ?? '').length)
       </template>
     </KestrelUiField>
 
-    <dl v-if="viewOnly" class="seo-fields__noindex seo-fields__noindex--read">
-      <dt>{{ t('seo.noindexLabel') }}</dt>
-      <dd>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</dd>
-    </dl>
+    <KestrelUiField v-if="viewOnly" :label="t('seo.noindexLabel')">
+      <template #default="f">
+        <KestrelUiTextInput :model-value="value.noindex ? t('field.boolean.yes') : t('field.boolean.no')" readonly v-bind="f" />
+      </template>
+    </KestrelUiField>
     <label v-else class="seo-fields__noindex">
       <KestrelUiCheckbox
         :model-value="!!value.noindex"
@@ -134,20 +135,6 @@ const descLen = computed(() => (props.value.description ?? '').length)
     }
     &__noindex:is(label) {
       cursor: pointer;
-    }
-    &__noindex--read {
-      flex-wrap: wrap;
-      margin: 0;
-
-      dt {
-        color: var(--k-text-secondary);
-      }
-
-      dd {
-        margin: 0;
-        color: var(--k-text);
-        font-weight: var(--k-weight-medium);
-      }
     }
   }
 
