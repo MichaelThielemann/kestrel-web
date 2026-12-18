@@ -5,6 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { useSchema } from '../../composables/useSchema'
+import { en } from '#kestrel-admin/i18n/en'
 import { viewOnlyKey } from '../../composables/useViewOnly'
 import FieldMounts from './Mounts.vue'
 
@@ -78,6 +79,8 @@ describe('field/Mounts', () => {
     await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe('Journal (/journal)'))
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
     expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(en['field.mounts.hint'])
+    expect(wrapper.text()).not.toContain(en['field.mounts.movesAll'])
     wrapper.unmount()
   })
 })

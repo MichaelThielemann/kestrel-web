@@ -154,6 +154,10 @@
     &__input--placeholder {
       color: var(--k-text-muted);
     }
+    &__input--placeholder:disabled,
+    &:has(.ui-combobox__input:disabled) .ui-combobox__placeholder {
+      color: var(--k-disabled-text);
+    }
     &__error {
       display: flex;
       align-items: flex-start;

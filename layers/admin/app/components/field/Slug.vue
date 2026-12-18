@@ -141,13 +141,13 @@ function onFocus(event: FocusEvent) {
   background: var(--k-bg-surface); overflow: hidden;
 }
 .field-slug__prefix {
-  display: inline-flex; align-items: center; padding: var(--k-space-6) var(--k-space-10);
+  display: inline-flex; align-items: center; padding: var(--k-space-4) var(--k-space-8);
   background: var(--k-bg-subtle); color: var(--k-text-secondary);
   border-right: 1px solid var(--k-border); font-size: var(--k-text-md); line-height: var(--k-leading-md); white-space: nowrap;
 }
 .field-slug :deep(.ui-input-wrap) { flex: 1 1 auto; min-width: 0; width: auto; }
 .field-slug :deep(.field-slug__input) {
-  width: 100%; padding: var(--k-space-6) var(--k-space-10);
+  width: 100%; min-block-size: calc(var(--k-h-control) - 2 * var(--k-line)); padding: var(--k-space-4) var(--k-space-8);
   border: 0; border-radius: 0; background: transparent; color: var(--k-text); font: inherit; font-size: var(--k-text-md); line-height: var(--k-leading-md);
   &:focus, &:focus-visible { outline: none; }
   &.field-slug__input--auto { color: var(--k-text-secondary); }

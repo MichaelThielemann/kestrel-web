@@ -23,7 +23,7 @@ defineProps<{ labels: string[] }>()
     gap: var(--k-space-4);
     min-block-size: var(--k-h-control);
     margin: 0;
-    padding: var(--k-space-2) var(--k-space-4);
+    padding: var(--k-space-2) 0;
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
     background: var(--k-bg-subtle);
@@ -31,7 +31,7 @@ defineProps<{ labels: string[] }>()
     color: var(--k-text);
 
     &--empty {
-      padding-inline: var(--k-space-10);
+      padding-inline: var(--k-space-8);
       color: var(--k-text-muted);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);

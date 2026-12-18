@@ -97,7 +97,7 @@ function onShownChange(shown: boolean): void {
           />
         </template>
       </KestrelUiField>
-      <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="t('blocks.aliasHint')">
+      <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="viewOnly ? undefined : t('blocks.aliasHint')">
         <template #default="f">
           <KestrelUiTextInput
             :model-value="block.alias ?? ''"

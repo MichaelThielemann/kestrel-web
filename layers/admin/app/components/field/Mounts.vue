@@ -66,9 +66,9 @@ function moves(name: string): string {
 </script>
 
 <template>
-  <KestrelUiFieldset :label="t('field.mounts.label')" :hint="joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
+  <KestrelUiFieldset :label="t('field.mounts.label')" :hint="viewOnly ? hint : joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
-      <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="moves(collection)">
+      <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="viewOnly ? undefined : moves(collection)">
         <template #default="f">
           <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" />
           <KestrelUiSelect
