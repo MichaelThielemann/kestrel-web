@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import { useT } from '#kestrel-admin/composables/useT'
+
+const props = defineProps<{ heading: string; generic?: boolean; listPath: string; plural: string; note?: string }>()
+
+const { t } = useT()
+const titleEl = ref<HTMLElement | null>(null)
+const clipped = useTruncated(titleEl, () => props.heading)
+</script>
+
+<template>
+  <div class="record-title">
+    <NuxtLink :to="listPath" class="record-title__back">
+      <KestrelUiIcon name="arrow-left" :size="16" />
+      <span class="record-title__back-text">{{ t('editor.back', { collection: plural }) }}</span>
+    </NuxtLink>
+    <span class="record-title__sep" aria-hidden="true">/</span>
+    <KestrelUiTooltip side="bottom" :disabled="!clipped">
+      <h1
+        ref="titleEl"
+        class="record-title__heading"
+        :class="{ 'record-title__heading--generic': generic }"
+        :tabindex="clipped ? 0 : undefined"
+      >{{ heading }}</h1>
+      <template #content>{{ heading }}</template>
+    </KestrelUiTooltip>
+    <p v-if="note" class="record-title__note">{{ note }}</p>
+  </div>
+</template>
+
+<style lang="scss">
+@use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .record-title {
+    display: flex;
+    align-items: center;
+    gap: var(--k-space-6);
+    min-width: 6rem;
+    flex: 0 1 auto;
+
+    &__back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--k-space-4);
+      flex: 0 0 auto;
+      min-height: var(--k-h-target-min);
+      border-radius: var(--k-radius-sm);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-medium);
+      color: var(--k-text-secondary);
+      text-decoration: none;
+
+      @include mixins.hover {
+        color: var(--k-text);
+      }
+    }
+
+    &__sep {
+      color: var(--k-text-muted);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+    }
+
+    &__heading {
+      @include mixins.focus-ring;
+      margin: 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
+      font-weight: var(--k-weight-bold);
+      color: var(--k-text);
+
+      &--generic {
+        color: var(--k-text-secondary);
+      }
+    }
+
+    &__note {
+      margin: 0;
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      color: var(--k-text-secondary);
+    }
+
+    @media (max-width: 40rem) {
+      &__back-text,
+      &__sep {
+        @include mixins.sr-only;
+      }
+    }
+  }
+}
+</style>

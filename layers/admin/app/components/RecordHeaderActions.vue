@@ -3,6 +3,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -46,8 +47,18 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const isPhone = useIsPhone()
+const isCompact = useMediaQuery('(max-width: 1399px)')
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
+
+const compactItems = computed<MenuItem[]>(() => [
+  ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
+  ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
+  { label: props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: props.saving },
+  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.gone || props.deleting, danger: true }] : []),
+])
+
+const publishFirst = computed(() => props.workflow !== undefined && props.canPublish && !props.published)
 
 const overflowItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
@@ -72,6 +83,8 @@ const overflowHandlers: Record<string, () => void> = {
   undo: () => emit('undo'),
   redo: () => emit('redo'),
   duplicate: () => emit('duplicate'),
+  cancel: () => emit('cancel'),
+  delete: () => emit('delete'),
   publish: () => emit('publish'),
   unpublish: () => emit('unpublish'),
 }
@@ -87,9 +100,24 @@ function onOverflowSelect(value: string) {
   <div class="record-actions">
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
     <template v-if="!isPhone">
-      <KestrelUiButton v-if="showHistory" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
-      <KestrelEditHistoryButtons v-if="canWrite" :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
-      <KestrelUiButton v-if="canDuplicate" type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :title="t('editor.duplicate')" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
+      <template v-if="!isCompact">
+        <KestrelUiTooltip v-if="showHistory" side="bottom">
+          <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+          <template #content>{{ t('revisions.open') }}</template>
+        </KestrelUiTooltip>
+        <KestrelUiTooltip v-if="canDuplicate" side="bottom">
+          <KestrelUiButton type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
+          <template #content>{{ t('editor.duplicate') }}</template>
+        </KestrelUiTooltip>
+      </template>
+      <KestrelUiActionMenu
+        v-else
+        :items="compactItems"
+        :label="t('editor.moreActions')"
+        :busy="duplicating || deleting"
+        trigger-class="ui-button--icon ui-button--icon-sm"
+        @select="onOverflowSelect"
+      ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
     </template>
     <KestrelUiButton v-else-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
     <KestrelUiActionMenu
@@ -100,42 +128,49 @@ function onOverflowSelect(value: string) {
       trigger-class="ui-button--icon ui-button--icon-sm"
       @select="onOverflowSelect"
     ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+    <KestrelUiButton v-if="canDelete && (isPhone || !isCompact)" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
 
-    <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
-    <KestrelUiButton v-if="canDelete" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
-    <template v-if="canWrite">
-      <KestrelUiButton
-        type="submit"
-        :form="formId"
-        variant="primary"
-        size="sm"
-        icon="check"
-        :loading="saving"
-        :disabled="!canSave"
-        :title="canSave ? undefined : t('editor.noChangesToSave')"
-        :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-      >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
-      <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
-    </template>
+    <span v-if="!isPhone && canWrite" class="record-actions__sep" aria-hidden="true" />
+    <KestrelEditHistoryButtons v-if="!isPhone && canWrite" :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
+    <span v-if="!isPhone" class="record-actions__sep" aria-hidden="true" />
 
-    <template v-if="!isPhone">
-      <KestrelUiButton v-if="workflow && canPublish && !published" type="button" variant="secondary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
-    </template>
+    <div class="record-actions__status">
+      <KestrelEditorStatus
+        :dirty="dirty"
+        :saving="saving"
+        :workflow="workflow"
+        :status="status"
+        :delivery-enabled="deliveryEnabled"
+        :delivery="delivery"
+        :delivery-loading="deliveryLoading"
+        :delivery-wait="deliveryWait"
+        :locale="locale"
+        :public-url="publicUrl"
+      />
+      <slot name="status" />
+    </div>
 
-    <KestrelEditorStatus
-      class="record-actions__ampel"
-      :dirty="dirty"
-      :saving="saving"
-      :workflow="workflow"
-      :status="status"
-      :delivery-enabled="deliveryEnabled"
-      :delivery="delivery"
-      :delivery-loading="deliveryLoading"
-      :delivery-wait="deliveryWait"
-      :locale="locale"
-      :public-url="publicUrl"
-    />
+    <div class="record-actions__main">
+      <KestrelUiButton v-if="isPhone || !isCompact" type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
+      <template v-if="canWrite">
+        <KestrelUiButton
+          type="submit"
+          :form="formId"
+          :variant="publishFirst && !isPhone ? 'secondary' : 'primary'"
+          size="sm"
+          icon="check"
+          :loading="saving"
+          :disabled="!canSave"
+          :title="canSave ? undefined : t('editor.noChangesToSave')"
+          :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
+        >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+        <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
+      </template>
+      <template v-if="!isPhone">
+        <KestrelUiButton v-if="publishFirst" type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+        <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -147,18 +182,45 @@ function onOverflowSelect(value: string) {
   .record-actions {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--k-space-6);
-    margin-left: auto;
+    gap: var(--k-space-4);
+    min-width: 0;
+    margin-inline-start: auto;
 
     &__hint {
       @include mixins.sr-only;
     }
 
-    &__ampel {
-      margin-inline-start: var(--k-space-4);
-      padding-inline-start: var(--k-space-8);
-      border-inline-start: 1px solid var(--k-border);
+    &__sep {
+      flex: 0 0 auto;
+      width: var(--k-line);
+      height: 20px;
+      margin-inline: var(--k-space-4);
+      background: var(--k-border);
+    }
+
+    &__status {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+      min-width: 0;
+      margin-inline-end: var(--k-space-4);
+      white-space: nowrap;
+    }
+
+    &__main {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+    }
+
+    @media (max-width: 40rem) {
+      flex-wrap: wrap;
+      row-gap: var(--k-space-6);
+
+      &__status {
+        order: 3;
+        flex: 1 1 100%;
+      }
     }
   }
 }

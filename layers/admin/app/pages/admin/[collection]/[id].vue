@@ -200,17 +200,14 @@ async function confirmDeleteTranslation() {
 <template>
   <section class="record">
     <template v-if="!hasCapability">
-      <h1 class="record__title">{{ plural }}</h1>
+      <KestrelAdminBar :title="plural" />
       <p class="record__missing">{{ t('capability.unavailable') }}</p>
     </template>
     <template v-else>
-    <div class="record__head">
-      <NuxtLink :to="listPath" class="record__back">
-        <KestrelUiIcon name="arrow-left" :size="16" />
-        <span>{{ t('editor.back', { collection: plural }) }}</span>
-      </NuxtLink>
-      <h1 class="record__title" :class="{ 'record__title--generic': !hasRecordTitle }">{{ heading }}</h1>
-      <p v-if="translationNote" class="record__translation-note">{{ translationNote }}</p>
+    <KestrelAdminBar class="record__bar">
+      <template #title>
+        <KestrelRecordTitle :heading="heading" :generic="!hasRecordTitle" :list-path="listPath" :plural="plural" :note="translationNote" />
+      </template>
       <KestrelRecordHeaderActions
         :show-history="showHistory"
         :saving="saving"
@@ -246,7 +243,7 @@ async function confirmDeleteTranslation() {
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       />
-    </div>
+    </KestrelAdminBar>
     <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" />
     <KestrelCollectionDeleteDialog
       :open="deleteOpen"
@@ -292,60 +289,47 @@ async function confirmDeleteTranslation() {
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
+  .admin__main:has(> .record) {
+    padding: 0;
+  }
+
   .record {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-6);
-
     overflow: hidden;
+    background: var(--k-bg-surface);
     @include mixins.focus-room;
 
     &__missing {
+      padding: var(--k-space-12);
       color: var(--k-text-secondary);
     }
 
-    &__back {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-4);
-      flex: 0 0 auto;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-      text-decoration: none;
+    &__bar {
+      gap: var(--k-space-12);
+    }
 
-      &:hover {
-        color: var(--k-text);
+    > .editor {
+      gap: 0;
+    }
+
+    .editor__notices {
+      padding: var(--k-space-8) var(--k-space-12);
+    }
+
+    .editor__flat {
+      padding: var(--k-space-8) var(--k-space-12) var(--k-space-16);
+      border-top: var(--k-line) solid var(--k-border);
+    }
+
+    @media (max-width: 40rem) {
+      &__bar {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: var(--k-h-bar);
+        padding-block: var(--k-space-6);
+        row-gap: var(--k-space-6);
       }
-    }
-
-    &__head {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-8);
-      flex-wrap: wrap;
-    }
-    &__translation-note {
-      margin: 0;
-      flex: 0 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-    &__title {
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
-
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 }
