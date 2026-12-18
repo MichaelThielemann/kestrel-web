@@ -21,6 +21,7 @@ const src = computed(() => (thumb.value ? thumb.value.path : props.path))
 .media-thumb--pending {
   display: grid;
   place-items: center;
+  background: var(--k-bg-active);
   color: var(--k-text-secondary);
 }
 </style>

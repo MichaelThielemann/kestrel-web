@@ -40,16 +40,16 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 
 <style lang="scss" scoped>
 .media-grid__thumb-wrap { position: relative; width: 100%; }
-.media-grid__thumb { aspect-ratio: 1; width: 100%; object-fit: cover; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); display: block; }
+.media-grid__thumb { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; border-radius: var(--k-radius-md); background: var(--k-bg-active); display: block; }
 .media-grid__thumb.media-thumb--pending { display: grid; place-items: center; }
-.media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--k-space-6); aspect-ratio: 1; width: 100%; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); color: var(--k-text-secondary); font-weight: var(--k-weight-bold); }
+.media-grid__badge { display: flex; align-items: center; justify-content: center; min-inline-size: 0; padding-inline: var(--k-space-6); aspect-ratio: 4 / 3; width: 100%; border-radius: var(--k-radius-md); background: var(--k-bg-active); color: var(--k-text-secondary); font-weight: var(--k-weight-bold); }
 .media-grid__badge-text { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-grid__ai.ui-badge {
   position: absolute;
   inset-block-start: var(--k-space-4);
   inset-inline-end: var(--k-space-4);
-  max-inline-size: calc(100% - 2rem);
-  padding-block: 2px;
+  max-inline-size: calc(100% - 32px);
+  padding-block: var(--k-space-2);
   line-height: 1.2;
   text-align: end;
   white-space: normal;
@@ -72,12 +72,14 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline: 0;
   bottom: 0;
   background: linear-gradient(transparent, var(--k-overlay));
-  border-radius: 0 0 var(--k-radius-sm) var(--k-radius-sm);
+  border-radius: 0 0 var(--k-radius-md) var(--k-radius-md);
   opacity: 0;
   transition: opacity var(--k-duration) var(--k-ease);
   pointer-events: none;
 }
-.media-grid__tile:hover .media-grid__meta,
+@media (hover: hover) {
+  .media-grid__tile:hover .media-grid__meta { opacity: 1; }
+}
 .media-grid__tile:focus-visible .media-grid__meta { opacity: 1; }
 .media-grid__processing {
   inset-inline: var(--k-space-4);
@@ -99,6 +101,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
 }
-.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
+.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>
