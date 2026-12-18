@@ -223,6 +223,43 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  const workflowProps = {
+    workflow: { field: 'status', live: 'published', draft: 'draft' },
+    statusChoices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }],
+  }
+  const statusTexts = (wrapper: Awaited<ReturnType<typeof mounted>>) => wrapper.findAll('td.collection-tree__status').map((cell) => cell.text())
+
+  it('reads titles and statuses of another locale in one scan', async () => {
+    let asked = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => { asked++; return { items: [{ id: 'about', title: 'About us', status: 'published' }, { id: 'contact', title: 'Contact', status: 'draft' }], total: 2 } } }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    await vi.waitFor(() => expect(labels(wrapper)).toEqual(['About us', 'Contact']))
+    expect(statusTexts(wrapper)).toEqual(['Published', 'Draft'])
+    expect(asked).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('falls back to the tree\'s own live word when the collection offers no listAll', async () => {
+    const wrapper = await mounted()
+    await wrapper.setProps(workflowProps)
+    expect(statusTexts(wrapper)).toEqual(['Published', 'Published'])
+    wrapper.unmount()
+  })
+
+  it('falls back to the tree\'s own live word when the status read fails', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => { throw new Error('unreadable') } }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    await vi.waitFor(() => expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns']))
+    expect(statusTexts(wrapper)).toEqual(['Published', 'Published'])
+    wrapper.unmount()
+  })
+
   it('offers no duplicate button on a page that has no version in the shown language', async () => {
     const wrapper = await mounted('en')
     await wrapper.setProps({ canDuplicate: true })

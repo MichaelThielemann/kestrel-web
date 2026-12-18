@@ -4,30 +4,46 @@ import type { ActionDeps } from '../actions/types'
 
 const PAGE = 100
 
-/** The page tree's labels in a locale other than the primary one: each page's own `title` there, read from the collection's `listAll`. `loaded` is false in the primary locale, without `listAll` and when the read failed; `titles` then has no entries. */
-export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collection: string, locale: () => string, primary: () => string) {
+/**
+ * What the page tree reads from the collection's `listAll` in one scan: each page's own `title` in a locale other than
+ * the primary one, and each page's workflow status under `statusField`, so the tree names a state with the list's word.
+ * `loaded` is true once titles were read for a non-primary locale. Without `listAll`, or when the read failed, both maps
+ * stay empty and `loaded` stays false.
+ */
+export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collection: string, locale: () => string, primary: () => string, statusField: () => string | undefined = () => undefined) {
   const titles = ref<Record<string, string>>({})
+  const statuses = ref<Record<string, string>>({})
   const loaded = ref(false)
   let request = 0
 
   async function load(current: string): Promise<void> {
     const mine = ++request
     titles.value = {}
+    statuses.value = {}
     loaded.value = false
-    if (current === primary() || !deps.capabilities.hasVerb(collection, 'listAll')) return
-    const out: Record<string, string> = {}
+    const wantTitles = current !== primary()
+    const field = statusField()
+    if ((!wantTitles && field === undefined) || !deps.capabilities.hasVerb(collection, 'listAll')) return
+    const nextTitles: Record<string, string> = {}
+    const nextStatuses: Record<string, string> = {}
     try {
       for (let offset = 0; ; offset += PAGE) {
         const page = await deps.api<ListPage<Record<string, unknown>>>(deps.capabilities.verbRoute(collection, 'listAll'), { query: { locale: current, limit: PAGE, offset } })
         if (mine !== request) return
-        for (const item of page.items) if (typeof item.title === 'string' && item.title !== '') out[String(item.id)] = item.title
+        for (const item of page.items) {
+          const id = String(item.id)
+          if (wantTitles && typeof item.title === 'string' && item.title !== '') nextTitles[id] = item.title
+          const status = field === undefined ? undefined : item[field]
+          if (typeof status === 'string') nextStatuses[id] = status
+        }
         if (page.items.length < PAGE || offset + PAGE >= page.total) break
       }
     } catch {
       return
     }
-    titles.value = out
-    loaded.value = true
+    titles.value = nextTitles
+    statuses.value = nextStatuses
+    loaded.value = wantTitles
   }
 
   const stop = watch(locale, (current) => { void load(current) }, { immediate: true })
@@ -36,5 +52,5 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     request++
   })
 
-  return { titles, loaded, load: () => load(locale()) }
+  return { titles, statuses, loaded, load: () => load(locale()) }
 }

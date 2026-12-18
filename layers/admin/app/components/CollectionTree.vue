@@ -2,7 +2,6 @@
 import { usePageTree } from '../composables/usePageTree'
 import type { PageTreeRow } from '../composables/usePageTree'
 import { usePageTreeTitles } from '../composables/usePageTreeTitles'
-import { usePageTreeStatuses } from '../composables/usePageTreeStatuses'
 import { statusLabel } from '../utils/workflow-status'
 import type { StatusChoice } from '../utils/workflow-status'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -22,7 +21,7 @@ const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()
 const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
-const { titles, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value)
+const { titles, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
 const nodeLabel = (node: PageTreeNode) => titles.value[node.id] || node.label || node.id
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
@@ -62,8 +61,6 @@ const activeId = computed(() => (focusedId.value !== null && rows.value.some((ro
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
 const pathParts = (row: PageTreeRow): string[] => pathOf(row).split(/(?<=\/)/)
-
-const { statuses, load: loadStatuses } = usePageTreeStatuses(deps, props.collection, () => props.workflow?.field, () => props.locale)
 
 function statusOf(row: PageTreeRow): { live: boolean; label: string } {
   const status = statuses.value[row.node.id]
@@ -124,7 +121,7 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
 
 onMounted(() => { void load() })
 onUnmounted(() => { items.clear() })
-defineExpose({ load: () => Promise.all([load(), loadTitles(), loadStatuses()]).then(() => undefined) })
+defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefined) })
 </script>
 
 <template>
