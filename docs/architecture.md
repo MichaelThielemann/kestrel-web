@@ -1176,6 +1176,14 @@ Every admin page starts with `AdminBar.vue` (`components/`, not the kit): a `tit
 which takes a row of its own below 40rem; and the default slot for the page's actions, the one filled primary
 first. The page body below it uses the `page-frame` and `page-body` mixins, so only the body scrolls.
 
+The admin layout renders `AdminProgress.vue` above every page: while a navigation takes longer than 200 ms
+(Nuxt's `useLoadingIndicator`), the kit's `Progress` in its indeterminate form runs along the top edge, labelled
+for assistive technology and layered at `--k-z-dropdown`, below popovers, dialogs and toasts.
+
+A `Dialog` remembers what had focus when it opened and gives focus back there when it closes. When that was an
+item of an open `ActionMenu`, it gives focus to the menu's trigger instead, so a dialog opened from a row menu
+returns the keyboard to that row.
+
 Kit inventory:
 - `ActionMenu.vue` — dropdown menu behind a caller-styled trigger button; `triggerTabindex` lets a roving
   listing keep the trigger out of the tab order except on the active item.
