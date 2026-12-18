@@ -137,5 +137,9 @@ const renderNodes = computed<RenderNode[]>(() =>
   @media (max-width: 48rem) {
     .ui-field-row { grid-template-columns: 1fr; }
   }
+
+  @container (max-width: 22rem) {
+    .ui-field-row { grid-template-columns: 1fr; }
+  }
 }
 </style>

@@ -222,6 +222,7 @@ onUnmounted(() => {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -230,7 +231,6 @@ onUnmounted(() => {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-6);
 
     &__bar {
       display: flex;
@@ -239,14 +239,18 @@ onUnmounted(() => {
       justify-content: space-between;
       gap: var(--k-space-6);
       flex: 0 0 auto;
+      min-height: var(--k-h-panel-head);
+      padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-10);
+      border-bottom: var(--k-line) solid var(--k-border);
+      background: var(--k-bg-surface);
     }
 
     &__label {
       margin: 0;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      color: var(--k-text-secondary);
+      font-weight: var(--k-weight-semibold);
+      color: var(--k-text);
       flex: 0 0 auto;
     }
 
@@ -266,10 +270,13 @@ onUnmounted(() => {
     }
 
     .ui-button.block-preview__seg--active {
-      &,
-      &:hover:not(:disabled) {
-        color: var(--k-on-accent);
-        background: var(--k-accent);
+      color: var(--k-accent);
+      background: var(--k-accent-tint);
+      box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+
+      @include mixins.hover {
+        color: var(--k-accent);
+        background: var(--k-accent-tint-hover);
       }
     }
 
@@ -307,9 +314,7 @@ onUnmounted(() => {
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      margin: 0 calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8));
-      border-top: 1px solid var(--k-border);
-      background: var(--k-bg-subtle);
+      background: var(--k-bg-canvas);
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-gutter: stable;
@@ -324,13 +329,13 @@ onUnmounted(() => {
       box-shadow: 0 0 0 1px var(--k-border);
       background: var(--k-preview-bg);
       overflow: hidden;
-      transition: width 160ms ease, height 160ms ease;
+      transition: width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
     }
     &__canvas {
       display: block;
       border: 0;
       background: var(--k-preview-bg);
-      transition: transform 160ms ease;
+      transition: transform var(--k-duration) var(--k-ease);
     }
   }
 

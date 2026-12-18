@@ -11,6 +11,8 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
+import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
+import { afterPaint, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -48,6 +50,39 @@ const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.v
 
 const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 'json'))
 
+const panel = useEditorPanelView()
+const viewOptions = computed(() => [
+  { value: 'structure', label: t('blocks.viewStructure'), icon: 'list' as const },
+  { value: 'fields', label: t('blocks.viewFields'), icon: 'pencil' as const },
+])
+
+function onViewChange(next: string | string[] | null | undefined): void {
+  if (next === 'structure') panel.showStructure()
+  else if (next === 'fields') panel.showFields()
+}
+
+function select(id: string | null): void {
+  tree.select(id)
+  if (!panel.isPhone.value) return
+  panel.showFields()
+  void nextTick(() => fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus())
+}
+
+const selectedPosition = computed(() => {
+  if (!selectedId.value || !ctx.canWrite.value) return undefined
+  const found = findInTree(tree.blocks.value, selectedId.value)
+  return found ? { canUp: found.index > 0, canDown: found.index < found.siblings.length - 1 } : undefined
+})
+
+function moveSelected(dir: -1 | 1): void {
+  const id = selectedId.value
+  const found = id ? findInTree(tree.blocks.value, id) : null
+  if (!id || !found) return
+  tree.move(id, dir)
+  const block = found.block
+  treeCtx.announce(t('blocks.moved', { label: blockDisplayName(block, byName.value[block.type], lang.value), pos: found.index + dir + 1, total: found.siblings.length }))
+}
+
 const fieldsPane = ref<HTMLElement | null>(null)
 const focusRequest = ref<{ id: string } | null>(null)
 
@@ -58,6 +93,7 @@ function announce(message: string): void {
 
 function addAndFocus(parentId: string | null, slotName: string | null, type: string): void {
   tree.add(parentId, slotName, type)
+  panel.showFields()
   let attempts = 0
   const tryFocus = () => {
     const candidates = [...(fieldsPane.value?.querySelectorAll<HTMLElement>('input:not([type="hidden"]), textarea, select, [contenteditable="true"]') ?? [])]
@@ -78,7 +114,13 @@ function setHidden(id: string, hidden: boolean): void {
 
 function jumpTo(id: string): void {
   tree.select(id)
+  panel.showStructure()
   focusRequest.value = { id }
+}
+
+function duplicateBlock(id: string): void {
+  const { droppedAliases } = tree.duplicate(id)
+  if (droppedAliases.length) toast.info(t('blocks.aliasNotCopied', { aliases: droppedAliases.map((alias) => t('blocks.aliasQuote', { alias })).join(', ') }))
 }
 
 const treeCtx: BlockTreeCtx = {
@@ -87,15 +129,12 @@ const treeCtx: BlockTreeCtx = {
   get aliasedBlocks() { return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : [] },
   get hideable() { return hideable.value },
   ops: {
-    select: tree.select,
+    select,
     add: addAndFocus,
     remove: tree.remove,
     move: tree.move,
     reorder: tree.reorder,
-    duplicate: (id) => {
-      const { droppedAliases } = tree.duplicate(id)
-      if (droppedAliases.length) toast.info(t('blocks.aliasNotCopied', { aliases: droppedAliases.map((alias) => t('blocks.aliasQuote', { alias })).join(', ') }))
-    },
+    duplicate: duplicateBlock,
     copy: (id) => { void clipboard.copy(id) },
     pasteAfter: (id) => { void clipboard.pasteAfter(id) },
     jumpTo,
@@ -117,9 +156,21 @@ ctx.registerRevealError(() => {
   const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
   if (flagged) {
     tree.select(flagged)
-    focusRequest.value = { id: flagged }
+    if (panel.isPhone.value) panel.showFields()
+    else focusRequest.value = { id: flagged }
+    void revealFieldError(panel.isPhone.value)
   } else if (selectedId.value) tree.select(null)
 })
+
+async function revealFieldError(focus: boolean): Promise<void> {
+  await nextTick()
+  afterPaint(() => {
+    const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!target) return
+    if (focus) target.focus({ preventScroll: true })
+    revealAboveToasts(target)
+  })
+}
 
 function onTreeKeydown(e: KeyboardEvent): void {
   if (!(e.metaKey || e.ctrlKey)) return
@@ -138,8 +189,16 @@ function onTreeKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="editor3">
-    <nav class="editor3__tree" :aria-label="t('blocks.treeLabel')" @keydown="onTreeKeydown">
+  <div class="editor3" :class="{ 'editor3--phone': panel.isPhone.value }" :data-view="panel.isPhone.value ? panel.view.value : undefined">
+    <div v-if="panel.isPhone.value" class="editor3__switch">
+      <KestrelUiButtonGroup
+        :model-value="panel.view.value"
+        :options="viewOptions"
+        :aria-label="t('blocks.viewSwitch')"
+        @update:model-value="onViewChange"
+      />
+    </div>
+    <nav v-show="!panel.isPhone.value || panel.view.value === 'structure'" class="editor3__tree" :aria-label="t('blocks.treeLabel')" @keydown="onTreeKeydown">
       <KestrelBlockTree
         root
         :section-label="t('blocks.treeLabel')"
@@ -155,10 +214,9 @@ function onTreeKeydown(e: KeyboardEvent): void {
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 
-    <KestrelBlocksPreviewPane :content="canvasNodes" :selected-id="selectedId" @select="tree.select" />
+    <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" @select="select" />
 
-    <section ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
-
+    <section v-show="!panel.isPhone.value || panel.view.value === 'fields'" ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
       <KestrelBlockFields
         v-if="selectedBlock"
         :key="selectedBlock.id"
@@ -170,13 +228,17 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :localized="bodyLocalized"
         :disabled="readOnly"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
+        :position="selectedPosition"
         @update="(k, v) => selectedId && tree.setProp(selectedId, k, v)"
         @update-alias="(v) => selectedId && tree.setAlias(selectedId, v)"
         @update-hidden="(v) => selectedId && setHidden(selectedId, v)"
+        @move="moveSelected"
+        @duplicate="selectedId && duplicateBlock(selectedId)"
+        @remove="selectedId && tree.remove(selectedId)"
       />
       <template v-else>
-        <p class="editor3__pane-label">{{ t('blocks.pageFields') }}</p>
-        <KestrelPageFieldsPane v-bind="ctx.pageFieldsBindings.value" v-on="ctx.pageFieldsHandlers" />
+        <p class="editor3__pane-label" tabindex="-1">{{ t('blocks.pageFields') }}</p>
+        <KestrelPageFieldsPane class="editor3__pane-body" v-bind="ctx.pageFieldsBindings.value" v-on="ctx.pageFieldsHandlers" />
       </template>
     </section>
   </div>
@@ -189,57 +251,119 @@ function onTreeKeydown(e: KeyboardEvent): void {
 #{$root} {
   .editor3 {
     display: grid;
-    grid-template-columns: minmax(0, var(--k-w-structure)) minmax(0, 1fr) minmax(0, 22rem);
-    gap: var(--k-space-6);
+    grid-template-columns: var(--k-w-structure) minmax(0, 1fr) var(--k-w-inspector);
     flex: 1 1 auto;
     min-height: 0;
-
-    @media (max-width: 1100px) {
-      grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: max-content;
-
-      overflow-x: hidden;
-      overflow-y: auto;
-      .editor3__tree,
-      .editor3__preview,
-      .editor3__fields {
-        overflow: visible;
-        min-width: 0;
-      }
-    }
-
-    &__pane-label {
-      margin: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      color: var(--k-text-secondary);
-    }
+    border-top: var(--k-line) solid var(--k-border);
+    background: var(--k-bg-surface);
 
     &__tree,
     &__fields,
     &__preview {
+      min-width: 0;
       min-height: 0;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-8);
-      padding: var(--k-space-8);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-lg);
       background: var(--k-bg-surface);
     }
 
     &__tree {
+      gap: var(--k-space-8);
+      padding: var(--k-space-4);
+      border-inline-end: var(--k-line) solid var(--k-border);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
+
     &__preview {
+      gap: var(--k-space-8);
       background: var(--k-bg-canvas);
+    }
+
+    &__fields {
+      container-type: inline-size;
+      border-inline-start: var(--k-line) solid var(--k-border);
+    }
+
+    &__pane-label {
+      @include mixins.focus-ring;
+      display: flex;
+      align-items: center;
+      flex: 0 0 auto;
+      min-height: var(--k-h-panel-head);
+      margin: 0;
+      padding: 0 var(--k-space-10);
+      border-bottom: var(--k-line) solid var(--k-border);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-semibold);
+      color: var(--k-text);
+    }
+
+    &__pane-body {
+      padding: var(--k-space-8) var(--k-space-10) var(--k-space-16);
+    }
+
+    &__switch {
+      padding: var(--k-space-8) var(--k-space-12);
+      border-bottom: var(--k-line) solid var(--k-border);
+
+      .ui-btngroup {
+        display: flex;
+      }
+      .ui-btngroup__item {
+        flex: 1 1 0;
+        justify-content: center;
+      }
     }
 
     &__live {
       @include mixins.sr-only;
+    }
+
+    @media (max-width: 1100px) {
+      grid-template-columns: var(--k-w-structure) minmax(0, 1fr);
+      grid-template-rows: max-content max-content;
+      grid-auto-rows: max-content;
+      align-content: start;
+      overflow-x: hidden;
+      overflow-y: auto;
+
+      .editor3__tree,
+      .editor3__fields {
+        min-height: auto;
+        overflow: visible;
+      }
+      .editor3__fields {
+        grid-column: 2;
+        grid-row: 1;
+        border-inline-start: 0;
+      }
+      .editor3__preview {
+        grid-column: 1 / -1;
+        min-height: 32rem;
+        overflow: visible;
+        border-top: var(--k-line) solid var(--k-border);
+      }
+    }
+
+    &--phone {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      align-content: start;
+
+      .editor3__tree,
+      .editor3__fields,
+      .editor3__preview {
+        grid-column: 1;
+        grid-row: auto;
+        min-height: 0;
+        border-inline: 0;
+      }
+      .editor3__preview {
+        padding: var(--k-space-8) var(--k-space-12);
+      }
     }
   }
 }

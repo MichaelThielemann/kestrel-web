@@ -14,6 +14,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useEditForm } from '#kestrel-admin/composables/useEditForm'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
+import { afterPaint, revealAboveToasts } from '../utils/reveal-above-toasts'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -123,9 +124,7 @@ async function focusFirstInvalid() {
   const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (!target) return
   target.focus({ preventScroll: true })
-  if (typeof target.scrollIntoView !== 'function') return
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+  afterPaint(() => revealAboveToasts(target))
 }
 
 async function onSave() {
@@ -177,23 +176,25 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
 
   <form :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
-    <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
-    <p v-else-if="formError" class="editor__error" role="alert">
-      <span>{{ formError }}</span>
-      <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
-    </p>
-    <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
-    <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
-    <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
-    <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
-    <KestrelTranslationCopyBanner
-      v-if="showCopyTranslation && canWrite"
-      :locale="locale"
-      :sources="copySourceLocales"
-      :default-source="copySourceDefault"
-      @copy="onCopyTranslation"
-    />
+    <div class="editor__notices">
+      <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
+      <p v-else-if="formError" class="editor__error" role="alert">
+        <span>{{ formError }}</span>
+        <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
+      </p>
+      <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
+      <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
+      <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
+      <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
+      <KestrelTranslationCopyBanner
+        v-if="showCopyTranslation && canWrite"
+        :locale="locale"
+        :sources="copySourceLocales"
+        :default-source="copySourceDefault"
+        @copy="onCopyTranslation"
+      />
+    </div>
 
     <component :is="bodyComponent" v-if="bodyComponent" />
     <KestrelEditorUnsupported v-else :editor="editorType" />
@@ -241,6 +242,16 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     flex: 1 1 auto;
     min-height: 0;
 
+    &__notices {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-8);
+
+      &:empty {
+        display: none;
+      }
+    }
+
     &__error {
       display: flex;
       flex-wrap: wrap;
@@ -274,7 +285,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       white-space: normal;
       text-align: start;
 
-      &:hover {
+      @include mixins.hover {
         background: var(--k-danger);
         color: var(--k-on-danger);
       }
