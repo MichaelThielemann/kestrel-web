@@ -6,7 +6,7 @@ const meta = {
   title: "Admin/UI/Badge",
   component: Badge,
   args: { variant: "muted" },
-  argTypes: { variant: { control: "inline-radio", options: ["muted", "counter", "warning"] } },
+  argTypes: { variant: { control: "inline-radio", options: ["muted", "info", "success", "warning", "danger", "counter"] } },
   render: (args) => ({
     components: { Badge },
     setup: () => ({ args }),
@@ -34,6 +34,38 @@ export const Warning: Story = {
     template: "<Badge v-bind=\"args\">Änderungen offen</Badge>",
   }),
 };
+export const Info: Story = {
+  args: { variant: "info" },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<Badge v-bind=\"args\">Wird gerendert</Badge>",
+  }),
+};
+export const Success: Story = {
+  args: { variant: "success" },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<Badge v-bind=\"args\">Veröffentlicht</Badge>",
+  }),
+};
+export const Danger: Story = {
+  args: { variant: "danger" },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<Badge v-bind=\"args\">Fehlgeschlagen</Badge>",
+  }),
+};
+export const WithIcon: Story = {
+  args: { variant: "info", icon: "clock" },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<Badge v-bind=\"args\">Geplant</Badge>",
+  }),
+};
 export const LongText: Story = {
   render: (args) => ({
     components: { Badge },
@@ -48,8 +80,11 @@ export const Matrix: Story = {
     setup: () => ({ matrixStyle, labelStyle }),
     template: `<div :style="matrixStyle">
       <span :style="labelStyle">muted</span><div><Badge variant="muted">Entwurf</Badge></div>
-      <span :style="labelStyle">counter</span><div><Badge variant="counter">3</Badge></div>
+      <span :style="labelStyle">info</span><div><Badge variant="info">Wird gerendert</Badge></div>
+      <span :style="labelStyle">success</span><div><Badge variant="success">Veröffentlicht</Badge></div>
       <span :style="labelStyle">warning</span><div><Badge variant="warning">Änderungen offen</Badge></div>
+      <span :style="labelStyle">danger</span><div><Badge variant="danger">Fehlgeschlagen</Badge></div>
+      <span :style="labelStyle">counter</span><div><Badge variant="counter">3</Badge></div>
     </div>`,
   }),
 };
