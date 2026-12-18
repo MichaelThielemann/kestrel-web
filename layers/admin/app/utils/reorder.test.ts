@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropGapIndex, reorder, reorderTargetIndex } from './reorder'
+import { dropGapIndex, reorder, reorderShown, reorderTargetIndex } from './reorder'
 import type { RowRect } from './reorder'
 
 describe('reorder', () => {
@@ -55,5 +55,24 @@ describe('reorderTargetIndex', () => {
   it('shifts the gap index back by one once it sits after the source', () => {
     expect(reorderTargetIndex(3, 0)).toBe(2)
     expect(reorderTargetIndex(1, 0)).toBe(0)
+  })
+})
+
+describe('reorderShown', () => {
+  const all = ['a', 'b', 'c', 'd', 'e']
+
+  it('moves within the full list when every entry is shown', () => {
+    expect(reorderShown(all, all, 0, 2)).toEqual(['b', 'c', 'a', 'd', 'e'])
+    expect(reorderShown(all, all, 3, 1)).toEqual(['a', 'd', 'b', 'c', 'e'])
+  })
+
+  it('moves past the shown neighbour and leaves hidden entries in their places', () => {
+    const shown = ['a', 'c', 'e']
+    expect(reorderShown(all, shown, 0, 1)).toEqual(['b', 'c', 'a', 'd', 'e'])
+    expect(reorderShown(all, shown, 2, 1)).toEqual(['a', 'b', 'e', 'c', 'd'])
+  })
+
+  it('returns a copy for an index outside the shown entries', () => {
+    expect(reorderShown(all, ['a'], 0, 3)).toEqual(all)
   })
 })

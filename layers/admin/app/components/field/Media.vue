@@ -15,6 +15,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
+import { reorderShown } from '#kestrel-admin/utils/reorder'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
@@ -106,12 +107,22 @@ function openCrop(item: MediaItem) {
   cropItem.value = item
   cropOpen.value = true
 }
+function openCropFor(id: string) {
+  const item = meta.value[id]
+  if (item) openCrop(item)
+}
 function onFramed(item: MediaItem) {
   if (item.id in meta.value) meta.value[item.id] = item
 }
 onMediaFramed(onFramed)
 
 const nameOf = (id: string, item: MediaItem | null, i: number) => item?.filename ?? trashed.value[id] ?? t('field.media.itemAt', { pos: i + 1 })
+
+const sortItems = computed(() => listed.value.map((r, i) => ({ key: r.id, label: nameOf(r.id, r.item, i) })))
+const itemOf = (id: string) => meta.value[id] ?? null
+function moveItem(from: number, to: number) {
+  model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
+}
 
 async function onConfirm(picked: string[]) {
   processingError.value = ''
@@ -134,8 +145,10 @@ async function onConfirm(picked: string[]) {
       return
     }
   }
-  if (multiple.value) model.value = [...new Set(picked)]
-  else model.value = picked[0] ?? null
+  if (multiple.value) {
+    const kept = ids.value.filter((id) => picked.includes(id))
+    model.value = [...new Set([...kept, ...picked])]
+  } else model.value = picked[0] ?? null
 }
 </script>
 
@@ -150,7 +163,31 @@ async function onConfirm(picked: string[]) {
           <p class="field-media__failed">{{ t('field.media.loadFailed') }}</p>
           <KestrelUiButton type="button" size="sm" variant="secondary" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
         </KestrelUiAlert>
-        <ul v-if="listed.length" class="field-media__items">
+        <KestrelUiSortList
+          v-if="multiple && listed.length"
+          class="field-media__list"
+          row-class="field-media__item"
+          :items="sortItems"
+          :label="name"
+          :reorderable="!disabled"
+          :removable="!disabled"
+          @move="moveItem"
+          @remove="removeId"
+        >
+          <template #lead="{ item }">
+            <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+          </template>
+          <template #label="{ item }">
+            <span class="field-media__filename">{{ item.label }}</span>
+          </template>
+          <template #meta="{ item }">
+            <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
+          </template>
+          <template #actions="{ item }">
+            <KestrelUiButton v-if="canCrop(itemOf(item.key))" variant="icon" class="field-media__row-crop" :aria-label="t('mediaCrop.openFor', { name: item.label })" :title="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
+          </template>
+        </KestrelUiSortList>
+        <ul v-else-if="listed.length" class="field-media__items">
           <li v-for="(r, i) in listed" :key="r.id" class="field-media__item">
             <KestrelMediaThumb :path="r.item?.path ?? null" class="field-media__thumb" :content-type="r.item?.contentType" :alt="r.item?.alt ?? r.item?.filename ?? ''" />
             <span class="field-media__filename">{{ nameOf(r.id, r.item, i) }}</span>
@@ -180,6 +217,12 @@ async function onConfirm(picked: string[]) {
 
 <style lang="scss" scoped>
 .field-media { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
+.field-media__list { align-self: stretch; }
+.field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
+.field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
+.field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
+.field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
+.field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
 .field-media__items { display: flex; flex-wrap: wrap; gap: var(--k-space-6); list-style: none; margin: 0; padding: 0; }
 .field-media__item { position: relative; display: flex; flex-direction: column; gap: var(--k-space-4); width: 80px; }
 .field-media__thumb { width: 80px; height: 80px; object-fit: cover; border-radius: var(--k-radius-md); background: var(--k-bg-canvas); border: 1px solid var(--k-border); }

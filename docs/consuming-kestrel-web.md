@@ -1832,7 +1832,7 @@ needs a new major and is listed under Breaking.
 | `datetimeField` | `number` (ms epoch) | `precision` |
 | `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
-| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` |
+| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` (the editor sets the order of the files) |
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
 | `jsonField` | anything | — |
 | `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` |

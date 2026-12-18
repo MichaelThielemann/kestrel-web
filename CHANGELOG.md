@@ -123,6 +123,10 @@
 
 ### Added
 
+- A `mediaField` with `multiple: true` lists its files as rows that the editor reorders by arrow buttons, by dragging
+  the grip, or with Space and the arrow keys on the grip, each move announced to screen readers. The stored array of
+  ids keeps the order of the rows, files that could not be loaded keep their places, and confirming the picker again
+  keeps the order and adds new files at the end.
 - `choiceField` takes `sortable: true` together with `multiple: true`: the admin lists the chosen values as numbered
   rows the editor reorders by arrow buttons, by dragging the grip, or with Space and the arrow keys on the grip, each
   move announced to screen readers, and adds further values from a select below. The stored array keeps the order of

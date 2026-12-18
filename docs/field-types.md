@@ -262,6 +262,14 @@ the list asking to choose again, with the error id of the failed request. When t
 of the chosen items fails, the field shows a warning with a "Reload" button instead of tiles it cannot name; the
 stored value stays, and the next change of the field or media event looks the items up again as well.
 
+With `multiple`, the field lists the chosen files as rows with a thumbnail, the file name, a crop button where the
+image can be framed, up and down arrows and a remove button. A row moves by its arrows, by dragging its grip, or
+from the keyboard: Space on the grip lifts it, the arrow keys move it, Space drops it and Escape puts it back; a
+screen reader hears each move. The stored value stays an array of media ids in the order of the rows, so no option
+is needed. While some files of the field cannot be loaded, a move works on the ids in the stored value, and the files
+that are not shown keep their places. Confirming the picker again keeps the order of the files that stay and adds
+new ones at the end. A single media field and a read-only field show no arrows or grip.
+
 #### Which files a media field takes
 
 `accept` limits the files a media field takes. It is `"any"` (the default), `"image"`, or a list of media types

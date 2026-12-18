@@ -538,3 +538,81 @@ describe('field/Media origin label', () => {
     expect(wrapper.find('.field-media__remove').exists()).toBe(true)
   })
 })
+
+describe('field/Media order of a multiple field', () => {
+  const gallery: FieldDef = { type: 'media', label: 'Gallery', options: { multiple: true, accept: 'any' } }
+  const byIds = (options: unknown) => {
+    const items = (queryIds(options) ?? '').split(',').filter(Boolean).map((id) => mediaItem({ id, filename: `${id}.jpg`, available: true }))
+    return Promise.resolve({ items, total: items.length })
+  }
+  const names = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) => wrapper.findAll('.field-media__filename').map((n) => n.text())
+
+  afterEach(() => {
+    apiHandler.fn = () => Promise.resolve({ items: [], total: 0 })
+    document.body.innerHTML = ''
+  })
+
+  it('moves a file with the arrow buttons and stores the ids in the new order', async () => {
+    apiHandler.fn = (_path, options) => byIds(options)
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2', 'f3'] }, attachTo: document.body })
+    await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', 'f2.jpg', 'f3.jpg']))
+    await wrapper.get('li[data-key="f3"] [data-sort="up"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f1', 'f3', 'f2']])
+  })
+
+  it('moves a file by pointer drag', async () => {
+    apiHandler.fn = (_path, options) => byIds(options)
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2', 'f3'] }, attachTo: document.body })
+    await vi.waitFor(() => expect(names(wrapper)).toHaveLength(3))
+    const rows = wrapper.findAll('li.field-media__item')
+    rows.forEach((row, i) => {
+      row.element.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 38 })
+    })
+    const grip = rows[0]!.get('[data-sort="grip"]')
+    await grip.trigger('pointerdown', { pointerId: 1, clientY: 10 })
+    await grip.trigger('pointermove', { pointerId: 1, clientY: 70 })
+    await grip.trigger('pointerup', { pointerId: 1, clientY: 70 })
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f2', 'f1', 'f3']])
+  })
+
+  it('moves on the ids of the model while a file could not be loaded, so hidden entries keep their place', async () => {
+    let failing = false
+    apiHandler.fn = (_path, options) => (failing ? Promise.reject(new Error('503')) : byIds(options))
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'] }, attachTo: document.body })
+    await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', 'f2.jpg']))
+    failing = true
+    await wrapper.setProps({ modelValue: ['f1', 'f9', 'f2'] })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.loadFailed']))
+    expect(names(wrapper)).toEqual(['f1.jpg', 'f2.jpg'])
+    await wrapper.get('li[data-key="f2"] [data-sort="up"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f2', 'f1', 'f9']])
+  })
+
+  it('keeps the set order when the picker confirms again, adding new files at the end', async () => {
+    apiHandler.fn = (_path, options) => byIds(options)
+    const Picker = defineComponent({
+      emits: ['confirm'],
+      template: '<button data-test="stub-confirm" type="button" @click="$emit(\'confirm\', [\'f1\', \'f4\', \'f3\'])">confirm</button>',
+    })
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f3', 'f2', 'f1'] },
+      global: { stubs: { KestrelMediaPicker: Picker } },
+      attachTo: document.body,
+    })
+    await vi.waitFor(() => expect(names(wrapper)).toHaveLength(3))
+    await wrapper.get('[data-test="stub-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toBeDefined())
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f3', 'f1', 'f4']])
+  })
+
+  it('shows no sorting for a disabled field or a single file field', async () => {
+    apiHandler.fn = (_path, options) => byIds(options)
+    const disabled = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'], disabled: true } })
+    await vi.waitFor(() => expect(names(disabled)).toEqual(['f1.jpg', 'f2.jpg']))
+    expect(disabled.find('[data-sort="grip"]').exists()).toBe(false)
+    expect(disabled.find('[data-sort="up"]').exists()).toBe(false)
+    const single = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+    await vi.waitFor(() => expect(names(single)).toEqual(['f1.jpg']))
+    expect(single.find('[data-sort="grip"]').exists()).toBe(false)
+  })
+})

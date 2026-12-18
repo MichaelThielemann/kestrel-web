@@ -25,3 +25,15 @@ export function dropGapIndex(rects: readonly RowRect[], pointerY: number): numbe
 export function reorderTargetIndex(gapIndex: number, sourceIndex: number): number {
   return gapIndex > sourceIndex ? gapIndex - 1 : gapIndex
 }
+
+/** Moves the entry shown at `from` to where the entry shown at `to` stands, in a list of which only `shown` is visible; entries that are not shown keep their place relative to each other. */
+export function reorderShown<T>(all: readonly T[], shown: readonly T[], from: number, to: number): T[] {
+  const moving = shown[from]
+  const target = shown[to]
+  if (moving === undefined || target === undefined || from === to) return [...all]
+  const rest = all.filter((entry) => entry !== moving)
+  const at = rest.indexOf(target)
+  if (at < 0) return [...all]
+  rest.splice(to > from ? at + 1 : at, 0, moving)
+  return rest
+}
