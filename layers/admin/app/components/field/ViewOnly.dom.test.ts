@@ -9,6 +9,7 @@ import FieldBoolean from './Boolean.vue'
 import FieldChoice from './Choice.vue'
 import FieldLink from './Link.vue'
 import FieldNumber from './Number.vue'
+import FieldRepeater from './Repeater.vue'
 import FieldRichtext from './Richtext.vue'
 
 function field(def: Record<string, unknown>): FieldDef {
@@ -89,5 +90,11 @@ describe('fields shown to a reader who may not write', () => {
     expect(inputs[0]!.attributes('readonly')).toBeDefined()
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     expect(wrapper.findAll('button')).toHaveLength(0)
+  })
+
+  it('names an empty list as none, without a way to add a row', async () => {
+    const wrapper = await mountViewOnly(FieldRepeater, { field: field({ type: 'repeater', options: { fields: { label: { type: 'text' } } } }), name: 'Children', locale: 'en', modelValue: [] })
+    expect(wrapper.get('.ui-repeater__none').text()).toBe(en['field.repeater.none'])
+    expect(wrapper.find('.ui-repeater__add').exists()).toBe(false)
   })
 })

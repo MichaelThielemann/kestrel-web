@@ -282,18 +282,18 @@ function closePanelOnEscape(event: KeyboardEvent) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-4) var(--k-space-16);
     padding: var(--k-space-4) var(--k-space-6);
     border-bottom: var(--k-line) solid var(--k-border);
 
     &__group {
       display: inline-flex;
+      flex-wrap: wrap;
       gap: var(--k-space-2);
-    }
 
-    &__group + .ui-rt-toolbar__group {
-      padding-inline-start: var(--k-space-6);
-      border-inline-start: var(--k-line) solid var(--k-border);
+      > * {
+        flex-shrink: 0;
+      }
     }
     &__block {
       flex-basis: 100%;

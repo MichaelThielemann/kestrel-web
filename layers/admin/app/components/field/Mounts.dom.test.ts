@@ -1,9 +1,11 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { h, provide, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { useSchema } from '../../composables/useSchema'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 import FieldMounts from './Mounts.vue'
 
 const field = boundaryCast<FieldDef>({ type: 'mounts', label: 'Collection addresses', options: { collections: ['blog'] } }, 'json')
@@ -58,6 +60,24 @@ describe('field/Mounts', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: 'p1' }])
     await wrapper.get('select').setValue('')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: null }])
+    wrapper.unmount()
+  })
+
+  it('shows the assigned page as read-only text to a reader who may not write', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'p1', title: 'Journal', createdAt: 0, updatedAt: 0, _paths: { de: '/journal', en: '/en/journal' } }], total: 1 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/blog', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+    await useSchema().load()
+    const Host = {
+      setup() {
+        provide(viewOnlyKey, ref(true))
+        return () => h(FieldMounts, { field, name: 'Collection addresses', locale: 'de', modelValue: { blog: 'p1' } })
+      },
+    }
+    const wrapper = await mountSuspended(Host)
+    await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe('Journal (/journal)'))
+    expect(wrapper.get('input').attributes('readonly')).toBeDefined()
+    expect(wrapper.find('select').exists()).toBe(false)
     wrapper.unmount()
   })
 })

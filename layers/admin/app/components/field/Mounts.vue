@@ -9,6 +9,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<Record<string, string | null> | null>()
@@ -18,6 +19,7 @@ const { locales, primary } = useContentLocales()
 const { collections: schemaCollections } = useCollections()
 const deps = useActionDeps()
 const { schema } = useSchema()
+const viewOnly = useViewOnly()
 
 const mounted = computed<string[]>(() => {
   const options: unknown = 'options' in props.field ? props.field.options : undefined
@@ -46,6 +48,10 @@ function resultingPath(name: string): string {
   return `${base === '/' ? '' : base}/…`
 }
 
+function assignedLabel(name: string): string {
+  return options.value.find((option) => option.value === assigned(name))?.label ?? ''
+}
+
 function assign(name: string, value: string | null) {
   model.value = { ...(model.value ?? {}), [name]: value === '' || value === null ? null : value }
 }
@@ -64,7 +70,9 @@ function moves(name: string): string {
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
       <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="moves(collection)">
         <template #default="f">
+          <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" />
           <KestrelUiSelect
+            v-else
             :model-value="assigned(collection)"
             :options="options"
             :disabled="disabled"
