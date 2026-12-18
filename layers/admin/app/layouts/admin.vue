@@ -32,8 +32,14 @@ const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay
   toggleCollapsed: toggleCookieCollapsed,
 })
 provide(RAIL_COLLAPSED, railCollapsed)
-const toggleLabel = computed(() => (railCollapsed.value ? t('a11y.expandSidebar') : t('a11y.collapseSidebar')))
-const toggleText = computed(() => (railCollapsed.value ? t('a11y.railExpand') : t('a11y.railCollapse')))
+const toggleLabel = computed(() => {
+  if (isPhone.value) return railOpen.value ? t('a11y.menuClose') : t('a11y.menuOpen')
+  return railCollapsed.value ? t('a11y.expandSidebar') : t('a11y.collapseSidebar')
+})
+const toggleText = computed(() => {
+  if (isPhone.value) return toggleLabel.value
+  return railCollapsed.value ? t('a11y.railExpand') : t('a11y.railCollapse')
+})
 const { failed: bootFailed, error: bootError } = useBootStatus()
 const { error: schemaError, forbidden: schemaForbidden } = useSchema()
 const noRole = computed(() => authenticated.value && schemaForbidden.value)
@@ -57,33 +63,39 @@ useHead(() => ({
     <a v-if="framed" class="admin__skip" href="#admin-main">{{ t('a11y.skipToContent') }}</a>
     <div v-if="isPhone && railOpen" class="admin__scrim" aria-hidden="true" @click="closeRailOverlay" />
     <aside v-if="framed" id="admin-rail" class="admin__rail">
-      <NuxtLink to="/admin" class="rail__brand">
-        <KestrelUiBrand />
-        <span class="rail__brand-word rail__label">kestrel</span>
-      </NuxtLink>
+      <div class="rail__panel">
+        <NuxtLink to="/admin" class="rail__brand">
+          <KestrelUiBrand />
+          <span class="rail__brand-word rail__label">kestrel</span>
+        </NuxtLink>
 
-      <div class="rail__nav">
-        <KestrelAdminRailLink to="/admin" exact class="rail__item--dashboard" icon="home" :label="t('nav.dashboard')" />
-        <KestrelAdminNav />
-      </div>
+        <nav class="rail__navigation" :aria-label="t('nav.main')">
+          <div class="rail__nav">
+            <KestrelAdminRailLink to="/admin" exact class="rail__item--dashboard" icon="home" :label="t('nav.dashboard')" />
+            <KestrelAdminNav />
+          </div>
+          <div v-if="capabilities.has('insightsManifest') || hasSystemAccess" class="rail__foot">
+            <KestrelAdminRailLink v-if="capabilities.has('insightsManifest')" to="/admin/insights" icon="activity" :label="t('nav.insights')" />
+            <KestrelAdminSystemLink v-if="hasSystemAccess" />
+          </div>
+        </nav>
 
-      <div class="rail__foot">
-        <KestrelAdminRailLink v-if="capabilities.has('insightsManifest')" to="/admin/insights" icon="activity" :label="t('nav.insights')" />
-        <KestrelAdminSystemLink v-if="hasSystemAccess" />
-        <KestrelAdminAccount />
-        <KestrelAdminRailTip :label="toggleLabel">
-          <KestrelUiButton
-            variant="bare"
-            class="rail__item rail__toggle"
-            :aria-label="toggleLabel"
-            :aria-expanded="isPhone ? railOpen : undefined"
-            :aria-controls="isPhone ? 'admin-rail' : undefined"
-            @click="toggleRail"
-          >
-            <KestrelUiIcon :name="railCollapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
-            <span class="rail__label">{{ toggleText }}</span>
-          </KestrelUiButton>
-        </KestrelAdminRailTip>
+        <div class="rail__tools">
+          <KestrelAdminAccount />
+          <KestrelAdminRailTip :label="toggleLabel">
+            <KestrelUiButton
+              variant="bare"
+              class="rail__item rail__toggle"
+              :aria-label="toggleLabel"
+              :aria-expanded="isPhone ? railOpen : undefined"
+              :aria-controls="isPhone ? 'admin-rail' : undefined"
+              @click="toggleRail"
+            >
+              <KestrelUiIcon :name="railCollapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
+              <span class="rail__label">{{ toggleText }}</span>
+            </KestrelUiButton>
+          </KestrelAdminRailTip>
+        </div>
       </div>
     </aside>
 

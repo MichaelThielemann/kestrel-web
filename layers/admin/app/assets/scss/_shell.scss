@@ -14,7 +14,7 @@ $bp-phone: 640px;
   .rail__badge {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-end: 0;
+    inset-inline-start: calc(50% + var(--k-space-2));
     box-shadow: 0 0 0 2px var(--k-bg-surface);
   }
 }
@@ -53,8 +53,6 @@ $bp-phone: 640px;
     flex: 0 0 var(--k-w-rail);
     width: var(--k-w-rail);
     height: 100svh;
-    display: flex;
-    flex-direction: column;
     background: var(--k-bg-surface);
     border-inline-end: 1px solid var(--k-border);
     transition:
@@ -100,6 +98,30 @@ $bp-phone: 640px;
 
 #{$root} {
   .rail {
+    &__panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--k-bg-surface);
+    }
+
+    &__navigation {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    &__tools {
+      display: flex;
+      flex-direction: column;
+      padding: 0 var(--k-space-6) var(--k-space-6);
+    }
+
+    &__navigation:not(:has(.rail__foot)) + .rail__tools {
+      padding-top: var(--k-space-6);
+      border-top: 1px solid var(--k-border);
+    }
     &__brand {
       display: flex;
       align-items: center;
@@ -134,7 +156,7 @@ $bp-phone: 640px;
     &__foot {
       display: flex;
       flex-direction: column;
-      padding: var(--k-space-6);
+      padding: var(--k-space-6) var(--k-space-6) 0;
       border-top: 1px solid var(--k-border);
     }
 
@@ -230,7 +252,7 @@ $bp-phone: 640px;
     background: var(--k-overlay);
   }
 
-  .admin:not(.admin--rail-open) .admin__rail {
+  .admin .admin__rail {
     flex-basis: var(--k-w-rail-collapsed);
     width: var(--k-w-rail-collapsed);
   }
@@ -240,10 +262,17 @@ $bp-phone: 640px;
   }
 
   .admin.admin--rail-open .admin__rail {
+    z-index: var(--k-z-overlay);
+  }
+
+  .admin.admin--rail-open .rail__panel {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
     z-index: var(--k-z-overlay);
+    width: var(--k-w-rail);
+    height: auto;
+    border-inline-end: 1px solid var(--k-border);
     box-shadow: var(--k-shadow-popover);
   }
 }

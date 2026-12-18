@@ -247,6 +247,18 @@ describe('the admin frame', () => {
     wrapper.unmount()
   })
 
+  it('puts every rail entry into one main navigation landmark', async () => {
+    schemaState.capabilities = { listUsers: { method: 'GET', path: '/users' } }
+    const wrapper = await mountFrame()
+    const navs = wrapper.findAll('nav')
+    expect(navs).toHaveLength(1)
+    expect(navs[0]?.attributes('aria-label')).toBe(en['nav.main'])
+    expect(navs[0]?.find('a.rail__item--dashboard').exists()).toBe(true)
+    expect(navs[0]?.find('a[href="/admin/system"]').exists()).toBe(true)
+    wrapper.unmount()
+    schemaState.capabilities = {}
+  })
+
   it('names a collapsed rail entry in a tooltip on keyboard focus', async () => {
     document.cookie = 'kestrel-rail-collapsed=1; path=/'
     const wrapper = await mountFrame()
