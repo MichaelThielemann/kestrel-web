@@ -7,9 +7,9 @@ import type { SaveConflict } from '../utils/save-conflict'
 import EditorConflictDialog from './EditorConflictDialog.vue'
 
 const FIELDS: Record<string, SerializedField> = {
-  title: { type: 'text', label: 'Title' },
-  intro: { type: 'richtext', label: 'Intro' },
-  featured: { type: 'boolean', label: 'Featured' },
+  title: { type: 'text', label: 'Title', required: false, unique: false },
+  intro: { type: 'richtext', label: 'Intro', required: false, unique: false },
+  featured: { type: 'boolean', label: 'Featured', required: false, unique: false },
 }
 
 const STORED = { row: { id: 'p1', createdAt: 1, updatedAt: 9 }, values: { title: 'Their title', intro: '<p>Their <strong>intro</strong></p>', featured: true }, updatedAt: 9 }

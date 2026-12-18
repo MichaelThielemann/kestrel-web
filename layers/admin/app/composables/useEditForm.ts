@@ -6,6 +6,7 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
+import type { StoredRecord } from '../utils/save-conflict'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { useValueVersions } from './useValueVersions'
@@ -94,12 +95,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadPrimaryTitle, loadDelivery,
   })
+
+  function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
+    formError.value = ''
+    rebaseValuesOnto(record, keep)
+  }
 
   const equalToSaved = rememberingValuesEqual()
   const compared = new Map<string, { version: number; saved: unknown; equal: boolean }>()
@@ -274,9 +280,15 @@ export function useEditForm(opts: UseEditFormOptions) {
     baseline: () => baseline.value,
     readStored: () => readStored(true),
     apply: (record) => rebaseOnto(record, {}),
-    reload,
+    reload: async () => {
+      formError.value = ''
+      await reload()
+    },
     confirmDiscard: () => confirmDiscard(deps.t('editor.discardConfirm')),
     author: () => headAuthor(deps, collection, id, locale.value),
+  })
+  watch(conflict, (open) => {
+    if (open) freshness.dismiss()
   })
 
   return {

@@ -81,6 +81,8 @@ export interface ApiErrorDetails {
   field?: string
   reason?: string
   path?: string
+  /** The stored `updatedAt` of a write refused as stale; `null` for a single type that was never stored. */
+  updatedAt?: number | null
 }
 
 /** What `redirects-default` gives as the reason of a rejected or skipped redirect rule. */
