@@ -246,7 +246,6 @@ const rowMenu = computed<MenuItem[]>(() => [
       gap: var(--k-space-2);
       padding-inline: var(--k-space-16) var(--k-space-2);
       border-radius: var(--k-radius-md);
-      background: linear-gradient(to right, transparent, var(--k-bg-surface) var(--k-space-10));
       opacity: 0;
       pointer-events: none;
       transition: opacity var(--k-duration) var(--k-ease);
@@ -260,9 +259,6 @@ const rowMenu = computed<MenuItem[]>(() => [
     &__node--selected > .block-tree__row:not(.block-tree__row--readonly) .block-tree__node-label {
       padding-right: 96px;
     }
-    &__node-label[aria-pressed='true'] ~ .block-tree__actions {
-      background: linear-gradient(to right, transparent, var(--k-accent-tint) var(--k-space-10));
-    }
     @media (hover: hover) {
       &__row:hover > .block-tree__node-label {
         background: var(--k-bg-subtle);
@@ -273,10 +269,6 @@ const rowMenu = computed<MenuItem[]>(() => [
       &__row:hover .block-tree__actions {
         opacity: 1;
         pointer-events: auto;
-        background: linear-gradient(to right, transparent, var(--k-bg-subtle) var(--k-space-10));
-      }
-      &__row:hover > .block-tree__node-label[aria-pressed='true'] ~ .block-tree__actions {
-        background: linear-gradient(to right, transparent, var(--k-accent-tint-hover) var(--k-space-10));
       }
       &__row:not(.block-tree__row--readonly):hover .block-tree__node-label {
         padding-right: 96px;
