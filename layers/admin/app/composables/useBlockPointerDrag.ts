@@ -5,6 +5,8 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
   const listEl = ref<HTMLElement | null>(null)
   const dragIndex = ref<number | null>(null)
   const dropGap = ref<number | null>(null)
+  const dragOffset = ref(0)
+  let startY = 0
   let activePointerId: number | null = null
   let rowRects: RowRect[] = []
 
@@ -21,6 +23,8 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     dragIndex.value = index
     dropGap.value = index
     activePointerId = event.pointerId
+    startY = event.clientY
+    dragOffset.value = 0
     rowRects = rowsRects()
     const handle = event.currentTarget
     if (handle instanceof Element && typeof handle.setPointerCapture === 'function') handle.setPointerCapture(event.pointerId)
@@ -29,11 +33,13 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
   function onHandleMove(event: PointerEvent): void {
     if (dragIndex.value === null || event.pointerId !== activePointerId) return
     dropGap.value = dropGapIndex(rowRects, event.clientY)
+    dragOffset.value = event.clientY - startY
   }
 
   function endDrag(): void {
     dragIndex.value = null
     dropGap.value = null
+    dragOffset.value = 0
     activePointerId = null
     rowRects = []
   }
@@ -52,5 +58,5 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     endDrag()
   }
 
-  return { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel }
+  return { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel }
 }

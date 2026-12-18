@@ -168,6 +168,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -204,12 +205,12 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       white-space: nowrap;
     }
     &__main {
-      padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * 1.5rem) !important;
+      padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * var(--k-space-16)) !important;
       white-space: nowrap;
     }
     &__toggle {
       display: inline-flex;
-      width: 1.25rem;
+      width: 20px;
       justify-content: center;
       cursor: pointer;
       color: var(--k-text-secondary);
@@ -222,7 +223,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       line-height: var(--k-leading-md);
       text-decoration: none;
 
-      &:hover {
+      @include mixins.hover {
         text-decoration: underline;
       }
     }
@@ -230,7 +231,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       display: inline-block;
       margin-inline-start: var(--k-space-6);
       padding: 0 var(--k-space-4);
-      border: 1px solid var(--k-border);
+      border: var(--k-line) solid var(--k-border);
       border-radius: var(--k-radius-sm);
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
@@ -245,7 +246,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     &__badge {
       display: inline-block;
       padding: 0 var(--k-space-6);
-      border: 1px solid var(--k-border);
+      border: var(--k-line) solid var(--k-border);
       border-radius: var(--k-radius-sm);
       color: var(--k-text-secondary);
       white-space: nowrap;
@@ -260,7 +261,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__sub {
       display: none;
-      padding-inline-start: 1.25rem;
+      padding-inline-start: 20px;
 
       .collection-tree__badge {
         margin-inline-start: var(--k-space-6);

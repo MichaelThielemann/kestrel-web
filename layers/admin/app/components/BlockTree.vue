@@ -72,7 +72,7 @@ function onMove(block: BlockRow, index: number, dir: -1 | 1): void {
   props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: index + dir + 1, total: props.blocks.length }))
 }
 
-const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
+const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
   disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
   count: () => props.blocks.length,
   commit: (from, to) => {
@@ -94,12 +94,12 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       :aria-pressed="selectedId === null"
       @click="ctx.ops.select(null)"
     >
-      <span class="block-tree__root-icon" aria-hidden="true"><KestrelUiIcon name="file-text" :size="14" /></span>
+      <span class="block-tree__root-icon" aria-hidden="true"><KestrelUiIcon name="file-text" :size="16" /></span>
       <span class="block-tree__root-label">{{ t('blocks.page') }}</span>
     </KestrelUiButton>
 
     <p v-if="sectionLabel" class="block-tree__section">
-      <span class="block-tree__section-icon" aria-hidden="true"><KestrelUiIcon name="list" :size="14" /></span>
+      <span class="block-tree__section-icon" aria-hidden="true"><KestrelUiIcon name="list" :size="16" /></span>
       <span class="block-tree__section-text">{{ sectionLabel }}</span>
     </p>
 
@@ -114,12 +114,14 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
           'block-tree__node--selected': selectedId === block.id,
           'block-tree__node--error': hasDirectError(block),
           'block-tree__node--dragging': dragIndex === i,
+          'is-dragging': dragIndex === i,
         }"
+        :style="dragIndex === i ? { transform: `translateY(${dragOffset}px)` } : undefined"
         :data-type="block.type"
         :data-block-id="block.id"
         :aria-invalid="hasDirectError(block) ? 'true' : undefined"
       >
-        <div v-if="dropGap === i" class="block-tree__indicator" aria-hidden="true"></div>
+        <div v-if="dropGap === i" class="block-tree__indicator is-drop-target" aria-hidden="true"></div>
 
         <BlockTreeRow
           :label="labelOf(block)"
@@ -146,7 +148,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
           @pointercancel="onHandleCancel($event)"
         />
 
-        <div v-if="i === blocks.length - 1 && dropGap === blocks.length" class="block-tree__indicator block-tree__indicator--after" aria-hidden="true"></div>
+        <div v-if="i === blocks.length - 1 && dropGap === blocks.length" class="block-tree__indicator block-tree__indicator--after is-drop-target" aria-hidden="true"></div>
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
@@ -181,8 +183,8 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
 
 #{$root} {
   .block-tree {
-    --block-tree-gutter: calc(1rem + var(--k-space-4));
-    --block-tree-text-inset: calc(var(--block-tree-gutter) + 3px + var(--k-space-6));
+    --block-tree-gutter: calc(20px + var(--k-space-2) + var(--k-line));
+    --block-tree-text-inset: calc(var(--block-tree-gutter) + var(--k-space-6));
 
     display: flex;
     flex-direction: column;
@@ -194,16 +196,18 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       @include mixins.focus-ring;
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-2);
       width: 100%;
       min-width: 0;
-      padding: 0;
+      min-height: var(--k-h-row);
+      padding: 0 0 0 var(--k-line);
       border: 0;
+      border-radius: var(--k-radius-md);
       background: transparent;
       font: inherit;
       font-weight: var(--k-weight-medium);
       text-align: left;
-      color: var(--k-text-secondary);
+      color: var(--k-text);
       cursor: pointer;
     }
 
@@ -212,49 +216,66 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      width: 1rem;
-      height: 1.5rem;
+      width: 20px;
+      height: var(--k-h-target-min);
       color: var(--k-text-secondary);
     }
 
     &__root-label {
-      @include mixins.accent-slot;
       flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      padding: var(--k-space-4) var(--k-space-6);
+      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-6);
+      border-radius: var(--k-radius-md);
+      transition: background-color var(--k-duration) var(--k-ease);
     }
 
-    &__root:hover .block-tree__root-label {
-      background: var(--k-bg-subtle);
+    &__root {
+      @include mixins.hover {
+        .block-tree__root-label {
+          background: var(--k-bg-subtle);
+        }
+      }
     }
 
-    &__root--selected .block-tree__root-label {
-      @include mixins.selected-accent;
-      color: var(--k-text);
+    &__root[aria-pressed='true'] .block-tree__root-label {
+      background: var(--k-accent-tint);
+      box-shadow: inset 4px 0 0 var(--k-accent);
+      font-weight: var(--k-weight-semibold);
+    }
+
+    &__root[aria-pressed='true'] {
+      @include mixins.hover {
+        .block-tree__root-label {
+          background: var(--k-accent-tint-hover);
+        }
+      }
     }
 
     &__section {
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-2);
+      min-height: var(--k-h-row);
       margin: 0;
+      padding-inline-start: var(--k-line);
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-medium);
     }
+
     &__section-icon {
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      width: 1rem;
-      height: 1.5rem;
+      width: 20px;
+      height: var(--k-h-target-min);
     }
+
     &__section-text {
       padding: var(--k-space-4) var(--k-space-6);
-      border-inline-start: 3px solid transparent;
     }
 
     &__empty {
@@ -270,33 +291,46 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--k-space-2);
     }
+
     &__node {
       position: relative;
       display: flex;
       flex-direction: column;
       gap: var(--k-space-4);
     }
-    &__node--dragging {
-      opacity: 0.5;
+
+    &__node.is-dragging {
+      z-index: 2;
+
+      > .block-tree__row {
+        border-color: var(--k-accent);
+        background: var(--k-bg-surface);
+        box-shadow: var(--k-shadow-drag);
+        cursor: grabbing;
+      }
     }
 
     &__indicator {
       position: absolute;
       z-index: 1;
-      top: -3px;
+      top: -4px;
       left: 0;
       right: 0;
-      height: 2px;
-      border-radius: var(--k-radius-full);
-      background: var(--k-accent);
+      height: 4px;
+      border-radius: var(--k-radius-sm);
       pointer-events: none;
 
       &--after {
         top: auto;
-        bottom: -3px;
+        bottom: -4px;
       }
+    }
+
+    &__indicator.is-drop-target {
+      border: var(--k-line-strong) dashed var(--k-accent);
+      background: var(--k-accent-tint);
     }
 
     &__sr-only {
@@ -307,16 +341,17 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       display: flex;
       flex-direction: column;
       gap: var(--k-space-4);
-
-      margin: 2px 0 var(--k-space-4) var(--k-space-4);
-      padding-left: var(--k-space-6);
-      border-left: 1px solid var(--k-border);
+      margin: var(--k-space-2) 0 var(--k-space-4) var(--k-space-8);
+      padding-left: calc(var(--k-space-8) - var(--k-line));
+      border-left: var(--k-line) solid var(--k-border);
     }
+
     &__slot {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--k-space-2);
     }
+
     &__slot-label {
       overflow: hidden;
       padding: 0 var(--k-space-6);
@@ -324,7 +359,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       white-space: nowrap;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-medium);
+      font-weight: var(--k-weight-semibold);
       color: var(--k-text-secondary);
     }
   }

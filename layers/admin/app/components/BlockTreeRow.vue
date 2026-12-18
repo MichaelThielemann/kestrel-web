@@ -57,7 +57,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       @pointerup="emit('pointerup', $event)"
       @pointercancel="emit('pointercancel', $event)"
     >
-      <KestrelUiIcon name="grip" :size="14" />
+      <KestrelUiIcon name="grip" :size="16" />
     </div>
     <KestrelUiButton
       variant="bare"
@@ -78,7 +78,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       <KestrelUiIcon
         v-if="hidden"
         name="eye-off"
-        :size="14"
+        :size="16"
         class="block-tree__hidden-icon"
         :label="t('blocks.hiddenMarker')"
         :title="t('blocks.hiddenMarker')"
@@ -86,7 +86,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       <KestrelUiIcon
         v-if="directError"
         name="triangle-alert"
-        :size="14"
+        :size="16"
         class="block-tree__error-icon"
         :label="t('blocks.hasProblems')"
         :title="errorMessage || t('blocks.hasProblems')"
@@ -100,15 +100,15 @@ const rowMenu = computed<MenuItem[]>(() => [
       ></span>
     </KestrelUiButton>
     <div v-if="!readonly" class="block-tree__actions">
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="15" /></KestrelUiButton>
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="15" /></KestrelUiButton>
+      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="16" /></KestrelUiButton>
+      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="16" /></KestrelUiButton>
       <KestrelUiActionMenu
         :items="rowMenu"
         :label="t('blocks.more', { n: index + 1, name })"
         :disabled="disabled"
         trigger-class="block-tree__btn"
         @select="(action) => emit('menu', action)"
-      ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+      ><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
     </div>
   </div>
 </template>
@@ -120,34 +120,42 @@ const rowMenu = computed<MenuItem[]>(() => [
 #{$root} {
   .block-tree {
     &__node-label {
-      @include mixins.accent-slot;
       @include mixins.focus-ring;
       display: flex;
       align-items: center;
       gap: var(--k-space-6);
       flex: 1;
       min-width: 0;
-      padding: var(--k-space-4) var(--k-space-6);
+      min-height: var(--k-h-row);
+      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-6);
+      border: 0;
+      border-radius: var(--k-radius-md);
       background: transparent;
       font: inherit;
+      font-weight: var(--k-weight-medium);
       text-align: left;
       color: var(--k-text);
       cursor: pointer;
+      transition: background-color var(--k-duration) var(--k-ease);
 
-      &:hover {
+      @include mixins.hover {
         background: var(--k-bg-subtle);
+      }
+
+      &[aria-pressed='true'] {
+        background: var(--k-accent-tint);
+        box-shadow: inset 4px 0 0 var(--k-accent);
+        font-weight: var(--k-weight-semibold);
+
+        @include mixins.hover {
+          background: var(--k-accent-tint-hover);
+        }
       }
     }
 
-    &__node-label--selected {
-      @include mixins.selected-accent;
-      color: var(--k-text);
-      font-weight: var(--k-weight-medium);
-    }
-
-    &__node-label--hidden:not(.block-tree__node-label--selected),
-    &__node-label--hidden-parent:not(.block-tree__node-label--selected) {
-      border-inline-start-color: var(--k-text-secondary);
+    &__node-label--hidden,
+    &__node-label--hidden-parent {
+      border-inline-start: var(--k-line-strong) solid var(--k-text-muted);
       border-start-start-radius: 0;
       border-end-start-radius: 0;
     }
@@ -156,14 +164,18 @@ const rowMenu = computed<MenuItem[]>(() => [
       border-inline-start-style: dashed;
     }
 
-    &__node-label--hidden:not(.block-tree__node-label--selected) .block-tree__node-name,
-    &__node-label--hidden-parent:not(.block-tree__node-label--selected) .block-tree__node-name {
-      color: var(--k-text-secondary);
+    &__node-label--hidden .block-tree__node-name,
+    &__node-label--hidden-parent .block-tree__node-name {
+      color: var(--k-text-muted);
+    }
+
+    &__node-label[aria-pressed='true'] .block-tree__node-name {
+      color: var(--k-text);
     }
 
     &__hidden-icon {
       flex-shrink: 0;
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
     }
 
     &__node-text {
@@ -196,8 +208,9 @@ const rowMenu = computed<MenuItem[]>(() => [
       position: relative;
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
-      border-radius: var(--k-radius-sm);
+      gap: var(--k-space-2);
+      border: var(--k-line) solid transparent;
+      border-radius: var(--k-radius-md);
     }
 
     &__error-icon {
@@ -217,8 +230,8 @@ const rowMenu = computed<MenuItem[]>(() => [
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      width: 1rem;
-      height: 1.5rem;
+      width: 20px;
+      height: var(--k-h-target-min);
       color: var(--k-text-secondary);
       cursor: grab;
 
@@ -227,7 +240,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       }
     }
     &__handle--disabled {
-      opacity: 0.35;
+      color: var(--k-disabled-text);
       cursor: default;
     }
 
@@ -238,35 +251,40 @@ const rowMenu = computed<MenuItem[]>(() => [
       bottom: 0;
       display: flex;
       align-items: center;
-      gap: 1px;
-      padding-left: var(--k-space-16);
-      border-radius: var(--k-radius-sm);
+      gap: var(--k-space-2);
+      padding-inline: var(--k-space-16) var(--k-space-2);
+      border-radius: var(--k-radius-md);
       background: linear-gradient(to right, transparent, var(--k-bg-surface) var(--k-space-10));
       opacity: 0;
       pointer-events: none;
       transition: opacity var(--k-duration) var(--k-ease);
     }
-    &__row:hover .block-tree__actions,
     &__row:focus-within .block-tree__actions,
     &__node--selected > .block-tree__row .block-tree__actions {
       opacity: 1;
       pointer-events: auto;
     }
-
-    &__row:not(.block-tree__row--readonly):hover .block-tree__node-label,
     &__row:not(.block-tree__row--readonly):focus-within .block-tree__node-label,
     &__node--selected > .block-tree__row:not(.block-tree__row--readonly) .block-tree__node-label {
-      padding-right: 6rem;
+      padding-right: 96px;
     }
-
+    @media (hover: hover) {
+      &__row:hover .block-tree__actions {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      &__row:not(.block-tree__row--readonly):hover .block-tree__node-label {
+        padding-right: 96px;
+      }
+    }
     &__btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 1.5rem;
-      height: 1.5rem;
+      width: var(--k-h-target-min);
+      height: var(--k-h-target-min);
       border: 0;
-      border-radius: var(--k-radius-sm);
+      border-radius: var(--k-radius-md);
       background: transparent;
       color: var(--k-text-secondary);
       cursor: pointer;
@@ -274,20 +292,19 @@ const rowMenu = computed<MenuItem[]>(() => [
         background-color var(--k-duration) var(--k-ease),
         color var(--k-duration) var(--k-ease);
 
-      &:hover:not(:disabled) {
-        background: var(--k-bg-subtle);
-        color: var(--k-text);
+      @include mixins.hover {
+        &:not(:disabled) {
+          background: var(--k-bg-subtle);
+          color: var(--k-text);
+        }
       }
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
         outline-offset: calc(-1 * var(--k-focus-width));
       }
       &:disabled {
-        opacity: 0.35;
+        color: var(--k-disabled-text);
         cursor: default;
-      }
-      &--danger:hover:not(:disabled) {
-        color: var(--k-danger-text);
       }
     }
   }

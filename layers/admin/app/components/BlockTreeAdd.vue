@@ -43,7 +43,7 @@ function pasteFromPicker(): void {
       :aria-expanded="picking"
       @click="openPicker"
     >
-      <KestrelUiIcon name="plus" :size="15" />
+      <KestrelUiIcon name="plus" :size="16" />
       <span>{{ addLabel }}</span>
     </KestrelUiButton>
 
@@ -63,27 +63,30 @@ function pasteFromPicker(): void {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .block-tree {
     &__add {
       position: relative;
-      margin-top: 2px;
+      margin-top: var(--k-space-2);
     }
     &__add-btn {
       display: flex;
       align-items: flex-start;
       gap: var(--k-space-6);
       width: 100%;
-      padding: var(--k-space-4) var(--k-space-6);
+      min-height: var(--k-h-row);
+      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-6);
       border: 0;
-      border-radius: var(--k-radius-sm);
+      border-radius: var(--k-radius-md);
       background: transparent;
       color: var(--k-text-secondary);
       font: inherit;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-medium);
       text-align: left;
       cursor: pointer;
       min-width: 0;
@@ -91,9 +94,11 @@ function pasteFromPicker(): void {
         background-color var(--k-duration) var(--k-ease),
         color var(--k-duration) var(--k-ease);
 
-      &:hover:not(:disabled) {
-        background: var(--k-bg-subtle);
-        color: var(--k-text);
+      @include mixins.hover {
+        &:not(:disabled) {
+          background: var(--k-bg-subtle);
+          color: var(--k-text);
+        }
       }
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
@@ -101,18 +106,26 @@ function pasteFromPicker(): void {
       }
       > svg {
         flex-shrink: 0;
-        margin-top: 0.1875rem;
+        margin-top: var(--k-space-2);
       }
       &:disabled {
-        opacity: 0.5;
+        color: var(--k-disabled-text);
         cursor: default;
       }
     }
 
-    &__add-btn--active,
-    &__add-btn--active:hover:not(:disabled) {
-      background: var(--k-accent);
-      color: var(--k-on-accent);
+    &__add-btn--active {
+      background: var(--k-accent-tint);
+      box-shadow: inset 4px 0 0 var(--k-accent);
+      color: var(--k-text);
+      font-weight: var(--k-weight-semibold);
+
+      @include mixins.hover {
+        &:not(:disabled) {
+          background: var(--k-accent-tint-hover);
+          color: var(--k-text);
+        }
+      }
     }
   }
 }
