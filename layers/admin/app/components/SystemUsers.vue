@@ -57,7 +57,7 @@ function onSelect(u: User, action: string) {
   if (action === 'toggle') void toggleActive(u)
 }
 
-const { formatDate } = useAdminFormat()
+const { formatDateTime } = useAdminFormat()
 </script>
 
 <template>
@@ -68,38 +68,36 @@ const { formatDate } = useAdminFormat()
 
     <KestrelUiAlert v-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
 
-    <KestrelUiTableScroll v-else class="u-scroll" :label="t('users.title')">
-      <KestrelUiTable>
-        <template #head>
-          <th scope="col">{{ t('users.colUsername') }}</th>
-          <th scope="col">{{ t('users.colRoles') }}</th>
-          <th scope="col">{{ t('users.colActive') }}</th>
-          <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
-          <th scope="col">{{ t('users.colCreated') }}</th>
-          <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-        </template>
-        <template #body>
-          <tr v-for="u in users" :key="u.id">
-            <td>{{ u.username }}</td>
-            <td>{{ u.roles.join(', ') }}</td>
-            <td>{{ u.active ? t('users.active') : t('users.inactive') }}</td>
-            <td v-if="enrolled !== null">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</td>
-            <td>{{ formatDate(u.createdAt) }}</td>
-            <td class="ui-table__col--actions">
-              <div class="ui-table__actions">
-                <KestrelUiActionMenu
-                  :items="rowMenu(u)"
-                  :label="t('users.rowActions', { username: u.username })"
-                  :disabled="busyId === u.id"
-                  trigger-class="ui-button--icon ui-button--icon-sm"
-                  @select="(action) => onSelect(u, action)"
-                ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-              </div>
-            </td>
-          </tr>
-        </template>
-      </KestrelUiTable>
-    </KestrelUiTableScroll>
+    <KestrelUiTable v-else stack class="users__table">
+      <template #head>
+        <th scope="col">{{ t('users.colUsername') }}</th>
+        <th scope="col">{{ t('users.colRoles') }}</th>
+        <th scope="col">{{ t('users.colActive') }}</th>
+        <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+        <th scope="col">{{ t('users.colCreated') }}</th>
+        <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+      </template>
+      <template #body>
+        <tr v-for="u in users" :key="u.id">
+          <td>{{ u.username }}</td>
+          <td>{{ u.roles.join(', ') || '—' }}</td>
+          <td>{{ u.active ? t('users.active') : t('users.inactive') }}</td>
+          <td v-if="enrolled !== null">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</td>
+          <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
+          <td class="ui-table__col--actions">
+            <div class="ui-table__actions">
+              <KestrelUiActionMenu
+                :items="rowMenu(u)"
+                :label="t('users.rowActions', { username: u.username })"
+                :disabled="busyId === u.id"
+                trigger-class="ui-button--icon ui-button--icon-sm"
+                @select="(action) => onSelect(u, action)"
+              ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+            </div>
+          </td>
+        </tr>
+      </template>
+    </KestrelUiTable>
 
     <KestrelUserNewDialog v-model:open="newOpen" @created="load" />
     <KestrelUserEditDialog
@@ -135,6 +133,10 @@ const { formatDate } = useAdminFormat()
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+
+    &__date {
+      white-space: nowrap;
+    }
 
     &__bar {
       flex: 0 0 auto;

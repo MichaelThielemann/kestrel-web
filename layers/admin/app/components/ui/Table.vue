@@ -8,7 +8,7 @@ const table = ref<HTMLTableElement | null>(null)
 function labelCells() {
   const el = table.value
   if (!props.stack || !el) return
-  const heads = Array.from(el.tHead?.rows[0]?.cells ?? [], (cell) => cell.textContent?.trim() ?? '')
+  const heads = Array.from(el.tHead?.rows[0]?.cells ?? [], (cell) => (cell.classList.contains('ui-table__col--actions') ? '' : cell.textContent?.trim() ?? ''))
   for (const body of Array.from(el.tBodies)) {
     for (const row of Array.from(body.rows)) {
       let column = 0

@@ -207,3 +207,15 @@
     opacity: 0.6;
   }
 }
+
+@mixin section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-space-8);
+
+  @media (max-width: 40rem) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

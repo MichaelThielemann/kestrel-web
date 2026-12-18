@@ -92,7 +92,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       min-height: 16rem;
     }
     &--stacked > .editor {
-      flex-shrink: 0;
+      flex: 0 0 auto;
     }
 
     &__head {

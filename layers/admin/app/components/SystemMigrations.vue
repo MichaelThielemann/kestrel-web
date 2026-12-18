@@ -98,7 +98,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       <div>
         <h2 class="migrations__subtitle">{{ t('migrations.pendingTitle') }}</h2>
         <KestrelUiTableScroll class="u-scroll" :label="t('migrations.pendingTitle')">
-          <KestrelUiTable>
+          <KestrelUiTable stack>
             <template #head>
               <th scope="col">{{ t('migrations.colId') }}</th>
               <th scope="col">{{ t('migrations.colCollection') }}</th>
@@ -119,7 +119,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       <div>
         <h2 class="migrations__subtitle">{{ t('migrations.appliedTitle') }}</h2>
         <KestrelUiTableScroll class="u-scroll" :label="t('migrations.appliedTitle')">
-          <KestrelUiTable>
+          <KestrelUiTable stack>
             <template #head>
               <th scope="col">{{ t('migrations.colId') }}</th>
               <th scope="col">{{ t('migrations.colAppliedAt') }}</th>

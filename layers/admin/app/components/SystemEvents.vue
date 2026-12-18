@@ -144,7 +144,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </div>
 
       <KestrelUiTableScroll v-if="canDead" class="u-scroll" :label="t('system.tabs.events')">
-        <KestrelUiTable>
+        <KestrelUiTable stack>
           <template #head>
             <th scope="col">{{ t('events.colEvent') }}</th>
             <th scope="col">{{ t('events.colPipeline') }}</th>

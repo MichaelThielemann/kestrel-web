@@ -151,6 +151,7 @@ function linkProblem(link: BrokenLink): string {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -177,10 +178,7 @@ function linkProblem(link: BrokenLink): string {
       gap: var(--k-space-6);
     }
     &__section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--k-space-8);
+      @include mixins.section-head;
     }
     &__section-title {
       font-size: var(--k-text-lg);

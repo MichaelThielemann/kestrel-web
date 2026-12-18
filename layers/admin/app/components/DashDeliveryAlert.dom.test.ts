@@ -43,7 +43,7 @@ describe('DashDeliveryAlert', () => {
     const wrapper = await mountSuspended(DashDeliveryAlert)
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/admin/system?tab=events')
-    expect(link.text()).toBe(en['events.dashDead'].replace('{n}', '3'))
+    expect(link.text()).toBe(en['events.dashDead_other'].replace('{n}', '3'))
     expect(link.text()).not.toContain('this process')
     wrapper.unmount()
   })
@@ -53,7 +53,16 @@ describe('DashDeliveryAlert', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => status }))
 
     const wrapper = await mountSuspended(DashDeliveryAlert)
-    expect(wrapper.get('a').text()).toBe(en['events.dashFailedInline'].replace('{n}', '2'))
+    expect(wrapper.get('a').text()).toBe(en['events.dashFailedInline_other'].replace('{n}', '2'))
+    wrapper.unmount()
+  })
+
+  it('uses the singular for one failed delivery', async () => {
+    const status: EventDeliveryStatus = { dead: 1, scope: 'store', since: null, lastDeadAt: Date.now() }
+    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => status }))
+
+    const wrapper = await mountSuspended(DashDeliveryAlert)
+    expect(wrapper.get('a').text()).toBe(en['events.dashDead_one'])
     wrapper.unmount()
   })
 

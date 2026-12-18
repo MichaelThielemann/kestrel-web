@@ -174,8 +174,12 @@ const orphanCount = computed(() => status.value?.orphaned.sizes.length ?? 0)
 
 const job = computed<ImagesJob | null>(() => status.value?.job ?? null)
 
+const FIT_KEYS: Readonly<Record<string, string>> = { cover: 'images.fit.cover', contain: 'images.fit.contain', fill: 'images.fit.fill', inside: 'images.fit.inside', outside: 'images.fit.outside' }
+
 function dimensions(row: ImageSizeRow): string {
-  return row.height ? `${row.width}×${row.height}` : `${row.width} (${row.fit})`
+  if (row.height) return `${row.width}×${row.height}`
+  const key = FIT_KEYS[row.fit]
+  return `${row.width} (${key === undefined ? row.fit : t(key)})`
 }
 
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
@@ -212,34 +216,32 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: orphanCount, variants: status.orphaned.variants }) }}</p>
       </div>
 
-      <KestrelUiTableScroll class="images__scroll" :label="t('images.title')">
-        <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false">
-          <template #head>
-            <th scope="col">{{ t('images.colName') }}</th>
-            <th scope="col">{{ t('images.colSize') }}</th>
-            <th scope="col">{{ t('images.colSource') }}</th>
-            <th scope="col">{{ t('images.colUsed') }}</th>
-            <th scope="col">{{ t('images.colVariants') }}</th>
-          </template>
-          <template #body>
-            <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
-              <td>
-                <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
-                {{ row.name }}
-              </td>
-              <td>{{ dimensions(row) }}</td>
-              <td>{{ row.source }}</td>
-              <td>
-                <template v-if="row.source === 'default' && !row.used">{{ t('images.defaultUnused') }}</template>
-                <KestrelUiIcon v-else-if="row.used" name="check" :label="t('images.colUsed')" />
-                <span v-else aria-hidden="true">—</span>
-              </td>
-              <td>{{ row.variants.done }} / {{ row.variants.pending }} / {{ row.variants.error }} / {{ row.variants.failed }}</td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </KestrelUiTableScroll>
+      <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
+      <KestrelUiTable v-else :sticky="false" stack class="images__table">
+        <template #head>
+          <th scope="col">{{ t('images.colName') }}</th>
+          <th scope="col">{{ t('images.colSize') }}</th>
+          <th scope="col">{{ t('images.colSource') }}</th>
+          <th scope="col">{{ t('images.colUsed') }}</th>
+          <th scope="col">{{ t('images.colVariants') }}</th>
+        </template>
+        <template #body>
+          <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
+            <td>
+              <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
+              {{ row.name }}
+            </td>
+            <td>{{ dimensions(row) }}</td>
+            <td>{{ t(`images.source.${row.source}`) }}</td>
+            <td>
+              <template v-if="row.source === 'default' && !row.used">{{ t('images.defaultUnused') }}</template>
+              <KestrelUiIcon v-else-if="row.used" name="check" :label="t('images.colUsed')" />
+              <span v-else aria-hidden="true">—</span>
+            </td>
+            <td>{{ row.variants.done }} / {{ row.variants.pending }} / {{ row.variants.error }} / {{ row.variants.failed }}</td>
+          </tr>
+        </template>
+      </KestrelUiTable>
 
       <div class="images__section">
         <div class="images__section-head">
@@ -317,6 +319,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -335,11 +338,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       flex: 0 0 auto;
     }
     &__section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--k-space-8);
+      @include mixins.section-head;
     }
     &__section-title {
       font-size: var(--k-text-lg);
@@ -378,9 +377,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       word-break: break-all;
     }
 
-    &__scroll {
-      flex: 0 1 auto;
-      min-height: 0;
+    &__table {
+      flex: 0 0 auto;
     }
 
     &__row--orphaned td:first-child {

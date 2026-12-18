@@ -30,6 +30,6 @@ try {
   </p>
   <NuxtLink v-else-if="!notFound && status && status.dead > 0" to="/admin/system?tab=events" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-    <span>{{ t(status.scope === 'store' ? 'events.dashDead' : 'events.dashFailedInline', { n: status.dead }) }}</span>
+    <span>{{ t(`${status.scope === 'store' ? 'events.dashDead' : 'events.dashFailedInline'}_${status.dead === 1 ? 'one' : 'other'}`, { n: status.dead }) }}</span>
   </NuxtLink>
 </template>
