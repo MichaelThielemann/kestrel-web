@@ -67,7 +67,7 @@ export const LongText: Story = {
   }),
 };
 
-const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "disabled"] as const;
+const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "warning", "disabled"] as const;
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -87,6 +87,7 @@ export const Matrix: Story = {
             model-value="Über uns"
             :aria-label="'Seitentitel ' + state"
             :aria-invalid="state === 'error' ? 'true' : undefined"
+            :class="{ 'is-warning': state === 'warning' }"
             :readonly="state === 'readonly'"
             :disabled="state === 'disabled'"
           />

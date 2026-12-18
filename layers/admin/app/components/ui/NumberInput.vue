@@ -81,54 +81,45 @@ function onKeydown(e: KeyboardEvent) {
 #{$root} {
   .ui-number {
     @include mixins.input-base;
+    @include mixins.input-placeholder;
     width: 100%;
+    font-family: inherit;
 
-    &::placeholder {
-      color: var(--k-text-secondary);
-    }
     &--slim {
       @include mixins.input-slim;
     }
   }
 
   .ui-number-wrap {
+    @include mixins.field-frame(':has(.ui-number-wrap__input[aria-invalid="true"])', '[data-disabled]', ':has(.ui-number-wrap__input[readonly])', '.ui-number-wrap__input');
     display: flex;
     align-items: stretch;
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--k-border-strong);
-    border-radius: var(--k-radius-md);
-    background: var(--k-bg-surface);
     overflow: hidden;
 
-    &:focus-within {
-      outline: var(--k-focus-width) solid var(--k-focus-ring);
-      outline-offset: calc(-1 * var(--k-focus-width));
+    &:has(.ui-number-wrap__input[aria-invalid='true']:focus) {
+      @include mixins.field-ring;
     }
-    &[data-disabled] {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    &:has(.ui-number-wrap__input[aria-invalid='true']) {
-      border-color: var(--k-danger);
+    &:has(.ui-number-wrap__input.is-warning) {
+      border-color: var(--k-warning-icon);
+      box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
     }
 
     &__input {
+      @include mixins.input-placeholder;
       flex: 1 1 auto;
       min-width: 0;
-      padding: var(--k-space-6) var(--k-space-10);
+      padding: var(--k-space-4) var(--k-space-8);
       border: 0;
       background: transparent;
-      color: var(--k-text);
+      color: inherit;
+      font-family: inherit;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
 
       &:focus-visible {
         outline: none;
-      }
-      &::placeholder {
-        color: var(--k-text-secondary);
       }
       &:disabled {
         cursor: not-allowed;
@@ -138,10 +129,8 @@ function onKeydown(e: KeyboardEvent) {
     &__suffix {
       display: inline-flex;
       align-items: center;
-      padding-inline: var(--k-space-8);
-      background: var(--k-bg-subtle);
-      color: var(--k-text-secondary);
-      border-left: 1px solid var(--k-border-strong);
+      padding-inline: var(--k-space-8) var(--k-space-8);
+      color: var(--k-text-muted);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       white-space: nowrap;
@@ -149,8 +138,11 @@ function onKeydown(e: KeyboardEvent) {
   }
 
   .ui-number-wrap--slim {
+    min-block-size: var(--k-h-control-sm);
+
     .ui-number-wrap__input {
       @include mixins.input-slim;
+      border: 0;
     }
     .ui-number-wrap__suffix {
       padding-inline: var(--k-space-6);

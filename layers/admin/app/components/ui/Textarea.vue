@@ -32,14 +32,11 @@ const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.r
 #{$root} {
   .ui-textarea {
     @include mixins.input-base;
+    @include mixins.input-placeholder;
     width: 100%;
+    padding-block: var(--k-space-6);
     font-family: inherit;
-    line-height: var(--k-leading-md);
     resize: vertical;
-
-    &::placeholder {
-      color: var(--k-text-secondary);
-    }
   }
 }
 </style>

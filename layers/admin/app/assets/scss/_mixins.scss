@@ -51,28 +51,42 @@
   border-end-start-radius: 0;
 }
 
-@mixin input-base {
-  @include focus-ring;
-  padding: var(--k-space-6) var(--k-space-10);
+@mixin field-ring {
+  outline: var(--k-focus-width) solid var(--k-focus-ring);
+  outline-offset: var(--k-focus-offset);
+}
 
-  border: 1px solid var(--k-border-strong);
+@mixin input-base {
+  min-block-size: var(--k-h-control);
+  padding: var(--k-space-4) var(--k-space-8);
+
+  border: var(--k-line) solid var(--k-border-strong);
   border-radius: var(--k-radius-md);
   background: var(--k-bg-surface);
   color: var(--k-text);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 
-  &[aria-invalid='true'] {
-    border-color: var(--k-danger);
-
-    &:focus {
-      outline: var(--k-focus-width) solid var(--k-focus-ring);
-      outline-offset: var(--k-focus-offset);
+  @include hover {
+    &:not(:disabled, [aria-disabled='true'], [readonly], [aria-invalid='true'], .is-warning) {
+      border-color: var(--k-text-muted);
     }
   }
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  &:focus-visible {
+    @include field-ring;
+    border-color: var(--k-accent);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--k-danger);
+    box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
+
+    &:focus {
+      @include field-ring;
+    }
+  }
+  &.is-warning {
+    border-color: var(--k-warning-icon);
+    box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
   }
   &[readonly] {
     border-color: var(--k-border);
@@ -80,10 +94,61 @@
     color: var(--k-text);
     cursor: default;
   }
+  &:disabled,
+  &[aria-disabled='true'] {
+    border-color: var(--k-disabled-border);
+    background: var(--k-disabled-bg);
+    color: var(--k-disabled-text);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
 }
 
 @mixin input-slim {
-  padding: var(--k-space-4) var(--k-space-6);
+  min-block-size: var(--k-h-control-sm);
+  padding: var(--k-space-2) var(--k-space-6);
+}
+
+@mixin input-placeholder {
+  &::placeholder {
+    color: var(--k-text-muted);
+  }
+  &:disabled::placeholder {
+    color: var(--k-disabled-text);
+  }
+}
+
+@mixin field-frame($invalid, $disabled, $readonly, $input: 'input') {
+  min-block-size: var(--k-h-control);
+  border: var(--k-line) solid var(--k-border-strong);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-surface);
+  color: var(--k-text);
+
+  @include hover {
+    &:not(#{$disabled}, #{$readonly}, #{$invalid}) {
+      border-color: var(--k-text-muted);
+    }
+  }
+  &:has(#{$input}:focus-visible) {
+    @include field-ring;
+    border-color: var(--k-accent);
+  }
+  &#{$readonly} {
+    border-color: var(--k-border);
+    background: var(--k-bg-subtle);
+  }
+  &#{$invalid} {
+    border-color: var(--k-danger);
+    box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
+  }
+  &#{$disabled} {
+    border-color: var(--k-disabled-border);
+    background: var(--k-disabled-bg);
+    color: var(--k-disabled-text);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
 }
 
 @mixin control-icon {

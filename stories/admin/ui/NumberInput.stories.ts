@@ -60,7 +60,7 @@ export const WithSuffix: Story = {
 export const WithSuffixDisabled: Story = { args: { suffix: "Tage", disabled: true } };
 export const Slim: Story = { args: { slim: true } };
 
-const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "disabled"] as const;
+const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "warning", "disabled"] as const;
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -81,6 +81,7 @@ export const Matrix: Story = {
               :model-value="12"
               :aria-label="'Anzahl ' + state"
               :aria-invalid="state === 'error' ? 'true' : undefined"
+            :class="{ 'is-warning': state === 'warning' }"
               :readonly="state === 'readonly'"
               :disabled="state === 'disabled'"
             />
@@ -89,6 +90,7 @@ export const Matrix: Story = {
               suffix="MB"
               :aria-label="'Größe ' + state"
               :aria-invalid="state === 'error' ? 'true' : undefined"
+            :class="{ 'is-warning': state === 'warning' }"
               :readonly="state === 'readonly'"
               :disabled="state === 'disabled'"
             />

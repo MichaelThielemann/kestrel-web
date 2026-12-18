@@ -15,6 +15,7 @@ const model = defineModel<string | null>()
 #{$root} {
   .ui-time {
     @include mixins.input-base;
+    font-family: inherit;
   }
 }
 </style>

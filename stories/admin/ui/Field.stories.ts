@@ -26,6 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Normal: Story = {};
 export const Required: Story = { args: { required: true } };
 export const WithError: Story = { args: { error: "Bitte geben Sie einen Titel ein." } };
+export const WithWarning: Story = { args: { warning: "Über 60 Zeichen. Suchmaschinen kürzen den Titel." } };
 export const ErrorWithoutHint: Story = { args: { hint: undefined, error: "Dieser Titel ist bereits vergeben." } };
 export const LabelOnly: Story = { args: { hint: undefined } };
 export const LongText: Story = {
@@ -50,6 +51,8 @@ export const Matrix: Story = {
         <Field v-slot="f" label="Seitentitel" required><TextInput model-value="Über uns" v-bind="f" /></Field>
         <span :style="labelStyle">error</span>
         <Field v-slot="f" label="Seitentitel" hint="Erscheint im Browsertab." error="Bitte geben Sie einen Titel ein."><TextInput model-value="" v-bind="f" /></Field>
+        <span :style="labelStyle">warning</span>
+        <Field v-slot="f" label="Seitentitel" warning="Über 60 Zeichen. Suchmaschinen kürzen den Titel."><TextInput model-value="Über uns" v-bind="f" /></Field>
       </div>`,
   }),
 };

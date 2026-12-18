@@ -51,18 +51,24 @@ const selectedLabel = computed(() => props.options.find((o) => o.value === model
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-family: inherit;
 
-    padding-right: calc(var(--k-space-6) + 1.125rem);
+    padding-right: calc(var(--k-space-8) + var(--k-icon-sm) + var(--k-space-6));
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
   }
-  .ui-select__field--placeholder {
-    color: var(--k-text-secondary);
+  .ui-select__field--placeholder:not(:disabled) {
+    color: var(--k-text-muted);
   }
   .ui-select__field--placeholder option {
     color: var(--k-text);
   }
   .ui-select--slim .ui-select__field {
     @include mixins.input-slim;
-    padding-right: calc(var(--k-space-6) + 1.25rem);
+    padding-right: calc(var(--k-space-6) + var(--k-icon-sm) + var(--k-space-6));
   }
   .ui-select--slim .ui-select__icon {
     right: var(--k-space-6);
@@ -70,10 +76,13 @@ const selectedLabel = computed(() => props.options.find((o) => o.value === model
   .ui-select__icon {
     position: absolute;
     top: 50%;
-    right: var(--k-space-6);
+    right: var(--k-space-8);
     transform: translateY(-50%);
     pointer-events: none;
     color: var(--k-text-secondary);
+  }
+  .ui-select:has(.ui-select__field:disabled) .ui-select__icon {
+    color: var(--k-disabled-text);
   }
 }
 </style>
