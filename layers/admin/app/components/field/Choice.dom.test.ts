@@ -77,6 +77,14 @@ describe('field/Choice sortable', () => {
     wrapper.unmount()
   })
 
+  it('lists a stored value that is no longer a choice under its raw value, so the editor can remove it', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'])
+    expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Red', 'fax'])
+    await wrapper.get('li[data-key="fax"] [data-sort="remove"]').trigger('click')
+    expect(updates.at(-1)).toEqual(['red'])
+    wrapper.unmount()
+  })
+
   it('keeps the error on the list when every value is chosen and no add control is left', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'green', 'blue'], { error: 'Pick fewer' })
     expect(wrapper.find('select').exists()).toBe(false)
