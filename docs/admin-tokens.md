@@ -69,10 +69,13 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   rail's brand link, which runs edge to edge, the bare button, the icon button inside a table cell or row, and the
   tiles of a tile tab list (drawn three ring widths in, so it stays apart from the selected border). Everything else
   takes the ring outside, the media grid's tiles and the rich text editor among them, and so do the text fields,
-  selects, number input, date fields, checkboxes, switches, button groups and sliders. A page container that clips
-  its content (the dashboard, the collection list, the record editor, the singleton editor, media, system and both
-  insights pages) and the dialog body include the `focus-room` mixin, which pads it by the ring's reach and pulls it
-  back by the same amount, so a ring at its edge stays whole. A media grid tile draws its ring `--k-space-4` away, so
+  selects, number input, date fields, checkboxes, switches, button groups and sliders. The scroll region of a wide
+  table (`TableScroll.vue`) draws its ring inwards. A page container that clips its content (the record editor, the
+  singleton editor, media, and the tab panels of system and insights) and the dialog body include the `focus-room`
+  mixin, which pads it by the ring's reach and pulls it back by the same amount, so a ring at its edge stays whole.
+  A page with the admin bar (the dashboard, the collection list, system and both insights pages) uses the
+  `page-frame` mixin, which takes the page to the edges of the main region, and `page-body` for the part below the
+  bar, whose 12 px padding holds the ring. A media grid tile draws its ring `--k-space-4` away, so
   the ring keeps room from the tile's name; the media library's item area, which scrolls inside the media page, is
   padded by that reach plus the selected tile's double border, without pulling back, so the ring of a tile at its edge
   stays whole. A focused media table row draws its ring with inset shadows on its cells, so the sticky checkbox cell

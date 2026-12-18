@@ -1287,7 +1287,13 @@ Kit inventory:
 - `Table.vue` / `TableSort.vue` — the table shell (`head`/`body` slots, sticky header, `plain` for a table
   inlined in a card: no frame, no header fill, no row hover) and its sortable column header. The select and
   actions cells are sticky and opaque, so a row state such as "selected" is painted on the row's cells, not
-  on the `<tr>`.
+  on the `<tr>`. `stack` turns each row into a card below 40rem: the header row is hidden visually and every
+  cell shows its column's header text before its value (`data-label`, copied from the header row after each
+  render; a cell spanning columns shows none). The insights tables and the broken references and links stack.
+- `TableScroll.vue` — the scroll container around a table that may be wider than its column (`label` names it).
+  While the table is wider it shows a visible hint above it, fades the clipped edge and becomes a focusable,
+  labelled region, so the keyboard can scroll it; while the table fits it adds nothing. The collection list, the
+  users, events, migrations, replication points, paths, images and automatic redirects use it.
 - `Textarea.vue` — multi-line text input.
 - `TextInput.vue` — single-line input with optional leading icon and password reveal.
 - `Toasts.vue` — the toast host with its polite/assertive live regions. `useToast().push(type, message,

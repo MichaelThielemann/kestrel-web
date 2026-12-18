@@ -169,6 +169,9 @@
   record stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
 - `<KestrelUiButtonGroup checkmark>` marks the chosen option with a check icon, for a choice that must not rest on
   colour alone. While an option is chosen the check takes the place of its own icon.
+- `KestrelUiTable` takes `stack`: below 40rem each row becomes a card whose cells carry their column header as a
+  label. `KestrelUiTableScroll` wraps a table that may be wider than its column; while it is wider, a visible hint
+  says it scrolls sideways and the container is a labelled region the keyboard can scroll.
 
 - `definePreset({ migrateOnRestore: true })` runs `migrations.upgrade:<collection>` right after
   `revisions.restore:<collection>` in every `restore<Singular>Revision` pipeline, so a revision recorded before a
@@ -599,6 +602,15 @@
   collapsed rail, and sets the chosen language in semibold next to its check. A skip link leads past the rail to the
   main region. The login, the notice for an account without a role and the start failure sit centred in a card. The
   page builder's structure column takes `--k-w-structure` (248 px).
+- The dashboard, the collection lists, Insights with its module pages and System open with the admin bar: the title,
+  a line of context, the tabs of Insights and System, and the page's actions, such as "New page" on a collection
+  list. Below 40rem the tabs take a row of their own. The dashboard shows its notices in the alert look and each
+  area as a tile with its count. The replication notice on the dashboard and in System › Replication leads with a
+  summary in the admin language for each situation the server reports (restore prepared, empty first start, backups
+  failing, another writer, a large database); the server's own text sits behind "Technical details for support"
+  with a copy action. An empty first start shows as information rather than as a warning. The insights tables and
+  the broken references and links stack into cards at narrow widths, and the remaining wide tables say when they
+  scroll sideways. Chips, configuration values and event errors wrap instead of being cut off.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
