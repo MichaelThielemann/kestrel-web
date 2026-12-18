@@ -41,7 +41,7 @@ describe('MediaUploadPanel', () => {
 
     expect(wrapper.get('section').attributes('aria-label')).toBe(en['media.upload.panelLabel'])
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain('1 of 4 uploaded, 1 failed')
+    expect(live.text()).toContain('1 of 4 uploaded, 1\u00a0failed')
     expect(wrapper.findAll('[aria-live]')).toHaveLength(1)
   })
 
@@ -94,7 +94,7 @@ describe('MediaUploadPanel', () => {
 
     const live = wrapper.get('[aria-live="polite"]')
     expect(live.text()).not.toContain(en['media.upload.done'])
-    expect(live.text()).toContain('No file uploaded\u00a0· 2 failed')
+    expect(live.text()).toContain('No file uploaded\u00a0· 2\u00a0failed')
     const head = wrapper.get('.media-upload-panel__summary')
     expect(head.find('svg[data-icon="circle-check"]').exists()).toBe(false)
     expect(head.find('.media-upload-panel__status--danger svg[data-icon="circle-x"]').exists()).toBe(true)
@@ -108,12 +108,12 @@ describe('MediaUploadPanel', () => {
     ])
 
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain('1 uploaded\u00a0· 1 failed\u00a0· 1 cancelled')
+    expect(live.text()).toContain('1\u00a0uploaded\u00a0· 1\u00a0failed\u00a0· 1\u00a0cancelled')
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(false)
 
     const onlyCancelled = await mount([item({ status: 'done', progress: 100 }), item({ status: 'cancelled' })])
     const quiet = onlyCancelled.get('[aria-live="polite"]')
-    expect(quiet.text()).toContain('1 uploaded\u00a0· 1 cancelled')
+    expect(quiet.text()).toContain('1\u00a0uploaded\u00a0· 1\u00a0cancelled')
     expect(onlyCancelled.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(false)
   })
 
@@ -121,9 +121,9 @@ describe('MediaUploadPanel', () => {
     const wrapper = await mount([item({ status: 'done', progress: 100 }), item({ status: 'skipped', code: 'TOO_LARGE', message: 'Too large (60.0 MB, limit 20.0 MB)' })])
 
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain('1 uploaded')
-    expect(live.text()).toContain('1 skipped')
-    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1 uploaded\u00a0· 1 skipped'])
+    expect(live.text()).toContain('1\u00a0uploaded')
+    expect(live.text()).toContain('1\u00a0skipped')
+    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1\u00a0uploaded\u00a0· 1\u00a0skipped'])
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(true)
     const skipped = wrapper.findAll('.ui-progress-row')[1]
     expect(skipped?.classes()).toContain('ui-progress-row--muted')

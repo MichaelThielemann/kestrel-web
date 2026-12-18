@@ -252,7 +252,7 @@ test("an image with more pixels than the limit is skipped in the dialog before a
   const panel = page.getByRole("list", { name: "Uploads" });
   await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
   await expect(panel.getByText(REFUSAL)).toBeVisible();
-  await expect(page.getByText("1 hochgeladen\u00a0· 1 übersprungen", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("1\u00a0hochgeladen\u00a0· 1\u00a0übersprungen", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Fehler/)).toHaveCount(0);
 });
 
@@ -271,6 +271,6 @@ test("the server refuses an image over the limit as skipped, next to the one tha
   await expect(page.getByText("too-many-pixels")).toHaveCount(0);
   await expect(page.getByText("VALIDATION")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("1 hochgeladen\u00a0· 1 übersprungen", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("1\u00a0hochgeladen\u00a0· 1\u00a0übersprungen", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Fehler/)).toHaveCount(0);
 });

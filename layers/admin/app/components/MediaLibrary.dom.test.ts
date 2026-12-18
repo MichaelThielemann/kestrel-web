@@ -190,7 +190,7 @@ describe('MediaLibrary upload status', () => {
     }))
 
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__failed').exists()).toBe(true))
-    expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1 skipped')
+    expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1\u00a0skipped')
     expect(wrapper.get('.media-upload-panel').text()).toContain('File type not allowed (application/octet-stream)')
     expect(wrapper.get('.media-upload-tile__failed').text()).toContain('File type not allowed (.exe)')
 
@@ -654,7 +654,7 @@ describe('MediaLibrary upload status', () => {
     expired = true
     uploadControl.state.fail?.(unauthenticated())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('No file uploaded\u00a0· 2 failed'))
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('No file uploaded\u00a0· 2\u00a0failed'))
     await new Promise((resolve) => setTimeout(resolve, 100))
 
     expect(navigateCalls).toEqual([])
@@ -699,7 +699,7 @@ describe('MediaLibrary upload status', () => {
     expired = true
     uploadControl.state.fail?.(unauthenticated())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1 of 2 uploaded, 1 failed'))
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1 of 2 uploaded, 1\u00a0failed'))
     await new Promise((resolve) => setTimeout(resolve, 2500))
 
     expect(navigateCalls).toEqual([])
