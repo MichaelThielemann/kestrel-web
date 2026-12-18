@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import type { BlockNode } from '#kestrel-admin/types/api'
+import { mergeBlockTrees, type BlockMergePlan } from './block-merge'
+
+const prose = (id: string, body: string, extra: Partial<BlockNode> = {}): BlockNode => ({ id, type: 'prose', props: { body }, ...extra })
+
+function merged(plan: BlockMergePlan): BlockNode[] {
+  if (plan.kind !== 'merged') throw new Error(`expected a merge, got ${plan.kind}`)
+  return plan.result.blocks
+}
+
+function choose(plan: BlockMergePlan) {
+  if (plan.kind !== 'choose') throw new Error(`expected a choice, got ${plan.kind}`)
+  return plan
+}
+
+const BASE = [prose('a', 'A'), prose('b', 'B'), prose('c', 'C')]
+
+describe('mergeBlockTrees', () => {
+  it('merges edits of different blocks from both sides without a question', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A mine'), prose('b', 'B'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('b', 'B'), prose('c', 'C theirs')] },
+    )
+    expect(merged(plan)).toEqual([prose('a', 'A mine'), prose('b', 'B'), prose('c', 'C theirs')])
+  })
+
+  it('takes a block both sides changed alike without a question', () => {
+    const same = [prose('a', 'A new'), prose('b', 'B'), prose('c', 'C')]
+    expect(merged(mergeBlockTrees({ blocks: BASE }, { blocks: same }, { blocks: same }))).toEqual(same)
+  })
+
+  it('asks for the whole block when both sides changed the same block, and never mixes props of the two', () => {
+    const plan = choose(mergeBlockTrees(
+      { blocks: [{ id: 'a', type: 'hero', props: { title: 'T', text: 'X' } }] },
+      { blocks: [{ id: 'a', type: 'hero', props: { title: 'T mine', text: 'X' } }] },
+      { blocks: [{ id: 'a', type: 'hero', props: { title: 'T', text: 'X theirs' } }] },
+    ))
+    expect(plan.conflicts).toEqual([expect.objectContaining({ id: 'a', type: 'hero', position: 1, props: ['text', 'title'], hiddenDiffers: false, aliasDiffers: false })])
+    expect(plan.kept).toEqual([])
+    expect(plan.resolve(new Set(['a'])).blocks).toEqual([{ id: 'a', type: 'hero', props: { title: 'T mine', text: 'X' } }])
+    expect(plan.resolve(new Set()).blocks).toEqual([{ id: 'a', type: 'hero', props: { title: 'T', text: 'X theirs' } }])
+  })
+
+  it('merges the other blocks of both sides around a block that needs a choice', () => {
+    const plan = choose(mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A mine'), prose('b', 'B mine'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('b', 'B theirs'), prose('c', 'C theirs')] },
+    ))
+    expect(plan.conflicts.map((entry) => [entry.id, entry.position])).toEqual([['b', 2]])
+    expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A mine'), prose('b', 'B theirs'), prose('c', 'C theirs')])
+  })
+
+  it('keeps a block the form edited and the other side deleted, and marks it', () => {
+    const plan = choose(mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A'), prose('b', 'B mine'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('c', 'C')] },
+    ))
+    expect(plan.conflicts).toEqual([])
+    expect(plan.kept).toEqual([{ id: 'b', type: 'prose', position: 2, editedBy: 'mine' }])
+    expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('b', 'B mine'), prose('c', 'C')])
+  })
+
+  it('keeps a block the form deleted and the other side edited, and marks it', () => {
+    const plan = choose(mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('b', 'B theirs'), prose('c', 'C')] },
+    ))
+    expect(plan.kept).toEqual([{ id: 'b', type: 'prose', position: 2, editedBy: 'stored' }])
+    expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('b', 'B theirs'), prose('c', 'C')])
+  })
+
+  it('drops a block one side deleted and the other left alone', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A mine'), prose('b', 'B'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('c', 'C')] },
+    )
+    expect(merged(plan)).toEqual([prose('a', 'A mine'), prose('c', 'C')])
+  })
+
+  it('places blocks added on each side at their own place when the places differ', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A'), prose('m', 'M'), prose('b', 'B'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('b', 'B'), prose('c', 'C'), prose('s', 'S')] },
+    )
+    expect(merged(plan).map((block) => block.id)).toEqual(['a', 'm', 'b', 'c', 's'])
+  })
+
+  it('keeps the order one side changed and takes the other side\'s edits', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('c', 'C'), prose('a', 'A'), prose('b', 'B')] },
+      { blocks: [prose('a', 'A theirs'), prose('b', 'B'), prose('c', 'C')] },
+    )
+    expect(merged(plan)).toEqual([prose('c', 'C'), prose('a', 'A theirs'), prose('b', 'B')])
+  })
+
+  it('refuses to merge when both sides changed the order differently', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('b', 'B'), prose('a', 'A'), prose('c', 'C')] },
+      { blocks: [prose('c', 'C'), prose('a', 'A'), prose('b', 'B')] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('refuses to merge when both sides added a block at the same place', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [...BASE, prose('m', 'M')] },
+      { blocks: [...BASE, prose('s', 'S')] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('refuses to merge when a block has no id', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A mine'), prose('b', 'B'), prose('c', 'C')] },
+      { blocks: [{ type: 'prose', props: { body: 'no id' } }, ...BASE] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('refuses to merge when an id occurs twice', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('a', 'A mine'), prose('a', 'A twice'), prose('b', 'B'), prose('c', 'C')] },
+      { blocks: [prose('a', 'A'), prose('b', 'B'), prose('c', 'C theirs')] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('refuses to merge when both sides added a block with the same id', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE },
+      { blocks: [prose('x', 'X mine'), ...BASE] },
+      { blocks: [...BASE, prose('x', 'X theirs')] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('keeps a container the other side deleted when the form edited a block inside it', () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    const plan = choose(mergeBlockTrees(
+      { blocks: [prose('a', 'A'), columns([prose('in', 'In')])] },
+      { blocks: [prose('a', 'A'), columns([prose('in', 'In mine')])] },
+      { blocks: [prose('a', 'A theirs')] },
+    ))
+    expect(plan.kept.map((entry) => [entry.id, entry.editedBy])).toEqual([['cols', 'mine'], ['in', 'mine']])
+    expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A theirs'), columns([prose('in', 'In mine')])])
+  })
+
+  it('merges blocks inside slots like blocks at the top level', () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    const plan = mergeBlockTrees(
+      { blocks: [columns([prose('x', 'X'), prose('y', 'Y')])] },
+      { blocks: [columns([prose('x', 'X mine'), prose('y', 'Y')])] },
+      { blocks: [columns([prose('x', 'X'), prose('y', 'Y theirs')])] },
+    )
+    expect(merged(plan)).toEqual([columns([prose('x', 'X mine'), prose('y', 'Y theirs')])])
+  })
+
+  it('treats a block\'s alias and visibility as part of the block', () => {
+    const plan = mergeBlockTrees(
+      { blocks: BASE, aliases: { a: 'intro' } },
+      { blocks: [prose('a', 'A'), prose('b', 'B', { hidden: true }), prose('c', 'C')], aliases: { a: 'intro' } },
+      { blocks: BASE, aliases: { a: 'start' } },
+    )
+    if (plan.kind !== 'merged') throw new Error('expected a merge')
+    expect(plan.result.aliases).toEqual({ a: 'start' })
+    expect(plan.result.blocks[1]).toEqual(prose('b', 'B', { hidden: true }))
+
+    const both = choose(mergeBlockTrees(
+      { blocks: BASE, aliases: { a: 'intro' } },
+      { blocks: BASE, aliases: { a: 'mine' } },
+      { blocks: BASE, aliases: { a: 'theirs' } },
+    ))
+    expect(both.conflicts).toEqual([expect.objectContaining({ id: 'a', aliasDiffers: true, storedAlias: 'theirs', mineAlias: 'mine' })])
+    expect(both.resolve(new Set(['a'])).aliases).toEqual({ a: 'mine' })
+  })
+
+  it('treats empty props as absent when it compares versions', () => {
+    const plan = mergeBlockTrees(
+      { blocks: [{ id: 'a', type: 'prose', props: { body: 'A' } }] },
+      { blocks: [{ id: 'a', type: 'prose', props: { body: 'A', note: '' } }] },
+      { blocks: [{ id: 'a', type: 'prose', props: { body: 'A theirs' } }] },
+    )
+    expect(merged(plan)).toEqual([{ id: 'a', type: 'prose', props: { body: 'A theirs' } }])
+  })
+})

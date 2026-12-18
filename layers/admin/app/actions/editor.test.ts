@@ -1109,6 +1109,19 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it('hands the blocks to choose to the person editing with the stored record, and saves nothing before the choice', async () => {
+    const { deps, calls } = fakeDeps([stale(9)])
+    const blockChoices = { kind: 'choose' as const, conflicts: [], kept: [{ id: 'b1', type: 'prose', position: 1, editedBy: 'mine' as const }], resolve: () => ({ blocks: [], aliases: {} }) }
+    const { form, shown, rebased } = conflictForm({ kind: 'overlap', keep: { title: 'Mine' }, fields: [], blocks: false, blockChoices })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(rebased).toEqual([])
+    expect(shown).toEqual([{ kind: 'overlap', stored: stored(9), keep: { title: 'Mine' }, fields: [], blocks: false, blockChoices }])
+  })
+
   it('reports a record deleted meanwhile and keeps the form', async () => {
     const { deps, calls } = fakeDeps([apiError(404, 'pages/p1 not found')])
     const { form, state, shown } = conflictForm({ kind: 'merge', keep: {} }, [null])

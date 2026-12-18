@@ -3,7 +3,9 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import type { SaveConflict } from '../utils/save-conflict'
+import type { BlockNode } from '#kestrel-admin/types/api'
+import { mergeBlockTrees } from '../utils/block-merge'
+import type { BlockChoices, SaveConflict } from '../utils/save-conflict'
 import EditorConflictDialog from './EditorConflictDialog.vue'
 
 const FIELDS: Record<string, SerializedField> = {
@@ -32,6 +34,16 @@ function groupButton(field: string, name: string): HTMLButtonElement {
   const found = [...(group?.querySelectorAll('button') ?? [])].find((el) => el.textContent?.trim() === name)
   if (!(found instanceof HTMLButtonElement)) throw new Error(`expected the choice ${name} for ${field}`)
   return found
+}
+
+function prose(id: string, body: string): BlockNode {
+  return { id, type: 'prose', props: { body } }
+}
+
+function choices(base: BlockNode[], mine: BlockNode[], stored: BlockNode[]): BlockChoices {
+  const plan = mergeBlockTrees({ blocks: base }, { blocks: mine }, { blocks: stored })
+  if (plan.kind !== 'choose') throw new Error(`expected blocks to choose, got ${plan.kind}`)
+  return plan
 }
 
 async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate?: boolean, hasRevisions?: boolean } = {}) {
@@ -63,7 +75,58 @@ describe('EditorConflictDialog', () => {
     await nextTick()
     button(en['editor.conflictApply']).click()
 
-    expect(wrapper.emitted('resolve')).toEqual([[['title']]])
+    expect(wrapper.emitted('resolve')).toEqual([[['title'], []]])
+  })
+
+  it('lets the person choose a whole block changed on both sides next to the fields, and names the chosen blocks', async () => {
+    const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title'], blocks: false, blockChoices: choices(
+      [prose('b1', 'One'), prose('b2', 'Two')],
+      [prose('b1', 'One mine'), prose('b2', 'Two')],
+      [prose('b1', 'One theirs'), prose('b2', 'Two theirs')],
+    ) })
+    const text = dialog().textContent ?? ''
+    expect(text).toContain(en['editor.conflictBodyBlocks'])
+    expect(text).toContain('One theirs')
+    expect(text).toContain('One mine')
+    expect(text).not.toContain('Two theirs')
+    expect(text).not.toContain(en['editor.conflictLoadStored'])
+    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHintBlocks'])
+
+    const block = [...dialog().querySelectorAll('[role="group"]')].map((group) => group.getAttribute('aria-label') ?? '').find((name) => name !== en['editor.conflictChoose'].replace('{field}', 'Title'))
+    if (!block) throw new Error('expected a choice for the block')
+    groupButton('Title', en['editor.conflictTakeStored']).click()
+    const blockLabel = block.replace(en['editor.conflictChoose'].replace('{field}', ''), '')
+    groupButton(blockLabel, en['editor.conflictTakeMine']).click()
+    await nextTick()
+    button(en['editor.conflictApply']).click()
+
+    expect(wrapper.emitted('resolve')).toEqual([[[], ['b1']]])
+  })
+
+  it('marks a block kept against a deletion and saves without a choice when nothing else overlaps', async () => {
+    const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
+      [prose('b1', 'One'), prose('b2', 'Two')],
+      [prose('b1', 'One'), prose('b2', 'Two mine')],
+      [prose('b1', 'One')],
+    ) })
+    const text = dialog().textContent ?? ''
+    expect(text).toContain(en['editor.conflictKeptBody'])
+    expect(text).toContain(en['editor.conflictKeptHeading'])
+    expect(text).toContain(en['editor.conflictBlockKeptMarker'])
+    expect(text).toContain(en['editor.conflictBlockKeptMine'])
+    expect(dialog().querySelector('[role="group"]')).toBeNull()
+
+    button(en['editor.conflictApply']).click()
+    expect(wrapper.emitted('resolve')).toEqual([[[], []]])
+  })
+
+  it('says so when the block deleted in the form stays because it was edited in the saved version', async () => {
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
+      [prose('b1', 'One'), prose('b2', 'Two')],
+      [prose('b1', 'One')],
+      [prose('b1', 'One'), prose('b2', 'Two theirs')],
+    ) })
+    expect(dialog().textContent).toContain(en['editor.conflictBlockKeptStored'])
   })
 
   it('offers no choice between whole block trees: it loads the stored version, or saves the own one after saying what it replaces', async () => {

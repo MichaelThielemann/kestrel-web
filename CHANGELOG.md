@@ -179,9 +179,14 @@
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
   fields are saved together without a question, also for a single type whose save replaces the whole language. A
-  field both sides changed opens a dialog with both values and a choice per field; blocks changed on both sides are
-  not merged: nothing is saved, and the dialog offers to load the stored version, keeping the editor's own as a draft
-  in the browser, or to save the own version after saying what it replaces. A record deleted meanwhile keeps the
+  field both sides changed opens a dialog with both values and a choice per field. Blocks are merged block by block,
+  matched by block id: blocks changed on different sides are saved together without a question; a block both sides
+  changed is listed in the same dialog with a choice of the whole block, never of single props; a block deleted on
+  one side and edited on the other stays and is marked in the dialog. A block's alias in the edited language and its
+  hidden state count as part of the block. When a block lacks an id, an id occurs twice, or both sides moved or
+  added blocks at the same place, nothing is merged or saved, and the dialog offers to load the stored version,
+  keeping the editor's own as a draft in the browser, or to save the own version after saying what it replaces and
+  whether the version history keeps it. A record deleted meanwhile keeps the
   form and can be created again from it. When the editor's tab becomes visible again, an unchanged form loads a
   record stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
 - `<KestrelUiButtonGroup checkmark>` marks the chosen option with a check icon, for a choice that must not rest on

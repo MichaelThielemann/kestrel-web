@@ -3,6 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { withLocaleAliasMap, type LocaleAliasMaps } from './block-tree'
 import { valuesEqual } from './edit-form'
+import { mergeBlockTrees, type BlockMergePlan, type MergedBlocks } from './block-merge'
 
 /** A record as stored at the moment it was read again: the answer itself, its values normalized like the form's, and its `updatedAt`. */
 export interface StoredRecord {
@@ -11,19 +12,23 @@ export interface StoredRecord {
   updatedAt: number
 }
 
+/** Blocks changed on both sides that merge block by block once the person editing chose a version for each block changed on both sides. */
+export type BlockChoices = Extract<BlockMergePlan, { kind: 'choose' }>
+
 /**
  * How the form's own edits meet a stored record that differs from the one the form was read from. `keep` holds, by field, the value
- * the form carries over: its own edit where only the form changed the field, or both sides wrote the same value.
- * `overlap` lists the fields both sides set to different values; `blocks` says the blocks or their aliases are
- * among them.
+ * the form carries over: its own edit where only the form changed the field, both sides wrote the same value, or the
+ * block trees merged block by block. `overlap` lists the fields both sides set to different values; `blocks` says the
+ * blocks or their aliases changed on both sides and cannot be merged block by block; `blockChoices` holds the blocks
+ * that merge once a version is chosen for each block changed on both sides.
  */
 export type RebasePlan =
   | { kind: 'merge', keep: Record<string, unknown> }
-  | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean }
+  | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices }
 
 /** A save the editor cannot finish on its own: the stored record differs from the one the form was read from in a field the form changed too, or no longer exists. */
 export type SaveConflict =
-  | { kind: 'overlap', stored: StoredRecord, keep: Record<string, unknown>, fields: string[], blocks: boolean }
+  | { kind: 'overlap', stored: StoredRecord, keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices }
   | { kind: 'gone' }
 
 export interface RebaseInput {
@@ -52,7 +57,24 @@ function ownValue(key: string, stored: Record<string, unknown>, values: Record<s
   return key === BLOCK_ALIASES_FIELD ? withLocaleAliasMap(aliasMaps(stored[key]), locale, aliasMaps(values[key])?.[locale] ?? {}) : values[key]
 }
 
-/** Compares the form's own edits with what another write stored meanwhile, field by field; the alias maps only for the locale being edited. */
+/** The values a block merge puts into the blocks field and the edited locale's block aliases, the other locales' aliases as stored. */
+export function mergedBlockValues(merged: MergedBlocks, input: { fieldKeys: readonly string[], stored: Record<string, unknown>, blocksField: string, locale: string }): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (input.fieldKeys.includes(input.blocksField)) out[input.blocksField] = merged.blocks
+  if (input.fieldKeys.includes(BLOCK_ALIASES_FIELD)) out[BLOCK_ALIASES_FIELD] = withLocaleAliasMap(aliasMaps(input.stored[BLOCK_ALIASES_FIELD]), input.locale, merged.aliases)
+  return out
+}
+
+function planBlocks(input: RebaseInput): BlockMergePlan {
+  const { baseline, values, stored, blocksField, locale } = input
+  const version = (source: Record<string, unknown>) => ({ blocks: source[blocksField], aliases: aliasMaps(source[BLOCK_ALIASES_FIELD])?.[locale] })
+  return mergeBlockTrees(version(baseline), version(values), version(stored))
+}
+
+/**
+ * Compares the form's own edits with what another write stored meanwhile, field by field; the alias maps only for the
+ * locale being edited. Blocks changed on both sides are merged block by block.
+ */
 export function planRebase(input: RebaseInput): RebasePlan {
   const { baseline, values, stored, blocksField, locale } = input
   const keep: Record<string, unknown> = {}
@@ -70,7 +92,22 @@ export function planRebase(input: RebaseInput): RebasePlan {
     else fields.push(key)
   }
 
-  return fields.length > 0 || blocks ? { kind: 'overlap', keep, fields, blocks } : { kind: 'merge', keep }
+  let blockChoices: BlockChoices | undefined
+  if (blocks && blocksField) {
+    const merge = planBlocks(input)
+    if (merge.kind === 'merged') Object.assign(keep, mergedBlockValues(merge.result, input))
+    if (merge.kind === 'choose') blockChoices = merge
+    if (merge.kind !== 'unmergeable') {
+      blocks = false
+      if (merge.kind === 'choose') {
+        Reflect.deleteProperty(keep, blocksField)
+        Reflect.deleteProperty(keep, BLOCK_ALIASES_FIELD)
+      }
+    }
+  }
+
+  if (fields.length > 0 || blocks || blockChoices) return { kind: 'overlap', keep, fields, blocks, ...(blockChoices ? { blockChoices } : {}) }
+  return { kind: 'merge', keep }
 }
 
 /**

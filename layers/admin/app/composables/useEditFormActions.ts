@@ -8,7 +8,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
-import { ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
+import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 
 export interface UseEditFormActionsOptions {
@@ -206,11 +206,14 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result.ok
   }
 
-  async function resolveOverlap(mine: readonly string[]): Promise<SubmitResult> {
+  async function resolveOverlap(mine: readonly string[], mineBlocks: readonly string[] = []): Promise<SubmitResult> {
     const open = conflict.value
     if (open?.kind !== 'overlap' || open.blocks) return { ok: false }
     const own = snapshotValues(values)
-    rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])) })
+    const merged = open.blockChoices
+      ? mergedBlockValues(open.blockChoices.resolve(new Set(mineBlocks)), { fieldKeys: fieldKeys(), stored: open.stored.values, blocksField: blocksField.value, locale: locale.value })
+      : {}
+    rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])), ...merged })
     const result = await submit()
     if (conflict.value === open) conflict.value = null
     return result

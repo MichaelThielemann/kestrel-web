@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { idOf, isRecord, type Json } from "../../support/api.ts";
+import { idOf, isRecord, type Api, type Json } from "../../support/api.ts";
 import { save, submitSave, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test, type CspWatch } from "../../support/fixtures.ts";
@@ -126,45 +126,141 @@ test("a page deleted while it was edited keeps the form, offers no delete or pub
   }
 });
 
-test("blocks changed by both editors are not merged: nothing is saved until the saved version is loaded into form and preview", async ({ page, adminApi }) => {
-  const prose = (html: string): Json => ({ id: "b1", type: "prose", props: { body: html } });
-  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-beidseitig", title: "Ausgangstitel", status: "draft", body: [prose("<p>Erster Absatz.</p>")] }));
+const prose = (id: string, html: string): Json => ({ id, type: "prose", props: { body: html } });
+
+async function storedBody(adminApi: Api, id: string): Promise<string> {
+  return JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body);
+}
+
+async function appendToBlock(page: Page, index: number, text: string): Promise<void> {
+  await treeBlock(page, "Fließtext").nth(index).click();
+  await page.getByRole("textbox", { name: "Text" }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(text);
+}
+
+test("two editors changing different blocks of one page both keep their change, without a question", async ({ page, browser, baseURL, csp, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-verschieden", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>")] }));
+  const other = await secondEditor(browser, baseURL, csp);
   try {
     await openPage(page, id);
-    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("<p>Gespeicherter Absatz.</p>")] });
+    await openPage(other, id);
 
-    await treeBlock(page, "Fließtext").click();
-    await page.getByRole("textbox", { name: "Text" }).click();
-    await page.keyboard.press("End");
-    await page.keyboard.type(" Ergänzt.");
+    await appendToBlock(other, 1, " Von B.");
+    await save(other);
+
+    await appendToBlock(page, 0, " Von A.");
+    expect((await submitSave(page)).status()).toBe(409);
+    await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(MERGED_TOAST)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+
+    const body = await storedBody(adminApi, id);
+    expect(body).toContain("Erster Absatz. Von A.");
+    expect(body).toContain("Zweiter Absatz. Von B.");
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("two editors changing the same block get asked which version of the whole block to keep, and the other blocks merge", async ({ page, browser, baseURL, csp, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-gleich", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>")] }));
+  const other = await secondEditor(browser, baseURL, csp);
+  try {
+    await openPage(page, id);
+    await openPage(other, id);
+
+    await appendToBlock(other, 0, " Von B.");
+    await save(other);
+
+    await appendToBlock(page, 0, " Von A.");
+    await appendToBlock(page, 1, " Auch von A.");
+    expect((await submitSave(page)).status()).toBe(409);
+    const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Erster Absatz. Von B.");
+    await expect(dialog).toContainText("Erster Absatz. Von A.");
+    await expect(dialog).not.toContainText("Zweiter Absatz");
+    expect(await storedBody(adminApi, id)).not.toContain("Von A.");
+
+    const apply = dialog.getByRole("button", { name: "Übernehmen und speichern" });
+    await expect(apply).toBeDisabled();
+    await dialog.getByRole("group", { name: /^Fassung für Fließtext 1/ }).getByRole("button", { name: "Ihre Fassung" }).click();
+    const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
+    await apply.click();
+    expect((await written).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+
+    const body = await storedBody(adminApi, id);
+    expect(body).toContain("Erster Absatz. Von A.");
+    expect(body).not.toContain("Von B.");
+    expect(body).toContain("Zweiter Absatz. Auch von A.");
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a block edited here and deleted elsewhere stays, marked in the dialog, and is saved", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "block-geloescht", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>")] }));
+  try {
+    await openPage(page, id);
+    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("b1", "<p>Erster Absatz.</p>")] });
+
+    await appendToBlock(page, 1, " Bearbeitet.");
+    expect((await submitSave(page)).status()).toBe(409);
+    const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
+    await expect(dialog).toContainText("Erhaltene Inhaltsblöcke");
+    await expect(dialog).toContainText("In der gespeicherten Fassung gelöscht; Sie haben ihn bearbeitet, deshalb bleibt Ihre Fassung.");
+    expect(await storedBody(adminApi, id)).not.toContain("Zweiter Absatz");
+
+    const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
+    await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
+    expect((await written).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+    expect(await storedBody(adminApi, id)).toContain("Zweiter Absatz. Bearbeitet.");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+async function reorderedOnBothSides(page: Page, adminApi: Api, slug: string): Promise<string> {
+  const blocks = [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>"), prose("b3", "<p>Dritter Absatz.</p>")];
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Ausgangstitel", status: "draft", body: blocks }));
+  await openPage(page, id);
+  await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [blocks[2]!, blocks[0]!, blocks[1]!] });
+  await page.getByRole("button", { name: /^Block 1 nach unten verschieben/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(treeBlock(page, "Fließtext").first()).toContainText("Zweiter Absatz.");
+  return id;
+}
+
+test("blocks moved differently by both editors are not merged: nothing is saved until the saved version is loaded into form and preview", async ({ page, adminApi }) => {
+  const id = await reorderedOnBothSides(page, adminApi, "bloecke-beidseitig");
+  try {
     expect((await submitSave(page)).status()).toBe(409);
     const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
     await expect(dialog).toBeVisible();
-    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Gespeicherter Absatz.");
+    await expect(dialog).toContainText("an derselben Stelle verschoben oder eingefügt");
+    expect(await storedBody(adminApi, id)).toMatch(/Dritter.*Erster.*Zweiter/);
 
     await dialog.getByRole("button", { name: "Gespeicherte Fassung laden" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(treeBlock(page, "Fließtext")).toContainText("Gespeicherter Absatz.");
+    await expect(treeBlock(page, "Fließtext").first()).toContainText("Dritter Absatz.");
     await expect(page.getByText("Lokale Sicherung gefunden")).toBeVisible();
     const preview = page.getByRole("region", { name: "Live-Vorschau" }).locator("iframe").contentFrame();
-    await expect(preview.getByText("Gespeicherter Absatz.")).toBeVisible();
+    await expect(preview.getByText("Dritter Absatz.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
 
-test("blocks changed by both editors can be saved in the editor's own version after a confirmation that names what it replaces", async ({ page, adminApi }) => {
-  const prose = (html: string): Json => ({ id: "b1", type: "prose", props: { body: html } });
-  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-eigene", title: "Ausgangstitel", status: "draft", body: [prose("<p>Erster Absatz.</p>")] }));
+test("blocks moved differently by both editors can be saved in the editor's own version after a confirmation that names what it replaces", async ({ page, adminApi }) => {
+  const id = await reorderedOnBothSides(page, adminApi, "bloecke-eigene");
   try {
-    await openPage(page, id);
-    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("<p>Gespeicherter Absatz.</p>")] });
-
-    await treeBlock(page, "Fließtext").click();
-    await page.getByRole("textbox", { name: "Text" }).click();
-    await page.keyboard.press("End");
-    await page.keyboard.type(" Meins.");
     expect((await submitSave(page)).status()).toBe(409);
     const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
@@ -174,7 +270,7 @@ test("blocks changed by both editors can be saved in the editor's own version af
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
     expect((await written).status()).toBe(200);
     await expect(dialog).toHaveCount(0);
-    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Erster Absatz. Meins.");
+    expect(await storedBody(adminApi, id)).toMatch(/Zweiter.*Erster.*Dritter/);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

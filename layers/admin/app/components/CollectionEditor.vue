@@ -151,8 +151,8 @@ async function setStatus(next: string) {
   else await focusFirstInvalid()
 }
 
-async function onResolveConflict(mine: string[]) {
-  const r = await f.resolveOverlap(mine)
+async function onResolveConflict(mine: string[], mineBlocks: string[]) {
+  const r = await f.resolveOverlap(mine, mineBlocks)
   if (r.ok) emit('saved', r.record)
   else await focusFirstInvalid()
 }

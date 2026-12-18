@@ -38,7 +38,7 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(): Actio
       const plan = form.rebasePlan(stored)
       if (plan.kind === 'overlap') {
         out.conflict = 'overlap'
-        form.showConflict({ kind: 'overlap', stored, keep: plan.keep, fields: plan.fields, blocks: plan.blocks })
+        form.showConflict({ ...plan, stored })
         return
       }
       form.rebaseOnto(stored, plan.keep)

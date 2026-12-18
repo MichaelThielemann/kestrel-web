@@ -2,9 +2,11 @@
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { SaveConflict } from '../utils/save-conflict'
 import { conflictValuePair } from '../utils/conflict-values'
+import { blockConflictRows } from '../utils/conflict-blocks'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
 type Side = 'stored' | 'mine'
 
@@ -17,7 +19,7 @@ const props = defineProps<{
   canRecreate: boolean
   hasRevisions: boolean
 }>()
-const emit = defineEmits<{ resolve: [mine: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
+const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
 const { t, lang } = useT()
 
@@ -28,20 +30,37 @@ watch(() => props.conflict, () => {
   confirmingMine.value = false
 })
 const hintId = useId()
+const keptId = useId()
 
 function label(name: string): string {
   if (name === props.blocksField) return t('editor.conflictBlocks')
   return resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
 }
 
+const { blocks: blockDefinitions } = useBlocks()
+const blockRows = computed(() => {
+  const open = props.conflict
+  if (open.kind !== 'overlap' || !open.blockChoices) return { choose: [], kept: [] }
+  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])))
+})
+
+const BLOCK_KEY = 'block:'
 const rows = computed(() => {
   const open = props.conflict
   if (open.kind !== 'overlap') return []
-  return open.fields.map((name) => ({
-    name,
-    label: label(name),
-    ...conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]),
-  }))
+  return [
+    ...open.fields.map((name) => ({
+      name,
+      label: label(name),
+      ...conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]),
+    })),
+    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: null })),
+  ]
+})
+const kept = computed(() => blockRows.value.kept)
+const body = computed(() => {
+  if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
+  return t(rows.value.length ? 'editor.conflictBody' : 'editor.conflictKeptBody')
 })
 
 const blocks = computed(() => props.conflict.kind === 'overlap' && props.conflict.blocks)
@@ -67,7 +86,8 @@ function choose(name: string, value: string | string[] | null | undefined): void
 }
 
 function apply(): void {
-  emit('resolve', rows.value.filter((row) => choices.value[row.name] === 'mine').map((row) => row.name))
+  const mine = rows.value.filter((row) => choices.value[row.name] === 'mine').map((row) => row.name)
+  emit('resolve', mine.filter((name) => !name.startsWith(BLOCK_KEY)), mine.filter((name) => name.startsWith(BLOCK_KEY)).map((name) => name.slice(BLOCK_KEY.length)))
 }
 
 function onOpen(open: boolean): void {
@@ -91,8 +111,8 @@ function onOpen(open: boolean): void {
         <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
-        <p>{{ t('editor.conflictBody') }}</p>
-        <ul class="conflict__fields">
+        <p>{{ body }}</p>
+        <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">
             <p class="conflict__label">{{ row.label }}</p>
             <dl class="conflict__values">
@@ -115,6 +135,18 @@ function onOpen(open: boolean): void {
             />
           </li>
         </ul>
+        <section v-if="kept.length" class="conflict__kept" :aria-labelledby="keptId">
+          <h3 :id="keptId" class="conflict__label">{{ t('editor.conflictKeptHeading') }}</h3>
+          <ul class="conflict__fields">
+            <li v-for="row in kept" :key="row.id" class="conflict__field">
+              <p class="conflict__kept-title">
+                <span class="conflict__label">{{ row.label }}</span>
+                <KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge>
+              </p>
+              <p class="conflict__note">{{ row.note }}</p>
+            </li>
+          </ul>
+        </section>
       </template>
     </div>
     <template #footer>
@@ -131,7 +163,7 @@ function onOpen(open: boolean): void {
             <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
           </template>
           <template v-else-if="conflict.kind === 'overlap'">
-            <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t('editor.conflictChooseHint') }}</p>
+            <p v-if="!complete" :id="hintId" class="conflict__hint">{{ t(blockRows.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint') }}</p>
             <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
           </template>
         </template>
@@ -178,7 +210,25 @@ function onOpen(open: boolean): void {
   line-height: var(--k-leading-md);
 }
 .conflict__label {
+  margin: 0;
+  font-size: inherit;
   font-weight: var(--k-weight-bold);
+}
+.conflict__kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-6);
+}
+.conflict__kept-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--k-space-4);
+}
+.conflict__note {
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .conflict__values {
   display: grid;

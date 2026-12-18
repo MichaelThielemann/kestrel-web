@@ -37,12 +37,32 @@ describe('planRebase', () => {
     expect(plan).toEqual({ kind: 'overlap', keep: { teaser: 'Mine too' }, fields: ['title'], blocks: false })
   })
 
-  it('marks blocks changed on both sides as a blocks overlap, never as a field to choose', () => {
+  it('merges blocks changed on both sides block by block: the own added block stays and the block deleted elsewhere goes', () => {
     const plan = planRebase(input({
       values: { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }, { id: 'b2', type: 'text' }], blockAliases: { de: { b1: 'intro' } } },
-      stored: { title: 'Old', teaser: 'Short', status: 'draft', body: [], blockAliases: { de: { b1: 'intro' } } },
+      stored: { title: 'Old', teaser: 'Short', status: 'draft', body: [], blockAliases: { de: { b1: 'intro' }, en: { x1: 'top' } } },
+    }))
+    expect(plan).toEqual({ kind: 'merge', keep: { body: [{ id: 'b2', type: 'text' }], blockAliases: { de: {}, en: { x1: 'top' } } } })
+  })
+
+  it('marks blocks as an overlap without a block merge when both sides changed their order differently', () => {
+    const three = (order: string[]) => order.map((id) => ({ id, type: 'text' }))
+    const plan = planRebase(input({
+      baseline: { title: 'Old', teaser: 'Short', status: 'draft', body: three(['b1', 'b2', 'b3']), blockAliases: {} },
+      values: { title: 'Old', teaser: 'Short', status: 'draft', body: three(['b2', 'b1', 'b3']), blockAliases: {} },
+      stored: { title: 'Old', teaser: 'Short', status: 'draft', body: three(['b3', 'b1', 'b2']), blockAliases: {} },
     }))
     expect(plan).toEqual({ kind: 'overlap', keep: {}, fields: [], blocks: true })
+  })
+
+  it('hands the same block changed on both sides to a choice, with the other fields still merged', () => {
+    const plan = planRebase(input({
+      values: { title: 'Mine', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text', props: { text: 'mine' } }], blockAliases: { de: { b1: 'intro' } } },
+      stored: { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text', props: { text: 'theirs' } }], blockAliases: { de: { b1: 'intro' } } },
+    }))
+    if (plan.kind !== 'overlap' || !plan.blockChoices) throw new Error('expected a block choice')
+    expect(plan).toMatchObject({ keep: { title: 'Mine' }, fields: [], blocks: false })
+    expect(plan.blockChoices.conflicts.map((entry) => entry.id)).toEqual(['b1'])
   })
 
   it('compares block aliases only for the locale being edited and keeps the other locale\'s stored aliases', () => {
@@ -53,12 +73,12 @@ describe('planRebase', () => {
     expect(plan).toEqual({ kind: 'merge', keep: { blockAliases: { de: { b1: 'start' }, en: { x1: 'top' } } } })
   })
 
-  it('counts aliases of the same locale changed on both sides as a blocks overlap', () => {
+  it('counts aliases of the same block in the same locale changed on both sides as a choice for that block', () => {
     const plan = planRebase(input({
       values: { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'start' } } },
       stored: { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'top' } } },
     }))
-    expect(plan).toMatchObject({ kind: 'overlap', fields: [], blocks: true })
+    expect(plan).toMatchObject({ kind: 'overlap', fields: [], blocks: false, blockChoices: { conflicts: [{ id: 'b1', aliasDiffers: true }] } })
   })
 })
 
