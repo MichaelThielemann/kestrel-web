@@ -8,6 +8,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
+import { noticeIcon } from '../../utils/notice-icon'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -98,51 +99,49 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
 <template>
   <section class="dash">
-    <h1 class="dash__title">{{ t('dash.title') }}</h1>
-    <p class="dash__lede">{{ t('dash.lede') }}</p>
-    <p v-if="brokenError" class="dash__alert" role="alert">
-      <KestrelUiIcon name="triangle-alert" :size="18" />
-      <span>{{ brokenError }}</span>
-    </p>
-    <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
-      <KestrelUiIcon name="triangle-alert" :size="18" />
-      <span>{{ t('refs.dashAlert', { n: brokenCount }) }}</span>
-    </NuxtLink>
-    <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
-    <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
-    <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
-    <KestrelUiEmptyState
-      v-if="!hasAnyCard"
-      icon="layout-grid"
-      :title="noCollectionsDefined ? t('dash.empty.title') : t('dash.empty.unavailable.title')"
-      :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
-    />
-    <ul v-else class="dash__grid">
-      <li v-for="c in cards" :key="c.name">
-        <NuxtLink :to="c.placement === 'system' ? `/admin/system?tab=${c.name}` : `/admin/${c.name}`" class="dash__card">
-          <KestrelUiIcon :name="c.icon" class="dash__icon" size="1.5rem" />
-          <span class="dash__name">{{ resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name) }}</span>
-          <span class="dash__mode">{{ c.mode === 'single' ? t('dash.mode.singleton') : (c.count ?? '—') }}</span>
-          <span v-if="c.countError" class="dash__tile-error" role="alert">{{ c.countError }}</span>
+    <KestrelAdminBar :title="t('dash.title')">
+      <template #context>{{ t('dash.lede') }}</template>
+    </KestrelAdminBar>
+
+    <div class="dash__body">
+      <div class="dash__notices">
+        <p v-if="brokenError" class="dash__alert dash__alert--error" role="alert">
+          <KestrelUiIcon :name="noticeIcon.error" :size="16" />
+          <span>{{ brokenError }}</span>
+        </p>
+        <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
+          <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
+          <span>{{ t('refs.dashAlert', { n: brokenCount }) }}</span>
         </NuxtLink>
-      </li>
-      <li v-if="capabilities.has('listMedia')">
-        <NuxtLink to="/admin/media" class="dash__card">
-          <KestrelUiIcon name="image" class="dash__icon" size="1.5rem" />
-          <span class="dash__name">{{ t('media.title') }}</span>
-          <span class="dash__mode">{{ mediaCount ?? '—' }}</span>
-          <span v-if="mediaCountError" class="dash__tile-error" role="alert">{{ mediaCountError }}</span>
-        </NuxtLink>
-      </li>
-      <li v-if="capabilities.has('listUsers')">
-        <NuxtLink to="/admin/system?tab=users" class="dash__card">
-          <KestrelUiIcon name="users" class="dash__icon" size="1.5rem" />
-          <span class="dash__name">{{ t('users.title') }}</span>
-          <span class="dash__mode">{{ usersCount ?? '—' }}</span>
-          <span v-if="usersCountError" class="dash__tile-error" role="alert">{{ usersCountError }}</span>
-        </NuxtLink>
-      </li>
-    </ul>
+        <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
+        <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
+        <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
+      </div>
+
+      <KestrelUiEmptyState
+        v-if="!hasAnyCard"
+        icon="layout-grid"
+        :title="noCollectionsDefined ? t('dash.empty.title') : t('dash.empty.unavailable.title')"
+        :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
+      />
+      <ul v-else class="dash__grid">
+        <li v-for="c in cards" :key="c.name">
+          <KestrelDashTile
+            :to="c.placement === 'system' ? `/admin/system?tab=${c.name}` : `/admin/${c.name}`"
+            :icon="c.icon"
+            :name="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)"
+            :value="c.mode === 'single' ? t('dash.mode.singleton') : c.count"
+            :error="c.countError"
+          />
+        </li>
+        <li v-if="capabilities.has('listMedia')">
+          <KestrelDashTile to="/admin/media" icon="image" :name="t('media.title')" :value="mediaCount" :error="mediaCountError" />
+        </li>
+        <li v-if="capabilities.has('listUsers')">
+          <KestrelDashTile to="/admin/system?tab=users" icon="users" :name="t('users.title')" :value="usersCount" :error="usersCountError" />
+        </li>
+      </ul>
+    </div>
   </section>
 </template>
 
@@ -152,79 +151,80 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
 #{$root} {
   .dash {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-8);
-    overflow-y: auto;
-    @include mixins.focus-room;
+    @include mixins.page-frame;
 
-    &__title {
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
+    &__body {
+      @include mixins.page-body;
     }
-    &__lede {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
+
+    &__notices {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--k-space-8);
+
+      &:empty {
+        display: none;
+      }
     }
 
     &__alert {
       display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-6);
-      align-self: flex-start;
-      padding: var(--k-space-6) var(--k-space-8);
-      border: 1px solid var(--k-warning-icon);
+      align-items: flex-start;
+      gap: var(--k-space-8);
+      max-width: min(100%, 48rem);
+      padding: var(--k-space-8) var(--k-space-10);
+      border: var(--k-line) solid var(--k-border);
+      border-inline-start: var(--k-line-strong) solid var(--k-warning-icon);
       border-radius: var(--k-radius-md);
-      color: var(--k-warning-text);
+      background: var(--k-warning-tint);
+      color: var(--k-text);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
-      text-decoration: none;
+
+      > .ui-icon {
+        flex: 0 0 auto;
+        margin-top: var(--k-space-2);
+        color: var(--k-warning-icon);
+      }
+
+      &:is(a) {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+
+        @include mixins.hover {
+          border-color: var(--k-border-strong);
+          border-inline-start-color: var(--k-warning-icon);
+        }
+      }
+
+      &--error {
+        border-inline-start-color: var(--k-danger);
+        background: var(--k-danger-tint);
+
+        > .ui-icon {
+          color: var(--k-danger);
+        }
+      }
+
+      &--info {
+        border-inline-start-color: var(--k-info);
+        background: var(--k-info-tint);
+
+        > .ui-icon {
+          color: var(--k-info);
+        }
+      }
     }
+
     &__grid {
       list-style: none;
-      margin: var(--k-space-8) 0 0;
+      margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-      gap: var(--k-space-10);
-    }
-    &__card {
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-4);
-      padding: var(--k-space-10);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-lg);
-      background: var(--k-bg-surface);
-      text-decoration: none;
-      color: var(--k-text);
-      transition: border-color var(--k-duration) var(--k-ease);
-
-      &:hover {
-        border-color: var(--k-border-strong);
-      }
-      &:focus-visible {
-        border-color: var(--k-accent);
-      }
-    }
-    &__icon {
-      color: var(--k-accent);
-    }
-    &__name {
-      font-weight: var(--k-weight-medium);
-    }
-    &__mode {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-    &__tile-error {
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      color: var(--k-danger-text);
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: var(--k-space-8);
     }
   }
 }

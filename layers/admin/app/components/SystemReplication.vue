@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isExpectedFirstStart, replicationNoteKinds } from '../utils/replication-note'
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
@@ -140,10 +141,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absoluteWithZone(restoreResult.at), file: restoreResult.file }) }}
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning" :title="status.pendingRestore ?? undefined">
+      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" :variant="!status.pendingRestore && note !== null && isExpectedFirstStart(replicationNoteKinds(note)) ? 'info' : 'warning'" :title="status.pendingRestore ?? undefined">
         <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
         <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }}</p>
-        <p v-if="note !== null">{{ note }}</p>
+        <KestrelReplicationNote v-if="note !== null" :note="note" />
       </KestrelUiAlert>
 
       <div class="replication__status">
@@ -197,12 +198,12 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </KestrelUiAlert>
 
       <KestrelUiAlert v-if="pointsError" variant="error">{{ pointsError }}</KestrelUiAlert>
-      <div v-else-if="canPoints" class="u-scroll replication__points">
+      <KestrelUiTableScroll v-else-if="canPoints" class="u-scroll replication__points" :label="t('replication.colWhen')">
         <KestrelUiTable>
           <template #head>
-            <th>{{ t('replication.colWhen') }}</th>
-            <th>{{ t('replication.colKind') }}</th>
-            <th>{{ t('replication.colGeneration') }}</th>
+            <th scope="col">{{ t('replication.colWhen') }}</th>
+            <th scope="col">{{ t('replication.colKind') }}</th>
+            <th scope="col">{{ t('replication.colGeneration') }}</th>
             <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
           </template>
           <template #body>
@@ -229,7 +230,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             </tr>
           </template>
         </KestrelUiTable>
-      </div>
+      </KestrelUiTableScroll>
     </template>
 
     <KestrelUiDialog

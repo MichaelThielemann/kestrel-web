@@ -39,7 +39,7 @@ describe('DashReplicationAlert', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
   })
 
-  it('links the fixed line to System › Replication and keeps the note outside the link, with an icon', async () => {
+  it('links the fixed line to System › Replication and describes it with a summary in the admin language, with an icon', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
 
     const wrapper = await mountSuspended(DashReplicationAlert)
@@ -47,9 +47,34 @@ describe('DashReplicationAlert', () => {
     expect(link.attributes('href')).toBe('/admin/system?tab=replication')
     expect(link.text()).toBe(en['dash.replicationNote'])
     const detail = wrapper.get(`#${link.attributes('aria-describedby') ?? 'missing'}`)
-    expect(detail.text()).toBe('replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z')
+    expect(detail.text()).toBe(en['replication.noteKind.syncBehind'])
     expect(link.element.contains(detail.element)).toBe(false)
     expect(wrapper.find('svg').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps the server text closed behind a details toggle with a copy action', async () => {
+    const note = 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z'
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    const details = wrapper.get('details')
+    expect(details.attributes('open')).toBeUndefined()
+    expect(details.get('summary').text()).toBe(en['replication.noteDetails'])
+    expect(details.get('code').text()).toBe(note)
+    expect(details.get('button').attributes('aria-label')).toBe(en['replication.noteCopy'])
+    wrapper.unmount()
+  })
+
+  it('reads an empty first start as information, not as a warning', async () => {
+    const note = 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--info')
+    expect(wrapper.get('a').text()).toBe(en['dash.replicationNoteInfo'])
+    expect(wrapper.get('svg').attributes('data-icon')).toBe('info')
+    expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.noteKind.emptyStart'])
     wrapper.unmount()
   })
 

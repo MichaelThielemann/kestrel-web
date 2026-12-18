@@ -4,6 +4,7 @@ import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { noticeIcon } from '../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
@@ -23,12 +24,12 @@ try {
 </script>
 
 <template>
-  <p v-if="loadError" class="dash__alert" role="alert">
-    <KestrelUiIcon name="triangle-alert" :size="18" />
+  <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
+    <KestrelUiIcon :name="noticeIcon.error" :size="16" />
     <span>{{ loadError }}</span>
   </p>
   <NuxtLink v-else-if="!notFound && status && status.dead > 0" to="/admin/system?tab=events" class="dash__alert">
-    <KestrelUiIcon name="triangle-alert" :size="18" />
+    <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <span>{{ t(status.scope === 'store' ? 'events.dashDead' : 'events.dashFailedInline', { n: status.dead }) }}</span>
   </NuxtLink>
 </template>
