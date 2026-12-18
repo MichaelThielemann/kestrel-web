@@ -38,8 +38,7 @@ type Tone = 'amber' | 'green' | 'blue' | 'neutral'
 const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
 const saveWords = computed(() => {
-  const keys = ['saving', 'unsaved', 'saved'] as const
-  const words: string[] = keys.map((key) => t(`editorStatus.word.${key}`))
+  const words = [t('editorStatus.word.saving'), t('editorStatus.word.unsaved'), t('editorStatus.word.saved')]
   if (props.workflow) {
     words.push(t('editorStatus.word.draft'), t('editorStatus.word.published'))
     if (props.workflow.done !== undefined) words.push(t('editorStatus.word.finished'))
