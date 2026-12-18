@@ -95,7 +95,7 @@ onUnmounted(() => toasts.clear())
     display: flex;
     flex-direction: column;
     gap: var(--k-space-6);
-    width: min(22rem, calc(100vw - calc(var(--k-space-16) * 4)));
+    width: min(22rem, calc(100vw - var(--k-w-rail-collapsed) - var(--k-space-16) * 2));
     pointer-events: none;
   }
 
