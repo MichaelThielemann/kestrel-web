@@ -57,6 +57,19 @@ export const Invalid: Story = {
       </Field>`,
   }),
 };
+export const Warning: Story = {
+  render: (args) => ({
+    components: { Select, Field },
+    setup() {
+      const value = ref<string | null>("draft");
+      return { args, value };
+    },
+    template: `
+      <Field v-slot="f" label="Status" warning="Der Status steht noch auf Entwurf.">
+        <Select v-bind="{ ...args, ...f }" v-model="value" />
+      </Field>`,
+  }),
+};
 export const ReadOnly: Story = {
   render: (args) => ({
     components: { Select },

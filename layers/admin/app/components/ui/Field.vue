@@ -37,7 +37,7 @@ const slotProps = computed(() => ({
     </label>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-field__hint">{{ hint }}</p>
-    <p v-if="error" :id="errId" class="ui-field__error" role="alert"><UiIcon name="triangle-alert" :size="14" />{{ error }}</p>
+    <p v-if="error" :id="errId" class="ui-field__error" role="alert"><UiIcon name="circle-x" :size="14" />{{ error }}</p>
     <p v-else-if="showWarning" :id="warnId" class="ui-field__warning"><UiIcon name="triangle-alert" :size="14" />{{ warning }}</p>
   </div>
 </template>

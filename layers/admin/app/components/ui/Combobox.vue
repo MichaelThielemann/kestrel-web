@@ -226,7 +226,7 @@ function moveChip(from: number, to: number) {
       </ComboboxContent>
     </ComboboxPortal>
 
-    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon name="triangle-alert" :size="14" />{{ t('combobox.load_failed') }}</p>
+    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon name="circle-x" :size="14" />{{ t('combobox.load_failed') }}</p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </ComboboxRoot>
 </template>

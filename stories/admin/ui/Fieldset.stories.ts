@@ -26,6 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Normal: Story = {};
 export const Required: Story = { args: { required: true } };
 export const WithError: Story = { args: { error: "Bitte wählen Sie eine Sichtbarkeit aus." } };
+export const WithWarning: Story = { args: { warning: "Die Sichtbarkeit steht noch auf intern." } };
 export const LabelOnly: Story = { args: { hint: undefined } };
 export const LongText: Story = {
   args: {
