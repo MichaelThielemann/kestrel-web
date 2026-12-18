@@ -596,6 +596,8 @@
   `KestrelUiButtonGroup` with `multiple` marks each chosen option with a check, which replaces the option's own
   `icon` while it is chosen. The error message of `KestrelUiField` and `KestrelUiFieldset` carries a circle-x icon,
   the warning message a triangle icon. A number input hides the browser's spin buttons; the arrow keys still step.
+  `KestrelUiSlider` puts its label above the track so the tracks of several sliders line up, and the segments of
+  the date fields are laid out as running text, so a date reads "17.12.2026".
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
