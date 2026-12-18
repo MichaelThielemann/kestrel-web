@@ -3,7 +3,6 @@ import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
-import { isExpectedFirstStart, replicationNoteKinds } from '../utils/replication-note'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -15,7 +14,6 @@ const capabilities = useCapabilities()
 const note = ref<string | null>(null)
 const loadError = ref<string | null>(null)
 const detailId = useId()
-const firstStart = computed(() => note.value !== null && isExpectedFirstStart(replicationNoteKinds(note.value)))
 
 try {
   const status = await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus'))
@@ -30,10 +28,10 @@ try {
     <KestrelUiIcon :name="noticeIcon.error" :size="16" />
     <span>{{ loadError }}</span>
   </p>
-  <div v-else-if="note !== null" class="dash__alert dash-replication" :class="{ 'dash__alert--info': firstStart }">
-    <KestrelUiIcon :name="firstStart ? noticeIcon.info : noticeIcon.warning" :size="16" />
+  <div v-else-if="note !== null" class="dash__alert dash-replication">
+    <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-replication__text">
-      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="detailId">{{ t(firstStart ? 'dash.replicationNoteInfo' : 'dash.replicationNote') }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="detailId">{{ t('replication.noteTitle') }}</NuxtLink>
       <KestrelReplicationNote :note="note" :summary-id="detailId" />
     </div>
   </div>

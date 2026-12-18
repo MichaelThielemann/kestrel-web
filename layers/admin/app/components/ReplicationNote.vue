@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { replicationNoteKinds } from '../utils/replication-note'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ note: string; summaryId?: string }>()
+defineProps<{ note: string; summaryId?: string }>()
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
-const kinds = computed(() => replicationNoteKinds(props.note))
 </script>
 
 <template>
   <div class="replication-note">
-    <ul :id="summaryId" class="replication-note__summary">
-      <li v-for="kind in kinds" :key="kind">{{ t(`replication.noteKind.${kind}`) }}</li>
-    </ul>
+    <p :id="summaryId" class="replication-note__summary">{{ t('replication.noteAction') }}</p>
     <details class="replication-note__details">
       <summary class="replication-note__toggle">
         <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
@@ -45,11 +41,6 @@ const kinds = computed(() => replicationNoteKinds(props.note))
 
   &__summary {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-4);
   }
 
   &__toggle {

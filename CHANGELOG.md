@@ -605,10 +605,9 @@
 - The dashboard, the collection lists, Insights with its module pages and System open with the admin bar: the title,
   a line of context, the tabs of Insights and System, and the page's actions, such as "New page" on a collection
   list. Below 40rem the tabs take a row of their own. The dashboard shows its notices in the alert look and each
-  area as a tile with its count. The replication notice on the dashboard and in System › Replication leads with a
-  summary in the admin language for each situation the server reports (restore prepared, empty first start, backups
-  failing, another writer, a large database); the server's own text sits behind "Technical details for support"
-  with a copy action. An empty first start shows as information rather than as a warning. The insights tables and
+  area as a tile with its count. The replication notice on the dashboard and in System › Replication is one warning with
+  the same title and a line on what to do; the server's own text sits behind "Technical details for support" with a
+  copy action. The insights tables and
   the broken references and links stack into cards at narrow widths, and the remaining wide tables say when they
   scroll sideways. Chips, configuration values and event errors wrap instead of being cut off.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's

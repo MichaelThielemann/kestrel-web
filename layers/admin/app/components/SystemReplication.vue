@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isExpectedFirstStart, replicationNoteKinds } from '../utils/replication-note'
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
@@ -141,7 +140,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absoluteWithZone(restoreResult.at), file: restoreResult.file }) }}
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" :variant="!status.pendingRestore && note !== null && isExpectedFirstStart(replicationNoteKinds(note)) ? 'info' : 'warning'" :title="status.pendingRestore ?? undefined">
+      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning" :title="status.pendingRestore ?? undefined">
         <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
         <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }}</p>
         <KestrelReplicationNote v-if="note !== null" :note="note" />

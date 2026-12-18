@@ -45,9 +45,9 @@ describe('DashReplicationAlert', () => {
     const wrapper = await mountSuspended(DashReplicationAlert)
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/admin/system?tab=replication')
-    expect(link.text()).toBe(en['dash.replicationNote'])
+    expect(link.text()).toBe(en['replication.noteTitle'])
     const detail = wrapper.get(`#${link.attributes('aria-describedby') ?? 'missing'}`)
-    expect(detail.text()).toBe(en['replication.noteKind.syncBehind'])
+    expect(detail.text()).toBe(en['replication.noteAction'])
     expect(link.element.contains(detail.element)).toBe(false)
     expect(wrapper.find('svg').exists()).toBe(true)
     wrapper.unmount()
@@ -66,15 +66,17 @@ describe('DashReplicationAlert', () => {
     wrapper.unmount()
   })
 
-  it('reads an empty first start as information, not as a warning', async () => {
-    const note = 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'
+  it.each([
+    ['a stalled sync', 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z'],
+    ['an empty first start', 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'],
+  ])('shows %s as a warning with the same summary, never as information', async (_name, note) => {
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
 
     const wrapper = await mountSuspended(DashReplicationAlert)
-    expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--info')
-    expect(wrapper.get('a').text()).toBe(en['dash.replicationNoteInfo'])
-    expect(wrapper.get('svg').attributes('data-icon')).toBe('info')
-    expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.noteKind.emptyStart'])
+    expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--info')
+    expect(wrapper.get('a').text()).toBe(en['replication.noteTitle'])
+    expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
+    expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.noteAction'])
     wrapper.unmount()
   })
 

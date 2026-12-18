@@ -208,14 +208,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         }
       }
 
-      &--info {
-        border-inline-start-color: var(--k-info);
-        background: var(--k-info-tint);
-
-        > .ui-icon {
-          color: var(--k-info);
-        }
-      }
     }
 
     &__grid {

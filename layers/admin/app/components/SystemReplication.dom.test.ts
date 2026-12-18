@@ -110,6 +110,22 @@ describe('SystemReplication', () => {
     }
   })
 
+  it('shows a note about an empty first start as a warning with the same title as the overview, never as information', async () => {
+    const note = 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+    const alert = wrapper.get('.replication__note')
+    expect(alert.classes()).toContain('ui-alert--warning')
+    expect(alert.classes()).not.toContain('ui-alert--info')
+    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.text()).toContain(en['replication.noteAction'])
+    wrapper.unmount()
+  })
+
   it('shows one warning for a staged restore and a note, the staged restore line above the note', async () => {
     const staged: ReplicationStatusWithNote = { ...status, pendingRestore: '/data/kestrel.db.restore', note: 'replication/sqlite: a restore is prepared' }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
