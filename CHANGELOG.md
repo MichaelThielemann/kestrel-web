@@ -611,11 +611,18 @@
 - On a phone the record head shows the title, then cancel, save and the "More actions" menu in one row, then the
   status; delete moves into that menu. Delete and the language switch are disabled while a record saves.
 - Read-only values share one look: single and multiple choices show in a read-only box, collection addresses as
-  read-only text, an empty repeater as "None", and a block's visibility as read-only text. On a phone the fields view
+  read-only text, an empty repeater as "None", and a block's visibility, an empty media field and the noindex setting
+  as read-only text; the length counters of the meta fields are hidden. On a phone the fields view
   of a reader who may not write is labelled "Fields". The slug field has its own read-only and disabled looks.
-- The rich text toolbar wraps its button groups without separator lines, and its buttons keep their size.
-- `KestrelSingletonEditor` takes an `actions-to` selector; with it, the editor puts its undo, status and save into
-  that element, for example the page's own admin bar, instead of rendering a bar of its own.
+- The rich text toolbar wraps whole button groups, without separator lines, and its buttons keep their size.
+- `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
+  itself, and `bar` (default `true`). With `:bar="false"` it renders no bar of its own; the page then renders
+  `<KestrelSingletonActions :editor="ref.editor" />` (undo, status and save) in its own admin bar, using the `editor`
+  the singleton editor exposes.
+- A failed save the server answers with an error adds the next step to the notice: save again, and give the error
+  id to support if the error stays.
+- While an entry loads, its head names the list and the body says it is loading. A missing entry or area shows an
+  empty state with a button back. Restoring or discarding a browser draft is disabled while the entry saves.
 - `KestrelUiCombobox` offers its clear button only while a single value is chosen and the field is enabled.
 - The rich text toolbar's link field starts at 8rem instead of 12rem, so its apply button stays beside the address in
   a narrow container.
