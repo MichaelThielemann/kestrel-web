@@ -121,10 +121,14 @@ function onKeydown(e: KeyboardEvent) {
     flex: 0 0 auto;
   }
   .ui-dialog__body {
-    @include mixins.focus-ring;
+    @include mixins.focus-room;
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+  }
+  .ui-dialog__body:focus-visible {
+    outline: var(--k-focus-width) solid var(--k-focus-ring);
+    outline-offset: var(--k-focus-offset);
   }
   .ui-dialog__content--screen > .ui-dialog__body {
     display: flex;

@@ -21,7 +21,7 @@ const meta = {
         <p>Möchten Sie die Änderungen jetzt veröffentlichen? Eine frühere Version bleibt im Verlauf erhalten.</p>
         <template #footer>
           <KestrelUiButton variant="secondary" @click="open = false">Abbrechen</KestrelUiButton>
-          <KestrelUiButton @click="open = false">Veröffentlichen</KestrelUiButton>
+          <KestrelUiButton variant="primary" @click="open = false">Veröffentlichen</KestrelUiButton>
         </template>
       </Dialog>`,
   }),
@@ -48,7 +48,7 @@ export const LongContent: Story = {
       <Dialog v-bind="args" v-model:open="open" title="Änderungsverlauf">
         <p v-for="text in paragraphs" :key="text">{{ text }}</p>
         <template #footer>
-          <KestrelUiButton @click="open = false">Schließen</KestrelUiButton>
+          <KestrelUiButton variant="primary" @click="open = false">Schließen</KestrelUiButton>
         </template>
       </Dialog>`,
   }),
@@ -65,7 +65,7 @@ export const FooterWithHint: Story = {
         <p>Zwei Felder unterscheiden sich von der gespeicherten Fassung.</p>
         <template #footer>
           <KestrelUiButton variant="secondary" @click="open = false">Abbrechen</KestrelUiButton>
-          <KestrelUiButton @click="open = false">Übernehmen</KestrelUiButton>
+          <KestrelUiButton variant="primary" @click="open = false">Übernehmen</KestrelUiButton>
           <p>Wählen Sie für jedes Feld eine Fassung, bevor Sie übernehmen.</p>
         </template>
       </Dialog>`,

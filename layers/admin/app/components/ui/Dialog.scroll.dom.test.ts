@@ -71,4 +71,20 @@ describe('Dialog scrolling body', () => {
 
     expect(body.hasAttribute('tabindex')).toBe(false)
   })
+
+  it('measures again when its content changes without the box resizing', async () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    const body = await openWith(() => h('p', 'A long text'))
+    overflow(body, 800, 300)
+    await measureAgain()
+    expect(body.getAttribute('tabindex')).toBe('0')
+
+    const button = document.createElement('button')
+    button.textContent = 'Reload'
+    body.append(button)
+    await vi.waitFor(() => expect(body.hasAttribute('tabindex')).toBe(false))
+
+    button.disabled = true
+    await vi.waitFor(() => expect(body.getAttribute('tabindex')).toBe('0'))
+  })
 })
