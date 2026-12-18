@@ -320,7 +320,7 @@ describe('CollectionEditor when the session expired while editing', () => {
   type Answer = 'expired' | 'ok' | 'conflict'
 
   function sessionToasts() {
-    return useToast().items.filter((item) => item.message === en['editor.sessionExpiredHelp'])
+    return useToast().items.filter((item) => item.message === en['error.sessionExpiredShort'])
   }
 
   async function signedInEditor(meAnswers: { id: string, username: string }, answers: Answer[] = ['expired', 'ok']) {

@@ -186,7 +186,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
-    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.error(deps.t('editor.sessionExpiredHelp'))
+    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.error(deps.t('error.sessionExpiredShort'))
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
   }
