@@ -1778,21 +1778,23 @@ too; that is why the editor never stops at the `409` alone:
 3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
    stored and the own value of each such field (`conflictValuePair`: long texts from where they part, how
    many entries of a list or which parts of an object differ) and saves only after a choice per field.
-3. When the blocks or their aliases were changed on both sides, `mergeBlockTrees` (`utils/block-merge.ts`)
-   merges them by block id. A block counts as changed when its type, props, hidden state or alias in the edited
-   language differ from the baseline; the blocks in its slots are blocks of their own. A block changed on one
-   side takes that side's version; one changed on both sides is listed in the dialog with a choice of the whole
-   block; one deleted on one side and edited on the other stays (with any container it sits in) and is marked
-   in the dialog, which then saves on "Apply and save" without a further choice. The order comes from the side
-   that moved blocks; blocks added on the other side go after the block they followed there. With no other
-   overlap and no marked block the merge is saved without a dialog.
-4. When a block lacks an id, an id occurs twice, both sides moved blocks differently, both sides added a
-   block with the same id, or both sides added or kept a block at the same place, nothing is merged and nothing
-   is saved. The dialog offers to load the stored version of the overlapping fields, keeping the form's other edits and the given-up own values as
-   the browser draft (`useEditDraft.keep`, offered at once above the form); to save the own version over the
-   stored one (`ownVersionOver`) after saying what it replaces and whether the version history keeps it; or to
-   keep editing. The dialog stays open, and cannot be closed, until its save returns.
-5. When the record no longer exists, the dialog offers to create it again from the form (`POST` for a
+4. When the blocks or their aliases were changed on both sides, `mergeBlockTrees` (`utils/block-merge.ts`)
+   merges them by block id. A block counts as changed when its type, props, hidden state or alias in the
+   edited language differ from the baseline; the blocks in its slots are blocks of their own. A block changed
+   on one side takes that side's version; one changed on both sides is listed in the dialog with a choice of
+   the whole block. A block deleted on one side and changed or moved into another container on the other
+   stays, and so does any container it sits in; the dialog marks each such block, saves on "Apply and save"
+   without a further choice, and after the save the block tree marks them until the next save. The order
+   comes from the side that moved blocks; blocks added on the other side go after the block they followed
+   there. With no other overlap and no marked block the merge is saved without a dialog.
+5. When a block lacks an id, an id occurs twice, both sides moved blocks differently, both sides added a
+   block with the same id, or both sides added or kept a block at the same place, nothing is merged and
+   nothing is saved. The dialog offers to load the stored version of the overlapping fields, keeping the
+   form's other edits and the given-up own values as the browser draft (`useEditDraft.keep`, offered at once
+   above the form); to save the own version over the stored one (`ownVersionOver`) after saying what it
+   replaces and whether the version history keeps it; or to keep editing. The dialog stays open, and cannot
+   be closed, until its save returns.
+6. When the record no longer exists, the dialog offers to create it again from the form (`POST` for a
    multi type, `PUT` without token for a single type) and never discards the form. Until the record is
    created again, the save button in the header of a record or a single type reads "Create again" and does
    the same, and delete and publish are off. Without the collection's `create` (or, for a single type, `set`)

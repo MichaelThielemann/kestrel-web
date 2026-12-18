@@ -96,6 +96,7 @@ provide(editorFormContextKey, {
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid,
   invalidLabels: f.invalidLabels,
+  keptBlocks: f.keptBlocks,
 })
 
 defineExpose({

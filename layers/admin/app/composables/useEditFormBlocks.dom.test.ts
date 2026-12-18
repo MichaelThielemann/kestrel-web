@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -232,5 +232,68 @@ describe('the dirty state of the blocks editor form across undo, redo and save',
     expect(form.dirty.value).toBe(false)
     form.setField('title', 'Andere Seite')
     expect(form.dirty.value).toBe(true)
+  })
+})
+
+describe('the blocks editor form after a save conflict', () => {
+  const hero = (id: string, heading: string) => ({ id, type: 'hero', props: { heading } })
+
+  function server(initial: Document) {
+    let current = initial
+    const patches: Record<string, unknown>[] = []
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => current }))
+    unregisterAll.push(registerEndpoint('/api/plainPages/p1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        patches.push(body)
+        if (Number(getQuery(event).expectedUpdatedAt) !== current.updatedAt) {
+          setResponseStatus(event, 409)
+          return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: current.updatedAt } }
+        }
+        current = { ...current, ...body, updatedAt: Number(current.updatedAt) + 1 }
+        return current
+      },
+    }))
+    return {
+      patches,
+      store: (body: unknown[]) => { current = { ...current, body, updatedAt: Number(current.updatedAt) + 10 } },
+      current: () => current,
+    }
+  }
+
+  it('keeps the chosen block when the save after the choice meets yet another stored change, and merges that change', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins'), hero('b2', 'Zwei')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([hero('b1', 'Eins von dort'), hero('b2', 'Zwei')])
+
+    tree.setProp('b1', 'heading', 'Eins von hier')
+    expect((await form.submit()).ok).toBe(false)
+    const open = form.conflict.value
+    if (open?.kind !== 'overlap' || !open.blockChoices) throw new Error('expected a block choice')
+    expect(open.blockChoices.conflicts.map((entry) => entry.id)).toEqual(['b1'])
+
+    backend.store([hero('b1', 'Eins von dort'), hero('b2', 'Zwei von dort')])
+    const result = await form.resolveOverlap([], ['b1'])
+
+    expect(result.ok).toBe(true)
+    expect(form.conflict.value).toBeNull()
+    expect(backend.current().body).toEqual([hero('b1', 'Eins von hier'), hero('b2', 'Zwei von dort')])
+  })
+
+  it('marks the blocks kept against a deletion after the save, until the next save', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins'), hero('b2', 'Zwei')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([hero('b1', 'Eins')])
+
+    tree.setProp('b2', 'heading', 'Zwei bearbeitet')
+    expect((await form.submit()).ok).toBe(false)
+    expect((await form.resolveOverlap([], [])).ok).toBe(true)
+    expect(backend.current().body).toEqual([hero('b1', 'Eins'), hero('b2', 'Zwei bearbeitet')])
+    expect([...form.keptBlocks.value]).toEqual(['b2'])
+
+    tree.setProp('b1', 'heading', 'Eins neu')
+    expect((await form.submit()).ok).toBe(true)
+    expect(form.keptBlocks.value.size).toBe(0)
   })
 })

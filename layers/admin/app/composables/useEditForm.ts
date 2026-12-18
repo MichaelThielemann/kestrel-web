@@ -369,6 +369,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     expectedUpdatedAt: loadedUpdatedAt,
     conflict,
     resolveOverlap: actions.resolveOverlap,
+    keptBlocks: actions.keptBlocks,
     takeStored,
     saveMine: actions.saveMine,
     recreate,

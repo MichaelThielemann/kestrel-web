@@ -120,6 +120,28 @@ describe('EditorConflictDialog', () => {
     expect(wrapper.emitted('resolve')).toEqual([[[], []]])
   })
 
+  it('names a block like the block tree, by its alias, with its position as an addition', async () => {
+    const plan = mergeBlockTrees(
+      { blocks: [prose('b1', 'One')], aliases: { b1: 'Opening' } },
+      { blocks: [prose('b1', 'One mine')], aliases: { b1: 'Opening' } },
+      { blocks: [prose('b1', 'One theirs')], aliases: { b1: 'Opening' } },
+    )
+    if (plan.kind !== 'choose') throw new Error('expected a choice')
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: plan })
+    const group = dialog().querySelector('[role="group"]')
+    expect(group?.getAttribute('aria-label')).toMatch(/ – Opening \(position 1\)$/)
+  })
+
+  it('says that a container stays because a block kept in it sits there', async () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
+      [prose('x', 'X'), columns([])],
+      [columns([prose('x', 'X')])],
+      [prose('x', 'X')],
+    ) })
+    expect(dialog().textContent).toContain(en['editor.conflictBlockKeptContainerMine'])
+  })
+
   it('says so when the block deleted in the form stays because it was edited in the saved version', async () => {
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
       [prose('b1', 'One'), prose('b2', 'Two')],

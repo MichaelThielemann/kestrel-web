@@ -176,19 +176,20 @@
   `readonly`. `KestrelUiBadge` has a `chip` variant for a value shown as a chip, and `KestrelUiSlider` a `showValue`
   flag that shows the current value (or `valueText`) next to the track.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
-  version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
-  the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
-  fields are saved together without a question, also for a single type whose save replaces the whole language. A
-  field both sides changed opens a dialog with both values and a choice per field. Blocks are merged block by block,
-  matched by block id: blocks changed on different sides are saved together without a question; a block both sides
-  changed is listed in the same dialog with a choice of the whole block, never of single props; a block deleted on
-  one side and edited on the other stays and is marked in the dialog. A block's alias in the edited language and its
-  hidden state count as part of the block. When a block lacks an id, an id occurs twice, or both sides moved or
+  version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When the
+  record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different fields
+  are saved together without a question, also for a single type whose save replaces the whole language. A field both
+  sides changed opens a dialog with both values and a choice per field. Blocks are merged block by block, matched by
+  block id: blocks changed on different sides are saved together without a question; a block both sides changed is
+  listed in the same dialog with a choice of the whole block, never of single props; a block deleted on one side and
+  edited or moved into another container on the other stays, together with the container it sits in, and is marked in
+  the dialog and, after the save, in the block tree until the next save. A block's alias in the edited language and
+  its hidden state count as part of the block. When a block lacks an id, an id occurs twice, or both sides moved or
   added blocks at the same place, nothing is merged or saved, and the dialog offers to load the stored version,
   keeping the editor's own as a draft in the browser, or to save the own version after saying what it replaces and
-  whether the version history keeps it. A record deleted meanwhile keeps the
-  form and can be created again from it. When the editor's tab becomes visible again, an unchanged form loads a
-  record stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
+  whether the version history keeps it. A record deleted meanwhile keeps the form and can be created again from it.
+  When the editor's tab becomes visible again, an unchanged form loads a record stored elsewhere and says so; a
+  changed form keeps its edits and offers to load the stored version.
 - `<KestrelUiButtonGroup checkmark>` marks the chosen option with a check icon, for a choice that must not rest on
   colour alone. While an option is chosen the check takes the place of its own icon.
 - `KestrelUiTable` takes `stack`: below 40rem each row becomes a card whose cells carry their column header as a

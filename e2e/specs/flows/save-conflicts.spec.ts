@@ -186,7 +186,7 @@ test("two editors changing the same block get asked which version of the whole b
 
     const apply = dialog.getByRole("button", { name: "Übernehmen und speichern" });
     await expect(apply).toBeDisabled();
-    await dialog.getByRole("group", { name: /^Fassung für Fließtext 1/ }).getByRole("button", { name: "Ihre Fassung" }).click();
+    await dialog.getByRole("group", { name: /^Fassung für Fließtext – Erster Absatz\. Von A\. \(Position 1\)$/ }).getByRole("button", { name: "Ihre Fassung" }).click();
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
     await apply.click();
     expect((await written).status()).toBe(200);
@@ -213,7 +213,7 @@ test("a block edited here and deleted elsewhere stays, marked in the dialog, and
     expect((await submitSave(page)).status()).toBe(409);
     const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
     await expect(dialog).toContainText("Erhaltene Inhaltsblöcke");
-    await expect(dialog).toContainText("In der gespeicherten Fassung gelöscht; Sie haben ihn bearbeitet, deshalb bleibt Ihre Fassung.");
+    await expect(dialog).toContainText("In der gespeicherten Fassung gelöscht und von Ihnen bearbeitet oder verschoben; Ihre Fassung bleibt.");
     expect(await storedBody(adminApi, id)).not.toContain("Zweiter Absatz");
 
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
@@ -221,6 +221,8 @@ test("a block edited here and deleted elsewhere stays, marked in the dialog, and
     expect((await written).status()).toBe(200);
     await expect(dialog).toHaveCount(0);
     expect(await storedBody(adminApi, id)).toContain("Zweiter Absatz. Bearbeitet.");
+    await expect(treeBlock(page, "Fließtext").nth(1)).toContainText("Bleibt");
+    await expect(treeBlock(page, "Fließtext").nth(0)).not.toContainText("Bleibt");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

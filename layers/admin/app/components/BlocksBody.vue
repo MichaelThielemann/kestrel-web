@@ -133,6 +133,7 @@ const treeCtx: BlockTreeCtx = {
   allowedTypes: allowedTypes.value,
   get aliasedBlocks() { return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : [] },
   get hideable() { return hideable.value },
+  get keptIds() { return ctx.keptBlocks?.value },
   ops: {
     select,
     add: addAndFocus,

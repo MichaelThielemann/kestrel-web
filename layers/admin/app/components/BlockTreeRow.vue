@@ -14,6 +14,7 @@ const props = defineProps<{
   readonly?: boolean
   selected: boolean
   hidden?: boolean
+  kept?: boolean
   hiddenByParent?: boolean
   hideable?: boolean
   directError: boolean
@@ -76,6 +77,9 @@ const rowMenu = computed<MenuItem[]>(() => [
         <span class="block-tree__node-name">{{ label }}</span>
         <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
+      </span>
+      <span v-if="kept" class="block-tree__kept" :title="t('editor.conflictBlockKeptHint')">
+        <KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge>
       </span>
       <KestrelUiIcon
         v-if="hidden"
@@ -165,6 +169,11 @@ const rowMenu = computed<MenuItem[]>(() => [
 
     &__node-label[aria-pressed='true'] .block-tree__node-name {
       color: var(--k-text);
+    }
+
+    &__kept {
+      display: inline-flex;
+      flex-shrink: 0;
     }
 
     &__hidden-icon {

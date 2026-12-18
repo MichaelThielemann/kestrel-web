@@ -1111,7 +1111,7 @@ describe('saving a record changed or deleted meanwhile', () => {
 
   it('hands the blocks to choose to the person editing with the stored record, and saves nothing before the choice', async () => {
     const { deps, calls } = fakeDeps([stale(9)])
-    const blockChoices = { kind: 'choose' as const, conflicts: [], kept: [{ id: 'b1', type: 'prose', position: 1, editedBy: 'mine' as const }], resolve: () => ({ blocks: [], aliases: {} }) }
+    const blockChoices = { kind: 'choose' as const, conflicts: [], kept: [{ id: 'b1', type: 'prose', position: 1, editedBy: 'mine' as const, reason: 'edited' as const, node: { id: 'b1', type: 'prose' } }], resolve: () => ({ blocks: [], aliases: {} }) }
     const { form, shown, rebased } = conflictForm({ kind: 'overlap', keep: { title: 'Mine' }, fields: [], blocks: false, blockChoices })
 
     const result = await runAction(saveRecord, { deps, form })

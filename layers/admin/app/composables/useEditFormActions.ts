@@ -67,6 +67,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   } = opts
 
   const conflict = shallowRef<SaveConflict | null>(null)
+  const keptBlocks = shallowRef<ReadonlySet<string>>(new Set())
 
   let revealErrorFn: (() => void) | null = null
 
@@ -191,8 +192,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return toSubmitResult(result)
   }
 
-  function submit(): Promise<SubmitResult> {
-    return write(() => runAction(saveRecord, { deps: trackedDeps, form: port() }))
+  async function submit(): Promise<SubmitResult> {
+    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form: port() }))
+    if (result.ok && keptBlocks.value.size) keptBlocks.value = new Set()
+    return result
   }
 
   function setStatus(next: string): Promise<SubmitResult> {
@@ -215,6 +218,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       : {}
     rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])), ...merged })
     const result = await submit()
+    if (result.ok && open.blockChoices?.kept.length) keptBlocks.value = new Set(open.blockChoices.kept.map((entry) => entry.id))
     if (conflict.value === open) conflict.value = null
     return result
   }
@@ -251,5 +255,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     conflict.value = null
   }
 
-  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
+  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
 }

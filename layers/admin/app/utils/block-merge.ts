@@ -28,13 +28,20 @@ export interface BlockConflictEntry {
   mineAlias?: string
 }
 
-/** A block one side deleted and the other side edited: the merge keeps the edited block. */
+/**
+ * A block one side deleted and the other side kept: `edited` when that side changed the block or moved it to another
+ * container, `container` when the block stays only because a block that stays sits in it.
+ */
 export interface KeptBlockEntry {
   id: string
   type: string
   position: number
-  /** The side that edited the block; the other side deleted it. */
+  /** The side that kept the block; the other side deleted it. */
   editedBy: BlockSide
+  reason: 'edited' | 'container'
+  /** The kept version of the block and its alias in the edited locale. */
+  node: BlockNode
+  alias?: string
 }
 
 export interface MergedBlocks {
@@ -134,7 +141,7 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
   if (!b || !m || !s) return { kind: 'unmergeable' }
 
   const decisions = new Map<string, Decision>()
-  const kept = new Map<string, BlockSide>()
+  const kept = new Map<string, { side: BlockSide, reason: KeptBlockEntry['reason'] }>()
   const ids = [...new Set([...b.order, ...m.order, ...s.order])]
   for (const id of ids) {
     const inB = b.byId.get(id)
@@ -147,12 +154,12 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       if (inM.content === inB.content) decisions.set(id, { side: 'stored' })
       else if (inS.content === inB.content || inS.content === inM.content) decisions.set(id, { side: 'mine' })
       else decisions.set(id, { side: 'choose' })
-    } else if (inM && inM.content !== inB.content) {
+    } else if (inM && (inM.content !== inB.content || inM.container !== inB.container)) {
       decisions.set(id, { side: 'mine' })
-      kept.set(id, 'mine')
-    } else if (inS && inS.content !== inB.content) {
+      kept.set(id, { side: 'mine', reason: 'edited' })
+    } else if (inS && (inS.content !== inB.content || inS.container !== inB.container)) {
       decisions.set(id, { side: 'stored' })
-      kept.set(id, 'stored')
+      kept.set(id, { side: 'stored', reason: 'edited' })
     }
   }
 
@@ -174,7 +181,7 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       if (parent === null || decisions.has(parent)) continue
       const side: BlockSide = m.byId.has(parent) ? 'mine' : 'stored'
       decisions.set(parent, { side })
-      kept.set(parent, side)
+      kept.set(parent, { side, reason: 'container' })
       changed = true
     }
   }
@@ -246,12 +253,11 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       ...(mineFlat.alias === undefined ? {} : { mineAlias: mineFlat.alias }),
     })
   }
-  const keptEntries: KeptBlockEntry[] = [...kept].map(([id, editedBy]) => ({
-    id,
-    type: (m.byId.get(id) ?? s.byId.get(id))?.node.type ?? '',
-    position: positions.get(id) ?? 0,
-    editedBy,
-  }))
+  const keptEntries: KeptBlockEntry[] = [...kept].flatMap(([id, { side, reason }]) => {
+    const flat = (side === 'mine' ? m : s).byId.get(id)
+    if (!flat) return []
+    return [{ id, type: flat.node.type, position: positions.get(id) ?? 0, editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }) }]
+  })
 
   if (conflicts.length === 0 && keptEntries.length === 0) return { kind: 'merged', result: merged }
   const byPosition = (x: { position: number }, y: { position: number }): number => x.position - y.position

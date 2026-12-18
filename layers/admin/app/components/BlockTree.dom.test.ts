@@ -134,6 +134,18 @@ describe('BlockTree', () => {
     wrapper.unmount()
   })
 
+  it('marks the blocks a save conflict kept, also inside a slot, and no other block', async () => {
+    const ctx = { ...createCtx(), keptIds: new Set(['b2', 'c1a']) }
+    const flat = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
+    const marks = flat.findAll('.block-tree__kept')
+    expect(marks).toHaveLength(1)
+    expect(flat.find('[data-block-id="b2"] .block-tree__kept').text()).toBe(en['editor.conflictBlockKeptMarker'])
+    expect(flat.find('[data-block-id="b2"] .block-tree__kept').attributes('title')).toBe(en['editor.conflictBlockKeptHint'])
+    const nested = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })
+    expect(nested.findAll('.block-tree__kept')).toHaveLength(1)
+    expect(nested.find('[data-block-id="c1a"] .block-tree__kept').exists()).toBe(true)
+  })
+
   it('renders a nested tree for a block with slots', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })

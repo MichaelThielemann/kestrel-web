@@ -60,7 +60,7 @@ describe('mergeBlockTrees', () => {
       { blocks: [prose('a', 'A'), prose('c', 'C')] },
     ))
     expect(plan.conflicts).toEqual([])
-    expect(plan.kept).toEqual([{ id: 'b', type: 'prose', position: 2, editedBy: 'mine' }])
+    expect(plan.kept).toEqual([expect.objectContaining({ id: 'b', type: 'prose', position: 2, editedBy: 'mine', reason: 'edited', node: prose('b', 'B mine') })])
     expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('b', 'B mine'), prose('c', 'C')])
   })
 
@@ -70,7 +70,7 @@ describe('mergeBlockTrees', () => {
       { blocks: [prose('a', 'A'), prose('c', 'C')] },
       { blocks: [prose('a', 'A'), prose('b', 'B theirs'), prose('c', 'C')] },
     ))
-    expect(plan.kept).toEqual([{ id: 'b', type: 'prose', position: 2, editedBy: 'stored' }])
+    expect(plan.kept).toEqual([expect.objectContaining({ id: 'b', type: 'prose', position: 2, editedBy: 'stored', reason: 'edited' })])
     expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('b', 'B theirs'), prose('c', 'C')])
   })
 
@@ -153,7 +153,7 @@ describe('mergeBlockTrees', () => {
       { blocks: [prose('a', 'A'), columns([prose('in', 'In mine')])] },
       { blocks: [prose('a', 'A theirs')] },
     ))
-    expect(plan.kept.map((entry) => [entry.id, entry.editedBy])).toEqual([['cols', 'mine'], ['in', 'mine']])
+    expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['cols', 'mine', 'container'], ['in', 'mine', 'edited']])
     expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A theirs'), columns([prose('in', 'In mine')])])
   })
 
@@ -193,5 +193,58 @@ describe('mergeBlockTrees', () => {
       { blocks: [{ id: 'a', type: 'prose', props: { body: 'A theirs' } }] },
     )
     expect(merged(plan)).toEqual([{ id: 'a', type: 'prose', props: { body: 'A theirs' } }])
+  })
+  describe('with a container one side deleted', () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+
+    it('keeps a block the form moved out of the container, and marks it', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X')])] },
+        { blocks: [prose('a', 'A'), prose('x', 'X'), columns([])] },
+        { blocks: [prose('a', 'A')] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['x', 'mine', 'edited']])
+      expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('x', 'X')])
+    })
+
+    it('keeps a block the other side moved out of the container the form deleted, and marks it', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X')])] },
+        { blocks: [prose('a', 'A')] },
+        { blocks: [prose('a', 'A'), prose('x', 'X'), columns([])] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['x', 'stored', 'edited']])
+      expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), prose('x', 'X')])
+    })
+
+    it('keeps the container when the form moved a block into it, and says why', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('x', 'X'), columns([])] },
+        { blocks: [columns([prose('x', 'X')])] },
+        { blocks: [prose('x', 'X')] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['cols', 'mine', 'container']])
+      expect(plan.resolve(new Set()).blocks).toEqual([columns([prose('x', 'X')])])
+    })
+
+    it('keeps the container when the other side moved a block into the container the form deleted', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('x', 'X'), columns([])] },
+        { blocks: [prose('x', 'X')] },
+        { blocks: [columns([prose('x', 'X')])] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['cols', 'stored', 'container']])
+      expect(plan.resolve(new Set()).blocks).toEqual([columns([prose('x', 'X')])])
+    })
+
+    it('keeps the container when the form added a new block inside it', () => {
+      const plan = choose(mergeBlockTrees(
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X')])] },
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X'), prose('n', 'New')])] },
+        { blocks: [prose('a', 'A')] },
+      ))
+      expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['cols', 'mine', 'container']])
+      expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), columns([prose('n', 'New')])])
+    })
   })
 })

@@ -30,6 +30,8 @@ export interface BlockTreeCtx {
   aliasedBlocks: AliasedBlockEntry[]
   /** Whether an editor may hide and show the blocks of this content. */
   hideable?: boolean
+  /** The ids of the blocks a save conflict kept although one version deleted them. */
+  keptIds?: ReadonlySet<string>
   ops: {
     select: (id: string | null) => void
     add: (parentId: string | null, slotName: string | null, type: string) => void
