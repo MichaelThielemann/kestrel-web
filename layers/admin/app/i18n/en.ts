@@ -267,7 +267,7 @@ export const en = {
   'list.bulkPublish': 'Publish',
   'list.bulkUnpublish': 'Unpublish',
   'list.deleteSummary': 'Delete this entry? This cannot be undone.',
-  'list.deleteSummaryNamed': 'Delete “{name}”? This cannot be undone.',
+  'list.deleteSummaryIrreversible': 'This cannot be undone.',
   'list.deleteTitleNamed': 'Delete “{name}”',
   'list.deleteSummaryPlural': 'Delete {n} entries? This cannot be undone.',
   'list.deleteRefusedTitle': 'Not deleted',

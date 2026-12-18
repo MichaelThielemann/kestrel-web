@@ -58,7 +58,7 @@ describe('CollectionDeleteDialog', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]')
     expect(dialog?.querySelector('h2')?.textContent).toBe(en['list.deleteTitleNamed'].replace('{name}', 'Kontakt'))
-    expect(dialog?.textContent).toContain(en['list.deleteSummaryNamed'].replace('{name}', 'Kontakt'))
+    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.deleteSummaryIrreversible'])
     expect(dialog?.textContent).toContain(en['list.deleteReferrersWarnOne'])
   })
 

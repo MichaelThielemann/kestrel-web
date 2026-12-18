@@ -269,7 +269,7 @@ export const de: Record<CatalogKey, string> = {
   'list.bulkPublish': 'Veröffentlichen',
   'list.bulkUnpublish': 'Zurückziehen',
   'list.deleteSummary': 'Diesen Eintrag löschen? Das kann nicht rückgängig gemacht werden.',
-  'list.deleteSummaryNamed': '„{name}“ löschen? Das kann nicht rückgängig gemacht werden.',
+  'list.deleteSummaryIrreversible': 'Das kann nicht rückgängig gemacht werden.',
   'list.deleteTitleNamed': '„{name}“ löschen',
   'list.deleteSummaryPlural': '{n} Einträge löschen? Das kann nicht rückgängig gemacht werden.',
   'list.deleteRefusedTitle': 'Nicht gelöscht',
