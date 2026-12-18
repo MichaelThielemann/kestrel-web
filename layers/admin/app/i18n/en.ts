@@ -395,7 +395,7 @@ export const en = {
   'seo.sectionHint': 'Search engines and AI answer engines read the same fields: the meta description doubles as the page summary in llms.txt, noindex removes the page from both.',
   'seo.metaTitle': 'Meta title',
   'seo.metaDescription': 'Meta description',
-  'seo.noindexLabel': 'Hide this page from search engines (noindex)',
+  'seo.noindexLabel': 'Hide this entry from search engines (noindex)',
   'seo.untitled': '(untitled)',
   'seo.noDescription': 'No meta description — search engines will choose a snippet.',
   'seo.descriptionPlaceholder': 'Without an entry the website description is used.',

@@ -1373,7 +1373,8 @@
   `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`, and
   `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`.
   `images.colVariants` became the four column labels `images.colReady`, `images.colPending`, `images.colRetrying` and
-  `images.colFailed`, and `images.defaultUnused` is gone (an unused size reads `images.usedNo`). An override of an
+  `images.colFailed`, and `images.defaultUnused` is gone (an unused size reads `images.usedNo`).
+  `blocks.pageFields` is gone; a block editor names the record's own fields by the collection's singular. An override of an
   old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.

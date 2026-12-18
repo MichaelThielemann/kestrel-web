@@ -397,7 +397,7 @@ export const de: Record<CatalogKey, string> = {
   'seo.sectionHint': 'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt die Seite aus beidem heraus.',
   'seo.metaTitle': 'Meta-Titel',
   'seo.metaDescription': 'Meta-Beschreibung',
-  'seo.noindexLabel': 'Diese Seite vor Suchmaschinen verbergen (noindex)',
+  'seo.noindexLabel': 'Diesen Eintrag vor Suchmaschinen verbergen (noindex)',
   'seo.untitled': '(ohne Titel)',
   'seo.noDescription': 'Keine Meta-Beschreibung — Suchmaschinen wählen ein Snippet.',
   'seo.descriptionPlaceholder': 'Ohne Angabe wird die Website-Beschreibung verwendet.',
