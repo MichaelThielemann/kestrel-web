@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ADMIN_DATE_TIME } from './date-format'
 import { cellDisplay } from './list-cell'
 import { listColumns } from './list-columns'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
@@ -12,8 +13,12 @@ describe('the updatedAt column', () => {
   it('writes the date in the admin language and leaves the content language to the path', () => {
     const de = cellDisplay(updatedAt, row, 'en', 'de')
     const en = cellDisplay(updatedAt, row, 'en', 'en')
-    expect(de).toMatch(/^20\. Nov\.? 2026/)
+    expect(de).toMatch(/^20\.11\.2026/)
     expect(en).toMatch(/^Nov 20, 2026/)
+  })
+
+  it('writes the same date as the shared admin formatter, so every table reads alike', () => {
+    expect(cellDisplay(updatedAt, row, 'en', 'de')).toBe(new Intl.DateTimeFormat('de', ADMIN_DATE_TIME).format(new Date(row.updatedAt)))
   })
 
   it('keeps a bad admin language tag from breaking the list', () => {

@@ -1,7 +1,7 @@
 
 import type { ListColumn } from './list-columns'
+import { ADMIN_DATE_TIME } from './date-format'
 
-const dateTimeOptions: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
 
 function dateTimeIn(adminLang: string | undefined): Intl.DateTimeFormat {
@@ -9,9 +9,9 @@ function dateTimeIn(adminLang: string | undefined): Intl.DateTimeFormat {
   let format = dateTimeFormats.get(key)
   if (format === undefined) {
     try {
-      format = new Intl.DateTimeFormat(adminLang, dateTimeOptions)
+      format = new Intl.DateTimeFormat(adminLang, ADMIN_DATE_TIME)
     } catch {
-      format = new Intl.DateTimeFormat('en', dateTimeOptions)
+      format = new Intl.DateTimeFormat('en', ADMIN_DATE_TIME)
     }
     dateTimeFormats.set(key, format)
   }

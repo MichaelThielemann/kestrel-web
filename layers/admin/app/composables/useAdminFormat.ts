@@ -1,4 +1,5 @@
 import { humanizeSize } from '../utils/library'
+import { ADMIN_DATE, ADMIN_DATE_TIME } from '../utils/date-format'
 import { useT } from '#kestrel-admin/composables/useT'
 
 function formatterFor(lang: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
@@ -12,9 +13,9 @@ function formatterFor(lang: string, options: Intl.DateTimeFormatOptions): Intl.D
 /** Date, time and size formatting in the admin language, which can change while the admin is open. */
 export function useAdminFormat() {
   const { lang } = useT()
-  const dateTime = computed(() => formatterFor(lang.value, { dateStyle: 'medium', timeStyle: 'medium' }))
+  const dateTime = computed(() => formatterFor(lang.value, ADMIN_DATE_TIME))
   const dateTimeZone = computed(() => formatterFor(lang.value, { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }))
-  const date = computed(() => formatterFor(lang.value, { year: 'numeric', month: 'short', day: '2-digit' }))
+  const date = computed(() => formatterFor(lang.value, ADMIN_DATE))
   return {
     lang,
     formatDateTime: (ms: number) => dateTime.value.format(new Date(ms)),
