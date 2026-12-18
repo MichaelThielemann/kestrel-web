@@ -19,7 +19,7 @@ const capabilities = useCapabilities()
       :key="c.name"
       :to="`/admin/${c.name}`"
       class="admin-nav__link rail__item"
-      :class="{ 'router-link-active': isNavItemActive(route.path, `/admin/${c.name}`) }"
+      :aria-current="isNavItemActive(route.path, `/admin/${c.name}`) ? 'page' : undefined"
       :title="resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name)"
     >
       <KestrelUiIcon :name="c.icon ?? 'file-text'" class="rail__icon" size="1.25rem" />
@@ -30,7 +30,7 @@ const capabilities = useCapabilities()
       v-if="capabilities.has('listMediaFolders')"
       to="/admin/media"
       class="admin-nav__link rail__item"
-      :class="{ 'router-link-active': isNavItemActive(route.path, '/admin/media') }"
+      :aria-current="isNavItemActive(route.path, '/admin/media') ? 'page' : undefined"
       :title="t('media.title')"
     >
       <KestrelUiIcon name="image" class="rail__icon" size="1.25rem" />

@@ -18,7 +18,7 @@ const title = computed(() => {
   <NuxtLink
     to="/admin/system"
     class="rail__item rail__item--system"
-    :class="{ 'router-link-active': isNavItemActive(route.path, '/admin/system') }"
+    :aria-current="isNavItemActive(route.path, '/admin/system') ? 'page' : undefined"
     :title="title"
   >
     <KestrelUiIcon name="settings" class="rail__icon" size="1.25rem" />

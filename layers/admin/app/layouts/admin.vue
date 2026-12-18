@@ -89,7 +89,7 @@ useHead(() => ({
           v-if="capabilities.has('insightsManifest')"
           to="/admin/insights"
           class="rail__item"
-          :class="{ 'router-link-active': isNavItemActive(route.path, '/admin/insights') }"
+          :aria-current="isNavItemActive(route.path, '/admin/insights') ? 'page' : undefined"
           :title="railCollapsed ? t('nav.insights') : undefined"
         >
           <KestrelUiIcon name="activity" class="rail__icon" size="1.25rem" />
@@ -284,15 +284,27 @@ $bp-phone: 640px;
         outline-offset: calc(-1 * var(--k-focus-width));
       }
 
-      &.router-link-active {
+      &[aria-current='page'] {
+        position: relative;
         background: var(--k-accent-tint);
-        box-shadow: inset var(--k-line-strong) 0 0 var(--k-accent);
         color: var(--k-text);
         font-weight: var(--k-weight-semibold);
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset-inline-start: 0;
+          inset-block-start: 50%;
+          inline-size: 4px;
+          block-size: 24px;
+          border-radius: var(--k-radius-full);
+          background: var(--k-accent);
+          transform: translateY(-50%);
+        }
       }
     }
 
-    &__item.router-link-active .rail__icon {
+    &__item[aria-current='page'] .rail__icon {
       color: var(--k-accent);
     }
 
