@@ -50,7 +50,7 @@ const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.v
 
 const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 'json'))
 
-const panel = useEditorPanelView()
+const panel = useEditorPanelView(selectedId)
 const viewOptions = computed(() => [
   { value: 'structure', label: t('blocks.viewStructure'), icon: 'list' as const },
   { value: 'fields', label: t('blocks.viewFields'), icon: 'pencil' as const },

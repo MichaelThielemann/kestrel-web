@@ -220,6 +220,12 @@ function onOverflowSelect(value: string) {
       &__status {
         order: 3;
         flex: 1 1 100%;
+        flex-wrap: wrap;
+        white-space: normal;
+
+        .editor-status-group {
+          flex-wrap: wrap;
+        }
       }
     }
   }

@@ -62,13 +62,21 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 let phone = false
+const phoneListeners: (() => void)[] = []
 
 beforeEach(() => {
   phone = false
-  window.matchMedia = (media: string) => ({
-    matches: phone && media.includes('max-width: 640px'), media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
-  })
+  phoneListeners.length = 0
+  window.matchMedia = (media: string) => {
+    const query = {
+      get matches() { return phone && media.includes('max-width: 640px') },
+      media, onchange: null,
+      addListener: () => {}, removeListener: () => {},
+      addEventListener: (_type: string, listener: () => void) => { if (media.includes('max-width: 640px')) phoneListeners.push(listener) },
+      removeEventListener: () => {}, dispatchEvent: () => false,
+    }
+    return query
+  }
 })
 
 const unregisterAll: (() => void)[] = []
@@ -142,5 +150,15 @@ describe('block editor panels', () => {
     await back!.trigger('click')
     expect(visible(wrapper, '.editor3__tree')).toBe(true)
     expect(visible(wrapper, '.editor3__fields')).toBe(false)
+  })
+
+  it('keeps the fields of the selected block in view when the viewport narrows to phone width', async () => {
+    const wrapper = await mountSingle('hideHome')
+    await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+    phone = true
+    phoneListeners.forEach((listener) => listener())
+    await vi.waitFor(() => expect(wrapper.find('.editor3__switch').exists()).toBe(true))
+    expect(visible(wrapper, '.editor3__fields')).toBe(true)
+    expect(visible(wrapper, '.editor3__tree')).toBe(false)
   })
 })
