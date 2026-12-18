@@ -79,14 +79,14 @@ describe('removalView before a final delete', () => {
 describe('removalView after a final delete', () => {
   const finished = (init: Partial<RemovalDialogState>) => deleteState([entry('a'), entry('b'), entry('c')], { finished: true, ...init })
 
-  it('says that nothing was deleted when every file was refused because of its pages', () => {
+  it('says that nothing was deleted when every file was refused because it is in use', () => {
     const view = removalView(t, finished({
       files: 2, outcome: { done: 0, total: 2 },
       skipped: [{ id: 'a', name: 'a.jpg', reason: 'x', refs: [page('p1')] }, { id: 'b', name: 'b.jpg', reason: 'x', refs: [page('p2')] }],
     }))
 
     expect(view.title).toBe('No file deleted')
-    expect(view.alerts).toEqual([{ variant: 'warning', text: '2 files are still in use on pages and were not deleted.' }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: '2 files are still in use and were not deleted.' }])
     expect(view.rows.map((r) => [r.tone, r.status?.text, r.message, r.requestId])).toEqual([
       ['warning', 'In use', undefined, undefined],
       ['warning', 'In use', undefined, undefined],

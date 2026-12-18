@@ -97,7 +97,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <td v-if="checkboxes" class="ui-table__col--select"></td>
         <td><span class="media-table__up"><KestrelUiIcon name="folder-up" :size="16" aria-hidden="true" />{{ upLabel }}</span></td>
         <td v-if="showFolder" class="media-table__col-folder">—</td>
-        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage"></td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
+        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage">—</td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
         <td v-if="tileMenu?.length"></td>
       </tr>
       <tr v-for="item in items" :key="itemKey(item)" class="media-table__row"
@@ -120,7 +120,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <template v-if="item.type === 'folder'">
           <td><span class="media-table__up"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" />{{ item.folder.name }}</span></td>
           <td v-if="showFolder" class="media-table__col-folder">—</td>
-          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage"></td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
+          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage">—</td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
@@ -136,7 +136,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
-          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" :pending="usagePending" /></td>
+          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><template v-else>—</template></td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
           <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
@@ -172,6 +172,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__col-size,
 .media-table__col-uploaded { white-space: nowrap; }
 td .media-table__usage-line { display: none; }
+.media-table__col-usage :deep(.media-usage-mark) { line-height: var(--k-leading-md); }
 .media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__processing { margin-inline-start: var(--k-space-6); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 @media (max-width: 40rem) {

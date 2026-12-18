@@ -24,7 +24,7 @@ const props = defineProps<{
   usageFilter?: MediaUsageFilter | null
   usagePageOnly?: boolean
   usageShown?: number
-  usageChecking?: boolean
+  usageListed?: number
   usageUnavailable?: boolean
 }>()
 const emit = defineEmits<{
@@ -91,10 +91,12 @@ const COUNT_KEYS = {
 const resultLabel = computed(() => {
   const n = props.resultCount
   if (n === undefined) return ''
-  const count = props.usageShown !== undefined && props.usageFilter && props.usageFilter !== 'all'
-    ? t(n === 1 ? 'mediaToolbar.resultCountFiltered' : 'mediaToolbar.resultCountFilteredPlural', { shown: props.usageShown, n })
-    : t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
-  return props.usageChecking ? `${count} · ${t('media.usage.loading')}` : count
+  if (props.usageShown !== undefined && props.usageFilter && props.usageFilter !== 'all') {
+    const listed = props.usagePageOnly ? props.usageListed ?? n : n
+    const key = props.usagePageOnly ? 'mediaToolbar.resultCountFilteredPage' : 'mediaToolbar.resultCountFiltered'
+    return t(listed === 1 ? key : `${key}Plural`, { shown: props.usageShown, n: listed })
+  }
+  return t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
 })
 
 function isView(value: string): value is View {
@@ -117,6 +119,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
       <KestrelUiTextInput
         :model-value="search"
         type="search"
+        :disabled="disabled && !search"
         :placeholder="t('mediaToolbar.searchPlaceholder')"
         :aria-label="t('mediaToolbar.searchAriaLabel')"
         @update:model-value="(v) => emit('update:search', v ?? '')"
@@ -124,17 +127,16 @@ const fileInput = ref<{ open: () => void } | null>(null)
     </div>
 
     <div class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
-      <KestrelUiButtonGroup v-model="typeFilterModel" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
-      <span class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
+      <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
+      <span id="media-toolbar-count" class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
     </div>
 
     <div class="media-toolbar__actions">
       <span v-if="usageFilter != null" class="media-toolbar__usage">
-        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usagePageOnly && usageFilter !== 'all' ? 'media-toolbar-usage-scope' : undefined" data-test="media-usage-filter" />
-        <span v-if="usagePageOnly && usageFilter !== 'all'" id="media-toolbar-usage-scope" class="media-toolbar__hint">{{ t('media.usage.filterPageOnly') }}</span>
+        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
       </span>
-      <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
-      <KestrelUiButtonGroup v-model="viewModel" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
+      <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
+      <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
       <template v-if="!hideActions && (canUpload || canCreateFolder)">
         <span class="media-toolbar__divider" aria-hidden="true"></span>
         <template v-if="canUpload">
@@ -191,12 +193,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
-  }
-
-  &__hint {
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
-    color: var(--k-text-secondary);
   }
 
   &__usage :deep(.ui-select),

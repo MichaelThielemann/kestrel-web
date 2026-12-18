@@ -142,7 +142,7 @@ describe('MediaLibrary use of each file', () => {
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return {} } }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage-pending"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-count"]').text()).toContain(en['media.usage.loading'])
+    expect(wrapper.get('[data-test="media-count"]').text()).toBe(en['mediaToolbar.resultCount'].replace('{n}', '1'))
     release()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage"]').exists()).toBe(true))
     expect(wrapper.find('[data-test="media-usage-pending"]').exists()).toBe(false)
@@ -196,6 +196,18 @@ describe('MediaLibrary use of each file', () => {
     expect(lookups).toHaveLength(1)
   })
 
+  it('counts the filtered files against the listed page when the list has more pages', async () => {
+    files = Array.from({ length: 30 }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
+    referrers = { f0: [page('p1')], f1: [page('p2')] }
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(25))
+    await wrapper.get('select[data-test="media-usage-filter"]').setValue('used')
+
+    const count = wrapper.get('[data-test="media-count"]')
+    expect(count.text()).toBe(en['mediaToolbar.resultCountFilteredPagePlural'].replace('{shown}', '2').replace('{n}', '25'))
+    expect(wrapper.get('select[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe(count.attributes('id'))
+  })
+
   it('offers no use filter and no marks without the bulk lookup', async () => {
     delete schema.capabilities.mediaReferrersMany
     files = [media('f1', 'used.jpg')]
@@ -223,7 +235,8 @@ describe('MediaViewer use section', () => {
       if (!found?.querySelector('a')) throw new Error('no usage links yet')
       return found
     })
-    expect(section.querySelector('h3')?.textContent).toBe(text('media.usage.countPlural', 2))
+    expect(section.querySelector('h3')?.textContent).toBe(en['media.usage.column'])
+    expect(section.querySelector('[data-test="media-usage-count"]')?.textContent).toBe(text('media.usage.countPlural', 2))
     expect(Array.from(section.querySelectorAll('a')).map((a) => a.getAttribute('href')).sort()).toEqual(['/admin/pages/p1', '/admin/pages/p2'])
     expect(singleLookups).toEqual(['f1'])
   })
@@ -236,7 +249,28 @@ describe('MediaViewer use section', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
     await wrapper.get('[data-test="file-f2"]').trigger('dblclick')
-    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-usage-section"] h3')?.textContent).toBe(en['media.usage.none']))
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-usage-section"] [data-test="media-usage-count"]')?.textContent).toBe(en['media.usage.none']))
     expect(document.body.querySelector('[data-test="media-usage-section"] a')).toBeNull()
+  })
+
+  it('warns when the use of a file could not be read and reads it again on request', async () => {
+    files = [media('f3', 'any.jpg')]
+    let fail = true
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f3', { method: 'GET', handler: () => { if (fail) throw createError({ statusCode: 500 }); return [page('p1')] } }))
+    unregisterAll.push(registerEndpoint('/api/media/f3', { method: 'GET', handler: () => files[0] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
+
+    await wrapper.get('[data-test="file-f3"]').trigger('dblclick')
+    const alert = await vi.waitFor(() => {
+      const found = document.body.querySelector<HTMLElement>('[data-test="media-usage-section-failed"]')
+      if (!found) throw new Error('no warning yet')
+      return found
+    })
+    expect(alert.classList).toContain('ui-alert--warning')
+    expect(alert.textContent).toContain(en['media.usage.failed'])
+    fail = false
+    alert.querySelector('button')?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-usage-section"] [data-test="media-usage-count"]')?.textContent).toBe(en['media.usage.count']))
   })
 })

@@ -94,7 +94,7 @@ for (const setup of SETUPS) {
 
     test("no selected file in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_FREE, FILE_FREE_TOO]);
-      await expect(dialog.getByText("Dateien, auf die eine Seite verweist")).toBeVisible();
+      await expect(dialog.getByText("Dateien, die noch verwendet werden, können nicht gelöscht werden")).toBeVisible();
       await shot(dialog, "none-in-use");
     });
 

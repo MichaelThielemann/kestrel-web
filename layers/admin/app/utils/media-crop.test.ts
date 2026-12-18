@@ -273,7 +273,7 @@ describe('dimensionsLabel', () => {
   })
 
   it('shows a dash for a file without dimensions', () => {
-    expect(dimensionsLabel(item({ width: null, height: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } }))).toBe('–')
+    expect(dimensionsLabel(item({ width: null, height: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } }))).toBe('—')
   })
 })
 

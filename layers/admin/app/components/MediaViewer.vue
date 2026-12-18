@@ -32,7 +32,7 @@ const uploaded = computed(() => {
   const c = props.file?.createdAt
   return c ? new Date(c).toLocaleString(lang.value) : '—'
 })
-const dimensions = computed(() => (props.file ? dimensionsLabel(props.file) : '–'))
+const dimensions = computed(() => (props.file ? dimensionsLabel(props.file) : '—'))
 
 const localeOptions = computed(() => locales.value.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
 const origin = ref<ProvenanceOrigin>('human')

@@ -174,7 +174,7 @@ defineExpose({ clearSelection: selection.clearListed })
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @click.self="onBackgroundClick" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
-      :trash-count="trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
+      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate">
       <template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
         <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
@@ -187,7 +187,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
         :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
-        :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-checking="usagePending" :usage-unavailable="usage.state.value === 'failed'"
+        :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
       />

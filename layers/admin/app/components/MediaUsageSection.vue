@@ -41,15 +41,23 @@ watch(() => [props.open, props.fileId] as const, ([open, id]) => {
 }, { immediate: true })
 
 const pages = computed(() => (refs.value ? uniquePages(refs.value).length : 0))
+function retry(): void {
+  if (props.fileId) void load(props.fileId)
+}
 const heading = computed(() => (pages.value === 0 ? t('media.usage.none') : countMessage(t, 'media.usage.count', pages.value)))
 </script>
 
 <template>
   <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failed) || undefined">
-    <h3 class="media-usage__title">{{ refs ? heading : t('media.usage.column') }}</h3>
-    <p v-if="failed" class="media-usage__note">{{ t('media.usage.failed') }}</p>
+    <h3 class="media-usage__title">{{ t('media.usage.column') }}</h3>
+    <KestrelUiAlert v-if="failed" variant="warning" data-test="media-usage-section-failed">
+      <span class="media-usage__failed">{{ t('media.usage.failed') }}<KestrelUiButton size="sm" variant="secondary" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+    </KestrelUiAlert>
     <p v-else-if="!refs" class="media-usage__note" role="status">{{ t('media.usage.loading') }}</p>
-    <KestrelReferrerList v-else-if="refs.length" :refs="refs" />
+    <template v-else>
+      <p class="media-usage__count" :class="{ 'media-usage__count--none': !pages }" data-test="media-usage-count">{{ heading }}</p>
+      <KestrelReferrerList v-if="refs.length" :refs="refs" />
+    </template>
   </section>
 </template>
 
@@ -59,9 +67,16 @@ const heading = computed(() => (pages.value === 0 ? t('media.usage.none') : coun
   flex-direction: column;
   gap: var(--k-space-8);
   min-width: 0;
-  padding-block-start: var(--k-space-12);
-  border-block-start: var(--k-line) solid var(--k-border);
+  padding-block: var(--k-space-12);
+  border-block: var(--k-line) solid var(--k-border);
 }
+.media-usage__failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
+.media-usage__count {
+  margin: 0;
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+}
+.media-usage__count--none { color: var(--k-text-secondary); font-style: italic; }
 .media-usage__title {
   margin: 0;
   font-size: var(--k-text-lg);

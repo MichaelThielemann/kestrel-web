@@ -123,13 +123,16 @@
 
 ### Added
 
-- The media library shows on every file in how many places documents use it, or that none does, in the grid and in a
+- The media library shows on every file in how many places entries use it, or that none does, in the grid and in a
   table column, read for the listed page with one bulk lookup per 200 files (`GET /admin/references/to/media`) and
   read again when the window regains focus and when a delete dialog opens. A filter keeps the used or the unused files
   of the listed page; it does not reach the other pages of a long list, and the count beside the filters says how
-  many files of the list it keeps. A file whose use is not known yet is marked as being checked and left out by the
+  many files of the listed page it keeps ("3 of 25 files on this page"). A file whose use is not known yet is marked as being checked and left out by the
   filter; when the lookup fails, a warning says so, offers to check again and disables the filter. The media viewer
-  lists the documents that use the file, each linking into its editor. Without the references feature the marks, the
+  has a Usage section with the count and the entries that use the file, each linking into its editor, and offers to
+  check again when the lookup fails. The delete, refusal and trash texts speak of files in use instead of pages; empty
+  table cells show a dash; in the error state the search, filters, sort and view switch are disabled and the trash
+  count is hidden. Without the references feature the marks, the
   column and the filter are absent.
 - The media toolbar has a sort order (newest, oldest, name, size), so the grid and narrow screens sort as well.
 - A `mediaField` with `multiple: true` lists its files as rows that the editor reorders by arrow buttons, by dragging
