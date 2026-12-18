@@ -1271,6 +1271,7 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.uploading': 'Wird hochgeladen…',
   'media.upload.done': 'Fertig',
   'media.upload.doneCount': 'Fertig: {done} von {total}',
+  'media.upload.noneUploaded': 'Keine Datei hochgeladen',
   'media.upload.failed': 'Upload fehlgeschlagen',
   'media.upload.retryName': 'Erneut versuchen: {name}',
   'media.upload.retryFailed': 'Fehlgeschlagene erneut versuchen',

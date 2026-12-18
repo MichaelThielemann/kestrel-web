@@ -1269,6 +1269,7 @@ export const en = {
   'media.upload.uploading': 'Uploading…',
   'media.upload.done': 'Done',
   'media.upload.doneCount': 'Done: {done} of {total}',
+  'media.upload.noneUploaded': 'No file uploaded',
   'media.upload.failed': 'Upload failed',
   'media.upload.retryName': 'Retry {name}',
   'media.upload.retryFailed': 'Retry failed uploads',

@@ -122,11 +122,12 @@ describe('uploadRunView', () => {
     expect(view.bar.tone).toBe('success')
   })
 
-  it('fills the overall bar when every file was skipped', () => {
+  it('reads as nothing uploaded, muted, with a full muted bar, when every file was skipped', () => {
     const view = run('skipped', 'skipped')
 
-    expect(view.bar.value).toBe(100)
-    expect(view.bar.tone).toBe('success')
+    expect(view.status).toEqual({ text: 'media.upload.noneUploaded', icon: 'minus', tone: 'muted' })
+    expect(view.trail).toBe('media.upload.countSkipped {"n":2}')
+    expect(view.bar).toEqual({ value: 100, tone: 'muted' })
   })
 
   it('puts the files settled and the share sent of the running ones into the overall percent, leaving skipped files out', () => {

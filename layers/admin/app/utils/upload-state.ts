@@ -152,7 +152,7 @@ export interface UploadRunView {
   /**
    * The overall bar: while any file uploads or waits, the settled files plus the sent share of the running ones in
    * percent of the files to be sent; then full, without a value while any file's variants are generated, and in the
-   * tone of the outcome; full as well when every file was skipped.
+   * tone of the outcome; full and muted when every file was skipped.
    */
   bar: { value?: number; tone: ProgressTone }
 }
@@ -182,6 +182,7 @@ function finishedStatus(summary: UploadSummary, variants: VariantTally, t: Trans
   if (variants.pending) return { text: filesText(t, 'media.upload.variantsFiles', { done: variants.files - variants.pending - variants.stalled, total: variants.files }), busy: true }
   if (summary.failed) return { text: t('media.upload.finished'), icon: 'circle-x', tone: 'danger' }
   if (summary.cancelled) return { text: t('media.upload.finished'), icon: 'x', tone: 'muted' }
+  if (summary.total === 0) return { text: t('media.upload.noneUploaded'), icon: 'minus', tone: 'muted' }
   const text = t('media.upload.doneCount', { done: summary.done, total: summary.total })
   if (variants.failed) return { text, icon: 'triangle-alert', tone: 'warning' }
   if (variants.stalled) return { text, icon: 'clock', tone: 'muted' }
@@ -228,6 +229,6 @@ function finishedBar(summary: UploadSummary, variants: VariantTally, sentShare: 
   if (variants.pending) return variants.generating ? { tone: 'default' } : { value: overall, tone: 'default' }
   if (summary.failed) return { value: overall, tone: 'danger' }
   if (variants.failed) return { value: overall, tone: 'warning' }
-  if (variants.stalled || summary.cancelled) return { value: overall, tone: 'muted' }
+  if (variants.stalled || summary.cancelled || summary.total === 0) return { value: overall, tone: 'muted' }
   return { value: overall, tone: summary.done === summary.total ? 'success' : 'default' }
 }
