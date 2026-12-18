@@ -574,7 +574,7 @@
   confirming dialog), an icon button without `size` is 26 px square instead of 24 px (`md` 30 px, `lg` 38 px), and a
   busy button keeps its full colours with a spinner instead of fading to 60 % opacity. Hover styles apply only on
   devices that hover, and the focus ring now sits outside the button, so a field component that puts a
-  `KestrelUiButton` inside an `overflow: hidden` container can clip it. A field component built from `KestrelUiButton`
+  `KestrelUiButton` inside an `overflow: hidden` container can clip it. Otherwise a field component built from `KestrelUiButton`
   needs no change unless it relied on the old sizes or fill.
 - `KestrelUiTabList` draws its default variant as underlined tabs instead of a segmented control; the `tiles` variant
   marks the selected tile with a two-pixel `accent` border. Menu items of `KestrelUiMenu` and `KestrelUiActionMenu`
