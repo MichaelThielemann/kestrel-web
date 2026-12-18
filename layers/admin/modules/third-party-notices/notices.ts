@@ -13,12 +13,12 @@ export function extractNotice(source: string): string | null {
 
 const SEPARATOR = "\n---\n\n";
 
-/** Writes the notices of the given source files, in order, to `<publicDir>/third-party-notices.txt`, after the text of a file of that name already there; returns whether the file carries the notices. */
+/** Writes the notices of the given source files (a `.txt` file whole, any other its leading license block), in order, to `<publicDir>/third-party-notices.txt`, after the text of a file of that name already there; returns whether the file carries the notices. */
 export async function writeNotices(publicDir: string, sources: readonly string[]): Promise<boolean> {
   const notices: string[] = [];
   for (const source of sources) {
     const text = await readFile(source, "utf8").catch(() => null);
-    const notice = text === null ? null : extractNotice(text);
+    const notice = text === null ? null : source.endsWith(".txt") ? `${text.trim()}\n` : extractNotice(text);
     if (notice !== null) notices.push(notice);
   }
   if (notices.length === 0) return false;

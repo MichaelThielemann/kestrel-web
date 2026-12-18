@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { extractNotice, NOTICES_FILE, writeNotices } from "./notices";
 
 const ICONS = fileURLToPath(new URL("../../app/utils/icons.ts", import.meta.url));
+const FONT_LICENSE = fileURLToPath(new URL("../../app/assets/fonts/OFL.txt", import.meta.url));
 
 describe("extractNotice", () => {
   it("returns the text of the leading license block", () => {
@@ -35,6 +36,13 @@ describe("writeNotices", () => {
     expect(text).toContain("Lucide Icons and Contributors");
     expect(text).toContain("The MIT License (MIT)");
     expect(text).toContain("Cole Bemis");
+  });
+
+  it("writes the font licence after the icon licenses, whole", async () => {
+    expect(await writeNotices(join(dir, "public"), [ICONS, FONT_LICENSE])).toBe(true);
+    const text = await readFile(join(dir, "public", NOTICES_FILE), "utf8");
+    expect(text.indexOf("Cole Bemis")).toBeLessThan(text.indexOf("Schibsted-Grotesk Project Authors"));
+    expect(text).toContain("SIL OPEN FONT LICENSE Version 1.1");
   });
 
   it("appends the notices to a file of the same name that is already there, once", async () => {
