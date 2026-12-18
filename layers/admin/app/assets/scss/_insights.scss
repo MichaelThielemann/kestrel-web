@@ -90,3 +90,9 @@
   border-color: var(--k-success);
   color: var(--k-success-text);
 }
+
+@media (max-width: 40rem) {
+  #{$root} .ui-table--stack :where(.insights-chip) {
+    overflow-wrap: anywhere;
+  }
+}
