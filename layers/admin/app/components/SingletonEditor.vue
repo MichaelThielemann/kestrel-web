@@ -86,6 +86,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    @include mixins.focus-room;
 
     > .editor {
       min-height: 16rem;

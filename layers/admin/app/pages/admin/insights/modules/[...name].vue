@@ -127,6 +127,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 </template>
 
 <style lang="scss">
+@use '../../../../assets/scss/mixins';
 @use '../../../../assets/scss/scope' as *;
 
 #{$root} {
@@ -135,6 +136,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     flex-direction: column;
     gap: var(--k-space-10);
     overflow-y: auto;
+    @include mixins.focus-room;
     min-height: 0;
 
     &__back {

@@ -7,6 +7,11 @@
   }
 }
 
+@mixin focus-room {
+  padding: calc(var(--k-focus-width) + var(--k-focus-offset));
+  margin: calc(-1 * (var(--k-focus-width) + var(--k-focus-offset)));
+}
+
 @mixin hover {
   @media (hover: hover) {
     &:hover {

@@ -58,6 +58,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
 </template>
 
 <style lang="scss">
+@use '../../../assets/scss/mixins';
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
@@ -67,6 +68,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
+    @include mixins.focus-room;
 
     &__title {
       flex: 0 0 auto;

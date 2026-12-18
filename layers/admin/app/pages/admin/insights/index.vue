@@ -67,6 +67,7 @@ function onTabSelect(id: string) {
 </template>
 
 <style lang="scss">
+@use '../../../assets/scss/mixins';
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
@@ -76,6 +77,7 @@ function onTabSelect(id: string) {
     gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
+    @include mixins.focus-room;
 
     &__head {
       flex: 0 0 auto;

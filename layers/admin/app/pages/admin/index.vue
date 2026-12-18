@@ -147,6 +147,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -155,6 +156,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
     flex-direction: column;
     gap: var(--k-space-8);
     overflow-y: auto;
+    @include mixins.focus-room;
 
     &__title {
       font-size: var(--k-text-xl);

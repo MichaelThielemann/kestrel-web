@@ -20,6 +20,7 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -29,6 +30,7 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
     gap: var(--k-space-10);
     min-height: 0;
     overflow: hidden;
+    @include mixins.focus-room;
 
     &__title {
       flex: 0 0 auto;

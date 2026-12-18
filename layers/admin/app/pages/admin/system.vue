@@ -102,6 +102,7 @@ async function setTab(value: unknown) {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -111,6 +112,7 @@ async function setTab(value: unknown) {
     gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
+    @include mixins.focus-room;
 
     &__title {
       flex: 0 0 auto;
