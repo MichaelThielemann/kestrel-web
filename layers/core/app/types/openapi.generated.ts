@@ -1876,10 +1876,13 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
-            createdAt: number;
-            id: string;
+            /** @description absent while the single was never stored; its fields are null then */
+            createdAt?: number;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
             rules?: unknown | null;
-            updatedAt: number;
+            /** @description absent while the single was never stored; its fields are null then */
+            updatedAt?: number;
         };
         "getRedirects.anonymous": {
             /** @description origin locale per field, only with fallback */
@@ -1890,7 +1893,8 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
-            id: string;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
             rules?: unknown | null;
         };
         getSettings: {
@@ -1910,15 +1914,18 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
-            createdAt: number;
+            /** @description absent while the single was never stored; its fields are null then */
+            createdAt?: number;
             description?: string | null;
-            id: string;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
             mounts?: unknown | null;
             navigation?: unknown | null;
             title?: string | null;
             titlePosition?: ("suffix" | "prefix") | null;
             titleSeparator?: string | null;
-            updatedAt: number;
+            /** @description absent while the single was never stored; its fields are null then */
+            updatedAt?: number;
         };
         "getSettings.anonymous": {
             /** @description internal references by target id after site.resolveLinks; absent when the document has no internal references to resolve */
@@ -1938,7 +1945,8 @@ export interface components {
                 [key: string]: boolean;
             };
             description?: string | null;
-            id: string;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
             navigation?: unknown | null;
             title?: string | null;
             titlePosition?: ("suffix" | "prefix") | null;
