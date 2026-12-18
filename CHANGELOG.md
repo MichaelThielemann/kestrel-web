@@ -604,8 +604,18 @@
   (`container-type: inline-size`), so a custom field component renders narrower than before, and a field row stacks
   its fields when the container is under 22rem. A singleton's head is an admin bar as well. An unknown collection or
   record shows a not-found notice inside the admin with a link back, instead of the site's error page.
-- A failed save keeps its reason, with any error id, in the error notice above the form; the error toast now only
-  points to that notice instead of repeating it.
+- A failed save keeps its reason, with any error id, in the error notice above the form, and the notice scrolls into
+  view when no field is to blame; the error toast now only points to that notice instead of repeating it.
+- The expired-session notice is a warning notice with a button that opens the sign-in page in a new tab, and the
+  editor's "Session expired" toast uses the warning tone.
+- On a phone the record head shows the title, then cancel, save and the "More actions" menu in one row, then the
+  status; delete moves into that menu. Delete and the language switch are disabled while a record saves.
+- Read-only values share one look: single and multiple choices show in a read-only box, collection addresses as
+  read-only text, an empty repeater as "None", and a block's visibility as read-only text. On a phone the fields view
+  of a reader who may not write is labelled "Fields". The slug field has its own read-only and disabled looks.
+- The rich text toolbar wraps its button groups without separator lines, and its buttons keep their size.
+- `KestrelSingletonEditor` takes an `actions-to` selector; with it, the editor puts its undo, status and save into
+  that element, for example the page's own admin bar, instead of rendering a bar of its own.
 - `KestrelUiCombobox` offers its clear button only while a single value is chosen and the field is enabled.
 - The rich text toolbar's link field starts at 8rem instead of 12rem, so its apply button stays beside the address in
   a narrow container.
