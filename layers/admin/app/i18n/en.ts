@@ -1032,7 +1032,6 @@ export const en = {
   'media.provenanceShort.human': 'Human',
   'media.provenanceShort.ai': 'AI',
   'media.provenanceShort.mixed': 'Part AI',
-  'media.provenanceShort.unknown': 'Unknown',
   'media.upload.title': 'Upload files',
   'media.upload.descOne': 'Uploading 1 file to {folder}.',
   'media.upload.descCount': 'Uploading {n} files to {folder}.',

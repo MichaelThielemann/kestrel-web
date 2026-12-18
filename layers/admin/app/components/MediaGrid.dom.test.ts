@@ -236,7 +236,6 @@ describe('MediaGrid origin label', () => {
   const originCases = [
     ['ai', 'AI', 'AI-generated'],
     ['mixed', 'Part AI', 'Partly AI-generated'],
-    ['unknown', 'Unknown', 'Origin unknown'],
   ] as const
 
   it.each(originCases)('shows the %s origin on the tile in its short form outside pick mode, with the full text for assistive technology', async (origin, short, full) => {
@@ -250,6 +249,14 @@ describe('MediaGrid origin label', () => {
     expect(wrapper.get('.media-grid__ai').attributes('data-variant')).toBe('muted')
   })
 
+  it('shows no label for a file of unknown origin, which the table still names', async () => {
+    const wrapper = await mountSuspended(MediaGrid, {
+      props: { items: [libraryItem(file({ provenance: { origin: 'unknown' } }))], isSelected: () => false },
+    })
+
+    expect(wrapper.find('.media-grid__ai').exists()).toBe(false)
+  })
+
   it('shows no label for a human-made file', async () => {
     const wrapper = await mountSuspended(MediaGrid, {
       props: { items: [libraryItem(file({ provenance: { origin: 'human' } }))], isSelected: () => false },
@@ -258,7 +265,7 @@ describe('MediaGrid origin label', () => {
     expect(wrapper.find('.media-grid__ai').exists()).toBe(false)
   })
 
-  it.each(originCases)('shows no %s label in pick mode', async (origin) => {
+  it.each([...originCases.map(([origin]) => origin), 'unknown'] as const)('shows no %s label in pick mode', async (origin) => {
     const wrapper = await mountSuspended(MediaGrid, {
       props: { items: [libraryItem(file({ provenance: { origin } }))], isSelected: () => false, pick: true },
     })

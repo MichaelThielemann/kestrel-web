@@ -1034,7 +1034,6 @@ export const de: Record<CatalogKey, string> = {
   'media.provenanceShort.human': 'Mensch',
   'media.provenanceShort.ai': 'KI',
   'media.provenanceShort.mixed': 'Teils KI',
-  'media.provenanceShort.unknown': 'Unbekannt',
   'media.upload.title': 'Dateien hochladen',
   'media.upload.descOne': '1 Datei wird nach {folder} hochgeladen.',
   'media.upload.descCount': '{n} Dateien werden nach {folder} hochgeladen.',

@@ -28,7 +28,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
       :variants="fresh?.variants ?? file.variants ?? []"
       :pending="chip?.state === 'pending' && !chip.stalled" />
     <span v-else class="media-grid__badge" aria-hidden="true"><span class="media-grid__badge-text">{{ ext }}</span></span>
-    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai">
+    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance) && provenanceOrigin(file.provenance) !== 'unknown'" class="media-grid__ai">
       <span class="media-grid__ai-short" aria-hidden="true">{{ t(provenanceShortKey(provenanceOrigin(file.provenance))) }}</span>
       <span class="media-grid__ai-full">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</span>
     </KestrelUiBadge>
