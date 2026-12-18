@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import UiIcon from './Icon.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
@@ -53,6 +53,9 @@ const draftDate = ref<DateValue | undefined>()
 const draftTime = ref<string | null>(null)
 const timeInvalid = ref(false)
 const canApply = computed(() => !!draftDate.value && !!draftTime.value && !timeInvalid.value)
+const timeMissing = computed(() => !!draftDate.value && !draftTime.value && !timeInvalid.value)
+const timeMissingId = useId()
+const timeInput = ref<{ showModel: () => void } | null>(null)
 const timeId = useId()
 
 watch(open, (isOpen) => {
@@ -84,6 +87,7 @@ function pickNow() {
   const current = now(zone.value)
   draftDate.value = toCalendarDate(current)
   draftTime.value = timeTextOf(current.toString().slice(11))
+  void nextTick(() => timeInput.value?.showModel())
 }
 
 function clear() {
@@ -173,12 +177,15 @@ function apply() {
         <template v-if="withTime">
           <div class="ui-datepicker__time">
             <label :for="timeId" class="ui-datepicker__time-label">{{ t('datePicker.time') }}</label>
-            <div class="ui-datepicker__time-input"><UiTimeInput :id="timeId" v-model="draftTime" @invalid="timeInvalid = $event" /></div>
+            <div class="ui-datepicker__time-input">
+              <UiTimeInput :id="timeId" ref="timeInput" v-model="draftTime" @invalid="timeInvalid = $event" />
+              <p v-if="timeMissing" :id="timeMissingId" class="ui-datepicker__time-missing">{{ t('datePicker.timeMissing') }}</p>
+            </div>
             <UiButton size="sm" @click="pickNow">{{ t('datePicker.now') }}</UiButton>
           </div>
           <div class="ui-datepicker__footer">
             <UiButton size="sm" @click="clear">{{ t('datePicker.clear') }}</UiButton>
-            <UiButton variant="primary" size="sm" :disabled="!canApply" @click="apply">{{ t('datePicker.apply') }}</UiButton>
+            <UiButton variant="primary" size="sm" :disabled="!canApply" :aria-describedby="timeMissing ? timeMissingId : undefined" @click="apply">{{ t('datePicker.apply') }}</UiButton>
           </div>
         </template>
         <div v-else class="ui-datepicker__footer">

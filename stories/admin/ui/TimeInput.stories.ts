@@ -54,11 +54,11 @@ export const ReadOnly: Story = {
 export const WithError: Story = {
   render: (args) => ({
     components: { TimeInput, Field },
-    setup: () => ({ args, value: ref<string | null>(null) }),
+    setup: () => ({ args, value: ref<string | null>(null), typed: ref(false) }),
     template: `
       <div style="max-width: 16rem">
-        <Field v-slot="f" label="Veröffentlichungszeit" error="Bitte wählen Sie eine Uhrzeit.">
-          <TimeInput v-bind="{ ...args, ...f }" v-model="value" />
+        <Field v-slot="f" label="Veröffentlichungszeit" :error="typed ? null : 'Bitte wählen Sie eine Uhrzeit.'">
+          <TimeInput v-bind="{ ...args, ...f }" v-model="value" @invalid="typed = $event" />
         </Field>
       </div>`,
   }),

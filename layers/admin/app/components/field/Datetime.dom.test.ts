@@ -107,10 +107,21 @@ describe('field/Datetime in the site time zone', () => {
     wrapper.unmount()
   })
 
-  it('names the site time zone with the offset of the stored day under the field', async () => {
-    useZones('Europe/Berlin', 'UTC')
-    const wrapper = await mountField({ precision: 'datetime' }, Date.UTC(2026, 6, 1, 10))
-    expect(wrapper.get('.ui-field__hint').text()).toContain('Europe/Berlin (UTC+2)')
+  it('shows only the format message while a typed time is no time of day, not the field error', async () => {
+    useZones('', 'UTC')
+    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'Start', required: true, options: { precision: 'time' } }, 'json')
+    const wrapper = await mountSuspended(FieldDatetime, { props: { field, name: 'Start', locale: 'en', modelValue: null, error: 'Choose a time.' } })
+    expect(wrapper.get('.ui-field__error').text()).toContain('Choose a time.')
+    const input = wrapper.get('input')
+    await input.setValue('25:00')
+    await input.trigger('blur')
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.get('.ui-time__invalid').text()).toContain('HH:MM')
+    await input.setValue('08:00')
+    await input.trigger('blur')
+    await wrapper.setProps({ modelValue: Date.UTC(1970, 0, 1, 8) })
+    expect(wrapper.find('.ui-time__invalid').exists()).toBe(false)
+    expect(wrapper.get('.ui-field__error').text()).toContain('Choose a time.')
     wrapper.unmount()
   })
 

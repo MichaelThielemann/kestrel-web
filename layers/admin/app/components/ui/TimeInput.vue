@@ -47,11 +47,15 @@ const inputAttrs = computed(() => {
 const describedby = computed(() => [attrs['aria-describedby'], typedInvalid.value ? invalidId : undefined].filter(Boolean).join(' ') || undefined)
 const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true ? 'true' : undefined))
 
-watch(model, (v) => {
-  text.value = timeTextOf(v)
+function showModel() {
+  text.value = timeTextOf(model.value)
   edited = false
   typedInvalid.value = false
-})
+}
+
+watch(model, showModel)
+
+defineExpose({ showModel })
 
 watch(typedInvalid, (invalid) => emit('invalid', invalid), { flush: 'sync' })
 

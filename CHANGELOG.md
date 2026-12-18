@@ -138,10 +138,12 @@
   Upgrade rule: none; replace such a `KestrelUiTextInput` with `KestrelUiDatePicker precision="datetime"` by hand,
   `nuxt typecheck` reports the value where it type-checks the template.
 - `KestrelUiTimeInput` is a text field with a list of times instead of the browser's time control. A typed time
-  (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, and a text that is no time
-  of day is marked invalid with a message under the field and leaves the value unchanged. Its `step` prop sets the
-  minutes between the listed times (default 30); a `step`, `min` or `max` attribute given for the browser's control in
-  seconds no longer applies.
+  (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, only after an edit and
+  never while the field is read-only or disabled. A text that is no time of day is marked invalid with a message under
+  the field and leaves the value unchanged; the component emits `invalid` with `true` then and with `false` once the
+  text is a time again or the bound value is set, so a surrounding field can hold back its own error message. Its
+  `step` prop sets the minutes between the listed times (default 30); a `step`, `min` or `max` attribute given for the
+  browser's control in seconds no longer applies.
   Upgrade rule: none; a `step` given in seconds becomes a `step` in minutes by hand.
 
 ### Added
@@ -639,8 +641,9 @@
   and Now change the value only on Apply, and closing the calendar otherwise keeps the value. Apply waits for a day
   and a time and is refused while the typed time is no time of day; Clear acts at once. A read-only picker shows the
   calendar without the footer. Both pickers take a `timeZone` prop (IANA name, default the browser's zone) that Today
-  and Now read; the datetime field passes the site's zone and names it under the field with the offset of the stored
-  day ("Time zone: Europe/Berlin (UTC+1)"). Today on a range sets a range of one day; with times it keeps the range's
+  and Now read; the datetime field passes the site's zone. With a day but no time, Apply is described by a short
+  "Time missing" note in the time row. While the time of a time-only datetime field is no time of day, the field
+  shows only that message, not its own error. Today on a range sets a range of one day; with times it keeps the range's
   times, or spans 00:00 to 23:59, written as `YYYY-MM-DDTHH:mm:ss` like a typed value. Day and month show two digits
   (`01.12.2026`), the weekday headers their short names (Mo, Di, …), and the calendar button sits at the right edge of
   the field.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
@@ -8,7 +8,6 @@ import { joinHints } from '../../utils/field-hint'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
-import { zoneLabel } from '../../utils/zone-label'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
@@ -31,11 +30,7 @@ const zoneUnknown = zone.state === 'unknown'
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
 const notice = computed(() => (zoneUnknown ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
-const zoneHint = computed(() => {
-  if (!zoneName) return undefined
-  const at = typeof model.value === 'number' && Number.isFinite(model.value) ? new Date(model.value) : new Date()
-  return t('field.datetime.zone_field', { zone: zoneLabel(zoneName, at) })
-})
+const typedInvalid = ref(false)
 
 const single = computed<string | null>({
   get: () => (zoneUnknown ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
@@ -44,9 +39,9 @@ const single = computed<string | null>({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="joinHints(hint, notice, zoneHint)" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid ? null : error" :required="required">
     <template #default="f">
-      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneUnknown" v-bind="f" />
+      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneUnknown" v-bind="f" @invalid="typedInvalid = $event" />
       <UiDatePicker
         v-else
         v-model="single"

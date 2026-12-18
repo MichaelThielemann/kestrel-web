@@ -1250,7 +1250,10 @@ Kit inventory:
   `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`. `TimeInput` is a text field that reads a typed time (`9`, `930`, `9:30`,
   `09.30`) as `HH:MM` on blur or Enter, and only after an edit, never while read-only or disabled; its clock button
   opens a list of times `step` minutes apart (default 30). A text that is no time keeps the value, marks the field
-  invalid with a message under it and emits `invalid`.
+  invalid with a message under it and emits `invalid` (`false` again once the text is a time or the bound value is set);
+  `showModel()`, exposed, shows the bound value again and drops a pending typed text. The date picker calls it on Now
+  and names a missing time in the time row, linked to Apply by `aria-describedby`. `field/Datetime.vue` holds back the
+  field's own error while its time is typed invalid.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
   re-emits `openAutoFocus` (prevent it and focus another element to choose where focus starts) and
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long

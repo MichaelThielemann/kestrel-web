@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { now, today } from '@internationalized/date'
+import { now, resetLocalTimeZone, today } from '@internationalized/date'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import DatePicker from './DatePicker.vue'
 import DateRangePicker from './DateRangePicker.vue'
@@ -167,6 +167,38 @@ describe('KestrelUiDatePicker footer for a date and time', () => {
     expect(footerButton('Apply').disabled).toBe(false)
   })
 
+  it('names the missing time as the reason Apply is refused', async () => {
+    await openPicker({ precision: 'datetime', modelValue: null })
+    expect(document.body.querySelector('.ui-datepicker__time-missing')).toBeNull()
+    dayButton('12').click()
+    await flushPromises()
+    const reason = document.body.querySelector('.ui-datepicker__time-missing')
+    expect(reason?.textContent).toBe('Time missing')
+    expect(footerButton('Apply').getAttribute('aria-describedby')).toBe(reason?.id)
+    typeTime('0815')
+    await flushPromises()
+    expect(document.body.querySelector('.ui-datepicker__time-missing')).toBeNull()
+    expect(footerButton('Apply').hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('lets Now clear a typed time that is no time of day, also in the minute already drafted', async () => {
+    const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
+    typeTime('25:00')
+    await flushPromises()
+    expect(footerButton('Apply').disabled).toBe(true)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => { vi.useRealTimers() })
+    vi.setSystemTime(new Date(Date.UTC(2026, 2, 5, 9, 30)))
+    footerButton('Now').click()
+    await flushPromises()
+    expect(document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')?.value).toBe('09:30')
+    expect(document.body.querySelector('.ui-time__invalid')).toBeNull()
+    expect(footerButton('Apply').disabled).toBe(false)
+    footerButton('Apply').click()
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05T09:30:00'])
+  })
+
   it('keeps the calendar open while a time is picked from the list', async () => {
     const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
     document.body.querySelector<HTMLElement>('.ui-datepicker__content .ui-time__toggle')?.click()
@@ -233,11 +265,20 @@ describe('KestrelUiDateRangePicker footer', () => {
 })
 
 describe('Today and Now in the given time zone', () => {
-  afterEach(() => {
-    vi.useRealTimers()
+  const processZone = process.env.TZ
+
+  beforeEach(() => {
+    process.env.TZ = 'Asia/Tokyo'
+    resetLocalTimeZone()
   })
 
-  it('takes the date of the given zone, not of the browser, shortly before midnight UTC', async () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    process.env.TZ = processZone
+    resetLocalTimeZone()
+  })
+
+  it('at 11:30 UTC takes the next day in Pacific/Auckland and the same day in the process zone', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(Date.UTC(2026, 2, 5, 11, 30)))
     const auckland = await openPicker({ precision: 'date', modelValue: null, timeZone: 'Pacific/Auckland' })
@@ -245,20 +286,20 @@ describe('Today and Now in the given time zone', () => {
     await flushPromises()
     expect(auckland.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-06'])
     auckland.unmount()
-    const utc = await openPicker({ precision: 'date', modelValue: null, timeZone: 'UTC' })
+    const local = await openPicker({ precision: 'date', modelValue: null, timeZone: undefined })
     footerButton('Today').click()
     await flushPromises()
-    expect(utc.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05'])
+    expect(local.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05'])
   })
 
   it('takes the wall time of the given zone on the day its clocks go forward', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(Date.UTC(2026, 2, 29, 1, 30)))
-    const wrapper = await openPicker({ precision: 'datetime', modelValue: null, timeZone: 'Europe/Berlin' })
+    vi.setSystemTime(new Date(Date.UTC(2026, 2, 8, 7, 30)))
+    const wrapper = await openPicker({ precision: 'datetime', modelValue: null, timeZone: 'America/New_York' })
     footerButton('Now').click()
     await flushPromises()
     footerButton('Apply').click()
     await flushPromises()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-29T03:30:00'])
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-08T03:30:00'])
   })
 })

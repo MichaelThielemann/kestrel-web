@@ -100,6 +100,12 @@
       inline-size: 0;
       min-inline-size: 0;
     }
+    &__time-missing {
+      margin-top: var(--k-space-4);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
     &__footer {
       display: flex;
       justify-content: space-between;
