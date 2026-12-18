@@ -162,7 +162,7 @@ function insertRowAt(at: number) {
 <template>
   <fieldset
     class="ui-repeater"
-    :class="{ 'ui-repeater--empty': !rows.length }"
+    :class="{ 'ui-repeater--empty': !rows.length, 'ui-repeater--readonly': viewOnly }"
     :aria-describedby="describedby"
     :aria-invalid="ariaInvalid"
   >
@@ -267,6 +267,16 @@ function insertRowAt(at: number) {
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin-bottom: var(--k-space-4);
+    }
+
+    &--readonly > &__legend {
+      margin-bottom: 0;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-semibold);
+    }
+    &--readonly > &__rows {
+      gap: var(--k-space-24);
     }
 
     &__none {

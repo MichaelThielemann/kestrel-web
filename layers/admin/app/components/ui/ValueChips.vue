@@ -23,7 +23,7 @@ defineProps<{ labels: string[] }>()
     gap: var(--k-space-4);
     min-block-size: var(--k-h-control);
     margin: 0;
-    padding: var(--k-space-2) 0;
+    padding: var(--k-space-2);
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
     background: var(--k-bg-subtle);
@@ -41,6 +41,10 @@ defineProps<{ labels: string[] }>()
     display: flex;
     min-inline-size: 0;
     max-inline-size: 100%;
+
+    > .ui-badge[data-variant='chip'] {
+      padding-inline: var(--k-space-6);
+    }
   }
   .ui-value-chips__text {
     overflow: hidden;
