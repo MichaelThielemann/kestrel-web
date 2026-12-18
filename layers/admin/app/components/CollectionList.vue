@@ -171,7 +171,7 @@ await fetchRows()
         <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
 
-      <KestrelUiTableScroll v-if="!showTree" class="u-scroll" :label="pluralLabel">
+      <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">
         <KestrelCollectionListTable
           v-if="filteredRows.length > 0"
           :rows="filteredRows"

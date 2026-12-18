@@ -7,6 +7,7 @@ defineProps<{ label: string }>()
 const { t } = useT()
 const region = ref<HTMLElement | null>(null)
 const overflowing = ref(false)
+const scrolls = ref(false)
 const fadeStart = ref(false)
 const fadeEnd = ref(false)
 let resizeObserver: ResizeObserver | null = null
@@ -16,6 +17,7 @@ function update() {
   if (!el) return
   const offset = Math.abs(el.scrollLeft)
   overflowing.value = el.scrollWidth - el.clientWidth > 1
+  scrolls.value = overflowing.value || el.scrollHeight - el.clientHeight > 1
   fadeStart.value = offset > 1
   fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
 }
@@ -60,6 +62,7 @@ onUnmounted(() => {
       :role="overflowing ? 'region' : undefined"
       :tabindex="overflowing ? 0 : undefined"
       :aria-label="overflowing ? label : undefined"
+      :data-scrolls="scrolls || undefined"
       :data-fade-start="fadeStart || undefined"
       :data-fade-end="fadeEnd || undefined"
     >
@@ -91,7 +94,11 @@ onUnmounted(() => {
   &__region {
     flex: 1 1 auto;
     min-height: 0;
-    overflow: auto;
+    overflow: visible;
+
+    &[data-scrolls] {
+      overflow: auto;
+    }
 
     &:focus-visible {
       outline: var(--k-focus-width) solid var(--k-focus-ring);

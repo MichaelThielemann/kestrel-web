@@ -49,7 +49,7 @@ onUpdated(labelCells)
     line-height: var(--k-leading-md);
     border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
-    overflow: hidden;
+    overflow: clip;
 
     th,
     td {

@@ -83,7 +83,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.colPipelines') }}</h2>
-        <KestrelUiTableScroll class="u-scroll" :label="t('insights.colPipelines')">
+        <KestrelUiTableScroll :label="t('insights.colPipelines')">
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
@@ -111,7 +111,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.colSteps') }}</h2>
-        <KestrelUiTableScroll class="u-scroll" :label="t('insights.colSteps')">
+        <KestrelUiTableScroll :label="t('insights.colSteps')">
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
@@ -140,7 +140,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.eventsTitle') }}</h2>
         <div v-if="stats.events.length === 0" class="insights-live__empty">{{ t('insights.noEvents') }}</div>
-        <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.eventsTitle')">
+        <KestrelUiTableScroll v-else :label="t('insights.eventsTitle')">
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colEvent') }}</th>
@@ -161,7 +161,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.rateLimitTitle') }}</h2>
         <div v-if="stats.ratelimit.length === 0" class="insights-live__empty">{{ t('insights.noRateLimitBuckets') }}</div>
-        <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.rateLimitTitle')">
+        <KestrelUiTableScroll v-else :label="t('insights.rateLimitTitle')">
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colKey') }}</th>

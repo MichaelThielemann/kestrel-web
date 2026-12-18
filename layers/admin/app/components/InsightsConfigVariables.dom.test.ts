@@ -68,7 +68,7 @@ describe('InsightsConfigVariables', () => {
 
   it('scrolls the table horizontally rather than shrinking it, like every other admin table', async () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
-    const scrollAncestor = wrapper.get('table').element.closest('.u-scroll')
+    const scrollAncestor = wrapper.get('table').element.closest('.ui-table-scroll__region')
     expect(scrollAncestor).not.toBeNull()
   })
 
@@ -94,7 +94,7 @@ describe('InsightsConfigVariables', () => {
     expect(region).not.toBeNull()
     expect(region?.getAttribute('tabindex')).toBe('0')
     expect(region?.getAttribute('aria-labelledby')).toBe('heading-id')
-    expect(region?.closest('.u-scroll')).toBeNull()
+    expect(region?.closest('.ui-table-scroll')).toBeNull()
   })
 
   it('falls back to a generic label on the scroll region when no heading is given to label it', async () => {

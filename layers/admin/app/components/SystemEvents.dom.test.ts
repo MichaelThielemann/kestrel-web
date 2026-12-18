@@ -73,7 +73,7 @@ describe('SystemEvents', () => {
 
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(wrapper.text()).toContain(String(status.pending))
-    expect(wrapper.find('.u-scroll').exists()).toBe(false)
+    expect(wrapper.find('.ui-table-scroll').exists()).toBe(false)
     wrapper.unmount()
   })
 

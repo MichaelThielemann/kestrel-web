@@ -9,6 +9,11 @@ const original = {
   clientWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'),
 }
 
+function heights(scrollHeight: number, clientHeight: number) {
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scrollHeight })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => clientHeight })
+}
+
 function widths(scrollWidth: number, clientWidth: number) {
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => scrollWidth })
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => clientWidth })
@@ -18,6 +23,29 @@ describe('KestrelUiTableScroll', () => {
   afterEach(() => {
     if (original.scrollWidth) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', original.scrollWidth)
     if (original.clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original.clientWidth)
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight')
+  })
+
+  it('stays out of the way of the page scroll while the table fits, so its sticky head follows the page', async () => {
+    widths(400, 400)
+    heights(300, 300)
+    const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten' }, slots: { default: () => 'table' } })
+
+    expect(wrapper.get('.ui-table-scroll__region').attributes('data-scrolls')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['wider', 900, 390, 300, 300],
+    ['taller than its box', 400, 400, 900, 300],
+  ])('scrolls by itself once the table is %s', async (_, scrollWidth, clientWidth, scrollHeight, clientHeight) => {
+    widths(scrollWidth, clientWidth)
+    heights(scrollHeight, clientHeight)
+    const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten' }, slots: { default: () => 'table' } })
+
+    expect(wrapper.get('.ui-table-scroll__region').attributes('data-scrolls')).toBeDefined()
+    wrapper.unmount()
   })
 
   it('is a plain wrapper without a hint or a tab stop while the table fits', async () => {

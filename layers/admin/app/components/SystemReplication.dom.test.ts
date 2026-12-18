@@ -70,7 +70,7 @@ describe('SystemReplication', () => {
 
     const wrapper = await mountSuspended(SystemReplication)
 
-    expect(wrapper.find('.u-scroll').exists()).toBe(true)
+    expect(wrapper.find('.ui-table-scroll').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -84,7 +84,7 @@ describe('SystemReplication', () => {
 
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(wrapper.text()).toContain(String(status.generation))
-    expect(wrapper.find('.u-scroll').exists()).toBe(false)
+    expect(wrapper.find('.ui-table-scroll').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -173,7 +173,7 @@ describe('SystemReplication', () => {
     expect(wrapper.get('.replication__note').text()).toContain('no sync has succeeded')
     expect(wrapper.get('.ui-alert--error').text()).toContain(en['replication.pointsLoadError'].slice(0, -1))
     expect(wrapper.text()).toContain(String(status.generation))
-    expect(wrapper.find('.u-scroll').exists()).toBe(false)
+    expect(wrapper.find('.ui-table-scroll').exists()).toBe(false)
     wrapper.unmount()
   })
 

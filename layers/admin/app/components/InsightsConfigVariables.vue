@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { configSourceLabel, effectiveConfigStatus } from '../utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
+import UiTableScroll from './ui/TableScroll.vue'
 
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()
@@ -33,49 +34,44 @@ function valueClass(v: InsightsConfigVariable): string | undefined {
 }
 
 const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights.configScrollRegion') : undefined))
+const wrapper = computed(() => (props.scroll
+  ? { label: t('insights.configScrollRegion') }
+  : { 'class': 'insights-config__scroll', 'role': 'region', 'tabindex': 0, 'aria-labelledby': props.labelledBy, 'aria-label': regionLabel.value }))
 </script>
 
 <template>
   <div class="insights-config">
     <div v-if="variables.length === 0" class="insights-config__empty">{{ t('insights.noVariables') }}</div>
-    <div v-else :class="scroll ? 'u-scroll' : undefined">
-      <div
-        :class="scroll ? undefined : 'insights-config__scroll'"
-        :role="scroll ? undefined : 'region'"
-        :tabindex="scroll ? undefined : 0"
-        :aria-labelledby="scroll ? undefined : labelledBy"
-        :aria-label="scroll ? undefined : regionLabel"
-      >
-        <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
-          <template #head>
-            <th scope="col" class="insights-config__col-path">{{ t('insights.colVariable') }}</th>
-            <th scope="col" class="insights-config__col-type">{{ t('insights.colType') }}</th>
-            <th scope="col" class="insights-config__col-required">{{ t('insights.colRequired') }}</th>
-            <th scope="col">{{ t('insights.colValue') }}</th>
-            <th scope="col" class="insights-config__col-default">{{ t('insights.colDefault') }}</th>
-            <th scope="col" class="insights-config__col-status">{{ t('insights.colStatus') }}</th>
-          </template>
-          <template #body>
-            <tr v-for="v in variables" :key="v.path">
-              <td class="insights-config__path"><code><KestrelInsightsName :name="v.path" /></code></td>
-              <td class="insights-config__nowrap">{{ v.type }}</td>
-              <td class="insights-config__nowrap">{{ v.required ? t('insights.required') : t('insights.optional') }}</td>
-              <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
-              <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
-              <td class="insights-config__status">
-                <span
-                  class="insights-config__dot"
-                  :class="statusDotClass(v)"
-                  :title="statusHint(v)"
-                  aria-hidden="true"
-                />
-                {{ statusLabel(v) }}
-              </td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </div>
-    </div>
+    <component :is="scroll ? UiTableScroll : 'div'" v-else v-bind="wrapper">
+      <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
+        <template #head>
+          <th scope="col" class="insights-config__col-path">{{ t('insights.colVariable') }}</th>
+          <th scope="col" class="insights-config__col-type">{{ t('insights.colType') }}</th>
+          <th scope="col" class="insights-config__col-required">{{ t('insights.colRequired') }}</th>
+          <th scope="col">{{ t('insights.colValue') }}</th>
+          <th scope="col" class="insights-config__col-default">{{ t('insights.colDefault') }}</th>
+          <th scope="col" class="insights-config__col-status">{{ t('insights.colStatus') }}</th>
+        </template>
+        <template #body>
+          <tr v-for="v in variables" :key="v.path">
+            <td class="insights-config__path"><code><KestrelInsightsName :name="v.path" /></code></td>
+            <td class="insights-config__nowrap">{{ v.type }}</td>
+            <td class="insights-config__nowrap">{{ v.required ? t('insights.required') : t('insights.optional') }}</td>
+            <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
+            <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
+            <td class="insights-config__status">
+              <span
+                class="insights-config__dot"
+                :class="statusDotClass(v)"
+                :title="statusHint(v)"
+                aria-hidden="true"
+              />
+              {{ statusLabel(v) }}
+            </td>
+          </tr>
+        </template>
+      </KestrelUiTable>
+    </component>
   </div>
 </template>
 

@@ -197,7 +197,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </KestrelUiAlert>
 
       <KestrelUiAlert v-if="pointsError" variant="error">{{ pointsError }}</KestrelUiAlert>
-      <KestrelUiTableScroll v-else-if="canPoints" class="u-scroll replication__points" :label="t('replication.colWhen')">
+      <KestrelUiTableScroll v-else-if="canPoints" class="replication__points" :label="t('replication.colWhen')">
         <KestrelUiTable>
           <template #head>
             <th scope="col">{{ t('replication.colWhen') }}</th>
