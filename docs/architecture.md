@@ -1179,7 +1179,7 @@ Kit inventory:
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
   `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
   shows the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
-  shows a dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
+  shows a dot. `variant="chip"` shows a value as a chip, without glyph or dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
@@ -1187,7 +1187,8 @@ Kit inventory:
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
-- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen.
+- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen;
+  with `multiple` every chosen option carries the check.
 - `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may
   carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a
@@ -1195,7 +1196,7 @@ Kit inventory:
 - `Combobox.vue` — searchable single/multi select with reorderable selection. A `FieldOption` may carry a `hint`:
   it shows as a `Badge` behind the label in the option list, on the chips of a multiple selection and next to the
   input of a single choice, where it also describes the input. An option with a hint gets the accessible name
-  "label, hint". The search is the caller's and matches labels only. With `loadFailed` set, an empty open list
+  "label hint". The search is the caller's and matches labels only. With `loadFailed` set, an empty open list
   shows "Could not load options" instead of "No results", and the same line stays below the closed field, is
   announced through the live region and describes the input.
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
@@ -1239,7 +1240,9 @@ Kit inventory:
   reaches a form in the body with `type="submit"` and `form="<id>"`. A body that scrolls and holds nothing
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot.
-- `Field.vue` / `Fieldset.vue` — label, hint and error wrappers that hand `id` and `aria-*` to the control slot.
+- `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
+  there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
+  `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.
 - `Icon.vue` — sanitized inline SVG icon, `aria-hidden` unless it carries a name.
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it

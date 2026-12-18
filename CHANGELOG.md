@@ -141,6 +141,10 @@
 - `KestrelUiMark` has a `busy` prop that beats its wings (not under `prefers-reduced-motion`). The editor's save status
   shows it while saving. The save and live entries of the editor status are buttons that open a popover with the detail,
   the time, the note and the support reference, which has a copy action; nothing opens by itself.
+- `KestrelUiField` and `KestrelUiFieldset` take `warning`, a message in the warning colours that shows while there
+  is no `error`. The control gets the class `is-warning` from the slot; `KestrelUiCombobox`, `KestrelUiDatePicker`
+  and `KestrelUiDateRangePicker` take a `warning` flag that draws the warning frame. `KestrelUiBadge` has a
+  `chip` variant for a value shown as a chip.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
@@ -587,6 +591,9 @@
   marks the selected tile with a two-pixel `accent` border. Menu items of `KestrelUiMenu` and `KestrelUiActionMenu`
   are 30 px high with a tinted highlight, `KestrelUiKbd` uses the mono font, and admin links show visited, hover and
   pressed colours.
+- `KestrelUiSwitch` shows its state as a word ("On", "Off") next to the track, in addition to the track itself. A
+  `KestrelUiButtonGroup` with `multiple` marks each chosen option with a check, which replaces the option's own
+  `icon` while it is chosen.
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
