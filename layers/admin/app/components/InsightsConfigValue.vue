@@ -80,6 +80,7 @@ function onCopy(): void {
       white-space: nowrap;
       text-overflow: ellipsis;
       vertical-align: bottom;
+      font-family: var(--k-font-mono);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
     }

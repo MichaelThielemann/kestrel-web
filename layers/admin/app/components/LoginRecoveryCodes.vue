@@ -33,7 +33,7 @@ const kept = defineModel<boolean>('kept', { default: false })
     padding: 0;
     margin: 0;
     list-style: none;
-    font-family: ui-monospace, monospace;
+    font-family: var(--k-font-mono);
 
     &__kept {
       display: flex;

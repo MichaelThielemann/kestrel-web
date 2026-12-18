@@ -170,7 +170,7 @@ watchEffect(() => {
         strong, b { font-weight: var(--k-weight-bold); }
         em, i { font-style: italic; }
         code {
-          font-family: ui-monospace, monospace;
+          font-family: var(--k-font-mono);
           font-size: 0.9em;
           background: var(--k-bg-canvas);
           padding: 0 var(--k-space-4);

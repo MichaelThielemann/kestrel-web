@@ -54,7 +54,7 @@ const qr = computed(() => qrPath(props.setup.uri))
   }
 
   .login-factor__secret {
-    font-family: ui-monospace, monospace;
+    font-family: var(--k-font-mono);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     word-break: break-all;
