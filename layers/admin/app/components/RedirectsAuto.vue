@@ -72,6 +72,7 @@ onMounted(() => { void load() })
     display: flex;
     flex-direction: column;
     gap: var(--k-space-6);
+    margin-block-start: var(--k-space-24);
 
     &__head {
       display: flex;
