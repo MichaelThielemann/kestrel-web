@@ -82,12 +82,15 @@ const value = computed<number>({
   .ui-slider {
     --ui-slider-color: var(--k-accent);
 
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--k-space-8);
+    column-gap: var(--k-space-8);
+    row-gap: var(--k-space-2);
     min-width: 0;
 
     &__label {
+      grid-column: 1 / -1;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
@@ -113,13 +116,16 @@ const value = computed<number>({
     }
 
     &__input {
-      flex: 1 1 auto;
       min-width: 0;
       min-height: var(--k-h-target-min);
       margin: 0;
       background: transparent;
       appearance: none;
       cursor: pointer;
+
+      &:last-child {
+        grid-column: 1 / -1;
+      }
 
       &::-webkit-slider-runnable-track {
         @include slider-track;
