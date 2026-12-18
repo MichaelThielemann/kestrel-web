@@ -62,19 +62,28 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 let phone = false
-const phoneListeners: (() => void)[] = []
+const queries: FakeQuery[] = []
+
+class FakeQuery extends EventTarget {
+  onchange = null
+  constructor(readonly media: string) {
+    super()
+  }
+
+  get matches(): boolean {
+    return phone && this.media.includes('max-width: 640px')
+  }
+
+  addListener(): void {}
+  removeListener(): void {}
+}
 
 beforeEach(() => {
   phone = false
-  phoneListeners.length = 0
+  queries.length = 0
   window.matchMedia = (media: string) => {
-    const query = {
-      get matches() { return phone && media.includes('max-width: 640px') },
-      media, onchange: null,
-      addListener: () => {}, removeListener: () => {},
-      addEventListener: (_type: string, listener: () => void) => { if (media.includes('max-width: 640px')) phoneListeners.push(listener) },
-      removeEventListener: () => {}, dispatchEvent: () => false,
-    }
+    const query = new FakeQuery(media)
+    queries.push(query)
     return query
   }
 })
@@ -156,7 +165,7 @@ describe('block editor panels', () => {
     const wrapper = await mountSingle('hideHome')
     await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
     phone = true
-    phoneListeners.forEach((listener) => listener())
+    queries.forEach((query) => query.dispatchEvent(new Event('change')))
     await vi.waitFor(() => expect(wrapper.find('.editor3__switch').exists()).toBe(true))
     expect(visible(wrapper, '.editor3__fields')).toBe(true)
     expect(visible(wrapper, '.editor3__tree')).toBe(false)
