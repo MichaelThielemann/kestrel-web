@@ -1342,6 +1342,8 @@ export const de: Record<CatalogKey, string> = {
   'editor.notFound': 'Eintrag nicht gefunden',
   'editor.notFoundBody': 'Diesen Eintrag gibt es nicht, oder er wurde gelöscht.',
   'editor.notFoundCollection': 'Diesen Bereich gibt es nicht.',
+  'editor.notFoundCollectionTitle': 'Bereich nicht gefunden',
+  'editor.notFoundBackDashboard': 'Zurück zur Übersicht',
   'editor.notFoundBack': 'Zurück zu {list}',
   'editor.untitled': 'Ohne Titel',
   'editor.translationOf': 'Übersetzung von «{title}» [{loc}]',

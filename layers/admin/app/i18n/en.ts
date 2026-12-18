@@ -1340,6 +1340,8 @@ export const en = {
   'editor.notFound': 'Entry not found',
   'editor.notFoundBody': 'This entry does not exist, or it was deleted.',
   'editor.notFoundCollection': 'This area does not exist.',
+  'editor.notFoundCollectionTitle': 'Area not found',
+  'editor.notFoundBackDashboard': 'Back to the dashboard',
   'editor.notFoundBack': 'Back to {list}',
   'editor.untitled': 'Untitled',
   'editor.translationOf': 'Translation of «{title}» [{loc}]',

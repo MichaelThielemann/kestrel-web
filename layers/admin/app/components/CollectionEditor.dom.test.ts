@@ -155,6 +155,19 @@ describe('CollectionEditor', () => {
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
+  it('reports a record that does not exist instead of throwing, and shows no form', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w404', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 404)
+        return { error: 'not found', code: 'NOT_FOUND' }
+      },
+    }))
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w404' } })
+    expect(wrapper.emitted('missing')).toEqual([[]])
+    expect(wrapper.find('form').exists()).toBe(false)
+  })
+
   it('puts the focus on the first field a refused save marked', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 

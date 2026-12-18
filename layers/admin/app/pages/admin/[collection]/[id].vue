@@ -205,7 +205,7 @@ async function confirmDeleteTranslation() {
     <KestrelRecordNotFound
       v-if="unknownCollection || missing"
       :back-path="unknownCollection ? '/admin' : listPath"
-      :back-label="unknownCollection ? t('nav.dashboard') : plural"
+      :back-label="plural"
       :unknown-collection="unknownCollection"
     />
     <template v-else-if="!hasCapability">

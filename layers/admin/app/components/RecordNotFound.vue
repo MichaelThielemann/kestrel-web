@@ -3,7 +3,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{
   backPath: string
-  backLabel: string
+  backLabel?: string
   unknownCollection?: boolean
 }>()
 
@@ -12,11 +12,11 @@ const { t } = useT()
 
 <template>
   <div class="record-missing">
-    <KestrelAdminBar :title="t('editor.notFound')" />
+    <KestrelAdminBar :title="unknownCollection ? t('editor.notFoundCollectionTitle') : t('editor.notFound')" />
     <div class="record-missing__body">
       <p>{{ unknownCollection ? t('editor.notFoundCollection') : t('editor.notFoundBody') }}</p>
       <NuxtLink :to="backPath" class="record-missing__back">
-        <KestrelUiIcon name="arrow-left" :size="14" />{{ t('editor.notFoundBack', { list: backLabel }) }}
+        <KestrelUiIcon name="arrow-left" :size="14" />{{ unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel }) }}
       </NuxtLink>
     </div>
   </div>
