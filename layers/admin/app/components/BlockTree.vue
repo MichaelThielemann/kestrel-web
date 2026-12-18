@@ -228,7 +228,7 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-6);
+      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-10);
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }

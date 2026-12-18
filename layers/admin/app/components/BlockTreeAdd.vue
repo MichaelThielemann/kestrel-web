@@ -78,7 +78,7 @@ function pasteFromPicker(): void {
       gap: var(--k-space-6);
       width: 100%;
       min-height: var(--k-h-row);
-      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-6);
+      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-10);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
