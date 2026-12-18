@@ -127,6 +127,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span class="media-table__name">{{ item.file.filename }}</span>
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploadedDate(item.file) }}</span>
+            <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" />
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
@@ -134,7 +135,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
-          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" compact /></td>
+          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" /></td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
           <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
@@ -164,14 +165,17 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); }
 .media-table__col-size,
 .media-table__col-uploaded { white-space: nowrap; }
+td .media-table__usage-line { display: none; }
 .media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__processing { margin-inline-start: var(--k-space-6); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 @media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,
   .media-table__col-dimensions,
-  .media-table__col-uploaded { display: none; }
-  .media-table__uploaded-line { display: block; }
+  .media-table__col-uploaded,
+  .media-table__col-usage { display: none; }
+  .media-table__uploaded-line,
+  td .media-table__usage-line { display: flex; margin-block-start: var(--k-space-4); }
   .media-table__folder-line { display: block; inline-size: 0; min-inline-size: 100%; max-inline-size: none; }
   .media-table__processing { display: block; margin-inline-start: 0; margin-block-start: var(--k-space-4); }
 }

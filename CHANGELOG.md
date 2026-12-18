@@ -123,6 +123,12 @@
 
 ### Added
 
+- The media library shows on every file how many pages use it, or that none does, in the grid and in a table column,
+  read for the listed page with one bulk lookup per 200 files (`GET /admin/references/to/media`). A filter keeps the
+  used or the unused files of the listed page; it does not reach the other pages of a long list. The media viewer
+  lists the pages that use the file, each linking into its editor. Without the references feature the marks, the
+  column and the filter are absent.
+- The media toolbar has a sort order (newest, oldest, name, size), so the grid and narrow screens sort as well.
 - A `mediaField` with `multiple: true` lists its files as rows that the editor reorders by arrow buttons, by dragging
   the grip, or with Space and the arrow keys on the grip, each move announced to screen readers. The stored array of
   ids keeps the order of the rows, files that could not be loaded keep their places, and confirming the picker again
@@ -571,6 +577,11 @@
 
 ### Changed
 
+- The media page head names the page and holds Upload, New folder and the trash entry; the trash page head holds the
+  way back. The path bar names its root All media, the parent folder is labelled Parent folder with its own icon in
+  grid and table, and the Other type filter is labelled Other. A media delete refused because every file is in use is
+  titled Not deleted and offers only Close. On narrow screens the media table shows the upload date and the use under
+  the name and keeps sizes on one line.
 - The admin frame follows the new design. The rail is 208 px wide and 56 px collapsed, with 36 px entries, the brand
   in a 44 px row and Insights, System, the account and the collapse toggle in its lower group; the toggle shows a
   word ("Collapse", "Expand") beside its icon. A collapsed entry names itself in a tooltip on hover and keyboard focus

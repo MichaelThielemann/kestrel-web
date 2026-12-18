@@ -5,6 +5,7 @@ import MediaGridFile from "#kestrel-admin/components/MediaGridFile.vue";
 import MediaItemCheck from "#kestrel-admin/components/MediaItemCheck.vue";
 import MediaThumb from "#kestrel-admin/components/MediaThumb.vue";
 import MediaUploadTile from "#kestrel-admin/components/MediaUploadTile.vue";
+import MediaUsageMark from "#kestrel-admin/components/MediaUsageMark.vue";
 import MediaVariantChip from "#kestrel-admin/components/MediaVariantChip.vue";
 import type { MediaItem } from "#kestrel-admin/types/api";
 import type { LibraryItem } from "#kestrel-admin/utils/library";
@@ -37,7 +38,7 @@ const ITEMS: LibraryItem[] = [
 function register() {
   const app = getCurrentInstance()?.appContext.app;
   if (!app) return;
-  const components = { KestrelMediaGridFile: MediaGridFile, KestrelMediaItemCheck: MediaItemCheck, KestrelMediaThumb: MediaThumb, KestrelMediaUploadTile: MediaUploadTile, KestrelMediaVariantChip: MediaVariantChip };
+  const components = { KestrelMediaGridFile: MediaGridFile, KestrelMediaItemCheck: MediaItemCheck, KestrelMediaThumb: MediaThumb, KestrelMediaUploadTile: MediaUploadTile, KestrelMediaUsageMark: MediaUsageMark, KestrelMediaVariantChip: MediaVariantChip };
   for (const [name, component] of Object.entries(components)) if (!app.component(name)) app.component(name, component);
 }
 
@@ -64,3 +65,6 @@ export const Focus: Story = { parameters: forcedOn({ focusVisible: ["[data-test=
 export const DropTarget: Story = { args: { dropTargetPath: "presse" } };
 export const WithCheckboxes: Story = { args: { checkboxes: true, selecting: true } };
 export const Blocked: Story = { args: { pick: true, acceptPatterns: ["image/*"], typeRefusedLabel: "Nur Bilder" } };
+
+const USES: Record<string, number> = { f1: 3, f2: 1, f3: 0 };
+export const WithUsage: Story = { args: { usageOf: (id: string) => USES[id] ?? null, parentPath: "", upLabel: "Übergeordneter Ordner" } };

@@ -150,15 +150,20 @@ const fileInput = ref<{ open: () => void } | null>(null)
   align-items: center;
 
   &__search {
-    flex: 0 1 24rem;
+    flex: 0 1 16rem;
     min-width: 8rem;
   }
 
   &__filter {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
     margin-inline-end: auto;
+
+    > :deep(.ui-btngroup) {
+      flex-shrink: 0;
+    }
   }
 
   &__count {
