@@ -282,6 +282,12 @@
   keeps Kestrel's default, and a value that is not a whole number stops the start. `kestrel upgrade data` lists the
   stored documents above the limit. Upgrade rule: Kestrel's `data/json-body-limit` for the size limit, none for the
   30 s read deadline (by hand).
+- The dev server checks every step's result against the output the pipeline's steps declare up to that step, so a
+  step of your own or a pipeline override whose result differs from what it declares ends the request with a `500`
+  `INTERNAL` under `nuxt dev`; 3.x checked only with `KESTREL_VALIDATE_OUTPUT=1`. `KESTREL_VALIDATE_OUTPUT=0` starts
+  the dev server without the check. A production build never checks. `docs/consuming-kestrel-web.md` §4 describes
+  the switch.
+  Upgrade rule: none, the variable lives in the process environment, which `kestrel upgrade` cannot read.
 - The layer's `package.json` declares `pluginApi: 8` in its `kestrel` field: its upgrade rules read the Kestrel version
   that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
   refuses the plugin and asks for an update.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BootProblem, Manifest } from "@michaelthielemann/kestrel";
 import { checkPreset } from "../../pipelines/checkPreset";
 import { presetSchemas } from "#kestrel/pipelines";
-import { layerBootInput } from "./boot-input";
+import { layerBootInput, validateOutputSetting } from "./boot-input";
 import { layerHostProblems, type LayerHostCheckInput } from "./host-checks";
 
 const VALIDATE = "@michaelthielemann/kestrel-validate-jsonschema";
@@ -205,5 +205,14 @@ describe("layerBootInput", () => {
     expect(layerBootInput(source).validateOutput).toBe(false);
     expect(layerBootInput({ ...source, validateOutput: false }).validateOutput).toBe(false);
     expect(layerBootInput({ ...source, validateOutput: true }).validateOutput).toBe(true);
+  });
+
+  it("validates step output in the dev server unless KESTREL_VALIDATE_OUTPUT is 0, and never in a production build", () => {
+    expect(validateOutputSetting(true, {})).toBe(true);
+    expect(validateOutputSetting(true, { KESTREL_VALIDATE_OUTPUT: "1" })).toBe(true);
+    expect(validateOutputSetting(true, { KESTREL_VALIDATE_OUTPUT: "" })).toBe(true);
+    expect(validateOutputSetting(true, { KESTREL_VALIDATE_OUTPUT: "0" })).toBe(false);
+    expect(validateOutputSetting(false, {})).toBe(false);
+    expect(validateOutputSetting(false, { KESTREL_VALIDATE_OUTPUT: "1" })).toBe(false);
   });
 });

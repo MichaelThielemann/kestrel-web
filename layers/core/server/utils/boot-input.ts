@@ -11,6 +11,11 @@ export interface LayerBootInputSource {
   validateOutput?: boolean;
 }
 
+/** Whether the server checks step results against their declared output: under `nuxt dev` unless `KESTREL_VALIDATE_OUTPUT` is `"0"`, never in a production build. */
+export function validateOutputSetting(dev: boolean, env: Record<string, string | undefined>): boolean {
+  return dev && env.KESTREL_VALIDATE_OUTPUT !== "0";
+}
+
 /** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, and whether step results are validated against their declared output. */
 export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput"> {
   return {

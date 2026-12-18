@@ -16,7 +16,7 @@ import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
 import { bodyLimits } from "../utils/body-limits";
 import { uploadLimits } from "../utils/limits";
-import { layerBootInput } from "../utils/boot-input";
+import { layerBootInput, validateOutputSetting } from "../utils/boot-input";
 import { assertMediaPaths } from "../utils/media-paths";
 import { kestrelHandlers, type KestrelHandlers } from "../utils/kestrel-handlers";
 import { projectStatusFilter } from "../utils/status-filter";
@@ -92,7 +92,7 @@ export function getKestrel(): Promise<Kestrel> {
       if (unwired !== undefined) throw new Error(unwired);
       const layoutProblems = collectionLayoutProblems(contentTypes, collectionsUi);
       if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: import.meta.dev && process.env.KESTREL_VALIDATE_OUTPUT === "1" }), logger: consoleLogger });
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env) }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();

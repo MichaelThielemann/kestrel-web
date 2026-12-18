@@ -910,17 +910,17 @@ server is running needs a restart to switch between the consumer file and the de
 ### Checking step results in development
 
 The backend can check what every step leaves in `result` against the output the pipeline's steps declare up to that
-step, and fail the run when they differ. The layer boots without that check. Start the dev server with
-`KESTREL_VALIDATE_OUTPUT=1` to switch it on:
+step, and fail the run when they differ. The dev server runs with that check; a production build never does. With
+the check on, a step whose result does not match the declared output ends the request with a `500` and the code
+`INTERNAL`, for the preset's steps as well as for your own, so a step of your own or a pipeline override that returns
+something other than it declares fails while you write it, not later in production. Set `KESTREL_VALIDATE_OUTPUT=0`
+to start the dev server without the check:
 
 ```sh
-KESTREL_VALIDATE_OUTPUT=1 pnpm dev
+KESTREL_VALIDATE_OUTPUT=0 pnpm dev
 ```
 
-The variable only acts under `nuxt dev`; a production build ignores it. With the check on, a step whose result does
-not match the declared output ends the request with a `500` and the code `INTERNAL`, for the preset's steps as well as
-for your own, so use it while you write a step of your own or a pipeline override, not as a default setting. Any other
-value, or none, leaves the check off.
+Any other value, or none, leaves the check on.
 
 ### Adding an endpoint of your own
 
