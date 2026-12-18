@@ -223,7 +223,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <th scope="col">{{ t('images.colSize') }}</th>
           <th scope="col">{{ t('images.colSource') }}</th>
           <th scope="col">{{ t('images.colUsed') }}</th>
-          <th scope="col">{{ t('images.colVariants') }}</th>
+          <th scope="col" class="images__num">{{ t('images.colReady') }}</th>
+          <th scope="col" class="images__num">{{ t('images.colPending') }}</th>
+          <th scope="col" class="images__num">{{ t('images.colRetrying') }}</th>
+          <th scope="col" class="images__num">{{ t('images.colFailed') }}</th>
         </template>
         <template #body>
           <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
@@ -234,11 +237,13 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <td>{{ dimensions(row) }}</td>
             <td>{{ t(`images.source.${row.source}`) }}</td>
             <td>
-              <template v-if="row.source === 'default' && !row.used">{{ t('images.defaultUnused') }}</template>
-              <template v-else-if="row.used">{{ t('images.usedYes') }}</template>
+              <template v-if="row.used">{{ t('images.usedYes') }}</template>
               <template v-else>{{ t('images.usedNo') }}</template>
             </td>
-            <td>{{ row.variants.done }} / {{ row.variants.pending }} / {{ row.variants.error }} / {{ row.variants.failed }}</td>
+            <td class="images__num">{{ row.variants.done }}</td>
+            <td class="images__num">{{ row.variants.pending }}</td>
+            <td class="images__num">{{ row.variants.error }}</td>
+            <td class="images__num">{{ row.variants.failed }}</td>
           </tr>
         </template>
       </KestrelUiTable>
@@ -340,6 +345,11 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__section-head {
       @include mixins.section-head;
     }
+    &__num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
     &__section-title {
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);

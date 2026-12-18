@@ -37,7 +37,7 @@ async function onRepairPublicMedia() {
         <h2 class="delivery__section-title">{{ t('delivery.exportTitle') }}</h2>
         <KestrelUiButton type="button" size="sm" variant="secondary" :loading="exporting" @click="onExportMedia">{{ t('delivery.export') }}</KestrelUiButton>
       </div>
-      <p class="delivery__desc">{{ t('delivery.exportDesc') }}</p>
+      <p class="delivery__desc"><KestrelInlineCodeText :text="t('delivery.exportDesc')" /></p>
     </div>
   </section>
 </template>
