@@ -175,6 +175,7 @@ describe('KestrelUiDatePicker footer for a date and time', () => {
     const reason = document.body.querySelector('.ui-datepicker__time-missing')
     expect(reason?.textContent).toBe('Time missing')
     expect(footerButton('Apply').getAttribute('aria-describedby')).toBe(reason?.id)
+    expect(document.body.querySelector('.ui-datepicker__time-input input')?.getAttribute('aria-describedby')).toContain(reason?.id)
     typeTime('0815')
     await flushPromises()
     expect(document.body.querySelector('.ui-datepicker__time-missing')).toBeNull()
@@ -274,7 +275,8 @@ describe('Today and Now in the given time zone', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    process.env.TZ = processZone
+    if (processZone === undefined) delete process.env.TZ
+    else process.env.TZ = processZone
     resetLocalTimeZone()
   })
 

@@ -141,7 +141,8 @@
   (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, only after an edit and
   never while the field is read-only or disabled. A text that is no time of day is marked invalid with a message under
   the field and leaves the value unchanged; the component emits `invalid` with `true` then and with `false` once the
-  text is a time again or the bound value is set, so a surrounding field can hold back its own error message. Its
+  text is a time again or the bound value is set, so a surrounding field can hold back its own error message. The
+  exposed `showModel()` drops a typed text and shows the bound value again, for a parent that sets the same value. Its
   `step` prop sets the minutes between the listed times (default 30); a `step`, `min` or `max` attribute given for the
   browser's control in seconds no longer applies.
   Upgrade rule: none; a `step` given in seconds becomes a `step` in minutes by hand.

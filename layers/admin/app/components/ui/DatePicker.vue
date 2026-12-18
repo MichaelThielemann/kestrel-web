@@ -178,7 +178,7 @@ function apply() {
           <div class="ui-datepicker__time">
             <label :for="timeId" class="ui-datepicker__time-label">{{ t('datePicker.time') }}</label>
             <div class="ui-datepicker__time-input">
-              <UiTimeInput :id="timeId" ref="timeInput" v-model="draftTime" @invalid="timeInvalid = $event" />
+              <UiTimeInput :id="timeId" ref="timeInput" v-model="draftTime" :aria-describedby="timeMissing ? timeMissingId : undefined" @invalid="timeInvalid = $event" />
               <p v-if="timeMissing" :id="timeMissingId" class="ui-datepicker__time-missing">{{ t('datePicker.timeMissing') }}</p>
             </div>
             <UiButton size="sm" @click="pickNow">{{ t('datePicker.now') }}</UiButton>
