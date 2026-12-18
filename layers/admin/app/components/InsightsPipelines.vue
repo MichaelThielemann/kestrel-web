@@ -34,8 +34,8 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
       <p class="insights-pipelines__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
     </div>
 
-    <div class="u-scroll">
-      <KestrelUiTable class="insights-table">
+    <KestrelUiTableScroll class="u-scroll" :label="t('insights.tabs.pipelines')">
+      <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
           <th scope="col">{{ t('insights.colSteps') }}</th>
@@ -71,7 +71,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiTableScroll>
   </section>
 </template>
 

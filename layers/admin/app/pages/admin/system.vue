@@ -70,18 +70,23 @@ async function setTab(value: unknown) {
 
 <template>
   <section class="system">
-    <h1 ref="titleRef" class="system__title" tabindex="-1">{{ t('system.title') }}</h1>
+    <KestrelAdminBar>
+      <template #title>
+        <h1 ref="titleRef" class="admin-bar__title system__title" tabindex="-1">{{ t('system.title') }}</h1>
+      </template>
+      <template v-if="hasAccess" #tabs>
+        <KestrelUiTabList
+          class="system__tablist"
+          :tabs="tabItems"
+          :model-value="activeTab"
+          id-prefix="system"
+          :label="t('system.tabsLabel')"
+          @update:model-value="setTab"
+        />
+      </template>
+    </KestrelAdminBar>
 
     <div v-if="hasAccess" class="system__tabs">
-      <KestrelUiTabList
-        class="system__tablist"
-        :tabs="tabItems"
-        :model-value="activeTab"
-        id-prefix="system"
-        :label="t('system.tabsLabel')"
-        @update:model-value="setTab"
-      />
-
       <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
         <template v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
@@ -107,31 +112,15 @@ async function setTab(value: unknown) {
 
 #{$root} {
   .system {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-6);
-    min-height: 0;
-    overflow: hidden;
-    @include mixins.focus-room;
+    @include mixins.page-frame;
 
-    &__title {
-      flex: 0 0 auto;
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
+    &__tablist {
+      max-width: 100%;
     }
 
     &__tabs {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-6);
-    }
-
-    &__tablist {
-      flex: 0 0 auto;
-      margin-block-end: var(--k-space-8);
+      @include mixins.page-body;
+      overflow: hidden;
     }
 
     &__panel {
@@ -140,6 +129,7 @@ async function setTab(value: unknown) {
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      @include mixins.focus-room;
 
       &[hidden] {
         display: none;
@@ -147,11 +137,12 @@ async function setTab(value: unknown) {
 
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: var(--k-focus-offset);
+        outline-offset: calc(-1 * var(--k-focus-width));
       }
     }
 
     &__missing {
+      padding: var(--k-space-12);
       color: var(--k-text-secondary);
     }
   }

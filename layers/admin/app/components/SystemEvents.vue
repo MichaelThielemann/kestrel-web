@@ -143,16 +143,16 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         </KestrelUiButton>
       </div>
 
-      <div v-if="canDead" class="u-scroll">
+      <KestrelUiTableScroll v-if="canDead" class="u-scroll" :label="t('system.tabs.events')">
         <KestrelUiTable>
           <template #head>
-            <th>{{ t('events.colEvent') }}</th>
-            <th>{{ t('events.colPipeline') }}</th>
-            <th>{{ t('events.colRun') }}</th>
-            <th>{{ t('events.colAttempts') }}</th>
-            <th>{{ t('events.colError') }}</th>
-            <th>{{ t('events.colFailedAt') }}</th>
-            <th>{{ t('events.colCreatedAt') }}</th>
+            <th scope="col">{{ t('events.colEvent') }}</th>
+            <th scope="col">{{ t('events.colPipeline') }}</th>
+            <th scope="col">{{ t('events.colRun') }}</th>
+            <th scope="col">{{ t('events.colAttempts') }}</th>
+            <th scope="col">{{ t('events.colError') }}</th>
+            <th scope="col">{{ t('events.colFailedAt') }}</th>
+            <th scope="col">{{ t('events.colCreatedAt') }}</th>
             <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
           </template>
           <template #body>
@@ -184,7 +184,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             </tr>
           </template>
         </KestrelUiTable>
-      </div>
+      </KestrelUiTableScroll>
     </template>
 
     <KestrelUiDialog :open="confirmRetryAll" :title="t('events.retryAll')" @update:open="(v) => { if (!v) confirmRetryAll = false }">
@@ -244,9 +244,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
     &__error {
       max-width: 24rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     &__empty {

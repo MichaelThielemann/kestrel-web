@@ -15,7 +15,7 @@ import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ schema: SerializedCollection; locale?: string }>()
+const props = defineProps<{ schema: SerializedCollection; locale?: string; title?: string }>()
 
 const { t, lang } = useT()
 const { locales, primary } = useContentLocales()
@@ -113,143 +113,148 @@ await fetchRows()
 
 <template>
   <div class="list">
-    <div class="list__bar">
-      <div v-if="locale" class="list__locales" role="group" :aria-label="t('a11y.contentLocale')">
-        <NuxtLink
-          v-for="loc in locales"
-          :key="loc"
-          :to="`/admin/${collection}?locale=${loc}`"
-          class="list__locale"
-          :class="{ 'list__locale--active': loc === locale }"
-          :aria-current="loc === locale ? 'true' : undefined"
-        >{{ loc.toUpperCase() }}</NuxtLink>
+    <KestrelAdminBar :title="title ?? pluralLabel">
+      <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" size="sm" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
+    </KestrelAdminBar>
+
+    <div class="list__body">
+      <div class="list__bar">
+        <div v-if="locale" class="list__locales" role="group" :aria-label="t('a11y.contentLocale')">
+          <NuxtLink
+            v-for="loc in locales"
+            :key="loc"
+            :to="`/admin/${collection}?locale=${loc}`"
+            class="list__locale"
+            :aria-current="loc === locale ? 'true' : undefined"
+          >{{ loc.toUpperCase() }}</NuxtLink>
+        </div>
+
+        <KestrelUiButtonGroup v-if="hasTree" v-model="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" />
+
+        <label class="list__search">
+          <span class="list__vh">{{ t('list.search') }}</span>
+          <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
+        </label>
+
+        <KestrelCollectionListBulkBar
+          v-if="selected.size"
+          :count="selected.size"
+          :has-workflow="!!workflow"
+          :can-update="canBulkUpdate"
+          :can-delete="canBulkDelete"
+          :busy="opsBusy"
+          @set-status="(live) => setStatus([...selected], live, locale)"
+          @delete="askDelete([...selected])"
+          @clear="clearSelection"
+        />
       </div>
 
-      <KestrelUiButtonGroup v-if="hasTree" v-model="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" />
+      <KestrelUiAlert v-if="error" variant="error" class="list__error">
+        {{ error }}
+        <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
+      </KestrelUiAlert>
 
-      <label class="list__search">
-        <span class="list__vh">{{ t('list.search') }}</span>
-        <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
-      </label>
-
-      <KestrelCollectionListBulkBar
-        v-if="selected.size"
-        :count="selected.size"
-        :has-workflow="!!workflow"
-        :can-update="canBulkUpdate"
-        :can-delete="canBulkDelete"
-        :busy="opsBusy"
-        @set-status="(live) => setStatus([...selected], live, locale)"
-        @delete="askDelete([...selected])"
-        @clear="clearSelection"
-      />
-
-      <NuxtLink v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" class="list__new">{{ newLabel }}</NuxtLink>
-    </div>
-
-    <KestrelUiAlert v-if="error" variant="error" class="list__error">
-      {{ error }}
-      <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
-    </KestrelUiAlert>
-
-    <KestrelCollectionTree
-      v-if="showTree"
-      ref="treeRef"
-      :collection="collection"
-      :locale="locale ?? primary"
-      :locale-query="localeQuery"
-      :label="pluralLabel"
-      :live-label="liveLabel"
-      :busy="rowsBusy"
-      :search="search"
-      :can-duplicate="canDuplicate"
-      :duplicating-id="duplicatingId"
-      @delete="askDelete"
-      @duplicate="duplicate"
-    />
-
-    <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" class="list__error">
-      {{ t('list.searchPageOnly') }}
-      <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
-    </KestrelUiAlert>
-
-    <div v-if="!showTree" class="u-scroll">
-      <KestrelCollectionListTable
-        :rows="filteredRows"
-        :columns="columns"
+      <KestrelCollectionTree
+        v-if="showTree"
+        ref="treeRef"
         :collection="collection"
+        :locale="locale ?? primary"
         :locale-query="localeQuery"
-        :locale="locale"
-        :primary-locale="primary"
-        :fallback-titles="searchTitles"
-        :sort="sort"
+        :label="pluralLabel"
+        :live-label="liveLabel"
         :busy="rowsBusy"
-        :selected="selected"
-        :all-selected="allSelected"
-        :header-indeterminate="headerIndeterminate"
-        :status-choices="statusChoices"
-        :workflow="workflow"
+        :search="search"
         :can-duplicate="canDuplicate"
         :duplicating-id="duplicatingId"
-        @sort="setSort"
-        @toggle-row="toggleRow"
-        @toggle-all="toggleAll"
         @delete="askDelete"
         @duplicate="duplicate"
       />
 
-      <p v-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">
-        <KestrelUiSpinner v-if="searchScope === 'loading'" :size="16" />{{ searchLabel }}
-      </p>
-      <p v-else-if="!filteredRows.length && !error && searchScope === 'loading'" class="list__searching">
-        <KestrelUiSpinner :size="16" />{{ searchLabel }}
-      </p>
-      <KestrelUiEmptyState
-        v-else-if="!filteredRows.length && !error && searchScope !== 'none'"
-        icon="search"
-        :title="t('list.noSearchMatch.title')"
-        :description="searchScope === 'all' ? t('list.noSearchMatch.anyPage', { query: search.trim() }) : t('list.noSearchMatch.desc', { query: search })"
+      <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" class="list__error">
+        {{ t('list.searchPageOnly') }}
+        <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
+      </KestrelUiAlert>
+
+      <KestrelUiTableScroll v-if="!showTree" class="u-scroll" :label="pluralLabel">
+        <KestrelCollectionListTable
+          v-if="filteredRows.length > 0"
+          :rows="filteredRows"
+          :columns="columns"
+          :collection="collection"
+          :locale-query="localeQuery"
+          :locale="locale"
+          :primary-locale="primary"
+          :fallback-titles="searchTitles"
+          :sort="sort"
+          :busy="rowsBusy"
+          :selected="selected"
+          :all-selected="allSelected"
+          :header-indeterminate="headerIndeterminate"
+          :status-choices="statusChoices"
+          :workflow="workflow"
+          :can-duplicate="canDuplicate"
+          :duplicating-id="duplicatingId"
+          @sort="setSort"
+          @toggle-row="toggleRow"
+          @toggle-all="toggleAll"
+          @delete="askDelete"
+          @duplicate="duplicate"
+        />
+
+        <p v-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">
+          <KestrelUiSpinner v-if="searchScope === 'loading'" :size="16" />{{ searchLabel }}
+        </p>
+        <p v-else-if="!filteredRows.length && !error && searchScope === 'loading'" class="list__searching">
+          <KestrelUiSpinner :size="16" />{{ searchLabel }}
+        </p>
+        <KestrelUiEmptyState
+          v-else-if="!filteredRows.length && !error && searchScope !== 'none'"
+          icon="search"
+          :title="t('list.noSearchMatch.title')"
+          :description="searchScope === 'all' ? t('list.noSearchMatch.anyPage', { query: search.trim() }) : t('list.noSearchMatch.desc', { query: search })"
+        />
+        <KestrelUiEmptyState
+          v-else-if="!rows.length && !error"
+          icon="file-text"
+          :title="t('list.empty.title')"
+          :description="t('list.empty.desc', { name: pluralLabel })"
+        >
+          <template #action>
+            <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
+          </template>
+        </KestrelUiEmptyState>
+      </KestrelUiTableScroll>
+
+      <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
+
+      <KestrelCollectionListPager
+        v-if="!showTree && !searchAcross"
+        :page="page"
+        :total-pages="totalPages"
+        :total="total"
+        :per-page="perPage"
+        @update:page="setPage"
+        @update:per-page="setPerPage"
       />
-      <KestrelUiEmptyState
-        v-else-if="!rows.length && !error"
-        icon="file-text"
-        :title="t('list.empty.title')"
-        :description="t('list.empty.desc', { name: pluralLabel })"
-      >
-        <template #action>
-          <NuxtLink v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" class="list__new">{{ newLabel }}</NuxtLink>
-        </template>
-      </KestrelUiEmptyState>
+
+      <KestrelCollectionDeleteDialog
+        :open="deleteOpen"
+        :report="deleteReport"
+        :busy="opsBusy"
+        :error="opsError"
+        :error-tone="opsErrorTone"
+        :collection="collection"
+        :conflicts="deleteConflicts"
+        :outcome="deleteOutcome"
+        @update:open="deleteOpen = $event"
+        @confirm="confirmDelete"
+      />
     </div>
-
-    <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
-
-    <KestrelCollectionListPager
-      v-if="!showTree && !searchAcross"
-      :page="page"
-      :total-pages="totalPages"
-      :total="total"
-      :per-page="perPage"
-      @update:page="setPage"
-      @update:per-page="setPerPage"
-    />
-
-    <KestrelCollectionDeleteDialog
-      :open="deleteOpen"
-      :report="deleteReport"
-      :busy="opsBusy"
-      :error="opsError"
-      :error-tone="opsErrorTone"
-      :collection="collection"
-      :conflicts="deleteConflicts"
-      :outcome="deleteOutcome"
-      @update:open="deleteOpen = $event"
-      @confirm="confirmDelete"
-    />
   </div>
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -273,9 +278,12 @@ await fetchRows()
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
+
+    &__body {
+      @include mixins.page-body;
+    }
 
     &__bar,
     &__bulkbar,
@@ -295,26 +303,38 @@ await fetchRows()
       gap: var(--k-space-4);
     }
     &__locale {
-      padding: var(--k-space-4) var(--k-space-6);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-sm);
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--k-h-control-sm);
+      padding: 0 var(--k-space-8);
+      border: var(--k-line) solid var(--k-border-strong);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
       text-decoration: none;
 
-      &--active {
-        background: var(--k-bg-surface);
+      @include mixins.hover {
         color: var(--k-text);
+        border-color: var(--k-text-muted);
+      }
+
+      &[aria-current='true'] {
+        border-color: var(--k-accent);
+        box-shadow: inset 0 0 0 var(--k-line) var(--k-accent);
+        background: var(--k-accent-tint);
+        color: var(--k-text);
+        font-weight: var(--k-weight-semibold);
       }
     }
 
     &__search {
       display: inline-flex;
       align-items: center;
-      width: 16rem;
-      max-width: 40vw;
+      flex: 0 1 16rem;
+      min-width: 10rem;
     }
 
     &__searching,
@@ -333,22 +353,6 @@ await fetchRows()
     &__searching {
       justify-content: center;
       padding: calc(var(--k-space-16) * 2) var(--k-space-10);
-    }
-
-    &__new {
-      margin-left: auto;
-      padding: var(--k-space-6) var(--k-space-10);
-      border-radius: var(--k-radius-md);
-      background: var(--k-accent);
-      color: var(--k-on-accent);
-      text-decoration: none;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-
-      &:hover {
-        background: var(--k-accent-hover);
-      }
     }
   }
 }

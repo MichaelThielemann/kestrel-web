@@ -52,7 +52,7 @@ async function rebuild() {
       <p v-if="report.conflicts.length === 0" class="paths__desc">{{ t('paths.noConflicts') }}</p>
       <template v-else>
         <p class="paths__desc">{{ t('paths.conflictsHint') }}</p>
-        <div class="paths__scroll">
+        <KestrelUiTableScroll class="paths__scroll" :label="t('paths.rebuildTitle')">
           <KestrelUiTable :sticky="false">
             <template #head>
               <th scope="col">{{ t('paths.colPath') }}</th>
@@ -77,7 +77,7 @@ async function rebuild() {
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </template>
     </div>
   </section>
@@ -115,7 +115,6 @@ async function rebuild() {
     }
     &__scroll {
       max-height: 20rem;
-      overflow: auto;
     }
     &__path {
       overflow-wrap: anywhere;

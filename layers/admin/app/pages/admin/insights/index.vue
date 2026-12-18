@@ -30,37 +30,39 @@ function onTabSelect(id: string) {
 
 <template>
   <section class="insights">
-    <header class="insights__head">
-      <h1 class="insights__title">{{ t('insights.title') }}</h1>
-      <p v-if="manifest" class="insights__meta">{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t(manifest.modules.length === 1 ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: manifest.modules.length }) }} · {{ t(manifest.pipelines.length === 1 ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: manifest.pipelines.length }) }}</p>
-    </header>
+    <KestrelAdminBar :title="t('insights.title')">
+      <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ t(manifest.modules.length === 1 ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: manifest.modules.length }) }} · {{ t(manifest.pipelines.length === 1 ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: manifest.pipelines.length }) }}</template>
+      <template v-if="hasManifestCapability && !['notFound', 'forbidden', 'error'].includes(availability) && manifest" #tabs>
+        <KestrelUiTabList
+          class="insights__tablist"
+          :tabs="tabItems"
+          :model-value="activeTab"
+          id-prefix="insights"
+          :label="t('insights.tabsLabel')"
+          @update:model-value="onTabSelect"
+        />
+      </template>
+    </KestrelAdminBar>
 
-    <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
+    <div class="insights__body">
+      <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
-    <p v-if="!hasManifestCapability" class="insights__missing">{{ t('capability.unavailable') }}</p>
-    <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="availability === 'error'" variant="error">{{ error }}</KestrelUiAlert>
+      <p v-if="!hasManifestCapability" class="insights__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="availability === 'error'" variant="error">{{ error }}</KestrelUiAlert>
 
-    <div v-else-if="manifest" class="insights__tabs">
-      <KestrelUiTabList
-        class="insights__tablist"
-        :tabs="tabItems"
-        :model-value="activeTab"
-        id-prefix="insights"
-        :label="t('insights.tabsLabel')"
-        @update:model-value="onTabSelect"
-      />
-
-      <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">
-        <template v-if="tab === activeTab">
-          <KestrelInsightsConfig v-if="tab === 'config'" :manifest="manifest" />
-          <KestrelInsightsModules v-else-if="tab === 'modules'" :manifest="manifest" />
-          <KestrelInsightsPipelines v-else-if="tab === 'pipelines'" :manifest="manifest" />
-          <KestrelInsightsTriggers v-else-if="tab === 'triggers'" :manifest="manifest" />
-          <KestrelInsightsLive v-else-if="tab === 'live'" :manifest="manifest" />
-          <KestrelInsightsGraph v-else-if="tab === 'graph'" :manifest="manifest" />
-        </template>
+      <div v-else-if="manifest" class="insights__tabs">
+        <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">
+          <template v-if="tab === activeTab">
+            <KestrelInsightsConfig v-if="tab === 'config'" :manifest="manifest" />
+            <KestrelInsightsModules v-else-if="tab === 'modules'" :manifest="manifest" />
+            <KestrelInsightsPipelines v-else-if="tab === 'pipelines'" :manifest="manifest" />
+            <KestrelInsightsTriggers v-else-if="tab === 'triggers'" :manifest="manifest" />
+            <KestrelInsightsLive v-else-if="tab === 'live'" :manifest="manifest" />
+            <KestrelInsightsGraph v-else-if="tab === 'graph'" :manifest="manifest" />
+          </template>
+        </div>
       </div>
     </div>
   </section>
@@ -72,31 +74,15 @@ function onTabSelect(id: string) {
 
 #{$root} {
   .insights {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-6);
-    min-height: 0;
-    overflow: hidden;
-    @include mixins.focus-room;
+    @include mixins.page-frame;
 
-    &__head {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: var(--k-space-6) var(--k-space-10);
+    &__tablist {
+      max-width: 100%;
     }
 
-    &__title {
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
-    }
-
-    &__meta {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
+    &__body {
+      @include mixins.page-body;
+      overflow: hidden;
     }
 
     &__missing {
@@ -108,12 +94,6 @@ function onTabSelect(id: string) {
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-6);
-    }
-
-    &__tablist {
-      flex: 0 0 auto;
-      margin-block-end: var(--k-space-8);
     }
 
     &__panel {
@@ -122,6 +102,7 @@ function onTabSelect(id: string) {
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      @include mixins.focus-room;
 
       &[hidden] {
         display: none;
@@ -129,10 +110,9 @@ function onTabSelect(id: string) {
 
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: var(--k-focus-offset);
+        outline-offset: calc(-1 * var(--k-focus-width));
       }
     }
-
   }
 }
 </style>

@@ -97,11 +97,11 @@ function absolute(ms: number): string { return formatDateTime(ms) }
 
       <div>
         <h2 class="migrations__subtitle">{{ t('migrations.pendingTitle') }}</h2>
-        <div class="u-scroll">
+        <KestrelUiTableScroll class="u-scroll" :label="t('migrations.pendingTitle')">
           <KestrelUiTable>
             <template #head>
-              <th>{{ t('migrations.colId') }}</th>
-              <th>{{ t('migrations.colCollection') }}</th>
+              <th scope="col">{{ t('migrations.colId') }}</th>
+              <th scope="col">{{ t('migrations.colCollection') }}</th>
             </template>
             <template #body>
               <tr v-for="m in list.pending" :key="m.id">
@@ -113,18 +113,18 @@ function absolute(ms: number): string { return formatDateTime(ms) }
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
 
       <div>
         <h2 class="migrations__subtitle">{{ t('migrations.appliedTitle') }}</h2>
-        <div class="u-scroll">
+        <KestrelUiTableScroll class="u-scroll" :label="t('migrations.appliedTitle')">
           <KestrelUiTable>
             <template #head>
-              <th>{{ t('migrations.colId') }}</th>
-              <th>{{ t('migrations.colAppliedAt') }}</th>
-              <th>{{ t('migrations.colDocuments') }}</th>
-              <th>{{ t('migrations.colDuration') }}</th>
+              <th scope="col">{{ t('migrations.colId') }}</th>
+              <th scope="col">{{ t('migrations.colAppliedAt') }}</th>
+              <th scope="col">{{ t('migrations.colDocuments') }}</th>
+              <th scope="col">{{ t('migrations.colDuration') }}</th>
             </template>
             <template #body>
               <tr v-for="entry in list.applied" :key="entry.id">
@@ -138,7 +138,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
     </template>
 

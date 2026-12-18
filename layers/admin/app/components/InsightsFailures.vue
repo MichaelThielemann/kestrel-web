@@ -17,8 +17,8 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
   <div class="insights-live__section">
     <h2 class="insights-live__title">{{ t('insights.failuresTitle') }}</h2>
     <KestrelUiEmptyState v-if="failures.length === 0" icon="check" :title="t('insights.noFailures')" :description="t('insights.noFailuresHint')" />
-    <div v-else class="u-scroll">
-      <KestrelUiTable class="insights-table">
+    <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.failuresTitle')">
+      <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colWhen') }}</th>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
@@ -42,7 +42,7 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiTableScroll>
   </div>
 </template>
 

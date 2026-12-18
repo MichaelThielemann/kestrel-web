@@ -28,6 +28,7 @@ const def = computed(() => collections.value.find((c) => c.name === collection) 
 const hasCapability = computed(() => def.value !== null && capabilities.hasVerb(collection, def.value.mode === 'single' ? 'get' : 'listAll'))
 
 const listLocale = computed(() => (def.value?.translatable ? (localeParam.value || primary.value) : undefined))
+const pluralTitle = computed(() => resolveLocalized(def.value?.label?.plural, lang.value) ?? humanizeFieldName(collection))
 const singletonTitle = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
 
 if (def.value?.mode === 'single' && def.value.placement === 'system') {
@@ -38,11 +39,11 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
 <template>
   <section class="collection">
     <template v-if="!def">
-      <h1 class="collection__title">{{ collection }}</h1>
+      <KestrelAdminBar :title="collection" />
       <p class="collection__missing">{{ t('collection.unknown', { name: collection }) }}</p>
     </template>
     <template v-else-if="!hasCapability">
-      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? humanizeFieldName(collection) }}</h1>
+      <KestrelAdminBar :title="pluralTitle" />
       <p class="collection__missing">{{ t('capability.unavailable') }}</p>
     </template>
 
@@ -50,10 +51,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
       <KestrelSingletonEditor v-if="def.placement !== 'system'" :collection="collection" :title="singletonTitle" :locale-param="def.translatable ? localeParam : undefined" />
     </template>
 
-    <template v-else>
-      <h1 class="collection__title">{{ resolveLocalized(def.label?.plural, lang) ?? humanizeFieldName(collection) }}</h1>
-      <KestrelCollectionList :schema="def" :locale="listLocale" />
-    </template>
+    <KestrelCollectionList v-else :schema="def" :locale="listLocale" :title="pluralTitle" />
   </section>
 </template>
 
@@ -65,18 +63,19 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
   .collection {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-6);
     min-height: 0;
     overflow: hidden;
-    @include mixins.focus-room;
 
-    &__title {
-      flex: 0 0 auto;
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
+    &:has(> .admin-bar, > .list) {
+      @include mixins.page-frame;
     }
+
+    &:not(:has(> .admin-bar, > .list)) {
+      @include mixins.focus-room;
+    }
+
     &__missing {
+      padding: var(--k-space-12);
       color: var(--k-text-secondary);
     }
   }

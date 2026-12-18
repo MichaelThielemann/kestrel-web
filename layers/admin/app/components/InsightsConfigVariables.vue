@@ -46,7 +46,7 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
         :aria-labelledby="scroll ? undefined : labelledBy"
         :aria-label="scroll ? undefined : regionLabel"
       >
-        <KestrelUiTable class="insights-table" :sticky="scroll" :aria-labelledby="labelledBy">
+        <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
           <template #head>
             <th scope="col" class="insights-config__col-path">{{ t('insights.colVariable') }}</th>
             <th scope="col" class="insights-config__col-type">{{ t('insights.colType') }}</th>

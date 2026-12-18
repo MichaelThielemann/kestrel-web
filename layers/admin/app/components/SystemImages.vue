@@ -212,15 +212,15 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: orphanCount, variants: status.orphaned.variants }) }}</p>
       </div>
 
-      <div class="images__scroll">
+      <KestrelUiTableScroll class="images__scroll" :label="t('images.title')">
         <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
         <KestrelUiTable v-else :sticky="false">
           <template #head>
-            <th>{{ t('images.colName') }}</th>
-            <th>{{ t('images.colSize') }}</th>
-            <th>{{ t('images.colSource') }}</th>
-            <th>{{ t('images.colUsed') }}</th>
-            <th>{{ t('images.colVariants') }}</th>
+            <th scope="col">{{ t('images.colName') }}</th>
+            <th scope="col">{{ t('images.colSize') }}</th>
+            <th scope="col">{{ t('images.colSource') }}</th>
+            <th scope="col">{{ t('images.colUsed') }}</th>
+            <th scope="col">{{ t('images.colVariants') }}</th>
           </template>
           <template #body>
             <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
@@ -239,7 +239,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             </tr>
           </template>
         </KestrelUiTable>
-      </div>
+      </KestrelUiTableScroll>
 
       <div class="images__section">
         <div class="images__section-head">
@@ -381,7 +381,6 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__scroll {
       flex: 0 1 auto;
       min-height: 0;
-      overflow: auto;
     }
 
     &__row--orphaned td:first-child {

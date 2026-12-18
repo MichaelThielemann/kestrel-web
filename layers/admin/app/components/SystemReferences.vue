@@ -108,11 +108,11 @@ function linkProblem(link: BrokenLink): string {
         </div>
         <KestrelUiAlert v-if="refsError" variant="error">{{ refsError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
-        <div v-else class="refs__table"><KestrelUiTable :sticky="false">
+        <KestrelUiTable v-else :sticky="false" stack class="refs__table">
           <template #head>
-            <th>{{ t('refs.colReferrer') }}</th>
-            <th>{{ t('refs.colField') }}</th>
-            <th>{{ t('refs.colTarget') }}</th>
+            <th scope="col">{{ t('refs.colReferrer') }}</th>
+            <th scope="col">{{ t('refs.colField') }}</th>
+            <th scope="col">{{ t('refs.colTarget') }}</th>
           </template>
           <template #body>
             <tr v-for="(r, i) in refs" :key="i">
@@ -121,7 +121,7 @@ function linkProblem(link: BrokenLink): string {
               <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
             </tr>
           </template>
-        </KestrelUiTable></div>
+        </KestrelUiTable>
       </section>
 
       <section v-if="hasLinks" class="refs__section">
@@ -131,11 +131,11 @@ function linkProblem(link: BrokenLink): string {
         </div>
         <KestrelUiAlert v-if="linksError" variant="error">{{ linksError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
-        <div v-else class="refs__table"><KestrelUiTable :sticky="false">
+        <KestrelUiTable v-else :sticky="false" stack class="refs__table">
           <template #head>
-            <th>{{ t('refs.colReferrer') }}</th>
-            <th>{{ t('references.links.colUrl') }}</th>
-            <th>{{ t('references.links.colStatus') }}</th>
+            <th scope="col">{{ t('refs.colReferrer') }}</th>
+            <th scope="col">{{ t('references.links.colUrl') }}</th>
+            <th scope="col">{{ t('references.links.colStatus') }}</th>
           </template>
           <template #body>
             <tr v-for="(l, i) in links" :key="i">
@@ -144,7 +144,7 @@ function linkProblem(link: BrokenLink): string {
               <td>{{ linkProblem(l) }}</td>
             </tr>
           </template>
-        </KestrelUiTable></div>
+        </KestrelUiTable>
       </section>
     </div>
   </section>
@@ -187,8 +187,6 @@ function linkProblem(link: BrokenLink): string {
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
-    &__table { overflow-x: auto; }
-    &__table .ui-table { min-width: 40rem; }
     &__link {
       color: var(--k-accent);
       text-decoration: none;

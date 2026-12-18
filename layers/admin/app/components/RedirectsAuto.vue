@@ -28,7 +28,7 @@ onMounted(() => { void load() })
     <p class="redirects-auto__desc">{{ t('redirects.auto.desc') }}</p>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
     <p v-else-if="!loading && items.length === 0" class="redirects-auto__empty">{{ t('redirects.auto.empty') }}</p>
-    <div v-else class="redirects-auto__scroll">
+    <KestrelUiTableScroll v-else class="redirects-auto__scroll" :label="t('redirects.auto.title')">
       <KestrelUiTable :sticky="false">
         <template #head>
           <th scope="col">{{ t('redirects.auto.from') }}</th>
@@ -54,7 +54,7 @@ onMounted(() => { void load() })
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiTableScroll>
     <KestrelUiDialog :open="pending !== null" :title="t('redirects.auto.confirmTitle')" :description="t('redirects.auto.confirm', { from: pending ?? '' })" @update:open="(open) => { if (!open) pending = null }">
       <template #footer>
         <KestrelUiButton variant="ghost" @click="pending = null">{{ t('common.cancel') }}</KestrelUiButton>
@@ -92,7 +92,6 @@ onMounted(() => { void load() })
     }
     &__scroll {
       max-height: 20rem;
-      overflow: auto;
     }
     &__path {
       overflow-wrap: anywhere;

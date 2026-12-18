@@ -68,15 +68,15 @@ const { formatDate } = useAdminFormat()
 
     <KestrelUiAlert v-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
 
-    <div v-else class="u-scroll">
+    <KestrelUiTableScroll v-else class="u-scroll" :label="t('users.title')">
       <KestrelUiTable>
         <template #head>
-          <th>{{ t('users.colUsername') }}</th>
-          <th>{{ t('users.colRoles') }}</th>
-          <th>{{ t('users.colActive') }}</th>
-          <th v-if="enrolled !== null">{{ t('users.colSecondFactor') }}</th>
-          <th>{{ t('users.colCreated') }}</th>
-          <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+          <th scope="col">{{ t('users.colUsername') }}</th>
+          <th scope="col">{{ t('users.colRoles') }}</th>
+          <th scope="col">{{ t('users.colActive') }}</th>
+          <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+          <th scope="col">{{ t('users.colCreated') }}</th>
+          <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
         </template>
         <template #body>
           <tr v-for="u in users" :key="u.id">
@@ -99,7 +99,7 @@ const { formatDate } = useAdminFormat()
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiTableScroll>
 
     <KestrelUserNewDialog v-model:open="newOpen" @created="load" />
     <KestrelUserEditDialog

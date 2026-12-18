@@ -30,8 +30,8 @@ const filtered = computed(() => {
       <p class="insights-modules__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: modules.length }) }}</p>
     </div>
 
-    <div class="u-scroll">
-      <KestrelUiTable class="insights-table">
+    <KestrelUiTableScroll class="u-scroll" :label="t('insights.tabs.modules')">
+      <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colModule') }}</th>
           <th scope="col">{{ t('insights.colVersion') }}</th>
@@ -77,7 +77,7 @@ const filtered = computed(() => {
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiTableScroll>
   </section>
 </template>
 

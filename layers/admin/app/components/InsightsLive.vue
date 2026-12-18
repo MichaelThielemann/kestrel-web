@@ -83,8 +83,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.colPipelines') }}</h2>
-        <div class="u-scroll">
-          <KestrelUiTable class="insights-table">
+        <KestrelUiTableScroll class="u-scroll" :label="t('insights.colPipelines')">
+          <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col" class="insights-num">{{ t('insights.colRuns') }}</th>
@@ -106,13 +106,13 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.colSteps') }}</h2>
-        <div class="u-scroll">
-          <KestrelUiTable class="insights-table">
+        <KestrelUiTableScroll class="u-scroll" :label="t('insights.colSteps')">
+          <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col">{{ t('insights.colSteps') }}</th>
@@ -134,14 +134,14 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.eventsTitle') }}</h2>
         <div v-if="stats.events.length === 0" class="insights-live__empty">{{ t('insights.noEvents') }}</div>
-        <div v-else class="u-scroll">
-          <KestrelUiTable class="insights-table">
+        <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.eventsTitle')">
+          <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colEvent') }}</th>
               <th scope="col" class="insights-num">{{ t('insights.colCount') }}</th>
@@ -155,14 +155,14 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
 
       <div class="insights-live__section">
         <h2 class="insights-live__title">{{ t('insights.rateLimitTitle') }}</h2>
         <div v-if="stats.ratelimit.length === 0" class="insights-live__empty">{{ t('insights.noRateLimitBuckets') }}</div>
-        <div v-else class="u-scroll">
-          <KestrelUiTable class="insights-table">
+        <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.rateLimitTitle')">
+          <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colKey') }}</th>
               <th scope="col" class="insights-num">{{ t('insights.colRemaining') }}</th>
@@ -176,7 +176,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               </tr>
             </template>
           </KestrelUiTable>
-        </div>
+        </KestrelUiTableScroll>
       </div>
     </template>
   </section>

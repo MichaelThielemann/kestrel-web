@@ -76,9 +76,7 @@ function onCopy(): void {
       flex: 0 1 auto;
       min-width: 0;
       max-width: 100%;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
       vertical-align: bottom;
       font-family: var(--k-font-mono);
       font-size: var(--k-text-sm);

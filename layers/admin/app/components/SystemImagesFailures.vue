@@ -18,7 +18,7 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
     <KestrelUiEmptyState v-if="recent.length === 0" icon="check" :title="t('images.noFailures')" :description="t('images.noFailuresHint')" />
     <template v-else>
       <p class="images-failures__count">{{ t('images.failedCount', { variants, shown: recent.length }) }}</p>
-      <div class="images-failures__scroll">
+      <KestrelUiTableScroll class="images-failures__scroll" :label="t('images.failedTitle')">
         <KestrelUiTable :sticky="false">
           <template #head>
             <th scope="col">{{ t('images.colMedia') }}</th>
@@ -39,7 +39,7 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
             </tr>
           </template>
         </KestrelUiTable>
-      </div>
+      </KestrelUiTableScroll>
     </template>
   </div>
 </template>
@@ -61,15 +61,12 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
 
     &__scroll {
       max-height: 18rem;
-      overflow: auto;
     }
 
     &__media {
       display: inline-block;
       max-width: 14rem;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
       vertical-align: bottom;
     }
 
