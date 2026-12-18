@@ -14,7 +14,7 @@ export const MULTI_VERBS = [
   "presence", "leavePresence",
 ] as const;
 
-export const SINGLE_VERBS = ["get", "getAny", "set"] as const;
+export const SINGLE_VERBS = ["get", "getAny", "set", "presence", "leavePresence"] as const;
 
 export type MultiVerb = (typeof MULTI_VERBS)[number];
 export type SingleVerb = (typeof SINGLE_VERBS)[number];
@@ -47,15 +47,14 @@ export function collectionVerbs(
   ui?: WorkflowUi,
   customFields?: Record<string, string>,
 ): Partial<Record<CollectionVerb, string>> {
-  if (name === "settings") return { ...SETTINGS_PIPELINES };
-  if (name === "redirects") return { ...REDIRECTS_PIPELINES };
+  const presence = presencePipelineNames(name);
+  const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave };
+  if (name === "settings") return { ...SETTINGS_PIPELINES, ...presenceVerbs };
+  if (name === "redirects") return { ...REDIRECTS_PIPELINES, ...presenceVerbs };
   if (!isGenericCollection(name)) return {};
 
-  const verbs = namesOf(collectionPipelines(name, model, ui, customFields));
+  const verbs = { ...namesOf(collectionPipelines(name, model, ui, customFields)), ...presenceVerbs };
   if (model.kind === "multi") {
-    const presence = presencePipelineNames(name);
-    verbs.presence = presence.touch;
-    verbs.leavePresence = presence.leave;
     const revisionNames = revisionPipelineNames(name);
     verbs.revisions = revisionNames.revisions;
     verbs.revision = revisionNames.revision;

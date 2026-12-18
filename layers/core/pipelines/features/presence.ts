@@ -13,27 +13,30 @@ export interface PresencePipelineNames {
   leave: string;
 }
 
-/** The pipelines that mark the caller as present on a record of `name` and end that mark: `touch<Singular>Presence`, `leave<Singular>Presence`. */
+/** The pipelines that mark the caller as present on a record of `name`, or on a single collection itself, and end that mark: `touch<Singular>Presence`, `leave<Singular>Presence`. */
 export function presencePipelineNames(name: string): PresencePipelineNames {
   const { singular } = collectionNames(name);
   return { touch: `touch${singular}Presence`, leave: `leave${singular}Presence` };
 }
 
-/** The collections the `presence` feature covers: `pages` and every generic `multi` collection, whose records the record editor opens. */
-export function presenceCollections(collections: Record<string, CollectionModel>): string[] {
-  return Object.entries(collections).filter(([name, model]) => isGenericCollection(name) && model.kind === "multi").map(([name]) => name);
+/**
+ * The collections the `presence` feature covers: every collection with an editor. That is `pages`, every generic
+ * collection, `settings` (whose pipelines the preset always composes), and `redirects` while the `redirects` feature is on.
+ */
+export function presenceCollections(collections: Record<string, CollectionModel>, redirectsEnabled = false): string[] {
+  return [...Object.keys(collections).filter(isGenericCollection), "settings", ...(redirectsEnabled ? ["redirects"] : [])];
 }
 
 export default function presence(context: PresetContext): FeatureModule {
   const collections = context.collections ?? DEFAULT_COLLECTIONS;
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {};
   const triggers: TriggerConfig[] = [];
-  for (const name of presenceCollections(collections)) {
+  for (const name of presenceCollections(collections, context.redirectsEnabled === true)) {
     const names = presencePipelineNames(name);
     const guard: PresetEntry<PresetStep>[] = ["authn.requireUser", `authz.require:${name}.write`];
     pipelines[names.touch] = [...guard, `presence.touch:${name}`];
     pipelines[names.leave] = [...guard, `presence.leave:${name}`];
-    const path = `/${name}/:id/presence`;
+    const path = collections[name]?.kind === "multi" && isGenericCollection(name) ? `/${name}/:id/presence` : `/${name}/presence`;
     triggers.push({ http: `POST ${path}`, pipeline: names.touch }, { http: `DELETE ${path}`, pipeline: names.leave });
   }
   return {

@@ -326,6 +326,14 @@
         "set": {
           "method": "PUT",
           "path": "/settings"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/settings/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/settings/presence"
         }
       }
     },
@@ -469,6 +477,14 @@
         "set": {
           "method": "PUT",
           "path": "/redirects"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/redirects/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/redirects/presence"
         }
       }
     },

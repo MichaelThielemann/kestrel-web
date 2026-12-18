@@ -93,7 +93,7 @@ export const staticPipelineNames = [
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
-  "touchPagePresence", "leavePagePresence",
+  "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
 ] as const;
@@ -743,6 +743,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.eventsQueued = enabledFeatures.has("eventsQueue");
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
+  context.redirectsEnabled = enabledFeatures.has("redirects");
   context.migrateOnRestore = options.migrateOnRestore === true && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
@@ -774,10 +775,10 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     } catch (err) {
       sink.report({ code: "preset/merge-collision", pipeline: name, message: err instanceof Error ? err.message : String(err) });
     }
+    const presenceNames = presencePipelineNames(name);
+    composablePipelineNames.add(presenceNames.touch);
+    composablePipelineNames.add(presenceNames.leave);
     if (model.kind === "multi") {
-      const presenceNames = presencePipelineNames(name);
-      composablePipelineNames.add(presenceNames.touch);
-      composablePipelineNames.add(presenceNames.leave);
       const names = revisionPipelineNames(name);
       composablePipelineNames.add(names.revisions);
       composablePipelineNames.add(names.revision);

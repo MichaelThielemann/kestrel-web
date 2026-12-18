@@ -403,6 +403,18 @@
       "authz.require:pages.write",
       "presence.leave:pages"
     ],
+    "leaveRedirectsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "presence.leave:redirects"
+    ],
+    "leaveSettingsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "presence.leave:settings"
+    ],
     "listAllBlog": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1030,6 +1042,18 @@
       "authz.requireRole",
       "authz.require:pages.write",
       "presence.touch:pages"
+    ],
+    "touchRedirectsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "presence.touch:redirects"
+    ],
+    "touchSettingsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "presence.touch:settings"
     ],
     "trashMedia": [
       "authn.requireUser",
@@ -1859,6 +1883,22 @@
     {
       "http": "DELETE /blog/:id/presence",
       "pipeline": "leaveBlogPresence"
+    },
+    {
+      "http": "POST /settings/presence",
+      "pipeline": "touchSettingsPresence"
+    },
+    {
+      "http": "DELETE /settings/presence",
+      "pipeline": "leaveSettingsPresence"
+    },
+    {
+      "http": "POST /redirects/presence",
+      "pipeline": "touchRedirectsPresence"
+    },
+    {
+      "http": "DELETE /redirects/presence",
+      "pipeline": "leaveRedirectsPresence"
     }
   ]
 }

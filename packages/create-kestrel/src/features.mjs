@@ -31,7 +31,7 @@ export const FEATURE_SUMMARY = {
   eventsQueue: "durable event queue instead of inline delivery",
   revisions: "version history for every multi collection",
   mfa: "a second sign-in factor (authenticator app codes) every account sets up at its first sign-in; recommended when the admin is reachable from the internet",
-  presence: "the record editor names the other people editing the same page or entry (held in memory, per process)",
+  presence: "every editor names the other people editing the same record (held in memory, per process)",
 };
 
 export const INSIGHTS_FEATURE = "insights";
