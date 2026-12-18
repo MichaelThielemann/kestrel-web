@@ -170,6 +170,17 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     display: none;
   }
 
+  .list-table__col--updatedAt,
+  .list-table__sub-updatedAt {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 64rem) {
+    .list-table__col--path {
+      white-space: nowrap;
+    }
+  }
+
   @media (max-width: 48rem) {
     .list-table__col--path,
     .list-table__col--slug,

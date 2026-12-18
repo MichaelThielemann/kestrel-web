@@ -90,12 +90,6 @@ function setLocale(loc: string | string[] | null | undefined) {
   if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
 }
 
-const notLiveLabel = computed(() => {
-  const draft = workflow.value?.draft
-  const choice = statusChoices.value.length === 2 ? statusChoices.value.find((c) => c.value === draft) : undefined
-  return choice ? (resolveLocalized(choice.label, lang.value) ?? String(draft)) : t('tree.notLive')
-})
-
 const { busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow, (id) => {
     const row = rows.value.find((r) => String(r.id) === id)
@@ -154,7 +148,8 @@ await fetchRows()
         :locale-query="localeQuery"
         :label="pluralLabel"
         :live-label="liveLabel"
-        :not-live-label="notLiveLabel"
+        :workflow="workflow"
+        :status-choices="statusChoices"
         :busy="rowsBusy"
         :search="search"
         :can-duplicate="canDuplicate"
@@ -234,7 +229,7 @@ await fetchRows()
       <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
 
       <KestrelCollectionListPager
-        v-if="!showTree && !searchAcross && total > 0"
+        v-if="!showTree && !searchAcross && total > 0 && (filteredRows.length > 0 || searchFailed)"
         :page="page"
         :total-pages="totalPages"
         :total="total"

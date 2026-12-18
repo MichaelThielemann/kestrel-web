@@ -215,6 +215,13 @@ onUpdated(labelCells)
           border-bottom: 0;
         }
 
+        &.ui-table__col--select,
+        &.ui-table__col--actions {
+          position: static;
+          width: auto;
+          background: transparent;
+        }
+
         &::before {
           flex: 0 0 40%;
           content: attr(data-label);

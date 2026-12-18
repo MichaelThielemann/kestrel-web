@@ -1,6 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, PageTreeNode } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
@@ -38,8 +38,23 @@ function withListAll(): AdminSchema {
   }
 }
 
+function stubMatchMedia(matches: boolean) {
+  window.matchMedia = (media: string): MediaQueryList => ({
+    matches,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })
+}
+
 describe('CollectionTree', () => {
   const unregisterAll: (() => void)[] = []
+
+  beforeEach(() => stubMatchMedia(false))
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
@@ -179,6 +194,32 @@ describe('CollectionTree', () => {
     await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
     await wrapper.get('button[aria-label="Duplicate Kontakt"]').trigger('click')
     expect(wrapper.emitted('duplicate')).toEqual([['contact']])
+    wrapper.unmount()
+  })
+
+  it('takes duplicate and delete into a row menu on a phone and keeps the edit button', async () => {
+    stubMatchMedia(true)
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, canDuplicate: true }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
+    expect(wrapper.find(`button[aria-label="${en['list.rowMore'].replace('{name}', 'Kontakt')}"]`).exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Duplicate Kontakt"]').exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${en['list.rowEdit'].replace('{name}', 'Kontakt')}"]`).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('names a page with the status the list reads for it, not with a word of its own', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'team', status: 'finished' }, { id: 'contact', status: 'draft' }], total: 3 }) }))
+    await useSchema().load()
+    const statusChoices = [{ value: 'draft', label: 'Draft' }, { value: 'finished', label: 'Finished' }, { value: 'published', label: 'Published' }]
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, workflow: { field: 'status', live: 'published', draft: 'draft' }, statusChoices }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.collection-tree__status').text()).not.toBe(''))
+    await vi.waitFor(() => expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Draft'))
+    expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).not.toContain(en['tree.notLive'])
     wrapper.unmount()
   })
 

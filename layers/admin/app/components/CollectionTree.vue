@@ -2,6 +2,10 @@
 import { usePageTree } from '../composables/usePageTree'
 import type { PageTreeRow } from '../composables/usePageTree'
 import { usePageTreeTitles } from '../composables/usePageTreeTitles'
+import { usePageTreeStatuses } from '../composables/usePageTreeStatuses'
+import { statusLabel } from '../utils/workflow-status'
+import type { StatusChoice } from '../utils/workflow-status'
+import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { pathIn } from '../utils/list-cell'
 import { normalizeSearch, searchMatches } from '../utils/list-search'
@@ -9,11 +13,13 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import type { MenuItem } from './ui/Menu.vue'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; notLiveLabel?: string; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
 const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
 const { titles, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value)
@@ -30,6 +36,19 @@ const matchStatus = useSettledText(() => matchLabel.value)
 const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(row.node.id)
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
+const isPhone = useIsPhone()
+
+function overflowItems(row: PageTreeRow): MenuItem[] {
+  return [
+    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.busy }] : []),
+    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', danger: true, disabled: props.busy }] : []),
+  ]
+}
+
+function onOverflow(row: PageTreeRow, value: string) {
+  if (value === 'duplicate') emit('duplicate', row.node.id)
+  else if (value === 'delete') emit('delete', [row.node.id])
+}
 
 const focusedId = ref<string | null>(null)
 const items = new Map<string, HTMLElement>()
@@ -43,6 +62,14 @@ const activeId = computed(() => (focusedId.value !== null && rows.value.some((ro
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
 const pathParts = (row: PageTreeRow): string[] => pathOf(row).split(/(?<=\/)/)
+
+const { statuses, load: loadStatuses } = usePageTreeStatuses(deps, props.collection, () => props.workflow?.field, () => props.locale)
+
+function statusOf(row: PageTreeRow): { live: boolean; label: string } {
+  const status = statuses.value[row.node.id]
+  if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
+  return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
+}
 
 function isLive(row: PageTreeRow): boolean {
   return row.node.live[props.locale] === true
@@ -97,7 +124,7 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
 
 onMounted(() => { void load() })
 onUnmounted(() => { items.clear() })
-defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefined) })
+defineExpose({ load: () => Promise.all([load(), loadTitles(), loadStatuses()]).then(() => undefined) })
 </script>
 
 <template>
@@ -138,13 +165,15 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <span class="collection-tree__toggle" aria-hidden="true" @click="toggle(row)">
               <KestrelUiIcon v-if="row.children.length > 0" :name="isOpen(row) ? 'chevron-down' : 'chevron-right'" />
             </span>
-            <NuxtLink v-if="canEdit" class="collection-tree__label" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
-            <span v-else class="collection-tree__label">{{ labelOf(row) }}</span>
-            <span v-if="fallbackOf(row)" class="collection-tree__fallback" :title="t('list.missingTranslation')">{{ fallbackOf(row) }}</span>
-            <span class="collection-tree__sub">
-              <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
-              <template v-else>{{ t('tree.noPath') }}</template>
-              <KestrelUiBadge class="collection-tree__badge" :variant="isLive(row) ? 'success' : 'muted'">{{ isLive(row) ? liveLabel : (notLiveLabel ?? t('tree.notLive')) }}</KestrelUiBadge>
+            <span class="collection-tree__text">
+              <NuxtLink v-if="canEdit" class="collection-tree__label" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
+              <span v-else class="collection-tree__label">{{ labelOf(row) }}</span>
+              <span v-if="fallbackOf(row)" class="collection-tree__fallback" :title="t('list.missingTranslation')">{{ fallbackOf(row) }}</span>
+              <span class="collection-tree__sub">
+                <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
+                <template v-else>{{ t('tree.noPath') }}</template>
+                <KestrelUiBadge class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+              </span>
             </span>
           </td>
           <td class="collection-tree__path">
@@ -152,13 +181,25 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <KestrelUiBadge class="collection-tree__badge" :variant="isLive(row) ? 'success' : 'muted'">{{ isLive(row) ? liveLabel : (notLiveLabel ?? t('tree.notLive')) }}</KestrelUiBadge>
+            <KestrelUiBadge class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
-            <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
-            <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-            <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id])" />
+            <KestrelUiActionMenu
+              v-if="isPhone && overflowItems(row).length > 0"
+              :items="overflowItems(row)"
+              :label="t('list.rowMore', { name: labelOf(row) })"
+              :disabled="busy"
+              :busy="duplicatingId === row.node.id"
+              :trigger-tabindex="row.node.id === activeId ? 0 : -1"
+              trigger-class="ui-button--icon ui-button--icon-sm"
+              @select="(value: string) => onOverflow(row, value)"
+            ><KestrelUiSpinner v-if="duplicatingId === row.node.id" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+            <template v-else>
+              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
+              <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
+              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id])" />
+            </template>
           </td>
         </tr>
       </template>
@@ -208,7 +249,11 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * var(--k-space-16)) !important;
       white-space: nowrap;
     }
+    &__text {
+      display: flow-root;
+    }
     &__toggle {
+      float: inline-start;
       display: inline-flex;
       width: 20px;
       justify-content: center;
@@ -248,7 +293,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__sub {
       display: none;
-      padding-inline-start: 20px;
 
       .collection-tree__badge {
         margin-inline-start: var(--k-space-6);
