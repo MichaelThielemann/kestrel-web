@@ -29,7 +29,10 @@
       padding: 0;
       border-radius: var(--k-radius-sm);
 
-      &:not([data-reka-date-field-segment='literal']) { padding-inline: var(--k-space-4); }
+      &:not([data-reka-date-field-segment='literal']) {
+        min-inline-size: var(--k-h-target-min);
+        padding-inline: var(--k-space-4);
+      }
       &[data-reka-date-field-segment='literal'] { margin-inline: calc(-1 * var(--k-space-2)); white-space: pre; }
       &[data-placeholder] { color: var(--k-text-muted); }
 
