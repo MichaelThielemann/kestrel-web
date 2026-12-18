@@ -46,3 +46,21 @@ test("closing the second-factor reset after its code returns focus to the row's 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+for (const view of ["Baum", "Liste"]) {
+  test(`closing a delete dialog opened from a page row menu in the ${view} view returns focus to that menu`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/pages");
+    await page.getByRole("button", { name: view, exact: true }).click();
+    const trigger = page.getByRole("button", { name: /^Weitere Aktionen für / }).first();
+    await expect(trigger).toBeVisible();
+
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Löschen" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}

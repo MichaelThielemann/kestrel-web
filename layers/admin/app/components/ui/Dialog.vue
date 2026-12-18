@@ -18,6 +18,28 @@ provide(viewOnlyKey, ref(false))
 const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
 
+const returnTarget = shallowRef<HTMLElement | null>(null)
+const stopOpenWatch = watch(() => props.open, (open) => {
+  if (open) returnTarget.value = focusOrigin()
+}, { immediate: true, flush: 'sync' })
+onUnmounted(() => stopOpenWatch())
+
+function focusOrigin(): HTMLElement | null {
+  if (!import.meta.client) return null
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || active === document.body) return null
+  const menuId = active.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+  const trigger = menuId ? document.getElementById(menuId) : null
+  return trigger ?? active
+}
+function onCloseAutoFocus(e: Event) {
+  const target = returnTarget.value
+  returnTarget.value = null
+  if (!target?.isConnected) return
+  e.preventDefault()
+  target.focus()
+}
+
 const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'file'])
 
 function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
@@ -54,6 +76,7 @@ function onKeydown(e: KeyboardEvent) {
         @keydown="onKeydown"
         @open-auto-focus="emit('openAutoFocus', $event)"
         @escape-key-down="emit('escapeKeyDown', $event)"
+        @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"
       >
         <header class="ui-dialog__header">

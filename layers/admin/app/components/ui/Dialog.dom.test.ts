@@ -204,3 +204,49 @@ describe('Dialog hooks', () => {
     })
   })
 })
+
+describe('Dialog focus return', () => {
+  it('gives focus back to the trigger of the menu whose item opened it', async () => {
+    const open = ref(false)
+    const Host = defineComponent({
+      setup() {
+        return () => h('div', [
+          h('button', { id: 'row-menu-trigger', type: 'button' }, 'More'),
+          h('div', { 'role': 'menu', 'aria-labelledby': 'row-menu-trigger' }, [h('button', { id: 'row-menu-item', type: 'button', role: 'menuitem' }, 'Delete')]),
+          h(Dialog, { 'open': open.value, 'title': 'Delete', 'onUpdate:open': (v: boolean) => { open.value = v } }, () => h('p', 'body')),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    document.getElementById('row-menu-item')?.focus()
+    open.value = true
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+    document.getElementById('row-menu-item')?.remove()
+
+    escape()
+    await vi.waitFor(() => expect(open.value).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('row-menu-trigger'))
+  })
+
+  it('gives focus back to the button that opened it', async () => {
+    const open = ref(false)
+    const Host = defineComponent({
+      setup() {
+        return () => h('div', [
+          h('button', { id: 'opener', type: 'button' }, 'Open'),
+          h(Dialog, { 'open': open.value, 'title': 'Edit', 'onUpdate:open': (v: boolean) => { open.value = v } }, () => h('p', 'body')),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    document.getElementById('opener')?.focus()
+    open.value = true
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+
+    escape()
+    await vi.waitFor(() => expect(open.value).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('opener'))
+  })
+})
