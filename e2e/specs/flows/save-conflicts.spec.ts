@@ -205,3 +205,24 @@ test("two editors of the settings changing different fields both keep their chan
     await adminApi.call("PUT", "/settings", { locale: "de", ...before });
   }
 });
+
+test("the settings keep their save button in the System bar after switching to another tab and back", async ({ page, adminApi }) => {
+  const before = writableFields(await adminApi.call("GET", "/settings?locale=de"));
+  try {
+    await page.goto("/admin/system?tab=settings&locale=de");
+    const description = page.getByRole("textbox", { name: "Website-Beschreibung", exact: true });
+    await expect(description).toBeVisible();
+    const tabs = page.getByRole("tablist", { name: "System-Bereiche" });
+    await tabs.getByRole("tab", { name: "Weiterleitungen" }).click();
+    await expect(description).toHaveCount(0);
+    await tabs.getByRole("tab", { name: "Einstellungen" }).click();
+    await expect(description).toBeVisible();
+
+    await description.fill("Beschreibung nach dem Tabwechsel");
+    await expect(page.locator("header.admin-bar").getByRole("button", { name: "Speichern" })).toBeEnabled();
+    await save(page);
+    expect((await adminApi.call("GET", "/settings?locale=de")).description).toBe("Beschreibung nach dem Tabwechsel");
+  } finally {
+    await adminApi.call("PUT", "/settings", { locale: "de", ...before });
+  }
+});

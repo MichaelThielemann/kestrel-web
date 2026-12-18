@@ -75,3 +75,8 @@ export interface EditorExpose {
 /** What `KestrelSingletonActions` reads from an editor: its history, its save state and the form its save button submits. */
 export type SingletonActionsEditor = Pick<EditorExpose,
   'dirty' | 'canSave' | 'canWrite' | 'saving' | 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'workflow' | 'savedStatus' | 'gone' | 'canRecreate' | 'formId'>
+
+/** Whether `value` is an editor `KestrelSingletonActions` can act on, as a singleton editor exposes it once loaded. */
+export function isSingletonActionsEditor(value: unknown): value is SingletonActionsEditor {
+  return typeof value === 'object' && value !== null && 'canWrite' in value && 'undo' in value && typeof value.undo === 'function'
+}

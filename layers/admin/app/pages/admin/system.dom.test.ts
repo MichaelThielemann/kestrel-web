@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, nextTick, reactive } from 'vue'
+import { computed, defineComponent, h, nextTick, onMounted, reactive, ref } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, EventDeliveryStatus, EventsQueueStatus } from '#kestrel-admin/types/api'
@@ -150,5 +150,50 @@ describe('the system page settings tab', () => {
     expect(wrapper.findAll('.admin-bar')).toHaveLength(1)
     expect(wrapper.get('.admin-bar button[type="submit"]').attributes('form')).toBe('singleton-editor')
     wrapper.unmount()
+  })
+
+  it('keeps the actions of the active singleton in the page bar across tab switches', async () => {
+    const singleton = (name: string) => ({
+      name, mode: 'single', placement: 'system', translatable: false, routed: false, published: false, hasSlug: false, seo: false,
+      status: false, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: false, fields: {}, label: { singular: name }, capabilities: { get: { method: 'GET', path: `/admin/${name}` } },
+    })
+    schemaState.collections = boundaryCast<AdminSchema['collections']>([singleton('settings'), singleton('redirects')], 'json')
+    schemaState.capabilities = { listUsers: { method: 'GET', path: '/admin/users' } }
+    window.matchMedia = (media: string) => ({
+      matches: false, media, onchange: null,
+      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    })
+    const LoadingStub = defineComponent({
+      props: { collection: { type: String, required: true } },
+      setup(props, { expose }) {
+        const editor = ref<Record<string, unknown> | null>(null)
+        onMounted(() => {
+          editor.value = { canWrite: true, canSave: true, saving: false, dirty: true, canUndo: false, canRedo: false, undo: () => {}, redo: () => {}, workflow: undefined, savedStatus: '', gone: false, canRecreate: false, formId: `form-${props.collection}` }
+        })
+        expose({ editor })
+        return () => h('div')
+      },
+    })
+    const wrapper = await mountSuspended(SystemPage, {
+      route: { path: '/admin/system', query: { tab: 'settings' } },
+      global: { stubs: { KestrelSingletonEditor: LoadingStub, KestrelSystemUsers: true } },
+    })
+    const submitForm = () => wrapper.find('.admin-bar button[type="submit"]').attributes('form')
+    const visit = async (label: string) => {
+      await wrapper.findAll('[role="tab"]').find((tab) => tab.text() === label)?.trigger('click')
+      await vi.waitFor(() => expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(label))
+      for (let i = 0; i < 4; i++) await nextTick()
+    }
+
+    await visit('settings')
+    expect(submitForm()).toBe('form-settings')
+    await visit('Users')
+    expect(wrapper.find('.admin-bar button[type="submit"]').exists()).toBe(false)
+    await visit('redirects')
+    expect(submitForm()).toBe('form-redirects')
+    await visit('settings')
+    expect(submitForm()).toBe('form-settings')
+    wrapper.unmount()
+    schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
   })
 })

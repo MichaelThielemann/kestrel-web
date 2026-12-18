@@ -9,7 +9,8 @@ import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
-import type { SingletonActionsEditor } from '../../utils/editor-expose'
+import type { ComponentPublicInstance } from 'vue'
+import { isSingletonActionsEditor } from '../../utils/editor-expose'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -40,8 +41,30 @@ let pendingTab: string | null = null
 const tabItems = computed(() => visibleTabs.value.map((id) => ({ id, label: tabTitle(id) })))
 
 const titleRef = ref<HTMLElement | null>(null)
-const singletons = useTemplateRef<{ editor: SingletonActionsEditor | null }[]>('singletons')
-const singletonEditor = computed(() => singletons.value?.[0]?.editor ?? null)
+const singleton = shallowRef<{ tab: string, instance: ComponentPublicInstance } | null>(null)
+function setSingleton(tab: string, el: Element | ComponentPublicInstance | null) {
+  if (el !== null && !(el instanceof Element)) {
+    if (singleton.value?.instance !== el) singleton.value = { tab, instance: el }
+  } else if (singleton.value?.tab === tab) {
+    singleton.value = null
+  }
+}
+type SingletonRef = (el: Element | ComponentPublicInstance | null) => void
+const singletonRefs = new Map<string, SingletonRef>()
+function singletonRef(tab: string): SingletonRef {
+  let setter = singletonRefs.get(tab)
+  if (setter === undefined) {
+    setter = (el) => setSingleton(tab, el)
+    singletonRefs.set(tab, setter)
+  }
+  return setter
+}
+const singletonEditor = computed(() => {
+  const held = singleton.value
+  if (held === null || held.tab !== activeTab.value) return null
+  const editor = 'editor' in held.instance ? held.instance.editor : null
+  return isSingletonActionsEditor(editor) ? editor : null
+})
 
 watch(activeTab, (next, previous) => {
   if (previous === undefined || next === previous || visibleTabs.value.includes(previous)) return
@@ -102,7 +125,7 @@ async function setTab(value: unknown) {
           <KestrelSystemEvents v-else-if="tab === 'events' && canEventsQueue" />
           <KestrelSystemEventsInline v-else-if="tab === 'events'" />
           <KestrelSystemImages v-else-if="tab === 'images'" />
-          <KestrelSingletonEditor v-else-if="tabDef(tab)" ref="singletons" :bar="false" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
+          <KestrelSingletonEditor v-else-if="tabDef(tab)" :ref="singletonRef(tab)" :bar="false" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
         </template>
       </div>
     </div>
