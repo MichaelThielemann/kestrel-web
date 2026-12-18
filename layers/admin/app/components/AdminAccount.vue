@@ -13,6 +13,7 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useTheme } from '#kestrel-admin/composables/useTheme'
+import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 
 const { t, lang } = useT()
 const { logout, username } = useAuth()
@@ -20,6 +21,7 @@ const { theme, toggle: toggleTheme } = useTheme()
 const { collections } = useCollections()
 const { target: portalTarget } = useAdminPortal()
 const capabilities = useCapabilities()
+const collapsed = inject(RAIL_COLLAPSED, ref(false))
 
 const displayName = computed(() => username.value || t('account.name'))
 const initials = computed(() => (username.value.slice(0, 2).toUpperCase() || 'AD'))
@@ -35,20 +37,23 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 <template>
   <DropdownMenuRoot>
-    <DropdownMenuTrigger as-child>
-      <KestrelUiButton variant="bare" class="rail-account__trigger" :title="t('account.label')">
-        <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
-        <span class="rail-account__name rail__label">{{ displayName }}</span>
-        <span class="rail-account__sr">{{ t('account.label') }}</span>
-        <KestrelUiIcon name="chevron-down" class="rail-account__caret" size="1rem" />
-      </KestrelUiButton>
-    </DropdownMenuTrigger>
+    <KestrelAdminRailTip :label="displayName">
+      <DropdownMenuTrigger as-child>
+        <KestrelUiButton variant="bare" class="rail__item rail-account__trigger">
+          <span class="rail-account__avatar" aria-hidden="true">{{ initials }}</span>
+          <span class="rail-account__name rail__label">{{ displayName }}</span>
+          <span class="rail-account__sr">{{ t('account.label') }}</span>
+          <KestrelUiIcon name="chevrons-up-down" class="rail-account__caret" :size="16" />
+        </KestrelUiButton>
+      </DropdownMenuTrigger>
+    </KestrelAdminRailTip>
 
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent
         class="rail-account__menu"
-        side="top"
-        align="start"
+        :class="{ 'rail-account__menu--beside': collapsed }"
+        :side="collapsed ? 'right' : 'top'"
+        :align="collapsed ? 'end' : 'start'"
         :side-offset="6"
         :collision-padding="8"
       >
@@ -121,31 +126,12 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 #{$root} {
   .rail-account__trigger {
-    display: flex;
-    align-items: center;
-    gap: var(--k-space-8);
-    width: 100%;
-    padding: var(--k-space-6) var(--k-space-8);
-    margin-bottom: var(--k-space-4);
-    border: 0;
-    border-radius: var(--k-radius-md);
-    background: transparent;
-    color: var(--k-text);
-    font: inherit;
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    text-align: left;
-    cursor: pointer;
+    padding-inline: var(--k-space-6);
+    margin-top: var(--k-space-2);
 
-    &:hover {
-      background: var(--k-bg-subtle);
-    }
-    &:focus-visible {
-      outline: var(--k-focus-width) solid var(--k-focus-ring);
-      outline-offset: calc(-1 * var(--k-focus-width));
-    }
-    &[data-state='open'] {
-      background: var(--k-accent-tint);
+    &[aria-expanded='true'] {
+      background: var(--k-bg-active);
+      color: var(--k-text);
     }
   }
 
@@ -154,20 +140,19 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 28px;
+    height: 28px;
     border-radius: var(--k-radius-full);
-    border: 1px solid var(--k-border-strong);
-    background: var(--k-bg-subtle);
-    color: var(--k-text);
+    background: var(--k-accent);
+    color: var(--k-on-accent);
     font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
+    line-height: 1;
     font-weight: var(--k-weight-bold);
     letter-spacing: 0.02em;
 
     &--sm {
-      width: 1.5rem;
-      height: 1.5rem;
+      width: 24px;
+      height: 24px;
     }
   }
 
@@ -175,7 +160,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     @include mixins.sr-only;
   }
   .rail-account__name {
-    font-weight: var(--k-weight-medium);
+    color: var(--k-text);
   }
   .rail-account__caret {
     margin-left: auto;
@@ -184,32 +169,42 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   }
 
   .rail-account__menu {
-    min-width: 13rem;
+    box-sizing: border-box;
+    width: var(--reka-dropdown-menu-trigger-width);
+    max-width: calc(100vw - 2 * var(--k-space-8));
     background: var(--k-bg-surface);
-    border: 1px solid var(--k-border);
+    border: 1px solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
+
+    &--beside {
+      width: var(--k-w-rail);
+    }
   }
 
   .rail-account__head {
     display: flex;
     align-items: center;
-    gap: var(--k-space-6);
-    padding: var(--k-space-6) var(--k-space-6);
+    gap: var(--k-space-8);
+    padding: var(--k-space-6) var(--k-space-8);
   }
   .rail-account__head-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
-    font-weight: var(--k-weight-medium);
+    font-weight: var(--k-weight-semibold);
   }
 
   .rail-account__group-label {
-    padding: var(--k-space-4) var(--k-space-6);
+    padding: var(--k-space-4) var(--k-space-8);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
-    font-weight: var(--k-weight-medium);
+    font-weight: var(--k-weight-semibold);
     color: var(--k-text-secondary);
   }
 
@@ -222,9 +217,10 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   .rail-account__item {
     display: flex;
     align-items: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-8);
     width: 100%;
-    padding: var(--k-space-4) var(--k-space-6);
+    min-height: var(--k-h-control);
+    padding: 0 var(--k-space-8);
     border-radius: var(--k-radius-sm);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
@@ -236,6 +232,9 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     &[data-highlighted] {
       background: var(--k-bg-subtle);
     }
+    &[aria-checked='true'] {
+      font-weight: var(--k-weight-semibold);
+    }
     &--danger {
       color: var(--k-danger-text);
     }
@@ -245,7 +244,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1rem;
+    width: 16px;
     flex-shrink: 0;
     color: var(--k-accent);
   }
@@ -256,10 +255,5 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
 .admin.admin--rail-collapsed .rail-account__caret {
   display: none;
-}
-
-.admin.admin--rail-collapsed .rail-account__trigger {
-  justify-content: center;
-  gap: 0;
 }
 </style>

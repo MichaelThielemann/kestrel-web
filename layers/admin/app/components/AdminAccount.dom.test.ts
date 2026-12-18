@@ -1,8 +1,9 @@
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import AdminAccount from './AdminAccount.vue'
 
 const { rawState } = vi.hoisted(() => {
@@ -46,8 +47,8 @@ const profile: AdminSchema['collections'][number] = {
 
 const changePassword: AdminSchema['capabilities'] = { changePassword: { method: 'POST', path: '/change-password' } }
 
-async function openMenu() {
-  const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body })
+async function openMenu(collapsed = false) {
+  const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body, global: { provide: { [RAIL_COLLAPSED]: ref(collapsed) } } })
   await wrapper.get('.rail-account__trigger').trigger('keydown', { key: 'Enter' })
   await flushPromises()
   return wrapper
@@ -109,6 +110,29 @@ describe('the account menu separators', () => {
     const icons = [...document.body.querySelectorAll('.rail-account__item .rail-account__item-icon')].map((icon) => icon.getAttribute('data-icon'))
     expect(icons).toContain('lock')
     expect(icons.filter((icon) => icon === 'settings')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('opens above the trigger at its width in the expanded rail and beside the collapsed rail', async () => {
+    const expanded = await openMenu()
+    const above = document.body.querySelector('.rail-account__menu')
+    expect(above?.getAttribute('data-side')).toBe('top')
+    expect(above?.classList.contains('rail-account__menu--beside')).toBe(false)
+    expanded.unmount()
+    document.body.innerHTML = ''
+
+    const collapsed = await openMenu(true)
+    const beside = document.body.querySelector('.rail-account__menu')
+    expect(beside?.getAttribute('data-side')).toBe('right')
+    expect(beside?.classList.contains('rail-account__menu--beside')).toBe(true)
+    collapsed.unmount()
+  })
+
+  it('marks the chosen language with a check and its checked state, not by tint alone', async () => {
+    const wrapper = await openMenu()
+    const checked = [...document.body.querySelectorAll('.rail-account__item[aria-checked="true"]')]
+    expect(checked).toHaveLength(1)
+    expect(checked[0]?.querySelector('.rail-account__check [data-icon="check"]')).not.toBeNull()
     wrapper.unmount()
   })
 })
