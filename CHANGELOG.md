@@ -391,6 +391,18 @@
   tooltip on a tab stop around it, which a disabled control cannot be itself.
 - `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
+- Feature `presence`: the record editor of a page or a collection entry names the other people who have the same
+  record open ("Ada is editing this page") in its head, next to the save status, and the delete, remove-translation
+  and restore confirmations name them too. Editing stays possible; nothing is locked. Turn it on by adding
+  `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your dependencies;
+  `presetModuleConfig()` adds the module. The preset then composes `touch<Name>Presence` and `leave<Name>Presence`
+  (`POST` and `DELETE /<collection>/:id/presence`) for `pages` and every generic `multi` collection, behind sign-in
+  and `<collection>.write`, and `presence.leaveAll` in `logout`. The editor touches every 30 seconds while its tab is
+  visible and there was an input or a click in it in the last five minutes, as a background request that does not
+  keep an idle session alive, and stops after a 401; closing the editor leaves at once, and an entry ends 90 seconds
+  after its last touch. Names live only in the memory of the server process: with several processes the list is
+  incomplete. Without the feature the admin sends nothing and shows nothing. `create-kestrel` offers `presence`
+  among the features it does not preselect.
 - `runtimeConfig.kestrel.limits.maxJsonBodyBytes` and `jsonBodyReadTimeoutMs` (see the Breaking entry on request body
   limits).
 - `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`

@@ -15,6 +15,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
+import { usePresence } from '#kestrel-admin/composables/usePresence'
 import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
@@ -115,6 +116,9 @@ const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && 
 
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
+const recordRoot = ref<HTMLElement | null>(null)
+const { present } = usePresence({ collection, id, root: recordRoot })
+
 const fieldLabels = computed(() =>
   Object.fromEntries(
     Object.entries(def.value?.fields ?? {}).flatMap(([name, field]) => {
@@ -205,7 +209,7 @@ async function confirmDeleteTranslation() {
 </script>
 
 <template>
-  <section class="record">
+  <section ref="recordRoot" class="record">
     <KestrelRecordNotFound
       v-if="unknownCollection || missing"
       :back-path="unknownCollection ? '/admin' : listPath"
@@ -254,7 +258,9 @@ async function confirmDeleteTranslation() {
         @duplicate="duplicate(id)"
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
-      />
+      >
+        <template #status><KestrelPresenceStatus :names="present" :collection="collection" /></template>
+      </KestrelRecordHeaderActions>
     </KestrelAdminBar>
     <Suspense>
       <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" status-shown @saved="onSaved" @missing="missing = true" />
@@ -273,6 +279,7 @@ async function confirmDeleteTranslation() {
       :translation="translationScope"
       :can-delete-all="canDeleteWhole"
       :session-expired="deleteSessionExpired"
+      :present="present"
       @update:open="deleteOpen = $event"
       @recheck="onDelete"
       @confirm="confirmDelete"
@@ -293,6 +300,7 @@ async function confirmDeleteTranslation() {
       :field-labels="fieldLabels"
       :blocks-field="editorRef?.blocksField ?? ''"
       :expected-updated-at="editorRef?.expectedUpdatedAt ?? null"
+      :present="present"
       @update:open="historyOpen = $event"
       @restored="onRestored"
       @stale="editorRef?.checkFreshness()"

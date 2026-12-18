@@ -19,6 +19,7 @@ const props = defineProps<{
   fieldLabels: Record<string, string>
   blocksField: string
   expectedUpdatedAt: number | null
+  present?: readonly string[]
 }>()
 const emit = defineEmits<{ 'update:open': [boolean]; restored: []; stale: [] }>()
 
@@ -143,6 +144,7 @@ async function onLabel(label: string | null): Promise<void> {
     >
       <KestrelUiAlert v-if="staleRefusal" variant="warning"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       <template v-else>
+        <KestrelPresenceNote v-if="!history.restoreRefused.value" :names="present ?? []" :collection="collection" />
         <p>{{ t('revisions.confirmBody') }}</p>
         <KestrelPageHistoryConsequences v-if="!history.restoreRefused.value" :consequences="consequences" :field-labels="fieldLabels" />
         <KestrelUiAlert v-if="showGap && !history.restoreRefused.value" variant="warning">

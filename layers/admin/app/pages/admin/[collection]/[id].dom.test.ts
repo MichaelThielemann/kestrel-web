@@ -316,3 +316,88 @@ describe('delivery derivation from the schema, not the slug field', () => {
     wrapper.unmount()
   })
 })
+
+describe('who else has the record open', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schemaState.collection = { ...schemaState.collection, capabilities: widgetsCapabilities(false) }
+  })
+
+  function withPresence(): AdminSchema['collections'][number]['capabilities'] {
+    return {
+      ...widgetsCapabilities(true),
+      presence: { method: 'POST', path: '/widgets/:id/presence' },
+      leavePresence: { method: 'DELETE', path: '/widgets/:id/presence' },
+    }
+  }
+
+  function servePresence(present: string[]): { touches: number, leaves: number, background: boolean[] } {
+    const seen = { touches: 0, leaves: 0, background: [] as boolean[] }
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1/presence', {
+        method: 'POST',
+        handler: (event) => {
+          seen.touches += 1
+          seen.background.push(event.node.req.headers['x-kestrel-background'] === '1')
+          return { present }
+        },
+      }),
+      registerEndpoint('/api/widgets/w1/presence', {
+        method: 'DELETE',
+        handler: () => {
+          seen.leaves += 1
+          return { ok: true }
+        },
+      }),
+    )
+    return seen
+  }
+
+  it('names the other person in the head and in the delete confirmation, and leaves when the editor closes', async () => {
+    schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const seen = servePresence(['Ada'])
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('.presence-status').text()).toBe('Ada is editing this entry'))
+    expect(seen.background).toEqual([true])
+
+    const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
+    await deleteButton?.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.presence-note')?.textContent).toBe('Ada is editing this entry.'))
+
+    wrapper.unmount()
+    await vi.waitFor(() => expect(seen.leaves).toBe(1))
+  })
+
+  it('shows no line while nobody else has the record open', async () => {
+    schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const seen = servePresence([])
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(seen.touches).toBe(1))
+    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
+    expect(wrapper.find('.presence-status').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('sends nothing and shows nothing without the presence feature', async () => {
+    schemaState.collection = { ...schemaState.collection, capabilities: widgetsCapabilities(true) }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const seen = servePresence(['Ada'])
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
+    const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
+    await deleteButton?.trigger('click')
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteSummaryIrreversible']))
+
+    expect(wrapper.find('.presence-status').exists()).toBe(false)
+    expect(document.querySelector('.presence-note')).toBeNull()
+    wrapper.unmount()
+    expect(seen).toEqual({ touches: 0, leaves: 0, background: [] })
+  })
+})

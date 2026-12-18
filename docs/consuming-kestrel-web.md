@@ -1214,6 +1214,7 @@ or a retry actually runs.
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
+| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence`, `<c>.write`) for `pages` and every generic `multi` collection, `presence.leaveAll` before `authn.logout` in `logout`; the line in the record editor's head that names the other people editing the record — see "Who else is editing (`presence`)" |
 
 **`sanitizeSvg` with `delivery`:** `delivery` publishes every uploaded file under `/media/` on the site
 origin, so `presetModuleConfig()` refuses a configuration in which `media-default` has `publicCopy` (which
@@ -1460,6 +1461,24 @@ the history there; the versions that were newer stay and can be restored again, 
 A snapshot older than a model change still restores: fields your model no longer has are left out,
 fields it gained keep their current value, and both lists are named in the history — as a warning
 before the restore, in the confirmation, and in the toast afterwards.
+
+#### Who else is editing (`presence`)
+Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your
+dependencies; `presetModuleConfig()` adds the module. While an editor has a page or a collection entry open, the
+record editor shows in its head who else has the same record open ("Ada is editing this page", several names as a
+list), and the confirmations to delete the record, to remove a translation and to restore a version name them as
+well. It is a notice, not a lock: everyone can keep editing, and a save over a newer version is caught as a conflict
+as before. Only accounts with `<collection>.write` see it and are seen; the name shown is the account's username.
+
+The editor tells the server every 30 seconds that it is still open, but only while its browser tab is visible and
+there was an input or a click in it in the last five minutes; these are background requests that do not keep an
+idle session alive, and they stop after a 401. Leaving the editor and signing out end the entry at once; otherwise
+it ends 90 seconds after the last of these requests.
+
+Nothing about it is stored or evaluated: the names live only in the memory of the server process, without a log
+line, an audit entry or a history, so no one can tell afterwards who had what open, when or for how long. Every
+process keeps its own list, so with several server processes behind a load balancer an editor sees only the people
+whose requests reached the same process.
 
 #### Personal data
 

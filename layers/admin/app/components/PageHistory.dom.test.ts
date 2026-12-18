@@ -55,7 +55,7 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function openConfirm(over: Partial<RestoreBaseline> = {}) {
+async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = []) {
   const wrapper = await mountSuspended(PageHistory, {
     props: {
       open: true,
@@ -71,6 +71,7 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}) {
       fieldLabels: { layout: 'Layout', shareImage: 'Share image' },
       blocksField: 'body',
       expectedUpdatedAt: 5,
+      present,
     },
     attachTo: document.body,
   })
@@ -89,6 +90,18 @@ const occurrences = (text: string, part: string) => text.split(part).length - 1
 const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
 
 describe('PageHistory restore confirmation', () => {
+  it('names the people who have the page open', async () => {
+    serveHistory({ ...SAVED, title: 'Old title' })
+    await openConfirm({}, ['Ada', 'Ben'])
+    expect(document.querySelector('.presence-note')?.textContent).toBe('Ada and Ben are editing this page.')
+  })
+
+  it('names nobody while nobody else has the page open', async () => {
+    serveHistory({ ...SAVED, title: 'Old title' })
+    await openConfirm()
+    expect(document.querySelector('.presence-note')).toBeNull()
+  })
+
   it('names the one block the restore shows again and the one it hides, in the singular', async () => {
     const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
     const saved = { ...SAVED, body: [hero('h1', 'Welcome'), hero('h2', 'Old offer', true)] }

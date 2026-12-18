@@ -457,7 +457,7 @@ composes pipelines in this fixed order:
    `collections`; `settings`/`redirects` are excluded here since they're already in base/the `redirects`
    feature).
 3. Feature patches, in this feature order — `ratelimit` (always on, whether `features` lists it or not), `sanitizeSvg, references, links, delivery,
-   redirects, images, replication, migrations, audit, insights, eventsQueue, revisions` — and, within
+   redirects, images, replication, migrations, audit, insights, eventsQueue, revisions, mfa, presence` — and, within
    one feature, in the order its patches are declared.
 4. The emit fold and the relay (§ Events and the relay), then the field step on every public read
    (§ Public reads and field grants).

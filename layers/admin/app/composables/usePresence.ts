@@ -1,0 +1,139 @@
+import { computed, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import type { ApiClient } from '../actions/types'
+import type { CapabilityResolver } from '../utils/capabilities'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+
+/** How often an open editor tells the server it is still there. */
+export const PRESENCE_TOUCH_MS = 30_000
+
+/** How long after the last input or click in the editor it keeps telling the server so. */
+export const PRESENCE_IDLE_MS = 5 * 60_000
+
+const ACTIVITY_EVENTS = ['input', 'pointerdown', 'keydown'] as const
+const FINAL_STATUSES = new Set([401, 403, 404])
+
+export interface PresenceOptions {
+  collection: string
+  /** The record's id; `'new'`, a record not created yet, has no presence. */
+  id: MaybeRefOrGetter<string>
+  /** The element whose input, clicks and key presses count as activity in the editor. */
+  root: Ref<HTMLElement | null>
+  api?: ApiClient
+  capabilities?: Pick<CapabilityResolver, 'hasVerb' | 'verbRoute'>
+}
+
+function namesOf(answer: unknown): string[] {
+  if (typeof answer !== 'object' || answer === null) return []
+  const present: unknown = Reflect.get(answer, 'present')
+  return Array.isArray(present) ? present.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : []
+}
+
+/**
+ * Who else has the record open, from the `presence` verbs of the collection. While the tab is visible and the editor
+ * saw an input, a click or a key press in the last five minutes (opening it counts as one), it touches the record
+ * every 30 seconds in the background and keeps the names the server answers; otherwise it stops and forgets them
+ * until the next activity, which touches at once. A 401, 403 or 404 ends it for good. Unmounting leaves the record.
+ * Without the verbs it sends nothing and `present` stays empty.
+ */
+export function usePresence(options: PresenceOptions) {
+  const api = options.api ?? useAdminApi()
+  const capabilities = options.capabilities ?? useCapabilities()
+  const present = ref<string[]>([])
+  const params = (): Record<string, string> => ({ id: toValue(options.id) })
+  const enabled = computed(() => toValue(options.id) !== 'new' && capabilities.hasVerb(options.collection, 'presence'))
+
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let lastActivity = Date.now()
+  let inFlight = false
+  let stopped = false
+  let disposed = false
+  let entered = false
+  let listened: HTMLElement | null = null
+  let stopWatch: (() => void) | null = null
+
+  function clearTimer(): void {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  function active(): boolean {
+    return !document.hidden && Date.now() - lastActivity < PRESENCE_IDLE_MS
+  }
+
+  function schedule(): void {
+    clearTimer()
+    if (stopped || disposed || !active()) return
+    timer = setTimeout(() => { void touch() }, PRESENCE_TOUCH_MS)
+  }
+
+  async function touch(): Promise<void> {
+    clearTimer()
+    if (stopped || disposed || inFlight || !enabled.value) return
+    if (!active()) {
+      present.value = []
+      return
+    }
+    inFlight = true
+    entered = true
+    try {
+      const answer = await api<unknown>(capabilities.verbRoute(options.collection, 'presence', params()), { background: true })
+      if (!disposed) present.value = namesOf(answer)
+    } catch (e) {
+      if (FINAL_STATUSES.has(apiErrorStatus(e))) {
+        stopped = true
+        present.value = []
+      }
+    } finally {
+      inFlight = false
+    }
+    schedule()
+  }
+
+  function onActivity(): void {
+    const resumed = !active()
+    lastActivity = Date.now()
+    if (resumed && !document.hidden) void touch()
+  }
+
+  function onVisibility(): void {
+    if (document.hidden) clearTimer()
+    else void touch()
+  }
+
+  function leave(): void {
+    if (!entered || stopped || !capabilities.hasVerb(options.collection, 'leavePresence')) return
+    api(capabilities.verbRoute(options.collection, 'leavePresence', params()), { background: true }).catch(() => undefined)
+  }
+
+  onMounted(() => {
+    listened = options.root.value
+    for (const type of ACTIVITY_EVENTS) listened?.addEventListener(type, onActivity, { capture: true, passive: true })
+    document.addEventListener('visibilitychange', onVisibility, { passive: true })
+    stopWatch = watch(enabled, (on) => {
+      if (on) void touch()
+      else {
+        clearTimer()
+        present.value = []
+      }
+    })
+    void touch()
+  })
+
+  onUnmounted(() => {
+    disposed = true
+    clearTimer()
+    stopWatch?.()
+    stopWatch = null
+    for (const type of ACTIVITY_EVENTS) listened?.removeEventListener(type, onActivity, { capture: true })
+    listened = null
+    document.removeEventListener('visibilitychange', onVisibility)
+    leave()
+  })
+
+  return { present, enabled }
+}

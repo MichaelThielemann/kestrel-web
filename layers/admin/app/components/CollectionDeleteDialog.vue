@@ -26,7 +26,8 @@ const props = withDefaults(defineProps<{
   collection?: string
   conflicts?: DeleteConflict[]
   outcome?: { done: number; total: number } | null
-}>(), { canDeleteAll: true })
+  present?: readonly string[]
+}>(), { canDeleteAll: true, present: () => [] })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -96,6 +97,7 @@ onUnmounted(() => {
     <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ? plainText(error) : t('error.sessionExpired')" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template v-else>
+      <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>

@@ -1,0 +1,61 @@
+import type { Browser, Page } from "@playwright/test";
+import { idOf } from "../../support/api.ts";
+import { ADMIN_STATE, EDITOR_STATE } from "../../support/env.ts";
+import { expect, test, type CspWatch } from "../../support/fixtures.ts";
+
+test.use({ storageState: ADMIN_STATE });
+
+async function editorSession(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
+  const context = await browser.newContext({ storageState: EDITOR_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 } });
+  csp.context(context);
+  return context.newPage();
+}
+
+async function openRecord(page: Page, collection: string, id: string): Promise<void> {
+  const answered = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith(`/api/${collection}/${id}/presence`));
+  await page.goto(`/admin/${collection}/${id}?locale=de`);
+  await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toBeVisible();
+  const touch = await answered;
+  expect(touch.status()).toBe(200);
+  expect(touch.request().headers()["x-kestrel-background"]).toBe("1");
+}
+
+test("an editor sees who else has the page open, until that person leaves the editor", async ({ page, browser, baseURL, csp, adminApi }) => {
+  test.setTimeout(120_000);
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "anwesend", title: "Anwesend", status: "draft" }));
+  const other = await editorSession(browser, baseURL, csp);
+  try {
+    await openRecord(page, "pages", id);
+    await openRecord(other, "pages", id);
+    const line = other.locator(".presence-status");
+    await expect(line).toHaveText("admin bearbeitet diese Seite");
+    await expect(other.getByRole("status").filter({ hasText: "admin bearbeitet diese Seite" })).toHaveCount(1);
+    await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
+
+    const left = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().endsWith(`/api/pages/${id}/presence`));
+    await page.locator(".record-title__back").click();
+    expect((await left).status()).toBe(200);
+    await expect(line).toHaveCount(0, { timeout: 45_000 });
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("the delete confirmation of a collection entry names the person who has it open", async ({ page, browser, baseURL, csp, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: "offen", title: "Offen", status: "draft" }));
+  const other = await editorSession(browser, baseURL, csp);
+  try {
+    await openRecord(page, "blog", id);
+    await openRecord(other, "blog", id);
+    await expect(other.locator(".presence-status")).toHaveText("admin bearbeitet diesen Eintrag");
+
+    await other.getByRole("button", { name: "Löschen", exact: true }).click();
+    const dialog = other.getByRole("dialog");
+    await expect(dialog).toContainText("admin bearbeitet diesen Eintrag.");
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/blog/${id}`);
+  }
+});

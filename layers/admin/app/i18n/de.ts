@@ -2162,4 +2162,8 @@ export const de: Record<CatalogKey, string> = {
   'redirects.reason.tooComplex': 'Diese Weiterleitungsregeln sind zu komplex, um sie auf Weiterleitungsschleifen zu prüfen. Bitte weniger Wildcard-Regeln verwenden, die auf dieselben Pfade passen können, oder kürzere Ziele.',
   'field.mounts.limit_one': 'Ein Speichern darf höchstens {limit} Adresse verschieben.',
   'field.mounts.limit_other': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
+  'presence.page_one': '{names} bearbeitet diese Seite',
+  'presence.page_other': '{names} bearbeiten diese Seite',
+  'presence.entry_one': '{names} bearbeitet diesen Eintrag',
+  'presence.entry_other': '{names} bearbeiten diesen Eintrag',
 }
