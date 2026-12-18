@@ -25,16 +25,19 @@ const filtered = computed(() => {
 function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
   return stepSegments(steps)
 }
+
+const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
 </script>
 
 <template>
   <section class="insights-pipelines">
     <div class="insights-pipelines__bar">
       <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-pipelines__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+      <p class="insights-pipelines__count" role="status">{{ t(manifest.pipelines.length === 1 ? 'insights.pipelineListCount_one' : 'insights.pipelineListCount_other', { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+      <p v-if="hasAtomicGroup" class="insights-pipelines__legend"><span class="insights-chip-group insights-pipelines__swatch" aria-hidden="true" />{{ t('insights.pipelines.atomicLegend') }}</p>
     </div>
 
-    <KestrelUiTableScroll class="u-scroll" :label="t('insights.tabs.pipelines')">
+    <KestrelUiTableScroll :label="t('insights.tabs.pipelines')">
       <KestrelUiTable class="insights-table insights-pipelines__table" stack>
         <template #head>
           <th scope="col" class="insights-pipelines__name">{{ t('insights.colPipeline') }}</th>
@@ -79,12 +82,6 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 @use '../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-table.insights-pipelines__table {
-    @media (min-width: 64rem) {
-      overflow: clip;
-    }
-  }
-
   .insights-pipelines {
     display: flex;
     flex-direction: column;
@@ -108,6 +105,22 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 
     &__filter {
       max-width: 20rem;
+    }
+
+    &__legend {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--k-space-6);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
+    &__swatch {
+      flex: none;
+      inline-size: var(--k-space-20);
+      block-size: var(--k-space-12);
+      padding: 0;
     }
 
     &__name {

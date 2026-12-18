@@ -19,10 +19,10 @@ describe('InsightsModules', () => {
     const wrapper = await mountSuspended(InsightsModules, { props: { manifest } })
     const total = manifest.modules.length
 
-    expect(wrapper.get('[role="status"]').text()).toBe(`${total} of ${total}`)
+    expect(wrapper.get('[role="status"]').text()).toBe(`${total} of ${total} modules`)
 
     await wrapper.get('input').setValue('zzz-no-match')
-    expect(wrapper.get('[role="status"]').text()).toBe(`0 of ${total}`)
+    expect(wrapper.get('[role="status"]').text()).toBe(`0 of ${total} modules`)
     expect(wrapper.text()).toContain(en['insights.noModules'])
   })
 })

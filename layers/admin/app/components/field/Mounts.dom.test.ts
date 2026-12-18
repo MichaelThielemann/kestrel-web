@@ -35,28 +35,48 @@ describe('field/Mounts', () => {
     useSchema().clear()
   })
 
-  async function mounted(value: Record<string, string | null> | null) {
+  async function mounted(value: Record<string, string | null> | null, entries = 12) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'home', title: 'Startseite', createdAt: 0, updatedAt: 0, _paths: { de: '/', en: '/en' } }, { id: 'p1', title: 'Journal', createdAt: 0, updatedAt: 0, _paths: { de: '/journal', en: '/en/journal' } }], total: 2 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/blog', { method: 'GET', handler: () => ({ items: [], total: 12 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/blog', { method: 'GET', handler: () => ({ items: [], total: entries }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(FieldMounts, { props: { field, name: 'Collection addresses', locale: 'de', modelValue: value } })
     await vi.waitFor(() => expect(wrapper.findAll('option').length).toBe(2))
     return wrapper
   }
 
-  it('offers the top level and every page but the home page with its path, and shows where the entries appear and the save limit', async () => {
+  it('offers the top level and every page but the home page with its path, and shows an example address and how many addresses a change moves', async () => {
     const wrapper = await mounted({ blog: 'p1' })
     expect(wrapper.findAll('option').map((option) => option.text())).toEqual(['Top level (no page)', 'Journal (/journal)'])
     expect(wrapper.get('label').text()).toBe('Blog')
-    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses: /journal/…')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('A change moves 24 addresses (entries × languages); one save may move at most 1000.'))
+    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /journal/entry-title')
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__hint').text()).toBe('A change moves 24 addresses.'))
+    expect(wrapper.text()).not.toContain('1000')
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('puts the instruction under the legend, then the select, the example address and the count, in that order', async () => {
+    const wrapper = await mounted({ blog: 'p1' })
+    await vi.waitFor(() => expect(wrapper.find('.ui-field__hint').exists()).toBe(true))
+    const order = ['.field-mounts__intro', 'select', '.field-mounts__path', '.ui-field__hint'].map((selector) => wrapper.get(selector).element)
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(wrapper.get('.field-mounts__intro').text()).toBe(en['field.mounts.hint'])
+    const described = wrapper.get('select').attributes('aria-describedby')?.split(' ') ?? []
+    expect(described).toEqual(expect.arrayContaining([wrapper.get('.field-mounts__intro').attributes('id'), wrapper.get('.field-mounts__path').attributes('id'), wrapper.get('.ui-field__hint').attributes('id')]))
+    wrapper.unmount()
+  })
+
+  it('warns of the save limit once a change would move nearly as many addresses as one save may', async () => {
+    const wrapper = await mounted({ blog: 'p1' }, 450)
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__hint').text()).toBe('A change moves 900 addresses.'))
+    expect(wrapper.get('.ui-field__warning').text()).toBe('One save may move at most 1000 addresses.')
     wrapper.unmount()
   })
 
   it('assigns a page, and the top level as null', async () => {
     const wrapper = await mounted(null)
-    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses: /…')
+    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /entry-title')
     await wrapper.get('select').setValue('p1')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: 'p1' }])
     await wrapper.get('select').setValue('')

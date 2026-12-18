@@ -139,12 +139,12 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <KestrelUiButton v-if="canRetryAll" type="button" variant="secondary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="confirmRetryAll = true">
           {{ t('events.retryAll') }}
         </KestrelUiButton>
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="rotate-cw" @click="load">
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">
           {{ t('events.refresh') }}
         </KestrelUiButton>
       </div>
 
-      <KestrelUiTableScroll v-if="canDead" class="u-scroll" :label="t('system.tabs.events')">
+      <KestrelUiTableScroll v-if="canDead" :label="t('system.tabs.events')">
         <KestrelUiTable stack>
           <template #head>
             <th scope="col">{{ t('events.colEvent') }}</th>

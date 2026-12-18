@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
@@ -42,10 +42,12 @@ function assigned(name: string): string {
   return model.value?.[name] ?? ''
 }
 
+const LIMIT_NEAR = 0.8
+
 function resultingPath(name: string): string {
   const page = pages.value.find((entry) => entry.id === assigned(name))
   const base = page?.path ?? ''
-  return `${base === '/' ? '' : base}/…`
+  return `${base === '/' ? '' : base}/${t('field.mounts.pathExample')}`
 }
 
 function assignedLabel(name: string): string {
@@ -56,47 +58,79 @@ function assign(name: string, value: string | null) {
   model.value = { ...(model.value ?? {}), [name]: value === '' || value === null ? null : value }
 }
 
-function moves(name: string): string {
+function moved(name: string): number | undefined {
   const count = counts.value[name]
-  const limit = schema.value?.maxCascade
-  if (count === undefined) return t('field.mounts.movesAll')
-  const n = count * Math.max(locales.value.length, 1)
-  return limit === undefined ? t('field.mounts.moves', { n }) : t('field.mounts.movesOf', { n, limit })
+  return count === undefined ? undefined : count * Math.max(locales.value.length, 1)
 }
+
+function moves(name: string): string {
+  const n = moved(name)
+  if (n === undefined) return t('field.mounts.movesAll')
+  return n === 1 ? t('field.mounts.movesOne') : t('field.mounts.moves', { n })
+}
+
+function limitWarning(name: string): string | null {
+  const n = moved(name)
+  const limit = schema.value?.maxCascade
+  if (n === undefined || limit === undefined || n < limit * LIMIT_NEAR) return null
+  return t('field.mounts.limit', { limit })
+}
+
+const uid = useId()
+const intro = computed(() => (viewOnly.value ? props.hint : joinHints(props.hint, t('field.mounts.hint'))))
+const introId = `${uid}-intro`
+const pathId = (name: string) => `${uid}-path-${name}`
+const describedBy = (name: string, own: string | undefined) => [intro.value ? introId : undefined, pathId(name), own].filter(Boolean).join(' ')
 </script>
 
 <template>
-  <KestrelUiFieldset :label="t('field.mounts.label')" :hint="viewOnly ? hint : joinHints(hint, t('field.mounts.hint'))" :error="error" class="field-mounts">
+  <KestrelUiFieldset :label="t('field.mounts.label')" :error="error" class="field-mounts">
+    <p v-if="intro" :id="introId" class="field-mounts__intro">{{ intro }}</p>
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
-      <KestrelUiField :id="`${id ?? 'mounts'}-${collection}`" :label="labelOf(collection)" :hint="viewOnly ? undefined : moves(collection)">
+      <KestrelUiField
+        :id="`${id ?? 'mounts'}-${collection}`"
+        :label="labelOf(collection)"
+        :hint="viewOnly ? undefined : moves(collection)"
+        :warning="viewOnly ? null : limitWarning(collection)"
+      >
         <template #default="f">
-          <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" />
+          <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" :aria-describedby="describedBy(collection, f['aria-describedby'])" />
           <KestrelUiSelect
             v-else
             :model-value="assigned(collection)"
             :options="options"
             :disabled="disabled"
             v-bind="f"
+            :aria-describedby="describedBy(collection, f['aria-describedby'])"
             @update:model-value="(v) => assign(collection, v ?? null)"
           />
+          <p :id="pathId(collection)" class="field-mounts__path">{{ t('field.mounts.path', { path: resultingPath(collection) }) }}</p>
         </template>
       </KestrelUiField>
-      <p class="field-mounts__path">{{ t('field.mounts.path', { path: resultingPath(collection) }) }}</p>
     </div>
   </KestrelUiFieldset>
 </template>
 
 <style lang="scss" scoped>
+.field-mounts {
+  margin-block-start: var(--k-space-16);
+}
 .field-mounts > :deep(.ui-fieldset__legend) {
-  margin-block-end: var(--k-space-8);
+  margin-block-end: var(--k-space-4);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
   font-weight: var(--k-weight-medium);
 }
+.field-mounts__intro {
+  margin-block-end: var(--k-space-8);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+}
 .field-mounts__path {
   color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
 }
 .field-mounts__row {
   display: flex;

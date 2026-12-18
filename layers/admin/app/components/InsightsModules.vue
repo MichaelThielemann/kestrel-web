@@ -27,10 +27,10 @@ const filtered = computed(() => {
   <section class="insights-modules">
     <div class="insights-modules__bar">
       <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-modules__count" role="status">{{ t('insights.listCount', { shown: filtered.length, total: modules.length }) }}</p>
+      <p class="insights-modules__count" role="status">{{ t(modules.length === 1 ? 'insights.moduleListCount_one' : 'insights.moduleListCount_other', { shown: filtered.length, total: modules.length }) }}</p>
     </div>
 
-    <KestrelUiTableScroll class="u-scroll" :label="t('insights.tabs.modules')">
+    <KestrelUiTableScroll :label="t('insights.tabs.modules')">
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colModule') }}</th>

@@ -28,14 +28,19 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
 <template>
   <section class="insights-module">
-    <KestrelAdminBar :title="module && hasManifestCapability ? module.name : t('insights.title')">
+    <KestrelAdminBar>
+      <template #title>
+        <KestrelRecordTitle
+          :heading="hasManifestCapability ? module?.name ?? name : t('insights.title')"
+          :generic="hasManifestCapability && !module"
+          :list-path="hasManifestCapability ? '/admin/insights?tab=modules' : '/admin'"
+          :plural="hasManifestCapability ? t('insights.title') : t('nav.dashboard')"
+        />
+      </template>
       <template v-if="module && hasManifestCapability" #context>
         {{ module.use }} · {{ module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion') }}
         · {{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}
       </template>
-      <KestrelUiButton :to="hasManifestCapability ? '/admin/insights' : '/admin'" variant="ghost" size="sm" icon="arrow-left" class="insights-module__back">
-        {{ hasManifestCapability ? t('insights.back') : t('nav.dashboard') }}
-      </KestrelUiButton>
     </KestrelAdminBar>
 
     <div class="insights-module__body">
@@ -79,7 +84,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         <section class="insights-module__section">
           <h2 class="insights-module__section-title">{{ t('insights.pipelinesUsingModule') }}</h2>
           <p v-if="pipelines.length === 0" class="insights-module__muted">{{ t('insights.noPipelines') }}</p>
-          <KestrelUiTableScroll v-else class="u-scroll" :label="t('insights.pipelinesUsingModule')">
+          <KestrelUiTableScroll v-else :label="t('insights.pipelinesUsingModule')">
             <KestrelUiTable class="insights-table" stack>
               <template #head>
                 <th scope="col">{{ t('insights.colPipeline') }}</th>

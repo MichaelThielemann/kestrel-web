@@ -73,10 +73,10 @@ describe('InsightsPipelines trigger chips', () => {
     unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
 
     const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
-    expect(wrapper.get('[role="status"]').text()).toBe('1 of 1')
+    expect(wrapper.get('[role="status"]').text()).toBe('1 of 1 pipeline')
 
     await wrapper.get('input').setValue('zzz-no-match')
-    expect(wrapper.get('[role="status"]').text()).toBe('0 of 1')
+    expect(wrapper.get('[role="status"]').text()).toBe('0 of 1 pipeline')
     expect(wrapper.get('tbody').text()).toContain(en['insights.noPipelinesMatch'])
   })
 
@@ -110,5 +110,14 @@ describe('InsightsPipelines trigger chips', () => {
     expect(chips[0]!.classes()).toContain('insights-chip')
     expect(chips[0]!.text()).toBe('authn.requireUser')
     expect(chips[2]!.text()).toBe('events.emit:page.created')
+    expect(wrapper.get('.insights-pipelines__legend').text()).toBe(en['insights.pipelines.atomicLegend'])
+  })
+
+  it('explains the dashed frame on screen only when a pipeline has an atomic group', async () => {
+    unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
+
+    const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
+
+    expect(wrapper.find('.insights-pipelines__legend').exists()).toBe(false)
   })
 })

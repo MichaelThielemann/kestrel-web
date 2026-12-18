@@ -31,7 +31,7 @@ describe('the insights module page without the manifest capability', () => {
 
     expect(wrapper.get('.insights-module__missing').text()).toBe(en['capability.unavailable'])
     expect(wrapper.get('h1').text()).toBe(en['insights.title'])
-    expect(wrapper.get('.insights-module__back').attributes('href')).toBe('/admin')
+    expect(wrapper.get('.record-title__back').attributes('href')).toBe('/admin')
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(manifestRequest).not.toHaveBeenCalled()
     wrapper.unmount()
