@@ -235,6 +235,7 @@ async function confirmDeleteTranslation() {
         :delivery-wait="editorRef?.deliveryWait ?? null"
         :locale="editorRef?.locale"
         :public-url="publicUrl"
+        :gone="editorRef?.gone ?? false"
         @history="historyOpen = true"
         @undo="editorRef?.undo()"
         @redo="editorRef?.redo()"

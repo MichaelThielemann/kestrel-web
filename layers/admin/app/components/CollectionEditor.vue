@@ -32,7 +32,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange,
 } = f
@@ -102,6 +102,7 @@ defineExpose({
   reload: f.reload,
   expectedUpdatedAt: f.expectedUpdatedAt,
   checkFreshness: f.checkFreshness,
+  gone: f.gone,
 } satisfies EditorExposeSource)
 
 await f.ready
@@ -163,7 +164,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
 
   <form :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
-    <p v-if="formError" class="editor__error" role="alert">
+    <KestrelUiAlert v-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
+    <p v-else-if="formError" class="editor__error" role="alert">
       <span>{{ formError }}</span>
       <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
     </p>

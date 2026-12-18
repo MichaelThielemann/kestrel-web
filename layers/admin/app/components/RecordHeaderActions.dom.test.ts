@@ -176,4 +176,17 @@ describe('RecordHeaderActions', () => {
     items.find((el) => el.textContent === en['editor.duplicate'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await vi.waitFor(() => expect(wrapper.emitted('duplicate')).toEqual([[]]))
   })
+
+  it('turns save into creating the record again and takes delete and publish away from a record deleted meanwhile', async () => {
+    stubMatchMedia(false)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, gone: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    const button = (name: string) => wrapper.findAll('button').find((el) => el.text() === name)
+    expect(button(en['common.save'])).toBeUndefined()
+    expect(button(en['editor.conflictRecreate'])?.attributes('type')).toBe('submit')
+    expect(button(en['common.delete'])?.attributes('disabled')).toBeDefined()
+    expect(button(en['common.publish'])?.attributes('disabled')).toBeDefined()
+  })
 })

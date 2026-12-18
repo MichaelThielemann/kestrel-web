@@ -64,4 +64,6 @@ export interface EditorExpose {
 
   /** Reads the record again and loads it, or says it changed, when it was stored elsewhere since it was read. */
   checkFreshness: () => Promise<void>
+  /** The record was deleted while it was edited and saving creates it again. */
+  gone: boolean
 }

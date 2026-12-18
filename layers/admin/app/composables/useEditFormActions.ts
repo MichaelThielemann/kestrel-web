@@ -26,6 +26,9 @@ export interface UseEditFormActionsOptions {
   blocksField: ComputedRef<string>
   fields: Ref<Record<string, SerializedField>>
   formError: Ref<string>
+  formErrorTone: Ref<'error' | 'warning'>
+  /** Set once a save found the record deleted meanwhile, until it is created again. */
+  gone: Ref<boolean>
   sessionExpired: Ref<boolean>
   errors: Record<string, string>
   errorReasons: Record<string, string>
@@ -58,7 +61,7 @@ export interface UseEditFormActionsOptions {
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
-    fields, formError, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
+    fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
     validateAll, validateBlocksClientSide, invalidBlockInputs, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
@@ -110,8 +113,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       setBlockErrors: (map) => {
         blockErrors.value = map
       },
-      setFormError: (message) => {
+      setFormError: (message, tone = 'error') => {
         formError.value = message
+        formErrorTone.value = tone
         if (message) sessionExpired.value = false
       },
       setSessionExpired: (on) => {
@@ -145,7 +149,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         locale: locale.value,
       }),
       rebaseOnto,
-      showConflict: (next) => { conflict.value = next },
+      showConflict: (next) => {
+        conflict.value = next
+        if (next.kind === 'gone') gone.value = true
+      },
     }
   }
 
@@ -199,13 +206,14 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result.ok
   }
 
-  function resolveOverlap(mine: readonly string[]): Promise<SubmitResult> {
+  async function resolveOverlap(mine: readonly string[]): Promise<SubmitResult> {
     const open = conflict.value
-    if (open?.kind !== 'overlap' || open.blocks) return Promise.resolve({ ok: false })
-    conflict.value = null
+    if (open?.kind !== 'overlap' || open.blocks) return { ok: false }
     const own = snapshotValues(values)
     rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])) })
-    return submit()
+    const result = await submit()
+    if (conflict.value === open) conflict.value = null
+    return result
   }
 
   function takeStored(): void {
@@ -215,10 +223,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     rebaseOnto(open.stored, open.keep)
   }
 
-  function recreate(): Promise<SubmitResult> {
-    conflict.value = null
+  async function recreate(): Promise<SubmitResult> {
+    const open = conflict.value
     const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null }
-    return write(() => runAction(saveRecord, { deps: trackedDeps, form }))
+    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form }))
+    if (result.ok) gone.value = false
+    if (conflict.value === open) conflict.value = null
+    return result
   }
 
   function dismissConflict(): void {

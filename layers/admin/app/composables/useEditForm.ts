@@ -59,6 +59,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   const versions = useValueVersions()
   const savedVersions = shallowRef<ValueVersions>({})
   const formError = ref('')
+  const formErrorTone = ref<'error' | 'warning'>('error')
+  const gone = ref(false)
   const sessionExpired = ref(false)
   const saving = ref(false)
 
@@ -148,7 +150,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     const writeVerb = mode.value === 'single' ? 'set' : id === 'new' ? 'create' : 'update'
     return capabilities.hasVerb(collection, writeVerb)
   })
-  const canSave = computed(() => canWrite.value && (!stored.value || missingTranslation.value || dirty.value))
+  const canSave = computed(() => canWrite.value && (!stored.value || missingTranslation.value || dirty.value || gone.value))
 
   useHistoryShortcuts({ enabled: () => canWrite.value && !saving.value, undo, redo })
 
@@ -237,6 +239,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     fields,
     formError,
+    formErrorTone,
+    gone,
     sessionExpired,
     errors,
     errorReasons,
@@ -267,7 +271,11 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
   const { copyTranslation, revealError, registerRevealError, conflict } = actions
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
-  const submit = (): Promise<SubmitResult> => (canWrite.value ? actions.submit() : refused())
+  const recreate = (): Promise<SubmitResult> => (capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create') ? actions.recreate() : refused())
+  const submit = (): Promise<SubmitResult> => {
+    if (!canWrite.value) return refused()
+    return gone.value ? recreate() : actions.submit()
+  }
   const setStatus = (next: string): Promise<SubmitResult> => (canWrite.value ? actions.setStatus(next) : refused())
 
   const ready = init().then(() => draft.begin())
@@ -280,6 +288,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     baseline: () => baseline.value,
     readStored: () => readStored(true),
     apply: (record) => rebaseOnto(record, {}),
+    adopt: (updatedAt) => {
+      loadedUpdatedAt.value = updatedAt
+    },
     reload: async () => {
       formError.value = ''
       await reload()
@@ -323,6 +334,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowErrors,
     following,
     formError,
+    formErrorTone,
     sessionNotice,
     dirty,
     canSave,
@@ -347,7 +359,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     conflict,
     resolveOverlap: actions.resolveOverlap,
     takeStored: actions.takeStored,
-    recreate: (): Promise<SubmitResult> => (capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create') ? actions.recreate() : refused()),
+    recreate,
+    gone,
     dismissConflict: actions.dismissConflict,
     storedChange: freshness.change,
     checkFreshness: freshness.check,

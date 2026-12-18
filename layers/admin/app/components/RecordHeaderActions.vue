@@ -29,6 +29,7 @@ const props = defineProps<{
   deliveryWait: 'pending' | 'overdue' | null
   locale?: string
   publicUrl: string
+  gone?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -59,8 +60,8 @@ const overflowItems = computed<MenuItem[]>(() => [
   ...(props.workflow && props.canPublish
     ? [
         props.published
-          ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving }
-          : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked },
+          ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }
+          : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
 ])
@@ -100,7 +101,7 @@ function onOverflowSelect(value: string) {
     ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
 
     <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
-    <KestrelUiButton v-if="canDelete" variant="danger" size="sm" icon="trash" :loading="deleting" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+    <KestrelUiButton v-if="canDelete" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
     <template v-if="canWrite">
       <KestrelUiButton
         type="submit"
@@ -112,13 +113,13 @@ function onOverflowSelect(value: string) {
         :disabled="!canSave"
         :title="canSave ? undefined : t('editor.noChangesToSave')"
         :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-      >{{ t('common.save') }}</KestrelUiButton>
+      >{{ gone ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
       <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
     </template>
 
     <template v-if="!isPhone">
-      <KestrelUiButton v-if="workflow && canPublish && !published" type="button" variant="secondary" size="sm" icon="upload" :disabled="saving || publishBlocked" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+      <KestrelUiButton v-if="workflow && canPublish && !published" type="button" variant="secondary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
     </template>
 
     <KestrelEditorStatus
