@@ -199,7 +199,7 @@ function moveChip(from: number, to: number) {
         @focus="onFocus"
       />
       <UiBadge v-if="currentHint" :id="hintId" class="ui-combobox__hint" @click="focusInput">{{ currentHint }}</UiBadge>
-      <ComboboxCancel v-if="!multiple" class="ui-combobox__icon" :aria-label="t('combobox.clear')"><UiIcon name="x" :size="14" /></ComboboxCancel>
+      <ComboboxCancel v-if="!multiple && !disabled && typeof model === 'string'" class="ui-combobox__icon" :aria-label="t('combobox.clear')"><UiIcon name="x" :size="14" /></ComboboxCancel>
       <slot name="suffix" />
       <ComboboxTrigger class="ui-combobox__icon" :aria-label="t('combobox.toggle_options')"><UiIcon name="chevron-down" :size="14" /></ComboboxTrigger>
     </ComboboxAnchor>

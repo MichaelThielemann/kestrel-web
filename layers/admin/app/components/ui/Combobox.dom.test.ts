@@ -207,3 +207,27 @@ describe('KestrelUiCombobox warning', () => {
     expect(wrapper.get('.ui-combobox__anchor').attributes('data-warning')).toBe('true')
   })
 })
+
+describe('KestrelUiCombobox clear button', () => {
+  async function mountClosed(props: Record<string, unknown>) {
+    const wrapper = await mountSuspended(Combobox, { props: { options, selected: [], modelValue: null, ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper
+  }
+  const clear = (wrapper: Awaited<ReturnType<typeof mountClosed>>) => wrapper.findAll('button').filter((b) => b.attributes('aria-label') === 'Clear')
+
+  it('offers to clear a chosen record', async () => {
+    const wrapper = await mountClosed({ modelValue: 'home', selected: [home] })
+    expect(clear(wrapper)).toHaveLength(1)
+  })
+
+  it('offers no clear button while nothing is chosen', async () => {
+    const wrapper = await mountClosed({ modelValue: null })
+    expect(clear(wrapper)).toHaveLength(0)
+  })
+
+  it('offers no clear button on a disabled field', async () => {
+    const wrapper = await mountClosed({ modelValue: 'home', selected: [home], disabled: true })
+    expect(clear(wrapper)).toHaveLength(0)
+  })
+})
