@@ -12,6 +12,7 @@
     border-radius: var(--k-radius-sm);
     font-family: inherit;
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
   }
 }
 </style>

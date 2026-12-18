@@ -82,6 +82,7 @@ function moves(name: string): string {
 .field-mounts__path {
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .field-mounts__row {
   display: flex;

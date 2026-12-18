@@ -86,6 +86,7 @@ async function onRetry() {
       align-items: flex-start;
       gap: var(--k-space-6);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text);
 
       > svg {
@@ -112,6 +113,7 @@ async function onRetry() {
 
     &__progress-text {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
 

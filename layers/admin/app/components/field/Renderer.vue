@@ -46,6 +46,7 @@ const hint = computed(() => resolveLocalized(props.field.hint, lang.value) || un
   .field-fallback-note {
     margin-block-start: var(--k-space-4);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     color: var(--k-text-secondary);
   }
 }

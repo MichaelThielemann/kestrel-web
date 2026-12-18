@@ -184,6 +184,7 @@ function linkProblem(link: BrokenLink): string {
     }
     &__section-title {
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__table { overflow-x: auto; }

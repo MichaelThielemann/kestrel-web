@@ -62,6 +62,7 @@ const value = computed<number>({
 
     &__label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       white-space: nowrap;
 

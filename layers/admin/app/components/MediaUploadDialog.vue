@@ -123,6 +123,7 @@ function confirm() {
   margin: 0 0 var(--k-space-8);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   overflow-wrap: anywhere;
 
   p {

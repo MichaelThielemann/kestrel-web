@@ -65,6 +65,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
     flex-direction: column;
     gap: var(--k-space-8);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
   }
   .block-picker-details__desc {
     color: var(--k-text);
@@ -77,6 +78,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
   .block-picker-details__heading {
     margin: 0;
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     font-weight: var(--k-weight-medium);
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -99,6 +101,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
     border-top: 1px solid var(--k-border);
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     word-break: break-all;
   }
 }

@@ -203,6 +203,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__updated {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__stats {
@@ -219,6 +220,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     }
     &__stat-label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__stat-value {
@@ -227,6 +229,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
     &__title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin: 0 0 var(--k-space-6);
     }
@@ -234,6 +237,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__empty {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
   }
 }

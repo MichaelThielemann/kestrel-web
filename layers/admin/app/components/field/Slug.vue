@@ -143,12 +143,12 @@ function onFocus(event: FocusEvent) {
 .field-slug__prefix {
   display: inline-flex; align-items: center; padding: var(--k-space-6) var(--k-space-10);
   background: var(--k-bg-subtle); color: var(--k-text-secondary);
-  border-right: 1px solid var(--k-border); font-size: var(--k-text-md); white-space: nowrap;
+  border-right: 1px solid var(--k-border); font-size: var(--k-text-md); line-height: var(--k-leading-md); white-space: nowrap;
 }
 .field-slug :deep(.ui-input-wrap) { flex: 1 1 auto; min-width: 0; width: auto; }
 .field-slug :deep(.field-slug__input) {
   width: 100%; padding: var(--k-space-6) var(--k-space-10);
-  border: 0; border-radius: 0; background: transparent; color: var(--k-text); font: inherit; font-size: var(--k-text-md);
+  border: 0; border-radius: 0; background: transparent; color: var(--k-text); font: inherit; font-size: var(--k-text-md); line-height: var(--k-leading-md);
   &:focus, &:focus-visible { outline: none; }
   &.field-slug__input--auto { color: var(--k-text-secondary); }
 }
@@ -157,6 +157,7 @@ function onFocus(event: FocusEvent) {
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: var(--k-space-4);
-  font-size: var(--k-text-md); color: var(--k-warning-text);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md); color: var(--k-warning-text);
 }
 </style>

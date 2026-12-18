@@ -110,6 +110,7 @@ onUnmounted(() => toasts.clear())
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
     &--success { border-inline-start-color: var(--k-success); }
     &--error { border-inline-start-color: var(--k-danger); }

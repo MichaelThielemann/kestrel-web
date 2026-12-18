@@ -183,9 +183,10 @@ async function onConfirm(picked: string[]) {
 .field-media__items { display: flex; flex-wrap: wrap; gap: var(--k-space-6); list-style: none; margin: 0; padding: 0; }
 .field-media__item { position: relative; display: flex; flex-direction: column; gap: var(--k-space-4); width: 80px; }
 .field-media__thumb { width: 80px; height: 80px; object-fit: cover; border-radius: var(--k-radius-md); background: var(--k-bg-canvas); border: 1px solid var(--k-border); }
-.field-media__filename { max-width: 80px; font-size: var(--k-text-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-media__filename { max-width: 80px; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-media__trashed {
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-warning-text);
 }
 
@@ -233,5 +234,5 @@ async function onConfirm(picked: string[]) {
 }
 
 .field-media__failed { margin: 0 0 var(--k-space-6); }
-.field-media__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); margin: 0; }
+.field-media__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); margin: 0; }
 </style>

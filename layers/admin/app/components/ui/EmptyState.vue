@@ -35,11 +35,13 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
     }
     &__title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text);
     }
     &__desc {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
       max-width: 40ch;
     }

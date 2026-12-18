@@ -130,6 +130,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       align-items: center;
       gap: var(--k-space-6);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       cursor: pointer;
     }
   }
@@ -141,7 +142,8 @@ const descLen = computed(() => (props.value.description ?? '').length)
     background: var(--k-bg-surface);
 
     &__url {
-      font-size: var(--k-text-sm, 0.75rem);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
       white-space: nowrap;
       overflow: hidden;
@@ -150,7 +152,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     &__title {
       margin-top: var(--k-space-4);
       font-size: var(--k-text-lg);
-      line-height: 1.3;
+      line-height: var(--k-leading-lg);
       color: var(--k-accent);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -162,6 +164,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     &__note {
       margin: var(--k-space-4) 0 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__desc--pending {
@@ -170,6 +173,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     &__desc {
       margin-top: var(--k-space-4);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text);
       overflow: hidden;
       display: -webkit-box;

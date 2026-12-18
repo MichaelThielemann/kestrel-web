@@ -88,7 +88,7 @@ const detailsOpen = ref(false)
     color: var(--k-text);
     font: inherit;
     font-size: var(--k-text-sm);
-    line-height: 1.2;
+    line-height: var(--k-leading-sm);
     text-align: center;
     cursor: pointer;
 
@@ -167,6 +167,7 @@ const detailsOpen = ref(false)
     min-height: 2.5rem;
     text-align: left;
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
   }
   .block-picker__grid--list .block-picker-item__favorite,
   .block-picker__grid--list .block-picker-item__info {
@@ -219,6 +220,7 @@ const detailsOpen = ref(false)
     text-overflow: ellipsis;
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
   }
 }
 </style>

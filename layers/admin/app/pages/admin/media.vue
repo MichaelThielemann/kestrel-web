@@ -33,6 +33,7 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
     &__title {
       flex: 0 0 auto;
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
     }
 

@@ -87,12 +87,14 @@ function onTabSelect(id: string) {
 
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
     }
 
     &__meta {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__missing {

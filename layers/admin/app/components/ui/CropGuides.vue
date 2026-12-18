@@ -62,7 +62,7 @@ const percent = (at: number) => `${Math.round(at * 100000) / 1000}%`
     background: var(--k-media-scrim);
     color: var(--k-on-media);
     font-size: var(--k-text-sm);
-    line-height: 1.3;
+    line-height: var(--k-leading-sm);
     white-space: nowrap;
   }
 

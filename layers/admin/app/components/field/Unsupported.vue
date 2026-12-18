@@ -25,10 +25,12 @@ const { t } = useT()
 
     &__label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
     }
     &__note {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
       padding: var(--k-space-6) var(--k-space-8);
       border: 1px solid var(--k-border);

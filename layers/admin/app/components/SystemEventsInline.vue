@@ -107,6 +107,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       dt {
         color: var(--k-text-secondary);
         font-size: var(--k-text-md);
+        line-height: var(--k-leading-md);
       }
       dd {
         margin: 0;
@@ -116,6 +117,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
     &__hint {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
 

@@ -81,6 +81,7 @@ onUnmounted(() => {
   border-top: 1px solid var(--k-border);
   background: var(--k-bg-surface);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 
   @media (max-width: crop-stage.$narrow) {
     position: static;

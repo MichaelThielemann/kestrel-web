@@ -224,6 +224,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     }
     &__stat-label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__stat-value {

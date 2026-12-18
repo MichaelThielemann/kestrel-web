@@ -81,6 +81,7 @@ function onCopy(): void {
       text-overflow: ellipsis;
       vertical-align: bottom;
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
   }
 }

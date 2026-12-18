@@ -134,6 +134,7 @@ const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights
     &__empty {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__dot {

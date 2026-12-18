@@ -48,6 +48,7 @@ function next() {
     }
     &__page {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
 
@@ -58,6 +59,7 @@ function next() {
       gap: var(--k-space-6);
       margin-inline-start: auto;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
   }

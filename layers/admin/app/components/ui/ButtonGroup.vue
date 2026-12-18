@@ -82,6 +82,7 @@ function onUpdate(v: unknown) {
       background: var(--k-bg-surface);
       color: var(--k-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       cursor: pointer;
 
       &:hover {

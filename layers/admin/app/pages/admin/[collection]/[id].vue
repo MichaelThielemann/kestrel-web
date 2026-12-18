@@ -308,6 +308,7 @@ async function confirmDeleteTranslation() {
       gap: var(--k-space-4);
       flex: 0 0 auto;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
       text-decoration: none;
 
@@ -331,10 +332,12 @@ async function confirmDeleteTranslation() {
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
 
       min-width: 0;

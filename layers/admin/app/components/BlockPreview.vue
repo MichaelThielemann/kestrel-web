@@ -244,6 +244,7 @@ onUnmounted(() => {
     &__label {
       margin: 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
       flex: 0 0 auto;
@@ -282,6 +283,7 @@ onUnmounted(() => {
       min-width: 3.5ch;
       text-align: right;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__dims {
@@ -289,6 +291,7 @@ onUnmounted(() => {
       align-items: center;
       gap: var(--k-space-4);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
 

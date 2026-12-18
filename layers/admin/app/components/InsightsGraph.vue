@@ -147,6 +147,7 @@ $bp-phone: 640px;
       align-items: center;
       gap: var(--k-space-4);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text);
     }
 
@@ -155,6 +156,7 @@ $bp-phone: 640px;
       flex-wrap: wrap;
       gap: var(--k-space-8);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
     }
 
@@ -214,6 +216,7 @@ $bp-phone: 640px;
       border-radius: var(--k-radius-lg);
       background: var(--k-bg-surface);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__panel-title {
@@ -228,6 +231,7 @@ $bp-phone: 640px;
 
     &__alt {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
 

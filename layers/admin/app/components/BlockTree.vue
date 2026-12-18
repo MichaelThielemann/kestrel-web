@@ -188,6 +188,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
     flex-direction: column;
     gap: var(--k-space-4);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
     &__root {
       @include mixins.focus-ring;
@@ -322,6 +323,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
     }

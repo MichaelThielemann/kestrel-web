@@ -62,6 +62,7 @@ watch(() => props.state, (next, prev) => {
   margin: var(--k-space-6) 0 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .media-remove__recursive {
   display: flex;
@@ -71,5 +72,5 @@ watch(() => props.state, (next, prev) => {
 }
 .media-remove__progress,
 .media-remove__moved { margin-top: var(--k-space-8); }
-.media-remove__moved { margin-bottom: 0; font-size: var(--k-text-md); }
+.media-remove__moved { margin-bottom: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
 </style>

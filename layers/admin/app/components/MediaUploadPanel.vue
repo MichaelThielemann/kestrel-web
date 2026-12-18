@@ -131,6 +131,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   gap: var(--k-space-6);
   margin: 0;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   font-weight: var(--k-weight-medium);
 }
 
@@ -163,6 +164,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 .media-upload-panel__detail {
   margin: var(--k-space-4) 0 0;
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-text-secondary);
 }
 

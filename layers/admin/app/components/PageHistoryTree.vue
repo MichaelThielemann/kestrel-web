@@ -261,6 +261,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   min-width: 0;
   flex: 1 1 auto;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .history-tree__line-1,
 .history-tree__line-2 {
@@ -272,6 +273,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 .history-tree__line-2 {
   color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
 }
 .history-tree__time {
   white-space: nowrap;
@@ -281,6 +283,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 .history-tree__branch {
   color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   white-space: nowrap;
 }
 .history-tree__badge {
@@ -289,6 +292,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   border-radius: var(--k-radius-sm);
   padding: 0 var(--k-space-4);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-text-secondary);
   white-space: nowrap;
 }
@@ -324,6 +328,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 .history-tree__note {
   margin: var(--k-space-6) 0 0;
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-text-secondary);
 }
 .history-tree__more {

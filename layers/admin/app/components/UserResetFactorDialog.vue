@@ -114,6 +114,7 @@ async function confirm() {
     min-width: 0;
     font-family: ui-monospace, monospace;
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     word-break: break-all;
   }
 }

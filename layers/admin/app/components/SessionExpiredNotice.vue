@@ -30,6 +30,7 @@ const { t } = useT()
     margin: 0;
     color: var(--k-danger-text);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
     &--boxed {
       padding: var(--k-space-8) var(--k-space-10);

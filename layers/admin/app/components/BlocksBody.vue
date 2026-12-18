@@ -211,6 +211,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     &__pane-label {
       margin: 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
     }

@@ -192,6 +192,7 @@ async function onLabel(label: string | null): Promise<void> {
   margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 @media (max-width: 48rem) {
   .page-history {

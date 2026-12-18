@@ -147,14 +147,17 @@ $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
     &--sm {
       padding: var(--k-space-4) var(--k-space-6);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &--md {
       padding: var(--k-space-6) var(--k-space-10);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &--lg {
       padding: var(--k-space-8) var(--k-space-16);
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
     }
 
     &--wrap {

@@ -99,5 +99,6 @@ const origin = (item: MediaTrashItem) => (item.folder ? displayFolderPath(item.f
   padding-inline-start: calc(1.5rem + var(--k-space-6));
   color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
 }
 </style>

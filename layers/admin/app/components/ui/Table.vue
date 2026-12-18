@@ -21,6 +21,7 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
     border-spacing: 0;
     color: var(--k-text);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     border: 1px solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     overflow: hidden;

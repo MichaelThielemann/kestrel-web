@@ -343,11 +343,13 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     }
     &__section-title {
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__desc {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__actions {
       display: flex;
@@ -357,6 +359,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     &__orphan-hint {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__reconcile-group {
       display: flex;
@@ -371,6 +374,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       overflow: auto;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       word-break: break-all;
     }
 

@@ -70,7 +70,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     background: var(--k-bg-subtle);
     color: var(--k-text);
     font-size: var(--k-text-sm);
-    line-height: var(--k-leading-md);
+    line-height: var(--k-leading-sm);
     text-decoration: none;
 
     &:hover {
@@ -96,6 +96,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   .ui-reference-list__more {
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
   }
 }
 </style>

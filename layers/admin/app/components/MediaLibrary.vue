@@ -267,10 +267,11 @@ defineExpose({ clearSelection: selection.clearListed })
   background: var(--k-overlay);
   color: var(--k-on-accent);
   font-size: var(--k-text-lg);
+  line-height: var(--k-leading-lg);
   border-radius: var(--k-radius-md);
   pointer-events: none;
 }
-.media-library__follow-up { margin: 0; font-size: var(--k-text-md); color: var(--k-text-secondary); }
+.media-library__follow-up { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
 .media-library__follow-up--empty { margin-block-start: calc(var(--k-space-10) * -1); }
-.media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; }
+.media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; }
 </style>

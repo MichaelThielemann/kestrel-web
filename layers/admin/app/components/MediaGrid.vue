@@ -183,5 +183,5 @@ function uploadProcessing(upload: UploadItem): boolean {
 .media-grid__thumb-wrap { position: relative; width: 100%; }
 .media-grid__thumb { aspect-ratio: 1; width: 100%; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); display: block; }
 .media-grid__thumb--folder { display: grid; place-items: center; color: var(--k-text-secondary); }
-.media-grid__name { font-size: var(--k-text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

@@ -254,7 +254,7 @@ function save() {
 .media-viewer__preview .media-viewer__img--vector { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--k-space-8); box-sizing: border-box; }
 .media-viewer__crop { position: absolute; right: var(--k-space-6); bottom: var(--k-space-6); }
 a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-space-6); }
-.media-viewer__ext { padding: calc(var(--k-space-24) * 2); font-size: var(--k-text-xl); font-weight: var(--k-weight-bold); color: var(--k-text-secondary); }
+.media-viewer__ext { padding: calc(var(--k-space-24) * 2); font-size: var(--k-text-xl); line-height: var(--k-leading-xl); font-weight: var(--k-weight-bold); color: var(--k-text-secondary); }
 .media-viewer__details {
   display: flex;
   flex-direction: column;
@@ -272,9 +272,9 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 .media-viewer__provenance,
 .media-viewer__meta { display: flex; flex-direction: column; gap: var(--k-space-8); min-width: 0; }
 .media-viewer__meta-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-6); min-width: 0; }
-.media-viewer__meta-title { font-size: var(--k-text-md); font-weight: var(--k-weight-medium); color: var(--k-text-secondary); }
+.media-viewer__meta-title { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); color: var(--k-text-secondary); }
 .media-viewer__info { display: flex; flex-direction: column; gap: var(--k-space-6); margin: 0; min-width: 0; }
-.media-viewer__info > div { display: flex; justify-content: space-between; gap: var(--k-space-8); font-size: var(--k-text-md); min-width: 0; }
+.media-viewer__info > div { display: flex; justify-content: space-between; gap: var(--k-space-8); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
 .media-viewer__info dt { flex: 0 0 auto; color: var(--k-text-secondary); }
 .media-viewer__info dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

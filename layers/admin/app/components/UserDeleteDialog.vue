@@ -116,6 +116,7 @@ async function confirm() {
   &__note {
     color: var(--k-text-secondary);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
   }
 }
 </style>

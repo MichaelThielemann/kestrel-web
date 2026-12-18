@@ -97,8 +97,8 @@ defineExpose({ focus: () => frame.value?.focus() })
 </template>
 
 <style lang="scss" scoped>
-.media-crop-ratio__title { margin: 0; font-size: var(--k-text-md); font-weight: var(--k-weight-medium); }
-.media-crop-ratio__uses { margin: var(--k-space-4) 0 0; font-size: var(--k-text-md); color: var(--k-text-secondary); overflow-wrap: anywhere; }
+.media-crop-ratio__title { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); }
+.media-crop-ratio__uses { margin: var(--k-space-4) 0 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-crop-ratio__state { margin: 0; color: var(--k-text-secondary); }
 .media-crop-ratio__state[data-state='manual'] { color: var(--k-accent); font-weight: var(--k-weight-medium); }
 </style>

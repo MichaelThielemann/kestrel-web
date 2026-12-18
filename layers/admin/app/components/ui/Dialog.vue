@@ -149,6 +149,7 @@ function onKeydown(e: KeyboardEvent) {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--k-text-lg);
+  line-height: var(--k-leading-lg);
   font-weight: var(--k-weight-bold);
   margin: 0;
 }

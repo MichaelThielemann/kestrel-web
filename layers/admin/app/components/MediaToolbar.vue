@@ -128,6 +128,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
   &__count {
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     color: var(--k-text-secondary);
     white-space: nowrap;
   }

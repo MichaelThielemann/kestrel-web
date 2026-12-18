@@ -36,6 +36,7 @@ const model = defineModel<boolean>({ default: false })
     color: var(--k-text);
     font: inherit;
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     text-align: start;
     cursor: pointer;
 

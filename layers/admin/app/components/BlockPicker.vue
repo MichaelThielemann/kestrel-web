@@ -224,6 +224,7 @@ watch(
     }
     &__count {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__body {
@@ -236,6 +237,7 @@ watch(
     &__group-heading {
       margin: 0 0 var(--k-space-6);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-medium);
       text-transform: uppercase;
       letter-spacing: 0.03em;

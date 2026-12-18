@@ -64,7 +64,7 @@ defineExpose({ focus: () => select.value?.focus() })
 </template>
 
 <style lang="scss" scoped>
-.media-crop-focus__title { margin: 0; font-size: var(--k-text-md); font-weight: var(--k-weight-medium); }
+.media-crop-focus__title { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); }
 .media-crop-focus__intro { margin: 0 0 var(--k-space-6); }
 .media-crop-focus__state { margin: 0; color: var(--k-text-secondary); }
 </style>

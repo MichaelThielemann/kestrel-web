@@ -69,6 +69,7 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
     flex-direction: column;
     gap: var(--k-space-4);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
     &__item {
       border-inline-start: 2px solid var(--k-border);
@@ -88,24 +89,28 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
     &__desc {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       margin: 0;
     }
 
     &__items-label {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       margin: var(--k-space-4) 0 0;
     }
 
     &__note {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       font-style: italic;
     }
 
     &__truncated {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       font-style: italic;
       margin: 0;
     }

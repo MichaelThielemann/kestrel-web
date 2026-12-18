@@ -81,12 +81,14 @@ onMounted(() => { void load() })
     }
     &__title {
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__desc,
     &__empty {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__scroll {
       max-height: 20rem;

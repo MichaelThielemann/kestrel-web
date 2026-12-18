@@ -144,6 +144,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       align-self: flex-start;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
 
       &:hover {
         color: var(--k-text);
@@ -167,12 +168,14 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
     }
 
     &__meta {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__chip-group {
@@ -185,11 +188,13 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     &__chip-group-label {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       margin-inline-end: var(--k-space-4);
     }
 
     &__section-title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin: 0 0 var(--k-space-6);
     }
@@ -201,6 +206,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     &__muted {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
   }
 

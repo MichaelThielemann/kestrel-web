@@ -166,10 +166,12 @@ async function retry() {
       align-items: center;
       gap: var(--k-space-6);
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
 
       &:focus-visible {

@@ -45,6 +45,7 @@ const slotProps = computed(() => ({
 
     &__label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
     }
     &__required {
@@ -53,10 +54,12 @@ const slotProps = computed(() => ({
     }
     &__hint {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__error {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-danger-text);
     }
   }

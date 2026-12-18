@@ -33,6 +33,7 @@ const role = computed(() => {
     border-radius: var(--k-radius-md);
     background: var(--k-bg-surface);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
     &__title {
       font-weight: var(--k-weight-bold);

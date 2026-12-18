@@ -68,6 +68,7 @@ const truncated = useOverflowing(titleEl)
     min-width: 0;
     padding-block: var(--k-space-6);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
   }
 
   .ui-progress-row__body {
@@ -132,6 +133,7 @@ const truncated = useOverflowing(titleEl)
     margin: 0;
     overflow-wrap: anywhere;
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
   }
 
   .ui-progress-row__details {

@@ -54,6 +54,7 @@ async function signOut() {
 
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
       color: var(--k-text);
     }

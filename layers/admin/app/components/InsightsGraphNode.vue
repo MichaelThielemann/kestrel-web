@@ -96,6 +96,7 @@ const triggerLabel = computed(() => {
     &__name {
       font-weight: var(--k-weight-bold);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -103,6 +104,7 @@ const triggerLabel = computed(() => {
 
     &__version {
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
     }
 
@@ -114,6 +116,7 @@ const triggerLabel = computed(() => {
 
     &__chip {
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       padding: 0 var(--k-space-4);
       border-radius: var(--k-radius-sm);
       border: 1px solid var(--k-border);
@@ -136,6 +139,7 @@ const triggerLabel = computed(() => {
       flex-wrap: wrap;
       gap: var(--k-space-6);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
       margin-top: auto;
     }
@@ -149,6 +153,7 @@ const triggerLabel = computed(() => {
 
     &__trigger-label {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
     }
 

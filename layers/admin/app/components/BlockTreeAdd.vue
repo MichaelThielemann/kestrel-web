@@ -83,6 +83,7 @@ function pasteFromPicker(): void {
       color: var(--k-text-secondary);
       font: inherit;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       text-align: left;
       cursor: pointer;
       min-width: 0;

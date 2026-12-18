@@ -174,7 +174,8 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
       gap: 0 var(--k-space-8);
       margin-top: var(--k-space-4);
       color: var(--k-text-secondary);
-      font-size: var(--k-text-sm, 0.75rem);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
 
     .list-table__sub > span {
@@ -188,7 +189,8 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     padding: 0 var(--k-space-4);
     border: 1px solid var(--k-border);
     border-radius: var(--k-radius-sm);
-    font-size: var(--k-text-sm, 0.75rem);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     font-style: normal;
     letter-spacing: 0.03em;
   }

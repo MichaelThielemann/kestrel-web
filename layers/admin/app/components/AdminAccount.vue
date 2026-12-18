@@ -133,6 +133,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     color: var(--k-text);
     font: inherit;
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     text-align: left;
     cursor: pointer;
 
@@ -159,7 +160,8 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     border: 1px solid var(--k-border-strong);
     background: var(--k-bg-subtle);
     color: var(--k-text);
-    font-size: var(--k-text-sm, 0.75rem);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     font-weight: var(--k-weight-bold);
     letter-spacing: 0.02em;
 
@@ -199,12 +201,14 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   }
   .rail-account__head-name {
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     font-weight: var(--k-weight-medium);
   }
 
   .rail-account__group-label {
     padding: var(--k-space-4) var(--k-space-6);
-    font-size: var(--k-text-sm, 0.75rem);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     font-weight: var(--k-weight-medium);
     color: var(--k-text-secondary);
   }
@@ -223,6 +227,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     padding: var(--k-space-4) var(--k-space-6);
     border-radius: var(--k-radius-sm);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     color: var(--k-text);
     cursor: pointer;
     user-select: none;

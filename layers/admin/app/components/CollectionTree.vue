@@ -188,6 +188,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       padding-block: var(--k-space-6);
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__row:focus-visible {
       outline: var(--k-focus-width) solid var(--k-focus-ring);
@@ -218,6 +219,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       color: var(--k-text);
       font-weight: var(--k-weight-medium);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       text-decoration: none;
 
       &:hover {
@@ -231,7 +233,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       border: 1px solid var(--k-border);
       border-radius: var(--k-radius-sm);
       color: var(--k-text-secondary);
-      font-size: var(--k-text-sm, 0.75rem);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
     &__path {
       width: 100%;
@@ -264,6 +267,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       }
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       overflow-wrap: anywhere;
     }
   }

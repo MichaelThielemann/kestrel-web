@@ -107,11 +107,13 @@ function onShownChange(shown: boolean): void {
       @include mixins.focus-ring;
       margin: 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
     }
     &__empty {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__alert {
@@ -121,6 +123,7 @@ function onShownChange(shown: boolean): void {
       border-radius: var(--k-radius-sm);
       color: var(--k-danger-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
   }
 }

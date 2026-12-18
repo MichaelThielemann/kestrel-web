@@ -108,6 +108,7 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
     &__summary-text {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__body {
@@ -121,6 +122,7 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
       color: var(--k-text-secondary);
       font-style: italic;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__badges {
@@ -138,11 +140,13 @@ const errorEntries = computed(() => Object.entries(description.value?.errors ?? 
     &__row-label {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       margin-inline-end: var(--k-space-4);
     }
 
     &__section-title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin: 0 0 var(--k-space-4);
     }

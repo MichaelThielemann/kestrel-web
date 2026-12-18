@@ -110,6 +110,7 @@ export type { TabListItem } from '../../utils/tab-list'
   background: var(--k-bg-surface);
   color: var(--k-text);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   font-weight: var(--k-weight-regular);
   letter-spacing: normal;
   text-transform: none;
@@ -154,6 +155,7 @@ export type { TabListItem } from '../../utils/tab-list'
   color: var(--k-text);
   font: inherit;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   letter-spacing: normal;
   text-align: start;
   text-transform: none;

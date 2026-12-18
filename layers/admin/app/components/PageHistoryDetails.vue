@@ -166,6 +166,7 @@ function onLabel(): void {
 .history-details__title {
   margin: 0;
   font-size: var(--k-text-lg);
+  line-height: var(--k-leading-lg);
   font-weight: var(--k-weight-bold);
 }
 .history-details__facts {
@@ -174,6 +175,7 @@ function onLabel(): void {
   gap: var(--k-space-4) var(--k-space-8);
   margin: 0;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 
   dt { color: var(--k-text-secondary); }
   dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -184,6 +186,7 @@ function onLabel(): void {
   border-radius: var(--k-radius-sm);
   padding: 0 var(--k-space-4);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   color: var(--k-success-text);
 }
 .history-details__section {
@@ -204,16 +207,19 @@ function onLabel(): void {
   margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .history-details__diff {
   margin: 0;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   overflow-wrap: anywhere;
 }
 .history-details__blocks {
   margin: 0;
   padding-inline-start: var(--k-space-10);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   overflow-wrap: anywhere;
 }
 </style>

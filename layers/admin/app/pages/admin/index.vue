@@ -158,11 +158,13 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     &__title {
       font-size: var(--k-text-xl);
+      line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
     }
     &__lede {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__alert {
@@ -175,6 +177,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       border-radius: var(--k-radius-md);
       color: var(--k-warning-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       text-decoration: none;
     }
@@ -213,10 +216,12 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
     }
     &__mode {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
     }
     &__tile-error {
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       color: var(--k-danger-text);
     }
   }

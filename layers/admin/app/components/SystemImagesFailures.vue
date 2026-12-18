@@ -56,6 +56,7 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
     &__count {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__scroll {

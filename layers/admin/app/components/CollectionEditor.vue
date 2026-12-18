@@ -252,6 +252,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       border-radius: var(--k-radius-sm);
       color: var(--k-danger-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__error > span {
       flex: 1 1 14rem;
@@ -268,6 +269,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       color: inherit;
       font: inherit;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       cursor: pointer;
       white-space: normal;
       text-align: start;

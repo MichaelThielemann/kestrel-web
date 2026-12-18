@@ -59,10 +59,11 @@
       background: transparent;
       cursor: pointer;
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       padding: 0 var(--k-space-6);
     }
-    &__heading { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); }
-    &__weekday { font-size: var(--k-text-md); color: var(--k-text-secondary); padding: var(--k-space-4); font-weight: var(--k-weight-regular); }
+    &__heading { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
+    &__weekday { font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); padding: var(--k-space-4); font-weight: var(--k-weight-regular); }
     &__cell {
       @include focus-ring;
       display: inline-flex;

@@ -55,6 +55,7 @@
   background: var(--k-bg-surface);
   color: var(--k-text);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 
   &[aria-invalid='true'] {
     border-color: var(--k-danger);

@@ -47,7 +47,7 @@ const shortText = computed(() => {
     color: var(--k-on-inverse);
     font-size: var(--k-text-sm);
     font-weight: var(--k-weight-bold);
-    line-height: 1.35;
+    line-height: var(--k-leading-sm);
     max-width: 100%;
   }
 

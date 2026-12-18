@@ -88,6 +88,7 @@ const { t } = useT()
 
     &__title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin: 0 0 var(--k-space-6);
     }

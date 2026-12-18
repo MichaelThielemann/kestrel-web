@@ -61,7 +61,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   position: absolute;
   padding: 2px var(--k-space-4);
   font-size: var(--k-text-sm);
-  line-height: 1.35;
+  line-height: var(--k-leading-sm);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -99,6 +99,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
 }
-.media-grid__name { font-size: var(--k-text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
+.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

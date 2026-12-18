@@ -97,6 +97,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
     &__count {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__body {
@@ -113,6 +114,7 @@ const shown = computed(() => groups.value.reduce((sum, g) => sum + g.variables.l
 
     &__module {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
     }
 

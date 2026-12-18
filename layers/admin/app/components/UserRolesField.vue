@@ -40,6 +40,7 @@ const hint = computed(() => {
   gap: var(--k-space-6);
   margin: 0;
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   color: var(--k-text-secondary);
 }
 </style>

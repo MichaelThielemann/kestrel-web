@@ -46,6 +46,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
 
     &__title {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-bold);
     }
 
@@ -63,6 +64,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       align-items: flex-start;
       gap: var(--k-space-6);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
 
       > svg {
         flex: none;

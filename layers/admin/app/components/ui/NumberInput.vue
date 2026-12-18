@@ -122,6 +122,7 @@ function onKeydown(e: KeyboardEvent) {
       background: transparent;
       color: var(--k-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
 
       &:focus-visible {
         outline: none;
@@ -142,6 +143,7 @@ function onKeydown(e: KeyboardEvent) {
       color: var(--k-text-secondary);
       border-left: 1px solid var(--k-border-strong);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       white-space: nowrap;
     }
   }

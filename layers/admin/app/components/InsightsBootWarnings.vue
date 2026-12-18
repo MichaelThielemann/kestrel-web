@@ -64,6 +64,7 @@ function keyOf(warning: InsightsBootWarning): string {
       margin: var(--k-space-6) 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__list {
@@ -96,6 +97,7 @@ function keyOf(warning: InsightsBootWarning): string {
       gap: 0 var(--k-space-6);
       margin: 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
 
       dt {
         color: var(--k-text-secondary);

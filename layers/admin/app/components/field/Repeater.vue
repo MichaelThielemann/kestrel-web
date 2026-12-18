@@ -261,12 +261,14 @@ function insertRowAt(at: number) {
     &__legend {
       padding: 0;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       margin-bottom: var(--k-space-4);
     }
 
     &__hint {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
       margin-bottom: var(--k-space-4);
     }
@@ -373,6 +375,7 @@ function insertRowAt(at: number) {
       padding: var(--k-space-4) var(--k-space-8);
       cursor: pointer;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-text);
 
       &:disabled {
@@ -383,6 +386,7 @@ function insertRowAt(at: number) {
 
     &__error {
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       color: var(--k-danger-text);
     }
 

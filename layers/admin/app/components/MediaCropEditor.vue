@@ -225,6 +225,7 @@ async function onSave(): Promise<void> {
   margin-inline-end: var(--k-space-8);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   text-align: end;
 
   &:empty { margin-inline-end: calc(var(--k-space-6) * -1); }

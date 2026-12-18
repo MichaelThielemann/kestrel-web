@@ -270,6 +270,7 @@ function moveChip(from: number, to: number) {
       border: 1px solid var(--k-border);
       border-radius: var(--k-radius-sm);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__chip-remove {
       @include mixins.focus-ring;
@@ -337,6 +338,7 @@ function moveChip(from: number, to: number) {
       background: transparent;
       color: var(--k-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       padding: 0;
       text-overflow: ellipsis;
     }
@@ -369,11 +371,13 @@ function moveChip(from: number, to: number) {
       margin-top: var(--k-space-4);
       color: var(--k-danger-text);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__note {
       padding: var(--k-space-6) var(--k-space-8);
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       &--error { color: var(--k-danger-text); }
     }
     &__item {
@@ -385,6 +389,7 @@ function moveChip(from: number, to: number) {
       border-radius: var(--k-radius-sm);
       cursor: pointer;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
 
       &[data-highlighted] { background: var(--k-bg-subtle); outline: none; }
       &[data-state='checked'] { font-weight: var(--k-weight-medium); }

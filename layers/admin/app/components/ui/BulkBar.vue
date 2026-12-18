@@ -39,6 +39,7 @@ const emit = defineEmits<{ clear: [] }>()
     margin: 0;
     padding-inline-end: var(--k-space-6);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     font-weight: var(--k-weight-medium);
     white-space: nowrap;
   }

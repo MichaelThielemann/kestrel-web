@@ -136,6 +136,7 @@ function retry() {
     background: var(--k-bg-canvas);
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     text-align: center;
     padding: var(--k-space-6);
   }
@@ -152,7 +153,7 @@ function retry() {
     bottom: var(--k-space-4);
     padding: 2px var(--k-space-4);
     font-size: var(--k-text-sm);
-    line-height: 1.35;
+    line-height: var(--k-leading-sm);
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
@@ -165,6 +166,7 @@ function retry() {
   .media-upload-tile__name {
     max-width: 100%;
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -185,6 +187,7 @@ function retry() {
 
   .media-upload-tile__message {
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     overflow-wrap: anywhere;
   }
 
@@ -194,6 +197,7 @@ function retry() {
     gap: var(--k-space-4);
     margin-top: calc(var(--k-space-4) * -1);
     font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
     color: var(--k-text-secondary);
     font-variant-numeric: tabular-nums;
   }

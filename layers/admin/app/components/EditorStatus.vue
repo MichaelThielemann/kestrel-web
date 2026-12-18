@@ -169,6 +169,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   }
   &__word {
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     color: var(--k-text-secondary);
     white-space: nowrap;
   }
@@ -200,6 +201,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
   align-items: center;
   gap: var(--k-space-4);
   font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   color: var(--k-text-secondary);
   text-decoration: none;
 
@@ -226,14 +228,17 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     &__when {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
     &__note {
       color: var(--k-danger-text);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
     &__reason {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       word-break: break-word;
     }
   }

@@ -146,9 +146,9 @@ onUnmounted(stopReveal)
   :deep(.media-crop-preview) { width: min(100%, calc(3.5rem * var(--media-crop-preview-ratio, 1))); }
 }
 .media-crop-tiles__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.media-crop-tiles__key { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); }
-.media-crop-tiles__uses { font-size: var(--k-text-sm); overflow-wrap: anywhere; }
-.media-crop-tiles__state { font-size: var(--k-text-sm); color: var(--k-text-secondary); }
+.media-crop-tiles__key { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
+.media-crop-tiles__uses { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); overflow-wrap: anywhere; }
+.media-crop-tiles__state { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-crop-tiles__state[data-state='manual'],
 .media-crop-tiles__state[data-state='set'] { color: var(--k-accent); font-weight: var(--k-weight-medium); }
 .media-crop-tiles__warn {
@@ -157,6 +157,7 @@ onUnmounted(stopReveal)
   align-items: flex-start;
   gap: var(--k-space-4);
   font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
   font-weight: var(--k-weight-medium);
   color: var(--k-warning-text);
   overflow-wrap: anywhere;

@@ -76,6 +76,7 @@ const up = (s: string) => s.toUpperCase()
       align-items: center;
       gap: var(--k-space-4);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
 
       &--active {

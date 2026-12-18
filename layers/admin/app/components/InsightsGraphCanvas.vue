@@ -130,6 +130,7 @@ defineExpose({ fitView: () => fitView() })
     .vue-flow__edge-text {
       fill: var(--k-text);
       font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
 
     .vue-flow__edge.selected .vue-flow__edge-path,

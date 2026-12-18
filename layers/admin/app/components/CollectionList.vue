@@ -299,6 +299,7 @@ await fetchRows()
       border: 1px solid var(--k-border);
       border-radius: var(--k-radius-sm);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
       color: var(--k-text-secondary);
       text-decoration: none;
@@ -324,6 +325,7 @@ await fetchRows()
       margin: 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__search-status {
       padding-block: var(--k-space-6);
@@ -341,6 +343,7 @@ await fetchRows()
       color: var(--k-on-accent);
       text-decoration: none;
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
 
       &:hover {

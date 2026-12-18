@@ -48,6 +48,7 @@ const { target: portalTarget } = useAdminPortal()
     padding: var(--k-space-4) var(--k-space-8);
     border-radius: var(--k-radius-sm);
     font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
     cursor: pointer;
     user-select: none;
     @include mixins.focus-ring;

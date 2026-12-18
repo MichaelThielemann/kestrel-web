@@ -67,11 +67,13 @@ async function onRepairPublicMedia() {
     }
     &__section-title {
       font-size: var(--k-text-lg);
+      line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
     }
     &__desc {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
   }
 }
