@@ -87,6 +87,12 @@ function moves(name: string): string {
 </template>
 
 <style lang="scss" scoped>
+.field-mounts > :deep(.ui-fieldset__legend) {
+  margin-block-end: var(--k-space-8);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+  font-weight: var(--k-weight-medium);
+}
 .field-mounts__path {
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);

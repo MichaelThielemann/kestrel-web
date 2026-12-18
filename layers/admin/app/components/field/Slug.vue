@@ -123,6 +123,7 @@ function onFocus(event: FocusEvent) {
           :lang="inputLang"
           :disabled="disabled && !viewOnly"
           :readonly="viewOnly"
+          :title="viewOnly && model ? `${prefix}${model}` : undefined"
           @focus="onFocus"
           @blur="onBlur"
         />
@@ -156,6 +157,7 @@ function onFocus(event: FocusEvent) {
 .field-slug:has(:focus-visible) { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 .field-slug:has(.field-slug__input[readonly]) { border-color: var(--k-border); background: var(--k-bg-subtle); }
 .field-slug:has(.field-slug__input[readonly]) .field-slug__prefix { background: transparent; }
+.field-slug :deep(.field-slug__input[readonly]) { text-overflow: ellipsis; }
 .field-slug:has(.field-slug__input:disabled) { border-color: var(--k-disabled-border); background: var(--k-disabled-bg); cursor: not-allowed; }
 .field-slug:has(.field-slug__input:disabled) .field-slug__prefix { background: transparent; color: var(--k-disabled-text); border-right-color: var(--k-disabled-border); }
 .field-slug :deep(.field-slug__input:disabled) { color: var(--k-disabled-text); cursor: not-allowed; }

@@ -269,7 +269,7 @@ function insertRowAt(at: number) {
       margin-bottom: var(--k-space-4);
     }
 
-    &--readonly > .ui-repeater__legend {
+    .ui-repeater--readonly > .ui-repeater__legend {
       margin-bottom: 0;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
