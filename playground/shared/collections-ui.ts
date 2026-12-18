@@ -45,7 +45,7 @@ export default defineCollectionsUi({
   },
   blog: {
     label: { singular: { en: "Post", de: "Beitrag" }, plural: { en: "Blog", de: "Blog" }, new: { en: "New post", de: "Neuer Beitrag" } },
-    icon: "file-text",
+    icon: "newspaper",
     editor: "blocks",
     fieldLayout: [
       { kind: "row", fields: ["title"], tracks: [1] },
