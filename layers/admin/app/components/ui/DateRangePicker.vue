@@ -24,6 +24,7 @@ const props = withDefaults(
     ariaLabel?: string
     describedby?: string
     invalid?: boolean
+    warning?: boolean
     required?: boolean
   }>(),
   { precision: 'datetime', disabled: false },
@@ -55,6 +56,7 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
       :aria-label="ariaLabel"
       :aria-describedby="describedby"
       :aria-invalid="invalid || undefined"
+      :data-warning="warning || undefined"
       :aria-required="required || undefined"
     >
       <template v-for="item in segments.start" :key="`s-${item.part}`">

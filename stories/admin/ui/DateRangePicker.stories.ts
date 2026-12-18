@@ -8,7 +8,7 @@ const range = { start: "2026-12-01", end: "2026-12-24" };
 const meta = {
   title: "Admin/UI/DateRangePicker",
   component: DateRangePicker,
-  args: { precision: "date", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungszeitraum", invalid: false, required: false },
+  args: { precision: "date", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungszeitraum", invalid: false, warning: false, required: false },
   argTypes: {
     precision: { control: "inline-radio", options: ["date", "datetime"] },
   },
@@ -48,8 +48,9 @@ export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker_
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const Invalid: Story = { args: { invalid: true } };
+export const Warning: Story = { args: { warning: true } };
 
-const STATES = ["normal", "hover", "pressed", "focus", "error", "disabled"] as const;
+const STATES = ["normal", "hover", "pressed", "focus", "error", "warning", "disabled"] as const;
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -71,6 +72,7 @@ export const Matrix: Story = {
               :model-value="range"
               :aria-label="'Zeitraum ' + state"
               :invalid="state === 'error'"
+              :warning="state === 'warning'"
               :disabled="state === 'disabled'"
             />
           </div>

@@ -199,3 +199,11 @@ describe('KestrelUiCombobox placeholder labels', () => {
     expect(chips[1]?.find('.ui-combobox__placeholder').exists()).toBe(true)
   })
 })
+
+describe('KestrelUiCombobox warning', () => {
+  it('marks the field frame with data-warning while warning is set', async () => {
+    const wrapper = await mountSuspended(Combobox, { props: { options, selected: [], modelValue: null, warning: true } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.get('.ui-combobox__anchor').attributes('data-warning')).toBe('true')
+  })
+})

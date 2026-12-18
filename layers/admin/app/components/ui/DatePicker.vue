@@ -26,6 +26,7 @@ const props = withDefaults(
     labelledby?: string
     describedby?: string
     invalid?: boolean
+    warning?: boolean
     required?: boolean
   }>(),
   { precision: 'datetime', disabled: false },
@@ -50,6 +51,7 @@ const value = computed<DateValue | undefined>({
       :aria-labelledby="labelledby"
       :aria-describedby="describedby"
       :aria-invalid="invalid || undefined"
+      :data-warning="warning || undefined"
       :aria-required="required || undefined"
     >
       <DatePickerInput

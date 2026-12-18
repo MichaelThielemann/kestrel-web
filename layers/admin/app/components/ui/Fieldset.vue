@@ -8,7 +8,7 @@ const props = defineProps<{
   label?: string
   hint?: string
   error?: string | null
-  warning?: string
+  warning?: string | null
   required?: boolean
   id?: string
 }>()

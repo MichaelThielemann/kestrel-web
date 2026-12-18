@@ -6,7 +6,7 @@ import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states"
 const meta = {
   title: "Admin/UI/DatePicker",
   component: DatePicker,
-  args: { precision: "datetime", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungsdatum", invalid: false, required: false },
+  args: { precision: "datetime", disabled: false, locale: "de-DE", ariaLabel: "Veröffentlichungsdatum", invalid: false, warning: false, required: false },
   argTypes: {
     precision: { control: "inline-radio", options: ["date", "datetime"] },
   },
@@ -46,8 +46,9 @@ export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker_
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const Invalid: Story = { args: { invalid: true } };
+export const Warning: Story = { args: { warning: true } };
 
-const STATES = ["normal", "hover", "pressed", "focus", "error", "disabled"] as const;
+const STATES = ["normal", "hover", "pressed", "focus", "error", "warning", "disabled"] as const;
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -68,6 +69,7 @@ export const Matrix: Story = {
               model-value="2026-12-17T09:30"
               :aria-label="'Veröffentlichungsdatum ' + state"
               :invalid="state === 'error'"
+              :warning="state === 'warning'"
               :disabled="state === 'disabled'"
             />
           </div>

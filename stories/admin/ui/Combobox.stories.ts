@@ -107,3 +107,18 @@ export const Invalid: Story = {
       </div>`,
   }),
 };
+export const Warning: Story = {
+  render: (args) => ({
+    components: { Combobox, Field },
+    setup() {
+      const value = ref<string | null>(null);
+      return { args: { ...args, selected: [], inputId: undefined }, value };
+    },
+    template: `
+      <div style="max-width: 24rem">
+        <Field v-slot="f" label="Verknüpfte Seite" warning="Die Seite ist noch ein Entwurf.">
+          <Combobox v-bind="args" :input-id="f.id" :warning="f.class === 'is-warning'" :describedby="f['aria-describedby']" v-model="value" />
+        </Field>
+      </div>`,
+  }),
+};

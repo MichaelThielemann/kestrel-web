@@ -23,10 +23,11 @@ const props = withDefaults(
     disabled?: boolean
     inputId?: string
     invalid?: boolean
+    warning?: boolean
     describedby?: string
     required?: boolean
   }>(),
-  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, required: false },
+  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -139,7 +140,7 @@ function moveChip(from: number, to: number) {
     :open-on-focus="true"
     class="ui-combobox"
   >
-    <ComboboxAnchor class="ui-combobox__anchor" :data-multiple="multiple || undefined" :aria-invalid="invalid || undefined">
+    <ComboboxAnchor class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :aria-invalid="invalid || undefined">
       <ul v-if="multiple && selected.length" ref="chips" class="ui-combobox__chips" role="list" @dragleave="onDragLeave">
         <li
           v-for="(s, i) in selected"
