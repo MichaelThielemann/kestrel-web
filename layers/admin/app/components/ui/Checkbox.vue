@@ -120,6 +120,15 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
     }
   }
 
+  @media (forced-colors: active) {
+    .ui-checkbox::before {
+      background: CanvasText;
+    }
+    .ui-checkbox:is(:disabled, [aria-disabled='true']):is(:checked, :indeterminate)::before {
+      background: GrayText;
+    }
+  }
+
   .ui-checkbox-target {
     display: inline-grid;
     place-items: center;
