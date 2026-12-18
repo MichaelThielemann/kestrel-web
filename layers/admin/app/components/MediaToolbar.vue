@@ -23,6 +23,9 @@ const props = defineProps<{
   sort?: string
   usageFilter?: MediaUsageFilter | null
   usagePageOnly?: boolean
+  usageShown?: number
+  usageChecking?: boolean
+  usageUnavailable?: boolean
 }>()
 const emit = defineEmits<{
   'update:view': [View]
@@ -85,11 +88,14 @@ const COUNT_KEYS = {
   many: { all: 'mediaToolbar.resultCountPlural', search: 'mediaToolbar.resultCountSearchPlural' },
 } as const
 
-const resultLabel = computed(() => (
-  props.resultCount === undefined
-    ? ''
-    : t(COUNT_KEYS[props.resultCount === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n: props.resultCount })
-))
+const resultLabel = computed(() => {
+  const n = props.resultCount
+  if (n === undefined) return ''
+  const count = props.usageShown !== undefined && props.usageFilter && props.usageFilter !== 'all'
+    ? t(n === 1 ? 'mediaToolbar.resultCountFiltered' : 'mediaToolbar.resultCountFilteredPlural', { shown: props.usageShown, n })
+    : t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
+  return props.usageChecking ? `${count} · ${t('media.usage.loading')}` : count
+})
 
 function isView(value: string): value is View {
   return value === 'grid' || value === 'table'
@@ -119,12 +125,12 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
     <div class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
       <KestrelUiButtonGroup v-model="typeFilterModel" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
-      <span v-if="resultLabel" class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'">{{ resultLabel }}</span>
+      <span class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
     </div>
 
     <div class="media-toolbar__actions">
       <span v-if="usageFilter != null" class="media-toolbar__usage">
-        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usagePageOnly && usageFilter !== 'all' ? 'media-toolbar-usage-scope' : undefined" data-test="media-usage-filter" />
+        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usagePageOnly && usageFilter !== 'all' ? 'media-toolbar-usage-scope' : undefined" data-test="media-usage-filter" />
         <span v-if="usagePageOnly && usageFilter !== 'all'" id="media-toolbar-usage-scope" class="media-toolbar__hint">{{ t('media.usage.filterPageOnly') }}</span>
       </span>
       <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
@@ -196,6 +202,10 @@ const fileInput = ref<{ open: () => void } | null>(null)
   &__usage :deep(.ui-select),
   &__sort :deep(.ui-select) {
     width: auto;
+  }
+
+  @media (max-width: 40rem) {
+    &__count { flex-basis: 100%; }
   }
 
   &__divider {

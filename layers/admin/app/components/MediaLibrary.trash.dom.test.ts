@@ -204,11 +204,11 @@ describe('MediaLibrary with the trash', () => {
   it('names the HTTP status and the error id of a reference check that failed before the move', async () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    let sent = ''
+    const sent: string[] = []
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
       method: 'GET',
       handler: (event) => {
-        sent = getRequestHeader(event, 'x-request-id') ?? ''
+        sent.push(getRequestHeader(event, 'x-request-id') ?? '')
         throw createError({ statusCode: 502, statusMessage: 'bad gateway' })
       },
     }))
@@ -219,7 +219,9 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(`${en['media.remove.unverified'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['media.remove.unverified'].replace(/\.$/, '')))
+    const shown = dialog()?.querySelector('.ui-alert')?.textContent ?? ''
+    expect(sent.some((id) => shown.includes(`(${text('error.id', { id })})`))).toBe(true)
     expect(posted).toEqual([])
   })
 

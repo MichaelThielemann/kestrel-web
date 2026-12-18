@@ -72,8 +72,11 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   selects, number input, date fields, checkboxes, switches, button groups and sliders. A page container that clips
   its content (the dashboard, the collection list, the record editor, the singleton editor, media, system and both
   insights pages) and the dialog body include the `focus-room` mixin, which pads it by the ring's reach and pulls it
-  back by the same amount, so a ring at its edge stays whole. The media library's item area, which scrolls inside the
-  media page, is padded by the same reach without pulling back, so the outside ring of a tile at its edge stays whole.
+  back by the same amount, so a ring at its edge stays whole. A media grid tile draws its ring `--k-space-4` away, so
+  the ring keeps room from the tile's name; the media library's item area, which scrolls inside the media page, is
+  padded by that reach plus the selected tile's double border, without pulling back, so the ring of a tile at its edge
+  stays whole. A focused media table row draws its ring with inset shadows on its cells, so the sticky checkbox cell
+  is inside the ring.
 - A selected item shows more than a tint: a mark in `accent` (bar, check or border) and text in semibold. The rail's
   current item draws a 4 × 24 px bar in `accent` at the rail's leading edge.
 - A status, error or warning carries a word or an icon, never colour alone. The alert and the toast share one

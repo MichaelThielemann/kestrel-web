@@ -57,15 +57,17 @@ const heading = computed(() => (pages.value === 0 ? t('media.usage.none') : coun
 .media-usage {
   display: flex;
   flex-direction: column;
-  gap: var(--k-space-6);
+  gap: var(--k-space-8);
   min-width: 0;
+  padding-block-start: var(--k-space-12);
+  border-block-start: var(--k-line) solid var(--k-border);
 }
 .media-usage__title {
   margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-  font-weight: var(--k-weight-medium);
-  color: var(--k-text-secondary);
+  font-size: var(--k-text-lg);
+  line-height: var(--k-leading-lg);
+  font-weight: var(--k-weight-semibold);
+  color: var(--k-text);
 }
 .media-usage__note {
   margin: 0;

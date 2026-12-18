@@ -33,6 +33,7 @@ const props = defineProps<{
   someSelected?: boolean
   tileMenu?: MenuItem[] | null
   usageOf?: (id: string) => number | null
+  usagePending?: boolean
 }>()
 const emit = defineEmits<{ navigate: [string]; select: [LibraryItem, { toggle: boolean; range: boolean }]; selectAll: [boolean]; open: [LibraryItem, pointer?: boolean]; dragstart: [LibraryItem, DragEvent]; dragend: []; sort: [string]; tileMenu: [LibraryItem, string] }>()
 const ariaSort = (field: string): 'ascending' | 'descending' | 'none' => (props.sort === field ? 'ascending' : props.sort === `-${field}` ? 'descending' : 'none')
@@ -127,7 +128,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span class="media-table__name">{{ item.file.filename }}</span>
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploadedDate(item.file) }}</span>
-            <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" />
+            <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
@@ -135,7 +136,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
-          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" /></td>
+          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" :pending="usagePending" /></td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
           <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
@@ -151,13 +152,18 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 <style lang="scss" scoped>
 .media-table__ai { margin-inline-start: var(--k-space-6); }
 .media-table__row { cursor: pointer; }
-.media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+@media (hover: hover) {
+  .media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+}
 .media-table__row.is-selected > td { background: var(--k-accent-tint); }
 .media-table__row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
 .media-table__row.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: calc(-1 * var(--k-focus-width)); background: var(--k-bg-surface); }
 .media-table__row.is-blocked { cursor: not-allowed; }
 .media-table__row.is-blocked .media-table__name { opacity: 0.6; }
-.media-table__row:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
+.media-table__row:focus-visible { --_ring: var(--k-focus-ring); outline: none; }
+.media-table__row:focus-visible > td { box-shadow: inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
+.media-table__row:focus-visible > td:first-child { box-shadow: inset var(--k-focus-width) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
+.media-table__row:focus-visible > td:last-child { box-shadow: inset calc(-1 * var(--k-focus-width)) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__folder,
 .media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }

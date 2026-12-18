@@ -3,14 +3,15 @@ import { computed } from 'vue'
 import { countMessage } from '../utils/media-removal'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ count: number | null }>()
+const props = defineProps<{ count: number | null; pending?: boolean }>()
 const { t } = useT()
 const full = computed(() => (props.count === null ? '' : props.count === 0 ? t('media.usage.none') : countMessage(t, 'media.usage.count', props.count)))
 const short = computed(() => (props.count === null ? '' : props.count === 0 ? t('media.usage.none') : countMessage(t, 'media.usage.short', props.count)))
 </script>
 
 <template>
-  <span v-if="count !== null" class="media-usage-mark" :class="{ 'media-usage-mark--unused': count === 0 }" data-test="media-usage">
+  <span v-if="count === null && pending" class="media-usage-mark media-usage-mark--pending" data-test="media-usage-pending">{{ t('media.usage.pending') }}</span>
+  <span v-else-if="count !== null" class="media-usage-mark" :class="{ 'media-usage-mark--unused': count === 0 }" data-test="media-usage">
     <KestrelUiIcon v-if="count > 0" name="link" :size="14" class="media-usage-mark__icon" aria-hidden="true" />
     <span class="media-usage-mark__text"><span aria-hidden="true">{{ short }}</span><span class="media-usage-mark__full">{{ full }}</span></span>
   </span>
@@ -30,7 +31,8 @@ const short = computed(() => (props.count === null ? '' : props.count === 0 ? t(
   color: var(--k-text-secondary);
   white-space: nowrap;
 }
-.media-usage-mark--unused { color: var(--k-text-muted); font-style: italic; }
+.media-usage-mark--unused,
+.media-usage-mark--pending { color: var(--k-text-muted); font-style: italic; }
 .media-usage-mark__icon { flex: none; color: var(--k-accent); }
 .media-usage-mark__text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .media-usage-mark__full { @include mixins.sr-only; }

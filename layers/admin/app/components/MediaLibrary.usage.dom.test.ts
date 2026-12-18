@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getQuery } from 'h3'
+import { createError, getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
@@ -38,12 +38,14 @@ let files: MediaItem[] = []
 let referrers: Record<string, ReferenceTo[]> = {}
 let lookups: string[][] = []
 let singleLookups: string[] = []
+let lookupFails = false
 
 beforeEach(async () => {
   files = []
   referrers = {}
   lookups = []
   singleLookups = []
+  lookupFails = false
   schema.capabilities = { ...baseCapabilities }
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
@@ -62,6 +64,7 @@ beforeEach(async () => {
     handler: (event) => {
       const ids = String(getQuery(event).ids ?? '').split(',').filter(Boolean)
       lookups.push(ids)
+      if (lookupFails) throw createError({ statusCode: 500 })
       return Object.fromEntries(ids.filter((id) => referrers[id]).map((id) => [id, referrers[id]]))
     },
   }))
@@ -79,7 +82,7 @@ async function mountLibrary(props: Record<string, unknown> = {}) {
 }
 
 describe('MediaLibrary use of each file', () => {
-  it('asks for the use of the whole page in one request, however many files it lists', async () => {
+  it('asks for the use of a listed page of up to 200 files in one request', async () => {
     for (const count of [3, 25]) {
       lookups = []
       files = Array.from({ length: count }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
@@ -89,6 +92,60 @@ describe('MediaLibrary use of each file', () => {
       expect(lookups[0]).toHaveLength(count)
       wrapper.unmount()
     }
+  })
+
+  it('splits a listed page of 201 files into two requests of at most 200 ids', async () => {
+    files = Array.from({ length: 201 }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(25))
+    lookups = []
+    await wrapper.get(`select[aria-label="${en['list.perPage']}"]`).setValue('250')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(201))
+    expect(lookups.map((ids) => ids.length)).toEqual([200, 1])
+  })
+
+  it('never reads a failed lookup as unused: no marks, an empty unused filter, a warning and a disabled filter', async () => {
+    files = [media('f1', 'used.jpg'), media('f2', 'free.jpg')]
+    referrers = { f1: [page('p1')] }
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(2))
+    await wrapper.get('select[data-test="media-usage-filter"]').setValue('unused')
+    expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
+
+    lookupFails = true
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-usage-failed"]').exists()).toBe(true))
+
+    expect(wrapper.find('[data-test="media-usage"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-test^="file-"]')).toHaveLength(0)
+    expect(wrapper.find('.media-usage-mark--unused').exists()).toBe(false)
+    expect(wrapper.get('[data-test="media-usage-failed"]').text()).toContain(en['media.usage.listFailed'])
+    expect(wrapper.get<HTMLSelectElement>('select[data-test="media-usage-filter"]').element.disabled).toBe(true)
+    expect(wrapper.get('select[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe('media-usage-failed')
+  })
+
+  it('reads the use again when the window regains focus', async () => {
+    files = [media('f1', 'file.jpg')]
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-usage"]').text()).toContain(en['media.usage.none']))
+
+    referrers = { f1: [page('p1')] }
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-usage"]').text()).toContain(en['media.usage.count']))
+    expect(lookups).toHaveLength(2)
+  })
+
+  it('reserves the line of each mark while the use loads', async () => {
+    files = [media('f1', 'file.jpg')]
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return {} } }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage-pending"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-count"]').text()).toContain(en['media.usage.loading'])
+    release()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="media-usage-pending"]').exists()).toBe(false)
   })
 
   it('marks used and unused files in the grid with words, counting each page once', async () => {
@@ -128,6 +185,7 @@ describe('MediaLibrary use of each file', () => {
     await filter.setValue('unused')
     expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="media-count"]').text()).toBe(en['mediaToolbar.resultCountFilteredPlural'].replace('{shown}', '1').replace('{n}', '2'))
 
     await filter.setValue('used')
     expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true)

@@ -31,6 +31,7 @@ const props = defineProps<{
   isSelectable?: (item: LibraryItem) => boolean
   tileMenu?: MenuItem[] | null
   usageOf?: (id: string) => number | null
+  usagePending?: boolean
 }>()
 const emit = defineEmits<{
   navigate: [string]
@@ -90,7 +91,7 @@ function uploadProcessing(upload: UploadItem): boolean {
         <span class="media-grid__thumb-wrap">
           <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder-up" :size="40" /></span>
         </span>
-        <span class="media-grid__name">{{ upLabel }}</span>
+        <span class="media-grid__name media-grid__name--wrap">{{ upLabel }}</span>
       </KestrelUiButton>
     </li>
     <template v-for="item in items" :key="itemKey(item)">
@@ -146,7 +147,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           @keydown.enter.prevent="onFileOpen(item)"
           @dragstart="(e: DragEvent) => emit('dragstart', item, e)"
           @dragend="emit('dragend')">
-          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :usage="usageOf ? usageOf(item.file.id) : undefined" />
+          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :usage="usageOf ? usageOf(item.file.id) : undefined" :usage-pending="usagePending" />
         </KestrelUiButton>
         <span v-if="tileMenu?.length" class="media-grid__menu">
           <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm media-grid__menu-trigger"
@@ -173,14 +174,14 @@ function uploadProcessing(upload: UploadItem): boolean {
 .media-grid__menu { border-radius: var(--k-radius-full); }
 .media-grid__menu :deep(.media-grid__menu-trigger) { min-inline-size: 1.75rem; min-block-size: 1.75rem; }
 .media-grid__tile { display: flex; flex-direction: column; gap: var(--k-space-6); width: 100%; padding: 0; border: 0; border-radius: var(--k-radius-md); background: transparent; color: var(--k-text); cursor: pointer; text-align: left; }
-.media-grid__tile:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
+.media-grid__tile:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-space-4); }
 .media-grid__tile :deep(.media-grid__thumb-wrap) { border-radius: var(--k-radius-md); transition: box-shadow var(--k-duration) var(--k-ease); }
 @media (hover: hover) {
   .media-grid__tile:hover :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line) var(--k-border-strong); }
 }
 .media-grid__tile[aria-pressed='true'] :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line-strong) var(--k-bg-surface), 0 0 0 calc(2 * var(--k-line-strong)) var(--k-accent); }
 .media-grid__tile[aria-pressed='true'] :deep(.media-grid__name) { font-weight: var(--k-weight-semibold); }
-.media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: calc(var(--k-focus-offset) + 2 * var(--k-line-strong)); }
+.media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: calc(var(--k-space-4) + 2 * var(--k-line-strong)); }
 .media-grid__tile.is-drop-target :deep(.media-grid__thumb-wrap) { outline: var(--k-line-strong) dashed var(--k-accent); outline-offset: calc(-1 * var(--k-line-strong)); background: var(--k-accent-tint); }
 .media-grid__tile[aria-disabled='true'] { cursor: not-allowed; }
 .media-grid__tile[aria-disabled='true'] :deep(:is(.media-grid__thumb, .media-grid__badge, .media-grid__name, .media-grid__folder)) { opacity: 0.6; }
@@ -188,4 +189,5 @@ function uploadProcessing(upload: UploadItem): boolean {
 .media-grid__thumb { aspect-ratio: 4 / 3; width: 100%; border-radius: var(--k-radius-md); background: var(--k-bg-active); display: block; }
 .media-grid__thumb--folder { display: grid; place-items: center; color: var(--k-text-secondary); }
 .media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__name--wrap { white-space: normal; overflow-wrap: anywhere; }
 </style>

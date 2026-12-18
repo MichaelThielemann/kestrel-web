@@ -105,8 +105,8 @@ describe('MediaLibrary search', () => {
     expect(wrapper.find('[data-test="file-a"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="folder-other"]').exists()).toBe(false)
-    expect(wrapper.get('[data-test="file-b"] .media-grid__folder').text()).toBe('/brand/2026/')
-    expect(wrapper.get('[data-test="file-c"] .media-grid__folder').text()).toBe('/brand/')
+    expect(wrapper.get('[data-test="file-b"] .media-grid__folder').text()).toBe('brand › 2026')
+    expect(wrapper.get('[data-test="file-c"] .media-grid__folder').text()).toBe('brand')
   })
 
   it('shows the folder column in the table view and no parent row while searching', async () => {
@@ -120,7 +120,7 @@ describe('MediaLibrary search', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="row-file-b"]').exists()).toBe(true))
     expect(wrapper.findAll('thead th').map((th) => th.text())).toContain(en['media.colFolder'])
-    expect(wrapper.get('[data-test="row-file-b"] .media-table__folder').text()).toBe('/brand/2026/')
+    expect(wrapper.get('[data-test="row-file-b"] .media-table__folder').text()).toBe('brand › 2026')
     expect(wrapper.find('[data-test="row-folder-up"]').exists()).toBe(false)
     expect(requests.at(-1)).not.toHaveProperty('folder')
   })
@@ -175,7 +175,7 @@ describe('MediaLibrary search', () => {
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-a"]').exists()).toBe(false)
     expect(wrapper.get('.media-library__empty').text()).toBe(en['media.loading'])
-    expect(wrapper.find('.media-toolbar__count').exists()).toBe(false)
+    expect(wrapper.get('.media-toolbar__count').text()).toBe('')
     releaseHeld()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
     gate.hold = true
@@ -202,7 +202,7 @@ describe('MediaLibrary search', () => {
     expect(message).toMatch(/error ID [0-9a-f]{12}/)
     expect(message).not.toMatch(/unavailable|HTTP 500/)
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
-    expect(wrapper.find('.media-toolbar__count').exists()).toBe(false)
+    expect(wrapper.get('.media-toolbar__count').text()).toBe('')
     expect(wrapper.find('input[type="search"]').attributes('disabled')).toBeUndefined()
     gate.failing = false
 

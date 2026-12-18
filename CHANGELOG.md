@@ -123,10 +123,13 @@
 
 ### Added
 
-- The media library shows on every file how many pages use it, or that none does, in the grid and in a table column,
-  read for the listed page with one bulk lookup per 200 files (`GET /admin/references/to/media`). A filter keeps the
-  used or the unused files of the listed page; it does not reach the other pages of a long list. The media viewer
-  lists the pages that use the file, each linking into its editor. Without the references feature the marks, the
+- The media library shows on every file in how many places documents use it, or that none does, in the grid and in a
+  table column, read for the listed page with one bulk lookup per 200 files (`GET /admin/references/to/media`) and
+  read again when the window regains focus and when a delete dialog opens. A filter keeps the used or the unused files
+  of the listed page; it does not reach the other pages of a long list, and the count beside the filters says how
+  many files of the list it keeps. A file whose use is not known yet is marked as being checked and left out by the
+  filter; when the lookup fails, a warning says so, offers to check again and disables the filter. The media viewer
+  lists the documents that use the file, each linking into its editor. Without the references feature the marks, the
   column and the filter are absent.
 - The media toolbar has a sort order (newest, oldest, name, size), so the grid and narrow screens sort as well.
 - A `mediaField` with `multiple: true` lists its files as rows that the editor reorders by arrow buttons, by dragging
@@ -578,8 +581,11 @@
 ### Changed
 
 - The media page head names the page and holds Upload, New folder and the trash entry; the trash page head holds the
-  way back. The path bar names its root All media, the parent folder is labelled Parent folder with its own icon in
-  grid and table, and the Other type filter is labelled Other. A media delete refused because every file is in use is
+  way back. The path bar, the viewer's folder row, the trash and the upload dialog name the top level All media and
+  a folder by its names instead of a slash path; the way back from the trash is labelled Media. The parent folder is
+  labelled Parent folder with its own icon in grid and table and shows in an empty folder too, and the Other type
+  filter is labelled Other. The picker puts Use selection after Cancel. A focused table row draws its ring around the
+  checkbox cell as well. A media delete refused because every file is in use is
   titled Not deleted and offers only Close. On narrow screens the media table shows the upload date and the use under
   the name and keeps sizes on one line.
 - The admin frame follows the new design. The rail is 208 px wide and 56 px collapsed, with 36 px entries, the brand

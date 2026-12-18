@@ -8,7 +8,7 @@ import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null }>()
+const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null; usagePending?: boolean }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
@@ -39,7 +39,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   </span>
   <span class="media-grid__name" :title="file.filename">{{ file.filename }}</span>
   <span v-if="showFolder" class="media-grid__folder" :title="folderLabel"><bdi>{{ folderLabel }}</bdi></span>
-  <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" />
+  <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
 </template>
 
 <style lang="scss" scoped>
