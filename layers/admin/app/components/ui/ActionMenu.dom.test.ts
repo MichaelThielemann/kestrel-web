@@ -38,4 +38,27 @@ describe('ActionMenu trigger', () => {
     expect(trigger.getAttribute('tabindex')).toBe('0')
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger))
   })
+
+  it('stays modal while open: the rest of the page is aria-hidden, outside pointer events are off and Tab is held', async () => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const outside = document.createElement('button')
+    outside.type = 'button'
+    document.body.append(outside)
+    onTestFinished(() => outside.remove())
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => menu.unmount())
+
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+
+    expect(outside.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(document.body.style.pointerEvents).toBe('none')
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    document.activeElement?.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+  })
 })

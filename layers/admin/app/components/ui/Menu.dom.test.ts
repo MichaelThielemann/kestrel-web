@@ -34,6 +34,9 @@ describe('Menu', () => {
     const content = document.querySelector<HTMLElement>('.ui-menu')
     await vi.waitFor(() => expect(content?.contains(document.activeElement)).toBe(true))
 
+    expect(document.getElementById('outside')?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(document.body.style.pointerEvents).toBe('none')
+
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
     document.activeElement?.dispatchEvent(tab)
     expect(tab.defaultPrevented).toBe(true)

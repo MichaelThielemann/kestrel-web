@@ -15,6 +15,12 @@ describe('token contrast', () => {
     expect(failed).toEqual([])
   })
 
+  it.each(['label on danger', 'label on danger-hover', 'label on danger-active'])('measures the %s pair in every theme and keeps it at its threshold', (name) => {
+    const rows = measurements.filter((m) => m.name === name)
+    expect(rows.map((m) => m.theme).sort()).toEqual([...THEMES].sort())
+    expect(rows.filter((m) => !m.passes)).toEqual([])
+  })
+
   it('computes the WCAG ratio of known colours', () => {
     const white = { r: 255, g: 255, b: 255, a: 1 }
     const black = { r: 0, g: 0, b: 0, a: 1 }
