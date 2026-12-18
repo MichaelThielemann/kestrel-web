@@ -595,6 +595,20 @@
   titled Not deleted and offers only Close. On narrow screens the media table shows the upload date and the use under
   the name and keeps sizes on one line. The trash table does the same on narrow screens: the folder and the expiry move under the
   name, the date column is hidden, and restore and delete stay in each row without sideways scrolling.
+- The record editor follows the new design. Its head is an admin bar with the back link, the title and the actions;
+  between 641 and 1399 px the version history, duplicate and delete move into a "More actions" menu while cancel stays
+  a button. While a record with a workflow is unpublished, Publish is the primary button and Save the secondary one.
+  A block editor shows structure, preview and a 288 px inspector side by side; the inspector names the selected block
+  and offers to move, duplicate and remove it. Up to 1100 px the preview sits below structure and fields, and on a
+  phone a switch shows either the structure or the fields. The inspector is a size container
+  (`container-type: inline-size`), so a custom field component renders narrower than before, and a field row stacks
+  its fields when the container is under 22rem. A singleton's head is an admin bar as well. An unknown collection or
+  record shows a not-found notice inside the admin with a link back, instead of the site's error page.
+- A failed save keeps its reason, with any error id, in the error notice above the form; the error toast now only
+  points to that notice instead of repeating it.
+- `KestrelUiCombobox` offers its clear button only while a single value is chosen and the field is enabled.
+- The rich text toolbar's link field starts at 8rem instead of 12rem, so its apply button stays beside the address in
+  a narrow container.
 - The admin frame follows the new design. The rail is 208 px wide and 56 px collapsed, with 36 px entries, the brand
   in a 44 px row and Insights, System, the account and the collapse toggle in its lower group; the toggle shows a
   word ("Collapse", "Expand") beside its icon. A collapsed entry names itself in a tooltip on hover and keyboard focus

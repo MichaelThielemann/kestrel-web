@@ -1724,7 +1724,7 @@ listed name is never registered.
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
 | `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
 | `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
-| `form.revealError` | `steps/form.ts` | Scrolls the first flagged block into view. |
+| `form.revealError` | `steps/form.ts` | Selects the first flagged block and shows its fields (on a phone it switches to them); the editor then focuses the first invalid input and scrolls it, with its message, above any toast (`utils/reveal-above-toasts.ts`). |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
 | `toast.success` | `steps/notify.ts` | One success toast, skipped when the picker returns `null`. |
 | `toast.error` | `steps/notify.ts` | One error toast, from a raw message or a translation key (`message || t(key)`). |
@@ -2922,10 +2922,14 @@ never leak into the admin bundle. The snapshot channel (`layers/core/app/utils/p
 `BlockPreview` also publishes a snapshot synchronously before the iframe's first load so
 `readPreviewSnapshot` on mount already has data.
 
-On a phone (`useIsPhone`, 640 px) `BlocksPreviewPane.vue` wraps the preview and starts it collapsed behind a disclosure button with
+The block editor (`BlocksBody.vue`) places structure, preview and inspector in three columns of 248 px, the rest and
+288 px. Up to 1100 px structure and inspector share the first row and the preview takes the full width below them.
+On a phone (`useIsPhone`, 640 px) one column shows either the structure, with the preview below the tree, or the
+fields; `useEditorPanelView()` holds that choice, a switch above the column changes it, choosing a block shows its
+fields, and a viewport that narrows to phone width with a block selected keeps its fields in view.
+`BlocksPreviewPane.vue` wraps the preview on a phone and starts it collapsed behind a disclosure button with
 `aria-expanded`; the iframe is not mounted while it is collapsed. The choice is remembered per browser under
-`kestrel.pageEditor.preview` by `usePagePreviewPreference()`, built on `useStoredToggle`. The pane keeps its place between the
-block tree and the fields at every width.
+`kestrel.pageEditor.preview` by `usePagePreviewPreference()`, built on `useStoredToggle`.
 
 `BlockPreview`'s `buildPreviewSnapshot` builds `PreviewDocument` from `ctx.values` generically:
 `id`/`slug`/`title`/`body`/`seo`/`layout` stay explicit (editor-owned or, for `body`, sourced from the
