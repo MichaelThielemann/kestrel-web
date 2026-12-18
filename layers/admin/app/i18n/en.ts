@@ -69,6 +69,7 @@ export const en = {
   'editor.fixPageFields': 'Please fix the highlighted fields.',
   'editor.fixBlockContent': 'Some block content is invalid. Check the highlighted block fields.',
   'editor.saveConflict': 'This conflicts with an existing entry.',
+  'editor.notSavedSeeForm': 'Not saved. The reason is shown above the form.',
   'editor.saveFailed': 'Save failed.',
   'editor.sessionExpiredHelp': 'Session expired — sign in again in another tab, then save again',
   'editor.deleteFailed': 'Deleting “{id}” failed.',
@@ -1335,6 +1336,10 @@ export const en = {
 
   'pageSettings.slugAuto': 'auto-generated from the title',
   'pageSettings.slugHomeHint': 'Leave empty for the start page.',
+  'editor.notFound': 'Entry not found',
+  'editor.notFoundBody': 'This entry does not exist, or it was deleted.',
+  'editor.notFoundCollection': 'This area does not exist.',
+  'editor.notFoundBack': 'Back to {list}',
   'editor.untitled': 'Untitled',
   'editor.translationOf': 'Translation of «{title}» [{loc}]',
   'editor.untranslatedNotice': 'This page is not translated into {locale} yet.',

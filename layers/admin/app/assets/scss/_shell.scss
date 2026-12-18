@@ -78,6 +78,10 @@ $bp-phone: 640px;
     min-height: 0;
   }
 
+  .admin__main--flush {
+    padding: 0;
+  }
+
   .admin__main--standalone {
     align-items: center;
     overflow-y: auto;

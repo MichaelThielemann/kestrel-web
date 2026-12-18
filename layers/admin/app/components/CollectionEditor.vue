@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
@@ -14,7 +15,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useEditForm } from '#kestrel-admin/composables/useEditForm'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
-import { afterPaint, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -27,7 +28,7 @@ const props = withDefaults(
   defineProps<{ collection: string; id: string; localeParam?: string; actions?: boolean; formId?: string }>(),
   { actions: true },
 )
-const emit = defineEmits<{ saved: [record: unknown]; cancel: [] }>()
+const emit = defineEmits<{ saved: [record: unknown]; cancel: []; missing: [] }>()
 
 const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
@@ -113,7 +114,12 @@ defineExpose({
   canRecreate: f.canRecreate,
 } satisfies EditorExposeSource)
 
-await f.ready
+const missing = ref(false)
+await f.ready.catch((e: unknown) => {
+  if (apiErrorStatus(e) !== 404 && apiErrorCode(e) !== 'NOT_FOUND') throw e
+  missing.value = true
+  emit('missing')
+})
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
@@ -124,7 +130,7 @@ async function focusFirstInvalid() {
   const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (!target) return
   target.focus({ preventScroll: true })
-  afterPaint(() => revealAboveToasts(target))
+  afterToastsPainted(() => revealAboveToasts(target))
 }
 
 async function onSave() {
@@ -175,14 +181,14 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
 <template>
 
-  <form :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
+  <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
-      <p v-else-if="formError" class="editor__error" role="alert">
-        <span>{{ formError }}</span>
-        <KestrelUiButton v-if="blockErrors.size" variant="bare" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
-      </p>
+      <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
+        <span class="editor__error-text">{{ formError }}</span>
+        <KestrelUiButton v-if="blockErrors.size" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
+      </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
       <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
@@ -252,47 +258,21 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       }
     }
 
-    &__error {
+    &__error .ui-alert__body {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: var(--k-space-8);
-      padding: var(--k-space-8) var(--k-space-10);
-      border: 1px solid var(--k-danger);
-      border-radius: var(--k-radius-sm);
-      color: var(--k-danger-text);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
-    &__error > span {
+    &__error-text {
       flex: 1 1 14rem;
       min-width: 0;
       overflow-wrap: anywhere;
     }
     &__error-action {
-      flex-shrink: 0;
       max-width: 100%;
-      border: 1px solid currentColor;
-      border-radius: var(--k-radius-sm);
-      background: transparent;
-      padding: var(--k-space-4) var(--k-space-6);
-      color: inherit;
-      font: inherit;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      cursor: pointer;
       white-space: normal;
       text-align: start;
-
-      @include mixins.hover {
-        background: var(--k-danger);
-        color: var(--k-on-danger);
-      }
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: var(--k-focus-offset);
-      }
     }
     &__actions {
       display: flex;

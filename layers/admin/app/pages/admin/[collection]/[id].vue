@@ -19,7 +19,7 @@ import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaselin
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: (route) => route.fullPath })
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, key: (route) => route.fullPath })
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
@@ -43,6 +43,8 @@ const navigate: NavigatePort = async (d) => (d.kind === 'path' ? navigateTo(d.to
 const { locales: contentLocales, primary: primaryLocale, prefixPrimary } = useContentLocales()
 const { schema } = useSchema()
 const def = computed(() => findCollection(schema.value, collection) ?? null)
+const missing = ref(false)
+const unknownCollection = computed(() => schema.value !== null && def.value === null)
 const hasCapability = computed(() => capabilities.hasVerb(collection, id === 'new' ? 'create' : 'readAny'))
 const workflow = computed(() => def.value?.workflow)
 const singular = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
@@ -199,7 +201,13 @@ async function confirmDeleteTranslation() {
 
 <template>
   <section class="record">
-    <template v-if="!hasCapability">
+    <KestrelRecordNotFound
+      v-if="unknownCollection || missing"
+      :back-path="unknownCollection ? '/admin' : listPath"
+      :back-label="unknownCollection ? t('nav.dashboard') : plural"
+      :unknown-collection="unknownCollection"
+    />
+    <template v-else-if="!hasCapability">
       <KestrelAdminBar :title="plural" />
       <p class="record__missing">{{ t('capability.unavailable') }}</p>
     </template>
@@ -244,7 +252,7 @@ async function confirmDeleteTranslation() {
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       />
     </KestrelAdminBar>
-    <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" />
+    <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" @missing="missing = true" />
     <KestrelCollectionDeleteDialog
       :open="deleteOpen"
       :report="deleteReport"
@@ -289,10 +297,6 @@ async function confirmDeleteTranslation() {
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
-  .admin__main:has(> .record) {
-    padding: 0;
-  }
-
   .record {
     display: flex;
     flex-direction: column;
@@ -323,6 +327,24 @@ async function confirmDeleteTranslation() {
     }
 
     @media (max-width: 40rem) {
+      > .editor {
+        overflow-y: auto;
+      }
+
+      > .editor > .editor3,
+      > .editor > .editor__flat {
+        flex: none;
+        min-height: auto;
+        overflow: visible;
+      }
+
+      .editor3__switch {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--k-bg-surface);
+      }
+
       &__bar {
         flex-wrap: wrap;
         height: auto;

@@ -25,6 +25,7 @@ const { t, lang } = useT()
 const route = useRoute()
 const routePath = computed(() => route.path)
 const framed = computed(() => authenticated.value && !route.path.startsWith('/admin/login'))
+const flush = computed(() => route.meta.flush === true)
 const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay({
   isPhone,
   routePath,
@@ -100,7 +101,7 @@ useHead(() => ({
     </aside>
 
     <KestrelAdminProgress />
-    <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed }" tabindex="-1" :inert="isPhone && railOpen"><slot /></main>
+    <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><slot /></main>
     <KestrelUiToasts />
   </div>
 </template>

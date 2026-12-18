@@ -71,6 +71,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.fixPageFields': 'Bitte die markierten Felder korrigieren.',
   'editor.fixBlockContent': 'Einige Block-Inhalte sind ungültig. Prüfen Sie die markierten Block-Felder.',
   'editor.saveConflict': 'Das steht im Konflikt mit einem vorhandenen Eintrag.',
+  'editor.notSavedSeeForm': 'Nicht gespeichert. Den Grund finden Sie über dem Formular.',
   'editor.saveFailed': 'Speichern fehlgeschlagen.',
   'editor.sessionExpiredHelp': 'Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut speichern',
   'editor.deleteFailed': '„{id}“ konnte nicht gelöscht werden.',
@@ -1337,6 +1338,10 @@ export const de: Record<CatalogKey, string> = {
 
   'pageSettings.slugAuto': 'wird aus dem Titel erzeugt',
   'pageSettings.slugHomeHint': 'Leer lassen für die Startseite.',
+  'editor.notFound': 'Eintrag nicht gefunden',
+  'editor.notFoundBody': 'Diesen Eintrag gibt es nicht, oder er wurde gelöscht.',
+  'editor.notFoundCollection': 'Diesen Bereich gibt es nicht.',
+  'editor.notFoundBack': 'Zurück zu {list}',
   'editor.untitled': 'Ohne Titel',
   'editor.translationOf': 'Übersetzung von «{title}» [{loc}]',
   'editor.untranslatedNotice': 'Diese Seite ist auf {locale} noch nicht übersetzt.',

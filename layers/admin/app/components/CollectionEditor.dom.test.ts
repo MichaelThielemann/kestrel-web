@@ -147,7 +147,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.fixPageFields'])).toBe(true))
+    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
 
     await wrapper.get('input').setValue('A title')
     await wrapper.get('form').trigger('submit')
