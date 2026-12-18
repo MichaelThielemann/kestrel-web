@@ -617,7 +617,8 @@
   editor's "Session expired" toast uses the warning tone.
 - On a phone the record head shows the title, then cancel, save and the "More actions" menu in one row, then the
   status; delete moves into that menu. Delete and the language switch are disabled while a record saves.
-- Read-only values share one look: single and multiple choices show in a read-only box, collection addresses as
+- Read-only values share one look: a single choice shows as read-only text like the other read-only values, several
+  choices as chips in a read-only box, collection addresses as
   read-only text, an empty repeater as "None", and a block's visibility, an empty media field and the noindex setting
   as read-only text; the length counters of the meta fields are hidden. On a phone the fields view
   of a reader who may not write is labelled "Fields". The slug field has its own read-only and disabled looks.
@@ -911,6 +912,24 @@
   `tar` 7 that a project or another package asks for stays as it is. Nitro does not call `tar` when it traces a
   build, so the new major changes nothing a project can see. `pnpm audit` without the entry lists them for a project on Nuxt
   ^4.6.4, in `--prod` too.
+- The collection addresses field reads top to bottom: what the choice does, the page to choose, an example address
+  ("Addresses like /projects/entry-title") and how many addresses a change moves ("A change moves 24 addresses.").
+  The limit of one save appears only as a warning once a change comes close to it.
+- Every date in the admin uses the one admin format, including the media table and viewer, the trash, the editor's
+  status line and the version history; the head of a version in the history no longer spells out the weekday and
+  the full month.
+- A tab list with more tabs than fit shows a chevron button on each clipped edge that scrolls the tabs along, and the
+  selected tab scrolls into view when the list appears or the selection changes. `KestrelUiTabList` now renders an
+  outer `.ui-tabs-frame` element around the tab list; a `class` or `style` given to the component still lands on the
+  inner `.ui-tabs` element.
+- `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
+  A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
+- Insights › Pipelines explains the dashed frame around an atomic group beside its count, and that count and the
+  modules count name what they count ("12 of 142 pipelines").
+- Table heads in the admin stay at the top while their page scrolls; a table scrolls sideways in a region of its own
+  only when it is wider than the page.
+- Toasts on a phone keep clear of the collapsed rail. The media trash and the Insights module pages head back to
+  their list like a record does.
 
 ### Deprecated
 
@@ -1374,8 +1393,14 @@
   `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`.
   `images.colVariants` became the four column labels `images.colReady`, `images.colPending`, `images.colRetrying` and
   `images.colFailed`, and `images.defaultUnused` is gone (an unused size reads `images.usedNo`).
-  `blocks.pageFields` is gone; a block editor names the record's own fields by the collection's singular. An override of an
-  old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
+  `blocks.pageFields` is gone; a block editor names the record's own fields by the collection's singular.
+  `insights.back` is gone; the Insights module page heads back through the record title's back link.
+  `insights.listCount` became `insights.moduleListCount_one` / `insights.moduleListCount_other` and
+  `insights.pipelineListCount_one` / `insights.pipelineListCount_other`. `field.mounts.moves` and
+  `field.mounts.movesOf` became `field.mounts.moves_one` / `field.mounts.moves_other` and `field.mounts.limit`;
+  `field.mounts.path` now reads "Addresses like {path}" and takes `field.mounts.pathExample` as the example address.
+  `delivery.exportDone` became `delivery.exportDone_one` / `delivery.exportDone_other`. An override of an old key in
+  `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
