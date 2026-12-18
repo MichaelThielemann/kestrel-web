@@ -288,6 +288,7 @@ async function confirmDeleteTranslation() {
 </template>
 
 <style lang="scss">
+@use '../../../assets/scss/mixins';
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
@@ -297,6 +298,7 @@ async function confirmDeleteTranslation() {
     gap: var(--k-space-6);
 
     overflow: hidden;
+    @include mixins.focus-room;
 
     &__missing {
       color: var(--k-text-secondary);
