@@ -1,7 +1,8 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import AdminNav from './AdminNav.vue'
 
 const events: AdminSchema['collections'][number] = {
@@ -33,10 +34,27 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 describe('AdminNav', () => {
-  it('carries the full collection name as a tooltip, expanded or collapsed', async () => {
+  it('shows the full collection name as the label, without a native title', async () => {
     const wrapper = await mountSuspended(AdminNav)
     const link = wrapper.get('.admin-nav__link')
-    expect(link.attributes('title')).toBe('Termine und Veranstaltungen')
+    expect(link.attributes('title')).toBeUndefined()
     expect(link.text()).toBe('Termine und Veranstaltungen')
+    wrapper.unmount()
+  })
+
+  it('names the collection in a tooltip on focus while the rail is collapsed', async () => {
+    const wrapper = await mountSuspended(AdminNav, { attachTo: document.body, global: { provide: { [RAIL_COLLAPSED]: ref(true) } } })
+    await wrapper.get('.admin-nav__link').trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Termine und Veranstaltungen'))
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('groups the collection links under their own name', async () => {
+    const wrapper = await mountSuspended(AdminNav)
+    const group = wrapper.get('.admin-nav')
+    expect(group.attributes('role')).toBe('group')
+    expect(group.attributes('aria-label')).toBeTruthy()
+    wrapper.unmount()
   })
 })

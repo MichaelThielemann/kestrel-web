@@ -14,7 +14,7 @@ const railCollections = computed(() => collections.value
 </script>
 
 <template>
-  <nav class="admin-nav" :aria-label="t('nav.collections')">
+  <div class="admin-nav" role="group" :aria-label="t('nav.collections')">
     <KestrelAdminRailLink
       v-for="c in railCollections"
       :key="c.name"
@@ -22,7 +22,6 @@ const railCollections = computed(() => collections.value
       class="admin-nav__link"
       :icon="c.icon"
       :label="c.label"
-      :title="c.label"
     />
 
     <KestrelAdminRailLink
@@ -31,9 +30,8 @@ const railCollections = computed(() => collections.value
       class="admin-nav__link"
       icon="image"
       :label="t('media.title')"
-      :title="t('media.title')"
     />
-  </nav>
+  </div>
 </template>
 
 <style lang="scss">
