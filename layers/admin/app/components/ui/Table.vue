@@ -1,9 +1,33 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: true, plain: false })
+import { onMounted, onUpdated, ref } from 'vue'
+
+const props = withDefaults(defineProps<{ sticky?: boolean; plain?: boolean; stack?: boolean }>(), { sticky: true, plain: false, stack: false })
+
+const table = ref<HTMLTableElement | null>(null)
+
+function labelCells() {
+  const el = table.value
+  if (!props.stack || !el) return
+  const heads = Array.from(el.tHead?.rows[0]?.cells ?? [], (cell) => cell.textContent?.trim() ?? '')
+  for (const body of Array.from(el.tBodies)) {
+    for (const row of Array.from(body.rows)) {
+      let column = 0
+      for (const cell of Array.from(row.cells)) {
+        const label = cell.colSpan === 1 ? heads[column] : undefined
+        if (label) cell.dataset.label = label
+        else delete cell.dataset.label
+        column += cell.colSpan
+      }
+    }
+  }
+}
+
+onMounted(labelCells)
+onUpdated(labelCells)
 </script>
 
 <template>
-  <table class="ui-table" :class="{ 'ui-table--sticky': sticky, 'ui-table--plain': plain }">
+  <table ref="table" class="ui-table" :class="{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack }">
     <thead><tr><slot name="head" /></tr></thead>
     <tbody><slot name="body" /></tbody>
   </table>
@@ -139,6 +163,75 @@ withDefaults(defineProps<{ sticky?: boolean; plain?: boolean }>(), { sticky: tru
       clip: rect(0, 0, 0, 0);
       white-space: nowrap;
       border: 0;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .ui-table--stack {
+      display: block;
+      border: 0;
+      border-radius: 0;
+      overflow: visible;
+
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--k-space-8);
+      }
+
+      tbody tr {
+        display: block;
+        padding: var(--k-space-6) var(--k-space-10);
+        border: var(--k-line) solid var(--k-border-strong);
+        border-radius: var(--k-radius-md);
+        background: var(--k-bg-surface);
+      }
+
+      tbody td {
+        display: flex;
+        align-items: baseline;
+        gap: var(--k-space-4) var(--k-space-8);
+        padding: var(--k-space-4) 0;
+        border-bottom: var(--k-line) solid var(--k-border);
+        min-width: 0;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+
+        > * {
+          min-width: 0;
+        }
+
+        &:last-child {
+          border-bottom: 0;
+        }
+
+        &::before {
+          flex: 0 0 40%;
+          content: attr(data-label);
+          color: var(--k-text-muted);
+          font-size: var(--k-text-sm);
+          line-height: var(--k-leading-sm);
+          font-weight: var(--k-weight-semibold);
+        }
+
+        &:not([data-label]) {
+          display: block;
+
+          &::before {
+            content: none;
+          }
+        }
+      }
     }
   }
 }

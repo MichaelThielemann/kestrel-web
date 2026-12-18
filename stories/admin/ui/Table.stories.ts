@@ -107,3 +107,19 @@ export const ManyRows: Story = {
       </div>`,
   }),
 };
+export const StackedNarrow: Story = {
+  globals: { viewport: { value: "phone", isRotated: false } },
+  args: { stack: true },
+  render: (args) => ({
+    components: { Table },
+    setup: () => ({ args, pages: PAGES }),
+    template: `
+      <Table v-bind="args">
+        <template #head><th scope="col">Titel</th><th scope="col">Status</th><th scope="col">Geändert</th></template>
+        <template #body>
+          <tr v-for="p in pages" :key="p.id"><td>{{ p.title }}</td><td>{{ p.status }}</td><td>{{ p.updated }}</td></tr>
+          <tr><td colspan="3">Keine weiteren Seiten</td></tr>
+        </template>
+      </Table>`,
+  }),
+};
