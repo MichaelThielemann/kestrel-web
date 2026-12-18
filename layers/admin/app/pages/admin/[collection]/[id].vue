@@ -59,7 +59,8 @@ const canSave = computed(() => editorRef.value?.canSave ?? false)
 
 const recordName = computed(() => editorRef.value?.recordTitle?.trim() || editorRef.value?.primaryTitle?.trim() || '')
 const hasRecordTitle = computed(() => id !== 'new' && recordName.value !== '')
-const heading = computed(() => (id === 'new' ? newTitle.value : hasRecordTitle.value ? recordName.value : t('editor.untitled')))
+const loading = computed(() => editorRef.value === null)
+const heading = computed(() => (id === 'new' ? newTitle.value : loading.value ? t('editor.loading') : hasRecordTitle.value ? recordName.value : t('editor.untitled')))
 
 const translationNote = computed(() =>
   editorRef.value?.missingTranslation && editorRef.value.primaryTitle
@@ -217,6 +218,7 @@ async function confirmDeleteTranslation() {
         <KestrelRecordTitle :heading="heading" :generic="!hasRecordTitle" :list-path="listPath" :plural="plural" :note="translationNote" />
       </template>
       <KestrelRecordHeaderActions
+        v-if="!loading"
         :show-history="showHistory"
         :saving="saving"
         :can-undo="editorRef?.canUndo ?? false"
@@ -252,7 +254,12 @@ async function confirmDeleteTranslation() {
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       />
     </KestrelAdminBar>
-    <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" @missing="missing = true" />
+    <Suspense>
+      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" @missing="missing = true" />
+      <template #fallback>
+        <p class="record__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('editor.loading') }}</p>
+      </template>
+    </Suspense>
     <KestrelCollectionDeleteDialog
       :open="deleteOpen"
       :report="deleteReport"
@@ -304,6 +311,15 @@ async function confirmDeleteTranslation() {
     background: var(--k-bg-surface);
     @include mixins.focus-room;
 
+    &__loading {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+      padding: var(--k-space-16) var(--k-space-12);
+      border-top: var(--k-line) solid var(--k-border);
+      color: var(--k-text-secondary);
+    }
+
     &__missing {
       padding: var(--k-space-12);
       color: var(--k-text-secondary);
@@ -345,12 +361,20 @@ async function confirmDeleteTranslation() {
         background: var(--k-bg-surface);
       }
 
+    }
+
+    @media (max-width: 1100px) {
       &__bar {
         flex-wrap: wrap;
         height: auto;
         min-height: var(--k-h-bar);
         padding-block: var(--k-space-6);
         row-gap: var(--k-space-6);
+
+        > .admin-bar__actions {
+          flex: 1 1 100%;
+          margin-inline-start: 0;
+        }
       }
     }
   }

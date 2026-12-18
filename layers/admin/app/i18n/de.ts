@@ -1338,6 +1338,7 @@ export const de: Record<CatalogKey, string> = {
 
   'pageSettings.slugAuto': 'wird aus dem Titel erzeugt',
   'pageSettings.slugHomeHint': 'Leer lassen für die Startseite.',
+  'editor.loading': 'Eintrag wird geladen…',
   'editor.notFound': 'Eintrag nicht gefunden',
   'editor.notFoundBody': 'Diesen Eintrag gibt es nicht, oder er wurde gelöscht.',
   'editor.notFoundCollection': 'Diesen Bereich gibt es nicht.',

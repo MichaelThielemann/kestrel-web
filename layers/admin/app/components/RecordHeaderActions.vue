@@ -214,7 +214,7 @@ function onOverflowSelect(value: string) {
       gap: var(--k-space-8);
     }
 
-    @media (max-width: 40rem) {
+    @media (max-width: 1100px) {
       flex-wrap: wrap;
       row-gap: var(--k-space-6);
 

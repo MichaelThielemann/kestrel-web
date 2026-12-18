@@ -1336,6 +1336,7 @@ export const en = {
 
   'pageSettings.slugAuto': 'auto-generated from the title',
   'pageSettings.slugHomeHint': 'Leave empty for the start page.',
+  'editor.loading': 'Loading the entry…',
   'editor.notFound': 'Entry not found',
   'editor.notFoundBody': 'This entry does not exist, or it was deleted.',
   'editor.notFoundCollection': 'This area does not exist.',
