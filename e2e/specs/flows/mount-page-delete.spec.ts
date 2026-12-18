@@ -36,7 +36,7 @@ test("deleting a page a collection is mounted under previews the settings as ref
     await page.getByRole("button", { name: "Liste", exact: true }).click();
     await page.getByRole("checkbox", { name: "Einbindung Ziel auswählen" }).check();
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Löschen" });
+    const dialog = page.getByRole("dialog", { name: "Nicht gelöscht" });
     await expect(dialog.getByRole("link", { name: /Einstellungen · Eingebundene Sammlungen/ })).toBeVisible();
     await expectReadable(dialog, target);
     await expect(dialog.getByText("deshalb wird das Löschen abgelehnt")).toBeVisible();
