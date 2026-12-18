@@ -88,3 +88,12 @@ export const Matrix: Story = {
     </div>`,
   }),
 };
+
+const narrow = (text: string) => ({
+  render: () => ({
+    template: `<div style="inline-size: 9rem"><KestrelUiBadge>${text}</KestrelUiBadge></div>`,
+  }),
+});
+
+export const Clipped: Story = narrow("Zur Veröffentlichung vorgemerkt");
+export const NotClipped: Story = narrow("Entwurf");

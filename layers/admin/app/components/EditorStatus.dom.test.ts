@@ -224,6 +224,18 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
   })
 
+  describe('the waiting entry', () => {
+    it('asks for attention with a warning icon once the delivery is overdue, and keeps the dot while it is merely pending', async () => {
+      const overdue = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] } })
+      expect(overdue.get('.editor-status-live svg').attributes('data-icon')).toBe('triangle-alert')
+      overdue.unmount()
+      const pending = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] } })
+      expect(pending.find('.editor-status-live svg').exists()).toBe(false)
+      expect(pending.find('.editor-status-live__dot').exists()).toBe(true)
+      pending.unmount()
+    })
+  })
+
   describe('the status entries', () => {
     it('are buttons that open nothing by themselves, not even on an error', async () => {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'x' })] }, attachTo: document.body })

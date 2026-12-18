@@ -28,10 +28,10 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
       :variants="fresh?.variants ?? file.variants ?? []"
       :pending="chip?.state === 'pending' && !chip.stalled" />
     <span v-else class="media-grid__badge" aria-hidden="true"><span class="media-grid__badge-text">{{ ext }}</span></span>
-    <KestrelUiTooltip v-if="!pick && isDisclosed(file.provenance)">
-      <KestrelUiBadge class="media-grid__ai">{{ t(provenanceShortKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
-      <template #content>{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</template>
-    </KestrelUiTooltip>
+    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai">
+      <span class="media-grid__ai-short" aria-hidden="true">{{ t(provenanceShortKey(provenanceOrigin(file.provenance))) }}</span>
+      <span class="media-grid__ai-full">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</span>
+    </KestrelUiBadge>
     <span v-if="refused" class="media-grid__processing media-grid__processing--wrap" :title="refused">{{ refused }}</span>
     <span v-else-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
@@ -42,6 +42,8 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-grid__thumb-wrap { position: relative; width: 100%; }
 .media-grid__thumb { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; border-radius: var(--k-radius-md); background: var(--k-bg-active); display: block; }
 .media-grid__thumb.media-thumb--pending { display: grid; place-items: center; }
@@ -53,6 +55,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline-end: var(--k-space-4);
   max-inline-size: calc(100% - var(--k-space-8));
 }
+.media-grid__ai-full { @include mixins.sr-only; }
 .media-grid__meta,
 .media-grid__processing {
   position: absolute;

@@ -65,11 +65,11 @@ const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
   return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
 }
 
-const live = computed<{ tone: LiveTone; word: string; detail: string; note?: string; when?: string; reference?: string } | null>(() => {
+const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: IconName; note?: string; when?: string; reference?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
   if (props.deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
-  if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) }
+  if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), icon: noticeIcon.warning, detail: t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) }
   if (!entry) {
     return props.deliveryLoading
       ? { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
@@ -118,7 +118,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; note?: str
     <KestrelUiPopover v-if="live" side="bottom" align="start">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-          <KestrelUiIcon v-if="toneIcon[live.tone]" :name="toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
+          <KestrelUiIcon v-if="live.icon ?? toneIcon[live.tone]" :name="live.icon ?? toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
           <span v-else class="editor-status-live__dot" aria-hidden="true" />
           <span class="editor-status-live__word">{{ live.word }}</span>
         </KestrelUiButton>

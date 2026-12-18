@@ -273,7 +273,7 @@ defineExpose({ clearSelection: selection.clearListed })
   align-items: center;
   justify-content: center;
   gap: var(--k-space-6);
-  background: color-mix(in srgb, var(--k-accent-tint) 90%, transparent);
+  background: color-mix(in srgb, var(--k-accent-tint) 96%, transparent);
   border: var(--k-line-strong) dashed var(--k-accent);
   color: var(--k-text);
   font-size: var(--k-text-lg);

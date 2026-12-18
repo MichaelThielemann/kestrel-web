@@ -234,17 +234,18 @@ describe('MediaGrid upload tile', () => {
 
 describe('MediaGrid origin label', () => {
   const originCases = [
-    ['ai', 'AI'],
-    ['mixed', 'Part AI'],
-    ['unknown', 'Unknown'],
+    ['ai', 'AI', 'AI-generated'],
+    ['mixed', 'Part AI', 'Partly AI-generated'],
+    ['unknown', 'Unknown', 'Origin unknown'],
   ] as const
 
-  it.each(originCases)('shows the %s origin on the tile in its short form outside pick mode', async (origin, label) => {
+  it.each(originCases)('shows the %s origin on the tile in its short form outside pick mode, with the full text for assistive technology', async (origin, short, full) => {
     const wrapper = await mountSuspended(MediaGrid, {
       props: { items: [libraryItem(file({ provenance: { origin } }))], isSelected: () => false },
     })
 
-    expect(wrapper.get('.media-grid__ai').text()).toBe(label)
+    expect(wrapper.get('.media-grid__ai-short').text()).toBe(short)
+    expect(wrapper.get('.media-grid__ai-full').text()).toBe(full)
     expect(wrapper.get('.media-grid__ai').classes()).toContain('ui-badge')
     expect(wrapper.get('.media-grid__ai').attributes('data-variant')).toBe('muted')
   })

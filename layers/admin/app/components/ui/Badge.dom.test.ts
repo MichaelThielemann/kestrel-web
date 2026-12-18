@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Badge from './Badge.vue'
 
 describe('KestrelUiBadge', () => {
@@ -73,5 +73,44 @@ describe('KestrelUiBadge', () => {
 
     expect(wrapper.find('.ui-badge__dot').exists()).toBe(false)
     expect(wrapper.find('.ui-badge__icon').exists()).toBe(false)
+  })
+  describe('clipped text', () => {
+    class ResizeObserverStub implements ResizeObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(): void { this.callback([], this) }
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    it('has no tooltip and no tab stop while its text fits', async () => {
+      const wrapper = await mountSuspended(Badge, { slots: { default: 'Draft' }, attachTo: document.body })
+      await wrapper.get('.ui-badge__label').trigger('focus')
+      await wrapper.get('.ui-badge__label').trigger('pointermove')
+
+      expect(wrapper.get('.ui-badge__label').attributes('tabindex')).toBeUndefined()
+      expect(document.body.querySelector('.ui-tooltip')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('becomes a tab stop that opens a tooltip with the full text once the text is clipped', async () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
+      const wrapper = await mountSuspended(Badge, { slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+      const label = wrapper.get('.ui-badge__label')
+      expect(label.attributes('tabindex')).toBe('0')
+
+      await label.trigger('focus')
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
+      wrapper.unmount()
+    })
   })
 })

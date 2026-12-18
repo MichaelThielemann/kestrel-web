@@ -93,10 +93,10 @@ const descLen = computed(() => (props.value.description ?? '').length)
       </template>
     </KestrelUiField>
 
-    <p v-if="viewOnly" class="seo-fields__noindex">
-      <span>{{ t('seo.noindexLabel') }}</span>
-      <span>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</span>
-    </p>
+    <dl v-if="viewOnly" class="seo-fields__noindex seo-fields__noindex--read">
+      <dt>{{ t('seo.noindexLabel') }}</dt>
+      <dd>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</dd>
+    </dl>
     <label v-else class="seo-fields__noindex">
       <KestrelUiCheckbox
         :model-value="!!value.noindex"
@@ -134,6 +134,20 @@ const descLen = computed(() => (props.value.description ?? '').length)
     }
     &__noindex:is(label) {
       cursor: pointer;
+    }
+    &__noindex--read {
+      flex-wrap: wrap;
+      margin: 0;
+
+      dt {
+        color: var(--k-text-secondary);
+      }
+
+      dd {
+        margin: 0;
+        color: var(--k-text);
+        font-weight: var(--k-weight-medium);
+      }
     }
   }
 
