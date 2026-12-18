@@ -41,6 +41,19 @@ describe('ui/Richtext toolbar without options', () => {
   })
 })
 
+describe('ui/Richtext toolbar groups', () => {
+  it('splits the marks into groups of four and keeps clear formatting with the blocks, so no button wraps alone', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>')
+    const groups = wrapper.findAll('.ui-rt-toolbar__group').map((group) => group.findAll('button').map((button) => button.attributes('aria-label')))
+    expect(groups).toEqual([
+      ['Bold', 'Italic', 'Underline', 'Strikethrough'],
+      ['Inline code', 'Highlight', 'Subscript', 'Superscript'],
+      ['Link', 'Internal link'],
+      ['Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting'],
+    ])
+  })
+})
+
 describe('ui/Richtext toolbar with a restricted set', () => {
   it('offers only the paragraph and the listed heading levels', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { headings: [3, 2] })

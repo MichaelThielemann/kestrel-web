@@ -57,6 +57,12 @@ const BLOCK_OPTIONS = computed(() => [
   ...cfg.value.headings.map((level) => ({ label: t(`richtext.heading${level}`), value: `h${level}` })),
 ])
 const marks = computed(() => MARKS.value.filter((item) => cfg.value.formats.has(item.name)))
+const MARKS_PER_GROUP = 4
+const markGroups = computed(() => {
+  const groups: FormatItem[][] = []
+  for (let i = 0; i < marks.value.length; i += MARKS_PER_GROUP) groups.push(marks.value.slice(i, i + MARKS_PER_GROUP))
+  return groups
+})
 const blocks = computed(() => BLOCKS.value.filter((item) => cfg.value.formats.has(item.name)))
 
 const tick = ref(0)
@@ -192,9 +198,9 @@ function closePanelOnEscape(event: KeyboardEvent) {
       @update:model-value="onBlock"
     />
 
-    <div v-if="marks.length" class="ui-rt-toolbar__group">
+    <div v-for="(group, g) in markGroups" :key="g" class="ui-rt-toolbar__group">
       <UiButton
-        v-for="item in marks" :key="item.name"
+        v-for="item in group" :key="item.name"
         type="button" size="sm" variant="ghost"
         :class="{ 'rt-on': item.active!(editor) }"
         :aria-label="item.label"
@@ -227,7 +233,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
       ><UiIcon name="link-2" :size="16" /></UiButton>
     </div>
 
-    <div v-if="blocks.length" class="ui-rt-toolbar__group">
+    <div class="ui-rt-toolbar__group">
       <UiButton
         v-for="item in blocks" :key="item.name"
         type="button" size="sm" variant="ghost"
@@ -237,9 +243,6 @@ function closePanelOnEscape(event: KeyboardEvent) {
         :disabled="disabled"
         @click="item.run(editor)"
       ><UiIcon :name="item.icon" :size="16" /></UiButton>
-    </div>
-
-    <div class="ui-rt-toolbar__group">
       <UiButton
         v-for="item in EXTRA" :key="item.name"
         type="button" size="sm" variant="ghost"
