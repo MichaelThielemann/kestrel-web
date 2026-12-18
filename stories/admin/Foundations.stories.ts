@@ -141,7 +141,7 @@ export const BirdMark: Story = {
         <Brand />
       </section>
       <section :style="section">
-        <h2 :style="heading">With a name</h2>
+        <h2 :style="heading">Labelled mark</h2>
         <span style="color: var(--k-accent)"><Mark :size="32" label="Kestrel" /></span>
       </section>
     </div>`,
