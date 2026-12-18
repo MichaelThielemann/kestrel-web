@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends TabListItem">
-import { nextTick } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { TabListItem } from '../../utils/tab-list'
 
 const props = withDefaults(defineProps<{
@@ -35,6 +35,40 @@ function revealFocused(event: FocusEvent) {
   if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
+const list = ref<HTMLElement | null>(null)
+const fadeStart = ref(false)
+const fadeEnd = ref(false)
+let resizeObserver: ResizeObserver | null = null
+
+function updateFade() {
+  const el = list.value
+  if (!el || props.orientation === 'vertical') {
+    fadeStart.value = false
+    fadeEnd.value = false
+    return
+  }
+  const offset = Math.abs(el.scrollLeft)
+  fadeStart.value = offset > 1
+  fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
+}
+
+onMounted(() => {
+  updateFade()
+  list.value?.addEventListener('scroll', updateFade, { passive: true })
+  if (typeof ResizeObserver !== 'undefined' && list.value) {
+    resizeObserver = new ResizeObserver(updateFade)
+    resizeObserver.observe(list.value)
+  }
+})
+
+onUnmounted(() => {
+  list.value?.removeEventListener('scroll', updateFade)
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+watch(() => [props.tabs, props.orientation], () => { void nextTick(updateFade) })
+
 function onKeydown(event: KeyboardEvent) {
   const ids = props.tabs.map((tab) => tab.id)
   const index = ids.indexOf(props.modelValue)
@@ -61,12 +95,15 @@ export type { TabListItem } from '../../utils/tab-list'
 
 <template>
   <div
+    ref="list"
     class="ui-tabs"
     :class="`ui-tabs--${variant}`"
     role="tablist"
     :aria-label="label"
     :aria-orientation="orientation === 'vertical' ? 'vertical' : undefined"
     :data-orientation="orientation"
+    :data-fade-start="fadeStart || undefined"
+    :data-fade-end="fadeEnd || undefined"
     @keydown="onKeydown"
     @focusin="revealFocused"
   >
@@ -101,6 +138,26 @@ export type { TabListItem } from '../../utils/tab-list'
   overflow-y: hidden;
   scrollbar-width: thin;
   border-block-end: var(--k-line) solid var(--k-border);
+
+  &[data-fade-end] {
+    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24)), transparent);
+  }
+
+  &[data-fade-start] {
+    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24)), transparent);
+  }
+
+  &[data-fade-start][data-fade-end] {
+    mask-image: linear-gradient(to right, transparent, currentcolor var(--k-space-24), currentcolor calc(100% - var(--k-space-24)), transparent);
+  }
+
+  &:dir(rtl)[data-fade-end] {
+    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24)), transparent);
+  }
+
+  &:dir(rtl)[data-fade-start] {
+    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24)), transparent);
+  }
 
   &[data-orientation='vertical'] {
     flex-direction: column;

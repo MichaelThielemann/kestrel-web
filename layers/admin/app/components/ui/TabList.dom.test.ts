@@ -96,4 +96,30 @@ describe('KestrelUiTabList', () => {
       wrapper.unmount()
     }
   })
+
+  it('marks the edges of a horizontal list that has more tabs beyond them', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+    const list = document.querySelector<HTMLElement>('.ui-tabs')
+    expect(list).not.toBeNull()
+    const geometry = { clientWidth: 100, scrollWidth: 300, scrollLeft: 0 }
+    for (const key of ['clientWidth', 'scrollWidth', 'scrollLeft'] as const) {
+      Object.defineProperty(list, key, { configurable: true, get: () => geometry[key] })
+    }
+    list?.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(list?.hasAttribute('data-fade-end')).toBe(true)
+    expect(list?.hasAttribute('data-fade-start')).toBe(false)
+
+    geometry.scrollLeft = 100
+    list?.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(list?.hasAttribute('data-fade-start')).toBe(true)
+    expect(list?.hasAttribute('data-fade-end')).toBe(true)
+
+    geometry.scrollLeft = 200
+    list?.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(list?.hasAttribute('data-fade-end')).toBe(false)
+    wrapper.unmount()
+  })
 })
