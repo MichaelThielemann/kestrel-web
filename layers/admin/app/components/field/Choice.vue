@@ -53,6 +53,7 @@ const multi = computed<string[]>({
 
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
+const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
 const remaining = computed(() => cfg.value.choices.filter((c) => !multi.value.includes(c.value)))
 const addChoice = (value: string | null | undefined) => {
   if (value && !multi.value.includes(value)) multi.value = [...multi.value, value]
@@ -81,10 +82,15 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :removable="!disabled"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
+          :warnings="unavailable"
           numbered
           @move="moveChoice"
           @remove="removeChoice"
-        />
+        >
+          <template #meta="{ item }">
+            <span v-if="unavailable.includes(item.key)" class="field-choice-sort__gone">{{ t('field.choice.unavailable') }}</span>
+          </template>
+        </UiSortList>
         <UiSelect
           v-if="!disabled && remaining.length"
           :model-value="null"
@@ -124,5 +130,12 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
   display: flex;
   flex-direction: column;
   gap: var(--k-space-6);
+}
+.field-choice-sort__gone {
+  flex: none;
+  padding-inline: var(--k-space-4);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  color: var(--k-warning-text);
 }
 </style>
