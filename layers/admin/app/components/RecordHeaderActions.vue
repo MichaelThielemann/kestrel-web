@@ -213,8 +213,9 @@ function onOverflowSelect(value: string) {
 
     &__main {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--k-space-8);
+      gap: var(--k-space-6) var(--k-space-8);
     }
 
     @media (max-width: 1100px) {
