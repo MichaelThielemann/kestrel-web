@@ -1302,7 +1302,7 @@ confirming button of a dialog that deletes or overwrites stored content, one per
 modifier class, render the default slot unwrapped, and declare their rules inside `:where(…)`: call-site
 classes win, and properties a call site does not set take the variant's defaults, on the `to` branch as
 well (see **Admin CSS isolation** below). `icon` takes a square
-box from `size`: `sm` or left out 26 px, `md` 30 px, `lg` 38 px. An icon button with `aria-pressed="true"` shows the toggled look: a tinted
+box from `size`: `xs` 24 px (the remove button inside a chip), `sm` or left out 26 px, `md` 30 px, `lg` 38 px; on a text button `xs` is `sm`. An icon button with `aria-pressed="true"` shows the toggled look: a tinted
 fill, an `accent` ring of two pixels and an `accent` icon. The focus ring of both variants is declared
 outside `:where(…)`, so a call-site `outline: none` on the modifier class cannot remove it. `Button.vue`
 exposes `focus()` for components that move focus after a list edit; it focuses the `to` branch's link as
@@ -1324,8 +1324,7 @@ cursor, with a spinner in place of its icon. A loading button that is not `disab
 the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs and no form is submitted. An action declared `exclusive` is discarded by `runAction` while `input.ops.busy()` is true.
 
-An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's modal pattern, the standard menu-button pattern: a focus
-trap holds the focus in the menu and the rest of the page is `aria-hidden`. The axe rule `aria-hidden-focus` reports
+An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. The axe rule `aria-hidden-focus` reports
 the focusable content under that `aria-hidden` in the open-menu stories of Storybook. That result is accepted, because the
 trap makes the hidden content unreachable while the menu is open, and neither the rule nor the stories are excluded
 from `pnpm storybook:axe`.

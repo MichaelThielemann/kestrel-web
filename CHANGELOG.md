@@ -133,6 +133,7 @@
   the rows; the block schema does not change. Without `multiple`, or together with `display`, `choiceField` throws.
 - `KestrelUiButton` has a variant `danger-primary`: a filled destructive button for the confirming button of a dialog
   that deletes or overwrites stored content, one per dialog and never on a page. `danger` stays the page trigger.
+  The `size` of an icon button also takes `xs`, a 24 px square for a button inside a chip.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
@@ -572,7 +573,8 @@
 - `KestrelUiButton` follows the new button states: `danger` is now outlined, not filled (use `danger-primary` in a
   confirming dialog), an icon button without `size` is 26 px square instead of 24 px (`md` 30 px, `lg` 38 px), and a
   busy button keeps its full colours with a spinner instead of fading to 60 % opacity. Hover styles apply only on
-  devices that hover, and the focus ring sits outside the button. A field component built from `KestrelUiButton`
+  devices that hover, and the focus ring now sits outside the button, so a field component that puts a
+  `KestrelUiButton` inside an `overflow: hidden` container can clip it. A field component built from `KestrelUiButton`
   needs no change unless it relied on the old sizes or fill.
 - `KestrelUiTabList` draws its default variant as underlined tabs instead of a segmented control; the `tiles` variant
   marks the selected tile with a two-pixel `accent` border. Menu items of `KestrelUiMenu` and `KestrelUiActionMenu`
