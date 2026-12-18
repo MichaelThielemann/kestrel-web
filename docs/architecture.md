@@ -1226,7 +1226,8 @@ Kit inventory:
   `measure` handler naming the element the pointer positions are measured against. While `disabled` is set the
   stage leaves the touch gestures to the browser (`touch-action: auto`), so a swipe scrolls; `focus()` is
   exposed.
-- `DatePicker.vue` / `DateRangePicker.vue` / `TimeInput.vue` — ISO date, date-range and time entry.
+- `DatePicker.vue` / `DateRangePicker.vue` / `TimeInput.vue` — ISO date, date-range and time entry; the two pickers
+  take `invalid`, `warning`, `disabled` and `readonly`.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
   re-emits `openAutoFocus` (prevent it and focus another element to choose where focus starts) and
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long
@@ -1248,7 +1249,8 @@ Kit inventory:
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
 - `Menu.vue` — right-click context menu.
-- `NumberInput.vue` — numeric input with min/max/step and an optional suffix.
+- `NumberInput.vue` — numeric input with min/max/step and an optional suffix; the arrow keys step, the browser's
+  spin buttons stay hidden.
 - `Popover.vue` — anchored popover with a trigger slot.
 - `Progress.vue` — progress bar, determinate or indeterminate, `size` `sm|md` and `tone` `default|success|danger`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
@@ -1275,7 +1277,8 @@ Kit inventory:
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape.
 - `Select.vue` — native select styled like the other controls.
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
-  `valueText` for `aria-valuetext` and `hideLabel` to keep the label for assistive technology only.
+  `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
+  show the current value (or `valueText`) beside the track.
 - `Spinner.vue` — the busy ring `Button.vue` shows while `loading`; it stops rotating under
   `prefers-reduced-motion`.
 - `Switch.vue` — an on/off switch bound to a boolean: a `button` with `role="switch"` and `aria-checked`,

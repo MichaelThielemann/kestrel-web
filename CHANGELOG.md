@@ -143,8 +143,9 @@
   the time, the note and the support reference, which has a copy action; nothing opens by itself.
 - `KestrelUiField` and `KestrelUiFieldset` take `warning`, a message in the warning colours that shows while there
   is no `error`. The control gets the class `is-warning` from the slot; `KestrelUiCombobox`, `KestrelUiDatePicker`
-  and `KestrelUiDateRangePicker` take a `warning` flag that draws the warning frame. `KestrelUiBadge` has a
-  `chip` variant for a value shown as a chip.
+  and `KestrelUiDateRangePicker` take a `warning` flag that draws the warning frame; the two pickers also take
+  `readonly`. `KestrelUiBadge` has a `chip` variant for a value shown as a chip, and `KestrelUiSlider` a `showValue`
+  flag that shows the current value (or `valueText`) next to the track.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
@@ -593,7 +594,8 @@
   pressed colours.
 - `KestrelUiSwitch` shows its state as a word ("On", "Off") next to the track, in addition to the track itself. A
   `KestrelUiButtonGroup` with `multiple` marks each chosen option with a check, which replaces the option's own
-  `icon` while it is chosen.
+  `icon` while it is chosen. The error message of `KestrelUiField` and `KestrelUiFieldset` carries a circle-x icon,
+  the warning message a triangle icon. A number input hides the browser's spin buttons; the arrow keys still step.
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.
