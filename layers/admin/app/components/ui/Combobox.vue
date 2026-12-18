@@ -145,7 +145,7 @@ function moveChip(from: number, to: number) {
           v-for="(s, i) in selected"
           :key="s.value"
           class="ui-combobox__chip"
-          :class="{ 'ui-combobox__chip--over': overIndex === i && dragIndex !== i }"
+          :class="{ 'is-drop-target': overIndex === i && dragIndex !== i, 'is-dragging': dragIndex === i }"
           :draggable="!disabled"
           @dragstart="onDragStart(i, $event)"
           @dragenter="onDragEnter(i)"
@@ -225,195 +225,16 @@ function moveChip(from: number, to: number) {
       </ComboboxContent>
     </ComboboxPortal>
 
-    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">{{ t('combobox.load_failed') }}</p>
+    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon name="triangle-alert" :size="14" />{{ t('combobox.load_failed') }}</p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </ComboboxRoot>
 </template>
 
 <style lang="scss">
-@use '../../assets/scss/mixins';
+@use '../../assets/scss/combobox';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-combobox {
-    &__anchor {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 0;
-      min-height: var(--k-h-control);
-      padding-block: var(--k-space-6);
-      padding-inline: var(--k-space-10) var(--k-space-4);
-      border: 1px solid var(--k-border-strong);
-      border-radius: var(--k-radius-md);
-      background: var(--k-bg-surface);
-
-      &:focus-within { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
-      &[aria-invalid='true'] { border-color: var(--k-danger); }
-
-      &[data-multiple] { flex-wrap: wrap; gap: var(--k-space-6); }
-    }
-    &__chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--k-space-4);
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    &__chip {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-4);
-      padding: 0 var(--k-space-4) 0 var(--k-space-6);
-      background: var(--k-bg-canvas);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-sm);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-    }
-    &__chip-remove {
-      @include mixins.focus-ring;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 1.5rem;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: 1;
-    }
-    &__chip-move {
-      @include mixins.focus-ring;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 1.5rem;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: 1;
-
-      opacity: 0;
-      max-width: 0;
-      padding: 0;
-      overflow: hidden;
-
-      transition: max-width 0.1s, padding 0.1s;
-
-      &:disabled { cursor: default; }
-    }
-    &__live { @include mixins.sr-only; }
-    &__chip {
-      &:hover,
-      &:focus-within {
-        .ui-combobox__chip-move:not(:disabled) {
-          opacity: 1;
-          max-width: 1.5rem;
-          padding: 0 var(--k-space-4);
-        }
-      }
-    }
-    @media (hover: none) {
-      &__chip-move:not(:disabled) {
-        opacity: 1;
-        max-width: 1.5rem;
-        padding: 0 var(--k-space-4);
-      }
-    }
-    &__chip--over {
-      outline: 2px solid var(--k-accent);
-      outline-offset: calc(-1 * var(--k-focus-width));
-    }
-    &__input {
-      flex: 1;
-      min-width: 6rem;
-      border: 0;
-      outline: none;
-      background: transparent;
-      color: var(--k-text);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      padding: 0;
-      text-overflow: ellipsis;
-    }
-    &__anchor:not([data-multiple]) .ui-combobox__input { min-inline-size: 4rem; }
-    &__icon {
-      @include mixins.control-icon;
-      min-block-size: var(--k-h-target-min);
-      min-inline-size: var(--k-h-target-min);
-    }
-    &__content {
-      z-index: calc(var(--k-z-dropdown) + 1);
-      width: var(--reka-combobox-trigger-width);
-      max-height: 16rem;
-      overflow: hidden;
-      background: var(--k-bg-surface);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-md);
-      box-shadow: var(--k-shadow-popover);
-    }
-    &__viewport {
-      max-height: 16rem;
-      overflow-y: auto;
-      padding: var(--k-space-4);
-    }
-    &__placeholder,
-    &__input--placeholder {
-      color: var(--k-text-secondary);
-    }
-    &__error {
-      margin-top: var(--k-space-4);
-      color: var(--k-danger-text);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-    }
-    &__note {
-      padding: var(--k-space-6) var(--k-space-8);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      &--error { color: var(--k-danger-text); }
-    }
-    &__item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--k-space-6);
-      padding: var(--k-space-6) var(--k-space-8);
-      border-radius: var(--k-radius-sm);
-      cursor: pointer;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-
-      &[data-highlighted] { background: var(--k-bg-subtle); outline: none; }
-      &[data-state='checked'] { font-weight: var(--k-weight-medium); }
-    }
-    &__option {
-      display: flex;
-      flex: 1;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--k-space-4) var(--k-space-6);
-      min-inline-size: 0;
-      overflow-wrap: break-word;
-    }
-    &__anchor .ui-combobox__hint {
-      display: block;
-      flex-shrink: 1;
-      min-inline-size: 0;
-      margin-inline: var(--k-space-6) var(--k-space-4);
-      overflow: hidden;
-      line-height: 1.25rem;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-    &__check { color: var(--k-accent); }
-  }
+  @include combobox.ui-combobox;
 }
 </style>

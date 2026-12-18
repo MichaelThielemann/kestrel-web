@@ -71,9 +71,9 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
       <DateRangePickerArrow class="ui-datepicker__arrow" />
       <DateRangePickerCalendar v-slot="{ weekDays, grid }" class="ui-datepicker__calendar">
         <DateRangePickerHeader class="ui-datepicker__header">
-          <DateRangePickerPrev class="ui-datepicker__nav" :aria-label="t('dateRange.previousMonth')">‹</DateRangePickerPrev>
+          <DateRangePickerPrev class="ui-datepicker__nav" :aria-label="t('dateRange.previousMonth')"><UiIcon name="chevron-left" :size="14" /></DateRangePickerPrev>
           <DateRangePickerHeading class="ui-datepicker__heading" />
-          <DateRangePickerNext class="ui-datepicker__nav" :aria-label="t('dateRange.nextMonth')">›</DateRangePickerNext>
+          <DateRangePickerNext class="ui-datepicker__nav" :aria-label="t('dateRange.nextMonth')"><UiIcon name="chevron-right" :size="14" /></DateRangePickerNext>
         </DateRangePickerHeader>
         <DateRangePickerGrid v-for="month in grid" :key="month.value.toString()" class="ui-datepicker__grid">
           <DateRangePickerGridHead>
@@ -84,7 +84,7 @@ const value = computed<{ start: DateValue | undefined; end: DateValue | undefine
           <DateRangePickerGridBody>
             <DateRangePickerGridRow v-for="(weekDates, i) in month.rows" :key="`w${i}`" class="ui-datepicker__row">
               <DateRangePickerCell v-for="weekDate in weekDates" :key="weekDate.toString()" :date="weekDate">
-                <DateRangePickerCellTrigger :day="weekDate" :month="month.value" class="ui-datepicker__cell" />
+                <DateRangePickerCellTrigger :day="weekDate" :month="month.value" class="ui-datepicker__cell ui-datepicker__cell--range" />
               </DateRangePickerCell>
             </DateRangePickerGridRow>
           </DateRangePickerGridBody>

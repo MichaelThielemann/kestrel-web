@@ -33,6 +33,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Normal: Story = {};
+export const Open: Story = {
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>("input")?.focus();
+  },
+};
 export const Hover: Story = { parameters: forced("hover") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Empty: Story = {

@@ -65,9 +65,9 @@ const value = computed<DateValue | undefined>({
       <DatePickerArrow class="ui-datepicker__arrow" />
       <DatePickerCalendar v-slot="{ weekDays, grid }" class="ui-datepicker__calendar">
         <DatePickerHeader class="ui-datepicker__header">
-          <DatePickerPrev class="ui-datepicker__nav" :aria-label="t('datePicker.previousMonth')">‹</DatePickerPrev>
+          <DatePickerPrev class="ui-datepicker__nav" :aria-label="t('datePicker.previousMonth')"><UiIcon name="chevron-left" :size="14" /></DatePickerPrev>
           <DatePickerHeading class="ui-datepicker__heading" />
-          <DatePickerNext class="ui-datepicker__nav" :aria-label="t('datePicker.nextMonth')">›</DatePickerNext>
+          <DatePickerNext class="ui-datepicker__nav" :aria-label="t('datePicker.nextMonth')"><UiIcon name="chevron-right" :size="14" /></DatePickerNext>
         </DatePickerHeader>
         <DatePickerGrid v-for="month in grid" :key="month.value.toString()" class="ui-datepicker__grid">
           <DatePickerGridHead>

@@ -69,9 +69,9 @@ describe('disabled button styles', () => {
 describe('disabled date picker styles', () => {
   const picker = compiledStyles('./DatePicker.vue')
 
-  it('dims a disabled date field and shows that it takes no input', () => {
+  it('draws a disabled date field with the disabled tokens and shows that it takes no input', () => {
     const rules = rulesFor(picker, '.ui-datepicker__field[data-disabled]').join('\n')
-    expect(rules).toContain('opacity: 0.6')
+    expect(rules).toContain('background: var(--k-disabled-bg)')
     expect(rules).toContain('cursor: not-allowed')
     expect(rulesFor(picker, '.ui-datepicker__trigger:disabled').join('\n')).toContain('cursor: not-allowed')
   })

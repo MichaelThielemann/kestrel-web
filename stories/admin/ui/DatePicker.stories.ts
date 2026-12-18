@@ -36,6 +36,11 @@ export const DateOnly: Story = {
     template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
   }),
 };
+export const Open: Story = {
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>(".ui-datepicker__trigger")?.click();
+  },
+};
 export const Hover: Story = { parameters: forcedOn({ hover: [".ui-datepicker__field"] }) };
 export const Pressed: Story = { parameters: forcedOn({ active: [".ui-datepicker__trigger"] }) };
 export const Focus: Story = { parameters: forced("focusVisible") };
