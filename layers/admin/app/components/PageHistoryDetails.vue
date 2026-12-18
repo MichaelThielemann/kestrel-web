@@ -144,7 +144,7 @@ function onLabel(): void {
         <KestrelUiAlert v-if="dirty" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
         <KestrelUiButton
           variant="primary"
-          icon="history"
+          icon="rotate-ccw"
           :disabled="busy || summary.skipped || isHead"
           @click="emit('restore')"
         >

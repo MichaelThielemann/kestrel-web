@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, AutoRedirect } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import RedirectsAuto from './RedirectsAuto.vue'
 
@@ -23,6 +24,19 @@ describe('RedirectsAuto', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
+  })
+
+  it('labels its reload button with a visible word, not only an icon', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [moved] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(RedirectsAuto)
+    await vi.waitFor(() => expect(wrapper.findAll('tbody td').length).toBeGreaterThan(0))
+    const reload = wrapper.get('.redirects-auto__head button')
+    expect(reload.text()).toBe(en['redirects.auto.reload'])
+    expect(reload.get('.ui-button__icon').attributes('data-icon')).toBe('rotate-cw')
+    wrapper.unmount()
   })
 
   it('lists each moved page\'s old address with its current one', async () => {

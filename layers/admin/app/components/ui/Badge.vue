@@ -9,8 +9,9 @@ const props = withDefaults(
     variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter' | 'chip'
     icon?: IconName
     dot?: boolean
+    wrap?: boolean
   }>(),
-  { variant: 'muted', icon: undefined, dot: false },
+  { variant: 'muted', icon: undefined, dot: false, wrap: false },
 )
 
 const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
@@ -25,7 +26,7 @@ const clipped = useOverflowing(labelEl)
 </script>
 
 <template>
-  <span class="ui-badge" :data-variant="variant">
+  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="variant">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
     <span v-else-if="variant !== 'counter' && variant !== 'chip'" class="ui-badge__dot" aria-hidden="true" />
     <KestrelUiTooltip :disabled="!clipped" touch>
@@ -58,6 +59,13 @@ const clipped = useOverflowing(labelEl)
     font-weight: var(--k-weight-medium);
     line-height: var(--k-leading-sm);
     white-space: nowrap;
+
+    &--wrap {
+      flex-shrink: 1;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      white-space: normal;
+    }
 
     &__dot {
       flex: none;

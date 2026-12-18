@@ -1193,7 +1193,9 @@ Kit inventory:
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
   `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
   shows the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
-  shows a dot. `variant="chip"` shows a value as a chip, without glyph or dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
+  shows a dot, and `dot` puts the dot in place of the glyph on any other variant (a status column draws `success`
+  and `muted` pills with it), and `wrap` lets the text wrap and the badge shrink to its container where a long
+  state would otherwise overflow, such as a stacked table cell. `variant="chip"` shows a value as a chip, without glyph or dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the

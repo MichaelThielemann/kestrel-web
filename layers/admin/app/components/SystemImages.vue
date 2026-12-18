@@ -237,8 +237,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <td>{{ dimensions(row) }}</td>
             <td>{{ t(`images.source.${row.source}`) }}</td>
             <td>
-              <template v-if="row.used">{{ t('images.usedYes') }}</template>
-              <template v-else>{{ t('images.usedNo') }}</template>
+              <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{ row.used ? t('images.usedYes') : t('images.usedNo') }}</KestrelUiBadge>
             </td>
             <td class="images__num">{{ row.variants.done }}</td>
             <td class="images__num">{{ row.variants.pending }}</td>

@@ -36,6 +36,14 @@ describe('KestrelUiBadge', () => {
     expect(withDot.find('.ui-badge__dot').exists()).toBe(true)
   })
 
+  it('lets its text wrap and the badge shrink to its container when asked', async () => {
+    const plain = await mountSuspended(Badge, { slots: { default: 'Draft' } })
+    const wrapped = await mountSuspended(Badge, { props: { wrap: true }, slots: { default: 'Draft' } })
+
+    expect(plain.classes()).not.toContain('ui-badge--wrap')
+    expect(wrapped.classes()).toContain('ui-badge--wrap')
+  })
+
   it('conveys its meaning through text, not through colour or an announcement role', async () => {
     const wrapper = await mountSuspended(Badge, { slots: { default: 'Finished' } })
 

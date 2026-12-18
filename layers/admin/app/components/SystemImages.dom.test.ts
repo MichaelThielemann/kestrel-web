@@ -163,4 +163,18 @@ describe('SystemImages retry of failed variants', () => {
     expect(wrapper.get('.images__orphan-hint').text()).toBe('1 orphaned size(s), 4 variant file(s).')
     wrapper.unmount()
   })
+
+  it('shows whether a size is in use as a pill with a dot in every row', async () => {
+    const row = { width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, variants: { done: 4, pending: 0, error: 0, failed: 0 } } as const
+    const sized: ImagesStatus = { ...status, sizes: [{ ...row, name: 'banner', used: true }, { ...row, name: 'banner-old', used: false }] }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => sized }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    const pills = wrapper.findAll('tbody .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
+    expect(pills).toEqual([[en['images.usedYes'], 'success'], [en['images.usedNo'], 'muted']])
+    expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(2)
+    wrapper.unmount()
+  })
 })

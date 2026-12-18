@@ -88,18 +88,13 @@ function targetText(target: string, id: string): string {
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
-function linkTone(link: BrokenLink): 'warning' | 'danger' {
+function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'danger' } {
   const status = link.status ?? 0
-  return status === 401 || status === 403 || status === 429 ? 'warning' : 'danger'
-}
-
-function linkProblem(link: BrokenLink): string {
-  const status = link.status ?? 0
-  if (status === 404 || status === 410) return t('references.links.problem.notFound')
-  if (status === 401 || status === 403) return t('references.links.problem.denied')
-  if (status === 429) return t('references.links.problem.limited')
-  if (status >= 500) return t('references.links.problem.server')
-  return t('references.links.problem.unreachable')
+  if (status === 404 || status === 410) return { text: t('references.links.problem.notFound'), tone: 'danger' }
+  if (status === 401 || status === 403) return { text: t('references.links.problem.denied'), tone: 'warning' }
+  if (status === 429) return { text: t('references.links.problem.limited'), tone: 'warning' }
+  if (status >= 500) return { text: t('references.links.problem.server'), tone: 'danger' }
+  return { text: t('references.links.problem.unreachable'), tone: 'danger' }
 }
 </script>
 
@@ -146,7 +141,7 @@ function linkProblem(link: BrokenLink): string {
             <tr v-for="(l, i) in links" :key="i">
               <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
               <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
-              <td><KestrelUiBadge class="refs__problem" :variant="linkTone(l)">{{ linkProblem(l) }}</KestrelUiBadge></td>
+              <td><KestrelUiBadge wrap :variant="linkProblem(l).tone">{{ linkProblem(l).text }}</KestrelUiBadge></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -197,12 +192,6 @@ function linkProblem(link: BrokenLink): string {
     &__target {
       color: var(--k-text-secondary);
     }
-  }
-
-  .refs__table .refs__problem {
-    flex-shrink: 1;
-    min-inline-size: 0;
-    white-space: normal;
   }
 }
 </style>

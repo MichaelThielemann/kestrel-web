@@ -104,7 +104,7 @@ test("an administrator resets another account's factor, which signs it out, and 
     await confirm.getByRole("button", { name: "Fertig" }).click();
     await confirm.getByRole("button", { name: "Ohne Code schließen" }).click();
     await expect(confirm).toBeHidden();
-    await expect(row.getByRole("cell", { name: "Eingerichtet" })).toHaveCount(0);
+    await expect(row.getByRole("cell", { name: "Eingerichtet", exact: true })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Aktionen für second-factor-probe" }).click();
     await expect(page.getByRole("menuitem", { name: "Zweiten Faktor zurücksetzen" })).toHaveCount(0);

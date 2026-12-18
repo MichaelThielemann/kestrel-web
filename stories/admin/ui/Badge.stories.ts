@@ -66,6 +66,14 @@ export const MutedDot: Story = {
     template: "<Badge v-bind=\"args\">Inaktiv</Badge>",
   }),
 };
+export const Wrapping: Story = {
+  args: { variant: "danger", wrap: true },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<div style=\"max-width: 12rem\"><Badge v-bind=\"args\">Die Seite wurde nicht gefunden</Badge></div>",
+  }),
+};
 export const Danger: Story = {
   args: { variant: "danger" },
   render: (args) => ({

@@ -16,7 +16,7 @@ const { formatDateTime } = useAdminFormat()
     <p v-if="stale" class="editor-draft__text">{{ t('editor.draftStale') }}</p>
     <p class="editor-draft__text">{{ t('editor.draftUndoHint') }}</p>
     <div class="editor-draft__actions">
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="undo" :disabled="disabled" @click="emit('restore')">{{ t('editor.draftRestore') }}</KestrelUiButton>
+      <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-ccw" :disabled="disabled" @click="emit('restore')">{{ t('editor.draftRestore') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="trash" :disabled="disabled" @click="emit('discard')">{{ t('editor.draftDiscard') }}</KestrelUiButton>
     </div>
   </KestrelUiAlert>

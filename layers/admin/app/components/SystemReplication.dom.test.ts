@@ -71,6 +71,8 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication)
 
     expect(wrapper.find('.ui-table-scroll').exists()).toBe(true)
+    expect(wrapper.get('.replication__restore .ui-button__icon').attributes('data-icon')).toBe('rotate-ccw')
+    expect(wrapper.get('.ui-table__actions .ui-button__icon').attributes('data-icon')).toBe('rotate-ccw')
     wrapper.unmount()
   })
 

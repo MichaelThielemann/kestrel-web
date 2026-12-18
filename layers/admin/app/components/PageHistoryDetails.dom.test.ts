@@ -50,6 +50,7 @@ describe('PageHistoryDetails', () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: true } })
 
     expect(wrapper.text()).toContain(en['revisions.restoreAction'])
+    expect(wrapper.get('.history-details__actions .ui-button__icon').attributes('data-icon')).toBe('rotate-ccw')
   })
 
   it('hides the restore action entirely without the restoreRevision capability', async () => {

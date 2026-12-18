@@ -82,7 +82,7 @@ const { formatDateTime } = useAdminFormat()
           <td>{{ u.username }}</td>
           <td>{{ u.roles.join(', ') || '—' }}</td>
           <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
-          <td v-if="enrolled !== null">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</td>
+          <td v-if="enrolled !== null"><KestrelUiBadge dot :variant="enrolled.has(u.id) ? 'success' : 'muted'">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</KestrelUiBadge></td>
           <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
           <td class="ui-table__col--actions">
             <div class="ui-table__actions">

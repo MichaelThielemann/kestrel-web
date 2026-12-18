@@ -15,7 +15,7 @@ describe('editor banner actions', () => {
     const wrapper = await mountSuspended(EditorDraftOffer, { props: { stale: false, savedAt: 0 } })
     onTestFinished(() => wrapper.unmount())
 
-    expect(iconOf(wrapper, en['editor.draftRestore'])).toBe('undo')
+    expect(iconOf(wrapper, en['editor.draftRestore'])).toBe('rotate-ccw')
     expect(iconOf(wrapper, en['editor.draftDiscard'])).toBe('trash')
   })
 
