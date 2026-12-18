@@ -5,6 +5,7 @@ import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { StepSegment } from '#kestrel-admin/utils/insights-graph'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()
@@ -33,7 +34,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
   <section class="insights-pipelines">
     <div class="insights-pipelines__bar">
       <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-pipelines__count" role="status">{{ t(manifest.pipelines.length === 1 ? 'insights.pipelineListCount_one' : 'insights.pipelineListCount_other', { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+      <p class="insights-pipelines__count" role="status">{{ t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
       <p v-if="hasAtomicGroup" class="insights-pipelines__legend"><span class="insights-chip-group insights-pipelines__swatch" aria-hidden="true" />{{ t('insights.pipelines.atomicLegend') }}</p>
     </div>
 

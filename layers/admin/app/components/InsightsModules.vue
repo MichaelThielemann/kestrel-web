@@ -2,9 +2,10 @@
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { moduleConfigSummary, moduleRoute, sortedModules } from '#kestrel-admin/utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
-const { t } = useT()
+const { t, lang } = useT()
 
 const filter = ref('')
 
@@ -27,7 +28,7 @@ const filtered = computed(() => {
   <section class="insights-modules">
     <div class="insights-modules__bar">
       <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-modules__count" role="status">{{ t(modules.length === 1 ? 'insights.moduleListCount_one' : 'insights.moduleListCount_other', { shown: filtered.length, total: modules.length }) }}</p>
+      <p class="insights-modules__count" role="status">{{ t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, { shown: filtered.length, total: modules.length }) }}</p>
     </div>
 
     <KestrelUiTableScroll :label="t('insights.tabs.modules')">

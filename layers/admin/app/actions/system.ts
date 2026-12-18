@@ -3,6 +3,7 @@ import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core
 import { answeredMessage, failureText } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { humanizeSize } from '../utils/library'
+import { pluralRule } from '../utils/validation-text'
 import { staleCountText } from '../utils/stale-messages'
 import { DEFAULT_MIN_PASSWORD_LENGTH } from '../utils/password-length'
 import { isNameTaken, unknownRolesMessage, userErrorMessage } from '../utils/user-errors'
@@ -221,7 +222,7 @@ export const exportMedia = defineAction<ExportMediaInput, MediaExportReport>({
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('exportMedia') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('delivery.exportDone', {
+        ctx.input.deps.toast.success(ctx.input.deps.t(`delivery.exportDone_${pluralRule(ctx.input.deps.lang?.(), value.variants.written)}`, {
           written: value.written,
           skipped: value.skipped,
           missing: value.missing,

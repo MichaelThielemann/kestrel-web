@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
+import { pluralRule } from '../../utils/validation-text'
 import { useMountTargets } from '../../composables/useMountTargets'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -66,7 +67,7 @@ function moved(name: string): number | undefined {
 function moves(name: string): string {
   const n = moved(name)
   if (n === undefined) return t('field.mounts.movesAll')
-  return n === 1 ? t('field.mounts.movesOne') : t('field.mounts.moves', { n })
+  return t(`field.mounts.moves_${pluralRule(lang.value, n)}`, { n })
 }
 
 function limitWarning(name: string): string | null {
@@ -113,7 +114,7 @@ const describedBy = (name: string, own: string | undefined) => [intro.value ? in
 
 <style lang="scss" scoped>
 .field-mounts {
-  margin-block-start: var(--k-space-16);
+  margin-block-start: var(--k-space-24);
 }
 .field-mounts > :deep(.ui-fieldset__legend) {
   margin-block-end: var(--k-space-4);

@@ -195,7 +195,7 @@ describe('exportMedia', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/media/export' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('delivery.exportDone:{"written":4,"skipped":1,"missing":0,"conflicts":2,"variantsWritten":6,"variantsSkipped":3}')
+    expect(toast.success).toHaveBeenCalledWith('delivery.exportDone_other:{"written":4,"skipped":1,"missing":0,"conflicts":2,"variantsWritten":6,"variantsSkipped":3}')
   })
 
   it('toasts what failed with the error message and fails the action', async () => {
