@@ -685,7 +685,7 @@
         "de": "Neuer Beitrag"
       }
     },
-    "icon": "file-text",
+    "icon": "newspaper",
     "fields": {
       "slug": {
         "required": false,
