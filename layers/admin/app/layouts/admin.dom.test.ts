@@ -159,7 +159,7 @@ describe('the admin rail dead-letter count', () => {
   })
 
   async function mountRailWithCount() {
-    const wrapper = await mountSuspended(AdminLayout, { slots: { default: () => 'content' } })
+    const wrapper = await mountSuspended(AdminLayout, { attachTo: document.body, slots: { default: () => 'content' } })
     await vi.waitFor(() => expect(delivery.calls).toBeGreaterThan(0))
     await new Promise((resolve) => setTimeout(resolve, 50))
     await flushPromises()
@@ -190,7 +190,8 @@ describe('the admin rail dead-letter count', () => {
       const wrapper = await mountRailWithCount()
       const link = wrapper.get('a[href="/admin/system"]')
       expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead'].replace('{n}', '3')}`)
-      expect(link.attributes('title')).toContain('3')
+      await link.trigger('focus')
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('3'))
       wrapper.unmount()
     } finally {
       document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'
@@ -219,6 +220,59 @@ describe('the admin rail dead-letter count', () => {
     await nextTick()
     expect(delivery.calls).toBe(0)
     expect(wrapper.get('a[href="/admin/system"]').find('.ui-badge').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('the admin frame', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'
+    document.body.innerHTML = ''
+  })
+
+  async function mountFrame() {
+    unregisterAll.push(registerEndpoint('/api/ready', { method: 'GET', handler: () => ({}) }))
+    return mountSuspended(AdminLayout, { attachTo: document.body, slots: { default: () => 'content' } })
+  }
+
+  it('starts with a skip link to the main region', async () => {
+    const wrapper = await mountFrame()
+    const skip = wrapper.get('.admin__skip')
+    expect(skip.attributes('href')).toBe('#admin-main')
+    expect(skip.text()).toBe(en['a11y.skipToContent'])
+    expect(wrapper.get('main#admin-main').attributes('tabindex')).toBe('-1')
+    wrapper.unmount()
+  })
+
+  it('names a collapsed rail entry in a tooltip on keyboard focus', async () => {
+    document.cookie = 'kestrel-rail-collapsed=1; path=/'
+    const wrapper = await mountFrame()
+    const dashboard = wrapper.get('a.rail__item--dashboard')
+    expect(dashboard.attributes('title')).toBeUndefined()
+    await dashboard.trigger('focus')
+    const label = dashboard.get('.rail__label').text()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(label))
+    wrapper.unmount()
+  })
+
+  it('shows no tooltip on an expanded rail entry, whose label is visible', async () => {
+    const wrapper = await mountFrame()
+    await wrapper.get('a.rail__item--dashboard').trigger('focus')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(document.body.querySelector('.ui-tooltip')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('labels the collapse toggle with visible text and keeps it a button', async () => {
+    const wrapper = await mountFrame()
+    const toggle = wrapper.get('button.rail__toggle')
+    expect(toggle.text()).toBe(en['a11y.collapseSidebar'])
+    await toggle.trigger('click')
+    expect(wrapper.get('button.rail__toggle').text()).toBe(en['a11y.expandSidebar'])
+    expect(wrapper.get('.admin').classes()).toContain('admin--rail-collapsed')
     wrapper.unmount()
   })
 })

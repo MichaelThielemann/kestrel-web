@@ -22,6 +22,7 @@ export const de: Record<CatalogKey, string> = {
   'theme.light': 'Hellmodus',
   'a11y.expandSidebar': 'Seitenleiste ausklappen',
   'a11y.collapseSidebar': 'Seitenleiste einklappen',
+  'a11y.skipToContent': 'Zum Inhalt springen',
   'a11y.toLight': 'Zum Hellmodus wechseln',
   'a11y.toDark': 'Zum Dunkelmodus wechseln',
   'a11y.contentLocale': 'Inhaltssprache',

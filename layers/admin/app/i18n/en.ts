@@ -20,6 +20,7 @@ export const en = {
   'theme.light': 'Light mode',
   'a11y.expandSidebar': 'Expand sidebar',
   'a11y.collapseSidebar': 'Collapse sidebar',
+  'a11y.skipToContent': 'Skip to content',
   'a11y.toLight': 'Switch to light mode',
   'a11y.toDark': 'Switch to dark mode',
   'a11y.contentLocale': 'Content locale',

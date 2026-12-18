@@ -1,41 +1,38 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
-import { isNavItemActive } from '#kestrel-admin/utils/nav-active'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const { collections } = useCollections()
-const route = useRoute()
 const capabilities = useCapabilities()
+const railCollections = computed(() => collections.value
+  .filter((c) => c.nav !== false && c.placement === 'rail' && capabilities.hasVerb(c.name, 'listAll'))
+  .map((c) => ({ name: c.name, icon: c.icon ?? 'file-text', label: resolveLocalized(c.label?.plural, lang.value) ?? humanizeFieldName(c.name) })))
 </script>
 
 <template>
   <nav class="admin-nav" :aria-label="t('nav.collections')">
-    <NuxtLink
-      v-for="c in collections.filter((c) => c.nav !== false && c.placement === 'rail' && capabilities.hasVerb(c.name, 'listAll'))"
+    <KestrelAdminRailLink
+      v-for="c in railCollections"
       :key="c.name"
       :to="`/admin/${c.name}`"
-      class="admin-nav__link rail__item"
-      :aria-current="isNavItemActive(route.path, `/admin/${c.name}`) ? 'page' : undefined"
-      :title="resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name)"
-    >
-      <KestrelUiIcon :name="c.icon ?? 'file-text'" class="rail__icon" size="1.25rem" />
-      <span class="rail__label">{{ resolveLocalized(c.label?.plural, lang) ?? humanizeFieldName(c.name) }}</span>
-    </NuxtLink>
+      class="admin-nav__link"
+      :icon="c.icon"
+      :label="c.label"
+      :title="c.label"
+    />
 
-    <NuxtLink
+    <KestrelAdminRailLink
       v-if="capabilities.has('listMediaFolders')"
       to="/admin/media"
-      class="admin-nav__link rail__item"
-      :aria-current="isNavItemActive(route.path, '/admin/media') ? 'page' : undefined"
+      class="admin-nav__link"
+      icon="image"
+      :label="t('media.title')"
       :title="t('media.title')"
-    >
-      <KestrelUiIcon name="image" class="rail__icon" size="1.25rem" />
-      <span class="rail__label">{{ t('media.title') }}</span>
-    </NuxtLink>
+    />
   </nav>
 </template>
 
@@ -46,7 +43,6 @@ const capabilities = useCapabilities()
   .admin-nav {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-4);
   }
 }
 </style>
