@@ -24,7 +24,7 @@ const hasA11yName = computed(() => props.label != null || attrs.role != null || 
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.75"
     stroke-linecap="round"
     stroke-linejoin="round"
     :role="label ? 'img' : undefined"
@@ -41,6 +41,7 @@ const hasA11yName = computed(() => props.label != null || attrs.role != null || 
     display: inline-block;
     vertical-align: middle;
     flex-shrink: 0;
+    stroke-width: var(--k-icon-stroke);
   }
 }
 </style>

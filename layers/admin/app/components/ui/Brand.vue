@@ -1,9 +1,9 @@
 <script setup lang="ts">
-
+import Mark from './Mark.vue'
 </script>
 
 <template>
-  <span class="ui-brand-mark" aria-hidden="true">K</span>
+  <span class="ui-brand-mark" aria-hidden="true"><Mark :size="24" /></span>
 </template>
 
 <style lang="scss">
@@ -15,11 +15,11 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-md);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--k-radius-lg);
+    background: var(--k-accent);
+    color: var(--k-on-accent);
   }
 }
 </style>

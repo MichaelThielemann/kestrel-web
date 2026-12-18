@@ -42,7 +42,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-export type IconName =
+import { kestrelIcons, type KestrelIconName } from './kestrel-icons'
+
+type LucideIconName =
   | 'grip' | 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'arrow-left'
   | 'copy' | 'clipboard' | 'clipboard-paste' | 'more-horizontal' | 'info' | 'trash' | 'x' | 'plus' | 'pencil' | 'check'
   | 'home' | 'file-text' | 'folder' | 'folder-plus' | 'panel-left-close' | 'panel-left-open' | 'log-out'
@@ -58,7 +60,7 @@ export type IconName =
   | 'circle-check' | 'circle-x'
   | 'clock' | 'history' | 'user' | 'users' | 'star' | 'activity' | 'lock' | 'crop'
 
-export const icons: Record<IconName, string> = {
+const lucideIcons: Record<LucideIconName, string> = {
   'activity': '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   'tablet': '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>',
@@ -139,6 +141,16 @@ export const icons: Record<IconName, string> = {
   'sliders': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   'eye': '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+}
+
+/** Name of an icon the admin's `Icon` component draws. */
+export type IconName = LucideIconName | KestrelIconName
+
+/** The admin's icons: the Kestrel set, and Lucide drawings for the names it does not cover. */
+export const icons: Record<IconName, string> = {
+  ...lucideIcons,
+  ...kestrelIcons,
+  'file-text': kestrelIcons.file,
 }
 
 export type IconSpec = IconName | (string & {})
