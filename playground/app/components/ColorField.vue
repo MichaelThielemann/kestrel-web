@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldComponentProps } from '#kestrel-admin/utils/field-component'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 
+const viewOnly = useViewOnly()
 const required = computed(() => props.field.required === true)
 const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.value ?? undefined : undefined))
 </script>
@@ -14,7 +16,7 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
     <template #default="f">
       <span class="color-field">
         <span class="color-field__swatch" :style="{ background: swatch }" aria-hidden="true" />
-        <KestrelUiTextInput v-model="model" :disabled="disabled" v-bind="f" />
+        <KestrelUiTextInput v-model="model" :disabled="disabled && !viewOnly" :readonly="viewOnly" v-bind="f" />
       </span>
     </template>
   </KestrelUiField>
