@@ -131,6 +131,8 @@
   rows the editor reorders by arrow buttons, by dragging the grip, or with Space and the arrow keys on the grip, each
   move announced to screen readers, and adds further values from a select below. The stored array keeps the order of
   the rows; the block schema does not change. Without `multiple`, or together with `display`, `choiceField` throws.
+- `KestrelUiButton` has a variant `danger-primary`: a filled destructive button for the confirming button of a dialog
+  that deletes or overwrites stored content, one per dialog and never on a page. `danger` stays the page trigger.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
   version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When
   the record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different
@@ -567,7 +569,15 @@
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
   and adds newly picked files at the end; before, the field stored the files in the picker's order.
-
+- `KestrelUiButton` follows the new button states: `danger` is now outlined, not filled (use `danger-primary` in a
+  confirming dialog), an icon button without `size` is 26 px square instead of 24 px (`md` 30 px, `lg` 38 px), and a
+  busy button keeps its full colours with a spinner instead of fading to 60 % opacity. Hover styles apply only on
+  devices that hover, and the focus ring sits outside the button. A field component built from `KestrelUiButton`
+  needs no change unless it relied on the old sizes or fill.
+- `KestrelUiTabList` draws its default variant as underlined tabs instead of a segmented control; the `tiles` variant
+  marks the selected tile with a two-pixel `accent` border. Menu items of `KestrelUiMenu` and `KestrelUiActionMenu`
+  are 30 px high with a tinted highlight, `KestrelUiKbd` uses the mono font, and admin links show visited, hover and
+  pressed colours.
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
   page is served over HTTPS; over `http://` they stay without it. Names, values and path are unchanged.

@@ -1324,6 +1324,12 @@ cursor, with a spinner in place of its icon. A loading button that is not `disab
 the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs and no form is submitted. An action declared `exclusive` is discarded by `runAction` while `input.ops.busy()` is true.
 
+An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's modal pattern, the standard menu-button pattern: a focus
+trap holds the focus in the menu and the rest of the page is `aria-hidden`. The axe rule `aria-hidden-focus` reports
+the focusable content under that `aria-hidden` in the open-menu stories of Storybook. That result is accepted, because the
+trap makes the hidden content unreachable while the menu is open, and neither the rule nor the stories are excluded
+from `pnpm storybook:axe`.
+
 ### Admin CSS isolation
 The admin styles share a document with the consumer's own global CSS: Nuxt merges every layer's and the
 app's `css: []` into one stylesheet for all routes, and a consumer's `body { font-family; color }` or
