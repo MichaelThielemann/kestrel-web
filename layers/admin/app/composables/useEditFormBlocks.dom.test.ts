@@ -296,4 +296,36 @@ describe('the blocks editor form after a save conflict', () => {
     expect((await form.submit()).ok).toBe(true)
     expect(form.keptBlocks.value.size).toBe(0)
   })
+
+  it('keeps the marks when the save after the choice meets another stored change it merges', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins'), hero('b2', 'Zwei')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([hero('b1', 'Eins')])
+
+    tree.setProp('b2', 'heading', 'Zwei bearbeitet')
+    expect((await form.submit()).ok).toBe(false)
+    backend.store([hero('b1', 'Eins von dort')])
+    expect((await form.resolveOverlap([], [])).ok).toBe(true)
+
+    expect(backend.current().body).toEqual([hero('b1', 'Eins von dort'), hero('b2', 'Zwei bearbeitet')])
+    expect([...form.keptBlocks.value]).toEqual(['b2'])
+  })
+
+  it('drops the marks when the saved version is loaded over a later conflict', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins'), hero('b2', 'Zwei')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([hero('b1', 'Eins')])
+    tree.setProp('b2', 'heading', 'Zwei bearbeitet')
+    await form.submit()
+    await form.resolveOverlap([], [])
+    expect(form.keptBlocks.value.size).toBe(1)
+
+    backend.store([hero('b1', 'Eins von dort'), hero('b2', 'Zwei bearbeitet')])
+    tree.setProp('b1', 'heading', 'Eins neu')
+    expect((await form.submit()).ok).toBe(false)
+    expect(form.conflict.value).toMatchObject({ kind: 'overlap', blockChoices: { conflicts: [{ id: 'b1' }] } })
+    form.takeStored()
+
+    expect(form.keptBlocks.value.size).toBe(0)
+  })
 })

@@ -1784,11 +1784,14 @@ too; that is why the editor never stops at the `409` alone:
    on one side takes that side's version; one changed on both sides is listed in the dialog with a choice of
    the whole block. A block deleted on one side and changed or moved into another container on the other
    stays, and so does any container it sits in; the dialog marks each such block, saves on "Apply and save"
-   without a further choice, and after the save the block tree marks them until the next save. The order
+   without a further choice, and after the save the block tree marks them, and the inspector of a selected one
+   says why, until the next save. The dialog names a block like the block tree, with its place among its
+   siblings and, inside a slot, its parent block and slot. The order
    comes from the side that moved blocks; blocks added on the other side go after the block they followed
    there. With no other overlap and no marked block the merge is saved without a dialog.
 5. When a block lacks an id, an id occurs twice, both sides moved blocks differently, both sides added a
-   block with the same id, or both sides added or kept a block at the same place, nothing is merged and
+   block with the same id, both sides added or kept a block at the same place, or a block holding slots has
+   another type in one version, nothing is merged and
    nothing is saved. The dialog offers to load the stored version of the overlapping fields, keeping the
    form's other edits and the given-up own values as the browser draft (`useEditDraft.keep`, offered at once
    above the form); to save the own version over the stored one (`ownVersionOver`) after saying what it

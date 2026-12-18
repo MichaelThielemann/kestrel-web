@@ -1,5 +1,6 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
-import { asBlocks, stable } from './revision-normalize'
+import { asBlocks } from './revision-normalize'
+import { changedBlockProps, flattenBlockTree, type FlatBlock } from './block-flatten'
 
 export type BlockChangeKind = 'added' | 'removed' | 'moved' | 'changed' | 'hidden' | 'shown'
 
@@ -12,34 +13,6 @@ export interface BlockListChange {
   kinds: BlockChangeKind[]
   /** Names of the props that differ; filled when `kinds` holds `changed`. */
   props: string[]
-}
-
-interface FlatBlock {
-  id: string
-  type: string
-  container: string
-  props: Record<string, unknown>
-  hidden: boolean
-}
-
-function flatten(blocks: readonly BlockNode[]): FlatBlock[] | null {
-  const flat: FlatBlock[] = []
-  const seen = new Set<string>()
-  let valid = true
-  const walk = (list: readonly BlockNode[], parentId: string | null, slot: string): void => {
-    for (const node of list) {
-      if (!node || typeof node !== 'object' || typeof node.id !== 'string' || node.id === '' || seen.has(node.id)) {
-        valid = false
-        return
-      }
-      seen.add(node.id)
-      flat.push({ id: node.id, type: node.type, container: JSON.stringify([parentId, slot]), props: node.props ?? {}, hidden: node.hidden === true })
-      for (const [name, children] of Object.entries(node.slots ?? {})) walk(asBlocks(children), node.id, name)
-      if (!valid) return
-    }
-  }
-  walk(blocks, null, '')
-  return valid ? flat : null
 }
 
 function longestCommonSubsequence(a: readonly string[], b: readonly string[]): Set<string> {
@@ -63,12 +36,6 @@ function longestCommonSubsequence(a: readonly string[], b: readonly string[]): S
   return kept
 }
 
-function changedProps(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((key) => stable(before[key]) !== stable(after[key]))
-    .sort()
-}
-
 /**
  * Compares two normalized block trees by block id. Returns `null` when a block has no id or an id occurs
  * twice, because the blocks then cannot be told apart.
@@ -78,8 +45,8 @@ function changedProps(before: Record<string, unknown>, after: Record<string, unk
  * moves none of its siblings. The same id with another type counts as `removed` plus `added`.
  */
 export function diffBlockTrees(before: readonly BlockNode[], after: readonly BlockNode[]): BlockListChange[] | null {
-  const flatBefore = flatten(before)
-  const flatAfter = flatten(after)
+  const flatBefore = flattenBlockTree(before)
+  const flatAfter = flattenBlockTree(after)
   if (!flatBefore || !flatAfter) return null
 
   const beforeById = new Map(flatBefore.map((block) => [block.id, block]))
@@ -124,7 +91,7 @@ export function diffBlockTrees(before: readonly BlockNode[], after: readonly Blo
   for (const block of flatAfter) {
     const match = common(block, beforeById)
     if (!match) continue
-    const props = changedProps(match.props, block.props)
+    const props = changedBlockProps(match.props, block.props)
     if (props.length) note('after', block, 'changed', props)
     if (match.hidden !== block.hidden) note('after', block, block.hidden ? 'hidden' : 'shown')
   }

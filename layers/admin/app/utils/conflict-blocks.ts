@@ -1,7 +1,8 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
-import type { BlockConflictEntry, KeptBlockEntry } from './block-merge'
+import type { BlockConflictEntry, BlockPlace, KeptBlockEntry } from './block-merge'
+import { slotLabel } from './slot-label'
 import { blockDisplayName } from './block-tree'
 import { conflictValueText } from './conflict-values'
 import { humanizeFieldName } from './humanize'
@@ -28,9 +29,18 @@ const KEPT_NOTES: Record<KeptBlockEntry['reason'], Record<KeptBlockEntry['edited
   container: { mine: 'editor.conflictBlockKeptContainerMine', stored: 'editor.conflictBlockKeptContainerStored' },
 }
 
-function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, position: number): string {
+function displayName(defs: Record<string, SerializedBlock>, lang: string, node: BlockNode, alias: string | undefined): string {
   const row = { id: node.id ?? '', type: node.type, props: node.props ?? {}, ...(alias === undefined ? {} : { alias }) }
-  return t('editor.conflictBlockLabel', { block: blockDisplayName(row, defs[node.type], lang), position })
+  return blockDisplayName(row, defs[node.type], lang)
+}
+
+function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace): string {
+  const block = displayName(defs, lang, node, alias)
+  if (!place.parent) return t('editor.conflictBlockLabel', { block, position: place.position })
+  const { node: parentNode, alias: parentAlias, slot } = place.parent
+  const named = slotLabel(defs[parentNode.type], slot, lang)
+  const parent = `${displayName(defs, lang, parentNode, parentAlias)}${named ? `, ${named}` : ''}`
+  return t('editor.conflictBlockLabelNested', { block, position: place.position, parent })
 }
 
 function versionText(t: Translate, lang: string, def: SerializedBlock | undefined, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
@@ -54,13 +64,13 @@ export function blockConflictRows(
   return {
     choose: choices.conflicts.map((entry) => ({
       id: entry.id,
-      label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry.position),
+      label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry),
       stored: versionText(t, lang, defs[entry.type], entry, entry.stored, entry.storedAlias),
       mine: versionText(t, lang, defs[entry.type], entry, entry.mine, entry.mineAlias),
     })),
     kept: choices.kept.map((entry) => ({
       id: entry.id,
-      label: blockLabel(t, lang, defs, entry.node, entry.alias, entry.position),
+      label: blockLabel(t, lang, defs, entry.node, entry.alias, entry),
       note: t(KEPT_NOTES[entry.reason][entry.editedBy]),
     })),
   }

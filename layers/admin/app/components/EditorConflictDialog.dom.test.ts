@@ -142,6 +142,30 @@ describe('EditorConflictDialog', () => {
     expect(dialog().textContent).toContain(en['editor.conflictBlockKeptContainerMine'])
   })
 
+  it('says in one text that blocks need a choice and others stay, and explains the kept blocks in their own section', async () => {
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
+      [prose('b1', 'One'), prose('b2', 'Two')],
+      [prose('b1', 'One mine'), prose('b2', 'Two mine')],
+      [prose('b1', 'One theirs')],
+    ) })
+    const text = dialog().textContent ?? ''
+    expect(text).toContain(en['editor.conflictBodyMixed'])
+    expect(text).not.toContain(en['editor.conflictBodyBlocks'])
+    expect(text).toContain(en['editor.conflictKeptExplain'])
+    expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHintBlocks'])
+  })
+
+  it('names the parent and slot of a block in a slot and counts its position among its siblings', async () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
+      [columns([prose('x', 'X'), prose('y', 'Y')])],
+      [columns([prose('x', 'X'), prose('y', 'Y mine')])],
+      [columns([prose('x', 'X'), prose('y', 'Y theirs')])],
+    ) })
+    const name = dialog().querySelector('[role="group"]')?.getAttribute('aria-label') ?? ''
+    expect(name).toMatch(/\(position 2 in .+\)$/)
+  })
+
   it('says so when the block deleted in the form stays because it was edited in the saved version', async () => {
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false, blockChoices: choices(
       [prose('b1', 'One'), prose('b2', 'Two')],

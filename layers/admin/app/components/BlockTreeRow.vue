@@ -75,11 +75,13 @@ const rowMenu = computed<MenuItem[]>(() => [
     >
       <span class="block-tree__node-text">
         <span class="block-tree__node-name">{{ label }}</span>
-        <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
+        <span v-if="kept" class="block-tree__node-sub">
+          <span class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
+          <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
+        </span>
+        <span v-else-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
-      </span>
-      <span v-if="kept" class="block-tree__kept" :title="t('editor.conflictBlockKeptHint')">
-        <KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge>
+        <span v-if="kept" class="block-tree__sr-only">{{ t('editor.conflictBlockKeptHint') }}</span>
       </span>
       <KestrelUiIcon
         v-if="hidden"
@@ -169,6 +171,13 @@ const rowMenu = computed<MenuItem[]>(() => [
 
     &__node-label[aria-pressed='true'] .block-tree__node-name {
       color: var(--k-text);
+    }
+
+    &__node-sub {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-4);
+      min-width: 0;
     }
 
     &__kept {

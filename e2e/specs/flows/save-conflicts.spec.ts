@@ -223,6 +223,8 @@ test("a block edited here and deleted elsewhere stays, marked in the dialog, and
     expect(await storedBody(adminApi, id)).toContain("Zweiter Absatz. Bearbeitet.");
     await expect(treeBlock(page, "Fließtext").nth(1)).toContainText("Bleibt");
     await expect(treeBlock(page, "Fließtext").nth(0)).not.toContainText("Bleibt");
+    await treeBlock(page, "Fließtext").nth(1).click();
+    await expect(page.locator(".editor3__kept")).toContainText("Beim letzten Speichern nach einem Konflikt erhalten");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

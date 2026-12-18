@@ -229,6 +229,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const own = snapshotValues(values)
     const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in open.keep)).map((key) => [key, own[key]]))
     conflict.value = null
+    keptBlocks.value = new Set()
     rebaseOnto(open.stored, open.keep)
     return dropped
   }

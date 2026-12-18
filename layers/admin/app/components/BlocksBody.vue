@@ -224,6 +224,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" @select="select" />
 
     <section v-show="!panel.isPhone.value || panel.view.value === 'fields'" ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
+      <KestrelUiAlert v-if="selectedBlock && ctx.keptBlocks?.value.has(selectedBlock.id)" variant="warning" class="editor3__kept">{{ t('editor.conflictBlockKeptHint') }}</KestrelUiAlert>
       <KestrelBlockFields
         v-if="selectedBlock"
         :key="selectedBlock.id"

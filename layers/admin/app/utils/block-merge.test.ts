@@ -194,6 +194,25 @@ describe('mergeBlockTrees', () => {
     )
     expect(merged(plan)).toEqual([{ id: 'a', type: 'prose', props: { body: 'A theirs' } }])
   })
+  it('refuses to merge when a block holding slots has another type in one version', () => {
+    const plan = mergeBlockTrees(
+      { blocks: [{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X')], right: [] } }] },
+      { blocks: [{ id: 'c', type: 'grid', slots: { cells: [prose('x', 'X')] } }] },
+      { blocks: [{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X theirs')], right: [] } }] },
+    )
+    expect(plan).toEqual({ kind: 'unmergeable' })
+  })
+
+  it('counts the position of a block among its siblings and names the parent of a block in a slot', () => {
+    const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', props: { ratio: '1-1' }, slots: { left } })
+    const plan = choose(mergeBlockTrees(
+      { blocks: [prose('a', 'A'), columns([prose('x', 'X'), prose('y', 'Y')])] },
+      { blocks: [prose('a', 'A mine'), columns([prose('x', 'X'), prose('y', 'Y mine')])] },
+      { blocks: [prose('a', 'A theirs'), columns([prose('x', 'X'), prose('y', 'Y theirs')])] },
+    ))
+    expect(plan.conflicts.map((entry) => [entry.id, entry.position, entry.parent?.node.id, entry.parent?.slot])).toEqual([['a', 1, undefined, undefined], ['y', 2, 'cols', 'left']])
+  })
+
   describe('with a container one side deleted', () => {
     const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
 

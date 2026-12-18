@@ -59,6 +59,7 @@ const rows = computed(() => {
 })
 const kept = computed(() => blockRows.value.kept)
 const body = computed(() => {
+  if (rows.value.length && kept.value.length) return t('editor.conflictBodyMixed')
   if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
   return t(rows.value.length ? 'editor.conflictBody' : 'editor.conflictKeptBody')
 })
@@ -137,6 +138,7 @@ function onOpen(open: boolean): void {
         </ul>
         <section v-if="kept.length" class="conflict__kept" :aria-labelledby="keptId">
           <h3 :id="keptId" class="conflict__label">{{ t('editor.conflictKeptHeading') }}</h3>
+          <p v-if="rows.length" class="conflict__note">{{ t('editor.conflictKeptExplain') }}</p>
           <ul class="conflict__fields">
             <li v-for="row in kept" :key="row.id" class="conflict__field">
               <p class="conflict__kept-title">

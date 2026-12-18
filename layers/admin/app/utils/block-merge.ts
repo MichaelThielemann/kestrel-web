@@ -1,5 +1,6 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
-import { asBlocks, dropEmpty, stable } from './revision-normalize'
+import { dropEmpty, stable } from './revision-normalize'
+import { blockContainerKey, changedBlockProps, flattenBlockTree, ROOT_CONTAINER } from './block-flatten'
 
 /** Which version of a block a merge takes: the one stored meanwhile or the form's own. */
 export type BlockSide = 'stored' | 'mine'
@@ -12,12 +13,20 @@ export interface BlockVersion {
   aliases?: AliasMap
 }
 
+/** Where a block sits in the merged tree: its place among its siblings and, for a block in a slot, its parent. */
+export interface BlockPlace {
+  /** 1-based place among the blocks of the same list. */
+  position: number
+  /** 0-based place in the depth-first order of the merged tree. */
+  order: number
+  /** The parent block's version in the merged tree, its alias and the slot; absent at the top level. */
+  parent?: { node: BlockNode, alias?: string, slot: string }
+}
+
 /** A block both sides changed: the person editing chooses one of the two versions for the whole block. */
-export interface BlockConflictEntry {
+export interface BlockConflictEntry extends BlockPlace {
   id: string
   type: string
-  /** 1-based place in the depth-first order of the merged tree. */
-  position: number
   stored: BlockNode
   mine: BlockNode
   /** The props whose values differ between the two versions. */
@@ -32,10 +41,9 @@ export interface BlockConflictEntry {
  * A block one side deleted and the other side kept: `edited` when that side changed the block or moved it to another
  * container, `container` when the block stays only because a block that stays sits in it.
  */
-export interface KeptBlockEntry {
+export interface KeptBlockEntry extends BlockPlace {
   id: string
   type: string
-  position: number
   /** The side that kept the block; the other side deleted it. */
   editedBy: BlockSide
   reason: 'edited' | 'container'
@@ -51,7 +59,8 @@ export interface MergedBlocks {
 
 /**
  * The outcome of a three-way merge of block trees by block id.
- * `unmergeable`: a block lacks an id, an id occurs twice, or the order of the blocks cannot be told unambiguously.
+ * `unmergeable`: a block lacks an id, an id occurs twice, the order of the blocks cannot be told unambiguously, or a
+ * block holding slots has another type in one version, so its slots cannot be matched.
  * `merged`: every change of either side is in `result`. `choose`: `conflicts` need a choice, `kept` are blocks
  * kept although one side deleted them; `resolve` builds the tree with the blocks listed in `mine` taken from the form.
  */
@@ -63,6 +72,7 @@ export type BlockMergePlan =
 interface Flat {
   node: BlockNode
   parent: string | null
+  slot: string
   container: string
   content: string
   alias: string | undefined
@@ -75,39 +85,26 @@ interface Tree {
   slotsOf: Map<string, Set<string>>
 }
 
-const ROOT = JSON.stringify([null, ''])
-
-function containerKey(parent: string | null, slot: string): string {
-  return JSON.stringify([parent, slot])
-}
-
 function contentOf(node: BlockNode, alias: string | undefined): string {
   return stable(dropEmpty({ type: node.type, props: node.props ?? {}, hidden: node.hidden === true, alias }))
 }
 
-function flatten(value: unknown, aliases: AliasMap | undefined): Tree | null {
+function treeOf(value: unknown, aliases: AliasMap | undefined): Tree | null {
+  const flat = flattenBlockTree(value)
+  if (!flat) return null
   const tree: Tree = { byId: new Map(), order: [], lists: new Map(), slotsOf: new Map() }
-  let valid = true
-  const walk = (list: readonly BlockNode[], parent: string | null, slot: string): void => {
-    const container = containerKey(parent, slot)
-    const ids = tree.lists.get(container) ?? []
-    tree.lists.set(container, ids)
-    if (parent !== null) tree.slotsOf.set(parent, (tree.slotsOf.get(parent) ?? new Set()).add(slot))
-    for (const node of list) {
-      if (!node || typeof node !== 'object' || typeof node.id !== 'string' || node.id === '' || tree.byId.has(node.id)) {
-        valid = false
-        return
-      }
-      const alias = aliases?.[node.id]
-      tree.byId.set(node.id, { node, parent, container, content: contentOf(node, alias), alias })
-      tree.order.push(node.id)
-      ids.push(node.id)
-      for (const [name, children] of Object.entries(node.slots ?? {})) walk(asBlocks(children), node.id, name)
-      if (!valid) return
-    }
+  for (const block of flat) {
+    const alias = aliases?.[block.id]
+    tree.byId.set(block.id, { node: block.node, parent: block.parent, slot: block.slot, container: block.container, content: contentOf(block.node, alias), alias })
+    tree.order.push(block.id)
+    tree.lists.set(block.container, [...(tree.lists.get(block.container) ?? []), block.id])
+    tree.slotsOf.set(block.id, new Set(Object.keys(block.node.slots ?? {})))
   }
-  walk(asBlocks(value), null, '')
-  return valid ? tree : null
+  return tree
+}
+
+function holdsSlots(flat: Flat | undefined): boolean {
+  return Object.keys(flat?.node.slots ?? {}).length > 0
 }
 
 function structureOf(tree: Tree, shared: ReadonlySet<string>): string {
@@ -119,14 +116,6 @@ function structureOf(tree: Tree, shared: ReadonlySet<string>): string {
   return stable(lists)
 }
 
-function changedProps(a: BlockNode, b: BlockNode): string[] {
-  const left = a.props ?? {}
-  const right = b.props ?? {}
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])]
-    .filter((key) => stable(dropEmpty(left[key])) !== stable(dropEmpty(right[key])))
-    .sort()
-}
-
 type Decision = { side: BlockSide } | { side: 'choose' }
 
 /**
@@ -135,9 +124,9 @@ type Decision = { side: BlockSide } | { side: 'choose' }
  * the other stays. Blocks of a slot are blocks of their own: choosing a version of a block never touches its children.
  */
 export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: BlockVersion): BlockMergePlan {
-  const b = flatten(base.blocks, base.aliases)
-  const m = flatten(mine.blocks, mine.aliases)
-  const s = flatten(stored.blocks, stored.aliases)
+  const b = treeOf(base.blocks, base.aliases)
+  const m = treeOf(mine.blocks, mine.aliases)
+  const s = treeOf(stored.blocks, stored.aliases)
   if (!b || !m || !s) return { kind: 'unmergeable' }
 
   const decisions = new Map<string, Decision>()
@@ -147,6 +136,8 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     const inB = b.byId.get(id)
     const inM = m.byId.get(id)
     const inS = s.byId.get(id)
+    const versions = [inB, inM, inS].filter((flat) => flat !== undefined)
+    if (new Set(versions.map((flat) => flat.node.type)).size > 1 && versions.some(holdsSlots)) return { kind: 'unmergeable' }
     if (!inB) {
       if (inM && inS) return { kind: 'unmergeable' }
       decisions.set(id, { side: inM ? 'mine' : 'stored' })
@@ -220,20 +211,22 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       const { slots, ...rest } = flat.node
       const names = new Set([...Object.keys(slots ?? {}), ...(primary.slotsOf.get(id) ?? []), ...(other.slotsOf.get(id) ?? [])])
       if (names.size === 0 && slots === undefined) return [{ ...rest }]
-      return [{ ...rest, slots: Object.fromEntries([...names].map((name) => [name, nodes(containerKey(id, name))])) }]
+      return [{ ...rest, slots: Object.fromEntries([...names].map((name) => [name, nodes(blockContainerKey(id, name))])) }]
     })
-    return { blocks: nodes(ROOT), aliases }
+    return { blocks: nodes(ROOT_CONTAINER), aliases }
   }
 
   const merged = build(new Set())
-  const positions = new Map<string, number>()
-  const count = (list: readonly BlockNode[]): void => {
-    for (const node of list) {
-      if (typeof node.id === 'string') positions.set(node.id, positions.size + 1)
-      for (const children of Object.values(node.slots ?? {})) count(children)
-    }
+  const places = new Map<string, BlockPlace>()
+  for (const [index, block] of (flattenBlockTree(merged.blocks) ?? []).entries()) {
+    const parentVersion = block.parent === null ? undefined : versionOf(block.parent, new Set())
+    places.set(block.id, {
+      position: (lists.get(block.container) ?? []).indexOf(block.id) + 1,
+      order: index,
+      ...(parentVersion ? { parent: { node: parentVersion.node, slot: block.slot, ...(parentVersion.alias === undefined ? {} : { alias: parentVersion.alias }) } } : {}),
+    })
   }
-  count(merged.blocks)
+  const placeOf = (id: string): BlockPlace => places.get(id) ?? { position: 0, order: 0 }
 
   const conflicts: BlockConflictEntry[] = []
   for (const [id, decision] of decisions) {
@@ -243,10 +236,10 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     conflicts.push({
       id,
       type: mineFlat.node.type,
-      position: positions.get(id) ?? 0,
+      ...placeOf(id),
       stored: storedFlat.node,
       mine: mineFlat.node,
-      props: changedProps(storedFlat.node, mineFlat.node),
+      props: changedBlockProps(storedFlat.node.props ?? {}, mineFlat.node.props ?? {}),
       hiddenDiffers: (storedFlat.node.hidden === true) !== (mineFlat.node.hidden === true),
       aliasDiffers: storedFlat.alias !== mineFlat.alias,
       ...(storedFlat.alias === undefined ? {} : { storedAlias: storedFlat.alias }),
@@ -256,10 +249,10 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
   const keptEntries: KeptBlockEntry[] = [...kept].flatMap(([id, { side, reason }]) => {
     const flat = (side === 'mine' ? m : s).byId.get(id)
     if (!flat) return []
-    return [{ id, type: flat.node.type, position: positions.get(id) ?? 0, editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }) }]
+    return [{ id, type: flat.node.type, ...placeOf(id), editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }) }]
   })
 
   if (conflicts.length === 0 && keptEntries.length === 0) return { kind: 'merged', result: merged }
-  const byPosition = (x: { position: number }, y: { position: number }): number => x.position - y.position
-  return { kind: 'choose', conflicts: conflicts.sort(byPosition), kept: keptEntries.sort(byPosition), resolve: build }
+  const byOrder = (x: BlockPlace, y: BlockPlace): number => x.order - y.order
+  return { kind: 'choose', conflicts: conflicts.sort(byOrder), kept: keptEntries.sort(byOrder), resolve: build }
 }
