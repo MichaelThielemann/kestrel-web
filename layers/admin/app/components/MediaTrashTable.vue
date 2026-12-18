@@ -38,9 +38,9 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
           @update:model-value="(v) => emit('toggleAll', v)" />
       </th>
       <th scope="col">{{ t('media.colName') }}</th>
-      <th scope="col">{{ t('media.trash.colOrigin') }}</th>
-      <th scope="col">{{ t('media.trash.colTrashed') }}</th>
-      <th scope="col">{{ t('media.trash.colExpires') }}</th>
+      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colOrigin') }}</th>
+      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colTrashed') }}</th>
+      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colExpires') }}</th>
       <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
     </template>
     <template #body>
@@ -55,14 +55,12 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
+          <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
+          <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :title="expiresOn(item)" /></span>
         </td>
-        <td>{{ origin(item) }}</td>
-        <td>{{ trashedOn(item) }}</td>
-        <td>
-          <span v-if="inUse.has(item.id)" class="media-trash-table__kept">{{ t('media.trash.keptInUse') }}</span>
-          <span v-else-if="item.expiresAt <= now">{{ t('media.trash.expiresNext') }}</span>
-          <time v-else :datetime="new Date(item.expiresAt).toISOString()" :title="expiresOn(item)">{{ expiresIn(item) }}</time>
-        </td>
+        <td class="media-trash-table__col-wide">{{ origin(item) }}</td>
+        <td class="media-trash-table__col-wide">{{ trashedOn(item) }}</td>
+        <td class="media-trash-table__col-wide"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :title="expiresOn(item)" /></td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canRestore" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
@@ -75,7 +73,6 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 </template>
 
 <style lang="scss" scoped>
-.media-trash-table { min-width: 40rem; }
 .media-trash-table__name {
   display: inline-flex;
   align-items: center;
@@ -89,16 +86,23 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 }
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
 .media-trash-table__file { overflow-wrap: anywhere; }
-.media-trash-table__kept { color: var(--k-text-secondary); }
-.media-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+@media (hover: hover) {
+  .media-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
+  .media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
+}
 .media-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
 .media-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
-.media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
-.media-trash-table__size {
+.media-trash-table__size,
+.media-trash-table__line {
   display: block;
   padding-inline-start: calc(1.5rem + var(--k-space-6));
   color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
+}
+.media-trash-table__line { display: none; }
+@media (max-width: 40rem) {
+  .media-trash-table__col-wide { display: none; }
+  .media-trash-table__line { display: block; margin-block-start: var(--k-space-4); }
 }
 </style>

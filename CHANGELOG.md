@@ -587,7 +587,8 @@
   filter is labelled Other. The picker puts Use selection after Cancel. A focused table row draws its ring around the
   checkbox cell as well. A media delete refused because every file is in use is
   titled Not deleted and offers only Close. On narrow screens the media table shows the upload date and the use under
-  the name and keeps sizes on one line.
+  the name and keeps sizes on one line. The trash table does the same on narrow screens: the folder and the expiry move under the
+  name, the date column is hidden, and restore and delete stay in each row without sideways scrolling.
 - The admin frame follows the new design. The rail is 208 px wide and 56 px collapsed, with 36 px entries, the brand
   in a 44 px row and Insights, System, the account and the collapse toggle in its lower group; the toggle shows a
   word ("Collapse", "Expand") beside its icon. A collapsed entry names itself in a tooltip on hover and keyboard focus
