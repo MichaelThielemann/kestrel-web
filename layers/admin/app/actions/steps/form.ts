@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail } from '../../utils/api-failure'
+import { answeredMessage, failureText, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -228,7 +228,12 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     const text = failureText(t, answered('editor.saveFailed'), failure)
-    form.setFormError(failure.status >= 500 && failure.reached !== false ? t('error.withHint', { message: text, hint: t('editor.saveFailedServerHint') }) : text)
+    if (failure.status < 500 || failure.reached === false) {
+      form.setFormError(text)
+      return
+    }
+    const hint = failure.requestId ?? failure.runId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
+    form.setFormError(t('error.withHint', { message: withoutFinalPeriod(text), hint: t(hint) }))
   })
 }
 

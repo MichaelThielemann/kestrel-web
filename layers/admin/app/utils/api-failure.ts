@@ -46,7 +46,8 @@ function failureReference(t: Translate, trace: FailureTrace, showId: boolean): s
   return parts.join(' · ')
 }
 
-const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '')
+/** The message without its final full stop, for joining it with a hint. */
+export const withoutFinalPeriod = (message: string): string => message.replace(/\.$/, '')
 
 /** What `failureText` leaves out or adds. */
 export interface FailureTextOptions {

@@ -14,6 +14,8 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
 import { formMapErrors, formReset } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
+import { de } from '../../i18n/de'
+import { en } from '../../i18n/en'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -80,6 +82,31 @@ function runMapErrors(failure: SaveFailure | null, capabilities = fullAccessCapa
   void formMapErrors<Input>().run(ctx)
   return state
 }
+
+function runMapErrorsIn(catalog: Record<string, string>, failure: SaveFailure) {
+  const { form, state } = fakeForm()
+  const t = (key: string, params?: Record<string, unknown>) => (catalog[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''))
+  const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+  const ctx: ActionContext<Input, SaveOutcome> = {
+    input: { deps, form },
+    result: { record: null, events: null, failure, failed: true },
+    fail: () => { throw new Error('unexpected fail') },
+    done: () => { throw new Error('unexpected done') },
+  }
+  void formMapErrors<Input>().run(ctx)
+  return state
+}
+
+describe('formMapErrors with the real catalog', () => {
+  it('names the next step after a server error in one sentence each, with the support clause only when there is an error id', () => {
+    expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
+      .toBe('Speichern fehlgeschlagen (Fehler-ID a1b2c3d4e5f6). Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler-ID an den Support.')
+    expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
+      .toBe('Speichern fehlgeschlagen. Speichern Sie erneut.')
+    expect(runMapErrorsIn(en, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
+      .toBe('Save failed. Save again.')
+  })
+})
 
 describe('formMapErrors', () => {
   it('maps structured field errors from details onto the fields', () => {
@@ -350,7 +377,7 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('leaves another error of the collection as it is', () => {
     const state = runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', details: { reason: 'blank' } }, fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({})
-    expect(state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedServerHint' })}`)
+    expect(state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
   })
 })
 

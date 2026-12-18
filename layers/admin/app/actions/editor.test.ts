@@ -242,7 +242,7 @@ describe('saveRecord', () => {
     const failure = fakeDeps([apiError(500, '')])
     const failureForm = fakeForm()
     await runAction(saveRecord, { deps: failure.deps, form: failureForm.form })
-    expect(failureForm.state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500)))
+    expect(failureForm.state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
   })
 
   it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
