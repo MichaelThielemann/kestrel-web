@@ -10,7 +10,11 @@ const { t } = useT()
   <div class="admin-portal">
     <div class="boot-failure">
       <div class="boot-failure__panel" role="alert">
-        <h1 class="boot-failure__title">{{ t('bootFailure.title') }}</h1>
+        <KestrelUiBrand />
+        <h1 class="boot-failure__title">
+          <KestrelUiIcon name="triangle-alert" class="boot-failure__icon" :size="20" />
+          <span>{{ t('bootFailure.title') }}</span>
+        </h1>
         <p class="boot-failure__message">{{ error }}</p>
         <p class="boot-failure__hint">{{ t('bootFailure.hint') }}</p>
       </div>
@@ -27,29 +31,37 @@ const { t } = useT()
     align-items: center;
     justify-content: center;
     min-height: 100svh;
-    padding: var(--k-space-16);
+    padding: var(--k-space-24) var(--k-space-16);
     background: var(--k-bg-canvas);
 
     &__panel {
-      max-width: 32rem;
-      padding: var(--k-space-16);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--k-space-12);
+      width: 100%;
+      max-width: 512px;
+      padding: var(--k-space-24);
       border: 1px solid var(--k-border);
-      border-inline-start-width: 4px;
-      border-inline-start-color: var(--k-danger);
-      border-radius: var(--k-radius-md);
+      border-radius: var(--k-radius-lg);
       background: var(--k-bg-surface);
     }
 
     &__title {
-      margin-bottom: var(--k-space-8);
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
       font-size: var(--k-text-xl);
       line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-bold);
       color: var(--k-text);
     }
 
+    &__icon {
+      color: var(--k-danger);
+    }
+
     &__message {
-      margin-bottom: var(--k-space-8);
       color: var(--k-text);
       white-space: pre-wrap;
     }

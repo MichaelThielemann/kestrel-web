@@ -155,16 +155,19 @@ async function retry() {
   .login {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
-    max-width: 22rem;
+    gap: var(--k-space-12);
+    max-width: 400px;
     margin-inline: auto;
-    padding-inline: var(--k-space-4);
-    overflow-y: auto;
+    padding: var(--k-space-24);
+    border: 1px solid var(--k-border);
+    border-radius: var(--k-radius-lg);
+    background: var(--k-bg-surface);
 
     &__brand {
       display: inline-flex;
       align-items: center;
-      gap: var(--k-space-6);
+      gap: var(--k-space-10);
+      margin-bottom: var(--k-space-4);
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
