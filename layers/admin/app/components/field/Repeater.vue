@@ -369,6 +369,7 @@ function insertRowAt(at: number) {
     }
 
     &__empty {
+      flex-basis: 100%;
       margin: 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
