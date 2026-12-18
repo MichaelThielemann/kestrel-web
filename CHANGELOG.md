@@ -120,9 +120,18 @@
   `includeSubDomains` would be lost: add `proxy_hide_header Strict-Transport-Security` (the nginx examples in
   `docs/deployment.md` have it) or set `NUXT_KESTREL_HSTS_MAX_AGE=0`. A site also reached over plain HTTP sets `0`.
   Upgrade rule: `runtime/access-defaults` notes the new default unless `nuxt.config.ts` sets `hstsMaxAge` (information).
+- The fields of a block editor sit in a 288 px inspector, which is a size container (`container-type: inline-size`):
+  a custom field component registered with `registerFieldComponent` renders narrower than before, and its container
+  queries measure the inspector, not the window. A field row stacks its fields when the container is under 22rem. Check
+  such a component at 288 px and size it with container queries (`@container`) rather than media queries.
+  Upgrade rule: none; the layout of a component cannot be read from its code.
 
 ### Added
 
+- `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
+  itself, and `bar` (default `true`). With `:bar="false"` it renders no bar of its own, and the page renders
+  `<KestrelSingletonActions :editor="ref.editor" />` (undo, status and save) in its own admin bar, with the `editor`
+  the singleton editor exposes. The editor it takes provides its form id, so the save button submits that form.
 - The media library shows on every file in how many places entries use it, or that none does, in the grid and in a
   table column, read for the listed page with one bulk lookup per 200 files (`GET /admin/references/to/media`) and
   read again when the window regains focus and when a delete dialog opens. A filter keeps the used or the unused files
@@ -600,9 +609,7 @@
   a button. While a record with a workflow is unpublished, Publish is the primary button and Save the secondary one.
   A block editor shows structure, preview and a 288 px inspector side by side; the inspector names the selected block
   and offers to move, duplicate and remove it. Up to 1100 px the preview sits below structure and fields, and on a
-  phone a switch shows either the structure or the fields. The inspector is a size container
-  (`container-type: inline-size`), so a custom field component renders narrower than before, and a field row stacks
-  its fields when the container is under 22rem. A singleton's head is an admin bar as well. An unknown collection or
+  phone a switch shows either the structure or the fields. A singleton's head is an admin bar as well. An unknown collection or
   record shows a not-found notice inside the admin with a link back, instead of the site's error page.
 - A failed save keeps its reason, with any error id, in the error notice above the form, and the notice scrolls into
   view when no field is to blame; the error toast now only points to that notice instead of repeating it.
@@ -615,12 +622,8 @@
   as read-only text; the length counters of the meta fields are hidden. On a phone the fields view
   of a reader who may not write is labelled "Fields". The slug field has its own read-only and disabled looks.
 - The rich text toolbar wraps whole button groups, without separator lines, and its buttons keep their size.
-- `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
-  itself, and `bar` (default `true`). With `:bar="false"` it renders no bar of its own; the page then renders
-  `<KestrelSingletonActions :editor="ref.editor" />` (undo, status and save) in its own admin bar, using the `editor`
-  the singleton editor exposes.
-- A failed save the server answers with an error adds the next step to the notice: save again, and give the error
-  id to support if the error stays.
+- A failed save the server answers with an error adds the next step to the notice: save again, and, when the notice
+  shows an error id, give it to support if the error stays.
 - While an entry loads, its head names the list and the body says it is loading. A missing entry or area shows an
   empty state with a button back. Restoring or discarding a browser draft is disabled while the entry saves.
 - `KestrelUiCombobox` offers its clear button only while a single value is chosen and the field is enabled.
