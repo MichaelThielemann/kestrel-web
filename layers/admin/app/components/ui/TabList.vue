@@ -54,7 +54,14 @@ function updateFade() {
   fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
 }
 
+function revealSelected() {
+  if (props.orientation === 'vertical') return
+  const tab = document.getElementById(`${props.idPrefix}-tab-${props.modelValue}`)
+  if (tab && typeof tab.scrollIntoView === 'function') tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 onMounted(() => {
+  revealSelected()
   updateFade()
   list.value?.addEventListener('scroll', updateFade, { passive: true })
   if (typeof ResizeObserver !== 'undefined' && list.value) {
@@ -70,7 +77,11 @@ onUnmounted(() => {
 })
 
 const stopWatch = watch(() => [props.tabs, props.orientation], () => { void nextTick(updateFade) })
-onUnmounted(stopWatch)
+const stopReveal = watch(() => props.modelValue, () => { void nextTick(revealSelected) })
+onUnmounted(() => {
+  stopWatch()
+  stopReveal()
+})
 
 function page(direction: 1 | -1) {
   const el = list.value
@@ -158,6 +169,7 @@ export type { TabListItem } from '../../utils/tab-list'
   > .ui-tabs {
     flex: 1 1 auto;
     min-inline-size: 0;
+    scroll-padding-inline: var(--k-h-target-min);
   }
 
   &[data-orientation='vertical'] {

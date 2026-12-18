@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
 import TabList, { type TabListItem } from './TabList.vue'
 
@@ -149,5 +149,31 @@ describe('KestrelUiTabList', () => {
     document.querySelector<HTMLButtonElement>('.ui-tabs-frame__cue--start')!.click()
     expect(scrolled).toEqual([75, -75])
     wrapper.unmount()
+  })
+  describe('the selected tab', () => {
+    const revealed: string[] = []
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+
+    afterEach(() => {
+      revealed.splice(0)
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
+
+    it('comes into view in a scrolling list when the list mounts and whenever the selection changes', async () => {
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        configurable: true,
+        value(this: HTMLElement, options: ScrollIntoViewOptions) {
+          if (this.getAttribute('role') === 'tab') revealed.push(`${this.id} ${options.inline ?? ''} ${options.block ?? ''}`)
+        },
+      })
+      const wrapper = await mountTabs({ variant: 'segmented', modelValue: 'square' })
+      expect(revealed).toEqual(['tiles-tab-square nearest nearest'])
+
+      await wrapper.setProps({ modelValue: 'wide' })
+      await nextTick()
+      expect(revealed).toEqual(['tiles-tab-square nearest nearest', 'tiles-tab-wide nearest nearest'])
+      wrapper.unmount()
+    })
   })
 })
