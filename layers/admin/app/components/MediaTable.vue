@@ -68,9 +68,8 @@ function onFileOpen(item: LibraryItem, pointer = false) {
   emit('open', item, pointer)
 }
 const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
-const { formatDateTime, formatDate } = useAdminFormat()
+const { formatDateTime } = useAdminFormat()
 const uploaded = (f: MediaItem) => formatDateTime(f.createdAt)
-const uploadedDate = (f: MediaItem) => formatDate(f.createdAt)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
 
@@ -128,7 +127,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td>
             <span class="media-table__name">{{ item.file.filename }}</span>
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
-            <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploadedDate(item.file) }}</span>
+            <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>

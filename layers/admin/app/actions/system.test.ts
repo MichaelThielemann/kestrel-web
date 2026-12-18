@@ -198,6 +198,16 @@ describe('exportMedia', () => {
     expect(toast.success).toHaveBeenCalledWith('delivery.exportDone_other:{"written":4,"skipped":1,"missing":0,"conflicts":2,"variantsWritten":6,"variantsSkipped":3}')
   })
 
+  it('names a single written variant file in the singular', async () => {
+    const { deps, toast } = fakeDeps([{ written: 1, skipped: 0, missing: 0, conflicts: 0, variants: { written: 1, skipped: 0 } }])
+    const { ops } = fakeOps()
+
+    const result = await runAction(exportMedia, { deps: { ...deps, lang: () => 'en' }, ops })
+
+    expect(result.ok).toBe(true)
+    expect(toast.success).toHaveBeenCalledWith('delivery.exportDone_one:{"written":1,"skipped":0,"missing":0,"conflicts":0,"variantsWritten":1,"variantsSkipped":0}')
+  })
+
   it('toasts what failed with the error message and fails the action', async () => {
     const { deps, toast } = fakeDeps([apiError(500, 'boom')])
     const { ops, busyLog } = fakeOps()

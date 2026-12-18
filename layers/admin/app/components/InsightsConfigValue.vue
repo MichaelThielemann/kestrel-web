@@ -62,7 +62,7 @@ function onCopy(): void {
 #{$root} {
   .insights-value {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--k-space-4);
     max-width: 100%;
 

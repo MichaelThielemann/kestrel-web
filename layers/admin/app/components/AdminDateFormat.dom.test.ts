@@ -1,8 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import type { MediaTrashItem, RevisionSummary } from '#kestrel-admin/types/api'
+import type { MediaItem, MediaTrashItem, RevisionSummary } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { ADMIN_DATE, ADMIN_DATE_TIME } from '../utils/date-format'
+import { en } from '../i18n/en'
+import MediaTable from './MediaTable.vue'
 import MediaTrashTable from './MediaTrashTable.vue'
 import PageHistoryDetails from './PageHistoryDetails.vue'
 
@@ -34,5 +36,17 @@ describe('dates in the admin', () => {
     const wide = wrapper.findAll('td.media-trash-table__col-wide')
     expect(wide[1]!.text()).toBe(dateTime(AT))
     expect(wrapper.html()).toContain(`title="${date(LATER)}"`)
+  })
+
+  it('shows when a file was uploaded with the shared date and time, in its column and in the line for narrow screens', async () => {
+    const file = boundaryCast<MediaItem>({
+      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
+      createdAt: AT, updatedAt: AT, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
+      alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    }, 'json')
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [{ type: 'file', file }], isSelected: () => false } })
+    expect(wrapper.get('td.media-table__col-uploaded').text()).toBe(dateTime(AT))
+    expect(wrapper.get('.media-table__uploaded-line').text()).toBe(`${en['media.colUploaded']} ${dateTime(AT)}`)
   })
 })
