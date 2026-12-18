@@ -3,6 +3,7 @@ import { nameParts } from '../utils/name-parts'
 import { computed, nextTick, ref } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, uploadVariantPhase } from '../utils/upload-state'
+import { messageOf } from '../utils/display-text'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -31,6 +32,7 @@ const progressValue = computed(() => {
 })
 const { has } = useFeatures()
 const state = computed(() => uploadStateView(props.item, t, { phase: uploadVariantPhase(props.item, { images: has('images') }) }))
+const fullMessage = computed(() => (state.value.message === undefined ? null : messageOf(state.value.message) || null))
 const progressText = computed(() => state.value.status.text)
 const progressValueText = computed(() => state.value.progress?.valueText ?? progressText.value)
 const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props.item) : undefined))
@@ -45,9 +47,9 @@ function retry() {
 <template>
   <div ref="root" class="media-upload-tile" tabindex="-1" :data-upload-id="item.id" :aria-busy="!ready && !failed">
     <div v-if="skipped" class="media-upload-tile__failed media-upload-tile__failed--muted media-upload-tile__refused">
-      <span class="media-upload-tile__badge media-upload-tile__badge--text">
+      <span class="media-upload-tile__badge media-upload-tile__badge--text" :title="fullMessage ?? undefined">
         <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
-        <span class="media-upload-tile__clamp">{{ item.shortMessage ?? state.message ?? state.status.text }}</span>
+        <span class="media-upload-tile__clamp">{{ item.shortMessage ?? fullMessage ?? state.status.text }}</span>
       </span>
       <p class="media-upload-tile__name">{{ item.filename }}</p>
       <KestrelUiButton

@@ -94,6 +94,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       item.status = 'skipped'
       item.code = 'TOO_LARGE'
       item.message = deps.t('media.upload.tooLargeShort', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
+      item.shortMessage = deps.t('media.upload.tooLargeTile', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
     } else if (exceedsPixelLimit(size, maxPixels.value)) {
       const refusal = pixelRefusal(deps.t, deps.lang?.(), size, maxPixels.value ?? 0)
       item.status = 'skipped'

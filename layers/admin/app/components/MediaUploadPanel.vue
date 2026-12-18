@@ -135,18 +135,6 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   font-weight: var(--k-weight-medium);
 }
 
-.media-upload-panel__count > span:not(:last-child)::after {
-  content: '·';
-  margin-inline-start: var(--k-space-6);
-  color: var(--k-text-secondary);
-}
-
-@media (max-width: 640px) {
-  .media-upload-panel__count > span:not(:last-child)::after {
-    content: none;
-  }
-}
-
 .media-upload-panel__status {
   display: inline-flex;
   align-items: center;

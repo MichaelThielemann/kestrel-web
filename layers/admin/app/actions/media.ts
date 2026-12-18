@@ -308,6 +308,25 @@ function unsupportedMessage(t: Translate, message: string, file: File): string {
   return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
 }
 
+function fileTypeLabel(file: File): string {
+  const dot = file.name.lastIndexOf('.')
+  return dot > 0 && dot < file.name.length - 1 ? file.name.slice(dot).toLowerCase() : file.type
+}
+
+function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: string): string | undefined {
+  const pixels = pixelDetails(e)
+  if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).short
+  if (e.code === 'PAYLOAD_TOO_LARGE') {
+    const limit = /\bfile exceeds (\d+) bytes/.exec(e.message)?.[1]
+    return limit ? t('media.upload.tooLargeTile', { size: humanizeSize(file.size, lang), limit: humanizeSize(Number(limit), lang) }) : undefined
+  }
+  if (e.code === 'UNSUPPORTED') {
+    const label = fileTypeLabel(file)
+    return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
+  }
+  return undefined
+}
+
 const TOO_MANY_PIXELS = 'too-many-pixels'
 const REFUSAL_CODES = new Set(['TOO_MANY_PIXELS', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED'])
 
@@ -391,9 +410,8 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
       return
     }
     const failure = toApiError(e)
-    const pixels = pixelDetails(failure)
     item.status = refusedByServer(e, item.code) ? 'skipped' : 'failed'
-    if (pixels) item.shortMessage = pixelRefusal(deps.t, deps.lang?.(), pixels, pixels.maxPixels).short
+    if (refusedByServer(e, item.code)) item.shortMessage = refusalShortMessage(deps.t, failure, item.file, deps.lang?.())
     if (item.code !== 'UNAUTHENTICATED' && !isRefusal(failure)) {
       item.requestId = failure.requestId
       item.runId = failure.runId

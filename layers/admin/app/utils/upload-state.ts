@@ -178,12 +178,21 @@ function filesText(t: Translate, key: string, params: { n?: number; done?: numbe
   return t(params.total === 1 ? `${key}One` : key, params)
 }
 
+function outcomeText(summary: UploadSummary, t: Translate): string {
+  const parts = [summary.done ? t('media.upload.uploadedCount', { n: summary.done }) : t('media.upload.noneUploaded')]
+  if (summary.failed) parts.push(t('media.upload.countFailed', { n: summary.failed }))
+  if (summary.cancelled) parts.push(t('media.upload.countCancelled', { n: summary.cancelled }))
+  if (summary.skipped) parts.push(t('media.upload.countSkipped', { n: summary.skipped }))
+  return parts.join('\u00a0· ')
+}
+
 function finishedStatus(summary: UploadSummary, variants: VariantTally, t: Translate): ProgressRowStatus {
   if (variants.pending) return { text: filesText(t, 'media.upload.variantsFiles', { done: variants.files - variants.pending - variants.stalled, total: variants.files }), busy: true }
-  if (summary.failed) return { text: t('media.upload.finished'), icon: 'circle-x', tone: 'danger' }
-  if (summary.cancelled) return { text: t('media.upload.finished'), icon: 'x', tone: 'muted' }
-  if (summary.total === 0) return { text: t('media.upload.noneUploaded'), icon: 'minus', tone: 'muted' }
-  const text = summary.skipped ? t('media.upload.uploadedCount', { n: summary.done }) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
+  if (summary.failed) return { text: outcomeText(summary, t), icon: 'circle-x', tone: 'danger' }
+  if (summary.cancelled) return { text: outcomeText(summary, t), icon: 'x', tone: 'muted' }
+  if (summary.done === 0) return { text: outcomeText(summary, t), icon: 'minus', tone: 'muted' }
+  const mixed = summary.skipped > 0
+  const text = mixed ? outcomeText(summary, t) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
   if (variants.failed) return { text, icon: 'triangle-alert', tone: 'warning' }
   if (variants.stalled) return { text, icon: 'clock', tone: 'muted' }
   return { text, icon: 'circle-check', tone: 'success' }
@@ -216,7 +225,7 @@ export function uploadRunView(summary: UploadSummary, t: Translate, items: reado
   }
 
   const status = finishedStatus(summary, variants, t)
-  const trail = variants.pending || failed || cancelled ? countText : skipped ? t('media.upload.countSkipped', { n: skipped }) : undefined
+  const trail = variants.pending ? countText : undefined
   const detail = variantDetail(variants, t)
   const liveText = variants.pending
     ? `${countText}. ${t('media.upload.processing')}`

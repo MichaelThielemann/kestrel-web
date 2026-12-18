@@ -96,15 +96,15 @@ describe('uploadRunView', () => {
     const view = run('failed', 'failed')
 
     expect(view.countText).toBe('media.upload.summary {"done":0,"total":2}, media.upload.countFailed {"n":2}')
-    expect(view.status).toEqual({ text: 'media.upload.finished', icon: 'circle-x', tone: 'danger' })
-    expect(view.trail).toBe(view.countText)
-    expect(view.liveText).toBe(`media.upload.finished. ${view.countText}`)
+    expect(view.status).toEqual({ text: 'media.upload.noneUploaded\u00a0· media.upload.countFailed {"n":2}', icon: 'circle-x', tone: 'danger' })
+    expect(view.trail).toBeUndefined()
+    expect(view.liveText).toBe(view.status.text)
     expect(view.bar).toEqual({ value: 100, tone: 'danger' })
   })
 
   it('counts cancelled files and does not call a cancelled run done', () => {
     expect(run('done', 'cancelled').countText).toBe('media.upload.summary {"done":1,"total":2}, media.upload.countCancelled {"n":1}')
-    expect(run('done', 'cancelled').status).toEqual({ text: 'media.upload.finished', icon: 'x', tone: 'muted' })
+    expect(run('done', 'cancelled').status).toEqual({ text: 'media.upload.uploadedCount {"n":1}\u00a0· media.upload.countCancelled {"n":1}', icon: 'x', tone: 'muted' })
     expect(run('done', 'failed', 'cancelled').countText).toBe('media.upload.summary {"done":1,"total":3}, media.upload.countFailed {"n":1}, media.upload.countCancelled {"n":1}')
   })
 
@@ -117,16 +117,16 @@ describe('uploadRunView', () => {
     const view = run('done', 'done', 'skipped')
 
     expect(view.countText).toBe('media.upload.summary {"done":2,"total":2}, media.upload.countSkipped {"n":1}')
-    expect(view.status).toEqual({ text: 'media.upload.uploadedCount {"n":2}', icon: 'circle-check', tone: 'success' })
-    expect(view.trail).toBe('media.upload.countSkipped {"n":1}')
+    expect(view.status).toEqual({ text: 'media.upload.uploadedCount {"n":2}\u00a0· media.upload.countSkipped {"n":1}', icon: 'circle-check', tone: 'success' })
+    expect(view.trail).toBeUndefined()
     expect(view.bar.tone).toBe('success')
   })
 
   it('reads as nothing uploaded, muted, with a full muted bar, when every file was skipped', () => {
     const view = run('skipped', 'skipped')
 
-    expect(view.status).toEqual({ text: 'media.upload.noneUploaded', icon: 'minus', tone: 'muted' })
-    expect(view.trail).toBe('media.upload.countSkipped {"n":2}')
+    expect(view.status).toEqual({ text: 'media.upload.noneUploaded\u00a0· media.upload.countSkipped {"n":2}', icon: 'minus', tone: 'muted' })
+    expect(view.trail).toBeUndefined()
     expect(view.bar).toEqual({ value: 100, tone: 'muted' })
   })
 
@@ -368,7 +368,7 @@ describe('uploadRunView with variant phases', () => {
   it('keeps the upload failure as status and the variant failure as detail', () => {
     const view = finished([{ kind: 'failed', failed: 1, total: 4 }], 'failed')
 
-    expect(view.status).toEqual({ text: 'media.upload.finished', icon: 'circle-x', tone: 'danger' })
+    expect(view.status).toEqual({ text: 'media.upload.uploadedCount {"n":1}\u00a0· media.upload.countFailed {"n":1}', icon: 'circle-x', tone: 'danger' })
     expect(view.detail).toBe('media.upload.variantsFailedFilesOne {"n":1,"total":1}')
     expect(view.bar).toEqual({ value: 100, tone: 'danger' })
   })

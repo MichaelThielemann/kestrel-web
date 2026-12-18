@@ -85,7 +85,7 @@ describe('MediaUploadPanel', () => {
     expect(head.find('svg[data-icon="circle-x"]').exists()).toBe(false)
   })
 
-  it('says "Finished" with a failure icon, not a success check, when files failed', async () => {
+  it('shows a failure icon, not a success check, when files failed', async () => {
     const message = en['media.upload.sessionExpired']
     const wrapper = await mount([
       item({ status: 'failed', code: 'UNAUTHENTICATED', message }),
@@ -93,9 +93,8 @@ describe('MediaUploadPanel', () => {
     ])
 
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain(en['media.upload.finished'])
     expect(live.text()).not.toContain(en['media.upload.done'])
-    expect(live.text()).toContain('0 of 2 uploaded, 2 failed')
+    expect(live.text()).toContain('No file uploaded\u00a0· 2 failed')
     const head = wrapper.get('.media-upload-panel__summary')
     expect(head.find('svg[data-icon="circle-check"]').exists()).toBe(false)
     expect(head.find('.media-upload-panel__status--danger svg[data-icon="circle-x"]').exists()).toBe(true)
@@ -109,14 +108,12 @@ describe('MediaUploadPanel', () => {
     ])
 
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain('1 of 3 uploaded, 1 failed, 1 cancelled')
-    expect(live.text()).toContain(en['media.upload.finished'])
+    expect(live.text()).toContain('1 uploaded\u00a0· 1 failed\u00a0· 1 cancelled')
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(false)
 
     const onlyCancelled = await mount([item({ status: 'done', progress: 100 }), item({ status: 'cancelled' })])
     const quiet = onlyCancelled.get('[aria-live="polite"]')
-    expect(quiet.text()).toContain('1 of 2 uploaded, 1 cancelled')
-    expect(quiet.text()).toContain(en['media.upload.finished'])
+    expect(quiet.text()).toContain('1 uploaded\u00a0· 1 cancelled')
     expect(onlyCancelled.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(false)
   })
 
@@ -126,7 +123,7 @@ describe('MediaUploadPanel', () => {
     const live = wrapper.get('[aria-live="polite"]')
     expect(live.text()).toContain('1 uploaded')
     expect(live.text()).toContain('1 skipped')
-    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1 uploaded', '1 skipped'])
+    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1 uploaded\u00a0· 1 skipped'])
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(true)
     const skipped = wrapper.findAll('.ui-progress-row')[1]
     expect(skipped?.classes()).toContain('ui-progress-row--muted')
