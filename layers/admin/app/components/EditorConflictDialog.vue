@@ -142,14 +142,14 @@ function onOpen(open: boolean): void {
 .conflict {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
 
   p { margin: 0; }
 }
 .conflict__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--k-space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -157,25 +157,27 @@ function onOpen(open: boolean): void {
 .conflict__field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 .conflict__hint {
   margin: 0;
   align-self: center;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 }
 .conflict__label {
-  font-weight: var(--weight-bold);
+  font-weight: var(--k-weight-bold);
 }
 .conflict__values {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
+  gap: var(--k-space-4) var(--k-space-8);
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
 
-  dt { color: var(--color-text-muted); }
+  dt { color: var(--k-text-secondary); }
   dd {
     margin: 0;
     overflow-wrap: anywhere;

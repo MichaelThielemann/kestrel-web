@@ -28,11 +28,11 @@ const when = computed(() => {
 
 <style lang="scss" scoped>
 .stored-change__text {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--k-space-6);
 }
 .stored-change__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--k-space-6);
 }
 </style>
