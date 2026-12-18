@@ -11,8 +11,6 @@ import Icon from "#kestrel-admin/components/ui/Icon.vue";
 import { RAIL_COLLAPSED } from "#kestrel-admin/utils/rail";
 import { forcedOn } from "../../support/states";
 
-interface RailArgs { collapsed: boolean }
-
 const Rail = defineComponent({
   name: "RailStory",
   components: { AdminBar, RailLink, RailTip, Badge, Brand, Button, Icon },
@@ -64,7 +62,7 @@ const meta = {
   title: "Admin/Shell/Rail",
   component: Rail,
   args: { collapsed: false },
-  render: (args: RailArgs) => ({
+  render: (args) => ({
     components: { Rail },
     setup: () => ({ args }),
     template: "<Rail :key=\"String(args.collapsed)\" v-bind=\"args\" />",
