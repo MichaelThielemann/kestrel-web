@@ -6,7 +6,7 @@ defineProps<{ labels: string[] }>()
 
 <template>
   <ul v-if="labels.length" class="ui-value-chips">
-    <li v-for="label in labels" :key="label" class="ui-value-chips__item"><UiBadge variant="chip" :title="label"><span class="ui-value-chips__text">{{ label }}</span></UiBadge></li>
+    <li v-for="label in labels" :key="label" class="ui-value-chips__item"><UiBadge variant="chip">{{ label }}</UiBadge></li>
   </ul>
   <p v-else class="ui-value-chips ui-value-chips--empty">—</p>
 </template>
@@ -47,10 +47,6 @@ defineProps<{ labels: string[] }>()
       border: var(--k-line) solid var(--k-border);
       background: var(--k-bg-surface);
     }
-  }
-  .ui-value-chips__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 </style>

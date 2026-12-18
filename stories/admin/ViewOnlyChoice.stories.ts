@@ -19,11 +19,13 @@ const field: FieldDef = {
   },
 };
 
-const at = (width: number) => () => ({
+const single: FieldDef = { ...field, options: { ...field.options, multiple: false } };
+
+const at = (width: number, one = false) => () => ({
   components: { FieldChoice, UiField, UiTextInput },
   setup() {
     provide(viewOnlyKey, ref(true));
-    return { field, value: ref<string[]>(["press", "launch", "events"]) };
+    return { field: one ? single : field, value: ref<string | string[]>(one ? "events" : ["press", "launch", "events"]) };
   },
   template: `<div style="max-width: ${width}px; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--k-bg-surface)">
     <UiField id="view-only-title" label="Titel"><UiTextInput id="view-only-title" model-value="Über uns" readonly /></UiField>
@@ -41,3 +43,4 @@ type Story = StoryObj<typeof meta>;
 
 export const SeveralValues: Story = {};
 export const SeveralValuesNarrow: Story = { render: at(320) };
+export const OneValue: Story = { render: at(560, true) };

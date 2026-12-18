@@ -112,5 +112,21 @@ describe('KestrelUiBadge', () => {
       await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
       wrapper.unmount()
     })
+
+    it('opens the tooltip with the full text on a tap and closes it on the next tap', async () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
+      const wrapper = await mountSuspended(Badge, { slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+      const label = wrapper.get('.ui-badge__label')
+
+      await label.trigger('pointerdown', { pointerType: 'touch' })
+      await label.trigger('click')
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
+
+      await label.trigger('pointerdown', { pointerType: 'touch' })
+      await label.trigger('click')
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')).toBeNull())
+      wrapper.unmount()
+    })
   })
 })

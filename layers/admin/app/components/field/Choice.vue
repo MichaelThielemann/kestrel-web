@@ -4,6 +4,7 @@ import UiField from '../ui/Field.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import UiSelect from '../ui/Select.vue'
 import UiValueChips from '../ui/ValueChips.vue'
+import UiTextInput from '../ui/TextInput.vue'
 import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
 import UiSortList from '../ui/SortList.vue'
@@ -63,7 +64,12 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
 </script>
 
 <template>
-  <UiFieldset v-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
+  <UiField v-if="viewOnly && !cfg.multiple" :id="id" :label="name" :hint="hint" :error="error">
+    <template #default="f">
+      <UiTextInput :model-value="selectedLabels[0] ?? ''" readonly v-bind="f" />
+    </template>
+  </UiField>
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
     <UiValueChips :labels="selectedLabels" />
   </UiFieldset>
   <UiField v-else-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :required="required">

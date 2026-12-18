@@ -26,7 +26,7 @@ const clipped = useOverflowing(labelEl)
   <span class="ui-badge" :data-variant="variant">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
     <span v-else-if="variant !== 'counter' && variant !== 'chip'" class="ui-badge__dot" aria-hidden="true" />
-    <KestrelUiTooltip :disabled="!clipped">
+    <KestrelUiTooltip :disabled="!clipped" touch>
       <span ref="labelEl" class="ui-badge__label" :tabindex="clipped ? 0 : undefined"><slot /></span>
       <template #content><slot /></template>
     </KestrelUiTooltip>
