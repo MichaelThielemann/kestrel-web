@@ -158,6 +158,7 @@ function save() {
           <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd></div>
           <div><dt>{{ t('mediaViewer.uploaded') }}</dt><dd>{{ uploaded }}</dd></div>
         </dl>
+        <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
         <div class="media-viewer__meta">
           <div class="media-viewer__meta-head">

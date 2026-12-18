@@ -8,7 +8,7 @@ import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean }>()
+const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
@@ -39,6 +39,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   </span>
   <span class="media-grid__name" :title="file.filename">{{ file.filename }}</span>
   <span v-if="showFolder" class="media-grid__folder" :title="folderLabel"><bdi>{{ folderLabel }}</bdi></span>
+  <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" />
 </template>
 
 <style lang="scss" scoped>
@@ -103,5 +104,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   bottom: var(--k-space-4);
 }
 .media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
 .media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

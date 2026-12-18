@@ -178,6 +178,13 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     void fetchFiles()
   }
 
+  function chooseSort(value: string) {
+    if (value === sort.value) return
+    sort.value = value
+    page.value = 1
+    void fetchFiles()
+  }
+
   function setPage(p: number) { page.value = p; void fetchFiles() }
   function setPerPage(n: number) { perPage.value = clampPerPage(n); page.value = 1; void fetchFiles() }
 
@@ -201,6 +208,6 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     folder, folders, files, search, sort, view, loading, error, searchActive, searchListed,
     page, perPage, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts,
-    fetchLibrary, navigate, setSearch, setView, setSort, setPage, setPerPage, setTypeFilter,
+    fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
   }
 }

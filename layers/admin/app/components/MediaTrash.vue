@@ -61,10 +61,12 @@ function onKeydown(e: KeyboardEvent) {
 
 <template>
   <section ref="root" class="media-trash" :aria-busy="loading || undefined" @keydown="onKeydown">
-    <div class="media-trash__head">
-      <KestrelUiButton variant="ghost" size="sm" icon="arrow-left" :to="back" data-test="media-trash-back">{{ t('media.trash.back') }}</KestrelUiButton>
-      <h2 ref="heading" class="media-trash__title" tabindex="-1">{{ t('media.trash.title') }}</h2>
-    </div>
+    <KestrelAdminBar class="media-trash__head">
+      <template #title>
+        <KestrelUiButton variant="ghost" size="sm" icon="arrow-left" :to="back" data-test="media-trash-back">{{ t('media.trash.back') }}</KestrelUiButton>
+        <h1 ref="heading" class="admin-bar__title" tabindex="-1">{{ t('media.trash.title') }}</h1>
+      </template>
+    </KestrelAdminBar>
     <p class="media-trash__lede">{{ t('media.trash.lede') }}</p>
     <div class="media-trash__bar">
       <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" @clear="onClear">
@@ -96,18 +98,6 @@ function onKeydown(e: KeyboardEvent) {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-}
-.media-trash__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--k-space-6);
-}
-.media-trash__title {
-  margin: 0;
-  font-size: var(--k-text-lg);
-  line-height: var(--k-leading-lg);
-  font-weight: var(--k-weight-bold);
 }
 .media-trash__lede {
   margin: 0;

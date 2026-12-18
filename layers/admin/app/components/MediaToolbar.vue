@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import { parseMediaTypeFilter, type MediaTypeFilter } from '../utils/library'
+import { parseMediaUsageFilter, type MediaUsageFilter } from '../composables/useMediaUsage'
 import { useT } from '#kestrel-admin/composables/useT'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
@@ -18,11 +19,17 @@ const props = defineProps<{
   resultCount?: number
   quietCount?: boolean
   searching?: boolean
+  hideActions?: boolean
+  sort?: string
+  usageFilter?: MediaUsageFilter | null
+  usagePageOnly?: boolean
 }>()
 const emit = defineEmits<{
   'update:view': [View]
   'update:search': [string]
   'update:typeFilter': [MediaTypeFilter]
+  'update:sort': [string]
+  'update:usageFilter': [MediaUsageFilter]
   upload: [File[]]
   'new-folder': []
 }>()
@@ -48,6 +55,29 @@ const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]
 const typeFilterModel = computed<string | string[] | null>({
   get: () => props.typeFilter ?? 'all',
   set: (v) => { if (typeof v === 'string') emit('update:typeFilter', parseMediaTypeFilter(v)) },
+})
+
+const SORT_OPTIONS = computed(() => [
+  { label: t('mediaToolbar.sortNewest'), value: '-createdAt' },
+  { label: t('mediaToolbar.sortOldest'), value: 'createdAt' },
+  { label: t('mediaToolbar.sortNameAsc'), value: 'filename' },
+  { label: t('mediaToolbar.sortNameDesc'), value: '-filename' },
+  { label: t('mediaToolbar.sortLargest'), value: '-size' },
+  { label: t('mediaToolbar.sortSmallest'), value: 'size' },
+])
+const sortModel = computed<string | null>({
+  get: () => props.sort ?? null,
+  set: (v) => { if (v) emit('update:sort', v) },
+})
+
+const USAGE_OPTIONS = computed(() => [
+  { label: t('media.usage.filterAll'), value: 'all' },
+  { label: t('media.usage.filterUsed'), value: 'used' },
+  { label: t('media.usage.filterUnused'), value: 'unused' },
+])
+const usageModel = computed<string | null>({
+  get: () => props.usageFilter ?? 'all',
+  set: (v) => emit('update:usageFilter', parseMediaUsageFilter(v)),
 })
 
 const COUNT_KEYS = {
@@ -93,8 +123,13 @@ const fileInput = ref<{ open: () => void } | null>(null)
     </div>
 
     <div class="media-toolbar__actions">
+      <span v-if="usageFilter != null" class="media-toolbar__usage">
+        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usagePageOnly && usageFilter !== 'all' ? 'media-toolbar-usage-scope' : undefined" data-test="media-usage-filter" />
+        <span v-if="usagePageOnly && usageFilter !== 'all'" id="media-toolbar-usage-scope" class="media-toolbar__hint">{{ t('media.usage.filterPageOnly') }}</span>
+      </span>
+      <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
       <KestrelUiButtonGroup v-model="viewModel" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
-      <template v-if="canUpload || canCreateFolder">
+      <template v-if="!hideActions && (canUpload || canCreateFolder)">
         <span class="media-toolbar__divider" aria-hidden="true"></span>
         <template v-if="canUpload">
           <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
@@ -138,6 +173,24 @@ const fileInput = ref<{ open: () => void } | null>(null)
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
+  }
+
+  &__usage {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--k-space-6);
+  }
+
+  &__hint {
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+    color: var(--k-text-secondary);
+  }
+
+  &__usage :deep(.ui-select),
+  &__sort :deep(.ui-select) {
+    width: auto;
   }
 
   &__divider {

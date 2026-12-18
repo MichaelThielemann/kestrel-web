@@ -54,10 +54,10 @@ function onFocusOut(event: FocusEvent) {
   <div class="media-pathbar">
     <template v-if="!editing">
       <nav class="media-pathbar__segments" :aria-label="t('mediaPath.navAriaLabel')">
-        <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg media-pathbar__seg--root" @click="emit('navigate', '')">/</KestrelUiButton>
-        <template v-for="seg in segments" :key="seg.path">
-          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>
-          <span class="media-pathbar__sep" aria-hidden="true">/</span>
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')">{{ t('mediaPath.root') }}</KestrelUiButton>
+        <template v-for="(seg, i) in segments" :key="seg.path">
+          <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
+          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="i === segments.length - 1 ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>
         </template>
       </nav>
       <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
@@ -103,12 +103,13 @@ function onFocusOut(event: FocusEvent) {
     margin-inline-start: auto;
   }
 
-  &__seg--root {
-    color: var(--k-text-secondary);
+  &__seg[aria-current] {
+    font-weight: var(--k-weight-semibold);
   }
 
   &__sep {
-    color: var(--k-text-secondary);
+    flex: none;
+    color: var(--k-text-muted);
   }
 
   &__input {
@@ -137,8 +138,10 @@ function onFocusOut(event: FocusEvent) {
     padding: var(--k-space-4) var(--k-space-6);
     border-radius: var(--k-radius-sm);
 
-    &:hover {
-      background: var(--k-bg-subtle);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--k-bg-subtle);
+      }
     }
   }
 }

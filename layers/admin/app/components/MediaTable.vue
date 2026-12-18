@@ -32,6 +32,7 @@ const props = defineProps<{
   allSelected?: boolean
   someSelected?: boolean
   tileMenu?: MenuItem[] | null
+  usageOf?: (id: string) => number | null
 }>()
 const emit = defineEmits<{ navigate: [string]; select: [LibraryItem, { toggle: boolean; range: boolean }]; selectAll: [boolean]; open: [LibraryItem, pointer?: boolean]; dragstart: [LibraryItem, DragEvent]; dragend: []; sort: [string]; tileMenu: [LibraryItem, string] }>()
 const ariaSort = (field: string): 'ascending' | 'descending' | 'none' => (props.sort === field ? 'ascending' : props.sort === `-${field}` ? 'descending' : 'none')
@@ -67,6 +68,7 @@ function onFileOpen(item: LibraryItem, pointer = false) {
 }
 const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
 const uploaded = (f: MediaItem) => new Date(f.createdAt).toLocaleString(lang.value)
+const uploadedDate = (f: MediaItem) => new Date(f.createdAt).toLocaleDateString(lang.value)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
 
@@ -80,9 +82,10 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
       <th scope="col" :aria-sort="ariaSort('filename')"><KestrelUiTableSort field="filename" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colName') }}</KestrelUiTableSort></th>
       <th v-if="showFolder" class="media-table__col-folder" scope="col">{{ t('media.colFolder') }}</th>
       <th class="media-table__col-type" scope="col">{{ t('media.colType') }}</th>
-      <th scope="col" :aria-sort="ariaSort('size')"><KestrelUiTableSort field="size" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colSize') }}</KestrelUiTableSort></th>
+      <th class="media-table__col-size" scope="col" :aria-sort="ariaSort('size')"><KestrelUiTableSort field="size" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colSize') }}</KestrelUiTableSort></th>
+      <th v-if="usageOf" class="media-table__col-usage" scope="col">{{ t('media.usage.column') }}</th>
       <th class="media-table__col-dimensions" scope="col">{{ t('media.colDimensions') }}</th>
-      <th scope="col" :aria-sort="ariaSort('createdAt')"><KestrelUiTableSort field="createdAt" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colUploaded') }}</KestrelUiTableSort></th>
+      <th class="media-table__col-uploaded" scope="col" :aria-sort="ariaSort('createdAt')"><KestrelUiTableSort field="createdAt" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colUploaded') }}</KestrelUiTableSort></th>
       <th v-if="tileMenu?.length" class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
     </template>
     <template #body>
@@ -91,9 +94,9 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         data-roving-key="up" :tabindex="tabindexFor('up')" :aria-label="upLabel"
         @click="emit('navigate', parentPath)" @keydown.enter.space.prevent="emit('navigate', parentPath)">
         <td v-if="checkboxes" class="ui-table__col--select"></td>
-        <td><span aria-hidden="true"><KestrelUiIcon name="folder" :size="15" /></span> ..</td>
+        <td><span class="media-table__up"><KestrelUiIcon name="folder-up" :size="16" aria-hidden="true" />{{ upLabel }}</span></td>
         <td v-if="showFolder" class="media-table__col-folder">—</td>
-        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td>—</td><td class="media-table__col-dimensions">—</td><td>—</td>
+        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage"></td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
         <td v-if="tileMenu?.length"></td>
       </tr>
       <tr v-for="item in items" :key="itemKey(item)" class="media-table__row"
@@ -114,24 +117,26 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             :label="t('media.selection.selectItem', { name: name(item) })" @select="(m) => emit('select', item, m)" />
         </td>
         <template v-if="item.type === 'folder'">
-          <td><span aria-hidden="true"><KestrelUiIcon name="folder" :size="15" /></span> {{ item.folder.name }}</td>
+          <td><span class="media-table__up"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" />{{ item.folder.name }}</span></td>
           <td v-if="showFolder" class="media-table__col-folder">—</td>
-          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td>—</td><td class="media-table__col-dimensions">—</td><td>—</td>
+          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage"></td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
           <td>
             <span class="media-table__name">{{ item.file.filename }}</span>
             <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
+            <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploadedDate(item.file) }}</span>
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
-          <td>{{ formatSize(item.file.size) }}</td>
+          <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
+          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark :count="usageOf(item.file.id)" compact /></td>
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
-          <td>{{ uploaded(item.file) }}</td>
+          <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
             <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm"
               :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)"><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
@@ -155,11 +160,18 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__folder,
 .media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+.media-table__name { overflow-wrap: anywhere; }
+.media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); }
+.media-table__col-size,
+.media-table__col-uploaded { white-space: nowrap; }
+.media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__processing { margin-inline-start: var(--k-space-6); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 @media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,
-  .media-table__col-dimensions { display: none; }
+  .media-table__col-dimensions,
+  .media-table__col-uploaded { display: none; }
+  .media-table__uploaded-line { display: block; }
   .media-table__folder-line { display: block; inline-size: 0; min-inline-size: 100%; max-inline-size: none; }
   .media-table__processing { display: block; margin-inline-start: 0; margin-block-start: var(--k-space-4); }
 }

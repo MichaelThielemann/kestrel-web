@@ -12,10 +12,12 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
 
 <template>
   <section class="media-page">
-    <h1 class="media-page__title">{{ t('media.title') }}</h1>
-    <p v-if="!available" class="media-page__missing">{{ t('capability.unavailable') }}</p>
+    <template v-if="!available">
+      <KestrelAdminBar :title="t('media.title')" />
+      <p class="media-page__missing">{{ t('capability.unavailable') }}</p>
+    </template>
     <KestrelMediaTrash v-else-if="showTrash" />
-    <KestrelMediaLibrary v-else />
+    <KestrelMediaLibrary v-else :title="t('media.title')" />
   </section>
 </template>
 
@@ -31,13 +33,6 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
     min-height: 0;
     overflow: hidden;
     @include mixins.focus-room;
-
-    &__title {
-      flex: 0 0 auto;
-      font-size: var(--k-text-xl);
-      line-height: var(--k-leading-xl);
-      font-weight: var(--k-weight-bold);
-    }
 
     &__missing {
       color: var(--k-text-secondary);

@@ -30,6 +30,7 @@ const props = defineProps<{
   selecting?: boolean
   isSelectable?: (item: LibraryItem) => boolean
   tileMenu?: MenuItem[] | null
+  usageOf?: (id: string) => number | null
 }>()
 const emit = defineEmits<{
   navigate: [string]
@@ -87,9 +88,9 @@ function uploadProcessing(upload: UploadItem): boolean {
         :data-drop-folder="parentPath" :class="{ 'is-drop-target': parentPath === dropTargetPath }"
         :aria-label="upLabel" @click="emit('navigate', parentPath)">
         <span class="media-grid__thumb-wrap">
-          <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder" :size="40" /></span>
+          <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder-up" :size="40" /></span>
         </span>
-        <span class="media-grid__name">..</span>
+        <span class="media-grid__name">{{ upLabel }}</span>
       </KestrelUiButton>
     </li>
     <template v-for="item in items" :key="itemKey(item)">
@@ -145,7 +146,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           @keydown.enter.prevent="onFileOpen(item)"
           @dragstart="(e: DragEvent) => emit('dragstart', item, e)"
           @dragend="emit('dragend')">
-          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" />
+          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :usage="usageOf ? usageOf(item.file.id) : undefined" />
         </KestrelUiButton>
         <span v-if="tileMenu?.length" class="media-grid__menu">
           <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm media-grid__menu-trigger"
