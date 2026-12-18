@@ -271,7 +271,7 @@ defineExpose({ clearSelection: selection.clearListed })
     > .media-library__covered { display: none; }
   }
 }
-.media-library__items { flex: 1 1 auto; min-height: min(10rem, 25svh); overflow: auto; }
+.media-library__items { flex: 1 1 auto; min-height: min(10rem, 25svh); overflow: auto; padding: calc(var(--k-focus-width) + var(--k-focus-offset)); }
 .media-library__dropzone {
   position: absolute;
   inset: 0;
