@@ -46,7 +46,7 @@ describe('KestrelUiCombobox hints', () => {
 
     const hinted = items().find((el) => el.textContent?.includes('Über uns'))
     const plain = items().find((el) => el.textContent?.includes('Startseite'))
-    expect(hinted?.getAttribute('aria-label')).toBe('Über uns, Entwurf')
+    expect(hinted?.getAttribute('aria-label')).toBe('Über uns Entwurf')
     expect(plain?.getAttribute('aria-label')).toBeNull()
   })
 

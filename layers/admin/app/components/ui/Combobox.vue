@@ -213,10 +213,10 @@ function moveChip(from: number, to: number) {
             :key="o.value"
             :value="o.value"
             class="ui-combobox__item"
-            :aria-label="o.hint ? `${o.label}, ${o.hint}` : undefined"
+            :aria-label="o.hint ? `${o.label} ${o.hint}` : undefined"
           >
             <span class="ui-combobox__option">
-              <span>{{ o.label }}</span>
+              <span>{{ o.label }}</span>{{ ' ' }}
               <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
             </span>
             <ComboboxItemIndicator class="ui-combobox__check"><UiIcon name="check" :size="14" /></ComboboxItemIndicator>
