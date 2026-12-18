@@ -620,7 +620,10 @@
   navigation loads. Failed event deliveries carry that one name everywhere, with real plurals. A dialog gives
   focus back to what opened it when it closes, to the menu's trigger when it was opened from a menu item. An empty repeater
   says so; the singleton editors in System have a section heading and no empty space below their rules. Insights
-  step descriptions show `backticked` names as inline code, and image sizes say in words whether they are in use.
+  step descriptions and the export path in System › Delivery show `backticked` names as inline code; step and
+  trigger chips in Insights break only at `.`, `/`, `:` and camelCase boundaries. Image sizes say in words whether
+  they are in use and count ready, pending, retrying and failed variants in columns of their own. A delete dialog
+  for one entry names it.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
@@ -1333,7 +1336,9 @@
   `replication.noteTitle` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
   `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
   `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`, and
-  `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`. An override of an
+  `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`.
+  `images.colVariants` became the four column labels `images.colReady`, `images.colPending`, `images.colRetrying` and
+  `images.colFailed`, and `images.defaultUnused` is gone (an unused size reads `images.usedNo`). An override of an
   old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
