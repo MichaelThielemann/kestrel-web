@@ -16,7 +16,8 @@ simply never read by the admin. A component under the admin roots must therefore
 From 4.0 the `--k-*` token names are public for project components rendered under the admin roots, such as a field
 component (`docs/field-types.md`): renaming or removing one is a breaking change and comes with a major version.
 Their values are not part of that promise and change with the look of the admin. The tokens marked admin-internal
-below are not for project components.
+below are not for project components. `public-tokens.test.ts` lists the public names and fails when one disappears,
+and when a new token is neither listed nor admin-internal.
 
 | Mode | Selector |
 |---|---|
@@ -65,9 +66,9 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   tree, the media grid and table, the menus and the account menu, the combobox options, the repeater rows, the
   rail navigation, the insights graph and configuration table, the dialog body, the media viewer, the section
   labels and the slug and number inputs. Everything else takes the ring outside. A page container that clips its
-  content (the dashboard, the collection list, the singleton editor, media, system and both insights pages) includes
-  the `focus-room` mixin, which pads it by the ring's reach and pulls it back by the same amount, so a ring at its
-  edge stays whole.
+  content (the dashboard, the collection list, the record editor, the singleton editor, media, system and both insights
+  pages) includes the `focus-room` mixin, which pads it by the ring's reach and pulls it back by the same amount, so a
+  ring at its edge stays whole.
 - A selected item shows more than a tint: a mark in `accent` (bar, check or border) and text in semibold. The rail's
   current item draws a `line-strong` bar in `accent` on its leading edge.
 - A status, error or warning carries a word or an icon, never colour alone.
