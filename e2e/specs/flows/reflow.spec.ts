@@ -22,7 +22,7 @@ async function measureReflow(page: Page): Promise<Reflow> {
     const clippedBy = (element: Element, rect: DOMRect): Element | "table scroll region" | null => {
       for (let node = element.parentElement; node; node = node.parentElement) {
         const overflow = getComputedStyle(node).overflowX;
-        if ((overflow === "auto" || overflow === "scroll") && node.querySelector("table")?.contains(element)) return "table scroll region";
+        if ((overflow === "auto" || overflow === "scroll") && (node.querySelector("table")?.contains(element) || node.getAttribute("role") === "tablist")) return "table scroll region";
         if (overflow !== "visible") {
           const box = node.getBoundingClientRect();
           if (rect.left < box.left - 1 || rect.right > box.right + 1) return node;
