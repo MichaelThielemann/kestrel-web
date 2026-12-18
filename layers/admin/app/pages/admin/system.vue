@@ -71,6 +71,10 @@ const singletonEditor = computed(() => {
   const editor = 'editor' in held.instance ? held.instance.editor : null
   return isSingletonActionsEditor(editor) ? editor : null
 })
+const singletonPresenceEnabled = computed(() => {
+  const held = singleton.value
+  return held !== null && held.tab === activeTab.value && 'presenceEnabled' in held.instance && held.instance.presenceEnabled === true
+})
 const singletonPresent = computed<string[]>(() => {
   const held = singleton.value
   if (held === null || held.tab !== activeTab.value || !('present' in held.instance)) return []
@@ -111,7 +115,7 @@ async function setTab(value: unknown) {
 </script>
 
 <template>
-  <section class="system">
+  <section class="system" :class="{ 'system--presence': singletonPresenceEnabled && singletonEditor?.canWrite }">
     <KestrelAdminBar tabbed :more-items="barMenu.items.value" @more-select="barMenu.select">
       <template #title>
         <h1 ref="titleRef" class="admin-bar__title system__title" tabindex="-1">{{ t('system.title') }}</h1>
@@ -168,6 +172,14 @@ async function setTab(value: unknown) {
     @media (max-width: 40rem) {
       .admin-bar__actions {
         flex: 1 0 100%;
+      }
+    }
+
+    @media (max-width: 23.7rem) {
+      &--presence > .admin-bar > .admin-bar__actions {
+        align-content: flex-start;
+        block-size: auto;
+        min-block-size: calc(2 * var(--k-h-control) + var(--k-space-6));
       }
     }
 

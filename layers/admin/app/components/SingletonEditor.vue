@@ -20,7 +20,7 @@ const editorRef = ref<EditorExpose | null>(null)
 const root = ref<HTMLElement | null>(null)
 const { present, enabled: presenceEnabled } = usePresence({ collection: props.collection, root })
 
-defineExpose({ editor: editorRef, present })
+defineExpose({ editor: editorRef, present, presenceEnabled })
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
 </script>
@@ -91,6 +91,10 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       @media (max-width: 40rem) {
         flex: 1 0 100%;
         justify-content: flex-end;
+      }
+      @media (max-width: 23.7rem) {
+        align-content: flex-start;
+        min-block-size: calc(2 * var(--k-h-control) + var(--k-space-6));
       }
     }
   }

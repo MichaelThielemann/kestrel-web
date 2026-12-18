@@ -28,7 +28,8 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await openRecord(page, "pages", id);
     await openRecord(other, "pages", id);
     const line = other.locator(".presence-status");
-    await expect(line).toHaveText("Wird gerade auch von admin bearbeitet");
+    await expect(line.locator(".presence-status__line")).toHaveText("admin");
+    await expect(line).toHaveAccessibleDescription("Wird gerade auch von admin bearbeitet");
     await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von admin bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
@@ -48,7 +49,7 @@ test("the delete confirmation of a collection entry names the person who has it 
   try {
     await openRecord(page, "blog", id);
     await openRecord(other, "blog", id);
-    await expect(other.locator(".presence-status")).toHaveText("Wird gerade auch von admin bearbeitet");
+    await expect(other.locator(".presence-status__line")).toHaveText("admin");
 
     await other.getByRole("button", { name: "Löschen", exact: true }).click();
     const dialog = other.getByRole("dialog");
@@ -70,7 +71,7 @@ test("the System bar names the person who has the redirects open", async ({ page
     const second = touched(other);
     await other.goto("/admin/system?tab=redirects");
     expect((await second).status()).toBe(200);
-    await expect(other.locator(".admin-bar .singleton-actions .presence-status")).toHaveText("Wird gerade auch von admin bearbeitet");
+    await expect(other.locator(".admin-bar .singleton-actions .presence-status__line")).toHaveText("admin");
   } finally {
     await other.context().close();
   }

@@ -299,7 +299,8 @@ describe('who else has a single collection open', () => {
       route: { path: '/admin/system', query: { tab: 'settings' } },
       global: { stubs: { KestrelCollectionEditor: WritableEditor } },
     })
-    await vi.waitFor(() => expect(wrapper.find('.admin-bar .singleton-actions .presence-status').text()).toBe('Also being edited by mara.k'))
+    await vi.waitFor(() => expect(wrapper.find('.admin-bar .singleton-actions .presence-status__line').text()).toBe('mara.k'))
+    expect(wrapper.get('.system').classes()).toContain('system--presence')
     expect(seen.touches).toBe(1)
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
@@ -311,7 +312,7 @@ describe('who else has a single collection open', () => {
       props: { collection: 'footer', title: 'Footer' },
       global: { stubs: { KestrelCollectionEditor: WritableEditor } },
     })
-    await vi.waitFor(() => expect(wrapper.find('.singleton__bar .presence-status').text()).toBe('Also being edited by mara.k'))
+    await vi.waitFor(() => expect(wrapper.find('.singleton__bar .presence-status__line').text()).toBe('mara.k'))
     expect(wrapper.get('.singleton__bar').classes()).toContain('singleton__bar--presence')
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))

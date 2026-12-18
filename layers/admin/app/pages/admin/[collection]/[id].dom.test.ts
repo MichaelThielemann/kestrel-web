@@ -373,7 +373,8 @@ describe('who else has the record open', () => {
     const seen = servePresence(['Ada'])
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.get('.presence-status').text()).toBe('Also being edited by Ada'))
+    await vi.waitFor(() => expect(wrapper.get('.presence-status__line').text()).toBe('Ada'))
+    expect(wrapper.get('.presence-status__description').text()).toBe('Also being edited by Ada')
     expect(seen.background).toEqual([true])
 
     const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
