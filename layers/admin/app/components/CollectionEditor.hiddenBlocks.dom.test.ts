@@ -144,9 +144,9 @@ describe('hiding a block in the editor', () => {
     wrapper.unmount()
   })
 
-  it('shows the switch disabled to a role that cannot change the content', async () => {
+  it('shows the visibility as read-only text, without a switch, to a role that cannot change the content', async () => {
     const { wrapper } = await mountSingle('readHome')
-    expect(wrapper.get('.editor3__fields [role="switch"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.editor3__fields [role="switch"]').exists()).toBe(false)
     expect(wrapper.find('.editor3__tree .block-tree__actions').exists()).toBe(false)
     wrapper.unmount()
   })
