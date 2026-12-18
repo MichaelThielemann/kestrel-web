@@ -620,7 +620,8 @@
   navigation loads. Failed event deliveries carry that one name everywhere, with real plurals. A dialog gives
   focus back to what opened it when it closes, to the menu's trigger when it was opened from a menu item. An empty repeater
   says so; the singleton editors in System have a section heading and no empty space below their rules. Insights
-  step descriptions and the export path in System › Delivery show `backticked` names as inline code; step and
+  step descriptions and the export path in System › Delivery show `backticked` names as inline code, and the index
+  file names there are code while the words between them are not; step and
   trigger chips in Insights break only at `.`, `/`, `:` and camelCase boundaries. Image sizes say in words whether
   they are in use and count ready, pending, retrying and failed variants in columns of their own. A delete dialog
   for one entry names it. Clicking the selected tree or list view of a collection again keeps that view.
