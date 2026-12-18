@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import type { EditorExpose } from '../utils/editor-expose'
+import type { SingletonActionsEditor } from '../utils/editor-expose'
 import type { MenuItem } from './ui/Menu.vue'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{
-  editor: EditorExpose | null
-  formId?: string
-}>(), { formId: 'singleton-editor' })
+const props = defineProps<{
+  editor: SingletonActionsEditor | null
+}>()
 
 const { t } = useT()
 const NO_CHANGES_ID = 'singleton-editor-no-changes'
@@ -38,11 +37,11 @@ function onHistorySelect(value: string) {
     ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
     <KestrelEditHistoryButtons v-else-if="canWrite" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
     <span v-if="canWrite" class="singleton-actions__sep" aria-hidden="true" />
-    <KestrelEditorStatus class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
+    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
     <template v-if="canWrite">
       <KestrelUiButton
         type="submit"
-        :form="formId"
+        :form="editor?.formId"
         variant="primary"
         size="sm"
         icon="check"

@@ -68,4 +68,10 @@ export interface EditorExpose {
   gone: boolean
   /** Whether the account may create the record again, by the collection's `create` or, for a single type, `set`. */
   canRecreate: boolean
+  /** The id of the editor's form, which a submit button outside the form names in its `form` attribute. */
+  formId?: string
 }
+
+/** What `KestrelSingletonActions` reads from an editor: its history, its save state and the form its save button submits. */
+export type SingletonActionsEditor = Pick<EditorExpose,
+  'dirty' | 'canSave' | 'canWrite' | 'saving' | 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'workflow' | 'savedStatus' | 'gone' | 'canRecreate' | 'formId'>

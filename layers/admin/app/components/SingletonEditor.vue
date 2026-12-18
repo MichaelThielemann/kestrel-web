@@ -25,7 +25,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
 <template>
   <section class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
     <KestrelAdminBar v-if="bar" class="singleton__bar" :title="heading ? title : undefined">
-      <KestrelSingletonActions :editor="editorRef" :form-id="EDITOR_FORM_ID" />
+      <KestrelSingletonActions :editor="editorRef" />
     </KestrelAdminBar>
     <KestrelCollectionEditor
       id="single"

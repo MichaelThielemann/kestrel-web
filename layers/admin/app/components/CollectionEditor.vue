@@ -112,6 +112,7 @@ defineExpose({
   checkFreshness: f.checkFreshness,
   gone: f.gone,
   canRecreate: f.canRecreate,
+  formId: toRef(props, 'formId'),
 } satisfies EditorExposeSource)
 
 const missing = ref(false)
