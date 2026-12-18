@@ -33,6 +33,7 @@ const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay
 })
 provide(RAIL_COLLAPSED, railCollapsed)
 const toggleLabel = computed(() => (railCollapsed.value ? t('a11y.expandSidebar') : t('a11y.collapseSidebar')))
+const toggleText = computed(() => (railCollapsed.value ? t('a11y.railExpand') : t('a11y.railCollapse')))
 const { failed: bootFailed, error: bootError } = useBootStatus()
 const { error: schemaError, forbidden: schemaForbidden } = useSchema()
 const noRole = computed(() => authenticated.value && schemaForbidden.value)
@@ -74,12 +75,13 @@ useHead(() => ({
           <KestrelUiButton
             variant="bare"
             class="rail__item rail__toggle"
+            :aria-label="toggleLabel"
             :aria-expanded="isPhone ? railOpen : undefined"
             :aria-controls="isPhone ? 'admin-rail' : undefined"
             @click="toggleRail"
           >
             <KestrelUiIcon :name="railCollapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
-            <span class="rail__label">{{ toggleLabel }}</span>
+            <span class="rail__label">{{ toggleText }}</span>
           </KestrelUiButton>
         </KestrelAdminRailTip>
       </div>

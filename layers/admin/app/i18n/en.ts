@@ -21,6 +21,8 @@ export const en = {
   'a11y.expandSidebar': 'Expand sidebar',
   'a11y.collapseSidebar': 'Collapse sidebar',
   'a11y.skipToContent': 'Skip to content',
+  'a11y.railCollapse': 'Collapse',
+  'a11y.railExpand': 'Expand',
   'a11y.toLight': 'Switch to light mode',
   'a11y.toDark': 'Switch to dark mode',
   'a11y.contentLocale': 'Content locale',

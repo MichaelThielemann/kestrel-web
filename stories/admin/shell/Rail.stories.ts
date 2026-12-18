@@ -22,9 +22,10 @@ const Rail = defineComponent({
     const collapsed = computed(() => props.collapsed);
     provide(RAIL_COLLAPSED, collapsed);
     const toggleLabel = computed(() => (props.collapsed ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"));
+    const toggleText = computed(() => (props.collapsed ? "Ausklappen" : "Einklappen"));
     onMounted(() => frame.value?.closest(".admin")?.classList.toggle("admin--rail-collapsed", props.collapsed));
     onUnmounted(() => frame.value?.closest(".admin")?.classList.remove("admin--rail-collapsed"));
-    return { frame, toggleLabel };
+    return { frame, toggleLabel, toggleText };
   },
   template: `<div ref="frame" style="display: flex; height: 560px; border: 1px solid var(--k-border); background: var(--k-bg-canvas)">
     <aside class="admin__rail" style="position: relative; height: 100%">
@@ -43,9 +44,9 @@ const Rail = defineComponent({
           <Badge variant="counter" class="rail__badge" aria-hidden="true">3</Badge>
         </RailLink>
         <RailTip :label="toggleLabel">
-          <Button variant="bare" class="rail__item rail__toggle">
+          <Button variant="bare" class="rail__item rail__toggle" :aria-label="toggleLabel">
             <Icon :name="collapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
-            <span class="rail__label">{{ toggleLabel }}</span>
+            <span class="rail__label">{{ toggleText }}</span>
           </Button>
         </RailTip>
       </div>

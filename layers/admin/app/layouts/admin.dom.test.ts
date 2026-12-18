@@ -266,12 +266,14 @@ describe('the admin frame', () => {
     wrapper.unmount()
   })
 
-  it('labels the collapse toggle with visible text and keeps it a button', async () => {
+  it('labels the collapse toggle with a visible word its accessible name contains', async () => {
     const wrapper = await mountFrame()
     const toggle = wrapper.get('button.rail__toggle')
-    expect(toggle.text()).toBe(en['a11y.collapseSidebar'])
+    expect(toggle.text()).toBe(en['a11y.railCollapse'])
+    expect(toggle.attributes('aria-label')).toBe(en['a11y.collapseSidebar'])
     await toggle.trigger('click')
-    expect(wrapper.get('button.rail__toggle').text()).toBe(en['a11y.expandSidebar'])
+    expect(wrapper.get('button.rail__toggle').text()).toBe(en['a11y.railExpand'])
+    expect(wrapper.get('button.rail__toggle').attributes('aria-label')).toBe(en['a11y.expandSidebar'])
     expect(wrapper.get('.admin').classes()).toContain('admin--rail-collapsed')
     wrapper.unmount()
   })
