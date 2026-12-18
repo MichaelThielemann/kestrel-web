@@ -201,7 +201,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 
     <p v-if="layout.truncated && !hasMore" class="history-tree__note">{{ t('revisions.prunedNote') }}</p>
     <div v-if="hasMore" class="history-tree__more">
-      <KestrelUiButton variant="secondary" size="sm" :loading="loadingMore" @click="emit('loadMore')">{{ t('revisions.loadOlder') }}</KestrelUiButton>
+      <KestrelUiButton variant="secondary" size="sm" icon="chevron-down" :loading="loadingMore" @click="emit('loadMore')">{{ t('revisions.loadOlder') }}</KestrelUiButton>
     </div>
   </div>
 </template>

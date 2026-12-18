@@ -8,12 +8,14 @@ const props = withDefaults(
   defineProps<{
     variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter' | 'chip'
     icon?: IconName
+    dot?: boolean
   }>(),
-  { variant: 'muted', icon: undefined },
+  { variant: 'muted', icon: undefined, dot: false },
 )
 
 const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
 const glyph = computed<IconName | undefined>(() => {
+  if (props.dot) return undefined
   const tone = tones[props.variant]
   return props.icon ?? (tone === undefined ? undefined : noticeIcon[tone])
 })

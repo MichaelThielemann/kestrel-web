@@ -53,7 +53,7 @@ function retry() {
           <KestrelUiButton
             variant="ghost"
             size="sm"
-            icon="rotate-ccw"
+            icon="rotate-cw"
             :aria-label="t('media.upload.retryName', { name: item.filename })"
             @click="retry"
           />

@@ -44,7 +44,7 @@ async function onRetry() {
   <div class="delivery__section">
     <div class="delivery__section-head">
       <h2 class="delivery__section-title">{{ t('delivery.title') }}</h2>
-      <KestrelUiButton type="button" size="sm" variant="secondary" :loading="publishing" @click="onPublishAll">{{ t('delivery.publishAll') }}</KestrelUiButton>
+      <KestrelUiButton type="button" size="sm" variant="secondary" icon="zap" :loading="publishing" @click="onPublishAll">{{ t('delivery.publishAll') }}</KestrelUiButton>
     </div>
     <p class="delivery__desc">{{ t('delivery.desc') }}</p>
     <template v-if="available">

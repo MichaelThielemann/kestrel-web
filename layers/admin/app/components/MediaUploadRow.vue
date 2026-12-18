@@ -39,7 +39,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? props.item.requ
         <KestrelUiButton
           variant="icon"
           size="md"
-          icon="rotate-ccw"
+          icon="rotate-cw"
           :aria-label="t('media.upload.retryName', { name: item.filename })"
           @click="emit('retry', item.id)"
         />

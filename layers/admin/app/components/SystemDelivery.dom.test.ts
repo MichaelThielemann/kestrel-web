@@ -37,6 +37,16 @@ describe('SystemDelivery repair action', () => {
     wrapper.unmount()
   })
 
+  it('draws the repair action with the re-run icon', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemDelivery)
+    const button = wrapper.findAll('button').find((b) => b.text() === 'Repair public media copies')
+    expect(button?.get('.ui-button__icon').attributes('data-icon')).toBe('rotate-cw')
+    wrapper.unmount()
+  })
+
   it('calls repairPublicMedia and reports what it wrote, removed and found missing', async () => {
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
     const report: MediaRepairPublicReport = { _publicMedia: { written: 2, removed: 1, missing: 3 } }

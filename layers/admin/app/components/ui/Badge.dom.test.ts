@@ -26,6 +26,16 @@ describe('KestrelUiBadge', () => {
     expect(wrapper.attributes('data-variant')).toBe('warning')
   })
 
+  it('draws a dot instead of the tone icon when asked, so a success pill reads as a plain state', async () => {
+    const withIcon = await mountSuspended(Badge, { props: { variant: 'success' }, slots: { default: 'Active' } })
+    const withDot = await mountSuspended(Badge, { props: { variant: 'success', dot: true }, slots: { default: 'Active' } })
+
+    expect(withIcon.find('.ui-badge__icon').exists()).toBe(true)
+    expect(withIcon.find('.ui-badge__dot').exists()).toBe(false)
+    expect(withDot.find('.ui-badge__icon').exists()).toBe(false)
+    expect(withDot.find('.ui-badge__dot').exists()).toBe(true)
+  })
+
   it('conveys its meaning through text, not through colour or an announcement role', async () => {
     const wrapper = await mountSuspended(Badge, { slots: { default: 'Finished' } })
 

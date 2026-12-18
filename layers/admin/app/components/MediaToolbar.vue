@@ -141,9 +141,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
         <span class="media-toolbar__divider" aria-hidden="true"></span>
         <template v-if="canUpload">
           <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-          <KestrelUiButton :disabled="disabled" @click="fileInput?.open()"><KestrelUiIcon name="upload" :size="16" /> {{ t('mediaToolbar.upload') }}</KestrelUiButton>
+          <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
         </template>
-        <KestrelUiButton v-if="canCreateFolder" :disabled="disabled" @click="emit('new-folder')"><KestrelUiIcon name="folder-plus" :size="16" /> {{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
+        <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
       </template>
     </div>
   </div>

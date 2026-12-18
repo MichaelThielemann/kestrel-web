@@ -20,8 +20,8 @@ const when = computed(() => {
     <template #title>{{ t('editor.storedChangeTitle') }}</template>
     <p class="stored-change__text">{{ t(change.reloaded ? 'editor.storedChangeReloaded' : 'editor.storedChangeKept', { when }) }}</p>
     <div class="stored-change__actions">
-      <KestrelUiButton v-if="!change.reloaded" type="button" variant="secondary" size="sm" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
-      <KestrelUiButton type="button" variant="ghost" size="sm" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>
+      <KestrelUiButton v-if="!change.reloaded" type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
+      <KestrelUiButton type="button" variant="ghost" size="sm" icon="x" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>
     </div>
   </KestrelUiAlert>
 </template>

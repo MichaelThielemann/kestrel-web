@@ -136,7 +136,7 @@ function onLabel(): void {
             <KestrelUiTextInput v-model="labelDraft" :disabled="busy" maxlength="200" v-bind="f" />
           </template>
         </KestrelUiField>
-        <KestrelUiButton variant="secondary" size="sm" :disabled="busy || !labelDirty" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
+        <KestrelUiButton variant="secondary" size="sm" icon="check" :disabled="busy || !labelDirty" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">

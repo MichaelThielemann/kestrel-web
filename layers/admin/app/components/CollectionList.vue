@@ -145,7 +145,7 @@ await fetchRows()
 
       <KestrelUiAlert v-if="error" variant="error" class="list__error">
         {{ error }}
-        <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
 
       <KestrelCollectionTree
@@ -168,7 +168,7 @@ await fetchRows()
 
       <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" class="list__error">
         {{ t('list.searchPageOnly') }}
-        <KestrelUiButton type="button" variant="secondary" size="sm" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
 
       <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">

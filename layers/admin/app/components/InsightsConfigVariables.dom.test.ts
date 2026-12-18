@@ -21,26 +21,25 @@ describe('InsightsConfigVariables', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(variables.length)
 
-    const dot = (row: (typeof rows)[number]) => row.get('.insights-config__dot')
+    const pill = (row: (typeof rows)[number]) => row.get('.insights-config__status .ui-badge')
 
-    expect(dot(rows[0]!).classes()).toContain('insights-config__dot--set')
+    expect(pill(rows[0]!).attributes('data-variant')).toBe('success')
     expect(rows[0]!.text()).toContain(en['insights.set'])
 
-    expect(dot(rows[1]!).classes()).toContain('insights-config__dot--default')
+    expect(pill(rows[1]!).attributes('data-variant')).toBe('info')
     expect(rows[1]!.text()).toContain(en['insights.default'])
-    expect(dot(rows[1]!).attributes('title')).toBe(en['insights.defaultHint'])
-    expect(dot(rows[1]!).attributes('aria-hidden')).toBe('true')
+    expect(pill(rows[1]!).attributes('title')).toBe(en['insights.defaultHint'])
 
-    expect(dot(rows[2]!).classes()).toContain('insights-config__dot--danger')
+    expect(pill(rows[2]!).attributes('data-variant')).toBe('danger')
     expect(rows[2]!.text()).toContain(en['insights.notSet'])
 
-    expect(dot(rows[3]!).classes()).toContain('insights-config__dot--muted')
+    expect(pill(rows[3]!).attributes('data-variant')).toBe('muted')
     expect(rows[3]!.text()).toContain(en['insights.notSet'])
 
-    expect(dot(rows[4]!).classes()).toContain('insights-config__dot--set')
+    expect(pill(rows[4]!).attributes('data-variant')).toBe('success')
     expect(rows[4]!.text()).toContain(en['insights.set'])
 
-    expect(dot(rows[5]!).classes()).toContain('insights-config__dot--danger')
+    expect(pill(rows[5]!).attributes('data-variant')).toBe('danger')
     expect(rows[5]!.text()).toContain(en['insights.notSet'])
   })
 
@@ -72,11 +71,13 @@ describe('InsightsConfigVariables', () => {
     expect(scrollAncestor).not.toBeNull()
   })
 
-  it('renders the status dot and its label inside the same cell, never split across a line break', async () => {
+  it('shows the status as a pill with a dot and its label in every row, the set state included', async () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
-    const statusCell = wrapper.findAll('tbody tr')[0]!.get('.insights-config__status')
-    const dot = statusCell.get('.insights-config__dot')
-    expect(dot.element.parentElement).toBe(statusCell.element)
+    const pills = wrapper.findAll('tbody tr').map((row) => row.get('.insights-config__status .ui-badge'))
+    expect(pills).toHaveLength(variables.length)
+    expect(pills[0]!.find('.ui-badge__dot').exists()).toBe(true)
+    expect(pills[0]!.text()).toBe(en['insights.set'])
+    expect(pills[2]!.find('.ui-badge__icon').exists()).toBe(true)
   })
 
   it('keeps a short scalar value (number, boolean, enum) on one line instead of breaking it apart', async () => {
@@ -103,16 +104,16 @@ describe('InsightsConfigVariables', () => {
     expect(region?.getAttribute('aria-label')).toBe(en['insights.configScrollRegion'])
   })
 
-  it('names the source of a value a preset supplied, in the same blue dot as any other default', async () => {
+  it('names the source of a value a preset supplied, in the same info pill as any other default', async () => {
     const fromPreset: InsightsConfigVariable[] = [
       { path: 'dependencies.render', type: 'enum', required: false, secret: false, set: false, status: 'default', source: 'preset', default: 'background' },
     ]
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: fromPreset } })
     const row = wrapper.findAll('tbody tr')[0]!
-    const dot = row.get('.insights-config__dot')
+    const pill = row.get('.insights-config__status .ui-badge')
 
-    expect(dot.classes()).toContain('insights-config__dot--default')
+    expect(pill.attributes('data-variant')).toBe('info')
     expect(row.text()).toContain('Default · Preset')
-    expect(dot.attributes('title')).toBe('Value the Preset supplies')
+    expect(pill.attributes('title')).toBe('Value the Preset supplies')
   })
 })

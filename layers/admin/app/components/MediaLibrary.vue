@@ -202,7 +202,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
-      <span class="media-library__usage-failed">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+      <span class="media-library__usage-failed">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">

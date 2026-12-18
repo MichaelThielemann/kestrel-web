@@ -8,11 +8,11 @@ import UiTableScroll from './ui/TableScroll.vue'
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()
 
-function statusDotClass(v: InsightsConfigVariable): string {
+function statusVariant(v: InsightsConfigVariable): 'success' | 'info' | 'danger' | 'muted' {
   const status = effectiveConfigStatus(v)
-  if (status === 'set') return 'insights-config__dot--set'
-  if (status === 'default') return 'insights-config__dot--default'
-  return v.required ? 'insights-config__dot--danger' : 'insights-config__dot--muted'
+  if (status === 'set') return 'success'
+  if (status === 'default') return 'info'
+  return v.required ? 'danger' : 'muted'
 }
 
 function statusLabel(v: InsightsConfigVariable): string {
@@ -60,13 +60,7 @@ const wrapper = computed(() => (props.scroll
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
             <td class="insights-config__status">
-              <span
-                class="insights-config__dot"
-                :class="statusDotClass(v)"
-                :title="statusHint(v)"
-                aria-hidden="true"
-              />
-              {{ statusLabel(v) }}
+              <KestrelUiBadge :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'" :title="statusHint(v)">{{ statusLabel(v) }}</KestrelUiBadge>
             </td>
           </tr>
         </template>
@@ -131,28 +125,6 @@ const wrapper = computed(() => (props.scroll
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-    }
-
-    &__dot {
-      display: inline-block;
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: var(--k-radius-full, 50%);
-      margin-inline-end: var(--k-space-4);
-      background: var(--k-text-secondary);
-
-      &--set {
-        background: var(--k-success);
-      }
-      &--default {
-        background: var(--k-accent);
-      }
-      &--danger {
-        background: var(--k-danger);
-      }
-      &--muted {
-        background: var(--k-text-secondary);
-      }
     }
   }
 }

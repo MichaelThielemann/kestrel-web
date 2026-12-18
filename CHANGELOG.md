@@ -134,6 +134,8 @@
 
 ### Added
 
+- `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
+  reads as a state rather than as a confirmation.
 - `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
   A clipped chip uses it, so its full text is reachable by touch as well as by keyboard and pointer.
 - `KestrelSingletonEditor` takes `heading` (default `true`), which leaves the title out of its bar when the page names
@@ -609,6 +611,14 @@
 
 ### Changed
 
+- Every action button on a page, in a section or in a toolbar carries an icon beside its label: the re-run and
+  rebuild actions of the System tabs (`rotate-cw`), the bulk publish, withdraw and delete of a list, the upload and
+  new-folder buttons of the media library, the draft, stored-change and translation banners, the retry buttons of
+  failed loads and the add button of a repeater. Buttons in the foot of a dialog or popover and filter and segment
+  buttons keep their text. A failed upload is retried with `rotate-cw` in the panel, row and tile.
+- A status column shows its state as a pill in every row, the normal state included: the active column of the user
+  list (active, inactive), the status of a configuration variable in Insights (set, default, not set) and the problem
+  of a broken link in the System tab for references.
 - The media page head names the page and holds Upload, New folder and the trash entry; the trash page head holds the
   way back. The path bar, the viewer's folder row, the trash and the upload dialog name the top level All media and
   a folder by its names instead of a slash path; the way back from the trash is labelled Media. The parent folder is

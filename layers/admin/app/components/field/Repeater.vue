@@ -240,7 +240,7 @@ function insertRowAt(at: number) {
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
     <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" icon="list" :title="t('field.repeater.empty')" />
 
-    <KestrelUiButton v-if="!viewOnly" ref="addEl" variant="bare" class="ui-repeater__add" :disabled="disabled" @click="addRow">{{ t('field.repeater.add') }}</KestrelUiButton>
+    <KestrelUiButton v-if="!viewOnly" ref="addEl" size="sm" icon="plus" class="ui-repeater__add" :disabled="disabled" @click="addRow">{{ t('field.repeater.add') }}</KestrelUiButton>
 
     <p v-if="error" :id="errId" class="ui-repeater__error" role="alert">{{ error }}</p>
     <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
@@ -391,21 +391,7 @@ function insertRowAt(at: number) {
     }
 
     &__add {
-      @include mixins.focus-ring;
       align-self: flex-start;
-      border: 1px solid var(--k-border);
-      background: var(--k-bg-surface);
-      border-radius: var(--k-radius-sm);
-      padding: var(--k-space-4) var(--k-space-8);
-      cursor: pointer;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text);
-
-      &:disabled {
-        opacity: 0.4;
-        cursor: default;
-      }
     }
 
     &__error {

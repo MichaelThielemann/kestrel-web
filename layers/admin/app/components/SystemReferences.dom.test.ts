@@ -147,6 +147,13 @@ describe('SystemReferences', () => {
     expect(text).toContain(en['references.links.problem.server'])
     expect(text).toContain(en['references.links.problem.unreachable'])
     expect(text).toContain(en['references.links.problem.limited'])
+    const pills = wrapper.findAll('tbody .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
+    expect(pills).toEqual([
+      [en['references.links.problem.notFound'], 'danger'],
+      [en['references.links.problem.server'], 'danger'],
+      [en['references.links.problem.unreachable'], 'danger'],
+      [en['references.links.problem.limited'], 'warning'],
+    ])
     wrapper.unmount()
   })
 })

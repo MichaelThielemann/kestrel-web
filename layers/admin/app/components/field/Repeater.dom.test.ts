@@ -44,6 +44,7 @@ describe('Repeater', () => {
     expect(wrapper.get(`button[aria-label="${duplicateLabel(1)}"]`)).toBeTruthy()
     expect(wrapper.get(`button[aria-label="${removeLabel(1)}"]`)).toBeTruthy()
     expect(wrapper.get('.ui-repeater__add').text()).toBe(en['field.repeater.add'])
+    expect(wrapper.get('.ui-repeater__add .ui-button__icon').attributes('data-icon')).toBe('plus')
   })
 
   it('adds a row through the add button and emits the updated value', async () => {

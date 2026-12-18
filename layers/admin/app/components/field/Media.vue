@@ -165,7 +165,7 @@ async function onConfirm(picked: string[]) {
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailed" variant="warning">
           <p class="field-media__failed">{{ t('field.media.loadFailed') }}</p>
-          <KestrelUiButton type="button" size="sm" variant="secondary" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
+          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
         </KestrelUiAlert>
         <KestrelUiSortList
           v-if="multiple"

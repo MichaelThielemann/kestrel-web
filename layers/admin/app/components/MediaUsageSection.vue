@@ -51,7 +51,7 @@ const heading = computed(() => (pages.value === 0 ? t('media.usage.none') : coun
   <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failed) || undefined">
     <h3 class="media-usage__title">{{ t('media.usage.column') }}</h3>
     <KestrelUiAlert v-if="failed" variant="warning" data-test="media-usage-section-failed">
-      <span class="media-usage__failed">{{ t('media.usage.failed') }}<KestrelUiButton size="sm" variant="secondary" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+      <span class="media-usage__failed">{{ t('media.usage.failed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></span>
     </KestrelUiAlert>
     <p v-else-if="!refs" class="media-usage__note" role="status">{{ t('media.usage.loading') }}</p>
     <template v-else>

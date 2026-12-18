@@ -21,7 +21,7 @@ const sourceId = 'translation-copy-source'
           <span class="translation-copy-banner__source-label">{{ t('editor.copySource') }}</span>
           <KestrelUiSelect :id="sourceId" v-model="selectedSource" slim :options="sourceOptions" />
         </label>
-        <KestrelUiButton type="button" variant="secondary" size="sm" @click="emit('copy', selectedSource)">
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="copy" @click="emit('copy', selectedSource)">
           {{ t('editor.copyFrom', { locale: selectedSource.toUpperCase() }) }}
         </KestrelUiButton>
       </div>

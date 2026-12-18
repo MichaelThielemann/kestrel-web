@@ -88,6 +88,11 @@ function targetText(target: string, id: string): string {
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
+function linkTone(link: BrokenLink): 'warning' | 'danger' {
+  const status = link.status ?? 0
+  return status === 401 || status === 403 || status === 429 ? 'warning' : 'danger'
+}
+
 function linkProblem(link: BrokenLink): string {
   const status = link.status ?? 0
   if (status === 404 || status === 410) return t('references.links.problem.notFound')
@@ -104,7 +109,7 @@ function linkProblem(link: BrokenLink): string {
       <section v-if="hasReferences" class="refs__section">
         <div class="refs__section-head">
           <h2 class="refs__section-title">{{ t('refs.title') }}</h2>
-          <KestrelUiButton v-if="canRebuildReferences" type="button" size="sm" variant="secondary" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
+          <KestrelUiButton v-if="canRebuildReferences" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
         </div>
         <KestrelUiAlert v-if="refsError" variant="error">{{ refsError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
@@ -127,7 +132,7 @@ function linkProblem(link: BrokenLink): string {
       <section v-if="hasLinks" class="refs__section">
         <div class="refs__section-head">
           <h2 class="refs__section-title">{{ t('references.links.title') }}</h2>
-          <KestrelUiButton v-if="canRebuildLinks" type="button" size="sm" variant="secondary" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
+          <KestrelUiButton v-if="canRebuildLinks" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
         </div>
         <KestrelUiAlert v-if="linksError" variant="error">{{ linksError }}</KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
@@ -141,7 +146,7 @@ function linkProblem(link: BrokenLink): string {
             <tr v-for="(l, i) in links" :key="i">
               <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
               <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
-              <td>{{ linkProblem(l) }}</td>
+              <td><KestrelUiBadge class="refs__problem" :variant="linkTone(l)">{{ linkProblem(l) }}</KestrelUiBadge></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -192,6 +197,12 @@ function linkProblem(link: BrokenLink): string {
     &__target {
       color: var(--k-text-secondary);
     }
+  }
+
+  .refs__table .refs__problem {
+    flex-shrink: 1;
+    min-inline-size: 0;
+    white-space: normal;
   }
 }
 </style>

@@ -209,8 +209,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <p class="images__desc">{{ t('images.desc') }}</p>
           </div>
           <div class="images__actions">
-            <KestrelUiButton v-if="canSync" type="button" size="sm" variant="secondary" :loading="syncBusy" @click="onSync">{{ t('images.sync') }}</KestrelUiButton>
-            <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" :disabled="!orphanCount" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
+            <KestrelUiButton v-if="canSync" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="syncBusy" @click="onSync">{{ t('images.sync') }}</KestrelUiButton>
+            <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanCount" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
           </div>
         </div>
         <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: orphanCount, variants: status.orphaned.variants }) }}</p>
@@ -269,8 +269,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <p class="images__desc">{{ t('media.reconcile.desc') }}</p>
           </div>
           <div class="images__actions">
-            <KestrelUiButton v-if="canReconcileReport" type="button" size="sm" variant="secondary" :loading="reconcileBusy" @click="runReconcileCheck">{{ t('media.reconcile.check') }}</KestrelUiButton>
-            <KestrelUiButton v-if="canReconcileDelete" type="button" size="sm" variant="secondary" :disabled="!orphanBlobs.length" @click="reconcileConfirmOpen = true">{{ t('media.reconcile.delete') }}</KestrelUiButton>
+            <KestrelUiButton v-if="canReconcileReport" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="reconcileBusy" @click="runReconcileCheck">{{ t('media.reconcile.check') }}</KestrelUiButton>
+            <KestrelUiButton v-if="canReconcileDelete" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanBlobs.length" @click="reconcileConfirmOpen = true">{{ t('media.reconcile.delete') }}</KestrelUiButton>
           </div>
         </div>
         <KestrelUiAlert v-if="reconcileError" variant="error">{{ reconcileError }}</KestrelUiAlert>

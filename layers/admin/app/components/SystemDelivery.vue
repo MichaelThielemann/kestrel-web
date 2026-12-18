@@ -28,14 +28,14 @@ async function onRepairPublicMedia() {
     <div v-if="deps.capabilities.has('repairPublicMedia')" class="delivery__section">
       <div class="delivery__section-head">
         <h2 class="delivery__section-title">{{ t('delivery.repairPublic') }}</h2>
-        <KestrelUiButton type="button" size="sm" variant="secondary" :loading="repairing" @click="onRepairPublicMedia">{{ t('delivery.repairPublic') }}</KestrelUiButton>
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="repairing" @click="onRepairPublicMedia">{{ t('delivery.repairPublic') }}</KestrelUiButton>
       </div>
       <p class="delivery__desc">{{ t('delivery.repairPublicDesc') }}</p>
     </div>
     <div v-if="deps.capabilities.has('exportMedia')" class="delivery__section">
       <div class="delivery__section-head">
         <h2 class="delivery__section-title">{{ t('delivery.exportTitle') }}</h2>
-        <KestrelUiButton type="button" size="sm" variant="secondary" :loading="exporting" @click="onExportMedia">{{ t('delivery.export') }}</KestrelUiButton>
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="download" :loading="exporting" @click="onExportMedia">{{ t('delivery.export') }}</KestrelUiButton>
       </div>
       <p class="delivery__desc"><KestrelInlineCodeText :text="t('delivery.exportDesc')" /></p>
     </div>

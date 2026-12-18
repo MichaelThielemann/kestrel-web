@@ -84,7 +84,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
         <span>{{ announcement }}</span>
       </div>
       <div ref="actions" class="media-upload-panel__actions">
-        <KestrelUiButton v-if="retryableFailed" size="sm" variant="secondary" icon="rotate-ccw" @click="act('retryFailed')">{{ t('media.upload.retryFailed') }}</KestrelUiButton>
+        <KestrelUiButton v-if="retryableFailed" size="sm" variant="secondary" icon="rotate-cw" @click="act('retryFailed')">{{ t('media.upload.retryFailed') }}</KestrelUiButton>
         <KestrelUiButton size="sm" variant="secondary" :aria-label="endAction.label" @click="endAction.run">{{ endAction.text }}</KestrelUiButton>
       </div>
       <KestrelUiProgress class="media-upload-panel__overall" :value="run.bar.value" :label="t('media.upload.overall')" :value-text="countText" :tone="run.bar.tone" />

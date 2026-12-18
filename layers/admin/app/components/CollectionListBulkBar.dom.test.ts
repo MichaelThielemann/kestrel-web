@@ -18,6 +18,16 @@ describe('CollectionListBulkBar', () => {
     wrapper.unmount()
   })
 
+  it('gives every bulk action its icon next to the label', async () => {
+    const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: true, canDelete: true, busy: false } })
+
+    const iconOf = (label: string) => wrapper.findAll('button').find((b) => b.text() === label)?.get('.ui-icon').attributes('data-icon')
+    expect(iconOf(en['list.bulkPublish'])).toBe('upload')
+    expect(iconOf(en['list.bulkUnpublish'])).toBe('undo')
+    expect(iconOf(en['list.bulkDelete'])).toBe('trash')
+    wrapper.unmount()
+  })
+
   it('offers no status actions for a collection without a workflow', async () => {
     const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: false, canUpdate: true, canDelete: true, busy: false } })
 

@@ -27,3 +27,12 @@ describe('MediaToolbar file dialog types', () => {
   })
 })
 
+describe('MediaToolbar actions', () => {
+  it('draws the upload and new-folder buttons with their icon through the button, not beside it', async () => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: true } })
+    onTestFinished(() => wrapper.unmount())
+
+    const buttons = wrapper.findAll('.ui-button')
+    expect(buttons.map((b) => b.get('.ui-button__icon').attributes('data-icon'))).toEqual(['upload', 'folder-plus'])
+  })
+})
