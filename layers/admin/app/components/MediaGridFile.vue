@@ -34,7 +34,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
     <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
-  <span class="media-grid__name">{{ file.filename }}</span>
+  <span class="media-grid__name" :title="file.filename">{{ file.filename }}</span>
   <span v-if="showFolder" class="media-grid__folder" :title="folderLabel"><bdi>{{ folderLabel }}</bdi></span>
 </template>
 
