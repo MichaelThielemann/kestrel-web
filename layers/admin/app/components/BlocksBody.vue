@@ -53,7 +53,9 @@ const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 
 const panel = useEditorPanelView(selectedId)
 const viewOptions = computed(() => [
   { value: 'structure', label: t('blocks.viewStructure'), icon: 'list' as const },
-  { value: 'fields', label: t('blocks.viewFields'), icon: 'pencil' as const },
+  ctx.canWrite.value
+    ? { value: 'fields', label: t('blocks.viewFields'), icon: 'pencil' as const }
+    : { value: 'fields', label: t('blocks.viewFieldsReadOnly'), icon: 'file-text' as const },
 ])
 
 function onViewChange(next: string | string[] | null | undefined): void {
@@ -168,7 +170,7 @@ async function revealFieldError(focus: boolean): Promise<void> {
     const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
     if (!target) return
     if (focus) target.focus({ preventScroll: true })
-    revealAboveToasts(target)
+    void revealAboveToasts(target)
   })
 }
 

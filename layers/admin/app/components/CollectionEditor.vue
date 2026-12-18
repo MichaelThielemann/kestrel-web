@@ -128,9 +128,13 @@ const formEl = ref<HTMLFormElement | null>(null)
 async function focusFirstInvalid() {
   await nextTick()
   const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
-  if (!target) return
+  if (!target) {
+    const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
+    if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })
+    return
+  }
   target.focus({ preventScroll: true })
-  afterToastsPainted(() => revealAboveToasts(target))
+  afterToastsPainted(() => void revealAboveToasts(target))
 }
 
 async function onSave() {
@@ -190,7 +194,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         <KestrelUiButton v-if="blockErrors.size" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
-      <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" boxed :text="t('editor.sessionExpiredHelp')" />
+      <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
       <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
       <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" @restore="restoreDraft" @discard="discardDraft" />
       <KestrelTranslationCopyBanner

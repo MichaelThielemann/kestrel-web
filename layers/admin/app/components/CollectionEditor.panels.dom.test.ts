@@ -136,6 +136,14 @@ describe('block editor panels', () => {
     expect(wrapper.find('.block-fields-toolbar').exists()).toBe(false)
   })
 
+  it('shows the visibility of a block as read-only text to a reader who may not write', async () => {
+    const wrapper = await mountSingle('readHome')
+    await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+    expect(wrapper.find('.block-fields [role="switch"]').exists()).toBe(false)
+    const shown = wrapper.findAll('.block-fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
+    expect(shown).toContain(en['switch.on'])
+  })
+
   it('shows structure and fields side by side without a switch on a wide viewport', async () => {
     const wrapper = await mountSingle('hideHome')
     expect(wrapper.find('.editor3__switch').exists()).toBe(false)
@@ -159,6 +167,13 @@ describe('block editor panels', () => {
     await back!.trigger('click')
     expect(visible(wrapper, '.editor3__tree')).toBe(true)
     expect(visible(wrapper, '.editor3__fields')).toBe(false)
+  })
+
+  it('labels the fields view of a reader who may not write as fields, not as editing', async () => {
+    phone = true
+    const wrapper = await mountSingle('readHome')
+    await vi.waitFor(() => expect(wrapper.find('.editor3__switch').exists()).toBe(true))
+    expect(wrapper.findAll('.editor3__switch button').map((button) => button.text())).toEqual([en['blocks.viewStructure'], en['blocks.viewFieldsReadOnly']])
   })
 
   it('keeps the fields of the selected block in view when the viewport narrows to phone width', async () => {

@@ -50,7 +50,7 @@ export interface UseEditFormActionsOptions {
   onTranslationCopied: () => void
   recheckSession: () => Promise<void>
   editorOpen: () => boolean
-  toasts: { error: (message: string) => number, dismiss: (id: number) => void }
+  toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
   baseline: Ref<Record<string, unknown>>
   loadedUpdatedAt: Ref<number | null>
@@ -186,7 +186,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
-    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.error(deps.t('error.sessionExpiredShort'))
+    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
   }

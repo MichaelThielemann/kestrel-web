@@ -11,6 +11,7 @@ import { localizedSubFields } from '../utils/field-lang'
 import { blockScopeKey } from '../composables/useEditFormValidation'
 import { asFieldDef } from '#kestrel-admin/utils/edit-form'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
   block: BlockRow
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, lang } = useT()
+const viewOnly = useViewOnly()
 const title = computed(() => resolveLocalized(props.def?.label, lang.value) ?? humanizeFieldName(props.block.type))
 const subFields = computed(() =>
   localizedSubFields(Object.fromEntries(Object.entries(props.def?.fields ?? {}).map(([k, v]) => [k, asFieldDef(v)])), props.localized),
@@ -79,7 +81,12 @@ function onShownChange(shown: boolean): void {
     />
     <div class="block-fields__body">
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
-      <KestrelUiField v-if="hideable || block.hidden === true" class="block-fields__visibility" :hint="t(hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote')">
+      <KestrelUiField v-if="viewOnly && (hideable || block.hidden === true)" :label="t('blocks.showOnSite')">
+        <template #default="f">
+          <KestrelUiTextInput :model-value="block.hidden === true ? t('switch.off') : t('switch.on')" readonly v-bind="f" />
+        </template>
+      </KestrelUiField>
+      <KestrelUiField v-else-if="hideable || block.hidden === true" class="block-fields__visibility" :hint="t(hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote')">
         <template #default="f">
           <KestrelUiSwitch
             :model-value="block.hidden !== true"
@@ -94,7 +101,8 @@ function onShownChange(shown: boolean): void {
         <template #default="f">
           <KestrelUiTextInput
             :model-value="block.alias ?? ''"
-            :disabled="disabled"
+            :disabled="disabled && !viewOnly"
+            :readonly="viewOnly"
             maxlength="200"
             v-bind="f"
             @update:model-value="(v) => emit('update-alias', v ?? '')"

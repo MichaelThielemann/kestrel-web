@@ -111,7 +111,7 @@ onUnmounted(() => {
         </template>
       </KestrelUiAlert>
 
-      <KestrelSessionExpiredNotice v-if="signedOut" boxed class="collection-delete__caution" :text="t('error.sessionExpired')" />
+      <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
       <template v-else>
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
           {{ t('list.deleteRefsUnverified') }}

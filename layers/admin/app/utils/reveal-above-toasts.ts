@@ -6,7 +6,7 @@ let releaseRoom: (() => void) | null = null
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY
-    if (overflow === 'auto' || overflow === 'scroll') return node
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) return node
   }
   return null
 }
@@ -38,15 +38,31 @@ function addRoomUntilToastsLeave(scroller: HTMLElement, extra: number): void {
   }
 }
 
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()))
+}
+
+async function settled(field: HTMLElement): Promise<void> {
+  if (typeof requestAnimationFrame !== 'function') return
+  let top = field.getBoundingClientRect().top
+  for (let still = 0, frames = 0; still < 2 && frames < 30; frames++) {
+    await nextFrame()
+    const next = field.getBoundingClientRect().top
+    still = next === top ? still + 1 : 0
+    top = next
+  }
+}
+
 /**
- * Scrolls the field around `target`, with its message, into the middle of its scroll container and then far enough
- * up that no toast covers it. When the field sits too close to the end of the container, room is added below it
- * until the last toast has left.
+ * Scrolls the field around `target`, with its message, into the middle of its scroll container and, once the scroll
+ * has settled, far enough up that no toast covers it. When the field sits too close to the end of the container,
+ * room is added below it until the last toast has left.
  */
-export function revealAboveToasts(target: HTMLElement): void {
+export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   releaseRoom?.()
   const field = target.closest<HTMLElement>('.ui-field, .ui-fieldset') ?? target
   if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' })
+  await settled(field)
   const rect = field.getBoundingClientRect()
   const toastTop = toastTopOver(rect)
   if (toastTop === null) return

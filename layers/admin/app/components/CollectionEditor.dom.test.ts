@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody, setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, isReadonly } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
@@ -153,6 +153,25 @@ describe('CollectionEditor', () => {
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
+  })
+
+  it('brings the error notice into view when a save fails without a field to point to', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, 500)
+        return { error: 'Internal Server Error', code: 'INTERNAL' }
+      },
+    }))
+    const scrolled: Element[] = []
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this) } })
+    onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView') })
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(scrolled).toContain(wrapper.get('.editor__error').element))
   })
 
   it('reports a record that does not exist instead of throwing, and shows no form', async () => {
@@ -404,7 +423,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     await vi.waitFor(() => expect(sessionToasts()[0]?.id).not.toBe(firstToast))
 
     expect(sessionToasts()).toHaveLength(1)
-    expect(useToast().items.filter((item) => item.type === 'error')).toHaveLength(1)
+    expect(useToast().items.filter((item) => item.type === 'warning')).toHaveLength(1)
     expect(wrapper.get('.editor__session').element).toBe(notice)
     expect(wrapper.get('input').element.value).toBe('New title')
   })

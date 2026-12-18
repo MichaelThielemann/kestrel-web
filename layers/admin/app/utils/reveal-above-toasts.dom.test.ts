@@ -35,17 +35,17 @@ afterEach(() => {
 })
 
 describe('revealAboveToasts', () => {
-  it('scrolls a field with its message up until the toast no longer covers it', () => {
+  it('scrolls a field with its message up until the toast no longer covers it', async () => {
     const { scroller, input } = setup(760, 780)
     scroller.scrollTop = 100
-    revealAboveToasts(input)
+    await revealAboveToasts(input)
     expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780)
   })
 
-  it('adds room at the end of the container when the field sits too close to it', () => {
+  it('adds room at the end of the container when the field sits too close to it', async () => {
     const { scroller, input } = setup(760, 780)
     scroller.scrollTop = 200
-    revealAboveToasts(input)
+    await revealAboveToasts(input)
     expect(scroller.style.paddingBottom).toBe(`${48 - 0}px`)
   })
 
@@ -53,16 +53,16 @@ describe('revealAboveToasts', () => {
     const { scroller, input } = setup(760, 780)
     scroller.style.paddingBottom = '4px'
     scroller.scrollTop = 200
-    revealAboveToasts(input)
+    await revealAboveToasts(input)
     expect(scroller.style.paddingBottom).not.toBe('4px')
     document.querySelector('.ui-toast')?.remove()
     await vi.waitFor(() => expect(scroller.style.paddingBottom).toBe('4px'))
   })
 
-  it('leaves the scroll position alone when no toast covers the field', () => {
+  it('leaves the scroll position alone when no toast covers the field', async () => {
     const { scroller, input } = setup(300, 780)
     scroller.scrollTop = 50
-    revealAboveToasts(input)
+    await revealAboveToasts(input)
     expect(scroller.scrollTop).toBe(50)
     expect(scroller.style.paddingBottom).toBe('')
   })
