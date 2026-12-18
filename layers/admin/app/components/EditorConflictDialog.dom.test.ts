@@ -153,6 +153,7 @@ describe('EditorConflictDialog', () => {
     expect(text).not.toContain(en['editor.conflictBodyBlocks'])
     expect(text).toContain(en['editor.conflictKeptExplain'])
     expect(document.getElementById(button(en['editor.conflictApply']).getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['editor.conflictChooseHintBlocks'])
+    expect([...dialog().querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([en['editor.conflictChooseHeading'], en['editor.conflictKeptHeading']])
   })
 
   it('names the parent and slot of a block in a slot and counts its position among its siblings', async () => {

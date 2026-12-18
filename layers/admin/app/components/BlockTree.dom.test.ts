@@ -134,17 +134,18 @@ describe('BlockTree', () => {
     wrapper.unmount()
   })
 
-  it('marks the blocks a save conflict kept, also inside a slot, and no other block', async () => {
-    const ctx = { ...createCtx(), keptIds: new Set(['b2', 'c1a']) }
+  it('marks the blocks a save conflict kept, also inside a slot, and no other block, with the reason each stays', async () => {
+    const ctx = { ...createCtx(), keptBlocks: new Map([['b2', 'edited' as const], ['c1a', 'container' as const]]) }
     const flat = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
     const marks = flat.findAll('.block-tree__kept')
     expect(marks).toHaveLength(1)
     expect(flat.find('[data-block-id="b2"] .block-tree__kept').text()).toBe(en['editor.conflictBlockKeptMarker'])
     expect(flat.find('[data-block-id="b2"] .block-tree__kept').attributes('title')).toBeUndefined()
-    expect(flat.find('[data-block-id="b2"] .block-tree__node-label').text()).toContain(en['editor.conflictBlockKeptHint'])
+    expect(flat.find('[data-block-id="b2"] .block-tree__node-label').text()).toContain(en['editor.conflictBlockKeptHintEdited'])
     const nested = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })
     expect(nested.findAll('.block-tree__kept')).toHaveLength(1)
     expect(nested.find('[data-block-id="c1a"] .block-tree__kept').exists()).toBe(true)
+    expect(nested.find('[data-block-id="c1a"] .block-tree__node-label').text()).toContain(en['editor.conflictBlockKeptHintContainer'])
   })
 
   it('renders a nested tree for a block with slots', async () => {

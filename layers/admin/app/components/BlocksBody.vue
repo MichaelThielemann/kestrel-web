@@ -4,6 +4,7 @@ import type { BlockNode } from '#kestrel-admin/types/api'
 import type { BlockTreeCtx } from '../utils/block-tree'
 import { blockDisplayName, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
 import { collectionLabel } from '../utils/referrer-label'
+import { KEPT_HINTS } from '../utils/conflict-blocks'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
@@ -41,6 +42,7 @@ const tree = useBlockTree(
   aliasBinding?.setAliases,
 )
 const { selectedId, selectedBlock } = tree
+const selectedKept = computed(() => (selectedBlock.value ? ctx.keptBlocks?.value.get(selectedBlock.value.id) : undefined))
 useInvalidInputNotice(selectedId, ctx)
 
 const { collections } = useCollections()
@@ -133,7 +135,7 @@ const treeCtx: BlockTreeCtx = {
   allowedTypes: allowedTypes.value,
   get aliasedBlocks() { return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : [] },
   get hideable() { return hideable.value },
-  get keptIds() { return ctx.keptBlocks?.value },
+  get keptBlocks() { return ctx.keptBlocks?.value },
   ops: {
     select,
     add: addAndFocus,
@@ -224,7 +226,6 @@ function onTreeKeydown(e: KeyboardEvent): void {
     <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" @select="select" />
 
     <section v-show="!panel.isPhone.value || panel.view.value === 'fields'" ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
-      <KestrelUiAlert v-if="selectedBlock && ctx.keptBlocks?.value.has(selectedBlock.id)" variant="warning" class="editor3__kept">{{ t('editor.conflictBlockKeptHint') }}</KestrelUiAlert>
       <KestrelBlockFields
         v-if="selectedBlock"
         :key="selectedBlock.id"
@@ -243,7 +244,11 @@ function onTreeKeydown(e: KeyboardEvent): void {
         @move="moveSelected"
         @duplicate="selectedId && duplicateBlock(selectedId)"
         @remove="selectedId && tree.remove(selectedId)"
-      />
+      >
+        <template v-if="selectedKept" #notice>
+          <KestrelUiAlert variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
+        </template>
+      </KestrelBlockFields>
       <template v-else>
         <p class="editor3__pane-label" tabindex="-1">{{ recordLabel }}</p>
         <KestrelPageFieldsPane class="editor3__pane-body" v-bind="ctx.pageFieldsBindings.value" v-on="ctx.pageFieldsHandlers" />

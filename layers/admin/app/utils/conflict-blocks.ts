@@ -1,7 +1,7 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
-import type { BlockConflictEntry, BlockPlace, KeptBlockEntry } from './block-merge'
+import type { BlockConflictEntry, BlockPlace, KeptBlockEntry, KeptReason } from './block-merge'
 import { slotLabel } from './slot-label'
 import { blockDisplayName } from './block-tree'
 import { conflictValueText } from './conflict-values'
@@ -24,6 +24,12 @@ export interface KeptBlockRow {
   note: string
 }
 
+/** The i18n key of the note on a kept block in the block structure and the block fields, by the reason it stays. */
+export const KEPT_HINTS: Record<KeptReason, string> = {
+  edited: 'editor.conflictBlockKeptHintEdited',
+  container: 'editor.conflictBlockKeptHintContainer',
+}
+
 const KEPT_NOTES: Record<KeptBlockEntry['reason'], Record<KeptBlockEntry['editedBy'], string>> = {
   edited: { mine: 'editor.conflictBlockKeptMine', stored: 'editor.conflictBlockKeptStored' },
   container: { mine: 'editor.conflictBlockKeptContainerMine', stored: 'editor.conflictBlockKeptContainerStored' },
@@ -43,13 +49,20 @@ function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedB
   return t('editor.conflictBlockLabelNested', { block, position: place.position, parent })
 }
 
-function versionText(t: Translate, lang: string, def: SerializedBlock | undefined, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
-  const parts = entry.props.map((name) => {
+function typeLabel(defs: Record<string, SerializedBlock>, lang: string, type: string): string {
+  return resolveLocalized(defs[type]?.label, lang) ?? humanizeFieldName(type)
+}
+
+function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
+  const def = defs[node.type]
+  const parts = entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : []
+  for (const name of entry.props) {
     const field = def?.fields[name]
+    if (entry.typeDiffers && !field && node.props?.[name] === undefined) continue
     const label = resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
-    return `${label}: ${conflictValueText(t, lang, field, node.props?.[name])}`
-  })
-  if (entry.hiddenDiffers) parts.push(t(node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown'))
+    parts.push(`${label}: ${conflictValueText(t, lang, field, node.props?.[name])}`)
+  }
+  if (entry.hiddenDiffers) parts.push(`${t('editor.conflictBlockVisibility')}: ${t(node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`)
   if (entry.aliasDiffers) parts.push(`${t('editor.conflictBlockAlias')}: ${alias ? alias : t('editor.conflictValueEmpty')}`)
   return parts.length ? parts.join('; ') : t('editor.conflictBlockSame')
 }
@@ -65,8 +78,8 @@ export function blockConflictRows(
     choose: choices.conflicts.map((entry) => ({
       id: entry.id,
       label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry),
-      stored: versionText(t, lang, defs[entry.type], entry, entry.stored, entry.storedAlias),
-      mine: versionText(t, lang, defs[entry.type], entry, entry.mine, entry.mineAlias),
+      stored: versionText(t, lang, defs, entry, entry.stored, entry.storedAlias),
+      mine: versionText(t, lang, defs, entry, entry.mine, entry.mineAlias),
     })),
     kept: choices.kept.map((entry) => ({
       id: entry.id,

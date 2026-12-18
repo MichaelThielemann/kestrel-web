@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 import { noticeIcon } from '../utils/notice-icon'
+import { KEPT_HINTS } from '../utils/conflict-blocks'
+import type { KeptReason } from '../utils/block-merge'
 
 const props = defineProps<{
   label: string
@@ -14,7 +16,7 @@ const props = defineProps<{
   readonly?: boolean
   selected: boolean
   hidden?: boolean
-  kept?: boolean
+  kept?: KeptReason
   hiddenByParent?: boolean
   hideable?: boolean
   directError: boolean
@@ -75,13 +77,10 @@ const rowMenu = computed<MenuItem[]>(() => [
     >
       <span class="block-tree__node-text">
         <span class="block-tree__node-name">{{ label }}</span>
-        <span v-if="kept" class="block-tree__node-sub">
-          <span class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
-          <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
-        </span>
-        <span v-else-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
+        <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
+        <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
-        <span v-if="kept" class="block-tree__sr-only">{{ t('editor.conflictBlockKeptHint') }}</span>
+        <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
       </span>
       <KestrelUiIcon
         v-if="hidden"
@@ -173,16 +172,10 @@ const rowMenu = computed<MenuItem[]>(() => [
       color: var(--k-text);
     }
 
-    &__node-sub {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-4);
-      min-width: 0;
-    }
-
     &__kept {
       display: inline-flex;
-      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: var(--k-space-2);
     }
 
     &__hidden-icon {

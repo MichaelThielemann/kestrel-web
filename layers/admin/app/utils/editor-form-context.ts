@@ -2,6 +2,7 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
+import type { KeptReason } from './block-merge'
 
 export interface PageFieldsBindings {
   translatable?: boolean
@@ -64,8 +65,8 @@ export interface EditorFormContext {
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string) => void
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
-  /** The ids of the blocks a save conflict kept although one version deleted them, until the next save. */
-  keptBlocks?: Ref<ReadonlySet<string>>
+  /** The blocks a save conflict kept although one version deleted them, by id, with the reason each stays, until the next save. */
+  keptBlocks?: Ref<ReadonlyMap<string, KeptReason>>
 }
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */

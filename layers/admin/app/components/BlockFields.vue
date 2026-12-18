@@ -80,6 +80,7 @@ function onShownChange(shown: boolean): void {
       @remove="emit('remove')"
     />
     <div class="block-fields__body">
+      <slot name="notice" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
       <KestrelUiField v-if="viewOnly && (hideable || block.hidden === true)" :label="t('blocks.showOnSite')">
         <template #default="f">

@@ -134,7 +134,7 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
           :readonly="readonly"
           :selected="selectedId === block.id"
           :hidden="block.hidden === true"
-          :kept="ctx.keptIds?.has(block.id) === true"
+          :kept="ctx.keptBlocks?.get(block.id)"
           :hidden-by-parent="hiddenParent"
           :hideable="ctx.hideable && !readonly"
           :direct-error="hasDirectError(block)"

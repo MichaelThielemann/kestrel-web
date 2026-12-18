@@ -290,7 +290,7 @@ describe('the blocks editor form after a save conflict', () => {
     expect((await form.submit()).ok).toBe(false)
     expect((await form.resolveOverlap([], [])).ok).toBe(true)
     expect(backend.current().body).toEqual([hero('b1', 'Eins'), hero('b2', 'Zwei bearbeitet')])
-    expect([...form.keptBlocks.value]).toEqual(['b2'])
+    expect([...form.keptBlocks.value]).toEqual([['b2', 'edited']])
 
     tree.setProp('b1', 'heading', 'Eins neu')
     expect((await form.submit()).ok).toBe(true)
@@ -308,7 +308,7 @@ describe('the blocks editor form after a save conflict', () => {
     expect((await form.resolveOverlap([], [])).ok).toBe(true)
 
     expect(backend.current().body).toEqual([hero('b1', 'Eins von dort'), hero('b2', 'Zwei bearbeitet')])
-    expect([...form.keptBlocks.value]).toEqual(['b2'])
+    expect([...form.keptBlocks.value]).toEqual([['b2', 'edited']])
   })
 
   it('drops the marks when the saved version is loaded over a later conflict', async () => {

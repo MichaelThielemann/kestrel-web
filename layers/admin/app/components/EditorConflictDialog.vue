@@ -113,6 +113,7 @@ function onOpen(open: boolean): void {
       </template>
       <template v-else>
         <p>{{ body }}</p>
+        <h3 v-if="rows.length && kept.length" class="conflict__heading">{{ t('editor.conflictChooseHeading') }}</h3>
         <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">
             <p class="conflict__label">{{ row.label }}</p>
@@ -136,8 +137,8 @@ function onOpen(open: boolean): void {
             />
           </li>
         </ul>
-        <section v-if="kept.length" class="conflict__kept" :aria-labelledby="keptId">
-          <h3 :id="keptId" class="conflict__label">{{ t('editor.conflictKeptHeading') }}</h3>
+        <section v-if="kept.length" class="conflict__kept" :class="{ 'conflict__kept--after': rows.length }" :aria-labelledby="keptId">
+          <h3 :id="keptId" class="conflict__heading">{{ t('editor.conflictKeptHeading') }}</h3>
           <p v-if="rows.length" class="conflict__note">{{ t('editor.conflictKeptExplain') }}</p>
           <ul class="conflict__fields">
             <li v-for="row in kept" :key="row.id" class="conflict__field">
@@ -216,10 +217,23 @@ function onOpen(open: boolean): void {
   font-size: inherit;
   font-weight: var(--k-weight-bold);
 }
+.conflict__heading {
+  margin: 0;
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  font-weight: var(--k-weight-medium);
+  text-transform: uppercase;
+  color: var(--k-text-secondary);
+}
 .conflict__kept {
   display: flex;
   flex-direction: column;
   gap: var(--k-space-6);
+}
+.conflict__kept--after {
+  margin-top: var(--k-space-4);
+  padding-top: var(--k-space-12);
+  border-top: 1px solid var(--k-border);
 }
 .conflict__kept-title {
   display: flex;

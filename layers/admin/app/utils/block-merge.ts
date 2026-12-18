@@ -7,6 +7,9 @@ export type BlockSide = 'stored' | 'mine'
 
 export type AliasMap = Record<string, string>
 
+/** Why a block stays although one version deleted it: it was changed or moved, or it holds a block that was. */
+export type KeptReason = 'edited' | 'container'
+
 /** One version of a block tree with the block aliases of the locale being edited. */
 export interface BlockVersion {
   blocks: unknown
@@ -26,7 +29,11 @@ export interface BlockPlace {
 /** A block both sides changed: the person editing chooses one of the two versions for the whole block. */
 export interface BlockConflictEntry extends BlockPlace {
   id: string
+  /** The block type in the form's version. */
   type: string
+  /** The block type in the stored version; differs from `type` when `typeDiffers`. */
+  storedType: string
+  typeDiffers: boolean
   stored: BlockNode
   mine: BlockNode
   /** The props whose values differ between the two versions. */
@@ -46,7 +53,7 @@ export interface KeptBlockEntry extends BlockPlace {
   type: string
   /** The side that kept the block; the other side deleted it. */
   editedBy: BlockSide
-  reason: 'edited' | 'container'
+  reason: KeptReason
   /** The kept version of the block and its alias in the edited locale. */
   node: BlockNode
   alias?: string
@@ -209,9 +216,15 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       if (!flat) return []
       if (flat.alias !== undefined) aliases[id] = flat.alias
       const { slots, ...rest } = flat.node
-      const names = new Set([...Object.keys(slots ?? {}), ...(primary.slotsOf.get(id) ?? []), ...(other.slotsOf.get(id) ?? [])])
+      const versions = [m.slotsOf.get(id), s.slotsOf.get(id)].filter((names) => names !== undefined)
+      const names = new Set([...Object.keys(slots ?? {}), ...versions.flatMap((version) => [...version])])
       if (names.size === 0 && slots === undefined) return [{ ...rest }]
-      return [{ ...rest, slots: Object.fromEntries([...names].map((name) => [name, nodes(blockContainerKey(id, name))])) }]
+      const removed = (name: string): boolean => b.slotsOf.get(id)?.has(name) === true && versions.some((version) => !version.has(name))
+      const filled = [...names]
+        .map((name): [string, BlockNode[]] => [name, nodes(blockContainerKey(id, name))])
+        .filter(([name, children]) => children.length > 0 || !removed(name))
+      if (filled.length === 0 && slots === undefined) return [{ ...rest }]
+      return [{ ...rest, slots: Object.fromEntries(filled) }]
     })
     return { blocks: nodes(ROOT_CONTAINER), aliases }
   }
@@ -236,6 +249,8 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     conflicts.push({
       id,
       type: mineFlat.node.type,
+      storedType: storedFlat.node.type,
+      typeDiffers: storedFlat.node.type !== mineFlat.node.type,
       ...placeOf(id),
       stored: storedFlat.node,
       mine: mineFlat.node,

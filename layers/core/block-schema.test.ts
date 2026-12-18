@@ -27,7 +27,7 @@ const blocks: SerializedBlock[] = [
 let validator: Validator;
 
 beforeAll(async () => {
-  validator = await createValidator({ schemas: { "pages.body": blockSchema([...blocks, linkBlock]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  validator = await createValidator({ schemas: { "pages.body": blockSchema([...blocks, linkBlock, columnsBlock]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
 });
 
 afterAll(() => {
@@ -35,6 +35,7 @@ afterAll(() => {
 });
 
 const linkBlock: SerializedBlock = { name: "teaser", fields: { cta: { type: "link", required: false, unique: false } } };
+const columnsBlock: SerializedBlock = { name: "columns", fields: {}, slots: ["left", "right"] };
 
 function checkLink(cta: unknown): boolean {
   return validator.check("pages.body", [{ type: "teaser", props: { cta } }]).ok;
@@ -125,6 +126,13 @@ describe("blockSchema and the references index", () => {
 describe("blockSchema rejects an alias on the node itself", () => {
   it("rejects a block node carrying an alias key: it lives in the collection's blockAliases field instead", () => {
     expect(validator.check("pages.body", [{ type: "gallery", alias: "hero-teaser", props: {} }]).ok).toBe(false);
+  });
+});
+
+describe("blockSchema and slots", () => {
+  it("accepts the slots a block declares, empty or filled, and rejects a slot it does not declare, even an empty one", () => {
+    expect(validator.check("pages.body", [{ type: "columns", slots: { left: [{ type: "teaser" }], right: [] } }]).ok).toBe(true);
+    expect(validator.check("pages.body", [{ type: "columns", slots: { left: [], main: [] } }]).ok).toBe(false);
   });
 });
 

@@ -5,6 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { initialValues } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
+import type { KeptReason } from './block-merge'
 
 export interface BlockRow {
   id: string
@@ -30,8 +31,8 @@ export interface BlockTreeCtx {
   aliasedBlocks: AliasedBlockEntry[]
   /** Whether an editor may hide and show the blocks of this content. */
   hideable?: boolean
-  /** The ids of the blocks a save conflict kept although one version deleted them. */
-  keptIds?: ReadonlySet<string>
+  /** The blocks a save conflict kept although one version deleted them, by id, with the reason each stays. */
+  keptBlocks?: ReadonlyMap<string, KeptReason>
   ops: {
     select: (id: string | null) => void
     add: (parentId: string | null, slotName: string | null, type: string) => void

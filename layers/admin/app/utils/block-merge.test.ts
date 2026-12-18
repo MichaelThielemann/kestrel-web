@@ -265,5 +265,41 @@ describe('mergeBlockTrees', () => {
       expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['cols', 'mine', 'container']])
       expect(plan.resolve(new Set()).blocks).toEqual([prose('a', 'A'), columns([prose('n', 'New')])])
     })
+
+    it('drops the container without a question when the form only reordered the blocks inside it, as reordering changes no content', () => {
+      const plan = mergeBlockTrees(
+        { blocks: [prose('a', 'A'), columns([prose('x', 'X'), prose('y', 'Y')])] },
+        { blocks: [prose('a', 'A'), columns([prose('y', 'Y'), prose('x', 'X')])] },
+        { blocks: [prose('a', 'A theirs')] },
+      )
+      expect(merged(plan)).toEqual([prose('a', 'A theirs')])
+    })
+  })
+
+  it('leaves out an empty slot only the other version of a container names', () => {
+    const plan = mergeBlockTrees(
+      { blocks: [prose('a', 'A'), { id: 'c', type: 'columns', slots: { left: [prose('x', 'X')] } }] },
+      { blocks: [prose('a', 'A'), { id: 'c', type: 'columns', slots: { main: [prose('x', 'X')] } }] },
+      { blocks: [prose('a', 'A theirs'), { id: 'c', type: 'columns', slots: { left: [prose('x', 'X')] } }] },
+    )
+    expect(merged(plan)).toEqual([prose('a', 'A theirs'), { id: 'c', type: 'columns', slots: { main: [prose('x', 'X')] } }])
+  })
+
+  it('keeps an empty slot the chosen version of a container names itself', () => {
+    const plan = mergeBlockTrees(
+      { blocks: [{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X')], right: [] } }] },
+      { blocks: [{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X mine')], right: [] } }] },
+      { blocks: [{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X')], right: [] } }] },
+    )
+    expect(merged(plan)).toEqual([{ id: 'c', type: 'columns', slots: { left: [prose('x', 'X mine')], right: [] } }])
+  })
+
+  it('names the type of each version when both sides changed the type of a block differently', () => {
+    const plan = choose(mergeBlockTrees(
+      { blocks: [prose('a', 'A')] },
+      { blocks: [{ id: 'a', type: 'quote', props: { body: 'A' } }] },
+      { blocks: [{ id: 'a', type: 'callout', props: { body: 'A' } }] },
+    ))
+    expect(plan.conflicts.map((entry) => [entry.id, entry.type, entry.storedType, entry.typeDiffers, entry.props])).toEqual([['a', 'quote', 'callout', true, []]])
   })
 })

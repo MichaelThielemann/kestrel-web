@@ -10,6 +10,7 @@ import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import type { KeptReason } from '../utils/block-merge'
 
 export interface UseEditFormActionsOptions {
   deps: ActionDeps
@@ -67,7 +68,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   } = opts
 
   const conflict = shallowRef<SaveConflict | null>(null)
-  const keptBlocks = shallowRef<ReadonlySet<string>>(new Set())
+  const keptBlocks = shallowRef<ReadonlyMap<string, KeptReason>>(new Map())
 
   let revealErrorFn: (() => void) | null = null
 
@@ -194,7 +195,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   async function submit(): Promise<SubmitResult> {
     const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form: port() }))
-    if (result.ok && keptBlocks.value.size) keptBlocks.value = new Set()
+    if (result.ok && keptBlocks.value.size) keptBlocks.value = new Map()
     return result
   }
 
@@ -218,7 +219,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       : {}
     rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])), ...merged })
     const result = await submit()
-    if (result.ok && open.blockChoices?.kept.length) keptBlocks.value = new Set(open.blockChoices.kept.map((entry) => entry.id))
+    if (result.ok && open.blockChoices?.kept.length) keptBlocks.value = new Map(open.blockChoices.kept.map((entry) => [entry.id, entry.reason]))
     if (conflict.value === open) conflict.value = null
     return result
   }
@@ -229,7 +230,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const own = snapshotValues(values)
     const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in open.keep)).map((key) => [key, own[key]]))
     conflict.value = null
-    keptBlocks.value = new Set()
+    keptBlocks.value = new Map()
     rebaseOnto(open.stored, open.keep)
     return dropped
   }
