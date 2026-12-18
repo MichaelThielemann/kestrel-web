@@ -2,6 +2,7 @@ import { setup } from "@storybook/vue3-vite";
 import type { Preview } from "@storybook/vue3-vite";
 import type { Component } from "vue";
 import "#kestrel-admin/assets/scss/main.scss";
+import "./contrast.scss";
 import { withAdminFrame } from "./admin-frame";
 import { NuxtLink } from "./nuxt-stubs";
 

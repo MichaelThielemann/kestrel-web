@@ -1,0 +1,10 @@
+@use "../layers/admin/app/assets/scss/scope" as *;
+@use "../layers/admin/app/assets/scss/tokens";
+
+#{$root}[data-contrast="more"]:not([data-theme="dark"]) {
+  @include tokens.emit(tokens.$contrast-light);
+}
+
+#{$root}[data-contrast="more"][data-theme="dark"] {
+  @include tokens.emit(tokens.$contrast-dark);
+}

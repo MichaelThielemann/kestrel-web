@@ -1336,7 +1336,7 @@ mixins every rule in `assets/scss/` goes through:
   `Toasts.vue` region and `BootFailure.vue`, which renders instead of the layout. `.admin-portal` is
   `display: contents`, so it carries the inherited base (font, colour, line height) and the design tokens
   without adding a box.
-- `_tokens.scss` declares the `--k-*` tokens on `$root`, not on `.admin` and not on `:root`: a teleported
+- `_theme.scss` declares the `--k-*` tokens of `_tokens.scss` on `$root`, not on `.admin` and not on `:root`: a teleported
   overlay gets the same values as the rest of the admin, a consumer that defines `--k-text` on `:root` does not
   reach the admin (the admin's own declaration shadows it by inheritance, not by the cascade), and the admin
   never redefines the consumer's tokens on the public site. Only `color-scheme` stays on `:root[data-theme=…]`, because the UA reads it from the

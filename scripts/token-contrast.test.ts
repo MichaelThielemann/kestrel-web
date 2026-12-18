@@ -61,12 +61,13 @@ describe('token contrast', () => {
     }
   })
 
-  it('switches the theme on the admin root and its portal, by attribute and by system preference', () => {
-    const css = compile(TOKENS).css
+  it('switches the theme on the admin root and its portal by attribute and system preference, and contrast by system preference only', () => {
+    const css = compile(TOKENS.replace('_tokens.scss', '_theme.scss')).css
     expect(css).toContain(':root[data-theme=dark] :is(.admin, .admin-portal),\n:is(.admin, .admin-portal)[data-theme=dark]')
     expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:is\(\.admin, \.admin-portal\):not\(\[data-theme\]\)/)
     expect(css).toMatch(/@media \(prefers-contrast: more\)\s*\{\s*:is\(\.admin, \.admin-portal\):not\(\[data-theme=dark\]\)/)
-    expect(css).toContain(':is(.admin, .admin-portal)[data-contrast=more][data-theme=dark]')
+    expect(css).toMatch(/@media \(prefers-contrast: more\) and \(prefers-color-scheme: dark\)\s*\{\s*:is\(\.admin, \.admin-portal\):not\(\[data-theme\]\)/)
+    expect(css).not.toContain('data-contrast')
     expect(css).not.toMatch(/(^|\n)(:root|html|body)\s*\{/)
   })
 })

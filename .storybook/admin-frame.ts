@@ -10,7 +10,8 @@ function pick(value: unknown, allowed: readonly string[], fallback: string): str
 /**
  * Renders every story the way the admin layout renders a page: inside `.admin` with the chosen theme, next to the
  * portal host that overlays teleport into. Theme and language go through the cookie refs the admin's composables read.
- * The contrast choice stands in for the operating system's `prefers-contrast: more` through `data-contrast`.
+ * The contrast choice stands in for the operating system's `prefers-contrast: more` through `data-contrast`, an
+ * attribute only `.storybook/contrast.scss` styles; the layer itself answers the media query alone.
  */
 export const withAdminFrame: Decorator = (story, context) => {
   const theme = pick(context.globals.theme, ["light", "dark"], "light");

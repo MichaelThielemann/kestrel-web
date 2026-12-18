@@ -53,7 +53,8 @@ try {
       const onError = (error: Error): void => { errors.push(error.message); };
       page.on("pageerror", onError);
       const [scheme, contrast] = theme.split("-");
-      await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme ?? "light"};contrast:${contrast ?? "standard"}`);
+      await page.emulateMedia({ contrast: contrast === "more" ? "more" : "no-preference" });
+      await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme ?? "light"}`);
       await page.waitForSelector("#storybook-root > *, .sb-show-errordisplay", { timeout: 15_000 });
       await page.waitForTimeout(150);
       page.off("pageerror", onError);

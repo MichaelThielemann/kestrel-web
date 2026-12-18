@@ -1,5 +1,4 @@
 @use 'sass:string';
-@use 'scope' as *;
 
 $light: (
   'bg-canvas': #f3f4f6,
@@ -191,6 +190,8 @@ $admin-light: (
   'media-edge-strong': rgba(255, 255, 255, 0.7),
   'preview-bg': #ffffff,
   'preview-text': #18181b,
+  'qr-bg': #ffffff,
+  'qr-fg': #000000,
   'lane-1': #244e87,
   'lane-2': #946200,
   'lane-3': #1b7a5e,
@@ -212,61 +213,4 @@ $admin-dark: (
   @each $name, $value in $tokens {
     --k-#{$name}: #{$value};
   }
-}
-
-#{$root} {
-  color-scheme: light;
-  @include emit($light);
-  @include emit($scale);
-  @include emit($admin-light);
-}
-
-:root[data-theme='dark'] #{$root},
-#{$root}[data-theme='dark'] {
-  color-scheme: dark;
-  @include emit($dark);
-  @include emit($admin-dark);
-}
-
-@media (prefers-color-scheme: dark) {
-  #{$root}:not([data-theme]) {
-    color-scheme: dark;
-    @include emit($dark);
-    @include emit($admin-dark);
-  }
-}
-
-@media (prefers-contrast: more) {
-  #{$root}:not([data-theme='dark']) {
-    @include emit($contrast-light);
-  }
-
-  :root[data-theme='dark'] #{$root},
-  #{$root}[data-theme='dark'] {
-    @include emit($contrast-dark);
-  }
-}
-
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  #{$root}:not([data-theme]) {
-    @include emit($contrast-dark);
-  }
-}
-
-#{$root}[data-contrast='more']:not([data-theme='dark']) {
-  @include emit($contrast-light);
-}
-
-#{$root}[data-contrast='more'][data-theme='dark'] {
-  @include emit($contrast-dark);
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  scroll-behavior: auto;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  scroll-behavior: auto;
 }
