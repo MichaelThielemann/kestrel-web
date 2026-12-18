@@ -331,7 +331,7 @@ describe("projectStatusFilter", () => {
   it("still reports the reads of a collection whose liveWhen names another status", () => {
     const other = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "entwurf" } } } }];
     const pipelines = [...shapes(news, workflowUi), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
-    expect(projectStatusFilter([content], other, "content/default", workflowUi, pipelines, ["latestNews"]).warning).toContain('pipeline "latestNews"');
+    expect(projectStatusFilter([content], other, "content/default", workflowUi, pipelines, ["latestNews"]).failure).toContain('pipeline "latestNews"');
   });
 
   it("leaves the unfilteredPipelines names of a covered collection to content-default", () => {
