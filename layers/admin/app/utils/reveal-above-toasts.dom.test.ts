@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { revealAboveToasts } from './reveal-above-toasts'
 
 function rect(top: number, height: number, left = 0, width = 300): DOMRect {
@@ -47,6 +47,16 @@ describe('revealAboveToasts', () => {
     scroller.scrollTop = 200
     revealAboveToasts(input)
     expect(scroller.style.paddingBottom).toBe(`${48 - 0}px`)
+  })
+
+  it('takes the added room away again once the last toast has left', async () => {
+    const { scroller, input } = setup(760, 780)
+    scroller.style.paddingBottom = '4px'
+    scroller.scrollTop = 200
+    revealAboveToasts(input)
+    expect(scroller.style.paddingBottom).not.toBe('4px')
+    document.querySelector('.ui-toast')?.remove()
+    await vi.waitFor(() => expect(scroller.style.paddingBottom).toBe('4px'))
   })
 
   it('leaves the scroll position alone when no toast covers the field', () => {

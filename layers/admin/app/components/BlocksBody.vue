@@ -12,7 +12,7 @@ import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
 import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
-import { afterPaint, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -164,7 +164,7 @@ ctx.registerRevealError(() => {
 
 async function revealFieldError(focus: boolean): Promise<void> {
   await nextTick()
-  afterPaint(() => {
+  afterToastsPainted(() => {
     const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
     if (!target) return
     if (focus) target.focus({ preventScroll: true })

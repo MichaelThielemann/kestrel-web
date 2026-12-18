@@ -1,4 +1,7 @@
 const TOAST_GAP_PX = 8
+const TOASTS = '.ui-toasts .ui-toast'
+
+let releaseRoom: (() => void) | null = null
 
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
@@ -10,7 +13,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 function toastTopOver(rect: DOMRect): number | null {
   let top: number | null = null
-  for (const toast of document.querySelectorAll<HTMLElement>('.ui-toasts .ui-toast')) {
+  for (const toast of document.querySelectorAll<HTMLElement>(TOASTS)) {
     const box = toast.getBoundingClientRect()
     if (box.height === 0 || box.right <= rect.left || box.left >= rect.right) continue
     top = top === null ? box.top : Math.min(top, box.top)
@@ -18,11 +21,30 @@ function toastTopOver(rect: DOMRect): number | null {
   return top
 }
 
+function addRoomUntilToastsLeave(scroller: HTMLElement, extra: number): void {
+  const region = document.querySelector('.ui-toasts')
+  if (!region) return
+  const previous = scroller.style.paddingBottom
+  const padding = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0
+  scroller.style.paddingBottom = `${padding + extra}px`
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector(TOASTS)) releaseRoom?.()
+  })
+  observer.observe(region, { childList: true, subtree: true })
+  releaseRoom = () => {
+    observer.disconnect()
+    scroller.style.paddingBottom = previous
+    releaseRoom = null
+  }
+}
+
 /**
  * Scrolls the field around `target`, with its message, into the middle of its scroll container and then far enough
- * up that no toast covers it, adding room at the end of the container when the field sits too close to it.
+ * up that no toast covers it. When the field sits too close to the end of the container, room is added below it
+ * until the last toast has left.
  */
 export function revealAboveToasts(target: HTMLElement): void {
+  releaseRoom?.()
   const field = target.closest<HTMLElement>('.ui-field, .ui-fieldset') ?? target
   if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' })
   const rect = field.getBoundingClientRect()
@@ -33,15 +55,12 @@ export function revealAboveToasts(target: HTMLElement): void {
   const scroller = scrollParent(target) ?? document.scrollingElement
   if (!(scroller instanceof HTMLElement)) return
   const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
-  if (room < covered) {
-    const padding = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0
-    scroller.style.paddingBottom = `${padding + covered - room}px`
-  }
+  if (room < covered) addRoomUntilToastsLeave(scroller, covered - room)
   scroller.scrollTop += covered
 }
 
 /** Runs `fn` after the next two animation frames, once a toast queued in the same tick has its place on screen. */
-export function afterPaint(fn: () => void): void {
+export function afterToastsPainted(fn: () => void): void {
   if (typeof requestAnimationFrame !== 'function') {
     fn()
     return
