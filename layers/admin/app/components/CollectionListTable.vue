@@ -84,7 +84,13 @@ function statusLabel(value: unknown): string {
 }
 function cellText(c: ListColumn, row: Record<string, unknown>): string {
   const field = props.workflow?.field
-  return c.key === 'status' && field ? statusLabel(row[field]) : cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value)
+  if (c.key === 'status' && field) return statusLabel(row[field])
+  return cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value) || '—'
+}
+
+function isLiveRow(row: Record<string, unknown>): boolean {
+  const field = props.workflow?.field
+  return field !== undefined && row[field] === props.workflow?.live
 }
 
 function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
@@ -106,12 +112,12 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         />
       </th>
 
-      <th class="ui-table__col--actions" scope="col">
-        <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
-      </th>
       <th v-for="c in columns" :key="c.key" scope="col" :class="`list-table__col--${c.key}`" :aria-sort="c.sortable ? ariaSort(c.key) : undefined">
         <KestrelUiTableSort v-if="c.sortable" :field="c.key" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
         <span v-else>{{ colLabel(c) }}</span>
+      </th>
+      <th class="ui-table__col--actions" scope="col">
+        <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
       </th>
     </template>
     <template #body>
@@ -123,6 +129,20 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             :aria-label="t('list.selectRow', { name: rowLabel(row) })"
             @update:model-value="(v) => emit('toggleRow', String(row.id), v)"
           />
+        </td>
+        <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
+          <template v-if="c.key === 'title'">
+            <span :title="untranslated(row) ? t('list.missingTranslation') : undefined">{{ rowTitle(row) }}</span>
+            <span v-if="fallbackLocale(row)" class="list__badge" :title="t('list.missingTranslation')">{{ fallbackLocale(row) }}</span>
+            <span v-if="secondaryColumns.length" class="list-table__sub">
+              <template v-for="c in secondaryColumns" :key="c.key">
+                <KestrelUiBadge v-if="c.key === 'status' && workflow" :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+                <span v-else :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
+              </template>
+            </span>
+          </template>
+          <KestrelUiBadge v-else-if="c.key === 'status' && workflow" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+          <template v-else>{{ cellText(c, row) }}</template>
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
@@ -136,16 +156,6 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
             </template>
           </div>
-        </td>
-        <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
-          <template v-if="c.key === 'title'">
-            <span :title="untranslated(row) ? t('list.missingTranslation') : undefined">{{ rowTitle(row) }}</span>
-            <span v-if="fallbackLocale(row)" class="list__badge" :title="t('list.missingTranslation')">{{ fallbackLocale(row) }}</span>
-            <span v-if="secondaryColumns.length" class="list-table__sub">
-              <span v-for="c in secondaryColumns" :key="c.key" :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
-            </span>
-          </template>
-          <template v-else>{{ cellText(c, row) }}</template>
         </td>
       </tr>
     </template>

@@ -10,7 +10,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; notLiveLabel?: string; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
 const emit = defineEmits<{ delete: [ids: string[]]; duplicate: [id: string] }>()
 
 const { t } = useT()
@@ -144,7 +144,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <span class="collection-tree__sub">
               <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
               <template v-else>{{ t('tree.noPath') }}</template>
-              <span class="collection-tree__badge" :class="{ 'collection-tree__badge--live': isLive(row) }">{{ isLive(row) ? liveLabel : t('tree.notLive') }}</span>
+              <KestrelUiBadge class="collection-tree__badge" :variant="isLive(row) ? 'success' : 'muted'">{{ isLive(row) ? liveLabel : (notLiveLabel ?? t('tree.notLive')) }}</KestrelUiBadge>
             </span>
           </td>
           <td class="collection-tree__path">
@@ -152,7 +152,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <span class="collection-tree__badge" :class="{ 'collection-tree__badge--live': isLive(row) }">{{ isLive(row) ? liveLabel : t('tree.notLive') }}</span>
+            <KestrelUiBadge class="collection-tree__badge" :variant="isLive(row) ? 'success' : 'muted'">{{ isLive(row) ? liveLabel : (notLiveLabel ?? t('tree.notLive')) }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
@@ -242,19 +242,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       color: var(--k-text-secondary);
       text-align: end;
       overflow-wrap: anywhere;
-    }
-    &__badge {
-      display: inline-block;
-      padding: 0 var(--k-space-6);
-      border: var(--k-line) solid var(--k-border);
-      border-radius: var(--k-radius-sm);
-      color: var(--k-text-secondary);
-      white-space: nowrap;
-
-      &--live {
-        border-color: var(--k-success);
-        color: var(--k-text);
-      }
     }
     &__actions {
       white-space: nowrap;

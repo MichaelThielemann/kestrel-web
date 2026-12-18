@@ -85,6 +85,17 @@ const liveLabel = computed(() => {
   return choice ? (resolveLocalized(choice.label, lang.value) ?? String(live)) : t('tree.live')
 })
 
+const localeOptions = computed(() => locales.value.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
+function setLocale(loc: string | string[] | null | undefined) {
+  if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
+}
+
+const notLiveLabel = computed(() => {
+  const draft = workflow.value?.draft
+  const choice = statusChoices.value.length === 2 ? statusChoices.value.find((c) => c.value === draft) : undefined
+  return choice ? (resolveLocalized(choice.label, lang.value) ?? String(draft)) : t('tree.notLive')
+})
+
 const { busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus } =
   useListBatchActions(collection, refresh, workflow, (id) => {
     const row = rows.value.find((r) => String(r.id) === id)
@@ -119,15 +130,7 @@ await fetchRows()
 
     <div class="list__body">
       <div class="list__bar">
-        <div v-if="locale" class="list__locales" role="group" :aria-label="t('a11y.contentLocale')">
-          <NuxtLink
-            v-for="loc in locales"
-            :key="loc"
-            :to="`/admin/${collection}?locale=${loc}`"
-            class="list__locale"
-            :aria-current="loc === locale ? 'true' : undefined"
-          >{{ loc.toUpperCase() }}</NuxtLink>
-        </div>
+        <KestrelUiButtonGroup v-if="locale" :model-value="locale" :options="localeOptions" :aria-label="t('a11y.contentLocale')" class="list__locales" @update:model-value="setLocale" />
 
         <KestrelUiButtonGroup v-if="hasTree" v-model="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" />
 
@@ -136,17 +139,6 @@ await fetchRows()
           <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
         </label>
 
-        <KestrelCollectionListBulkBar
-          v-if="selected.size"
-          :count="selected.size"
-          :has-workflow="!!workflow"
-          :can-update="canBulkUpdate"
-          :can-delete="canBulkDelete"
-          :busy="opsBusy"
-          @set-status="(live) => setStatus([...selected], live, locale)"
-          @delete="askDelete([...selected])"
-          @clear="clearSelection"
-        />
       </div>
 
       <KestrelUiAlert v-if="error" variant="error" class="list__error">
@@ -162,6 +154,7 @@ await fetchRows()
         :locale-query="localeQuery"
         :label="pluralLabel"
         :live-label="liveLabel"
+        :not-live-label="notLiveLabel"
         :busy="rowsBusy"
         :search="search"
         :can-duplicate="canDuplicate"
@@ -220,15 +213,28 @@ await fetchRows()
           :description="t('list.empty.desc', { name: pluralLabel })"
         >
           <template #action>
-            <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
+            <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
           </template>
         </KestrelUiEmptyState>
       </KestrelUiTableScroll>
 
+      <KestrelCollectionListBulkBar
+        v-if="selected.size"
+        class="list__bulkbar"
+        :count="selected.size"
+        :has-workflow="!!workflow"
+        :can-update="canBulkUpdate"
+        :can-delete="canBulkDelete"
+        :busy="opsBusy"
+        @set-status="(live) => setStatus([...selected], live, locale)"
+        @delete="askDelete([...selected])"
+        @clear="clearSelection"
+      />
+
       <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
 
       <KestrelCollectionListPager
-        v-if="!showTree && !searchAcross"
+        v-if="!showTree && !searchAcross && total > 0"
         :page="page"
         :total-pages="totalPages"
         :total="total"
@@ -286,10 +292,18 @@ await fetchRows()
     }
 
     &__bar,
-    &__bulkbar,
     &__error,
     &__pager {
       flex: 0 0 auto;
+    }
+
+    &__bulkbar {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 1;
+      flex: 0 0 auto;
+      align-self: flex-start;
+      box-shadow: var(--k-shadow-popover);
     }
 
     &__bar {
@@ -298,38 +312,6 @@ await fetchRows()
       align-items: center;
       gap: var(--k-space-8);
     }
-    &__locales {
-      display: flex;
-      gap: var(--k-space-4);
-    }
-    &__locale {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--k-h-control-sm);
-      padding: 0 var(--k-space-8);
-      border: var(--k-line) solid var(--k-border-strong);
-      border-radius: var(--k-radius-md);
-      background: var(--k-bg-surface);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      color: var(--k-text-secondary);
-      text-decoration: none;
-
-      @include mixins.hover {
-        color: var(--k-text);
-        border-color: var(--k-text-muted);
-      }
-
-      &[aria-current='true'] {
-        border-color: var(--k-accent);
-        box-shadow: inset 0 0 0 var(--k-line) var(--k-accent);
-        background: var(--k-accent-tint);
-        color: var(--k-text);
-        font-weight: var(--k-weight-semibold);
-      }
-    }
-
     &__search {
       display: inline-flex;
       align-items: center;

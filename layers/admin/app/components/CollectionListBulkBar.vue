@@ -11,9 +11,9 @@ const { t } = useT()
 <template>
   <KestrelUiBulkBar :label="t('list.selected', { n: count })" :clear-label="t('list.clearSelection')" :busy="busy" @clear="emit('clear')">
     <template v-if="hasWorkflow && canUpdate">
-      <KestrelUiButton type="button" size="sm" variant="ghost" :disabled="busy" @click="emit('setStatus', true)">{{ t('list.bulkPublish') }}</KestrelUiButton>
-      <KestrelUiButton type="button" size="sm" variant="ghost" :disabled="busy" @click="emit('setStatus', false)">{{ t('list.bulkUnpublish') }}</KestrelUiButton>
+      <KestrelUiButton type="button" size="sm" variant="secondary" :disabled="busy" @click="emit('setStatus', true)">{{ t('list.bulkPublish') }}</KestrelUiButton>
+      <KestrelUiButton type="button" size="sm" variant="secondary" :disabled="busy" @click="emit('setStatus', false)">{{ t('list.bulkUnpublish') }}</KestrelUiButton>
     </template>
-    <KestrelUiButton v-if="canDelete" type="button" size="sm" variant="danger-ghost" :disabled="busy" @click="emit('delete')">{{ t('list.bulkDelete') }}</KestrelUiButton>
+    <KestrelUiButton v-if="canDelete" type="button" size="sm" variant="danger" :disabled="busy" @click="emit('delete')">{{ t('list.bulkDelete') }}</KestrelUiButton>
   </KestrelUiBulkBar>
 </template>
