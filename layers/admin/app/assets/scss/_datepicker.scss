@@ -4,10 +4,9 @@
   .ui-datepicker {
     &__field {
       @include field-frame('[aria-invalid="true"]', '[data-disabled]', '[data-readonly]', '.ui-datepicker__segment');
-      display: inline-flex;
-      align-items: center;
-      gap: 0;
+      display: inline-block;
       padding: var(--k-space-2) var(--k-space-8);
+      white-space: nowrap;
       font-family: inherit;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
@@ -28,11 +27,9 @@
       min-block-size: var(--k-h-target-min);
       padding: 0;
       border-radius: var(--k-radius-sm);
+      vertical-align: middle;
 
-      &:not([data-reka-date-field-segment='literal']) {
-        min-inline-size: var(--k-h-target-min);
-        padding-inline: var(--k-space-4);
-      }
+      &:not([data-reka-date-field-segment='literal']) { padding-inline: var(--k-space-2); }
       &[data-reka-date-field-segment='literal'] { margin-inline: calc(-1 * var(--k-space-2)); white-space: pre; }
       &[data-placeholder] { color: var(--k-text-muted); }
 
@@ -51,6 +48,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      vertical-align: middle;
       min-inline-size: var(--k-h-target-min);
       min-block-size: var(--k-h-target-min);
       margin-inline-start: var(--k-space-6);
