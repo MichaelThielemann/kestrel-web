@@ -394,7 +394,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.staleFailed': 'Neu-Rendern fehlgeschlagen',
 
   'seo.sectionLabel': 'SEO & GEO',
-  'seo.sectionHint': 'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt die Seite aus beidem heraus.',
+  'seo.sectionHint': 'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt den Eintrag aus beidem heraus.',
   'seo.metaTitle': 'Meta-Titel',
   'seo.metaDescription': 'Meta-Beschreibung',
   'seo.noindexLabel': 'Diesen Eintrag vor Suchmaschinen verbergen (noindex)',

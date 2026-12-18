@@ -392,7 +392,7 @@ export const en = {
   'editorStatus.word.staleFailed': 'Re-render failed',
 
   'seo.sectionLabel': 'SEO & GEO',
-  'seo.sectionHint': 'Search engines and AI answer engines read the same fields: the meta description doubles as the page summary in llms.txt, noindex removes the page from both.',
+  'seo.sectionHint': 'Search engines and AI answer engines read the same fields: the meta description doubles as the entry summary in llms.txt, noindex removes the entry from both.',
   'seo.metaTitle': 'Meta title',
   'seo.metaDescription': 'Meta description',
   'seo.noindexLabel': 'Hide this entry from search engines (noindex)',
