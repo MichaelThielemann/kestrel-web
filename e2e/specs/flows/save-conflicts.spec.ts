@@ -1,12 +1,12 @@
 import type { Browser, Page } from "@playwright/test";
 import { idOf, isRecord, type Json } from "../../support/api.ts";
-import { save, submitSave } from "../../support/editor.ts";
+import { save, submitSave, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test, type CspWatch } from "../../support/fixtures.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
-const MERGED_TOAST = "Gespeichert. Änderungen, die inzwischen von anderer Seite gespeichert wurden, sind erhalten geblieben.";
+const MERGED_TOAST = "Gespeichert. Änderungen, die eine andere Person inzwischen gespeichert hat, sind erhalten geblieben.";
 
 async function secondEditor(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
   const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin" });
@@ -81,7 +81,7 @@ test("two editors changing the same field get asked which version to keep, and n
 
     const apply = dialog.getByRole("button", { name: "Übernehmen und speichern" });
     await expect(apply).toBeDisabled();
-    await dialog.getByRole("group", { name: "Fassung für Titel" }).getByRole("button", { name: "Meine Fassung" }).click();
+    await dialog.getByRole("group", { name: "Fassung für Titel" }).getByRole("button", { name: "Ihre Fassung" }).click();
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
     await apply.click();
     expect((await written).status()).toBe(200);
@@ -94,7 +94,7 @@ test("two editors changing the same field get asked which version to keep, and n
   }
 });
 
-test("a page deleted while it was edited keeps the form and can be created again from it", async ({ page, adminApi }) => {
+test("a page deleted while it was edited keeps the form, offers no delete or publish, and saving creates it again", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "geloescht-beim-bearbeiten", title: "Ausgangstitel", status: "draft" }));
   let recreated: string | null = null;
   try {
@@ -110,9 +110,10 @@ test("a page deleted while it was edited keeps the form and can be created again
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Gerettete Fassung");
 
-    expect((await submitSave(page)).status()).toBe(404);
+    await expect(page.getByRole("button", { name: "Löschen" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
     const created = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/pages");
-    await page.getByRole("dialog", { name: "Eintrag gelöscht" }).getByRole("button", { name: "Neu anlegen" }).click();
+    await page.getByRole("button", { name: "Neu anlegen" }).click();
     const answer = await created;
     expect(answer.status()).toBeLessThan(300);
     const body: unknown = await answer.json();
@@ -122,6 +123,33 @@ test("a page deleted while it was edited keeps the form and can be created again
     expect((await adminApi.call("GET", `/admin/pages/${recreated}?locale=de`)).title).toBe("Gerettete Fassung");
   } finally {
     if (recreated !== null) await adminApi.raw("DELETE", `/pages/${recreated}`);
+  }
+});
+
+test("blocks changed by both editors are not merged: nothing is saved until the saved version is loaded into form and preview", async ({ page, adminApi }) => {
+  const prose = (html: string): Json => ({ id: "b1", type: "prose", props: { body: html } });
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-beidseitig", title: "Ausgangstitel", status: "draft", body: [prose("<p>Erster Absatz.</p>")] }));
+  try {
+    await openPage(page, id);
+    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("<p>Gespeicherter Absatz.</p>")] });
+
+    await treeBlock(page, "Fließtext").click();
+    await page.getByRole("textbox", { name: "Text" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Ergänzt.");
+    expect((await submitSave(page)).status()).toBe(409);
+    const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
+    await expect(dialog).toBeVisible();
+    expect(JSON.stringify((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).body)).toContain("Gespeicherter Absatz.");
+
+    await dialog.getByRole("button", { name: "Gespeicherte Fassung laden" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(treeBlock(page, "Fließtext")).toContainText("Gespeicherter Absatz.");
+    const preview = page.getByRole("region", { name: "Live-Vorschau" }).locator("iframe").contentFrame();
+    await expect(preview.getByText("Gespeicherter Absatz.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
 

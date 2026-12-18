@@ -1726,12 +1726,25 @@ too; that is why the editor never stops at the `409` alone:
    or their aliases were changed on both sides, nothing is saved: the dialog offers to load the stored
    version of the overlapping fields, keeping the form's other edits, or to keep editing.
 4. When the record no longer exists, the dialog offers to create it again from the form (`POST` for a
-   multi type, `PUT` without token for a single type) and never discards the form.
+   multi type, `PUT` without token for a single type) and never discards the form. Until the record is
+   created again, the header's save button reads "Create again" and does the same, and delete and publish
+   are off.
+
+Expected refusals (overlap, deleted, still stale after the last rebase) show as a warning, not as an error.
 
 `restoreRevision` and `deleteTranslation` do not rebase: a stale answer says the record was stored
 meanwhile and asks the editor to check it again. The editor also checks on its own whenever its tab
-becomes visible (`useEditFormFreshness`): a form without edits loads the stored record and says so,
-a form with edits keeps them and offers to load the stored record when a field it was read with differs.
+becomes visible (`useEditFormFreshness`), and after such a stale answer: a form without edits loads the
+stored record and says so; a form with edits keeps them and offers to load the stored record when a field
+it was read with differs. When no such field differs (another language or a field set to the value it
+already had was saved), the form takes the stored `updatedAt` as its token, so the next restore or
+translation removal is not refused again.
+
+Two writes carry no token. `bulkSetStatus` sends a status-only `PATCH` per selected record from the list,
+which holds no form whose edits could be lost; an editor open on one of these records gets the `409` on
+its next save and rebases onto the new status. The first `PUT` of a single type that was never stored
+carries none either, because kestrel has no precondition for "not stored yet": two editors storing it for
+the first time at the same moment are not detected, and the later write wins.
 
 ### Actions
 | action | file | steps | called from |
