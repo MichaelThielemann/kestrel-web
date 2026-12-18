@@ -227,7 +227,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       return
     }
 
-    setFormError(answered('editor.saveFailed'))
+    const text = failureText(t, answered('editor.saveFailed'), failure)
+    form.setFormError(failure.status >= 500 && failure.reached !== false ? t('error.withHint', { message: text, hint: t('editor.saveFailedServerHint') }) : text)
   })
 }
 

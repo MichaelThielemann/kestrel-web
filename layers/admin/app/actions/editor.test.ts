@@ -109,6 +109,8 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
 
 const doc = (extra: Record<string, unknown> = {}): Document => ({ id: 'p1', createdAt: 1, updatedAt: 2, ...extra })
 
+const withServerHint = (text: string) => `error.withHint:${JSON.stringify({ message: text, hint: 'editor.saveFailedServerHint' })}`
+
 describe('saveRecord', () => {
   it('creates a new record and applies the response', async () => {
     const { deps, calls, toast } = fakeDeps([doc()])
@@ -240,7 +242,7 @@ describe('saveRecord', () => {
     const failure = fakeDeps([apiError(500, '')])
     const failureForm = fakeForm()
     await runAction(saveRecord, { deps: failure.deps, form: failureForm.form })
-    expect(failureForm.state.formError).toBe(referencedFailure('editor.saveFailed', 500))
+    expect(failureForm.state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500)))
   })
 
   it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
@@ -250,7 +252,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.formError).toBe(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6'))
+    expect(state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6')))
     expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
     expect(toast.error).toHaveBeenCalledTimes(1)
   })
