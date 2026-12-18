@@ -9,7 +9,7 @@ const { target: portalTarget } = useAdminPortal()
 </script>
 
 <template>
-  <ContextMenuRoot :modal="false">
+  <ContextMenuRoot>
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>

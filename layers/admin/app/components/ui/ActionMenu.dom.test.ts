@@ -17,8 +17,8 @@ beforeAll(() => {
   window.matchMedia = (media: string) => ({ ...base, media })
 })
 
-describe('ActionMenu trigger while the menu is open', () => {
-  it('leaves the tab order while the menu is open and returns to it, with focus, once the menu closes', async () => {
+describe('ActionMenu trigger', () => {
+  it('keeps its tab stop and gets the focus back once the menu closes', async () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
     const menu = await mountSuspended(ActionMenu, {
@@ -32,7 +32,6 @@ describe('ActionMenu trigger while the menu is open', () => {
     trigger.focus()
     await menu.get('button').trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    expect(trigger.getAttribute('tabindex')).toBe('-1')
 
     document.querySelector('.ui-menu')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())

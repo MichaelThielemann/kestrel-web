@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -7,13 +6,12 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 defineProps<{ items: MenuItem[]; label: string; disabled?: boolean; busy?: boolean; triggerClass?: string; triggerTabindex?: number }>()
 const emit = defineEmits<{ select: [string] }>()
 const { target: portalTarget } = useAdminPortal()
-const open = ref(false)
 </script>
 
 <template>
-  <DropdownMenuRoot v-model:open="open">
+  <DropdownMenuRoot>
     <DropdownMenuTrigger as-child>
-      <button type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="open ? -1 : triggerTabindex">
+      <button type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
         <slot />
       </button>
     </DropdownMenuTrigger>
