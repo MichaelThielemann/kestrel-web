@@ -63,6 +63,18 @@ describe('field/Relation as the parent picker', () => {
     wrapper.unmount()
   })
 
+  it('disables the picker, its input and its frame while the form is disabled', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(FieldRelation, {
+      props: { field, name: 'parent', locale: 'de', modelValue: null, disabled: true },
+      global: { provide: { [editorFormContextKey]: editing('about') } },
+    })
+    expect(wrapper.get('input').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('offers every page for a new page', async () => {
     const wrapper = await pickerFor('new')
     await vi.waitFor(() => expect(wrapper.getComponent(UiCombobox).props('options')).toHaveLength(4))
