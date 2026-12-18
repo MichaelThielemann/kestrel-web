@@ -10,7 +10,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 const { t } = useT()
 const route = useRoute()
 const root = ref<HTMLElement | null>(null)
-const heading = ref<HTMLElement | null>(null)
+const title = ref<{ element: HTMLElement | null } | null>(null)
+const heading = computed(() => title.value?.element ?? null)
 let actedAt = 0
 let focusTimer: ReturnType<typeof setTimeout> | null = null
 const trash = useMediaTrash({
@@ -63,8 +64,7 @@ function onKeydown(e: KeyboardEvent) {
   <section ref="root" class="media-trash" :aria-busy="loading || undefined" @keydown="onKeydown">
     <KestrelAdminBar class="media-trash__head">
       <template #title>
-        <KestrelUiButton variant="ghost" size="sm" icon="arrow-left" :to="back" data-test="media-trash-back">{{ t('media.trash.back') }}</KestrelUiButton>
-        <h1 ref="heading" class="admin-bar__title" tabindex="-1">{{ t('media.trash.title') }}</h1>
+        <KestrelRecordTitle ref="title" :heading="t('media.trash.title')" :list-path="back" :plural="t('media.trash.back')" focusable />
       </template>
     </KestrelAdminBar>
     <p class="media-trash__lede">{{ t('media.trash.lede') }}</p>

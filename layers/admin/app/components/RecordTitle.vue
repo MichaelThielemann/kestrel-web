@@ -2,11 +2,13 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; listPath: string; plural: string; note?: string }>()
+const props = defineProps<{ heading: string; generic?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean }>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
 const clipped = useTruncated(titleEl, () => props.heading)
+
+defineExpose({ element: titleEl })
 </script>
 
 <template>
@@ -21,7 +23,7 @@ const clipped = useTruncated(titleEl, () => props.heading)
         ref="titleEl"
         class="record-title__heading"
         :class="{ 'record-title__heading--generic': generic }"
-        :tabindex="clipped ? 0 : undefined"
+        :tabindex="clipped ? 0 : focusable ? -1 : undefined"
       >{{ heading }}</h1>
       <template #content>{{ heading }}</template>
     </KestrelUiTooltip>

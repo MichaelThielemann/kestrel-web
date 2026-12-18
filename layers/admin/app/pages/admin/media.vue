@@ -27,14 +27,19 @@ const showTrash = computed(() => route.query.trash === '1' && capabilities.has('
 
 #{$root} {
   .media-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-10);
-    min-height: 0;
-    overflow: hidden;
-    @include mixins.focus-room;
+    @include mixins.page-frame;
+
+    > .media-library,
+    > .media-trash {
+      padding: 0 var(--k-space-12) var(--k-space-12);
+
+      > .admin-bar {
+        margin-inline: calc(-1 * var(--k-space-12));
+      }
+    }
 
     &__missing {
+      padding: var(--k-space-12);
       color: var(--k-text-secondary);
     }
   }

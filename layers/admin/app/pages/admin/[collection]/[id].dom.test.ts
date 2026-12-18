@@ -79,6 +79,29 @@ function baseRecord(): Document {
   return { id: 'w1', title: 'A widget', createdAt: 0, updatedAt: 0, _translations: { en: true } }
 }
 
+describe('the record page head', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+  })
+
+  it('keeps the shape of the loaded head while the record loads: the way back to the list, then the title', async () => {
+    let answer: (record: Document) => void = () => {}
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => new Promise<Document>((resolve) => { answer = resolve }) }))
+
+    const wrapper = await mountSuspended(RecordPage)
+    const loadingHead = wrapper.get('.record-title')
+    expect(loadingHead.get('.record-title__back').attributes('href')).toBe('/admin/widgets')
+    expect(loadingHead.get('h1').text()).toBe(en['editor.loading'])
+
+    answer(baseRecord())
+    await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('A widget'))
+    expect(wrapper.get('.record-title__back').attributes('href')).toBe('/admin/widgets')
+    wrapper.unmount()
+  })
+})
+
 describe('the record page delete gate', () => {
   const unregisterAll: (() => void)[] = []
 

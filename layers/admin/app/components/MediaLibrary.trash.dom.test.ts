@@ -434,7 +434,7 @@ describe('MediaLibrary and the trash view switching', () => {
     await nextTick()
     await vi.waitFor(() => expect(document.activeElement?.textContent).toBe(en['media.trash.title']))
 
-    boundaryCast<HTMLElement>(wrapper.get('[data-test="media-trash-back"]').element, 'dom').focus()
+    boundaryCast<HTMLElement>(wrapper.get('.record-title__back').element, 'dom').focus()
     showTrash.value = false
     await nextTick()
     await vi.waitFor(() => expect(document.activeElement?.classList.contains('media-library')).toBe(true))

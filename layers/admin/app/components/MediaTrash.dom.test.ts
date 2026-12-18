@@ -246,7 +246,7 @@ describe('MediaTrash', () => {
     const wrapper = await mountSuspended(MediaTrash, { attachTo: document.body, route: '/?trash=1&folder=events' })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(wrapper.get('[data-test="media-trash-back"]').attributes('href')).toBe('/admin/media?folder=events'))
+    await vi.waitFor(() => expect(wrapper.get('.record-title__back').attributes('href')).toBe('/admin/media?folder=events'))
   })
 
   it('keeps Cancel, disabled, while a single request runs, since nothing is left to stop between requests', async () => {
