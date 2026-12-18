@@ -1,0 +1,119 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
+import SortList from './SortList.vue'
+
+const items = [
+  { key: 'a', label: 'Anna' },
+  { key: 'b', label: 'Ben' },
+  { key: 'c', label: 'Clara' },
+]
+
+async function mountList(props: Record<string, unknown> = {}) {
+  return mountSuspended(SortList, { props: { items, label: 'Team', removable: true, ...props }, attachTo: document.body })
+}
+
+const live = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.get('[role="status"]').text()
+const rowLabels = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.findAll('.ui-sort-row__label').map((n) => n.text())
+
+describe('KestrelUiSortList', () => {
+  it('names the list and each control after its entry, and marks the arrows at the ends as unavailable', async () => {
+    const wrapper = await mountList()
+    expect(wrapper.get('ul').attributes('aria-label')).toBe('Team')
+    expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara'])
+    const first = wrapper.findAll('li')[0]!
+    expect(first.get('[data-sort="grip"]').attributes('aria-label')).toBe(interpolate(en['sortList.grip'], { label: 'Anna' }))
+    expect(first.get('[data-sort="up"]').attributes('aria-disabled')).toBe('true')
+    expect(first.get('[data-sort="down"]').attributes('aria-disabled')).toBeUndefined()
+    expect(wrapper.findAll('li')[2]!.get('[data-sort="down"]').attributes('aria-disabled')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('moves an entry with the arrow buttons and announces its new position', async () => {
+    const wrapper = await mountList()
+    await wrapper.findAll('li')[0]!.get('[data-sort="down"]').trigger('click')
+    expect(wrapper.emitted('move')).toEqual([[0, 1]])
+    expect(live(wrapper)).toBe(interpolate(en['sortList.moved'], { label: 'Anna', pos: 2, total: 3 }))
+    wrapper.unmount()
+  })
+
+  it('does nothing on an arrow that points past the end', async () => {
+    const wrapper = await mountList()
+    await wrapper.findAll('li')[0]!.get('[data-sort="up"]').trigger('click')
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('lifts an entry with Space, moves it with the arrow keys and drops it with Space, emitting one move', async () => {
+    const wrapper = await mountList()
+    const grip = () => wrapper.find('li[data-key="a"] [data-sort="grip"]')
+    await grip().trigger('keydown', { key: ' ' })
+    expect(grip().attributes('aria-pressed')).toBe('true')
+    expect(live(wrapper)).toBe(interpolate(en['sortList.lifted'], { label: 'Anna', pos: 1, total: 3 }))
+    await grip().trigger('keydown', { key: 'ArrowDown' })
+    await grip().trigger('keydown', { key: 'ArrowDown' })
+    expect(rowLabels(wrapper)).toEqual(['Ben', 'Clara', 'Anna'])
+    expect(live(wrapper)).toBe(interpolate(en['sortList.moved'], { label: 'Anna', pos: 3, total: 3 }))
+    expect(wrapper.emitted('move')).toBeUndefined()
+    await grip().trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('move')).toEqual([[0, 2]])
+    expect(live(wrapper)).toBe(interpolate(en['sortList.dropped'], { label: 'Anna', pos: 3, total: 3 }))
+    wrapper.unmount()
+  })
+
+  it('puts a lifted entry back on Escape without emitting a move', async () => {
+    const wrapper = await mountList()
+    const grip = () => wrapper.find('li[data-key="b"] [data-sort="grip"]')
+    await grip().trigger('keydown', { key: ' ' })
+    await grip().trigger('keydown', { key: 'ArrowUp' })
+    expect(rowLabels(wrapper)).toEqual(['Ben', 'Anna', 'Clara'])
+    await grip().trigger('keydown', { key: 'Escape' })
+    expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara'])
+    expect(wrapper.emitted('move')).toBeUndefined()
+    expect(live(wrapper)).toBe(interpolate(en['sortList.cancelled'], { label: 'Ben', pos: 2, total: 3 }))
+    wrapper.unmount()
+  })
+
+  it('ignores the arrow keys on a grip that is not lifted', async () => {
+    const wrapper = await mountList()
+    await wrapper.find('li[data-key="a"] [data-sort="grip"]').trigger('keydown', { key: 'ArrowDown' })
+    expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara'])
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('reorders by pointer drag on the grip and marks the dragged row', async () => {
+    const wrapper = await mountList()
+    const rows = wrapper.findAll('li')
+    rows.forEach((row, i) => {
+      row.element.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 34 })
+    })
+    const grip = rows[0]!.get('[data-sort="grip"]')
+    await grip.trigger('pointerdown', { pointerId: 1, clientY: 10 })
+    expect(rows[0]!.classes()).toContain('is-dragging')
+    await grip.trigger('pointermove', { pointerId: 1, clientY: 100 })
+    expect(wrapper.find('.is-drop-target').exists()).toBe(true)
+    await grip.trigger('pointerup', { pointerId: 1, clientY: 100 })
+    expect(wrapper.emitted('move')).toEqual([[0, 2]])
+    wrapper.unmount()
+  })
+
+  it('emits the key of a removed entry', async () => {
+    const wrapper = await mountList()
+    await wrapper.find('li[data-key="b"] [data-sort="remove"]').trigger('click')
+    expect(wrapper.emitted('remove')).toEqual([['b']])
+    wrapper.unmount()
+  })
+
+  it('shows no grip and no arrows when the order is fixed, and marks a warned entry', async () => {
+    const wrapper = await mountList({ reorderable: false, removable: false, warnings: ['c'] })
+    await nextTick()
+    expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
+    expect(wrapper.find('[data-sort="up"]').exists()).toBe(false)
+    expect(wrapper.find('[data-sort="remove"]').exists()).toBe(false)
+    expect(wrapper.get('li[data-key="c"]').classes()).toContain('is-warning')
+    wrapper.unmount()
+  })
+})
