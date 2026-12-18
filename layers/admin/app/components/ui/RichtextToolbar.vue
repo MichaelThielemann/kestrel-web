@@ -274,6 +274,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -282,12 +283,17 @@ function closePanelOnEscape(event: KeyboardEvent) {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
-    padding: var(--k-space-6);
-    border-bottom: 1px solid var(--k-border);
+    padding: var(--k-space-4) var(--k-space-6);
+    border-bottom: var(--k-line) solid var(--k-border);
 
     &__group {
       display: inline-flex;
-      gap: var(--k-space-4);
+      gap: var(--k-space-2);
+    }
+
+    &__group + .ui-rt-toolbar__group {
+      padding-inline-start: var(--k-space-6);
+      border-inline-start: var(--k-line) solid var(--k-border);
     }
     &__block {
       flex-basis: 100%;
@@ -318,10 +324,11 @@ function closePanelOnEscape(event: KeyboardEvent) {
 
     &__group .ui-button.rt-on:not(.ui-button--disabled) {
       background: var(--k-accent-tint);
-      color: var(--k-text);
+      box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+      color: var(--k-accent);
 
-      &:hover:not(:disabled) {
-        background: var(--k-accent-tint);
+      @include mixins.hover {
+        background: var(--k-accent-tint-hover);
       }
       .ui-icon {
         color: var(--k-accent);

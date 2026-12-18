@@ -132,13 +132,37 @@ watchEffect(() => {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
   .ui-richtext {
-    border: 1px solid var(--k-border-strong);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     background: var(--k-bg-surface);
+    transition: border-color var(--k-duration) var(--k-ease);
+
+    @include mixins.hover {
+      &:not(:focus-within) {
+        border-color: var(--k-text-muted);
+      }
+    }
+
+    &:has(.tiptap:focus-visible) {
+      border-color: var(--k-accent);
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: var(--k-focus-offset);
+    }
+
+    &:has(.tiptap[aria-invalid='true']) {
+      border-color: var(--k-danger);
+      box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
+    }
+
+    &:has(.tiptap[contenteditable='false']) {
+      border-color: var(--k-border);
+      background: var(--k-bg-subtle);
+    }
 
     &__loss {
       margin: var(--k-space-6);
@@ -150,14 +174,14 @@ watchEffect(() => {
       .ProseMirror { white-space: pre-wrap; }
       .tiptap {
         padding: var(--k-space-6) var(--k-space-10);
-        min-height: 8rem;
+        min-height: 128px;
         outline: none;
 
         :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--k-space-8); }
         :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child { margin-bottom: 0; }
         ul, ol { padding-inline-start: var(--k-space-16); }
         blockquote {
-          border-inline-start: 3px solid var(--k-border);
+          border-inline-start: var(--k-line-strong) solid var(--k-border-strong);
           padding-inline-start: var(--k-space-8);
           color: var(--k-text-secondary);
         }
@@ -177,9 +201,9 @@ watchEffect(() => {
           border-radius: var(--k-radius-sm);
         }
         pre code { background: none; padding: 0; }
-        a { color: var(--k-accent); }
+        a { color: var(--k-accent); text-decoration: underline; }
         mark { background: var(--k-highlight); color: var(--k-text); }
-        hr { border: 0; border-top: 1px solid var(--k-border); margin: var(--k-space-10) 0; }
+        hr { border: 0; border-top: var(--k-line) solid var(--k-border); margin: var(--k-space-10) 0; }
       }
     }
   }
