@@ -623,7 +623,7 @@
   step descriptions and the export path in System › Delivery show `backticked` names as inline code; step and
   trigger chips in Insights break only at `.`, `/`, `:` and camelCase boundaries. Image sizes say in words whether
   they are in use and count ready, pending, retrying and failed variants in columns of their own. A delete dialog
-  for one entry names it.
+  for one entry names it. Clicking the selected tree or list view of a collection again keeps that view.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have

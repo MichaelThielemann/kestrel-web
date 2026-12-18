@@ -47,11 +47,12 @@ test("closing the second-factor reset after its code returns focus to the row's 
   await expect(trigger).toBeFocused();
 });
 
-for (const view of ["Baum", "Liste"]) {
+for (const view of ["tree", "list"]) {
   test(`closing a delete dialog opened from a page row menu in the ${view} view returns focus to that menu`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/pages");
-    await page.getByRole("button", { name: view, exact: true }).click();
+    await page.getByRole("button", { name: view === "tree" ? "Baum" : "Liste", exact: true }).click();
+    await expect(page.locator(view === "tree" ? ".collection-tree" : ".list-table").first()).toBeVisible();
     const trigger = page.getByRole("button", { name: /^Weitere Aktionen für / }).first();
     await expect(trigger).toBeVisible();
 

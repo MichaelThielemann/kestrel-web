@@ -32,7 +32,7 @@ const localeQuery = computed(() => (props.locale ? `?locale=${props.locale}` : '
 
 const columns = listColumns(props.schema)
 const hasTree = computed(() => capabilities.hasVerb(collection.value, 'tree'))
-const view = ref<string | null>(hasTree.value ? 'tree' : 'list')
+const view = ref<string>(hasTree.value ? 'tree' : 'list')
 const viewOptions = computed(() => [
   { value: 'tree', label: t('tree.viewTree') },
   { value: 'list', label: t('tree.viewList') },
@@ -55,6 +55,9 @@ const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRow
 })
 
 const search = ref('')
+function setView(next: string | string[] | null | undefined) {
+  if (typeof next === 'string') view.value = next
+}
 const showTree = computed(() => hasTree.value && view.value === 'tree' && selected.size === 0)
 const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
   collection,
@@ -131,7 +134,7 @@ await fetchRows()
       <div class="list__bar">
         <KestrelUiButtonGroup v-if="locale" :model-value="locale" :options="localeOptions" :aria-label="t('a11y.contentLocale')" class="list__locales" @update:model-value="setLocale" />
 
-        <KestrelUiButtonGroup v-if="hasTree" v-model="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" />
+        <KestrelUiButtonGroup v-if="hasTree" :model-value="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" @update:model-value="setView" />
 
         <label class="list__search">
           <span class="list__vh">{{ t('list.search') }}</span>
