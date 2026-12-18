@@ -12,8 +12,9 @@
   component under the admin such as a field component, uses the `--k-*` token that replaced each one
   (`docs/admin-tokens.md`); a read of an old name now gets the public stylesheet's value from `:root`, or none. The
   `--k-*` names are public for such components from 4.0 on; their values are not. Public pages are unchanged.
-  Upgrade rule: `admin/theme-tokens` reports every such override or read under `app/` and names its replacement
-  (manual).
+  Upgrade rule: `admin/theme-tokens` reports such an override or read in a stylesheet under `app/` that styles
+  `.admin` or `.admin-portal`, and in a component registered with `registerFieldComponent`, and names its replacement
+  (manual). A component the admin renders by other means is not found.
 - The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
   `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
   `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),

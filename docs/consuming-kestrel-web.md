@@ -3636,9 +3636,11 @@ component of a built-in type directly (`KestrelFieldText` and its siblings).
 
 #### admin-theme-tokens
 
-`admin/theme-tokens` (warning, manual) reports a stylesheet under `app/` that styles the admin root (`.admin` or
-`.admin-portal`) and sets or reads one of the admin's 3.x custom properties, such as `--color-primary`,
-`--color-text-muted` or `--space-2`. The admin declares and reads only its `--k-*` tokens in 4.0
+`admin/theme-tokens` (warning, manual) reports a stylesheet under `app/` that sets or reads one of the admin's 3.x
+custom properties, such as `--color-primary`, `--color-text-muted` or `--space-2`, if it styles the admin root
+(`.admin` or `.admin-portal`) or belongs to a component the project registers with `registerFieldComponent` (a
+static import or `defineAsyncComponent(() => import(…))` with a relative, `~/` or `@/` path). A component the admin
+renders by other means, or one registered through a variable the rule cannot follow, is not checked. The admin declares and reads only its `--k-*` tokens in 4.0
 (`docs/admin-tokens.md`): an override has no effect any more, and a read, for example in a field component, gets
 the public stylesheet's value of that name from `:root`, or nothing. The finding names the `--k-*` token that took
 each property's place, or says that a name has none for project components; use that token on the same selector.

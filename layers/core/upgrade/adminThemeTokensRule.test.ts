@@ -61,6 +61,19 @@ describe("adminThemeTokensRule", () => {
     expect(findings[0]?.suggestion).toContain("--shadow-sm has no counterpart for project components");
   });
 
+  it("reports a registered field component whose scoped style never names the admin root", async () => {
+    const component = "<template><span class=\"color-field\" /></template>\n\n<style scoped>\n.color-field {\n  gap: var(--space-2);\n}\n</style>\n";
+    const ctx = projectWith({
+      "app/components/ColorField.vue": component,
+      "app/components/fields/SwatchField.vue": component,
+      "app/components/SiteSwatch.vue": component,
+      "app/plugins/kestrel-field-types.ts": "import { defineAsyncComponent } from 'vue'\nimport SwatchField from '~/components/fields/SwatchField.vue'\n\nexport default defineNuxtPlugin(() => {\n  registerFieldComponent('color', defineAsyncComponent(() => import('../components/ColorField.vue')))\n  registerFieldComponent('swatch', SwatchField)\n})\n",
+    });
+    const findings = await adminThemeTokensRule.check(ctx);
+    expect(findings.map((finding) => finding.id).sort()).toEqual(["admin/theme-tokens:app/components/ColorField.vue", "admin/theme-tokens:app/components/fields/SwatchField.vue"]);
+    expect(findings[0]?.message).toContain("is a registered field component and reads --space-2 at line 5");
+  });
+
   it("is quiet about the site's own tokens, the admin's new tokens and a class that only starts with admin", async () => {
     const ctx = projectWith({
       "app/assets/site.css": ":root {\n  --color-primary: #7a1f5c;\n}\n",

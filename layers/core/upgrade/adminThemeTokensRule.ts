@@ -1,4 +1,4 @@
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Finding, SourceRule } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { docsAnchor, lineOf, sourceFilesUnder } from "./ruleHelpers";
 
@@ -94,6 +94,10 @@ const ADMIN_TOKEN_RENAMES: Readonly<Record<string, string | null>> = {
 };
 
 const STYLE_FILE = /\.(css|scss|sass|less|vue)$/;
+const SCRIPT_FILE = /\.(ts|mts|js|mjs|vue)$/;
+const REGISTRATION = /registerFieldComponent\(/g;
+const DYNAMIC_IMPORT = /import\(\s*["']([^"']+\.vue)["']\s*\)/;
+const STATIC_IMPORT = /import\s+([A-Za-z_$][\w$]*)\s+from\s+["']([^"']+\.vue)["']/g;
 const ADMIN_ROOT = /\.admin(?:-portal)?(?![\w-])/;
 const USE = /(?<![\w-])(--[a-z0-9-]+)(?![\w-])\s*(:)?/g;
 
@@ -102,9 +106,49 @@ function replacement(name: string): string {
   return next === null || next === undefined ? `${name} has no counterpart for project components` : `${name} → ${next}`;
 }
 
+function resolveSpecifier(root: string, from: string, specifier: string): string | undefined {
+  if (specifier.startsWith("~/") || specifier.startsWith("@/")) return join(root, "app", specifier.slice(2));
+  if (specifier.startsWith("~~/") || specifier.startsWith("@@/")) return join(root, specifier.slice(3));
+  if (specifier.startsWith(".")) return resolve(dirname(from), specifier);
+  return undefined;
+}
+
+function secondArgument(source: string, open: number): string {
+  let depth = 0;
+  let start = -1;
+  for (let index = open; index < source.length; index++) {
+    const char = source[index];
+    if (char === "(" || char === "[" || char === "{") depth++;
+    else if (char === ")" || char === "]" || char === "}") {
+      depth--;
+      if (depth === 0) return start < 0 ? "" : source.slice(start, index);
+    } else if (char === "," && depth === 1) {
+      if (start >= 0) return source.slice(start, index);
+      start = index + 1;
+    }
+  }
+  return "";
+}
+
+function registeredFieldComponents(root: string, readFile: (file: string) => string | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const file of sourceFilesUnder(join(root, "app"), SCRIPT_FILE)) {
+    const source = readFile(file);
+    if (source === undefined || !source.includes("registerFieldComponent")) continue;
+    const imports = new Map([...source.matchAll(STATIC_IMPORT)].map((match) => [match[1] ?? "", match[2] ?? ""]));
+    for (const registration of source.matchAll(REGISTRATION)) {
+      const argument = secondArgument(source, registration.index + registration[0].length - 1).trim();
+      const specifier = DYNAMIC_IMPORT.exec(argument)?.[1] ?? imports.get(argument);
+      const target = specifier === undefined ? undefined : resolveSpecifier(root, file, specifier);
+      if (target !== undefined) out.add(target);
+    }
+  }
+  return out;
+}
+
 /**
- * Stylesheets under `app/` that style the admin root (`.admin`, `.admin-portal`) and set or read one of the admin's 3.x
- * custom properties: the admin declares and reads only `--k-*` tokens since 4.0, so an override no longer takes effect
+ * Stylesheets under `app/` that style the admin root (`.admin`, `.admin-portal`), and the components a project registers
+ * with `registerFieldComponent`, that set or read one of the admin's 3.x custom properties: the admin declares and reads only `--k-*` tokens since 4.0, so an override no longer takes effect
  * and a read gets the public site's value of that name, or none.
  */
 export const adminThemeTokensRule: SourceRule = {
@@ -113,9 +157,11 @@ export const adminThemeTokensRule: SourceRule = {
   needs: "source",
   check(ctx) {
     const findings: Finding[] = [];
+    const fieldComponents = registeredFieldComponents(ctx.root, ctx.readFile);
     for (const file of sourceFilesUnder(join(ctx.root, "app"), STYLE_FILE)) {
       const source = ctx.readFile(file);
-      if (source === undefined || !ADMIN_ROOT.test(source)) continue;
+      const fieldComponent = fieldComponents.has(file);
+      if (source === undefined || (!fieldComponent && !ADMIN_ROOT.test(source))) continue;
       const hits = [...source.matchAll(USE)].filter((match) => Object.hasOwn(ADMIN_TOKEN_RENAMES, match[1] ?? ""));
       if (hits.length === 0) continue;
       const relativeFile = relative(ctx.root, file);
@@ -127,7 +173,7 @@ export const adminThemeTokensRule: SourceRule = {
         severity: "warning",
         tier: "source",
         where: { file },
-        message: `${relativeFile} styles the admin root and ${uses.join(", ")}, which the admin no longer declares`,
+        message: `${relativeFile} ${fieldComponent ? "is a registered field component" : "styles the admin root"} and ${uses.join(", ")}, which the admin no longer declares`,
         suggestion: names.map(replacement).join("; "),
         fix: { kind: "manual" },
         docs: docsAnchor("admin-theme-tokens"),
