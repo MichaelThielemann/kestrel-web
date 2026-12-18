@@ -31,7 +31,8 @@ const { t } = useT()
 const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
-const closeOnly = computed(() => refused.value || declined.value)
+const mountBlocksSingle = computed(() => mountedCount.value === 1 && props.report?.count === 1)
+const closeOnly = computed(() => refused.value || declined.value || mountBlocksSingle.value)
 const title = computed(() => {
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return t('common.delete')

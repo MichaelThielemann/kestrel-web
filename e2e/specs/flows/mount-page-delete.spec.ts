@@ -24,7 +24,7 @@ async function expectReadable(dialog: Locator, pageId: string): Promise<void> {
   expect(text).not.toContain("conflict");
 }
 
-test("deleting a page a collection is mounted under previews the settings as referrer and is refused with it, without the page id", async ({ page, seed, adminApi }) => {
+test("deleting a page a collection is mounted under previews the settings as referrer and offers only to close, without the page id", async ({ page, seed, adminApi }) => {
   const target = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "einbindung-ziel", title: "Einbindung Ziel", status: "published", body: [{ id: "e1", type: "prose", props: { body: "<p>Ziel</p>" } }] }));
   const before = await Promise.all(LOCALES.map((locale) => adminApi.call("GET", `/settings?locale=${locale}`)));
   const mount = async (pageId: string): Promise<void> => {
@@ -39,12 +39,9 @@ test("deleting a page a collection is mounted under previews the settings as ref
     const dialog = page.getByRole("dialog", { name: "Löschen" });
     await expect(dialog.getByRole("link", { name: /Einstellungen · Eingebundene Sammlungen/ })).toBeVisible();
     await expectReadable(dialog, target);
-    await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
-
-    const refused = page.getByRole("dialog", { name: "Nicht gelöscht" });
-    await expect(refused.getByRole("link", { name: /Einstellungen · Eingebundene Sammlungen/ })).toBeVisible();
-    await expect(refused.getByText("weil unter ihr eine Sammlung eingebunden ist")).toBeVisible();
-    await expectReadable(refused, target);
+    await expect(dialog.getByText("deshalb wird das Löschen abgelehnt")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Löschen", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Schließen" }).last()).toBeVisible();
     expect((await adminApi.raw("GET", `/admin/pages/${target}?locale=de`)).status).toBe(200);
   } finally {
     await mount(seed.projects);

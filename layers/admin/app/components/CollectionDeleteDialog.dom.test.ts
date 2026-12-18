@@ -160,7 +160,7 @@ describe('CollectionDeleteDialog', () => {
     expect(body.textContent).not.toContain(en['common.delete'] + '?')
   })
 
-  it('keeps the delete button and the undo warning and says the delete will be refused when a mount blocks the page', async () => {
+  it('offers only the close button and keeps the undo warning when a mount blocks the page and says the delete will be refused', async () => {
     const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount], mountedCount: 1 }) },
@@ -172,7 +172,7 @@ describe('CollectionDeleteDialog', () => {
     expect(text).toContain(en['list.deleteSummary'])
     expect(text).not.toContain(en['refs.referencedBy_one'])
     expect(text).toContain(en['field.mounts.label'])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
   })
 
   it('names how many pages of a batch a mount blocks', async () => {
