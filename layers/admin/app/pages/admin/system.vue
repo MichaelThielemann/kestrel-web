@@ -111,6 +111,7 @@ async function setTab(value: unknown) {
         />
       </template>
       <KestrelSingletonActions v-if="singletonEditor?.canWrite" :editor="singletonEditor" />
+      <span v-else class="system__actions-room" aria-hidden="true" />
     </KestrelAdminBar>
 
     <div v-if="hasAccess" class="system__tabs">
@@ -140,6 +141,12 @@ async function setTab(value: unknown) {
 #{$root} {
   .system {
     @include mixins.page-frame;
+
+    > .admin-bar > .admin-bar__actions {
+      flex: 1 0 100%;
+      justify-content: flex-end;
+      block-size: var(--k-h-control);
+    }
 
     &__tablist {
       max-width: 100%;
