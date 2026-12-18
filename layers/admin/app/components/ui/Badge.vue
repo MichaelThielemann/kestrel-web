@@ -17,7 +17,7 @@ const glyph = computed<IconName | undefined>(() => props.icon ?? (props.variant 
   <span class="ui-badge" :data-variant="variant">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
     <span v-else-if="variant !== 'counter'" class="ui-badge__dot" aria-hidden="true" />
-    <slot />
+    <span class="ui-badge__label"><slot /></span>
   </span>
 </template>
 
@@ -55,6 +55,12 @@ const glyph = computed<IconName | undefined>(() => props.icon ?? (props.variant 
 
     &__icon {
       color: var(--_mark);
+    }
+
+    &__label {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     &[data-variant='info'] {

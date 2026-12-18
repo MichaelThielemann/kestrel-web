@@ -126,7 +126,6 @@ const truncated = useOverflowing(titleEl)
   .ui-progress-row__meta {
     flex: none;
     color: var(--k-text-secondary);
-    font-variant-numeric: tabular-nums;
   }
 
   .ui-progress-row__message {
@@ -156,7 +155,6 @@ const truncated = useOverflowing(titleEl)
     gap: var(--k-space-4);
     color: var(--k-text);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
   }
 
   .ui-progress-row__status--muted {

@@ -28,7 +28,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
       :variants="fresh?.variants ?? file.variants ?? []"
       :pending="chip?.state === 'pending' && !chip.stalled" />
     <span v-else class="media-grid__badge" aria-hidden="true"><span class="media-grid__badge-text">{{ ext }}</span></span>
-    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
+    <KestrelUiBadge v-if="!pick && isDisclosed(file.provenance)" class="media-grid__ai" :title="t(provenanceLabelKey(provenanceOrigin(file.provenance)))">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</KestrelUiBadge>
     <span v-if="refused" class="media-grid__processing media-grid__processing--wrap" :title="refused">{{ refused }}</span>
     <span v-else-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
@@ -48,13 +48,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   position: absolute;
   inset-block-start: var(--k-space-4);
   inset-inline-end: var(--k-space-4);
-  max-inline-size: calc(100% - 32px);
-  padding-block: var(--k-space-2);
-  line-height: 1.2;
-  text-align: end;
-  white-space: normal;
-  overflow-wrap: break-word;
-  pointer-events: none;
+  max-inline-size: calc(100% - var(--k-space-8));
 }
 .media-grid__meta,
 .media-grid__processing {

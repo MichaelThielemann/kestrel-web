@@ -17,7 +17,6 @@ const panelId = `${useId()}-info`
         :aria-label="label"
         :aria-expanded="open"
         :aria-controls="panelId"
-        :data-state="open ? 'on' : 'off'"
         @click="open = !open"
       />
     </div>

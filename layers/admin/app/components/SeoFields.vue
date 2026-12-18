@@ -95,7 +95,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
     <p v-if="viewOnly" class="seo-fields__noindex">
       <span>{{ t('seo.noindexLabel') }}</span>
-      <KestrelUiBadge>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</KestrelUiBadge>
+      <span>{{ value.noindex ? t('field.boolean.yes') : t('field.boolean.no') }}</span>
     </p>
     <label v-else class="seo-fields__noindex">
       <KestrelUiCheckbox
@@ -131,6 +131,8 @@ const descLen = computed(() => (props.value.description ?? '').length)
       gap: var(--k-space-6);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
+    }
+    &__noindex:is(label) {
       cursor: pointer;
     }
   }
