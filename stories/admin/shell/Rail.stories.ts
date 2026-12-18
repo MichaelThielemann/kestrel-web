@@ -14,7 +14,7 @@ import { forcedOn } from "../../support/states";
 const Rail = defineComponent({
   name: "RailStory",
   components: { AdminBar, RailLink, RailTip, Badge, Brand, Button, Icon },
-  props: { collapsed: { type: Boolean, default: false } },
+  props: { collapsed: { type: Boolean, default: false }, longLabel: { type: Boolean, default: false } },
   setup(props) {
     const frame = ref<HTMLElement | null>(null);
     const collapsed = computed(() => props.collapsed);
@@ -27,26 +27,33 @@ const Rail = defineComponent({
   },
   template: `<div ref="frame" style="display: flex; width: 100%; height: 560px; border: 1px solid var(--k-border); background: var(--k-bg-canvas)">
     <aside class="admin__rail" style="position: relative; height: 100%">
-      <a href="/admin" class="rail__brand"><Brand /><span class="rail__brand-word rail__label">kestrel</span></a>
-      <div class="rail__nav">
-        <RailLink to="/admin" exact class="rail__item--dashboard" icon="home" label="Übersicht" />
-        <nav class="admin-nav" aria-label="Sammlungen">
-          <RailLink to="/admin/pages" icon="file-text" label="Seiten" title="Seiten" />
-          <RailLink to="/admin/blog" icon="newspaper" label="Blog" title="Blog" />
-          <RailLink to="/admin/media" icon="image" label="Medien" title="Medien" />
+      <div class="rail__panel">
+        <a href="/admin" class="rail__brand"><Brand /><span class="rail__brand-word rail__label">kestrel</span></a>
+        <nav class="rail__navigation" aria-label="Hauptnavigation">
+          <div class="rail__nav">
+            <RailLink to="/admin" exact class="rail__item--dashboard" icon="home" label="Übersicht" />
+            <div class="admin-nav" role="group" aria-label="Sammlungen">
+              <RailLink to="/admin/pages" icon="file-text" label="Seiten" />
+              <RailLink to="/admin/blog" icon="newspaper" label="Blog" />
+              <RailLink to="/admin/events" icon="calendar" :label="longLabel ? 'Termine, Veranstaltungen und Führungen' : 'Termine'" />
+              <RailLink to="/admin/media" icon="image" label="Medien" />
+            </div>
+          </div>
+          <div class="rail__foot">
+            <RailLink to="/admin/insights" icon="activity" label="Insights" />
+            <RailLink to="/admin/system" icon="settings" label="System" tip="System · 3 Zustellungen fehlgeschlagen">
+              <Badge variant="counter" class="rail__badge" aria-hidden="true">3</Badge>
+            </RailLink>
+          </div>
         </nav>
-      </div>
-      <div class="rail__foot">
-        <RailLink to="/admin/insights" icon="activity" label="Insights" />
-        <RailLink to="/admin/system" icon="settings" label="System" tip="System · 3 Zustellungen fehlgeschlagen">
-          <Badge variant="counter" class="rail__badge" aria-hidden="true">3</Badge>
-        </RailLink>
-        <RailTip :label="toggleLabel">
-          <Button variant="bare" class="rail__item rail__toggle" :aria-label="toggleLabel">
-            <Icon :name="collapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
-            <span class="rail__label">{{ toggleText }}</span>
-          </Button>
-        </RailTip>
+        <div class="rail__tools">
+          <RailTip :label="toggleLabel">
+            <Button variant="bare" class="rail__item rail__toggle" :aria-label="toggleLabel">
+              <Icon :name="collapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
+              <span class="rail__label">{{ toggleText }}</span>
+            </Button>
+          </RailTip>
+        </div>
       </div>
     </aside>
     <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
@@ -61,7 +68,7 @@ const Rail = defineComponent({
 const meta = {
   title: "Admin/Shell/Rail",
   component: Rail,
-  args: { collapsed: false },
+  args: { collapsed: false, longLabel: false },
   render: (args) => ({
     components: { Rail },
     setup: () => ({ args }),
@@ -79,3 +86,4 @@ export const EntryPressed: Story = { parameters: forcedOn({ active: ["a[href='/a
 export const EntryFocus: Story = { parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }) };
 export const CurrentHover: Story = { parameters: forcedOn({ hover: [".rail__item--dashboard"] }) };
 export const CollapsedFocus: Story = { args: { collapsed: true }, parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }) };
+export const LongLabel: Story = { args: { longLabel: true } };
