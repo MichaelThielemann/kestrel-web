@@ -269,13 +269,13 @@ function insertRowAt(at: number) {
       margin-bottom: var(--k-space-4);
     }
 
-    &--readonly > &__legend {
+    &--readonly > .ui-repeater__legend {
       margin-bottom: 0;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
     }
-    &--readonly > &__rows {
+    &--readonly > .ui-repeater__rows {
       gap: var(--k-space-24);
     }
 
