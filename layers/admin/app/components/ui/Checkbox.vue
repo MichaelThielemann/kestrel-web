@@ -124,6 +124,10 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
     .ui-checkbox::before {
       background: CanvasText;
     }
+    .ui-checkbox:is(:disabled, [aria-disabled='true']),
+    .ui-checkbox:is(:disabled, [aria-disabled='true']):is(:checked, :indeterminate) {
+      border-color: GrayText;
+    }
     .ui-checkbox:is(:disabled, [aria-disabled='true']):is(:checked, :indeterminate)::before {
       background: GrayText;
     }
