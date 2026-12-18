@@ -213,7 +213,7 @@ const { listEl, dragIndex, dropGap, onHandleDown, onHandleMove, onHandleUp, onHa
       flex-shrink: 0;
       width: 1rem;
       height: 1.5rem;
-      color: var(--k-text-muted);
+      color: var(--k-text-secondary);
     }
 
     &__root-label {

@@ -175,13 +175,13 @@ function uploadProcessing(upload: UploadItem): boolean {
 .media-grid__tile:hover { border-color: var(--k-border-strong); }
 
 .media-grid__tile.is-selected { border-color: var(--k-accent); box-shadow: inset 0 0 0 1px var(--k-accent); }
-.media-grid__tile.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: -2px; background: var(--k-bg-surface); }
+.media-grid__tile.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: calc(-1 * var(--k-focus-width)); background: var(--k-bg-surface); }
 .media-grid__tile.is-blocked { cursor: not-allowed; }
 .media-grid__tile.is-blocked :deep(:is(.media-grid__thumb, .media-grid__badge, .media-grid__name, .media-grid__folder)) { opacity: 0.6; }
 .media-grid__tile:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--k-bg-surface), inset 0 0 0 4px var(--k-focus-ring); }
 .media-grid__tile.is-selected:focus-visible { box-shadow: inset 0 0 0 1px var(--k-accent), inset 0 0 0 3px var(--k-bg-surface), inset 0 0 0 5px var(--k-focus-ring); }
 .media-grid__thumb-wrap { position: relative; width: 100%; }
 .media-grid__thumb { aspect-ratio: 1; width: 100%; border-radius: var(--k-radius-sm); background: var(--k-bg-canvas); display: block; }
-.media-grid__thumb--folder { display: grid; place-items: center; color: var(--k-text-muted); }
+.media-grid__thumb--folder { display: grid; place-items: center; color: var(--k-text-secondary); }
 .media-grid__name { font-size: var(--k-text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

@@ -97,8 +97,8 @@ const detailsOpen = ref(false)
       border-color: var(--k-border);
     }
     &:focus-visible {
-      outline: 2px solid var(--k-focus-ring);
-      outline-offset: -2px;
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
     &:disabled {
       opacity: 0.5;
@@ -125,7 +125,7 @@ const detailsOpen = ref(false)
       color: var(--k-text);
     }
     &:focus-visible {
-      outline: 2px solid var(--k-focus-ring);
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
       outline-offset: 1px;
     }
   }
@@ -176,7 +176,7 @@ const detailsOpen = ref(false)
   }
   .block-picker-item__icon {
     flex-shrink: 0;
-    color: var(--k-text-muted);
+    color: var(--k-text-secondary);
   }
   .block-picker-item__img {
     width: 100%;
