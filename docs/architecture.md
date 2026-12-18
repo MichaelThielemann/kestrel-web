@@ -1294,21 +1294,23 @@ Kit inventory:
 
 Adding a variant: extend the kit component rather than dropping back to a raw element. A button variant is
 a new member of `Button.vue`'s `variant` union plus its SCSS block. `primary`, `secondary`, `ghost`,
-`danger` and `danger-ghost` are fully styled and carry the `.ui-button` base class and a size class.
+`danger`, `danger-primary` and `danger-ghost` are fully styled and carry the `.ui-button` base class and a size class.
+`danger` is the outlined destructive trigger on a page; `danger-primary` is the filled one and belongs only on the
+confirming button of a dialog that deletes or overwrites stored content, one per dialog and never on a page.
 `icon` (square, ghost, icon-only — the caller supplies `aria-label`; text content is not supported) and
 `bare` (native button semantics, no styling — a clickable card, tile or tree row) carry only their own
 modifier class, render the default slot unwrapped, and declare their rules inside `:where(…)`: call-site
 classes win, and properties a call site does not set take the variant's defaults, on the `to` branch as
-well (see **Admin CSS isolation** below). `icon` honours `size`
-only where the call site sets one (`sm` 1.5rem, `md` 2rem, `lg` 2.5rem square); left out, the box stays at
-1.5rem, so migrating a control to the kit does not resize it. The focus ring of both variants is declared
+well (see **Admin CSS isolation** below). `icon` takes a square
+box from `size`: `sm` or left out 26 px, `md` 30 px, `lg` 38 px. An icon button with `aria-pressed="true"` shows the toggled look: a tinted
+fill, an `accent` ring of two pixels and an `accent` icon. The focus ring of both variants is declared
 outside `:where(…)`, so a call-site `outline: none` on the modifier class cannot remove it. `Button.vue`
 exposes `focus()` for components that move focus after a list edit; it focuses the `to` branch's link as
 well as the button.
 
 A disabled button of any styled variant, and `icon`, carries `.ui-button--disabled` and takes the
 `--k-disabled-bg`, `--k-disabled-text` and `--k-disabled-border` tokens instead of a flat opacity:
-`primary` and `danger` turn into a flat grey fill, `secondary` into an outline, `ghost` keeps only a weaker label
+`primary`, `danger-primary`, `secondary` and `danger` turn into a flat grey fill with a weaker outline, `ghost` keeps only a weaker label
 colour, and `danger-ghost` and `icon` take `--k-disabled-text`, which is clearly lighter (light theme) or darker
 (dark theme) than the active `--k-text-secondary`. `bare` is unstyled by definition: its call site shows the disabled state itself, and the kit
 only sets the `not-allowed` cursor. The same look applies to a raw element that carries a kit class and the
@@ -1316,8 +1318,8 @@ only sets the `not-allowed` cursor. The same look applies to a raw element that 
 shows the `not-allowed` cursor. A disabled `to` button renders a plain `<a>` without a destination, with
 `aria-disabled="true"`, `tabindex="-1"` and `role="link"` that attributes of the caller cannot override; it swallows
 the click, so neither navigation nor any click listener of the caller (`onClick` and its `.once`, `.passive` and
-`.capture` forms) runs. A `loading` button of any variant, disabled or not, keeps its active colours and is reduced
-to 60 % opacity with a progress cursor. A loading button that is not `disabled` stays natively enabled and carries
+`.capture` forms) runs. A `loading` button of any variant, disabled or not, keeps its active colours and shows a progress
+cursor, with a spinner in place of its icon. A loading button that is not `disabled` stays natively enabled and carries
 `aria-disabled="true"` and `aria-busy="true"`, so it keeps the focus; it swallows the click (and with it Enter, Space and
 the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs and no form is submitted. An action declared `exclusive` is discarded by `runAction` while `input.ops.busy()` is true.
