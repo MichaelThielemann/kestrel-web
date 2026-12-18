@@ -9,6 +9,7 @@ import {
 import type { FieldOption } from '../../utils/field-component'
 import { reorder } from '../../utils/reorder'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { noticeIcon } from '../../utils/notice-icon'
 import { useDragReorder } from '#kestrel-admin/composables/useDragReorder'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -226,7 +227,7 @@ function moveChip(from: number, to: number) {
       </ComboboxContent>
     </ComboboxPortal>
 
-    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon name="circle-x" :size="14" />{{ t('combobox.load_failed') }}</p>
+    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon :name="noticeIcon.error" :size="14" />{{ t('combobox.load_failed') }}</p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </ComboboxRoot>
 </template>

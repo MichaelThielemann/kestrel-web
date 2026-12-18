@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import UiIcon from './Icon.vue'
+import { noticeIcon } from '../../utils/notice-icon'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -36,8 +37,8 @@ const slotProps = computed(() => ({
     </legend>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-fieldset__hint">{{ hint }}</p>
-    <p v-if="error" :id="errId" class="ui-fieldset__error" role="alert"><UiIcon name="circle-x" :size="14" />{{ error }}</p>
-    <p v-else-if="showWarning" :id="warnId" class="ui-fieldset__warning"><UiIcon name="triangle-alert" :size="14" />{{ warning }}</p>
+    <p v-if="error" :id="errId" class="ui-fieldset__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
+    <p v-else-if="showWarning" :id="warnId" class="ui-fieldset__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
   </fieldset>
 </template>
 
