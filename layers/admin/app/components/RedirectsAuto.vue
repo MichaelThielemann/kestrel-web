@@ -23,7 +23,7 @@ onMounted(() => { void load() })
   <section class="redirects-auto" :aria-labelledby="headingId">
     <div class="redirects-auto__head">
       <h2 :id="headingId" class="redirects-auto__title">{{ t('redirects.auto.title') }}</h2>
-      <KestrelUiButton type="button" variant="ghost" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
+      <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
     </div>
     <p class="redirects-auto__desc">{{ t('redirects.auto.desc') }}</p>
     <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
