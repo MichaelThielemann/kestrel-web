@@ -612,14 +612,13 @@
   configuration values and event errors wrap instead of being cut off, and identifiers in Insights may break at
   camelCase boundaries. Collection lists and the page tree show the status as the same badge with the actions on
   the right; the list's language switch is the bordered button group; selecting rows brings up the bulk actions at
-  the bottom of the list without moving the table; pagination is hidden while a list is empty. The dashboard names
-  failed event deliveries as System › Events does, with real plurals; image sizes name their source and fit in the
+  the bottom of the list without moving the table; pagination is hidden while a list is empty. Image sizes name their source and fit in the
   admin language; every table writes dates in the one admin format; empty values read "—"; section actions in
   System move under their heading below 40rem; the tab strip's clipped edge fades visibly in both themes. The page
   tree names each page's status with the list's word, takes its row actions into a "…" menu on a phone like the
   list, and indents a wrapped title under its first line. Every admin page shows a thin progress bar while a slow
-  navigation loads. Failed event deliveries carry that one name everywhere, with real plurals. A row's actions
-  button in System › Users takes the focus back when a dialog opened from its menu closes. An empty repeater
+  navigation loads. Failed event deliveries carry that one name everywhere, with real plurals. A dialog gives
+  focus back to what opened it when it closes, to the menu's trigger when it was opened from a menu item. An empty repeater
   says so; the singleton editors in System have a section heading and no empty space below their rules. Insights
   step descriptions show `backticked` names as inline code, and image sizes say in words whether they are in use.
 - A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
@@ -1330,6 +1329,12 @@
 
 ### Upgrading
 
+- Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses
+  `replication.noteTitle` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
+  `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
+  `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`, and
+  `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`. An override of an
+  old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the unknown key.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
