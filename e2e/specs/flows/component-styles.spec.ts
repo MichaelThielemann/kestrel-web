@@ -159,7 +159,7 @@ test("the insights variable table stacks its rows into labelled cards at 390 px,
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
 });
 
-test("the insights pipeline cards fit their container at 390 px and claim no sideways scrolling", async ({ page }) => {
+test("the insights pipeline cards fit their container at 390 px, keep atomic groups inside them without splitting a word, and claim no sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/insights?tab=pipelines");
   const region = page.locator(".ui-table-scroll__region").first();
@@ -173,6 +173,24 @@ test("the insights pipeline cards fit their container at 390 px and claim no sid
   expect(fit.scroll).toBeLessThanOrEqual(fit.region + 1);
   expect(fit.widest).toBeLessThanOrEqual(fit.region + 1);
   await expect(page.locator(".ui-table-scroll__hint")).toHaveCount(0);
+
+  const group = region.locator(".insights-chip-group").first();
+  await expect(group).toBeVisible();
+  const grouped = await group.evaluate((element) => {
+    const cell = element.closest("td")?.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let split = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if (new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size > 1) split++;
+    }
+    return { right: box.right, cellRight: cell?.right ?? 0, split };
+  });
+  expect(grouped.right).toBeLessThanOrEqual(grouped.cellRight + 1);
+  expect(grouped.split).toBe(0);
 });
 
 test("the block preview stage reserves its scrollbar gutter", async ({ page, seed }) => {

@@ -106,8 +106,12 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       overflow-wrap: anywhere;
     }
 
+    &__name code,
     &__text code,
     &__hint code {
+      padding: 0 var(--k-space-2);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-subtle);
       font-family: var(--k-font-mono);
       overflow-wrap: anywhere;
     }

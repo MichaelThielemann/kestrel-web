@@ -35,7 +35,7 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
     </div>
 
     <KestrelUiTableScroll class="u-scroll" :label="t('insights.tabs.pipelines')">
-      <KestrelUiTable class="insights-table" stack>
+      <KestrelUiTable class="insights-table insights-pipelines__table" stack>
         <template #head>
           <th scope="col" class="insights-pipelines__name">{{ t('insights.colPipeline') }}</th>
           <th scope="col">{{ t('insights.colSteps') }}</th>
@@ -79,6 +79,12 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .ui-table.insights-pipelines__table {
+    @media (min-width: 64rem) {
+      overflow: clip;
+    }
+  }
+
   .insights-pipelines {
     display: flex;
     flex-direction: column;
