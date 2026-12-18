@@ -71,7 +71,8 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 .media-grid__meta {
   inset-inline: 0;
   bottom: 0;
-  background: linear-gradient(transparent, var(--k-overlay));
+  background: linear-gradient(transparent, var(--k-media-scrim));
+  color: var(--k-on-media);
   border-radius: 0 0 var(--k-radius-md) var(--k-radius-md);
   opacity: 0;
   transition: opacity var(--k-duration) var(--k-ease);
