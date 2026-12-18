@@ -563,6 +563,10 @@
   collapsed rail, and sets the chosen language in semibold next to its check. A skip link leads past the rail to the
   main region. The login, the notice for an account without a role and the start failure sit centred in a card. The
   page builder's structure column takes `--k-w-structure` (248 px).
+- A `mediaField` with `multiple: true` shows its files as rows with a small preview, the file name and the row's
+  controls; before, it showed 80 px tiles.
+- Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
+  and adds newly picked files at the end; before, the field stored the files in the picker's order.
 
 - The admin's five preference cookies (`kestrel-admin-theme`, `kestrel-admin-lang`, `kestrel-list-per-page`,
   `kestrel-rail-collapsed`, `kestrel-preview-viewport`) are set with `SameSite=Strict`, and with `Secure` when the
