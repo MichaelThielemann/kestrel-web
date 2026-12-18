@@ -22,6 +22,7 @@ const props = withDefaults(
     disabled?: boolean
     readonly?: boolean
 
+    rootLabel?: string
     parentId?: string | null
     slotName?: string | null
     slotTitle?: string | null
@@ -95,7 +96,7 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
       @click="ctx.ops.select(null)"
     >
       <span class="block-tree__root-icon" aria-hidden="true"><KestrelUiIcon name="file-text" :size="16" /></span>
-      <span class="block-tree__root-label">{{ t('blocks.page') }}</span>
+      <span class="block-tree__root-label">{{ rootLabel ?? t('blocks.page') }}</span>
     </KestrelUiButton>
 
     <p v-if="sectionLabel" class="block-tree__section">

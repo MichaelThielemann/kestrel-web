@@ -3,6 +3,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { BlockTreeCtx } from '../utils/block-tree'
 import { blockDisplayName, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
+import { collectionLabel } from '../utils/referrer-label'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
@@ -43,7 +44,9 @@ const { selectedId, selectedBlock } = tree
 useInvalidInputNotice(selectedId, ctx)
 
 const { collections } = useCollections()
-const hideable = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection)?.blocks?.hideable === true)
+const ownCollection = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection))
+const hideable = computed(() => ownCollection.value?.blocks?.hideable === true)
+const recordLabel = computed(() => collectionLabel(ownCollection.value, ctx.pageFieldsBindings.value.collection, lang.value))
 
 const toast = useToast()
 const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.value })
@@ -203,6 +206,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     <nav v-show="!panel.isPhone.value || panel.view.value === 'structure'" class="editor3__tree" :aria-label="t('blocks.treeLabel')" @keydown="onTreeKeydown">
       <KestrelBlockTree
         root
+        :root-label="recordLabel"
         :section-label="t('blocks.treeLabel')"
         :blocks="tree.blocks.value"
         :selected-id="selectedId"
@@ -239,7 +243,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         @remove="selectedId && tree.remove(selectedId)"
       />
       <template v-else>
-        <p class="editor3__pane-label" tabindex="-1">{{ t('blocks.pageFields') }}</p>
+        <p class="editor3__pane-label" tabindex="-1">{{ recordLabel }}</p>
         <KestrelPageFieldsPane class="editor3__pane-body" v-bind="ctx.pageFieldsBindings.value" v-on="ctx.pageFieldsHandlers" />
       </template>
     </section>
