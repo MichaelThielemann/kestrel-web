@@ -79,4 +79,21 @@ describe('KestrelUiTabList', () => {
     expect(wrapper.get('[role="tab"]').attributes('aria-controls')).toBe('tiles-panel-focus')
     wrapper.unmount()
   })
+
+  it('scrolls a focused tab of a horizontal list into view and leaves a vertical list alone', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+    const calls: string[] = []
+    const original = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function scrollIntoView() { calls.push(this.id) }
+    try {
+      document.getElementById('tiles-tab-wide')?.focus()
+      expect(calls).toEqual(['tiles-tab-wide'])
+      await wrapper.setProps({ orientation: 'vertical' })
+      document.getElementById('tiles-tab-square')?.focus()
+      expect(calls).toEqual(['tiles-tab-wide'])
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original
+      wrapper.unmount()
+    }
+  })
 })

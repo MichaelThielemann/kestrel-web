@@ -29,6 +29,12 @@ async function focusTab(id: string) {
   document.getElementById(`${props.idPrefix}-tab-${id}`)?.focus()
 }
 
+function revealFocused(event: FocusEvent) {
+  if (props.orientation === 'vertical') return
+  const target = event.target
+  if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 function onKeydown(event: KeyboardEvent) {
   const ids = props.tabs.map((tab) => tab.id)
   const index = ids.indexOf(props.modelValue)
@@ -62,6 +68,7 @@ export type { TabListItem } from '../../utils/tab-list'
     :aria-orientation="orientation === 'vertical' ? 'vertical' : undefined"
     :data-orientation="orientation"
     @keydown="onKeydown"
+    @focusin="revealFocused"
   >
     <KestrelUiButton
       v-for="tab in tabs"
@@ -87,14 +94,17 @@ export type { TabListItem } from '../../utils/tab-list'
 
 #{$root} .ui-tabs--segmented {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0 var(--k-space-4);
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
   border-block-end: var(--k-line) solid var(--k-border);
 
   &[data-orientation='vertical'] {
     flex-direction: column;
-    flex-wrap: nowrap;
+    overflow: visible;
     gap: 0;
     border-block-end: 0;
     border-inline-start: var(--k-line) solid var(--k-border);
@@ -102,12 +112,15 @@ export type { TabListItem } from '../../utils/tab-list'
 }
 
 #{$root} .ui-tabs--segmented .ui-tabs__item {
+  @include mixins.focus-ring;
+
   display: inline-flex;
+  flex: 0 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   gap: var(--k-space-4);
   min-block-size: var(--k-h-nav);
-  margin-block-end: calc(-1 * var(--k-line));
   padding: 0 var(--k-space-10);
   border: 0;
   border-block-end: var(--k-line-strong) solid transparent;
@@ -125,11 +138,6 @@ export type { TabListItem } from '../../utils/tab-list'
     color: var(--k-text);
   }
 
-  &:focus-visible {
-    outline: var(--k-focus-width) solid var(--k-focus-ring);
-    outline-offset: var(--k-focus-offset);
-  }
-
   &[data-state='on'] {
     border-block-end-color: var(--k-accent);
     color: var(--k-text);
@@ -139,6 +147,7 @@ export type { TabListItem } from '../../utils/tab-list'
 
 #{$root} .ui-tabs--segmented[data-orientation='vertical'] .ui-tabs__item {
   justify-content: flex-start;
+  white-space: normal;
   margin-block-end: 0;
   margin-inline-start: calc(-1 * var(--k-line));
   border-block-end: 0;

@@ -113,6 +113,7 @@ function onTabSelect(id: string) {
 
     &__tablist {
       flex: 0 0 auto;
+      margin-block-end: var(--k-space-8);
     }
 
     &__panel {
