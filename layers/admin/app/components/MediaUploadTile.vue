@@ -21,6 +21,7 @@ const emit = defineEmits<{ dismiss: [id: string]; retry: [id: string] }>()
 const { t } = useT()
 
 const ready = computed(() => props.item.status === 'done')
+const skipped = computed(() => props.item.status === 'skipped')
 const failed = computed(() => props.item.status === 'failed' || props.item.status === 'cancelled' || props.item.status === 'skipped')
 const fallbackIcon = computed(() => (props.item.file.type.startsWith('image/') ? 'image' : 'file-text'))
 const progressValue = computed(() => {
@@ -43,7 +44,23 @@ function retry() {
 
 <template>
   <div ref="root" class="media-upload-tile" tabindex="-1" :data-upload-id="item.id" :aria-busy="!ready && !failed">
-    <div v-if="failed" class="media-upload-tile__failed" :class="{ 'media-upload-tile__failed--muted': state.tone === 'muted' }">
+    <div v-if="skipped" class="media-upload-tile__failed media-upload-tile__failed--muted media-upload-tile__refused">
+      <span class="media-upload-tile__badge media-upload-tile__badge--text">
+        <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
+        <span class="media-upload-tile__clamp">{{ item.shortMessage ?? state.message ?? state.status.text }}</span>
+      </span>
+      <p class="media-upload-tile__name">{{ item.filename }}</p>
+      <KestrelUiButton
+        class="media-upload-tile__dismiss"
+        type="button"
+        variant="ghost"
+        size="sm"
+        icon="x"
+        :aria-label="t('media.upload.dismiss', { name: item.filename })"
+        @click="emit('dismiss', item.id)"
+      />
+    </div>
+    <div v-else-if="failed" class="media-upload-tile__failed" :class="{ 'media-upload-tile__failed--muted': state.tone === 'muted' }">
       <span class="media-upload-tile__thumb-wrap">
         <span class="media-upload-tile__badge" aria-hidden="true"><KestrelUiIcon :name="state.status.icon ?? 'circle-x'" :size="24" /></span>
       </span>
@@ -113,6 +130,7 @@ function retry() {
     border: 1px solid var(--k-border);
     border-radius: var(--k-radius-md);
     padding: var(--k-space-6);
+    position: relative;
   }
 
   .media-upload-tile__thumb-wrap {
@@ -141,6 +159,39 @@ function retry() {
     line-height: var(--k-leading-sm);
     text-align: center;
     padding: var(--k-space-6);
+  }
+
+  .media-upload-tile__refused {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-6);
+    color: var(--k-text-secondary);
+    text-align: center;
+  }
+
+  .media-upload-tile__badge--text {
+    flex-direction: column;
+    gap: var(--k-space-4);
+    align-content: center;
+    justify-items: center;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .media-upload-tile__clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .media-upload-tile__dismiss {
+    position: absolute;
+    inset-block-start: var(--k-space-4);
+    inset-inline-end: var(--k-space-4);
   }
 
   .media-upload-tile__chip {

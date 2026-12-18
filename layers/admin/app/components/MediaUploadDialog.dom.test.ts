@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaUploadDialog from './MediaUploadDialog.vue'
@@ -141,7 +141,25 @@ describe('MediaUploadDialog', () => {
   it('disables the confirm button when every file is too large', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB)], 20 * MiB)
 
-    expect(confirmButton()?.textContent?.trim()).toBe('Upload 0 files')
+    expect(confirmButton()?.textContent?.trim()).toBe(en['media.upload.confirmNone'])
+    expect(confirmButton()?.disabled).toBe(true)
+    expect(dialog().textContent).toContain(en['media.upload.nothingToSend'])
+    expect(dialog().textContent).not.toContain('0 files')
+  })
+
+  it('skips an image over the pixel limit', async () => {
+    const bytes = new Uint8Array(33)
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    new DataView(bytes.buffer).setUint32(16, 8000)
+    new DataView(bytes.buffer).setUint32(20, 7000)
+    const wrapper = await mountSuspended(MediaUploadDialog, {
+      props: { open: true, uploads: [{ file: new File([bytes], 'big.png', { type: 'image/png' }), folder: '' }], folder: '', maxBytes: null, maxPixels: 52_000_000 },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(dialog().textContent).toContain('Too many pixels'))
+    expect(confirmButton()?.textContent?.trim()).toBe(en['media.upload.confirmNone'])
     expect(confirmButton()?.disabled).toBe(true)
   })
 

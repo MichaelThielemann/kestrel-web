@@ -31,7 +31,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
     :tone="view.tone"
   >
     <template #leading>
-      <img v-if="preview" :src="preview" alt="">
+      <img v-if="preview && item.status !== 'skipped'" :src="preview" alt="">
       <KestrelUiIcon v-else :name="fallbackIcon" :size="16" />
     </template>
     <template v-if="retryable || errorId" #actions>

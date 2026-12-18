@@ -117,7 +117,7 @@ describe('uploadRunView', () => {
     const view = run('done', 'done', 'skipped')
 
     expect(view.countText).toBe('media.upload.summary {"done":2,"total":2}, media.upload.countSkipped {"n":1}')
-    expect(view.status).toEqual({ text: 'media.upload.doneCount {"done":2,"total":2}', icon: 'circle-check', tone: 'success' })
+    expect(view.status).toEqual({ text: 'media.upload.uploadedCount {"n":2}', icon: 'circle-check', tone: 'success' })
     expect(view.trail).toBe('media.upload.countSkipped {"n":1}')
     expect(view.bar.tone).toBe('success')
   })

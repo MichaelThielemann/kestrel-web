@@ -124,9 +124,9 @@ describe('MediaUploadPanel', () => {
     const wrapper = await mount([item({ status: 'done', progress: 100 }), item({ status: 'skipped', code: 'TOO_LARGE', message: 'Too large (60.0 MB, limit 20.0 MB)' })])
 
     const live = wrapper.get('[aria-live="polite"]')
-    expect(live.text()).toContain('Done: 1 of 1')
+    expect(live.text()).toContain('1 uploaded')
     expect(live.text()).toContain('1 skipped')
-    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['Done: 1 of 1', '1 skipped'])
+    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1 uploaded', '1 skipped'])
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(true)
     const skipped = wrapper.findAll('.ui-progress-row')[1]
     expect(skipped?.classes()).toContain('ui-progress-row--muted')

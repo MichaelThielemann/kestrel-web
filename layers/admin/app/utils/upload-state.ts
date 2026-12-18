@@ -183,7 +183,7 @@ function finishedStatus(summary: UploadSummary, variants: VariantTally, t: Trans
   if (summary.failed) return { text: t('media.upload.finished'), icon: 'circle-x', tone: 'danger' }
   if (summary.cancelled) return { text: t('media.upload.finished'), icon: 'x', tone: 'muted' }
   if (summary.total === 0) return { text: t('media.upload.noneUploaded'), icon: 'minus', tone: 'muted' }
-  const text = t('media.upload.doneCount', { done: summary.done, total: summary.total })
+  const text = summary.skipped ? t('media.upload.uploadedCount', { n: summary.done }) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
   if (variants.failed) return { text, icon: 'triangle-alert', tone: 'warning' }
   if (variants.stalled) return { text, icon: 'clock', tone: 'muted' }
   return { text, icon: 'circle-check', tone: 'success' }

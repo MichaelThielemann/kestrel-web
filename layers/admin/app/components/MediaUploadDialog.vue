@@ -25,10 +25,14 @@ watch(() => props.open, (o) => { if (o) { origin.value = 'human'; tool.value = '
 const sizes = ref(new Map<File, ImageDimensions | null>())
 let alive = true
 onUnmounted(() => { alive = false })
+const reading = ref(false)
 watch(() => [props.uploads, props.maxPixels] as const, async ([uploads, maxPixels]) => {
   if (maxPixels === null || maxPixels === undefined) return
+  reading.value = true
   const read = await Promise.all(uploads.map(async (u) => [u.file, await imageDimensions(u.file)] as const))
-  if (alive) sizes.value = new Map(read)
+  if (!alive || uploads !== props.uploads) return
+  sizes.value = new Map(read)
+  reading.value = false
 }, { immediate: true })
 
 const rows = computed(() => props.uploads.map((u) => {
@@ -44,10 +48,15 @@ const rows = computed(() => props.uploads.map((u) => {
   }
 }))
 const sendable = computed(() => rows.value.filter((r) => !r.tooLarge).length)
-const confirmLabel = computed(() => (sendable.value === 1 ? t('media.upload.confirmOne') : t('media.upload.confirmCount', { n: sendable.value })))
+const confirmLabel = computed(() => {
+  if (reading.value) return t('media.upload.checking')
+  if (sendable.value === 0) return t('media.upload.confirmNone')
+  return sendable.value === 1 ? t('media.upload.confirmOne') : t('media.upload.confirmCount', { n: sendable.value })
+})
 const description = computed(() => {
   const folder = folderOrigin(props.folder, t('media.topLevel'))
-  const sending = sendable.value === 1 ? t('media.upload.descOne', { folder }) : t('media.upload.descCount', { n: sendable.value, folder })
+  if (reading.value) return t('media.upload.checkingDesc', { folder })
+  const sending = sendable.value === 0 ? t('media.upload.nothingToSend') : sendable.value === 1 ? t('media.upload.descOne', { folder }) : t('media.upload.descCount', { n: sendable.value, folder })
   const skipped = rows.value.length - sendable.value
   const refused = props.refusal?.names.length ?? 0
   const parts = [sending]
@@ -96,7 +105,7 @@ function confirm() {
       </ul>
     </div>
     <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
-    <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')">
+    <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
       <li v-for="(row, i) in rows" :key="i">
         <KestrelUiProgressRow
           :title="row.upload.file.name"
@@ -127,7 +136,7 @@ function confirm() {
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :disabled="busy || !sendable" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
