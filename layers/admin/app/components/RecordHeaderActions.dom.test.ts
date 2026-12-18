@@ -33,18 +33,34 @@ const baseProps = {
   publicUrl: '',
 }
 
-function stubMatchMedia(matches: boolean) {
-  const base: MediaQueryList = {
-    matches,
-    media: '',
+type Viewport = 'desktop' | 'compact' | 'phone'
+
+function stubMatchMedia(viewport: Viewport | boolean) {
+  const width = viewport === true ? 'phone' : viewport === false ? 'desktop' : viewport
+  const answers: Record<string, boolean> = {
+    '(max-width: 640px)': width === 'phone',
+    '(max-width: 1399px)': width !== 'desktop',
+  }
+  window.matchMedia = (media: string) => ({
+    matches: answers[media] ?? false,
+    media,
     onchange: null,
     addListener: () => {},
     removeListener: () => {},
     addEventListener: () => {},
     removeEventListener: () => {},
     dispatchEvent: () => false,
-  }
-  window.matchMedia = (media: string) => ({ ...base, media })
+  })
+}
+
+async function openCompactMenu(props: Record<string, unknown>) {
+  stubMatchMedia('compact')
+  const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  await nextTick()
+  await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+  await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+  return { wrapper, items: Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')) }
 }
 
 describe('RecordHeaderActions', () => {
@@ -188,5 +204,35 @@ describe('RecordHeaderActions', () => {
     expect(button(en['editor.conflictRecreate'])?.attributes('type')).toBe('submit')
     expect(button(en['common.delete'])?.attributes('disabled')).toBeDefined()
     expect(button(en['common.publish'])?.attributes('disabled')).toBeDefined()
+  })
+
+  describe('between phone and wide desktop', () => {
+    it('keeps cancel as a button and moves history, duplicate and delete into the menu', async () => {
+      const { wrapper, items } = await openCompactMenu({ canDuplicate: true })
+      expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['editor.duplicate'], en['common.delete']])
+      const cancel = wrapper.findAll('button').find((el) => el.text() === en['common.cancel'])
+      await cancel!.trigger('click')
+      expect(wrapper.emitted('cancel')).toEqual([[]])
+    })
+
+    it('asks the page to delete from the menu', async () => {
+      const { wrapper, items } = await openCompactMenu({})
+      items.find((el) => el.textContent === en['common.delete'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await vi.waitFor(() => expect(wrapper.emitted('delete')).toEqual([[]]))
+    })
+
+    it.each([['gone', { gone: true }], ['deleting', { deleting: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
+      const { items } = await openCompactMenu(props)
+      const remove = items.find((el) => el.textContent === en['common.delete'])
+      expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
+    })
+  })
+
+  it('shows no separator before undo and redo when no action stands before them', async () => {
+    stubMatchMedia('desktop')
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, showHistory: false, canDelete: false }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    expect(wrapper.findAll('.record-actions__sep')).toHaveLength(1)
   })
 })
