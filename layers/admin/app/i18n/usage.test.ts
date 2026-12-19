@@ -89,6 +89,8 @@ const UNREFERENCED = [
   'field.media.move_earlier',
   'field.media.move_later',
   'field.media.moved',
+  'field.media.replace',
+  'field.media.select',
   'filter.bool.false',
   'filter.bool.true',
   'filter.op.contains',

@@ -17,13 +17,15 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
 
 const api = useAdminApi()
 const capabilities = useCapabilities()
-const { t } = useT()
+const { t, lang } = useT()
 const options = computed(() => {
   const field = props.field
   return fieldIs(field, 'media') ? field.options : undefined
@@ -84,7 +86,13 @@ onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
 const viewOnly = useViewOnly()
-const pickLabel = computed(() => (multiple.value ? t('field.media.add') : resolved.value.length ? t('field.media.replace') : t('field.media.select')))
+const canLibrary = computed(() => capabilities.has('listMediaFolders'))
+const canUpload = computed(() => capabilities.has('uploadMedia'))
+const counter = computed(() => (multiple.value && !viewOnly.value && ids.value.length ? t(`field.media.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length }) : undefined))
+const altMissing = (id: string) => {
+  const item = meta.value[id]
+  return !!item && item.contentType.startsWith('image/') && !(item.alt ?? '').trim()
+}
 const listed = computed(() => (loadFailed.value ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
 async function refresh(id: string) {
@@ -102,6 +110,27 @@ const storedHint = computed(() => (resolved.value.some((r) => r.item !== null &&
 const trashedHint = computed(() => (resolved.value.some((r) => r.item === null && trashed.value[r.id] !== undefined) ? t('field.media.trashedHint') : ''))
 
 const initialFolder = computed(() => (resolved.value.length ? commonFolder(resolved.value.map((r) => r.item?.folder ?? '')) : undefined))
+
+const uploadNotice = ref('')
+const intake = useMediaFieldUpload({
+  accept: () => accept.value,
+  multiple: () => multiple.value,
+  folder: () => initialFolder.value ?? '',
+  snapshot: () => JSON.stringify(model.value ?? null),
+  onUploaded(items, unchanged) {
+    processingError.value = ''
+    for (const item of items) meta.value[item.id] = item
+    if (multiple.value) {
+      const added = items.map((item) => item.id).filter((id) => !ids.value.includes(id))
+      model.value = [...ids.value, ...added]
+    } else if (unchanged) model.value = items[items.length - 1]?.id ?? null
+    else uploadNotice.value = t('field.media.uploadKept')
+  },
+})
+function onFiles(files: File[]) {
+  uploadNotice.value = ''
+  intake.offer(files)
+}
 
 const cropItem = ref<MediaItem | null>(null)
 const cropOpen = ref(false)
@@ -123,6 +152,9 @@ const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 const missingIds = computed(() => listed.value.filter((r) => r.item === null).map((r) => r.id))
+const altMissingIds = computed(() => listed.value.filter((r) => altMissing(r.id)).map((r) => r.id))
+const warnedIds = computed(() => [...missingIds.value, ...altMissingIds.value])
+const altLabels = computed(() => Object.fromEntries(altMissingIds.value.map((id) => [id, t('field.media.altMissing')])))
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
   model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
@@ -130,6 +162,7 @@ function moveItem(from: number, to: number) {
 
 async function onConfirm(picked: string[]) {
   processingError.value = ''
+  uploadNotice.value = ''
   const newIds = picked.filter((id) => !ids.value.includes(id))
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
@@ -157,11 +190,13 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :required="required" :counter="counter">
     <template #default="f">
       <div class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="intake.problem.value" variant="warning" data-test="media-intake-problem">{{ intake.problem.value }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{ uploadNotice }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailed" variant="warning">
           <p class="field-media__failed">{{ t('field.media.loadFailed') }}</p>
@@ -174,7 +209,8 @@ async function onConfirm(picked: string[]) {
           :label="name"
           :reorderable="!disabled"
           :removable="!disabled"
-          :warnings="missingIds"
+          :warnings="warnedIds"
+          :warning-labels="altLabels"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           @move="moveItem"
@@ -190,7 +226,7 @@ async function onConfirm(picked: string[]) {
             <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
           </template>
           <template #actions="{ item }">
-            <span v-if="canCrop(itemOf(item.key))" class="field-media__row-action">
+            <span v-if="canCrop(itemOf(item.key)) && !viewOnly" class="field-media__row-action">
               <KestrelUiTooltip>
                 <KestrelUiButton variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
                 <template #content>{{ t('mediaCrop.openFor', { name: item.label }) }}</template>
@@ -198,33 +234,39 @@ async function onConfirm(picked: string[]) {
             </span>
           </template>
         </KestrelUiSortList>
-        <ul v-else-if="listed.length" class="field-media__items">
-          <li v-for="r in listed" :key="r.id" class="field-media__item">
-            <KestrelMediaThumb :path="r.item?.path ?? null" class="field-media__thumb" :content-type="r.item?.contentType" :alt="r.item?.alt ?? r.item?.filename ?? ''" />
-            <span class="field-media__filename">{{ nameOf(r.id, r.item) }}</span>
-            <span v-if="!r.item && trashed[r.id] !== undefined" class="field-media__trashed">{{ t('field.media.trashed') }}</span>
-            <KestrelUiButton v-if="r.item && canCrop(r.item)" variant="icon" class="field-media__crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: nameOf(r.id, r.item) })" @click="r.item && openCrop(r.item)"><KestrelUiIcon name="crop" size="1rem" /></KestrelUiButton>
-            <KestrelUiButton v-if="!disabled" variant="icon" class="field-media__remove" :aria-label="t('field.media.remove', { name: nameOf(r.id, r.item) })" @click="removeId(r.id)"><KestrelUiIcon name="x" size="1rem" /></KestrelUiButton>
-          </li>
-        </ul>
+        <KestrelFieldMediaSingleRow
+          v-for="r in (multiple ? [] : listed)" :key="r.id" :item="r.item" :name="name" :trashed-name="trashed[r.id]" :disabled="disabled" :readonly="viewOnly"
+          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="f.id" :describedby="f['aria-describedby']" :invalid="!!error"
+          @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
+        />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" :model-value="t('field.media.empty')" readonly :aria-describedby="f['aria-describedby']" />
-        <p v-else-if="!ids.length" class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <p v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <KestrelFieldMediaDropzone
+          v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error"
+          :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
+        />
         <KestrelUiButton
-          v-if="!disabled && capabilities.has('listMediaFolders')"
+          v-if="multiple && ids.length && !disabled && canLibrary"
           :id="f.id"
           type="button"
           variant="secondary"
+          icon="plus"
           class="field-media__pick"
-          :aria-label="name ? `${pickLabel}, ${name}` : undefined"
+          :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="f['aria-describedby']"
           @click="pickerOpen = true"
         >
-          {{ pickLabel }}
+          {{ t('field.media.add') }}
         </KestrelUiButton>
+        <KestrelMediaUploadRow v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" @retry="intake.retry" />
       </div>
       <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="openingSizes" @saved="onFramed" />
       <KestrelMediaPicker v-model:open="pickerOpen" :multiple="multiple" :accept="accept" :initial-folder="initialFolder" :initial-selected="ids" @confirm="onConfirm" />
+      <KestrelMediaUploadDialog
+        :open="intake.dialogOpen.value" :uploads="intake.pending.value" :folder="initialFolder ?? ''" :max-bytes="intake.maxUploadBytes.value" :refusal="intake.refusal.value" :types="intake.types.value"
+        @confirm="intake.confirm" @update:open="intake.onDialogOpen"
+      />
     </template>
   </KestrelUiField>
 </template>
@@ -233,69 +275,21 @@ async function onConfirm(picked: string[]) {
 .field-media { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
 .field-media__list { align-self: stretch; }
 .field-media__read { align-self: stretch; }
+.field-media__upload { align-self: stretch; }
+.field-media__pick { align-self: stretch; }
 .field-media__pick[aria-invalid='true'] { border-color: var(--k-danger); box-shadow: inset 0 0 0 var(--k-line) var(--k-danger); }
 .field-media__pick[aria-invalid='true']:focus { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
 .field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
 .field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
 .field-media__row-action { display: inline-flex; }
-.field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
-.field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
-.field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
-.field-media__items { display: flex; flex-wrap: wrap; gap: var(--k-space-6); list-style: none; margin: 0; padding: 0; }
-.field-media__item { position: relative; display: flex; flex-direction: column; gap: var(--k-space-4); width: 80px; }
-.field-media__thumb { width: 80px; height: 80px; object-fit: cover; border-radius: var(--k-radius-md); background: var(--k-bg-canvas); border: 1px solid var(--k-border); }
-.field-media__filename { max-width: 80px; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-media__trashed {
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
   color: var(--k-warning-text);
 }
-
-.field-media__crop,
-.field-media__remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 1.75rem;
-  height: 1.75rem;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--k-radius-full);
-  background: var(--k-media-scrim);
-  color: var(--k-on-media);
-  box-shadow: 0 0 0 1px var(--k-media-edge);
-  cursor: pointer;
-  line-height: 1;
-  transition: background var(--k-duration) var(--k-ease),
-    transform var(--k-duration) var(--k-ease),
-    box-shadow var(--k-duration) var(--k-ease);
-}
-.field-media__crop { top: calc(80px - 1.75rem - 4px); }
-@media (hover: hover) {
-  .field-media__crop:hover {
-    background: var(--k-accent);
-    color: var(--k-on-accent);
-    box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
-    transform: scale(1.08);
-  }
-  .field-media__remove:hover {
-    background: var(--k-danger);
-    color: var(--k-on-danger);
-    box-shadow: 0 0 0 1px var(--k-media-edge-strong), var(--k-shadow-popover);
-    transform: scale(1.08);
-  }
-}
-.field-media__crop:focus-visible,
-.field-media__remove:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
-@media (prefers-reduced-motion: reduce) {
-  .field-media__crop,
-  .field-media__remove { transition: none; }
-  .field-media__crop:hover,
-  .field-media__remove:hover { transform: none; }
-}
-
+.field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
+.field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
+.field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
 .field-media__failed { margin: 0 0 var(--k-space-6); }
 .field-media__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); margin: 0; }
 </style>

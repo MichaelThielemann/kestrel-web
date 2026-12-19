@@ -296,17 +296,23 @@ the reason.
 ### The media field
 
 `media` (from `mediaField`, or a collection's `ref(media)`) stores media ids, one or a list with
-`multiple`. `field/Media.vue` resolves the chosen ids through `listMedia` and shows each as a tile with
-its name and a remove button; a button below opens the
-picker over the library. Neither the remove nor the picker button appears on a read-only field. An id
-whose item went to the trash keeps its tile, marked as in the trash, with a hint above the list.
+`multiple`. `field/Media.vue` resolves the chosen ids through `listMedia`. An empty field is a dashed drop zone with
+the buttons "Library", which opens the picker over the library, and "Upload". A file dropped on the zone or chosen
+with "Upload" goes through the upload dialog (origin, size and type checks), is stored in the library and enters the
+field in one step; a failed upload stays below the zone with its error id and a retry. The upload button and the drop
+text show only for a caller who may upload, the library button only for one who may browse. A field with a single
+file refuses several dropped files. A chosen single file is one row: preview, name, size and dimensions, and icon
+buttons for the crop, for replacing it by another file from the library, and for removing it; an image without
+alt text gets the line "Alt text missing" below the row. Neither the buttons nor the zone appear on a read-only
+field. An id whose item went to the trash keeps its row, marked as in the trash, with a hint above the list.
 When the library cannot be reached while a pick is confirmed, the field keeps its value and shows a message above
 the list asking to choose again, with the error id of the failed request. When the first lookup
-of the chosen items fails, the field shows a warning with a "Reload" button instead of tiles it cannot name; the
+of the chosen items fails, the field shows a warning with a "Reload" button instead of rows it cannot name; the
 stored value stays, and the next change of the field or media event looks the items up again as well.
 
-With `multiple`, the field lists the chosen files as rows with a thumbnail, the file name, a crop button where the
-image can be framed, up and down arrows and a remove button. A row moves by its arrows, by dragging its grip, or
+With `multiple`, the field shows the number of files in the label row and lists the chosen files as rows with a
+thumbnail, the file name, a crop button where the image can be framed, up and down arrows and a remove button; an
+image without alt text carries a warning icon of that name; "Add media" below the list opens the picker. A row moves by its arrows, by dragging its grip, or
 from the keyboard: Space on the grip lifts it, the arrow keys move it, Space drops it and Escape puts it back; a
 screen reader hears each move. The stored value stays an array of media ids in the order of the rows, so no option
 is needed. While some files of the field cannot be loaded, a move works on the ids in the stored value, and the files

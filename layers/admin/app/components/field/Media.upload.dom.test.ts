@@ -1,0 +1,152 @@
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed } from 'vue'
+import type { VueWrapper } from '@vue/test-utils'
+import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
+import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { en } from '#kestrel-admin/i18n/en'
+import type { ApiRoute } from '../../utils/capabilities'
+import FieldMedia from './Media.vue'
+
+function stubMatchMedia() {
+  const base: MediaQueryList = {
+    matches: false, media: '', onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  }
+  window.matchMedia = (media: string) => ({ ...base, media })
+}
+
+const { schema, uploads } = vi.hoisted(() => {
+  const schema: AdminSchema = {
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } },
+  }
+  const uploads: { sent: string[]; resolve: ((item: unknown) => void) | null; reject: ((error: unknown) => void) | null } = { sent: [], resolve: null, reject: null }
+  return { schema, uploads }
+})
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+mockNuxtImport('useUploadTransport', () => () => (_route: ApiRoute, body: FormData) => {
+  const file = body.get('file')
+  uploads.sent.push(file instanceof File ? file.name : '')
+  return new Promise((resolve, reject) => { uploads.resolve = resolve; uploads.reject = reject })
+})
+
+const stored = (id: string, filename: string): MediaItem => ({
+  id, filename, folder: '', contentType: 'image/png', size: 10, path: `/media/${id}/${filename}`, available: true,
+  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 10, height: 10,
+  alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 1, error: 0, failed: 0 }, focus: null,
+  framing: { focus: null, crops: {}, width: 10, height: 10, ratios: [] },
+})
+
+const single: FieldDef = { type: 'media', label: 'Image', options: { multiple: false, accept: 'image' } }
+const many: FieldDef = { type: 'media', label: 'Gallery', options: { multiple: true, accept: 'any' } }
+const unregister: (() => void)[] = []
+
+beforeEach(() => {
+  stubMatchMedia()
+  uploads.sent = []
+  uploads.resolve = null
+  uploads.reject = null
+  unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
+})
+afterEach(() => {
+  unregister.splice(0).forEach((u) => u())
+  document.body.innerHTML = ''
+})
+
+const png = (name: string) => new File(['x'], name, { type: 'image/png' })
+const dialog = () => document.body.querySelector('[role="dialog"]')
+const confirmButton = () => Array.from(document.body.querySelectorAll('[role="dialog"] button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+
+async function drop(wrapper: VueWrapper, files: File[]) {
+  await wrapper.get('[data-test="media-dropzone"]').trigger('drop', { dataTransfer: { types: ['Files'], files } })
+}
+
+describe('field/Media direct upload', () => {
+  it('confirms a dropped file in the upload dialog, uploads it and stores it in the field', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('hero.png'))
+
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.sent).toEqual(['hero.png']))
+    await vi.waitFor(() => expect(wrapper.find('.media-upload-row').exists()).toBe(true))
+
+    uploads.resolve?.(stored('n1', 'hero.png'))
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([['n1']]))
+    wrapper.unmount()
+  })
+
+  it('appends the uploaded files to those a field with several files holds', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: many, name: 'Gallery', locale: 'en', modelValue: [] }, attachTo: document.body })
+    await drop(wrapper, [png('one.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+    uploads.resolve?.(stored('n1', 'one.png'))
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([[['n1']]]))
+    wrapper.unmount()
+  })
+
+  it('says so and sends nothing when the file is not of an accepted type', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [new File(['x'], 'notes.txt', { type: 'text/plain' })])
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-intake-problem"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-intake-problem"]').text()).toContain('Only')
+    expect(wrapper.get('[data-test="media-intake-problem"]').classes()).toContain('ui-alert--warning')
+    expect(dialog()).toBeNull()
+    expect(uploads.sent).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('refuses several files for a field that takes one', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [png('a.png'), png('b.png')])
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-intake-problem"]').text()).toBe(en['field.media.oneFile']))
+    expect(dialog()).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('keeps the choice made while a single file was uploading and says so', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+
+    await wrapper.setProps({ modelValue: 'chosen' })
+    uploads.resolve?.(stored('n1', 'hero.png'))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-upload-kept"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(en['field.media.uploadKept'])
+    expect(wrapper.get('[data-test="media-upload-kept"]').classes()).toContain('ui-alert--warning')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('keeps a failed upload in the field with its retry and leaves the value alone', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.reject).not.toBeNull())
+    uploads.reject?.(Object.assign(new Error('The server is unreachable.'), { status: 0, name: 'ApiError', data: { error: 'The server is unreachable.', code: 'NETWORK' } }))
+    await vi.waitFor(() => expect(wrapper.find('.media-upload-row').text()).toContain('hero.png'))
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('ignores a drag that carries no files', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await wrapper.get('[data-test="media-dropzone"]').trigger('drop', { dataTransfer: { types: ['text/plain'], files: [] } })
+    expect(dialog()).toBeNull()
+    expect(wrapper.find('[data-test="media-intake-problem"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -31,7 +31,7 @@ const { schema, apiHandler } = vi.hoisted(() => {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [],
     features: [],
-    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' } },
+    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } },
   }
   const apiHandler = { fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }) }
   return { schema, apiHandler }
@@ -76,7 +76,7 @@ describe('field/Media load watch', () => {
 
   it('offers the library only to a caller who may browse it', async () => {
     const browse = schema.capabilities.listMediaFolders
-    const pickButton = (wrapper: { findAll: (selector: string) => Array<{ text: () => string }> }) => wrapper.findAll('button').some((button) => button.text() === en['field.media.select'] || button.text() === en['field.media.add'])
+    const pickButton = (wrapper: { findAll: (selector: string) => Array<{ text: () => string }> }) => wrapper.findAll('button').some((button) => button.text() === en['field.media.library'] || button.text() === en['field.media.add'])
     const allowed = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: null } })
     expect(pickButton(allowed)).toBe(true)
     delete schema.capabilities.listMediaFolders
@@ -88,10 +88,11 @@ describe('field/Media load watch', () => {
     }
   })
 
-  it('names the pick button by its visible text, followed by the field name', async () => {
+  it('names the library and upload buttons by their visible text, followed by the field name', async () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'Image', locale: 'en', modelValue: null } })
-    const button = wrapper.findAll('button').find((el) => el.text() === en['field.media.select'])
-    expect(button?.attributes('aria-label')).toBe(`${en['field.media.select']}, Image`)
+    const named = (text: string) => wrapper.findAll('button').find((el) => el.text() === text)
+    expect(named(en['field.media.library'])?.attributes('aria-label')).toBe(`${en['field.media.library']}, Image`)
+    expect(named(en['field.media.upload'])?.attributes('aria-label')).toBe(`${en['field.media.upload']}, Image`)
   })
 
   it('keeps a stored unavailable id and shows a hint instead of removing it', async () => {

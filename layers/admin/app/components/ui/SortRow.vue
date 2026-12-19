@@ -17,6 +17,7 @@ const props = defineProps<{
   dropBefore?: boolean
   dropAfter?: boolean
   warning?: boolean
+  warningLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -78,9 +79,9 @@ function step(dir: -1 | 1) {
     <KestrelUiTooltip v-if="warning" touch>
       <span class="ui-sort-row__warning" tabindex="0">
         <UiIcon name="triangle-alert" :size="16" />
-        <span class="ui-sort-row__vh">{{ t('sortList.warning') }}</span>
+        <span class="ui-sort-row__vh">{{ warningLabel ?? t('sortList.warning') }}</span>
       </span>
-      <template #content>{{ t('sortList.warning') }}</template>
+      <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
     </KestrelUiTooltip>
     <slot name="actions" />
     <KestrelUiTooltip v-if="reorderable && total > 1">

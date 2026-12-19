@@ -4,6 +4,11 @@
 
 ### Breaking
 
+- The buttons of a media field have new accessible names. An empty field offers "Library, <field name>" and "Upload,
+  <field name>" instead of "Select media, <field name>", a field with several files "Add media, <field name>", and a
+  single file "Replace <file name>" instead of "Replace, <field name>". Upgrade rule: tests that find the picker button
+  by its name use the new names; find the replace button of a single file by the role `button` and the name
+  "Replace <file name>".
 - `KestrelUiSelect` opens its options in a listbox popover instead of the browser's native list: 30 px options, the
   chosen one in semibold with a check, tokens and dark mode, as wide as the field and as wide as the viewport on a
   phone, scrollable within it. It keeps the native keyboard behaviour (arrows, Home and End, typing to jump, Enter,
@@ -235,6 +240,12 @@
   panel take the height of the page. The admin strings `delivery.status*`, `refs.pill*`, `migrations.pill*`,
   `events.queueTitle` and `events.pill*`, `images.pill*`, `media.reconcile.pill*` and `replication.statusTitle`,
   `replication.restoreTitle`, `replication.pointsTitle` and `replication.pill*` are new.
+- An empty media field is a dashed drop zone with the buttons "Library" and "Upload". A file dropped on the zone or
+  chosen with "Upload" goes through the upload dialog (origin, size and type checks) and is stored in the library
+  and in the field in one step; a failed upload stays in the field with its retry. A field that takes one file
+  refuses several, and files of a type the field does not accept are named in the dialog or refused.
+- `KestrelUiSortList` takes `warningLabels`, the words a warned row says (to the screen reader and in its tooltip)
+  by item key; a row without an entry still says "Needs attention".
 - The media library shows a detail column beside the file list from 64 rem on: preview, type, size, dimensions,
   upload date, the file name and the alt text of the default language as inputs, where the file is used, a download
   link, delete, and "All details", which opens the viewer. Below 64 rem "Details" in the selection bar opens the same
@@ -817,9 +828,18 @@
   `delivery.repairPanelTitle`, `images.jobFailedHint`, `images.pillJobFailed`, `images.pillConflict` and
   `images.pillPending`. A system tab that is still loading shows a loading line (`system.loading`) in its panel instead
   of leaving the page blank.
+- A media field shows a chosen file as one row: 32 px preview, file name, size and dimensions (or type), and icon
+  buttons for the crop, for replacing it by another file from the library, and for removing it. An image without
+  alt text in the library gets the line "No alt text in the media library" below its row, and a row of a list the
+  warning icon of that name, whatever other fields the block holds. A field with several files shows its count in the label row
+  and adds files with "+ Add media". A read-only field shows its files without crop, replace or remove buttons. A
+  refused file (wrong type, several files for a single field) is a warning, not an error. A file uploaded into a
+  single field replaces the value only if the field still holds what it held when the upload started; otherwise the
+  choice stays and the field says so.
 - A click on a file in the media library selects only that file from 64 rem on, so the detail column follows it;
-  Ctrl or Cmd, Shift and the checkboxes still extend the selection, and below 64 rem a click toggles as before. The
-  title bar shows the number of files in the library.
+  Ctrl or Cmd, Shift and the checkboxes still extend the selection, and below 64 rem a click toggles as before. While
+  the column shows the one selected file, the filter bar stays where it is instead of giving way to the selection
+  bar. From 64 rem on the title bar shows the number of files in the library.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,

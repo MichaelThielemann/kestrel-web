@@ -1,0 +1,80 @@
+import { computed, ref } from 'vue'
+import type { MediaItem, Provenance } from '#kestrel-admin/types/api'
+import type { PendingUpload } from '../utils/dnd'
+import { acceptLabel } from '../utils/media-accept'
+import type { UploadRefusal } from './useMediaIntake'
+import { useMediaUpload, type UploadItem } from './useMediaUpload'
+import { matchesMediaAccept, mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
+import { useT } from '#kestrel-admin/composables/useT'
+
+export interface UseMediaFieldUploadOptions {
+  accept: () => MediaAccept
+  multiple: () => boolean
+  /** The library folder the files go to. */
+  folder: () => string
+  /** The field's value as text; a batch is handed over as unchanged only while it still reads the same as when the upload was confirmed. */
+  snapshot: () => string
+  /** Called with the stored files once every upload of a batch has settled; `unchanged` is false when the field changed meanwhile. */
+  onUploaded: (items: MediaItem[], unchanged: boolean) => void
+}
+
+/** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry. */
+export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
+  const { t } = useT()
+  const dialogOpen = ref(false)
+  const pending = ref<PendingUpload[]>([])
+  const refusal = ref<UploadRefusal | null>(null)
+  const problem = ref('')
+  const stored: MediaItem[] = []
+  let refusals = 0
+  let startedWith = ''
+
+  const upload = useMediaUpload({
+    onReady: (item) => { if (item.result) stored.push(item.result) },
+    onSettled: ({ stopped }) => {
+      if (stopped || !stored.length) return
+      options.onUploaded(stored.splice(0), options.snapshot() === startedWith)
+    },
+  })
+
+  const patterns = computed(() => mediaAcceptPatterns(options.accept()))
+  const types = computed(() => (patterns.value ? acceptLabel(t, patterns.value) : ''))
+  const shown = computed<UploadItem[]>(() => upload.queue.value.filter((item) => item.status !== 'done'))
+
+  function offer(files: File[]) {
+    problem.value = ''
+    refusal.value = null
+    if (!files.length) return
+    if (!options.multiple() && files.length > 1) {
+      problem.value = t('field.media.oneFile')
+      return
+    }
+    const accepted = files.filter((file) => matchesMediaAccept(file.type, patterns.value))
+    const refused = files.filter((file) => !accepted.includes(file))
+    if (!accepted.length) {
+      problem.value = t('media.pick.typeRefused', { types: types.value })
+      return
+    }
+    if (refused.length) refusal.value = { id: ++refusals, names: refused.map((file) => file.name), quiet: false }
+    void upload.ensureUploadLimit()
+    pending.value = accepted.map((file) => ({ file, folder: options.folder() }))
+    dialogOpen.value = true
+  }
+
+  function confirm(provenance: Provenance) {
+    dialogOpen.value = false
+    const batch = pending.value
+    pending.value = []
+    startedWith = options.snapshot()
+    void upload.enqueueUploads(batch, provenance)
+  }
+
+  function onDialogOpen(open: boolean) {
+    if (open) return
+    dialogOpen.value = false
+    pending.value = []
+    refusal.value = null
+  }
+
+  return { dialogOpen, pending, refusal, problem, types, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, maxUploadBytes: upload.maxUploadBytes }
+}

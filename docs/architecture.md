@@ -1019,7 +1019,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   including empty folders and implied ancestors), plus navigation state.
 - Origin label. In the library, a file whose provenance is disclosed (anything but human-made) carries a small
   label: in the top right corner of the grid thumbnail, clear of the checkbox and the menu button at the left,
-  and beside the filename in the table. The picker (`pick`) and the media field's tiles show none, so
+  and beside the filename in the table. The picker (`pick`) and the media field's rows show none, so
   nothing covers the remove and crop buttons there.
 - Detail column. `MediaDetailColumn.vue` sits beside the listing of the library page (not in the picker) from 64 rem
   on and shows `MediaDetail.vue` for the one selected file: preview, facts, the file name and the alt text of the

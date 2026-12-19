@@ -40,7 +40,7 @@ test("the media picker reopens in the folder the user last browsed", async ({ pa
   await page.getByRole("button", { name: "Block hinzufügen" }).click();
   await page.getByRole("searchbox", { name: "Blöcke durchsuchen" }).fill("Bild");
   await page.getByRole("button", { name: "Bild hinzufügen" }).click();
-  await page.getByRole("region", { name: "Block-Felder" }).getByRole("button", { name: "Bild" }).click();
+  await page.getByRole("region", { name: "Block-Felder" }).getByRole("button", { name: "Mediathek, Bild" }).click();
   const picker = page.getByRole("dialog", { name: "Datei auswählen" });
   await expect(picker.getByRole("treeitem", { name: /^kampagnen/, selected: true })).toBeVisible();
 });
@@ -60,7 +60,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await expect(page.getByRole("button", { name: /^teaser\.png/ })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(`/admin/pages/${seed.news}?locale=de`);
-  await page.getByRole("button", { name: "Share-Bild" }).click();
+  await page.getByRole("button", { name: "Mediathek, Share-Bild" }).click();
   const picker = page.getByRole("dialog", { name: "Datei auswählen" });
   await picker.getByRole("button", { name: /^teaser\.png/ }).click();
   await picker.getByRole("button", { name: "Auswahl verwenden" }).click();

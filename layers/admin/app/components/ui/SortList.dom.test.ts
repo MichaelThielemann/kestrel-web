@@ -148,4 +148,12 @@ describe('KestrelUiSortList', () => {
     expect(wrapper.get('li[data-key="c"]').text()).toContain(en['sortList.warning'])
     wrapper.unmount()
   })
+
+  it('names a warned entry by the label given for it and keeps the standard one for the others', async () => {
+    const wrapper = await mountList({ warnings: ['b', 'c'], warningLabels: { b: 'Alt text missing' } })
+    await nextTick()
+    expect(wrapper.get('li[data-key="b"] .ui-sort-row__warning').text()).toBe('Alt text missing')
+    expect(wrapper.get('li[data-key="c"] .ui-sort-row__warning').text()).toBe(en['sortList.warning'])
+    wrapper.unmount()
+  })
 })
