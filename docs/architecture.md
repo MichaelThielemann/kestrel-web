@@ -1264,15 +1264,20 @@ Kit inventory:
   exposed.
 - `DatePicker.vue` / `DateRangePicker.vue` / `TimeInput.vue` — ISO date, date-range and time entry; the two pickers
   take `invalid`, `warning`, `disabled`, `readonly` and `timeZone` (IANA name that Today and Now read, default the
-  browser's zone). The calendar ends in a footer: Today and Clear for a date and a range; for a date with a time a
-  `TimeInput` with Now, then Clear and Apply, where the chosen day and time are a draft until Apply. Apply waits for a
-  day and a valid time; Clear acts at once; a read-only picker has no footer. The date picker writes
+  browser's zone). The calendar ends in a footer: Today and Clear for a date, Clear for a date with a time (or one
+  end of a range); a read-only picker has no footer. A date with a time (and each end of a range of mode `datetime`) is
+  two fields side by side: the date with its calendar button, and a `TimeInput` with a Now button that fills both in
+  the zone. Picking a day in the calendar keeps the time, or puts 00:00 (range From) or 23:59 (range To) there; the
+  single picker moves the focus to an empty time field instead. A day without a time, or a time without a day, is not a
+  value: the picker writes `null`, emits `incomplete` (a typed time that is no time of day counts too) and names the
+  missing part in the error tone once the focus has left the pair or the `reveal` prop is set, with `invalid` on both
+  fields; the field components (`field/Datetime.vue`, `field/DateRange.vue`) report it to the form through
+  `useHeldInput()`, which refuses saving until both parts are set or both are empty. The date picker writes
   `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`. `TimeInput` is a text field that reads a typed time (`9`, `930`, `9:30`,
   `09.30`) as `HH:MM` on blur or Enter, and only after an edit, never while read-only or disabled; its clock button
   opens a list of times `step` minutes apart (default 30). A text that is no time keeps the value, marks the field
   invalid with a message under it and emits `invalid` (`false` again once the text is a time or the bound value is set);
-  `showModel()`, exposed, shows the bound value again and drops a pending typed text. The date picker calls it on Now
-  and names a missing time in the time row, linked to Apply by `aria-describedby`. `field/Datetime.vue` holds back the
+  `showModel()`, exposed, shows the bound value again and drops a pending typed text. The date picker calls it on Now. `field/Datetime.vue` holds back the
   field's own error while its time is typed invalid.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
   re-emits `openAutoFocus` (prevent it and focus another element to choose where focus starts) and

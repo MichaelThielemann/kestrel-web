@@ -35,11 +35,12 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
-  const invalidInputs = new Map<string, Map<symbol, string | undefined>>()
+  interface HeldInput { label?: string; message?: string }
+  const invalidInputs = new Map<string, Map<symbol, HeldInput>>()
 
-  function markInvalid(key: string, token: symbol, invalid: boolean, label?: string) {
-    const tokens = invalidInputs.get(key) ?? new Map<symbol, string | undefined>()
-    if (invalid) tokens.set(token, label)
+  function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string) {
+    const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
+    if (invalid) tokens.set(token, { label, message })
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
@@ -48,7 +49,11 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
 
   function invalidLabels(key: string): string[] {
-    return [...(invalidInputs.get(key)?.values() ?? [])].filter((label): label is string => label !== undefined)
+    return [...(invalidInputs.get(key)?.values() ?? [])].map((held) => held.label).filter((label): label is string => label !== undefined)
+  }
+
+  function heldMessage(key: string): string {
+    return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? t('validation.invalidJson')
   }
 
   function problemText(field: SerializedField, value: unknown): string {
@@ -70,7 +75,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
       const own = problemText(field, values[name])
       const held = holdsInvalidInput(name)
-      errors[name] = own || (held && field.type !== 'repeater' ? t('validation.invalidJson') : '')
+      errors[name] = own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
     }
     return ok
@@ -91,8 +96,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
           const msg = problemText(field, props[name])
           if (msg) list.push({ field: name, message: msg })
         }
-        for (const label of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {
-          list.push({ message: label ? `${label}: ${t('validation.invalidJson')}` : t('validation.invalidJson') })
+        for (const held of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {
+          const text = held.message ?? t('validation.invalidJson')
+          list.push({ message: held.label ? `${held.label}: ${text}` : text })
         }
         if (list.length) map.set(b.id, list)
         if (b.slots) for (const sub of Object.values(b.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))

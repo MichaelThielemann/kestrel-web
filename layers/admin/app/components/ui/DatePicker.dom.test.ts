@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { now, resetLocalTimeZone, today } from '@internationalized/date'
+import { resetLocalTimeZone, today } from '@internationalized/date'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import DatePicker from './DatePicker.vue'
 
@@ -50,14 +50,6 @@ function footerButton(label: string): HTMLButtonElement {
   return button
 }
 
-function typeTime(text: string) {
-  const time = document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')
-  if (!time) throw new Error('no time input')
-  time.value = text
-  time.dispatchEvent(new Event('input'))
-  time.dispatchEvent(new Event('blur'))
-}
-
 function dayButton(day: string): HTMLElement {
   const cell = [...document.body.querySelectorAll<HTMLElement>('.ui-datepicker__cell:not([data-outside-view])')].find((c) => c.textContent?.trim() === day)
   if (!cell) throw new Error(`no day ${day} in the open picker`)
@@ -89,116 +81,32 @@ describe('KestrelUiDatePicker footer for a date', () => {
   })
 })
 
-describe('KestrelUiDatePicker footer for a date and time', () => {
-  it('holds a chosen day and time until Apply', async () => {
+describe('KestrelUiDatePicker calendar for a date and time', () => {
+  it('has no time row, no Now and no Apply: the time sits in its own field', async () => {
+    await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
+    const content = document.body.querySelector('.ui-datepicker__content')
+    expect(content?.querySelector('.ui-datepicker__time')).toBeNull()
+    expect(content?.querySelector('input')).toBeNull()
+    const labels = [...(content?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim())
+    expect(labels).not.toContain('Now')
+    expect(labels).not.toContain('Apply')
+    expect(labels).toContain('Clear')
+  })
+
+  it('takes a chosen day with the time of the value and closes', async () => {
     const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
-    expect(document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')?.value).toBe('09:30')
     dayButton('12').click()
     await flushPromises()
-    const time = document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')
-    if (!time) throw new Error('no time input')
-    time.value = '1615'
-    time.dispatchEvent(new Event('input'))
-    time.dispatchEvent(new Event('blur'))
-    await flushPromises()
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    footerButton('Apply').click()
-    await flushPromises()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-12T16:15:00'])
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-12T09:30:00'])
     expect(document.body.querySelector('.ui-datepicker__content')).toBeNull()
   })
 
-  it('fills in the current date and time of the given zone with Now', async () => {
-    const wrapper = await openPicker({ precision: 'datetime', modelValue: null })
-    const before = now('UTC')
-    footerButton('Now').click()
-    await flushPromises()
-    footerButton('Apply').click()
-    await flushPromises()
-    const emitted = wrapper.emitted('update:modelValue')?.at(-1)?.[0]
-    expect(typeof emitted).toBe('string')
-    expect(String(emitted).slice(0, 10)).toBe(before.toString().slice(0, 10))
-    expect(String(emitted).slice(11, 16)).toMatch(/^\d{2}:\d{2}$/)
-  })
-
-  it('offers Apply only once a day is chosen', async () => {
-    await openPicker({ precision: 'datetime', modelValue: null })
-    expect(footerButton('Apply').disabled).toBe(true)
-  })
-
-  it('offers Apply only once a time is set', async () => {
+  it('writes nothing for a day without a time and reports the picker as incomplete', async () => {
     const wrapper = await openPicker({ precision: 'datetime', modelValue: null })
     dayButton('12').click()
     await flushPromises()
-    expect(footerButton('Apply').disabled).toBe(true)
-    typeTime('0815')
-    await flushPromises()
-    expect(footerButton('Apply').disabled).toBe(false)
-    footerButton('Apply').click()
-    await flushPromises()
-    expect(String(wrapper.emitted('update:modelValue')?.at(-1)?.[0])).toMatch(/T08:15:00$/)
-  })
-
-  it('refuses Apply while the typed time is no time of day', async () => {
-    const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
-    typeTime('25:00')
-    await flushPromises()
-    expect(footerButton('Apply').disabled).toBe(true)
-    footerButton('Apply').click()
-    await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    typeTime('10:00')
-    await flushPromises()
-    expect(footerButton('Apply').disabled).toBe(false)
-  })
-
-  it('names the missing time as the reason Apply is refused', async () => {
-    await openPicker({ precision: 'datetime', modelValue: null })
-    expect(document.body.querySelector('.ui-datepicker__time-missing')).toBeNull()
-    dayButton('12').click()
-    await flushPromises()
-    const reason = document.body.querySelector('.ui-datepicker__time-missing')
-    expect(reason?.textContent).toBe('Time missing')
-    expect(footerButton('Apply').getAttribute('aria-describedby')).toBe(reason?.id)
-    expect(document.body.querySelector('.ui-datepicker__time-input input')?.getAttribute('aria-describedby')).toContain(reason?.id)
-    typeTime('0815')
-    await flushPromises()
-    expect(document.body.querySelector('.ui-datepicker__time-missing')).toBeNull()
-    expect(footerButton('Apply').hasAttribute('aria-describedby')).toBe(false)
-  })
-
-  it('lets Now clear a typed time that is no time of day, also in the minute already drafted', async () => {
-    const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
-    typeTime('25:00')
-    await flushPromises()
-    expect(footerButton('Apply').disabled).toBe(true)
-    vi.useFakeTimers({ toFake: ['Date'] })
-    onTestFinished(() => { vi.useRealTimers() })
-    vi.setSystemTime(new Date(Date.UTC(2026, 2, 5, 9, 30)))
-    footerButton('Now').click()
-    await flushPromises()
-    expect(document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')?.value).toBe('09:30')
-    expect(document.body.querySelector('.ui-time__invalid')).toBeNull()
-    expect(footerButton('Apply').disabled).toBe(false)
-    footerButton('Apply').click()
-    await flushPromises()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05T09:30:00'])
-  })
-
-  it('keeps the calendar open while a time is picked from the list', async () => {
-    const wrapper = await openPicker({ precision: 'datetime', modelValue: '2026-03-05T09:30' })
-    document.body.querySelector<HTMLElement>('.ui-datepicker__content .ui-time__toggle')?.click()
-    await flushPromises()
-    const option = [...document.body.querySelectorAll<HTMLElement>('.ui-time__option')].find((o) => o.textContent?.includes('14:30'))
-    if (!option) throw new Error('no 14:30 in the time list')
-    option.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
-    option.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
-    option.click()
-    await flushPromises()
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(document.body.querySelector('.ui-datepicker__content')).not.toBeNull()
-    expect(document.body.querySelector<HTMLInputElement>('.ui-datepicker__time-input input')?.value).toBe('14:30')
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true])
   })
 
   it('clears the value and closes', async () => {
@@ -206,6 +114,7 @@ describe('KestrelUiDatePicker footer for a date and time', () => {
     footerButton('Clear').click()
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null])
+    expect(document.body.querySelector('.ui-datepicker__content')).toBeNull()
   })
 })
 
@@ -252,9 +161,8 @@ describe('Today and Now in the given time zone', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(Date.UTC(2026, 2, 8, 7, 30)))
     const wrapper = await openPicker({ precision: 'datetime', modelValue: null, timeZone: 'America/New_York' })
-    footerButton('Now').click()
-    await flushPromises()
-    footerButton('Apply').click()
+    const nowButton = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker button')].find((b) => b.textContent?.trim() === 'Now')
+    nowButton?.click()
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-08T03:30:00'])
   })

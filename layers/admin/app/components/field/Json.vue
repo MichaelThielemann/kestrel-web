@@ -1,27 +1,15 @@
 <script setup lang="ts">
-import { computed, inject, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiTextarea from '../ui/Textarea.vue'
 import { fieldConstraints, tryParseJson } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
-import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()
-const form = inject(editorFormContextKey, null)
-const scope = inject(fieldScopeKey, null)
-const token = Symbol('json-input')
-let reportedKey: string | null = null
-
-function report(invalid: boolean) {
-  if (!form) return
-  const key = invalid ? (scope ?? props.fieldKey) : reportedKey
-  if (!key) return
-  form.markInvalid(key, token, invalid, props.name)
-  reportedKey = invalid ? key : null
-}
-onUnmounted(() => report(false))
+const report = useHeldInput(() => props.fieldKey, () => props.name)
 const model = defineModel<unknown>()
 const c = computed(() => fieldConstraints(props.field))
 

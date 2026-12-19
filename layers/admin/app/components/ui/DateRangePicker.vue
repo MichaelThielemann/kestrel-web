@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useId, type ShallowRef } from 'vue'
+import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, type ShallowRef } from 'vue'
 import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
-import { getLocalTimeZone, type DateValue } from '@internationalized/date'
+import { getLocalTimeZone, now, toCalendarDate, type DateValue } from '@internationalized/date'
 import UiIcon from './Icon.vue'
+import { noticeIcon } from '../../utils/notice-icon'
 import UiTooltip from './Tooltip.vue'
+import UiButton from './Button.vue'
+import UiTimeInput from './TimeInput.vue'
 import UiDateRangeCalendar from './DateRangeCalendar.vue'
 import UiDateRangeTimes from './DateRangeTimes.vue'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { segmentText } from '../../utils/date-segment'
-import { normalizeRange, type DateRangeValue, type RangeEnd } from '../../utils/date-range'
+import { timeTextOf } from '../../utils/time-text'
+import { defaultTime, normalizeRange, type DateRangeValue, type RangeEnd } from '../../utils/date-range'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -32,18 +36,18 @@ const props = withDefaults(
     warning?: boolean
     required?: boolean
     fromId?: string
+    reveal?: boolean
   }>(),
   { precision: 'datetime', disabled: false, readonly: false, invalid: false },
 )
 const model = defineModel<DateRangeValue | null>()
-const emit = defineEmits<{ invalid: [end: RangeEnd, invalid: boolean] }>()
+const emit = defineEmits<{ invalid: [end: RangeEnd, invalid: boolean]; incomplete: [incomplete: boolean] }>()
 
 const ENDS: readonly RangeEnd[] = ['from', 'to']
 const range = computed(() => normalizeRange(model.value))
 const displayLocale = computed(() => props.locale ?? (typeof navigator !== 'undefined' ? navigator.language : 'en'))
 const zone = computed(() => props.timeZone ?? getLocalTimeZone())
 const datePrecision = computed<IsoPrecision>(() => (props.precision === 'date' ? 'date' : 'datetime'))
-const granularity = computed(() => (props.precision === 'date' ? 'day' : 'minute'))
 const labelIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
 const contentId = useId()
 
@@ -60,12 +64,75 @@ function labelOf(end: RangeEnd): string {
   return end === 'from' ? props.fromLabel ?? t('dateRange.from') : props.toLabel ?? t('dateRange.to')
 }
 
-function invalidOf(end: RangeEnd): boolean {
-  return props.invalid === true || props.invalid === end
+const timed = computed(() => props.precision === 'datetime')
+interface EndParts { date: DateValue | undefined; time: string | null }
+const parts = shallowReactive<Record<RangeEnd, EndParts>>({ from: { date: undefined, time: null }, to: { date: undefined, time: null } })
+const timeInvalid = reactive<Record<RangeEnd, boolean>>({ from: false, to: false })
+const missingIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
+const timeIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
+
+function composeEnd(end: RangeEnd): string | null {
+  const { date, time } = parts[end]
+  return date && time ? dateToIso(isoToDate(`${date.toString()}T${time}`, 'datetime')) : null
 }
 
+function syncParts() {
+  if (!timed.value) return
+  for (const end of ENDS) {
+    const current = isoToDate(range.value[end], 'datetime')
+    if (dateToIso(current) === composeEnd(end)) continue
+    parts[end] = { date: current ? toCalendarDate(current) : undefined, time: current ? timeTextOf(current.toString().slice(11)) || null : null }
+  }
+}
+watch(range, syncParts, { immediate: true })
+
+function setParts(end: RangeEnd, next: Partial<EndParts>) {
+  parts[end] = { ...parts[end], ...next }
+  write(end, composeEnd(end))
+}
+
+function missingOf(end: RangeEnd): 'time' | 'date' | null {
+  if (!timed.value) return null
+  const { date, time } = parts[end]
+  if (date && !time && !timeInvalid[end]) return 'time'
+  if (!date && time) return 'date'
+  return null
+}
+const leftEnd = reactive<Record<RangeEnd, boolean>>({ from: false, to: false })
+function shownOf(end: RangeEnd): 'time' | 'date' | null {
+  return leftEnd[end] || props.reveal === true ? missingOf(end) : null
+}
+function onFocusOut(end: RangeEnd, event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) return
+  leftEnd[end] = true
+}
+const incomplete = computed(() => timed.value && ENDS.some((end) => missingOf(end) !== null || timeInvalid[end]))
+watch(incomplete, (value) => emit('incomplete', value), { immediate: true, flush: 'sync' })
+
+function setNow(end: RangeEnd) {
+  const current = now(zone.value)
+  setParts(end, { date: toCalendarDate(current), time: timeTextOf(current.toString().slice(11)) })
+}
+
+function onTimeInvalid(end: RangeEnd, invalid: boolean) {
+  timeInvalid[end] = invalid
+  emit('invalid', end, invalid)
+}
+
+function invalidOf(end: RangeEnd): boolean {
+  return props.invalid === true || props.invalid === end || shownOf(end) !== null
+}
+
+const datesOf = computed<Record<RangeEnd, string | null>>(() => ({ from: parts.from.date?.toString() ?? null, to: parts.to.date?.toString() ?? null }))
+
 function valueOf(end: RangeEnd): DateValue | undefined {
-  return isoToDate(range.value[end], datePrecision.value)
+  return timed.value ? parts[end].date : isoToDate(range.value[end], datePrecision.value)
+}
+
+function onField(end: RangeEnd, v: DateValue | undefined) {
+  if (timed.value) setParts(end, { date: v ? toCalendarDate(v) : undefined })
+  else write(end, dateToIso(v))
 }
 
 function write(end: RangeEnd, iso: string | null) {
@@ -90,6 +157,20 @@ function onSet(iso: string | null) {
   const end = active.value
   const advance = !!iso && end === 'from' && !range.value.to
   write(end, iso)
+  if (advance) active.value = 'to'
+  else open.value = false
+}
+
+function onDay(iso: string | null) {
+  const end = active.value
+  if (!iso) {
+    parts[end] = { date: undefined, time: null }
+    write(end, null)
+    open.value = false
+    return
+  }
+  const advance = end === 'from' && !parts.to.date
+  setParts(end, { date: isoToDate(iso, 'date'), time: parts[end].time ?? defaultTime(end) })
   if (advance) active.value = 'to'
   else open.value = false
 }
@@ -136,23 +217,25 @@ function returnFocus(event: Event) {
     <PopoverRoot v-else v-model:open="open">
       <PopoverAnchor as-child>
       <div class="ui-daterange__ends">
-        <div v-for="end in ENDS" :key="end" class="ui-daterange__end">
+        <div v-for="end in ENDS" :key="end" class="ui-daterange__end" :class="{ 'ui-daterange__end--timed': timed }">
           <span :id="labelIds[end]" class="ui-daterange__label">{{ labelOf(end) }}</span>
+          <div class="ui-datepicker" :class="{ 'ui-datepicker--pair': timed }" @focusout="onFocusOut(end, $event)" @focusin="leftEnd[end] = false">
           <DateFieldRoot
             :id="end === 'from' ? fromId : undefined"
             v-slot="{ segments }"
             :model-value="valueOf(end)"
-            :granularity="granularity"
+            granularity="day"
             :disabled="disabled"
             :readonly="readonly"
             :locale="displayLocale"
             class="ui-datepicker__field ui-daterange__field"
             :aria-labelledby="labelIds[end]"
+            :aria-describedby="shownOf(end) ? missingIds[end] : undefined"
             :aria-invalid="invalidOf(end) || undefined"
             :aria-required="required || undefined"
             :data-warning="warning || undefined"
             :data-active="(open && active === end) || undefined"
-            @update:model-value="(v: DateValue | undefined) => write(end, dateToIso(v))"
+            @update:model-value="(v: DateValue | undefined) => onField(end, v)"
           >
             <span class="ui-datepicker__segments">
               <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
@@ -172,6 +255,25 @@ function returnFocus(event: Event) {
               <template #content>{{ t('dateRange.openHint') }}</template>
             </UiTooltip>
           </DateFieldRoot>
+          <template v-if="timed">
+            <div class="ui-datepicker__clock">
+              <UiTimeInput
+                :id="timeIds[end]"
+                :model-value="parts[end].time"
+                :disabled="disabled"
+                :readonly="readonly"
+                :aria-label="`${labelOf(end)}: ${t('datePicker.time')}`"
+                :aria-describedby="shownOf(end) ? missingIds[end] : undefined"
+                :aria-invalid="invalidOf(end) ? 'true' : undefined"
+                :aria-required="required || undefined"
+                @update:model-value="(time: string | null | undefined) => setParts(end, { time: time ?? null })"
+                @invalid="onTimeInvalid(end, $event)"
+              />
+            </div>
+            <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNow(end)">{{ t('datePicker.now') }}</UiButton>
+            <p v-if="shownOf(end)" :id="missingIds[end]" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ shownOf(end) === 'time' ? t('datePicker.timeMissing') : t('datePicker.dateMissing') }}</p>
+          </template>
+          </div>
         </div>
       </div>
       </PopoverAnchor>
@@ -196,7 +298,9 @@ function returnFocus(event: Event) {
             :zone="zone"
             :disabled="disabled"
             :readonly="readonly"
+            :dates="datesOf"
             @set="onSet"
+            @day="onDay"
           />
         </PopoverContent>
       </PopoverPortal>

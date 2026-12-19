@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { resetLocalTimeZone } from '@internationalized/date'
@@ -8,11 +9,51 @@ import UiDatePicker from '../ui/DatePicker.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import FieldDatetime from './Datetime.vue'
+import DateRange from './DateRange.vue'
+import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 
 function mountField(options: Record<string, unknown>, modelValue: unknown = null) {
   const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options }, 'json')
   return mountSuspended(FieldDatetime, { props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>(modelValue, 'json') } })
 }
+
+function emitFrom(vm: unknown, held: boolean) {
+  boundaryCast<{ $emit: (event: string, held: boolean) => void }>(vm, 'host').$emit('incomplete', held)
+}
+
+describe('field/Datetime holds a half-entered value', () => {
+  it('reports held input to the form and shows its own message instead of the stored error', async () => {
+    const markInvalid = vi.fn()
+    const form = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
+    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
+    const wrapper = await mountSuspended(FieldDatetime, {
+      props: { field, name: 'When', fieldKey: 'when', locale: 'en', error: 'Stored error', modelValue: boundaryCast<number | null>(1772700600000, 'json') },
+      global: { provide: { [editorFormContextKey as symbol]: form } },
+    })
+    emitFrom(wrapper.getComponent(UiDatePicker).vm, true)
+    await nextTick()
+    expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), true, 'When', en['datePicker.incomplete'])
+    expect(wrapper.text()).not.toContain('Stored error')
+    emitFrom(wrapper.getComponent(UiDatePicker).vm, false)
+    await nextTick()
+    expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), false, 'When', en['datePicker.incomplete'])
+    wrapper.unmount()
+  })
+
+  it('does the same for a date range with a half end', async () => {
+    const markInvalid = vi.fn()
+    const form = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
+    const field = boundaryCast<FieldDef>({ type: 'dateRange', label: 'Period', options: {} }, 'json')
+    const wrapper = await mountSuspended(DateRange, {
+      props: { field, name: 'Period', fieldKey: 'period', locale: 'en', modelValue: null },
+      global: { provide: { [editorFormContextKey as symbol]: form } },
+    })
+    emitFrom(wrapper.getComponent(UiDateRangePicker).vm, true)
+    await nextTick()
+    expect(markInvalid).toHaveBeenLastCalledWith('period', expect.any(Symbol), true, 'Period', en['dateRange.incomplete'])
+    wrapper.unmount()
+  })
+})
 
 describe('field/Datetime', () => {
   afterEach(() => {

@@ -15,6 +15,7 @@
       min-inline-size: max-content;
     }
     &__end--time { min-inline-size: 6.5rem; }
+    &__end--timed { min-inline-size: min(100%, 20rem); }
     &__label {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);

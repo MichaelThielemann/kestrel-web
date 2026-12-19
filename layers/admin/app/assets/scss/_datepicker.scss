@@ -20,6 +20,26 @@
         border-color: var(--k-danger);
       }
     }
+    &--pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: var(--k-space-6);
+
+      > .ui-datepicker__field {
+        flex: 1 1 9.5rem;
+        min-inline-size: 0;
+      }
+    }
+    &__clock {
+      flex: 1 1 6.5rem;
+      min-inline-size: 6.5rem;
+    }
+    &__now { flex: none; }
+    &__missing {
+      flex: 1 0 100%;
+      margin: 0;
+    }
     &__segments {
       flex: 1;
       min-inline-size: 0;
@@ -112,10 +132,6 @@
       margin-top: var(--k-space-6);
       padding-top: var(--k-space-6);
       border-top: var(--k-line) solid var(--k-border);
-    }
-    &__arrow {
-      fill: var(--k-bg-surface);
-      stroke: var(--k-border);
     }
     &__header {
       display: flex;

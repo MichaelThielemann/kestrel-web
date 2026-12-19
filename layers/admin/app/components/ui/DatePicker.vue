@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { noticeIcon } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
 import {
   DatePickerRoot, DatePickerField, DatePickerInput, DatePickerTrigger,
-  DatePickerContent, DatePickerArrow,
+  DatePickerContent,
   CalendarRoot, CalendarHeader, CalendarPrev, CalendarHeading, CalendarNext,
   CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
   CalendarHeadCell, CalendarCell, CalendarCellTrigger,
@@ -34,47 +35,98 @@ const props = withDefaults(
     invalid?: boolean
     warning?: boolean
     required?: boolean
+    reveal?: boolean
   }>(),
   { precision: 'datetime', disabled: false, readonly: false },
 )
 const model = defineModel<string | null>()
+const emit = defineEmits<{ incomplete: [incomplete: boolean] }>()
 
 const displayLocale = computed(() => props.locale ?? (typeof navigator !== 'undefined' ? navigator.language : 'en'))
 const zone = computed(() => props.timeZone ?? getLocalTimeZone())
 const withTime = computed(() => props.precision !== 'date')
-const granularity = computed(() => (withTime.value ? 'minute' : 'day'))
+
+const inlineDate = ref<DateValue | undefined>()
+const inlineTime = ref<string | null>(null)
+const inlineTimeInvalid = ref(false)
+const inlineTimeInput = ref<{ showModel: () => void } | null>(null)
+
+function composed(date: DateValue | undefined, time: string | null): string | null {
+  return date && time ? dateToIso(isoToDate(`${date.toString()}T${time}`, 'datetime')) : null
+}
+
+function syncInline() {
+  if (!withTime.value) return
+  const current = isoToDate(model.value, 'datetime')
+  if (dateToIso(current) === composed(inlineDate.value, inlineTime.value)) return
+  inlineDate.value = current ? toCalendarDate(current) : undefined
+  inlineTime.value = current ? timeTextOf(current.toString().slice(11)) || null : null
+}
+watch(model, syncInline, { immediate: true })
+
+function commit() {
+  const next = composed(inlineDate.value, inlineTime.value)
+  if (next !== (model.value ?? null)) model.value = next
+}
+
 const value = computed<DateValue | undefined>({
-  get: () => isoToDate(model.value, props.precision),
-  set: (v) => { model.value = dateToIso(v) },
-})
-
-const open = ref(false)
-const draftDate = ref<DateValue | undefined>()
-const draftTime = ref<string | null>(null)
-const timeInvalid = ref(false)
-const canApply = computed(() => !!draftDate.value && !!draftTime.value && !timeInvalid.value)
-const timeMissing = computed(() => !!draftDate.value && !draftTime.value && !timeInvalid.value)
-const timeMissingId = useId()
-const timeInput = ref<{ showModel: () => void } | null>(null)
-const timeId = useId()
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  const current = value.value
-  draftDate.value = current ? toCalendarDate(current) : undefined
-  draftTime.value = current && 'hour' in current ? timeTextOf(current.toString().slice(11)) || null : null
-  timeInvalid.value = false
-})
-
-const pickedDay = computed<DateValue | undefined>({
-  get: () => (withTime.value ? draftDate.value : value.value),
-  set: (day) => {
-    if (withTime.value) {
-      draftDate.value = day
+  get: () => (withTime.value ? inlineDate.value : isoToDate(model.value, 'date')),
+  set: (v) => {
+    if (!withTime.value) {
+      model.value = dateToIso(v)
       return
     }
-    model.value = dateToIso(day)
+    inlineDate.value = v ? toCalendarDate(v) : undefined
+    commit()
+  },
+})
+
+function setInlineTime(time: string | null | undefined) {
+  inlineTime.value = time ?? null
+  commit()
+}
+
+function setNowInline() {
+  const current = now(zone.value)
+  inlineDate.value = toCalendarDate(current)
+  inlineTime.value = timeTextOf(current.toString().slice(11))
+  commit()
+  void nextTick(() => inlineTimeInput.value?.showModel())
+}
+
+const inlineMissing = computed<'time' | 'date' | null>(() => {
+  if (!withTime.value) return null
+  if (inlineDate.value && !inlineTime.value && !inlineTimeInvalid.value) return 'time'
+  if (!inlineDate.value && inlineTime.value) return 'date'
+  return null
+})
+const incomplete = computed(() => withTime.value && (inlineMissing.value !== null || inlineTimeInvalid.value))
+watch(incomplete, (value) => emit('incomplete', value), { immediate: true, flush: 'sync' })
+const inlineMissingId = useId()
+const inlineTimeId = useId()
+const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
+const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
+const leftPair = ref(false)
+const missingShown = computed(() => inlineMissing.value !== null && (leftPair.value || props.reveal === true))
+const invalidShown = computed(() => props.invalid === true || missingShown.value)
+watch(inlineMissing, (missing) => { if (missing === null) leftPair.value = false })
+
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) return
+  leftPair.value = true
+}
+
+const inlineDescribedby = computed(() => [props.describedby, missingShown.value ? inlineMissingId : undefined].filter(Boolean).join(' ') || undefined)
+
+const open = ref(false)
+
+const pickedDay = computed<DateValue | undefined>({
+  get: () => value.value,
+  set: (day) => {
+    value.value = day
     open.value = false
+    if (withTime.value && day && !inlineTime.value) void nextTick(() => document.getElementById(inlineTimeId)?.focus())
   },
 })
 
@@ -83,22 +135,10 @@ function pickToday() {
   open.value = false
 }
 
-function pickNow() {
-  const current = now(zone.value)
-  draftDate.value = toCalendarDate(current)
-  draftTime.value = timeTextOf(current.toString().slice(11))
-  void nextTick(() => timeInput.value?.showModel())
-}
-
 function clear() {
+  inlineDate.value = undefined
+  inlineTime.value = null
   model.value = null
-  open.value = false
-}
-
-function apply() {
-  if (!canApply.value || !draftDate.value || !draftTime.value) return
-  const iso = `${draftDate.value.toString()}T${draftTime.value}`
-  model.value = dateToIso(isoToDate(iso, 'datetime'))
   open.value = false
 }
 </script>
@@ -107,41 +147,64 @@ function apply() {
   <DatePickerRoot
     v-model="value"
     v-model:open="open"
-    :granularity="granularity"
+    granularity="day"
     :disabled="disabled"
     :readonly="readonly"
     :locale="displayLocale"
   >
-    <DatePickerField
-      v-slot="{ segments }"
-      class="ui-datepicker__field"
-      role="group"
-      :aria-label="ariaLabel"
-      :aria-labelledby="labelledby"
-      :aria-describedby="describedby"
-      :aria-invalid="invalid || undefined"
-      :data-warning="warning || undefined"
-      :aria-required="required || undefined"
-    >
-      <span class="ui-datepicker__segments">
-        <DatePickerInput
-          v-for="item in segments"
-          :key="item.part"
-          :part="item.part"
-          class="ui-datepicker__segment"
-        >{{ segmentText(item.part, item.value) }}</DatePickerInput>
-      </span>
-      <DatePickerTrigger class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
-    </DatePickerField>
+    <div class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut" @focusin="leftPair = false">
+      <DatePickerField
+        v-slot="{ segments }"
+        class="ui-datepicker__field"
+        role="group"
+        :aria-label="ariaLabel"
+        :aria-labelledby="labelledby"
+        :aria-describedby="withTime ? inlineDescribedby : describedby"
+        :aria-invalid="invalidShown || undefined"
+        :data-warning="warning || undefined"
+        :aria-required="required || undefined"
+      >
+        <span class="ui-datepicker__segments">
+          <DatePickerInput
+            v-for="item in segments"
+            :key="item.part"
+            :part="item.part"
+            class="ui-datepicker__segment"
+          >{{ segmentText(item.part, item.value) }}</DatePickerInput>
+        </span>
+        <DatePickerTrigger class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
+      </DatePickerField>
+      <template v-if="withTime">
+        <div class="ui-datepicker__clock">
+          <UiTimeInput
+            :id="inlineTimeId"
+            ref="inlineTimeInput"
+            :model-value="inlineTime"
+            :disabled="disabled"
+            :readonly="readonly"
+            :class="{ 'is-warning': warning }"
+            :aria-label="inlineTimeName"
+            :aria-labelledby="inlineTimeLabelledby"
+            :aria-describedby="inlineDescribedby"
+            :aria-invalid="invalidShown ? 'true' : undefined"
+            :aria-required="required || undefined"
+            @update:model-value="setInlineTime"
+            @invalid="inlineTimeInvalid = $event"
+          />
+        </div>
+        <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
+        <p v-if="missingShown" :id="inlineMissingId" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ inlineMissing === 'time' ? t('datePicker.timeMissing') : t('datePicker.dateMissing') }}</p>
+      </template>
+    </div>
 
     <DatePickerContent
       class="ui-datepicker__content"
       :aria-label="withTime ? t('datePicker.chooseDateTime') : t('datePicker.chooseDate')"
+      align="start"
       :side-offset="6"
       :collision-padding="8"
       :portal="{ to: portalTarget }"
     >
-      <DatePickerArrow class="ui-datepicker__arrow" />
       <CalendarRoot
         v-slot="{ weekDays, grid }"
         v-model="pickedDay"
@@ -173,26 +236,10 @@ function apply() {
           </CalendarGridBody>
         </CalendarGrid>
       </CalendarRoot>
-      <template v-if="!readonly">
-        <template v-if="withTime">
-          <div class="ui-datepicker__time">
-            <label :for="timeId" class="ui-datepicker__time-label">{{ t('datePicker.time') }}</label>
-            <div class="ui-datepicker__time-input">
-              <UiTimeInput :id="timeId" ref="timeInput" v-model="draftTime" :aria-describedby="timeMissing ? timeMissingId : undefined" @invalid="timeInvalid = $event" />
-              <p v-if="timeMissing" :id="timeMissingId" class="ui-datepicker__time-missing">{{ t('datePicker.timeMissing') }}</p>
-            </div>
-            <UiButton size="sm" @click="pickNow">{{ t('datePicker.now') }}</UiButton>
-          </div>
-          <div class="ui-datepicker__footer">
-            <UiButton size="sm" @click="clear">{{ t('datePicker.clear') }}</UiButton>
-            <UiButton variant="primary" size="sm" :disabled="!canApply" :aria-describedby="timeMissing ? timeMissingId : undefined" @click="apply">{{ t('datePicker.apply') }}</UiButton>
-          </div>
-        </template>
-        <div v-else class="ui-datepicker__footer">
-          <UiButton size="sm" @click="pickToday">{{ t('datePicker.today') }}</UiButton>
-          <UiButton size="sm" @click="clear">{{ t('datePicker.clear') }}</UiButton>
-        </div>
-      </template>
+      <div v-if="!readonly" class="ui-datepicker__footer">
+        <UiButton v-if="!withTime" size="sm" @click="pickToday">{{ t('datePicker.today') }}</UiButton>
+        <UiButton size="sm" @click="clear">{{ t('datePicker.clear') }}</UiButton>
+      </div>
     </DatePickerContent>
   </DatePickerRoot>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -8,6 +8,7 @@ import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t, lang } = useT()
@@ -31,6 +32,12 @@ const zoneBlocks = computed(() => zone.state !== 'set' && mode.value !== 'time')
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
 const notice = computed(() => (zoneBlocks.value ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
 const typedInvalid = reactive({ from: false, to: false })
+const incomplete = ref(false)
+const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('dateRange.incomplete'))
+function onIncomplete(value: boolean) {
+  incomplete.value = value
+  holdInput(value)
+}
 const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
@@ -42,7 +49,7 @@ const text = computed<DateRangeText>({
 
 const problem = computed(() => (zoneBlocks.value ? null : dateRangeProblem(model.value, required.value, mode.value)))
 const shownError = computed(() => {
-  if (typedInvalid.from || typedInvalid.to || !props.error) return null
+  if (typedInvalid.from || typedInvalid.to || incomplete.value || !props.error) return null
   if (problem.value === 'bothEnds') return t('validation.dateRangeBothEnds')
   if (problem.value === 'order') return t('validation.dateRangeOrder')
   return props.error
@@ -79,6 +86,8 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
         :required="!!f.required"
         :from-id="f.id"
         @invalid="onInvalid"
+        :reveal="!!error"
+        @incomplete="onIncomplete"
       />
     </template>
   </UiField>

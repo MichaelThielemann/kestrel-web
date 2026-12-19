@@ -260,11 +260,12 @@ element, or calls `preventDefault()` on the undo keys it handles; otherwise the 
 ### The date range field
 
 `dateRange` (from `dateRangeField`, or a collection field `{ type: "dateRange" }`) shows two fields, From and To. In the
-modes `datetime` and `date` each is typed like a date field and has a calendar button; with a time and in a narrow
-column such as the block inspector they stack. In mode `time` they are two time fields side by side, without a
+modes `datetime` and `date` each is typed like a date field and has a calendar button; with a time each end is a
+date field next to a time field and a "Now" button, and in a narrow column such as the block inspector the ends stack. In mode `time` they are two time fields side by side, without a
 calendar; a span across midnight is not a value of this mode. Both buttons open the same calendar, which edits the end that opened it and shows the
-whole range. Picking From while To is empty moves the calendar on to To. With a time, picking a day puts 00:00 (From)
-or 23:59 (To) into the time box, and Apply writes the end. A To before From stays as entered and the field names the
+whole range. Picking From while To is empty moves the calendar on to To. With a time, picking a day keeps the time of the end, or puts 00:00 (From) or 23:59 (To) there when it has none; the
+calendar has no time row. An end with only a date or only a time is not a value: the field names the missing part
+under that end and refuses saving until the end is complete or both parts are cleared. A To before From stays as entered and the field names the
 problem, so the editor decides which end is wrong. `fromLabel` and `toLabel` replace "From"/"To"; `mode: "date"` takes
 whole days, `mode: "time"` times of day.
 

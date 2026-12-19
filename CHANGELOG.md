@@ -9,6 +9,24 @@
   single file "Replace <file name>" instead of "Replace, <field name>". Upgrade rule: tests that find the picker button
   by its name use the new names; find the replace button of a single file by the role `button` and the name
   "Replace <file name>".
+- `KestrelUiDatePicker` with `precision="datetime"` (and so a `datetime` field of that precision) shows the date and the
+  time as two fields side by side, the date with its calendar button and the time with its clock list, and a "Now"
+  button that fills both in the site time zone. The calendar popover has no time row any more, only the calendar and
+  "Clear"; picking a day keeps the time, and moves the focus to the time field when it is empty. A date without a
+  time, or a time without a date, is no longer kept in the value: the picker writes `null`, emits the new event
+  `incomplete` (a typed time that is no time of day counts too), marks both fields invalid and names the missing part
+  in the error tone once the focus has left the pair or the new prop `reveal` is set; the field refuses to save until
+  both parts are set or both are empty. The value format and the `precision` values are unchanged; the date segments
+  of the field no longer include hour and minute. New admin strings `datePicker.incomplete`, `datePicker.dateMissing`
+  and `datePicker.timeMissing` (the last two say how to fix it) and `dateRange.incomplete`; the string
+  `datePicker.apply` is removed. Upgrade rule: enter the time in the text box "<label>: Time" or press "Now" instead of
+  the time row of the calendar, and in tests drive the date field and that time box separately.
+- `KestrelUiDateRangePicker` with `precision="datetime"` (and so a `dateRange` field of mode `datetime`) splits each end
+  the same way: the date with its calendar button and the time with its clock list side by side, and "Now" per end.
+  The calendar has no time row; picking a day keeps the time of the end, or sets 00:00 for From and 23:59 for To. An end
+  with only a date or only a time writes `null` for that end, is named under the end in the error tone, and blocks
+  saving the same way (event `incomplete`). The stored value format is unchanged. Upgrade rule: enter the time in the
+  box "<end label>: Time" or press "Now" instead of the time row of the calendar.
 - `KestrelUiSelect` opens its options in a listbox popover instead of the browser's native list: 30 px options, the
   chosen one in semibold with a check, tokens and dark mode, as wide as the field and as wide as the viewport on a
   phone, scrollable within it. It keeps the native keyboard behaviour (arrows, Home and End, typing to jump, Enter,

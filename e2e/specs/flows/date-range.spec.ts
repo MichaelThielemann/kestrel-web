@@ -29,8 +29,10 @@ test("a date range and a time range are entered, saved, shown after a reload and
   const id = idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: "zeitraum-ablauf", title: "Zeitraum", status: "published" }));
 
   const first = await openPost(page, id);
-  await typeEnd(first.period, "Von", "241120260930");
-  await typeEnd(first.period, "Bis", "281120261800");
+  await typeEnd(first.period, "Von", "24112026");
+  await first.period.getByRole("textbox", { name: "Von: Uhrzeit" }).fill("09:30");
+  await typeEnd(first.period, "Bis", "28112026");
+  await first.period.getByRole("textbox", { name: "Bis: Uhrzeit" }).fill("18:00");
   await first.hours.getByRole("textbox", { name: "Öffnungszeiten Von" }).fill("09:00");
   await first.hours.getByRole("textbox", { name: "Bis", exact: true }).fill("17:30");
   await first.hours.getByRole("textbox", { name: "Bis", exact: true }).press("Tab");
@@ -44,13 +46,12 @@ test("a date range and a time range are entered, saved, shown after a reload and
   const again = await openPost(page, id);
   const to = again.period.getByRole("group", { name: "Bis", exact: true });
   await expect(to.getByRole("spinbutton", { name: /^day/ })).toHaveText("28");
-  await expect(to.getByRole("spinbutton", { name: /^hour/ })).toHaveText("18");
+  await expect(again.period.getByRole("textbox", { name: "Bis: Uhrzeit" })).toHaveValue("18:00");
   await expect(again.hours.getByRole("textbox", { name: "Bis", exact: true })).toHaveValue("17:30");
 
   await again.period.getByRole("button", { name: "Bis: Auswahl öffnen" }).click();
   const calendar = page.getByRole("dialog");
   await calendar.getByRole("button", { name: /29\. November 2026/ }).click();
-  await calendar.getByRole("button", { name: "Übernehmen" }).click();
   await save(page);
   expect((await stored(adminApi, id)).period).toEqual({ from: berlin(2026, 11, 24, 9, 30), to: berlin(2026, 11, 29, 18, 0) });
 });
