@@ -185,6 +185,33 @@ describe('CollectionEditor', () => {
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
+  it('takes the failure toast of a save that failed without a field down once a later save succeeds', async () => {
+    let fail = true
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        if (fail) {
+          setResponseStatus(event, 500)
+          return { error: 'Internal Server Error', code: 'INTERNAL' }
+        }
+        return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
+      },
+    }))
+
+    const toast = useToast()
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
+
+    fail = false
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    expect(toast.items.some((item) => item.type === 'error')).toBe(false)
+  })
+
   it('brings the error notice into view when a save fails without a field to point to', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     unregisterAll.push(registerEndpoint('/api/widgets/w1', {
