@@ -207,15 +207,16 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div class="ui-heading-help">
+          <KestrelUiHeadingHelp :name="t('images.title')">
             <h2 class="images__section-title">{{ t('images.title') }}</h2>
-            <KestrelUiFieldHelp :name="t('images.title')">{{ t('images.desc') }}</KestrelUiFieldHelp>
-          </div>
+            <template #help>{{ t('images.desc') }}</template>
+          </KestrelUiHeadingHelp>
           <div class="images__actions">
             <KestrelUiButton v-if="canSync" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="syncBusy" @click="onSync">{{ t('images.sync') }}</KestrelUiButton>
             <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanCount" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
           </div>
         </div>
+        <p v-if="canPrune" class="images__desc">{{ t('images.pruneEffect') }}</p>
         <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphanedSummary', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
       </div>
 
@@ -252,10 +253,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div class="ui-heading-help">
+          <KestrelUiHeadingHelp :name="t('images.failedTitle')">
             <h2 class="images__section-title">{{ t('images.failedTitle') }}</h2>
-            <KestrelUiFieldHelp :name="t('images.failedTitle')">{{ t('images.failedDesc') }}</KestrelUiFieldHelp>
-          </div>
+            <template #help>{{ t('images.failedDesc') }}</template>
+          </KestrelUiHeadingHelp>
           <div class="images__actions">
             <KestrelUiButton v-if="canRetryFailed" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" @click="retryConfirmOpen = true">{{ t('images.retryFailed') }}</KestrelUiButton>
           </div>
@@ -266,15 +267,16 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div class="ui-heading-help">
+          <KestrelUiHeadingHelp :name="t('media.reconcile.title')">
             <h2 class="images__section-title">{{ t('media.reconcile.title') }}</h2>
-            <KestrelUiFieldHelp :name="t('media.reconcile.title')">{{ t('media.reconcile.desc') }}</KestrelUiFieldHelp>
-          </div>
+            <template #help>{{ t('media.reconcile.desc') }}</template>
+          </KestrelUiHeadingHelp>
           <div class="images__actions">
             <KestrelUiButton v-if="canReconcileReport" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="reconcileBusy" @click="runReconcileCheck">{{ t('media.reconcile.check') }}</KestrelUiButton>
             <KestrelUiButton v-if="canReconcileDelete" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanBlobs.length" @click="reconcileConfirmOpen = true">{{ t('media.reconcile.delete') }}</KestrelUiButton>
           </div>
         </div>
+        <p v-if="canReconcileDelete" class="images__desc">{{ t('media.reconcile.deleteEffect') }}</p>
         <KestrelUiAlert v-if="reconcileError" variant="error"><KestrelUiMessageLines :text="reconcileError" /></KestrelUiAlert>
         <template v-else-if="reconcileReport">
           <p v-if="!orphanBlobs.length && !missingBlobs.length" class="images__desc">{{ t('media.reconcile.clean') }}</p>

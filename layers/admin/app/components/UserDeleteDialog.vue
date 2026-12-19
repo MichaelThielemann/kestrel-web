@@ -72,7 +72,7 @@ async function confirm() {
       <KestrelUiAlert v-if="self" variant="warning">{{ t('users.selfDelete') }}</KestrelUiAlert>
 
       <template v-else>
-        <KestrelUiField :label="t('users.deleteAuthorship')" :hint="t('users.deleteAuthorshipHint')">
+        <KestrelUiField :label="t('users.deleteAuthorship')" hint-visible :hint="t('users.deleteAuthorshipHint')">
           <template #default="f">
             <KestrelUiSelect v-model="mode" :options="modeOptions" :disabled="busy" v-bind="f" />
           </template>
@@ -81,6 +81,7 @@ async function confirm() {
         <KestrelUiField
           v-if="transferring"
           :label="t('users.deleteTransferTarget')"
+          hint-visible
           :hint="targetOptions.length ? t('users.deleteTransferHint') : t('users.deleteNoTarget')"
         >
           <template #default="f">

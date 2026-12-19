@@ -92,6 +92,7 @@ const describedBy = (name: string, own: string | undefined) => [intro.value ? in
         :id="`${id ?? 'mounts'}-${collection}`"
         :label="labelOf(collection)"
         :hint="viewOnly ? undefined : moves(collection)"
+        hint-visible
         :warning="viewOnly ? null : limitWarning(collection)"
       >
         <template #default="f">

@@ -1,6 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
+import { defineComponent, h, ref } from 'vue'
+import Dialog from './Dialog.vue'
 import Field from './Field.vue'
 import Fieldset from './Fieldset.vue'
 
@@ -119,6 +121,32 @@ describe('KestrelUiFieldset legend row', () => {
     const wrapper = await mountSuspended(Fieldset, { props: { label: 'Rollen', hint: 'Pick one.', hintVisible: true }, slots: { default: '<input>' } })
     expect(wrapper.find('.ui-fieldset__legend button').exists()).toBe(false)
     expect(wrapper.get('.ui-fieldset__hint').classes()).not.toContain('ui-fieldset__hint--described')
+    wrapper.unmount()
+  })
+})
+
+describe('the help popover in a dialog', () => {
+  it('closes with Escape without closing the dialog, and the next Escape closes the dialog', async () => {
+    const open = ref(true)
+    const Host = defineComponent({
+      setup() {
+        return () => h(Dialog, { 'open': open.value, 'title': 'Edit', 'onUpdate:open': (v: boolean) => { open.value = v } }, () =>
+          h(Field, { label: 'Titel', hint: 'Shown in the tab.' }, { default: () => h('input') }))
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content .ui-field-help')).toBeTruthy())
+    const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+    document.body.querySelector<HTMLElement>('.ui-field-help')?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-field-help__text')).not.toBeNull())
+    escape()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-field-help__text')).toBeNull())
+    expect(open.value).toBe(true)
+    expect(document.body.querySelector('.ui-dialog__content')).not.toBeNull()
+
+    escape()
+    await vi.waitFor(() => expect(open.value).toBe(false))
     wrapper.unmount()
   })
 })

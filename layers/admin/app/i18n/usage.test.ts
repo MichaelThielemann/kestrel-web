@@ -62,6 +62,7 @@ function referenced(key: string, exact: Set<string>, templates: RegExp[]): boole
 
 const UNREFERENCED = [
   'combobox.toggle_options',
+  'common.help',
   'dash.mode.collection',
   'deadRefs.blockBadge',
   'deadRefs.fieldNote',

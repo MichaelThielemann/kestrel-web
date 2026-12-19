@@ -68,7 +68,7 @@ const slotProps = computed(() => ({
     &__legend {
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-6);
       inline-size: 100%;
       padding: 0;
       margin-block-end: var(--k-space-4);
@@ -84,7 +84,6 @@ const slotProps = computed(() => ({
       margin-inline-start: auto;
       color: var(--k-text-muted);
       font-weight: var(--k-weight-regular);
-      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     &__hint {

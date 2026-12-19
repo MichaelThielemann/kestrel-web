@@ -11,7 +11,7 @@ afterEach(() => {
 async function counterOf(field: FieldDef, modelValue: unknown, adminLang = 'en') {
   useAdminLang().value = adminLang
   const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'f', locale: 'en', modelValue } })
-  const counter = wrapper.find('.ui-field__head .ui-field__counter')
+  const counter = wrapper.find('.ui-field__head .ui-field__counter, .ui-fieldset__legend .ui-fieldset__counter')
   const text = counter.exists() ? counter.text() : null
   wrapper.unmount()
   return text
@@ -33,5 +33,13 @@ describe('the counter in the label row of a field', () => {
     expect(await counterOf({ type: 'number', label: 'Gap', options: { max: 10 } }, 2)).toBe('Up to 10')
     expect(await counterOf({ type: 'number', label: 'Gap', options: { min: 1 } }, 2)).toBe('From 1')
     expect(await counterOf({ type: 'number', label: 'Gap' }, 2)).toBeNull()
+  })
+
+  it('counts the chosen values of a multiple choice in its legend', async () => {
+    const field: FieldDef = { type: 'choice', label: 'Share', options: { multiple: true, choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }] } }
+    expect(await counterOf(field, ['a', 'c'])).toBe('2 of 3')
+    expect(await counterOf(field, ['a', 'c'], 'de')).toBe('2 von 3')
+    const single: FieldDef = { type: 'choice', label: 'Share', options: { multiple: false, choices: [{ value: 'a', label: 'A' }] } }
+    expect(await counterOf(single, 'a')).toBeNull()
   })
 })

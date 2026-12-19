@@ -43,12 +43,13 @@ async function rebuild() {
 <template>
   <section class="paths" :aria-labelledby="headingId">
     <div class="paths__head">
-      <div class="ui-heading-help">
+      <KestrelUiHeadingHelp :name="t('paths.rebuildTitle')">
         <h2 :id="headingId" class="paths__title">{{ t('paths.rebuildTitle') }}</h2>
-        <KestrelUiFieldHelp :name="t('paths.rebuildTitle')">{{ t('paths.rebuildDesc') }}</KestrelUiFieldHelp>
-      </div>
+        <template #help>{{ t('paths.rebuildDesc') }}</template>
+      </KestrelUiHeadingHelp>
       <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="busy" @click="rebuild">{{ t('paths.rebuild') }}</KestrelUiButton>
     </div>
+    <p class="paths__desc">{{ t('paths.rebuildEffect') }}</p>
     <div v-if="report" class="paths__report" role="status">
       <p>{{ t('paths.rebuilt', { n: report.indexed }) }}</p>
       <p v-if="report.conflicts.length === 0" class="paths__desc">{{ t('paths.noConflicts') }}</p>

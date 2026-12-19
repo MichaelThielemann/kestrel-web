@@ -11,7 +11,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiPopover :side="side ?? 'bottom'" :align="align ?? 'start'">
+  <KestrelUiPopover :side="side ?? 'top'" :align="align ?? 'start'">
     <template #trigger>
       <KestrelUiButton variant="icon" icon="info" class="ui-field-help" :aria-label="t('field.helpFor', { name })" />
     </template>
@@ -46,13 +46,8 @@ const { t } = useT()
       color: var(--k-accent);
     }
   }
-  .ui-heading-help {
-    display: flex;
-    align-items: center;
-    gap: var(--k-space-4);
-    min-inline-size: 0;
-  }
   .ui-field-help__text {
+    max-inline-size: min(22rem, calc(100vw - 96px));
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     color: var(--k-text);

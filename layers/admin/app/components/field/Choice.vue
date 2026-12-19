@@ -52,6 +52,7 @@ const multi = computed<string[]>({
   set: (v) => { model.value = v },
 })
 
+const counter = computed(() => (cfg.value.multiple ? t('field.choice.count', { n: multi.value.length, total: cfg.value.choices.length }) : undefined))
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
 const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
@@ -77,7 +78,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :required="required">
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
@@ -110,7 +111,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       </div>
     </template>
   </UiFieldset>
-  <UiFieldset v-else :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="cfg.buttons"

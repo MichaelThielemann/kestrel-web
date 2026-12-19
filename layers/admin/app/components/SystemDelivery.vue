@@ -27,19 +27,20 @@ async function onRepairPublicMedia() {
     <KestrelSystemDeliveryStale />
     <div v-if="deps.capabilities.has('repairPublicMedia')" class="delivery__section">
       <div class="delivery__section-head">
-        <div class="ui-heading-help">
+        <KestrelUiHeadingHelp :name="t('delivery.repairPublic')">
           <h2 class="delivery__section-title">{{ t('delivery.repairPublic') }}</h2>
-          <KestrelUiFieldHelp :name="t('delivery.repairPublic')">{{ t('delivery.repairPublicDesc') }}</KestrelUiFieldHelp>
-        </div>
+          <template #help>{{ t('delivery.repairPublicDesc') }}</template>
+        </KestrelUiHeadingHelp>
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="repairing" @click="onRepairPublicMedia">{{ t('delivery.repairPublic') }}</KestrelUiButton>
       </div>
+      <p class="delivery__desc">{{ t('delivery.repairPublicEffect') }}</p>
     </div>
     <div v-if="deps.capabilities.has('exportMedia')" class="delivery__section">
       <div class="delivery__section-head">
-        <div class="ui-heading-help">
+        <KestrelUiHeadingHelp :name="t('delivery.exportTitle')">
           <h2 class="delivery__section-title">{{ t('delivery.exportTitle') }}</h2>
-          <KestrelUiFieldHelp :name="t('delivery.exportTitle')"><KestrelInlineCodeText :text="t('delivery.exportDesc')" /></KestrelUiFieldHelp>
-        </div>
+          <template #help><KestrelInlineCodeText :text="t('delivery.exportDesc')" /></template>
+        </KestrelUiHeadingHelp>
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="download" :loading="exporting" @click="onExportMedia">{{ t('delivery.export') }}</KestrelUiButton>
       </div>
     </div>
@@ -66,6 +67,11 @@ async function onRepairPublicMedia() {
     }
     &__section-head {
       @include mixins.section-head;
+    }
+    &__desc {
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__section-title {
       font-size: var(--k-text-lg);

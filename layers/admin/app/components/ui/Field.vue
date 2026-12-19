@@ -71,14 +71,13 @@ const slotProps = computed(() => ({
     &__head {
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-6);
     }
     &__counter {
       margin-inline-start: auto;
       color: var(--k-text-muted);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     &__required {
