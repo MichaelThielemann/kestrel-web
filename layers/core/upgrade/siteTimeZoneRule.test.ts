@@ -62,7 +62,7 @@ describe("siteTimeZoneRule", () => {
   });
 
   it("stays quiet for a block whose only date range is in mode time, and warns once it has another", async () => {
-    const times = 'defineBlock({ props: { hours: dateRangeField({ mode: "time", required: true }) } })';
+    const times = 'defineBlock({ props: { hours: dateRangeField({ mode: "time", required: true }), shift: dateRangeField({ fromLabel: { en: "Starts" }, mode: "time" }) } })';
     expect(await siteTimeZoneRule.check(projectWith({ "app/blocks/Hours.vue": `<script setup lang="ts">\n${times}\n</script>\n` }))).toEqual([]);
     const both = 'defineBlock({ props: { hours: dateRangeField({ mode: "time" }), period: dateRangeField() } })';
     expect((await siteTimeZoneRule.check(projectWith({ "app/blocks/Hours.vue": `<script setup lang="ts">\n${both}\n</script>\n` })))[0]?.message).toContain("app/blocks/Hours.vue declare date fields");

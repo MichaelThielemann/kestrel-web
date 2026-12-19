@@ -209,7 +209,8 @@
   refuses it on the field, in a collection form and in a block, and the schema carries `x-kestrel-ascending` for a backend that checks it (kestrel 7; kestrel 6 ignores it). A collection field takes its mode
   from `collectionsUi`, so a hand-written module list passes it to `presetSchemas({ …, collectionsUi })`;
   `definePreset()` throws `preset/date-range-schema` when the schema checks another mode. The server refuses to start when that
-  schema checks another mode than the `shared/collections-ui` it serves. `formatFieldDateRange()` renders it in the site time zone
+  schema checks another mode than the `shared/collections-ui` it serves, and `kestrel check` reports it as
+  `date-range-schema`. `formatFieldDateRange()` renders it in the site time zone
   (`docs/consuming-kestrel-web.md` §5, "Date ranges"; `docs/field-types.md`).
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and

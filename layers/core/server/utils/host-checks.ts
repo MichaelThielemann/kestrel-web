@@ -9,6 +9,8 @@ import type { ConfigEntry, ModuleLike } from "./modules";
 import { siteModelProblem, type SiteModel } from "./site-model";
 import { projectStatusFilter, type PipelineShape } from "./status-filter";
 import { projectLinkCheckFailure } from "./link-checks";
+import { dateRangeSchemaFailure } from "./date-range-checks";
+import type { FieldTypes, FieldTypesModel } from "../../field-types";
 
 const OWNER = "kestrel-web";
 
@@ -18,6 +20,10 @@ export interface LayerHostCheckInput {
   pipelines: readonly PipelineShape[];
   siteModel?: SiteModel;
   collectionsUi: Record<string, WorkflowUi>;
+  /** The project's `contentTypes` from `shared/model.ts`; without them the date range schemas are not compared. */
+  contentTypes?: Record<string, FieldTypesModel>;
+  /** The project's own field types from `shared/field-types.ts`. */
+  fieldTypes?: FieldTypes;
   /** The `fieldLayout` problems of the collections UI, each of which stops the boot. */
   layoutProblems?: readonly string[];
   /** The `fieldLayout` gaps of the project's blocks, each of which fails the build. */
@@ -47,7 +53,7 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
 /**
  * What the layer's server checks at boot beyond kestrel's own `boot()`, computed from a boot check instead
  * of a running server: the preset's composition problems and warnings, `shared/model` against `site-default`, the admin
- * bootstrap routes, the collections' and blocks' field layouts, the public status filters, the media paths, and the fix for an uncut field grant.
+ * bootstrap routes, the collections' and blocks' field layouts, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
  */
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }));
@@ -57,6 +63,16 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
 
   for (const layout of input.layoutProblems ?? []) problems.push(error("collection-layout", layout));
   for (const layout of input.blockLayoutProblems ?? []) problems.push(error("block-layout", layout));
+
+  const contentTypes = input.contentTypes;
+  if (contentTypes !== undefined) {
+    problems.push(
+      ...guarded("date-range-schema", () => {
+        const failure = dateRangeSchemaFailure(input.configModules, () => contentTypes, input.fieldTypes ?? {}, input.collectionsUi);
+        return failure === undefined ? [] : [error("date-range-schema", failure)];
+      }),
+    );
+  }
 
   if (input.siteModel !== undefined) {
     const site = siteModelProblem(input.configModules, input.siteModel);

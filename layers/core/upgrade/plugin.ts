@@ -20,6 +20,8 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
     collectionsUi: data?.collectionsUi ?? {},
     layoutProblems: data?.layoutProblems ?? [],
     blockLayoutProblems: data?.blockLayoutProblems ?? [],
+    ...(data?.contentTypes === undefined ? {} : { contentTypes: data.contentTypes }),
+    ...(data?.fieldTypes === undefined ? {} : { fieldTypes: data.fieldTypes }),
     presetProblems: data?.presetProblems ?? [],
     presetWarnings: data?.presetWarnings ?? [],
     bootErrors: bootCheck.errors,

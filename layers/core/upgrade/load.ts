@@ -22,6 +22,8 @@ import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
 import { blockLayoutGaps, collectBlockSfcs } from "../modules/blocks/scan";
 import type { CollectionModel } from "../pipelines/collections";
+import type { FieldTypes, FieldTypesModel } from "../field-types";
+import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
 const execFileAsync = promisify(execFile);
@@ -51,6 +53,10 @@ export interface LayerProjectData {
   layoutProblems?: string[];
   /** The `fieldLayout` gaps of the project's own `app/blocks/*.vue`, which fail its build. */
   blockLayoutProblems?: string[];
+  /** The `contentTypes` of `shared/model.ts`. */
+  contentTypes?: Record<string, FieldTypesModel>;
+  /** The field types of `shared/field-types.ts`. */
+  fieldTypes?: FieldTypes;
 }
 
 type Jiti = ReturnType<typeof createJiti>;
@@ -77,6 +83,8 @@ interface ServerInputs {
   collectionsUi: Record<string, WorkflowUi>;
   layoutProblems: string[];
   blockLayoutProblems: string[];
+  contentTypes?: Record<string, FieldTypesModel>;
+  fieldTypes?: FieldTypes;
 }
 
 async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | undefined): Promise<ServerInputs> {
@@ -90,7 +98,17 @@ async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | u
       ? collectionLayoutProblems(boundaryCast<Record<string, ContentType>>(model.contentTypes, "host"), boundaryCast<Record<string, CollectionUi>>(ui.default, "host"))
       : [];
   const blockLayoutProblems = blockLayoutGaps(collectBlockSfcs([scratch]));
-  return { bundledSchemas: schemaBundleOf(schemas?.default), collectionsUi, layoutProblems, blockLayoutProblems, ...(siteModel === undefined ? {} : { siteModel }) };
+  const contentTypes = isRecord(model?.contentTypes) ? boundaryCast<Record<string, FieldTypesModel>>(model.contentTypes, "host") : undefined;
+  const fieldTypes = await loadFieldTypes(scratch, (href) => jiti.import<unknown>(href));
+  return {
+    bundledSchemas: schemaBundleOf(schemas?.default),
+    collectionsUi,
+    layoutProblems,
+    blockLayoutProblems,
+    fieldTypes,
+    ...(contentTypes === undefined ? {} : { contentTypes }),
+    ...(siteModel === undefined ? {} : { siteModel }),
+  };
 }
 
 /**
@@ -302,6 +320,8 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       collectionsUi: server.collectionsUi,
       layoutProblems: server.layoutProblems,
       blockLayoutProblems: server.blockLayoutProblems,
+      ...(server.contentTypes === undefined ? {} : { contentTypes: server.contentTypes }),
+      ...(server.fieldTypes === undefined ? {} : { fieldTypes: server.fieldTypes }),
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
       ...(capture.captured.last === undefined ? {} : { presetOptions: capture.captured.last.options }),
     };

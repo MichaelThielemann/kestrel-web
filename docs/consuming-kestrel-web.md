@@ -1908,7 +1908,9 @@ with which a `kestrel-validate-jsonschema` that knows it (kestrel 7) refuses suc
 a required field, both ends. A collection field takes the options through `fieldOverrides.<field>.options`, and the backend
 reads the mode from there too, so pass the same `collectionsUi` to `definePreset()` and to `presetModuleConfig()` or,
 in a hand-written module list, to `presetSchemas({ features, collections, collectionsUi, fieldTypes })`. When they
-differ, `definePreset()` throws `preset/date-range-schema` at boot:
+differ, `definePreset()` throws `preset/date-range-schema` at boot. The server also refuses to start while the schema
+checks another mode than the `shared/collections-ui` it serves, and `kestrel check` reports that as
+`date-range-schema`:
 
 ```ts
 // shared/model.ts
@@ -2163,6 +2165,8 @@ start with `http:`, `https:`, `mailto:` or `tel:` (any letter case) or be relati
 hand-written module list passes the same `collectionsUi` to `presetSchemas()`. The server refuses to start
 while such a field's write pipeline lacks the check (the map did not reach `definePreset()`), and the boot
 fails with `no schema configured` while the schema is missing. The admin shows the same rule on the field before saving.
+A `dateRange` field follows the same pattern: the server refuses to start while its schema checks another mode than
+the served `collectionsUi` gives it (`kestrel check`: `date-range-schema`; §5, "Date ranges").
 
 `useLinkHref()` (and `linkHrefOf()`) applies the rule again when rendering, after dropping leading and
 trailing spaces and control characters and removing tabs and line breaks the way a browser reads an `href`:
@@ -2685,7 +2689,9 @@ the copy; the project itself is never written. Every command prints `plugins: @m
 - `kestrel check` reports every boot problem at once, then what this layer's server refuses to start with
   beyond kestrel's own checks: a preset composition problem (the `preset/*` codes of `checkPreset()`),
   `site-model` (`site-default` disagrees with `shared/model`), `admin-bootstrap` (login, logout or me not
-  at its fixed route), `status-filter` (a public read that does not filter on the declared workflow; for a pipeline of your own a warning) and
+  at its fixed route), `status-filter` (a public read that does not filter on the declared workflow; for a pipeline of your own a warning),
+  `link-check` (a field the collection UI shows as a link whose write pipeline lacks the check), `date-range-schema`
+  (a date range field checked with a schema for another mode than `shared/collections-ui` gives it) and
   `media-paths` (media routes this server cannot answer). A `field-grant-hint` warning names the fix for a
   field grant no pipeline cuts, a `pipeline-entry-hint` warning says that pipelines of your own belong in
   `pipelines/index.ts` when a trigger names a pipeline the project did not load, and a `preset/*` warning (the `warnings` of `checkPreset()`, which the server
@@ -3713,7 +3719,8 @@ fields to the built-in `dateRange` type (§5, "Date ranges") and convert their s
 `config/site-time-zone` (warning, manual) reports a project whose `shared/model.ts`, `shared/field-types.ts` or
 blocks declare date fields while neither `nuxt.config.ts` nor an `.env` file names a site time zone. The server
 refuses to start without one (§5, "Dates and the site time zone"). A block's `dateRangeField({ mode: "time" })` needs
-no zone and is not reported. A collection field `{ type: "dateRange" }` is reported even when
+no zone and is not reported, as long as the options object holds `mode: "time"` itself; an option nested two
+levels deep before it, or options passed through a variable, hide the mode, and the block is reported. A collection field `{ type: "dateRange" }` is reported even when
 `collectionsUi.<collection>.fieldOverrides.<field>.options.mode` is `"time"`, since the rule does not read the
 collection UI; such a project starts without a zone and can leave the warning be. Set `runtimeConfig.public.kestrelTimeZone` in
 `nuxt.config.ts` to the zone your editors enter dates in, or `NUXT_PUBLIC_KESTREL_TIME_ZONE` in every environment.

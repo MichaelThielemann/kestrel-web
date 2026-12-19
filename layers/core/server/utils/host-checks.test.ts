@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BootProblem, Manifest } from "@michaelthielemann/kestrel";
 import { checkPreset } from "../../pipelines/checkPreset";
+import { presetSchemas } from "#kestrel/pipelines";
 import { layerBootInput } from "./boot-input";
 import { layerHostProblems, type LayerHostCheckInput } from "./host-checks";
 
@@ -145,6 +146,18 @@ describe("layerHostProblems", () => {
     const problems = layerHostProblems(input({ modules: [content], configModules, pipelines, collectionsUi, manifest: manifest({ steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] }) }));
     expect(problems.map((p) => p.code)).toEqual(["link-check"]);
     expect(problems[0]?.reason).toContain("validate.check:news.cta");
+  });
+
+  it("fails a project whose schema check gives a date range field another mode than the served collection UI", () => {
+    const contentTypes = { news: { kind: "multi" as const, fields: { title: { type: "text" }, hours: { type: "dateRange" } } } };
+    const collectionsUi = { news: { fieldOverrides: { hours: { options: { mode: "time" } } } } };
+    const configModules = [{ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features: [], collections: contentTypes }) } }];
+    const problems = layerHostProblems(input({ configModules, collectionsUi, contentTypes, fieldTypes: {} }));
+    expect(problems.map((p) => p.code)).toEqual(["date-range-schema"]);
+    expect(problems[0]).toMatchObject({ severity: "error", owner: "kestrel-web" });
+    expect(problems[0]?.reason).toContain("news.hours");
+    const matching = [{ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features: [], collections: contentTypes, collectionsUi }) } }];
+    expect(layerHostProblems(input({ configModules: matching, collectionsUi, contentTypes, fieldTypes: {} }))).toEqual([]);
   });
 
   it("adds the pipeline entry hint as a warning for a trigger on a pipeline that was not loaded", () => {

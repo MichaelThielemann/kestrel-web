@@ -12,7 +12,7 @@ const MODEL_DATE = /:\s*["'](?:date|dateRange)["']/;
 const STORED_AS_DATE = /storage\s*:\s*["']date["']/;
 const DATETIME_CALL = /(?<![\w$])datetimeField\s*\(/;
 const RANGE_CALL = /(?<![\w$])dateRangeField\s*\(/g;
-const TIME_RANGE_CALL = /(?<![\w$])dateRangeField\s*\(\s*\{[^{}]*\bmode\s*:\s*["']time["']/g;
+const TIME_RANGE_CALL = /(?<![\w$])dateRangeField\s*\(\s*\{(?:[^{}]|\{[^{}]*\})*?\bmode\s*:\s*["']time["']/g;
 const SETTING = /(?<![\w$])(?:kestrelTimeZone|NUXT_PUBLIC_KESTREL_TIME_ZONE)(?![\w$])/;
 
 function blockFiles(dir: string): string[] {
