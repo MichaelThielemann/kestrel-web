@@ -231,6 +231,30 @@ describe('CollectionEditor', () => {
     await until(() => expect(scrolled).toContain(wrapper.get('.editor__error').element))
   })
 
+  it('offers the error id of a server error to copy in the banner, and none for a refusal the form shows', async () => {
+    let fail = true
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, fail ? 500 : 400)
+        return fail ? { error: 'Internal Server Error', code: 'INTERNAL' } : { error: 'title: required', code: 'VALIDATION', details: { fields: [{ field: 'title', message: 'required' }] } }
+      },
+    }))
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
+    const copy = wrapper.get('.editor__error .editor__error-id button')
+    expect(wrapper.get('.editor__error-text').text()).toContain(copy.attributes('aria-label')?.replace(/^Copy error ID /, ''))
+
+    fail = false
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageFields']))
+    expect(wrapper.find('.editor__error-id').exists()).toBe(false)
+  })
+
   it('reports a record that does not exist instead of throwing, and shows no form', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w404', {
       method: 'GET',

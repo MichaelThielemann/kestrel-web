@@ -654,6 +654,9 @@
   an empty list (several media, a relation to many, a repeater) is refused like a missing value, on the page and in a
   block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use
   the same meaning.
+- A `regexp` field condition is evaluated with the `u` flag in the admin, as the server's block schema does, so a
+  Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match alike in both. A pattern
+  that is not valid with the `u` flag no longer shows its field.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -1084,7 +1087,9 @@
   "Jump to the first block with problems" button shows only while it would move to another block. The parent path in
   front of a slug is cut at its start with an ellipsis when it does not fit, so the segment next to the page stays
   readable, and shows the whole path in a tooltip. A slug note (an address that is not reachable, or that uses the part
-  of an unpublished page) takes the whole row instead of the slug's share of it.
+  of an unpublished page) takes the whole row instead of the slug's share of it. The notice of a server error offers its
+  error id to copy, and a required media field refused by a save shows its button in the error colour, with the focus
+  ring when the editor moves the focus there.
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow

@@ -34,7 +34,7 @@ const { t } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
 
 const {
-  formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, formErrorTone, formErrorId, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange,
 } = f
@@ -193,6 +193,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
         <span class="editor__error-text">{{ formError }}</span>
+        <span v-if="formErrorId" class="editor__error-id"><KestrelErrorIdCopy :id="formErrorId" variant="ghost" size="sm" /></span>
         <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
@@ -259,6 +260,11 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       display: flex;
       flex-direction: column;
       gap: var(--k-space-8);
+      scroll-margin-block-start: var(--k-space-8);
+
+      > * {
+        scroll-margin-block-start: var(--k-space-8);
+      }
 
       &:empty {
         display: none;
@@ -268,13 +274,20 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     &__error .ui-alert__body {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       gap: var(--k-space-8);
     }
     &__error-text {
       flex: 1 1 14rem;
       min-width: 0;
       overflow-wrap: anywhere;
+    }
+    &__error-action,
+    &__error-id {
+      margin-block: calc((var(--k-leading-md) - var(--k-h-control-sm)) / 2);
+    }
+    &__error-id {
+      display: inline-flex;
     }
     &__error-action {
       max-width: 100%;

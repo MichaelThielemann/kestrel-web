@@ -29,7 +29,7 @@ function fakeApiClient(): ApiClient {
 interface FakeFormOptions { collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
+  const state: { formError: string, formErrorId?: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -51,7 +51,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
-    setFormError: (message: string) => { state.formError = message },
+    setFormError: (message: string, _tone?: 'error' | 'warning', errorId?: string) => { state.formError = message; state.formErrorId = errorId },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: () => {},
@@ -200,6 +200,14 @@ describe('formMapErrors', () => {
     const hint = `error.unreached:${JSON.stringify({ reference: `error.id:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}` })}`
     expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formError)
       .toBe(`error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint })}`)
+  })
+
+  it('offers the error id of a failure the editor cannot fix beside the message, and none for an answered refusal', () => {
+    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBe('a1b2c3d4e5f6')
+    expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formErrorId).toBe('f0e1d2c3b4a5')
+    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '' }).formErrorId).toBeUndefined()
+    expect(runMapErrors({ status: 403, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBeUndefined()
+    expect(runMapErrors({ status: 413, code: 'PAYLOAD_TOO_LARGE', retryable: false, message: 'too large', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBeUndefined()
   })
 
   it('takes the translated text for a host server answer that carries no message of its own', () => {

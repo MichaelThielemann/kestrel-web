@@ -28,6 +28,7 @@ export interface UseEditFormActionsOptions {
   fields: Ref<Record<string, SerializedField>>
   formError: Ref<string>
   formErrorTone: Ref<'error' | 'warning'>
+  formErrorId: Ref<string>
   /** Set once a save found the record deleted meanwhile, until it is created again. */
   gone: Ref<boolean>
   sessionExpired: Ref<boolean>
@@ -61,7 +62,7 @@ export interface UseEditFormActionsOptions {
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
-    fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
+    fields, formError, formErrorTone, formErrorId, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
     validateAll, validateBlocksClientSide, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
@@ -117,9 +118,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       setBlockErrors: (map) => {
         blockErrors.value = map
       },
-      setFormError: (message, tone = 'error') => {
+      setFormError: (message, tone = 'error', errorId = '') => {
         formError.value = message
         formErrorTone.value = tone
+        formErrorId.value = errorId
         if (message) sessionExpired.value = false
       },
       setSessionExpired: (on) => {

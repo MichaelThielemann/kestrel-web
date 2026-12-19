@@ -60,6 +60,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const savedVersions = shallowRef<ValueVersions>({})
   const formError = ref('')
   const formErrorTone = ref<'error' | 'warning'>('error')
+  const formErrorId = ref('')
   const gone = ref(false)
   const sessionExpired = ref(false)
   const saving = ref(false)
@@ -245,6 +246,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     fields,
     formError,
     formErrorTone,
+    formErrorId,
     gone,
     sessionExpired,
     errors,
@@ -345,6 +347,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     following,
     formError,
     formErrorTone,
+    formErrorId,
     sessionNotice,
     dirty,
     canSave,
