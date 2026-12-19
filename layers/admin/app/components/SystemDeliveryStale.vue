@@ -2,7 +2,7 @@
 import { publishAll, retryStale } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { BusyPort } from '#kestrel-admin/actions/types'
-import { staleLines, staleProgressText } from '../utils/stale-messages'
+import { staleLines, staleProgressText, staleStatusPill } from '../utils/stale-messages'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -16,10 +16,12 @@ const { status, loadError, announcement, available, progress, files, robotsPolic
 
 const publishing = ref(false)
 const retrying = ref(false)
+const canPublish = computed(() => deps.capabilities.has('publishAllPages'))
 const canRetry = computed(() => deps.capabilities.has('retryStalePages'))
 
 const progressText = computed(() => (progress.value ? staleProgressText(t, progress.value) : ''))
 const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
+const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
 
@@ -41,14 +43,15 @@ async function onRetry() {
 </script>
 
 <template>
-  <div class="delivery__section">
-    <div class="delivery__section-head">
-      <KestrelUiHeadingHelp :name="t('delivery.title')">
-        <h2 class="delivery__section-title">{{ t('delivery.title') }}</h2>
-        <template #help>{{ t('delivery.desc') }}</template>
-      </KestrelUiHeadingHelp>
-      <KestrelUiButton type="button" size="sm" variant="secondary" icon="zap" :loading="publishing" @click="onPublishAll">{{ t('delivery.publishAll') }}</KestrelUiButton>
-    </div>
+  <KestrelUiPanel :title="t('delivery.title')">
+    <template #help>{{ t('delivery.desc') }}</template>
+    <template v-if="pill" #status>
+      <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
+    </template>
+    <template v-if="canPublish" #actions>
+      <KestrelUiButton type="button" size="sm" variant="primary" icon="zap" :loading="publishing" @click="onPublishAll">{{ t('delivery.publishAll') }}</KestrelUiButton>
+    </template>
+    <p v-if="canPublish" class="delivery-stale__effect">{{ t('delivery.publishAllEffect') }}</p>
     <template v-if="available">
       <p class="delivery-stale__live" role="status" aria-live="polite">{{ announcement }}</p>
       <div class="delivery-stale">
@@ -66,9 +69,9 @@ async function onRetry() {
       <div v-if="canRetry && (status?.failed ?? 0) > 0" class="delivery-stale__actions">
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
       </div>
-      <KestrelSystemDeliveryExports v-if="status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
     </template>
-  </div>
+  </KestrelUiPanel>
+  <KestrelSystemDeliveryExports v-if="available && status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
 </template>
 
 <style lang="scss">
@@ -111,6 +114,12 @@ async function onRetry() {
       &[data-tone='unknown'] > svg {
         color: var(--k-text-secondary);
       }
+    }
+
+    &__effect {
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__progress-text {

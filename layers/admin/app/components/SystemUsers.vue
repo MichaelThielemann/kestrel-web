@@ -70,38 +70,40 @@ const { formatDateTime } = useAdminFormat()
 
 <template>
   <section class="users">
-    <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiPanel :title="t('system.tabs.users')" :flush="!loadError" fill>
+      <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
-    <KestrelUiTable v-else stack class="users__table">
-      <template #head>
-        <th scope="col">{{ t('users.colUsername') }}</th>
-        <th scope="col">{{ t('users.colRoles') }}</th>
-        <th scope="col">{{ t('users.colActive') }}</th>
-        <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
-        <th scope="col">{{ t('users.colCreated') }}</th>
-        <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-      </template>
-      <template #body>
-        <tr v-for="u in users" :key="u.id">
-          <td>{{ u.username }}</td>
-          <td>{{ u.roles.join(', ') || '—' }}</td>
-          <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
-          <td v-if="enrolled !== null"><KestrelUiBadge dot :variant="enrolled.has(u.id) ? 'success' : 'muted'">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</KestrelUiBadge></td>
-          <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
-          <td class="ui-table__col--actions">
-            <div class="ui-table__actions">
-              <KestrelUiActionMenu
-                :items="rowMenu(u)"
-                :label="t('users.rowActions', { username: u.username })"
-                :disabled="busyId === u.id"
-                trigger-class="ui-button--icon ui-button--icon-sm"
-                @select="(action) => onSelect(u, action)"
-              ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-            </div>
-          </td>
-        </tr>
-      </template>
-    </KestrelUiTable>
+      <KestrelUiTable v-else stack class="users__table">
+        <template #head>
+          <th scope="col">{{ t('users.colUsername') }}</th>
+          <th scope="col">{{ t('users.colRoles') }}</th>
+          <th scope="col">{{ t('users.colActive') }}</th>
+          <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+          <th scope="col">{{ t('users.colCreated') }}</th>
+          <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+        </template>
+        <template #body>
+          <tr v-for="u in users" :key="u.id">
+            <td>{{ u.username }}</td>
+            <td>{{ u.roles.join(', ') || '—' }}</td>
+            <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
+            <td v-if="enrolled !== null"><KestrelUiBadge dot :variant="enrolled.has(u.id) ? 'success' : 'muted'">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</KestrelUiBadge></td>
+            <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
+            <td class="ui-table__col--actions">
+              <div class="ui-table__actions">
+                <KestrelUiActionMenu
+                  :items="rowMenu(u)"
+                  :label="t('users.rowActions', { username: u.username })"
+                  :disabled="busyId === u.id"
+                  trigger-class="ui-button--icon ui-button--icon-sm"
+                  @select="(action) => onSelect(u, action)"
+                ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </KestrelUiTable>
+    </KestrelUiPanel>
 
     <KestrelUserNewDialog v-model:open="newOpen" @created="load" />
     <KestrelUserEditDialog
@@ -133,21 +135,12 @@ const { formatDateTime } = useAdminFormat()
   .users {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
 
     &__date {
       white-space: nowrap;
-    }
-
-    &__bar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: var(--k-space-8);
     }
   }
 }

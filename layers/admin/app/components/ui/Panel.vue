@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { useId } from 'vue'
+
+withDefaults(defineProps<{
+  title: string
+  flush?: boolean
+  fill?: boolean
+}>(), { flush: false, fill: false })
+
+const headingId = useId()
+</script>
+
+<template>
+  <section class="ui-panel" :class="{ 'ui-panel--fill': fill }" :aria-labelledby="headingId">
+    <header class="ui-panel__head">
+      <KestrelUiHeadingHelp v-if="$slots.help" :name="title">
+        <h2 :id="headingId" class="ui-panel__title">{{ title }}</h2>
+        <template #help><slot name="help" /></template>
+      </KestrelUiHeadingHelp>
+      <h2 v-else :id="headingId" class="ui-panel__title">{{ title }}</h2>
+      <div v-if="$slots.status || $slots.actions" class="ui-panel__aside">
+        <slot name="status" />
+        <slot name="actions" />
+      </div>
+    </header>
+    <div v-if="$slots.default" class="ui-panel__body" :class="{ 'ui-panel__body--flush': flush }">
+      <slot />
+    </div>
+  </section>
+</template>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .ui-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    min-block-size: 0;
+    border-block-end: var(--k-line) solid var(--k-border);
+
+    &--fill {
+      flex: 1 1 auto;
+    }
+
+    &__head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      flex: 0 0 auto;
+      gap: var(--k-space-6) var(--k-space-8);
+      box-sizing: border-box;
+      min-block-size: var(--k-h-panel-head);
+      padding: var(--k-space-6) var(--k-space-12);
+    }
+
+    &__title {
+      margin: 0;
+      min-inline-size: 0;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-semibold);
+      color: var(--k-text);
+    }
+
+    &__aside {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--k-space-6) var(--k-space-8);
+      margin-inline-start: auto;
+      min-inline-size: 0;
+
+      @media (max-width: 40rem) {
+        justify-content: flex-start;
+        margin-inline-start: 0;
+        inline-size: 100%;
+      }
+    }
+
+    &__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-8);
+      min-block-size: 0;
+      padding: var(--k-space-4) var(--k-space-12) var(--k-space-12);
+
+      &:empty {
+        display: none;
+      }
+
+      &--flush {
+        gap: 0;
+        padding: 0;
+        border-block-start: var(--k-line) solid var(--k-border);
+
+        .ui-table {
+          border: 0;
+          border-radius: 0;
+
+          th:first-child,
+          td:first-child {
+            padding-inline-start: var(--k-space-12);
+          }
+
+          th:last-child,
+          td:last-child {
+            padding-inline-end: var(--k-space-12);
+          }
+        }
+
+        .ui-empty {
+          margin: var(--k-space-8) var(--k-space-12);
+        }
+
+        @media (max-width: 40rem) {
+          .ui-table--stack tbody {
+            padding: var(--k-space-8) var(--k-space-12);
+          }
+        }
+      }
+    }
+
+    &--fill > .ui-panel__body {
+      flex: 1 1 auto;
+    }
+  }
+}
+</style>

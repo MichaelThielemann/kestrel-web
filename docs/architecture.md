@@ -1324,6 +1324,10 @@ Kit inventory:
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
   field and fills the viewport width on a phone. `v-model` stays a plain string; an option whose value is the empty
   string is allowed. Attributes (`id`, `aria-*`, `data-*`) land on the field button.
+- `Panel.vue` — a section with a 38 px head and a 1 px divider below: `title` is a level 2 heading naming the section,
+  the `help` slot puts the info button behind it, `status` takes a status pill and `actions` the buttons at the end of
+  the head (they wrap under the title on a phone). `flush` removes the body padding and the outer border of a table
+  inside, `fill` lets the panel grow with the page. A panel without a default slot has no body.
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
   `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
   show the current value (or `valueText`) beside the track.

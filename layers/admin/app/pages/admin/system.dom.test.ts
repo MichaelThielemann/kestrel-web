@@ -33,8 +33,17 @@ describe('the system page Events tab', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => status }))
 
     const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'events' } } })
-    expect(wrapper.find('.events-inline').exists()).toBe(true)
+    await vi.waitFor(() => expect(wrapper.find('.events-inline').exists()).toBe(true))
     expect(wrapper.find('.events').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows a loading line in the panel while the tab loads its data', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => new Promise(() => {}) }))
+
+    const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'events' } } })
+    await vi.waitFor(() => expect(wrapper.get('.system__loading').text()).toContain('Loading'))
+    expect(wrapper.find('.events-inline').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -49,7 +58,7 @@ describe('the system page Events tab', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: [] }) }))
 
     const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'events' } } })
-    expect(wrapper.find('.events').exists()).toBe(true)
+    await vi.waitFor(() => expect(wrapper.find('.events').exists()).toBe(true))
     expect(wrapper.find('.events-inline').exists()).toBe(false)
     wrapper.unmount()
   })

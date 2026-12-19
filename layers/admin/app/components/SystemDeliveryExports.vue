@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { codeSegments, exportFormat, fileNameSegments, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
+import { codeSegments, exportFormat, exportStatusPill, fileNameSegments, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy }>()
@@ -8,12 +8,15 @@ const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, 
 const { t, lang } = useT()
 const format = computed(() => exportFormat(lang.value))
 const lines = computed(() => exportLines(t, props.exports, format.value, props.files))
+const pill = computed(() => exportStatusPill(t, lines.value))
 const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.robotsPolicy) : null))
 </script>
 
 <template>
-  <div class="delivery-exports">
-    <h3 class="delivery-exports__title">{{ t('delivery.indexExportsTitle') }}</h3>
+  <KestrelUiPanel :title="t('delivery.indexExportsTitle')">
+    <template v-if="pill" #status>
+      <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
+    </template>
     <ul class="delivery-exports__list">
       <li v-for="line in lines" :key="line.id" class="delivery-exports__row" :data-tone="line.tone">
         <KestrelUiIcon :name="line.icon" :size="16" />
@@ -32,7 +35,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
         </div>
       </li>
     </ul>
-  </div>
+  </KestrelUiPanel>
 </template>
 
 <style lang="scss">
@@ -40,16 +43,6 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
 
 #{$root} {
   .delivery-exports {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-6);
-
-    &__title {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-bold);
-    }
-
     &__list {
       display: flex;
       flex-direction: column;

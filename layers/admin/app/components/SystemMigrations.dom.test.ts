@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import SystemMigrations from './SystemMigrations.vue'
@@ -8,7 +9,7 @@ const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [],
   features: [],
-  capabilities: { listMigrations: { method: 'GET', path: '/admin/migrations' } },
+  capabilities: { listMigrations: { method: 'GET', path: '/admin/migrations' }, applyMigrations: { method: 'POST', path: '/admin/migrations/apply' } },
 }
 
 describe('SystemMigrations', () => {
@@ -41,5 +42,44 @@ describe('SystemMigrations', () => {
 
   it('writes it in English when that is the admin language', async () => {
     expect(await appliedAt('en')).toMatch(/^Nov 20, 2026, /)
+  })
+
+  async function mountPending(pending: { id: string, collection: string }[]) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ pending, applied: [] }) }))
+    await useSchema().load()
+    return mountSuspended(SystemMigrations, { attachTo: document.body })
+  }
+
+  it('counts the pending migrations in the head of their panel and offers applying them as its primary action', async () => {
+    const wrapper = await mountPending([{ id: 'a', collection: 'pages' }, { id: 'b', collection: 'blog' }])
+    const head = wrapper.get('.ui-panel__head')
+    expect(head.get('.ui-badge').text()).toBe('2 pending')
+    expect(head.get('.ui-badge').attributes('data-variant')).toBe('warning')
+    expect(head.get('button.ui-button--primary').text()).toBe(en['migrations.apply'])
+    wrapper.unmount()
+  })
+
+  it('says it is up to date when nothing is pending and disables both actions', async () => {
+    const wrapper = await mountPending([])
+    const head = wrapper.get('.ui-panel__head')
+    expect(head.get('.ui-badge').text()).toBe(en['migrations.pillCurrent'])
+    expect(wrapper.text()).not.toContain(en['migrations.applyEffect'])
+    expect(head.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('prints that applying cannot be undone and confirms with a danger button', async () => {
+    const wrapper = await mountPending([{ id: 'a', collection: 'pages' }])
+    expect(wrapper.text()).toContain(en['migrations.applyEffect'])
+    await wrapper.get('.ui-panel__head button.ui-button--primary').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content .ui-button--danger-primary')).not.toBeNull())
+    wrapper.unmount()
+  })
+
+  it('shows an empty state instead of an empty table when nothing is pending', async () => {
+    const wrapper = await mountPending([])
+    expect(wrapper.find('.ui-empty').text()).toContain(en['migrations.noPending'])
+    wrapper.unmount()
   })
 })

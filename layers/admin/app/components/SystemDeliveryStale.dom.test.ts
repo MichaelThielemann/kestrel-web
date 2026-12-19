@@ -75,6 +75,30 @@ describe('SystemDeliveryStale', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    [{ stale: 0, failed: 0, unknown: 0 }, 'delivery.statusCurrent', 'success'],
+    [{ stale: 2, failed: 0, unknown: 0 }, 'delivery.statusWaiting', 'warning'],
+    [{ stale: 2, failed: 1, unknown: 0 }, 'delivery.statusFailed', 'danger'],
+    [{ stale: 0, failed: 0, unknown: 3 }, 'delivery.statusUnknown', 'muted'],
+    [{ stale: 2, rendering: 1 }, 'delivery.statusRendering', 'info'],
+  ] as const)('names the state of the backlog in a status pill in the panel head (%j)', async (counts, key, variant) => {
+    const wrapper = await mountWith(staleStatus(counts))
+    await vi.waitFor(() => expect(wrapper.find('.ui-panel__head .ui-badge').exists()).toBe(true))
+    const pill = wrapper.get('.ui-panel__head .ui-badge')
+    expect(pill.text()).toBe(en[key])
+    expect(pill.attributes('data-variant')).toBe(variant)
+    wrapper.unmount()
+  })
+
+  it('offers re-rendering everything as the primary action of the head', async () => {
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
+    const button = buttonNamed(wrapper, en['delivery.publishAll'])
+    expect(button.classes()).toContain('ui-button--primary')
+    expect(button.element.closest('.ui-panel__head')).not.toBeNull()
+    wrapper.unmount()
+  })
+
   it('words a single waiting, failed or untracked page in the singular', async () => {
     const wrapper = await mountWith(staleStatus({ stale: 1, failed: 1, unknown: 1 }))
     await vi.waitFor(() => expect(wrapper.text()).toContain(text('delivery.waitingOne', { n: 1 })))
@@ -172,8 +196,8 @@ describe('SystemDeliveryStale', () => {
     const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 12, error: null, skipped: false }, llmsFull: { at, entries: 1, error: null, skipped: false } } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
-    const heading = wrapper.get('.delivery-exports h3')
-    expect(heading.text()).toBe(en['delivery.indexExportsTitle'])
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toContain(en['delivery.indexExportsTitle'])
+    expect(wrapper.get('.delivery-exports__list').element.closest('section')?.querySelector('.ui-badge')?.textContent).toContain(en['delivery.statusWritten'])
     const rows = wrapper.findAll('.delivery-exports__row')
     expect(rows.map((row) => row.attributes('data-tone'))).toEqual(['current', 'current'])
     expect(rows[0]?.get('.delivery-exports__name').text()).toBe('sitemap.xml, robots.txt, and llms.txt')
@@ -270,6 +294,21 @@ describe('SystemDeliveryStale', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
     expect(buttonNamed(wrapper, en['delivery.publishAll']).exists()).toBe(true)
     expect(wrapper.find('.delivery-exports').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('prints what re-rendering does next to the button', async () => {
+    schema.capabilities = { publishAllPages, pagesStaleStatus }
+    const wrapper = await mountWith(staleStatus())
+    expect(wrapper.text()).toContain(en['delivery.publishAllEffect'])
+    wrapper.unmount()
+  })
+
+  it('offers neither the re-render button nor its effect without the capability', async () => {
+    schema.capabilities = { pagesStaleStatus }
+    const wrapper = await mountWith(staleStatus())
+    expect(wrapper.text()).not.toContain(en['delivery.publishAllEffect'])
+    expect(wrapper.findAll('.ui-panel__head button.ui-button--primary')).toHaveLength(0)
     wrapper.unmount()
   })
 })

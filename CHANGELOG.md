@@ -228,6 +228,12 @@
 - `KestrelUiActionMenu` takes a `trigger` slot that replaces its default button, so any `KestrelUiButton` can open
   the menu.
 - `route.meta.foldRail` is typed on `PageMeta`: a page that sets it folds the rail in below 1280 px.
+- `KestrelUiPanel` (`title`, `flush`, `fill`, slots `help`, `status`, `actions` and the default body) is a section with
+  a 38 px head: the title as a level 2 heading with the info button behind it when the `help` slot is given, a status
+  pill and the actions at the end, and a 1 px divider below. `flush` carries a table to the panel edges, `fill` lets the
+  panel take the height of the page. The admin strings `delivery.status*`, `refs.pill*`, `migrations.pill*`,
+  `events.queueTitle` and `events.pill*`, `images.pill*`, `media.reconcile.pill*` and `replication.statusTitle`,
+  `replication.restoreTitle`, `replication.pointsTitle` and `replication.pill*` are new.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -784,6 +790,25 @@
 - The empty page tree names the collection and offers its create action like an empty list; the empty media library
   shows its Upload and New folder buttons on the page itself, so the header's Upload turns secondary and the count
   line goes.
+- The sections of the system page are panels: every section has a 38 px head with its title, the info button for its
+  explanation, a status pill where the section has a state (delivery, index files, broken references and links,
+  pending migrations, event queue and failed deliveries, image variants and failed variants, storage check,
+  replication) and its main action as the primary button with an icon. The panels lie flush against each other,
+  separated by 1 px lines, and tables run to the panel edges. The delivery page lists the index files as a panel of its
+  own, replication is split into status, restore and restore points, the event queue shows its counts as a stat strip
+  with the explanation of the delivery guarantee behind the info button, and the storage check of the images page is
+  the component `KestrelSystemMediaReconcile`. A system action that rewrites data keeps its one-sentence effect
+  printed in the panel; the longer explanation stays behind the info button. Applying migrations and rebuilding the
+  public paths ask first, the apply button of the dialog is a danger button, and the paths report lists conflicts as
+  stacked rows. The pills of the image variants are derived from the sync job, differing declarations, orphaned sizes and
+  pending variants; the sync and prune buttons stay disabled while a job runs, and a failed job no longer prints the
+  library's error text. Empty tables inside panels show the empty state. The string `events.inlineNote` no longer holds
+  the sentence that a failed delivery is not retried, which is the new, printed `events.inlineLoss`; `events.pillRunning`
+  and `events.pillStopped` name the worker of this process. New strings: `migrations.applyEffect`,
+  `replication.restoreEffect`, `paths.rebuildLoss`, `paths.confirmRebuild`, `delivery.publishAllEffect`,
+  `delivery.repairPanelTitle`, `images.jobFailedHint`, `images.pillJobFailed`, `images.pillConflict` and
+  `images.pillPending`. A system tab that is still loading shows a loading line (`system.loading`) in its panel instead
+  of leaving the page blank.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,
@@ -1832,6 +1857,7 @@
 - `docs/consuming-kestrel-web.md`: every finding of `kestrel upgrade check` now links to a section that exists. The
   new "Upgrade rule reference" at the end of "Upgrading" has one subsection per rule, and a test fails when a rule
   links to an anchor the guide does not have.
+- Admin string `events.inlineNote`: an override has to drop the sentence "A failed delivery is not retried", which the admin now prints on its own line as `events.inlineLoss`.
 
 
 ## 3.0.1 – 2026-11-18

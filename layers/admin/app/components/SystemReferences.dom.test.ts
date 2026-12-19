@@ -74,6 +74,26 @@ describe('SystemReferences', () => {
     wrapper.unmount()
   })
 
+  it('counts the broken entries of each report in the head of its panel, and says all is fine for an empty one', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'pages', fromId: 'p1', field: 'body', locale: null, toTarget: 'pages', toId: 'gone' },
+        { fromType: 'pages', fromId: 'p2', field: 'body', locale: null, toTarget: 'pages', toId: 'gone' },
+      ],
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+
+    const pills = wrapper.findAll('.ui-panel__head .ui-badge')
+    expect(pills.map((pill) => pill.text())).toEqual(['2 broken', en['refs.pillClean']])
+    expect(pills.map((pill) => pill.attributes('data-variant'))).toEqual(['danger', 'success'])
+    wrapper.unmount()
+  })
+
   it('links every source of both reports to the document that holds it', async () => {
     const linked: AdminSchema = {
       ...schema,

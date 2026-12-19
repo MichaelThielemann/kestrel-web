@@ -88,6 +88,14 @@ function targetText(target: string, id: string): string {
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
+const refsPill = computed(() => pillFor(refs.value.length, refsError.value, 'danger'))
+const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning'))
+
+function pillFor(count: number, error: string | null, tone: 'warning' | 'danger'): { variant: 'success' | 'warning' | 'danger', text: string } {
+  if (error !== null) return { variant: 'danger', text: t('refs.pillUnavailable') }
+  return count === 0 ? { variant: 'success', text: t('refs.pillClean') } : { variant: tone, text: t('refs.pillBroken', { n: count }) }
+}
+
 function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'danger' } {
   const status = link.status ?? 0
   if (status === 404 || status === 410) return { text: t('references.links.problem.notFound'), tone: 'danger' }
@@ -99,92 +107,70 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
 </script>
 
 <template>
-  <section class="refs">
-    <div class="refs__scroll">
-      <section v-if="hasReferences" class="refs__section">
-        <div class="refs__section-head">
-          <h2 class="refs__section-title">{{ t('refs.title') }}</h2>
-          <KestrelUiButton v-if="canRebuildReferences" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
-        </div>
-        <KestrelUiAlert v-if="refsError" variant="error"><KestrelUiMessageLines :text="refsError" /></KestrelUiAlert>
-        <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false" stack class="refs__table">
-          <template #head>
-            <th scope="col">{{ t('refs.colReferrer') }}</th>
-            <th scope="col">{{ t('refs.colField') }}</th>
-            <th scope="col">{{ t('refs.colTarget') }}</th>
-          </template>
-          <template #body>
-            <tr v-for="(r, i) in refs" :key="i">
-              <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
-              <td>{{ fieldText(r) }}</td>
-              <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </section>
+  <div class="refs">
+    <KestrelUiPanel v-if="hasReferences" :title="t('refs.title')" :flush="refs.length > 0 && !refsError">
+      <template #status>
+        <KestrelUiBadge :variant="refsPill.variant">{{ refsPill.text }}</KestrelUiBadge>
+      </template>
+      <template v-if="canRebuildReferences" #actions>
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
+      </template>
+      <KestrelUiAlert v-if="refsError" variant="error"><KestrelUiMessageLines :text="refsError" /></KestrelUiAlert>
+      <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
+      <KestrelUiTable v-else :sticky="false" stack class="refs__table">
+        <template #head>
+          <th scope="col">{{ t('refs.colReferrer') }}</th>
+          <th scope="col">{{ t('refs.colField') }}</th>
+          <th scope="col">{{ t('refs.colTarget') }}</th>
+        </template>
+        <template #body>
+          <tr v-for="(r, i) in refs" :key="i">
+            <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
+            <td>{{ fieldText(r) }}</td>
+            <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
+          </tr>
+        </template>
+      </KestrelUiTable>
+    </KestrelUiPanel>
 
-      <section v-if="hasLinks" class="refs__section">
-        <div class="refs__section-head">
-          <h2 class="refs__section-title">{{ t('references.links.title') }}</h2>
-          <KestrelUiButton v-if="canRebuildLinks" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
-        </div>
-        <KestrelUiAlert v-if="linksError" variant="error"><KestrelUiMessageLines :text="linksError" /></KestrelUiAlert>
-        <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false" stack class="refs__table">
-          <template #head>
-            <th scope="col">{{ t('refs.colReferrer') }}</th>
-            <th scope="col">{{ t('references.links.colUrl') }}</th>
-            <th scope="col">{{ t('references.links.colStatus') }}</th>
-          </template>
-          <template #body>
-            <tr v-for="(l, i) in links" :key="i">
-              <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
-              <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
-              <td><KestrelUiBadge wrap :variant="linkProblem(l).tone">{{ linkProblem(l).text }}</KestrelUiBadge></td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </section>
-    </div>
-  </section>
+    <KestrelUiPanel v-if="hasLinks" :title="t('references.links.title')" :flush="links.length > 0 && !linksError">
+      <template #status>
+        <KestrelUiBadge :variant="linksPill.variant">{{ linksPill.text }}</KestrelUiBadge>
+      </template>
+      <template v-if="canRebuildLinks" #actions>
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
+      </template>
+      <KestrelUiAlert v-if="linksError" variant="error"><KestrelUiMessageLines :text="linksError" /></KestrelUiAlert>
+      <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
+      <KestrelUiTable v-else :sticky="false" stack class="refs__table">
+        <template #head>
+          <th scope="col">{{ t('refs.colReferrer') }}</th>
+          <th scope="col">{{ t('references.links.colUrl') }}</th>
+          <th scope="col">{{ t('references.links.colStatus') }}</th>
+        </template>
+        <template #body>
+          <tr v-for="(l, i) in links" :key="i">
+            <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
+            <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
+            <td><KestrelUiBadge wrap :variant="linkProblem(l).tone">{{ linkProblem(l).text }}</KestrelUiBadge></td>
+          </tr>
+        </template>
+      </KestrelUiTable>
+    </KestrelUiPanel>
+  </div>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .refs {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     min-height: 0;
-    overflow: hidden;
+    overflow: hidden auto;
     flex: 1 1 auto;
 
-    &__scroll {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-10);
-    }
-
-    &__section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-6);
-    }
-    &__section-head {
-      @include mixins.section-head;
-    }
-    &__section-title {
-      font-size: var(--k-text-lg);
-      line-height: var(--k-leading-lg);
-      font-weight: var(--k-weight-bold);
-    }
     &__link {
       color: var(--k-accent);
       text-decoration: none;

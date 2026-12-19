@@ -59,47 +59,51 @@ function absolute(ms: number): string { return formatDateTime(ms) }
 
 <template>
   <section class="migrations">
-    <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiPanel v-if="loadError" :title="t('system.tabs.migrations')">
+      <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    </KestrelUiPanel>
 
     <template v-else-if="list">
-      <div v-if="canApply" class="migrations__bar">
-        <KestrelUiButton
-          type="button"
-          variant="secondary"
-          size="sm"
-          icon="eye"
-          :disabled="list.pending.length === 0"
-          :loading="dryRunBusy"
-          @click="dryRun"
-        >
-          {{ t('migrations.dryRun') }}
-        </KestrelUiButton>
-        <KestrelUiButton
-          type="button"
-          variant="primary"
-          size="sm"
-          icon="check"
-          :disabled="list.pending.length === 0"
-          :loading="applyBusy"
-          @click="confirmApply = true"
-        >
-          {{ t('migrations.apply') }}
-        </KestrelUiButton>
-      </div>
-
-      <KestrelUiAlert v-if="dryRunResult" variant="info">
-        <template #title>{{ t('migrations.dryRunDoneTitle') }}</template>
-        <ul class="migrations__dry-run-list">
-          <li v-for="change in dryRunResult.changes" :key="change.id">
-            {{ t(change.documents === 1 ? 'migrations.dryRunChange_one' : 'migrations.dryRunChange_other', { id: change.id, documents: change.documents }) }}
-          </li>
-        </ul>
-        <p v-if="dryRunResult.changes.length === 0">{{ t('migrations.dryRunEmpty') }}</p>
-      </KestrelUiAlert>
-
-      <div>
-        <h2 class="migrations__subtitle">{{ t('migrations.pendingTitle') }}</h2>
-        <KestrelUiTableScroll :label="t('migrations.pendingTitle')">
+      <KestrelUiPanel :title="t('migrations.pendingTitle')" flush>
+        <template #status>
+          <KestrelUiBadge :variant="list.pending.length === 0 ? 'success' : 'warning'">{{ list.pending.length === 0 ? t('migrations.pillCurrent') : t('migrations.pillPending', { n: list.pending.length }) }}</KestrelUiBadge>
+        </template>
+        <template v-if="canApply" #actions>
+          <KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="eye"
+            :disabled="list.pending.length === 0"
+            :loading="dryRunBusy"
+            @click="dryRun"
+          >
+            {{ t('migrations.dryRun') }}
+          </KestrelUiButton>
+          <KestrelUiButton
+            type="button"
+            variant="primary"
+            size="sm"
+            icon="check"
+            :disabled="list.pending.length === 0"
+            :loading="applyBusy"
+            @click="confirmApply = true"
+          >
+            {{ t('migrations.apply') }}
+          </KestrelUiButton>
+        </template>
+        <p v-if="canApply && list.pending.length > 0" class="migrations__effect">{{ t('migrations.applyEffect') }}</p>
+        <KestrelUiAlert v-if="dryRunResult" class="migrations__note" variant="info">
+          <template #title>{{ t('migrations.dryRunDoneTitle') }}</template>
+          <ul v-if="dryRunResult.changes.length" class="migrations__changes">
+            <li v-for="change in dryRunResult.changes" :key="change.id">
+              {{ t(change.documents === 1 ? 'migrations.dryRunChange_one' : 'migrations.dryRunChange_other', { id: change.id, documents: change.documents }) }}
+            </li>
+          </ul>
+          <p v-else>{{ t('migrations.dryRunEmpty') }}</p>
+        </KestrelUiAlert>
+        <KestrelUiEmptyState v-if="list.pending.length === 0" icon="check" :title="t('migrations.noPending')" />
+        <KestrelUiTableScroll v-else :label="t('migrations.pendingTitle')">
           <KestrelUiTable stack>
             <template #head>
               <th scope="col">{{ t('migrations.colId') }}</th>
@@ -110,17 +114,14 @@ function absolute(ms: number): string { return formatDateTime(ms) }
                 <td>{{ m.id }}</td>
                 <td>{{ m.collection }}</td>
               </tr>
-              <tr v-if="list.pending.length === 0">
-                <td colspan="2" class="migrations__empty">{{ t('migrations.noPending') }}</td>
-              </tr>
             </template>
           </KestrelUiTable>
         </KestrelUiTableScroll>
-      </div>
+      </KestrelUiPanel>
 
-      <div>
-        <h2 class="migrations__subtitle">{{ t('migrations.appliedTitle') }}</h2>
-        <KestrelUiTableScroll :label="t('migrations.appliedTitle')">
+      <KestrelUiPanel :title="t('migrations.appliedTitle')" flush>
+        <KestrelUiEmptyState v-if="list.applied.length === 0" :title="t('migrations.noApplied')" />
+        <KestrelUiTableScroll v-else :label="t('migrations.appliedTitle')">
           <KestrelUiTable stack>
             <template #head>
               <th scope="col">{{ t('migrations.colId') }}</th>
@@ -135,20 +136,17 @@ function absolute(ms: number): string { return formatDateTime(ms) }
                 <td>{{ entry.documents }}</td>
                 <td>{{ t('migrations.durationMs', { ms: entry.durationMs }) }}</td>
               </tr>
-              <tr v-if="list.applied.length === 0">
-                <td colspan="4" class="migrations__empty">{{ t('migrations.noApplied') }}</td>
-              </tr>
             </template>
           </KestrelUiTable>
         </KestrelUiTableScroll>
-      </div>
+      </KestrelUiPanel>
     </template>
 
     <KestrelUiDialog :open="confirmApply" :title="t('migrations.apply')" @update:open="(v) => { if (!v) confirmApply = false }">
       <p>{{ t(`migrations.confirmApply_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="applyBusy" @click="confirmApply = false">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="primary" :loading="applyBusy" @click="apply">{{ t('migrations.apply') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="applyBusy" @click="apply">{{ t('migrations.apply') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>
@@ -161,34 +159,28 @@ function absolute(ms: number): string { return formatDateTime(ms) }
   .migrations {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
-    overflow: hidden;
+    overflow: hidden auto;
 
-    &__bar {
-      flex: 0 0 auto;
-      display: flex;
-      gap: var(--k-space-6);
+    &__note {
+      margin: var(--k-space-8) var(--k-space-12);
     }
 
-    &__subtitle {
+    &__effect {
+      margin: var(--k-space-8) var(--k-space-12);
+      color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      color: var(--k-text-secondary);
-      margin-bottom: var(--k-space-6);
     }
 
-    &__dry-run-list {
+    &__changes {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-2);
       margin: var(--k-space-4) 0 0;
-      padding-left: var(--k-space-10);
-    }
-
-    &__empty {
-      color: var(--k-text-secondary);
-      text-align: center;
-      padding: var(--k-space-10);
+      padding: 0;
+      list-style: none;
     }
   }
 }

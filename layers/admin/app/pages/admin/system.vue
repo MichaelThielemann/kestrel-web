@@ -127,8 +127,8 @@ async function setTab(value: unknown) {
     </KestrelAdminBar>
 
     <div v-if="hasAccess" class="system__tabs">
-      <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
-        <template v-if="tab === activeTab">
+      <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
+        <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemReferences v-else-if="tab === 'references'" />
           <KestrelSystemDelivery v-else-if="tab === 'delivery'" />
@@ -139,7 +139,10 @@ async function setTab(value: unknown) {
           <KestrelSystemEventsInline v-else-if="tab === 'events'" />
           <KestrelSystemImages v-else-if="tab === 'images'" />
           <KestrelSingletonEditor v-else-if="tabDef(tab)" :ref="singletonRef(tab)" :bar="false" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
-        </template>
+          <template #fallback>
+            <p class="system__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('system.loading') }}</p>
+          </template>
+        </Suspense>
       </div>
     </div>
     <p v-else class="system__missing">{{ t('capability.unavailable') }}</p>
@@ -166,7 +169,10 @@ async function setTab(value: unknown) {
 
     &__tabs {
       @include mixins.page-body;
+      gap: 0;
+      padding: 0;
       overflow: hidden;
+      --ui-table-sticky-top: 0px;
     }
 
     &__panel {
@@ -175,16 +181,34 @@ async function setTab(value: unknown) {
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      @include mixins.focus-room;
 
       &[hidden] {
         display: none;
+      }
+
+      &:not(.system__panel--form) {
+        background: var(--k-bg-surface);
+      }
+
+      &--form {
+        overflow-y: auto;
+        padding: var(--k-space-12);
       }
 
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
         outline-offset: calc(-1 * var(--k-focus-width));
       }
+    }
+
+    &__loading {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+      padding: var(--k-space-12);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__missing {

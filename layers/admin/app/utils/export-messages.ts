@@ -142,3 +142,11 @@ export function exportAnnouncement(t: Translate, previous: StaleStatus['exports'
 export function exportsRecordedSince(since: StaleStatus['exports'] | null, next: StaleStatus['exports'], ids: readonly (keyof StaleStatus['exports'])[]): boolean {
   return ids.every((id) => recordedSince(since?.[id], next[id]))
 }
+
+/** The one-word state of the index exports: a failure first, then a skipped export, then that the files were written; none while nothing was recorded. */
+export function exportStatusPill(t: Translate, lines: readonly ExportLine[]): { variant: 'success' | 'warning' | 'danger', text: string } | null {
+  if (lines.some((entry) => entry.tone === 'failed')) return { variant: 'danger', text: t('delivery.statusFailed') }
+  if (lines.some((entry) => entry.tone === 'skipped')) return { variant: 'warning', text: t('delivery.statusSkipped') }
+  if (lines.some((entry) => entry.tone === 'current')) return { variant: 'success', text: t('delivery.statusWritten') }
+  return null
+}

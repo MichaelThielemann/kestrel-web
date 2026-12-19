@@ -63,6 +63,22 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  it('shows the worker state and the failed count as pills in the heads of their panels, with the retry as primary action', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemEvents)
+
+    const heads = wrapper.findAll('.ui-panel__head')
+    expect(heads.map((head) => head.get('h2').text())).toEqual([en['events.queueTitle'], en['events.dead']])
+    expect(heads[0]?.get('.ui-badge').text()).toBe(en['events.pillRunning'])
+    expect(heads[1]?.get('.ui-badge').text()).toBe('1 failed')
+    expect(heads[1]?.get('button.ui-button--primary').text()).toBe(en['events.retryAll'])
+    wrapper.unmount()
+  })
+
   it('shows the queue status without an error when the caller lacks eventsDead', async () => {
     const splitSchema: AdminSchema = { ...schema, capabilities: { eventsQueueStatus: { method: 'GET', path: '/admin/events/status' } } }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => splitSchema }))
@@ -124,7 +140,7 @@ describe('SystemEvents', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemEvents)
-    expect(wrapper.text()).toContain(en['events.atLeastOnce'])
+    expect(wrapper.text()).toContain(en['events.pending'])
     await vi.advanceTimersByTimeAsync(5000)
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
     const firstAlert = wrapper.get('[role="alert"]').element
@@ -132,7 +148,7 @@ describe('SystemEvents', () => {
     await vi.waitFor(() => expect(calls.status).toBeGreaterThanOrEqual(3))
     await settle()
     expect(wrapper.get('[role="alert"]').element).toBe(firstAlert)
-    expect(wrapper.text()).not.toContain(en['events.atLeastOnce'])
+    expect(wrapper.text()).not.toContain(en['events.pending'])
     wrapper.unmount()
   })
 
@@ -172,7 +188,7 @@ describe('SystemEvents', () => {
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
     await vi.advanceTimersByTimeAsync(5000)
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
-    expect(wrapper.text()).toContain(en['events.atLeastOnce'])
+    expect(wrapper.text()).toContain(en['events.pending'])
     wrapper.unmount()
   })
 

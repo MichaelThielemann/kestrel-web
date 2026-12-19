@@ -90,6 +90,26 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it('names the replication state in the head of the status panel and keeps the snapshot as its primary action', async () => {
+    let current: ReplicationStatusWithNote = { ...status, note: 'replication/sqlite: no sync has succeeded' }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => current }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const noted = await mountSuspended(SystemReplication)
+    const head = noted.get('.ui-panel__head')
+    expect(head.get('.ui-badge').text()).toBe(en['replication.pillNote'])
+    expect(head.get('button.ui-button--primary').text()).toBe(en['replication.snapshotNow'])
+    noted.unmount()
+
+    current = { ...status, note: null }
+    const quiet = await mountSuspended(SystemReplication)
+    expect(quiet.get('.ui-panel__head .ui-badge').text()).toBe(en['replication.pillOk'])
+    expect(quiet.get('.ui-panel__head .ui-badge').attributes('data-variant')).toBe('success')
+    quiet.unmount()
+  })
+
   it('shows the replication note as a warning, and no warning without one', async () => {
     let current: ReplicationStatusWithNote = { ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z; the last one failed: 503' }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -191,7 +211,20 @@ describe('SystemReplication', () => {
     expect(hint.exists()).toBe(true)
     expect(hint.find('code').text()).toBe('kestrel restore')
     expect(hint.text()).toMatch(/ephemeral disk/i)
-    expect(wrapper.find('.replication__bar').element.contains(hint.element)).toBe(false)
+    expect(wrapper.get('.replication__restore-row').element.contains(hint.element)).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('prints that changes after the chosen time are lost, and the empty point list as an empty state', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+
+    expect(wrapper.get('.replication__effect').text()).toBe(en['replication.restoreEffect'])
+    expect(wrapper.get('.ui-empty').text()).toContain(en['replication.noPoints'])
     wrapper.unmount()
   })
 
@@ -220,7 +253,7 @@ describe('SystemReplication', () => {
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
       method: 'POST',
-      handler: () => ({ generation: 3, at: Date.UTC(2026, 8, 19, 9, 0, 0), file: 'db.snap', restartRequired: true }),
+      handler: () => ({ generation: '3', at: Date.UTC(2026, 8, 19, 9, 0, 0), file: 'db.snap', restartRequired: true }),
     }))
     await useSchema().load()
 

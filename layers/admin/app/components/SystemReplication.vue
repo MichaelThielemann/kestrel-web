@@ -8,14 +8,15 @@ import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { breakParts } from '#kestrel-admin/utils/break-parts'
 import { useT } from '#kestrel-admin/composables/useT'
+import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
 const canSnapshot = computed(() => deps.capabilities.has('replicationSnapshot'))
 const canRestore = computed(() => deps.capabilities.has('replicationRestore'))
 const canPoints = computed(() => deps.capabilities.has('replicationPoints'))
-const pathParts = (path: string): string[] => path.split(/(?<=[/-])/)
 
 const status = ref<ReplicationStatusWithNote | null>(null)
 const points = ref<ReplicationPoint[]>([])
@@ -123,111 +124,124 @@ function confirmRestore() {
   if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
-const { formatDateTimeZone, formatSize } = useAdminFormat()
+const PLACE = '\u0000'
+const restoreText = computed(() => {
+  const result = restoreResult.value
+  const [before = '', after = ''] = result ? t('replication.restoreDone', { generation: PLACE, at: absoluteWithZone(result.at), file: result.file }).split(PLACE) : []
+  return [before, after] as const
+})
+
+const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
+function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
+function absolute(ms: number | null): string | undefined { return ms === null ? undefined : formatDateTime(ms) }
+
+const pill = computed<{ variant: 'success' | 'warning', text: string }>(() => {
+  if (note.value !== null) return { variant: 'warning', text: t('replication.pillNote') }
+  if (status.value?.pendingRestore) return { variant: 'warning', text: t('replication.pillRestoreStaged') }
+  return { variant: 'success', text: t('replication.pillOk') }
+})
 function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
 </script>
 
 <template>
   <section class="replication">
-    <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiPanel v-if="notFound || loadError" :title="t('replication.statusTitle')">
+      <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else variant="error"><KestrelUiMessageLines :text="loadError ?? ''" /></KestrelUiAlert>
+    </KestrelUiPanel>
 
     <template v-else-if="status">
-      <KestrelUiAlert v-if="restoreResult" ref="resultAlert" variant="success" tabindex="-1">
-        <template #title>{{ t('replication.restoreDoneTitle') }}</template>
-        {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absoluteWithZone(restoreResult.at), file: restoreResult.file }) }}
-      </KestrelUiAlert>
-
-      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning">
-        <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
-        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code><template v-for="(part, n) in pathParts(status.pendingRestore)" :key="n">{{ part }}<wbr></template></code></p>
-        <KestrelReplicationNote v-if="note !== null" :note="note" />
-      </KestrelUiAlert>
-
-      <div class="replication__status">
-        <div class="replication__stat">
-          <span class="replication__stat-label">{{ t('replication.generation') }}</span>
-          <span class="replication__stat-value">{{ status.generation ?? '—' }}</span>
-        </div>
-        <div class="replication__stat">
-          <span class="replication__stat-label">{{ t('replication.lastSync') }}</span>
-          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastSyncAt" inline /></span>
-        </div>
-        <div class="replication__stat">
-          <span class="replication__stat-label">{{ t('replication.lastSnapshot') }}</span>
-          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastSnapshotAt" inline /></span>
-        </div>
-        <div class="replication__stat">
-          <span class="replication__stat-label">{{ t('replication.lastCheckpoint') }}</span>
-          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastCheckpointAt" inline /></span>
-        </div>
-        <div class="replication__stat">
-          <span class="replication__stat-label">{{ t('replication.walBytes') }}</span>
-          <span class="replication__stat-value">{{ formatSize(status.walBytes) }}</span>
-        </div>
-      </div>
-
-      <div class="replication__bar">
-        <KestrelUiButton v-if="canSnapshot" type="button" variant="secondary" size="sm" icon="upload" :loading="snapshotBusy" @click="snapshotNow">
-          {{ t('replication.snapshotNow') }}
-        </KestrelUiButton>
-        <div v-if="canRestore" class="replication__restore-time">
-          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTime') }}</span>
-          <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
-          <KestrelUiButton
-            class="replication__restore"
-            type="button"
-            variant="secondary"
-            size="sm"
-            icon="rotate-ccw"
-            :disabled="!restoreAt"
-            :loading="restoreBusy === 'time'"
-            @click="askRestoreToTime"
-          >
-            {{ t('replication.restore') }}
+      <KestrelUiPanel :title="t('replication.statusTitle')" flush>
+        <template #status>
+          <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
+        </template>
+        <template v-if="canSnapshot" #actions>
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotBusy" @click="snapshotNow">
+            {{ t('replication.snapshotNow') }}
           </KestrelUiButton>
+        </template>
+        <div v-if="restoreResult || status.pendingRestore || note !== null" class="replication__notes">
+          <KestrelUiAlert v-if="restoreResult" ref="resultAlert" variant="success" tabindex="-1">
+            <template #title>{{ t('replication.restoreDoneTitle') }}</template>
+            {{ restoreText[0] }}<template v-for="(part, n) in breakParts(restoreResult.generation)" :key="n">{{ part }}<wbr></template>{{ restoreText[1] }}
+          </KestrelUiAlert>
+
+          <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning">
+            <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
+            <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code><template v-for="(part, n) in breakParts(status.pendingRestore)" :key="n">{{ part }}<wbr></template></code></p>
+            <KestrelReplicationNote v-if="note !== null" :note="note" />
+          </KestrelUiAlert>
         </div>
-      </div>
 
-      <KestrelUiAlert v-if="canRestore" class="replication__restore-hint" variant="info">
-        <p>{{ t('replication.restoreHint') }}</p>
-        <p>{{ t('replication.restoreHintCommand') }} <code class="replication__command">kestrel restore</code></p>
-      </KestrelUiAlert>
+        <KestrelUiStatStrip :label="t('replication.statusTitle')">
+          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain />
+          <KestrelUiStat :label="t('replication.lastSync')" :value="relative(status.lastSyncAt)" :hint="absolute(status.lastSyncAt)" plain />
+          <KestrelUiStat :label="t('replication.lastSnapshot')" :value="relative(status.lastSnapshotAt)" :hint="absolute(status.lastSnapshotAt)" plain />
+          <KestrelUiStat :label="t('replication.lastCheckpoint')" :value="relative(status.lastCheckpointAt)" :hint="absolute(status.lastCheckpointAt)" plain />
+          <KestrelUiStat :label="t('replication.walBytes')" :value="formatSize(status.walBytes)" />
+        </KestrelUiStatStrip>
+      </KestrelUiPanel>
 
-      <KestrelUiAlert v-if="pointsError" variant="error"><KestrelUiMessageLines :text="pointsError" /></KestrelUiAlert>
-      <KestrelUiTableScroll v-else-if="canPoints" class="replication__points" :label="t('replication.colWhen')">
-        <KestrelUiTable>
-          <template #head>
-            <th scope="col">{{ t('replication.colWhen') }}</th>
-            <th scope="col">{{ t('replication.colKind') }}</th>
-            <th scope="col">{{ t('replication.colGeneration') }}</th>
-            <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-          </template>
-          <template #body>
-            <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
-              <td><KestrelUiRelativeTime :at="p.at" /></td>
-              <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
-              <td>{{ p.generation }}</td>
-              <td class="ui-table__col--actions">
-                <div class="ui-table__actions">
-                  <KestrelUiButton
-                    v-if="canRestore"
-                    variant="ghost"
-                    size="sm"
-                    icon="rotate-ccw"
-                    :disabled="restoreBusy !== null"
-                    :aria-label="t('replication.restoreToPoint')"
-                    @click="confirmPoint = p"
-                  />
-                </div>
-              </td>
-            </tr>
-            <tr v-if="points.length === 0">
-              <td colspan="4" class="replication__empty">{{ t('replication.noPoints') }}</td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </KestrelUiTableScroll>
+      <KestrelUiPanel v-if="canRestore" :title="t('replication.restoreTitle')">
+        <p class="replication__effect">{{ t('replication.restoreEffect') }}</p>
+        <div class="replication__restore-time">
+          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTime') }}</span>
+          <div class="replication__restore-row">
+            <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
+            <KestrelUiButton
+              class="replication__restore"
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="rotate-ccw"
+              :disabled="!restoreAt"
+              :loading="restoreBusy === 'time'"
+              @click="askRestoreToTime"
+            >
+              {{ t('replication.restore') }}
+            </KestrelUiButton>
+          </div>
+        </div>
+        <KestrelUiAlert class="replication__restore-hint" variant="info">
+          <p>{{ t('replication.restoreHint') }}</p>
+          <p>{{ t('replication.restoreHintCommand') }} <code class="replication__command">kestrel restore</code></p>
+        </KestrelUiAlert>
+      </KestrelUiPanel>
+
+      <KestrelUiPanel v-if="canPoints || pointsError" :title="t('replication.pointsTitle')" :flush="!pointsError">
+        <KestrelUiAlert v-if="pointsError" variant="error"><KestrelUiMessageLines :text="pointsError" /></KestrelUiAlert>
+        <KestrelUiEmptyState v-else-if="points.length === 0" :title="t('replication.noPoints')" />
+        <KestrelUiTableScroll v-else class="replication__points" :label="t('replication.colWhen')">
+          <KestrelUiTable>
+            <template #head>
+              <th scope="col">{{ t('replication.colWhen') }}</th>
+              <th scope="col">{{ t('replication.colKind') }}</th>
+              <th scope="col">{{ t('replication.colGeneration') }}</th>
+              <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+            </template>
+            <template #body>
+              <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
+                <td><KestrelUiRelativeTime :at="p.at" /></td>
+                <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
+                <td>{{ p.generation }}</td>
+                <td class="ui-table__col--actions">
+                  <div class="ui-table__actions">
+                    <KestrelUiButton
+                      v-if="canRestore"
+                      variant="ghost"
+                      size="sm"
+                      icon="rotate-ccw"
+                      :disabled="restoreBusy !== null"
+                      :aria-label="t('replication.restoreToPoint')"
+                      @click="confirmPoint = p"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </KestrelUiTable>
+        </KestrelUiTableScroll>
+      </KestrelUiPanel>
     </template>
 
     <KestrelUiDialog
@@ -254,50 +268,32 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
   .replication {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden auto;
 
-    > div.replication__points {
+    &__points {
       min-height: 12rem;
     }
 
-    &__status {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--k-space-10);
-      flex: 0 0 auto;
-    }
-
-    &__stat {
+    &__notes {
+      overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-4);
-      min-width: 8rem;
-    }
-    &__stat-label {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-    &__stat-value {
-      font-weight: var(--k-weight-medium);
-      overflow-wrap: anywhere;
-    }
-
-    &__bar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: var(--k-space-10);
+      gap: var(--k-space-8);
+      padding: var(--k-space-8) var(--k-space-12);
     }
 
     &__restore-time {
       display: flex;
       flex-direction: column;
       gap: var(--k-space-4);
+    }
+    &__restore-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--k-space-8);
     }
     &__restore-time-label {
       font-size: var(--k-text-md);
@@ -321,7 +317,6 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
     }
 
     &__note {
-      flex: 0 0 auto;
       overflow-wrap: anywhere;
 
       p + p {
@@ -330,7 +325,6 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
     }
 
     &__restore-hint {
-      flex: 0 0 auto;
       max-width: 60ch;
 
       p + p {
@@ -343,10 +337,10 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
       white-space: nowrap;
     }
 
-    &__empty {
+    &__effect {
       color: var(--k-text-secondary);
-      text-align: center;
-      padding: var(--k-space-10);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__confirm-hint {

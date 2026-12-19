@@ -21,7 +21,7 @@ for (const viewport of VIEWPORTS) {
       const body: unknown = await answer.json();
       await route.fulfill({ response: answer, json: { ...(isRecord(body) ? body : {}), pendingRestore: "db.snap" } });
     });
-    await page.route("**/api/admin/replication/restore", (route) => route.fulfill({ json: { generation: 3, at: Date.now(), file: "db.snap", restartRequired: true } }));
+    await page.route("**/api/admin/replication/restore", (route) => route.fulfill({ json: { generation: "3", at: Date.now(), file: "db.snap", restartRequired: true } }));
 
     await page.goto("/admin/system?tab=replication");
     const section = page.locator(".replication");

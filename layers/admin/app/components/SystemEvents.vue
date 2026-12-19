@@ -8,8 +8,14 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '../utils/validation-text'
+import { humanizeRelativeTime } from '../utils/humanize'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 const { t, lang } = useT()
+const { formatDateTime } = useAdminFormat()
+
+function relative(at: number | null): string { return at === null ? '—' : humanizeRelativeTime(at, lang.value) }
+function absolute(at: number | null): string | undefined { return at === null ? undefined : formatDateTime(at) }
 const deps = useActionDeps()
 const canRetryAll = computed(() => deps.capabilities.has('eventsRetryDead'))
 const canRetryOne = computed(() => deps.capabilities.has('eventsRetryOne'))
@@ -92,98 +98,80 @@ function retryOne(event: DeadEvent) {
 
 <template>
   <section class="events">
-    <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiPanel v-if="notFound || loadError" :title="t('system.tabs.events')">
+      <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else variant="error"><KestrelUiMessageLines :text="loadError ?? ''" /></KestrelUiAlert>
+    </KestrelUiPanel>
 
     <template v-else-if="status">
-      <KestrelUiAlert variant="info">{{ t('events.atLeastOnce') }}</KestrelUiAlert>
+      <KestrelUiPanel :title="t('events.queueTitle')" flush>
+        <template #help>{{ t('events.atLeastOnce') }}</template>
+        <template #status>
+          <KestrelUiBadge :variant="status.worker.running ? 'success' : 'warning'">{{ status.worker.running ? t('events.pillRunning') : t('events.pillStopped') }}</KestrelUiBadge>
+        </template>
+        <template #actions>
+          <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{ t('events.refresh') }}</KestrelUiButton>
+        </template>
+        <KestrelUiStatStrip :label="t('events.queueTitle')">
+          <KestrelUiStat :label="t('events.pending')" :value="status.pending" />
+          <KestrelUiStat :label="t('events.running')" :value="status.running" />
+          <KestrelUiStat :label="t('events.dead')" :value="status.dead" />
+          <KestrelUiStat :label="t('events.done24h')" :value="status.done24h" />
+          <KestrelUiStat :label="t('events.oldestPending')" :value="relative(status.oldestPendingAt)" :hint="absolute(status.oldestPendingAt)" plain />
+          <KestrelUiStat :label="t('events.worker')" :value="status.worker.running ? t('events.workerRunning') : t('events.workerStopped')" :hint="status.worker.lastTickAt === null ? undefined : t('events.lastTick', { at: relative(status.worker.lastTickAt) })" plain />
+        </KestrelUiStatStrip>
+      </KestrelUiPanel>
 
-      <div class="events__status">
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.pending') }}</span>
-          <span class="events__stat-value">{{ status.pending }}</span>
-        </div>
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.running') }}</span>
-          <span class="events__stat-value">{{ status.running }}</span>
-        </div>
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.dead') }}</span>
-          <span class="events__stat-value">{{ status.dead }}</span>
-        </div>
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.done24h') }}</span>
-          <span class="events__stat-value">{{ status.done24h }}</span>
-        </div>
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.oldestPending') }}</span>
-          <span class="events__stat-value"><KestrelUiRelativeTime :at="status.oldestPendingAt" inline /></span>
-        </div>
-        <div class="events__stat">
-          <span class="events__stat-label">{{ t('events.worker') }}</span>
-          <span class="events__stat-value">
-            {{ status.worker.running ? t('events.workerRunning') : t('events.workerStopped') }}
-            <template v-if="status.worker.lastTickAt !== null">
-              ·
-              <KestrelUiRelativeTime :at="status.worker.lastTickAt" inline>
-                <template #default="{ relative }">{{ t('events.lastTick', { at: relative }) }}</template>
-              </KestrelUiRelativeTime>
+      <KestrelUiPanel v-if="canDead || canRetryAll" :title="t('events.dead')" :flush="canDead">
+        <template #status>
+          <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
+        </template>
+        <template v-if="canRetryAll" #actions>
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="confirmRetryAll = true">
+            {{ t('events.retryAll') }}
+          </KestrelUiButton>
+        </template>
+        <KestrelUiEmptyState v-if="canDead && dead.length === 0" icon="check" :title="t('events.noDead')" />
+        <KestrelUiTableScroll v-else-if="canDead" :label="t('system.tabs.events')">
+          <KestrelUiTable stack>
+            <template #head>
+              <th scope="col">{{ t('events.colEvent') }}</th>
+              <th scope="col">{{ t('events.colPipeline') }}</th>
+              <th scope="col">{{ t('events.colRun') }}</th>
+              <th scope="col">{{ t('events.colAttempts') }}</th>
+              <th scope="col">{{ t('events.colError') }}</th>
+              <th scope="col">{{ t('events.colFailedAt') }}</th>
+              <th scope="col">{{ t('events.colCreatedAt') }}</th>
+              <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
             </template>
-          </span>
-        </div>
-      </div>
-
-      <div class="events__bar">
-        <KestrelUiButton v-if="canRetryAll" type="button" variant="secondary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="confirmRetryAll = true">
-          {{ t('events.retryAll') }}
-        </KestrelUiButton>
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">
-          {{ t('events.refresh') }}
-        </KestrelUiButton>
-      </div>
-
-      <KestrelUiTableScroll v-if="canDead" :label="t('system.tabs.events')">
-        <KestrelUiTable stack>
-          <template #head>
-            <th scope="col">{{ t('events.colEvent') }}</th>
-            <th scope="col">{{ t('events.colPipeline') }}</th>
-            <th scope="col">{{ t('events.colRun') }}</th>
-            <th scope="col">{{ t('events.colAttempts') }}</th>
-            <th scope="col">{{ t('events.colError') }}</th>
-            <th scope="col">{{ t('events.colFailedAt') }}</th>
-            <th scope="col">{{ t('events.colCreatedAt') }}</th>
-            <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-          </template>
-          <template #body>
-            <tr v-for="event in dead" :key="event.id">
-              <td class="events__mono">{{ event.name }}</td>
-              <td class="events__mono">{{ event.pipeline || '—' }}</td>
-              <td class="events__mono">{{ event.runId || '—' }}</td>
-              <td>{{ event.attempts }}</td>
-              <td class="events__error">{{ event.error }}</td>
-              <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
-              <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
-              <td class="ui-table__col--actions">
-                <div class="ui-table__actions">
-                  <KestrelUiButton
-                    v-if="canRetryOne"
-                    variant="ghost"
-                    size="sm"
-                    icon="rotate-cw"
-                    :loading="retryOneBusy === event.id"
-                    :disabled="retryOneBusy !== null"
-                    :aria-label="t('events.retryOne')"
-                    @click="retryOne(event)"
-                  />
-                </div>
-              </td>
-            </tr>
-            <tr v-if="dead.length === 0">
-              <td colspan="8" class="events__empty">{{ t('events.noDead') }}</td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </KestrelUiTableScroll>
+            <template #body>
+              <tr v-for="event in dead" :key="event.id">
+                <td class="events__mono">{{ event.name }}</td>
+                <td class="events__mono">{{ event.pipeline || '—' }}</td>
+                <td class="events__mono">{{ event.runId || '—' }}</td>
+                <td>{{ event.attempts }}</td>
+                <td class="events__error">{{ event.error }}</td>
+                <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
+                <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
+                <td class="ui-table__col--actions">
+                  <div class="ui-table__actions">
+                    <KestrelUiButton
+                      v-if="canRetryOne"
+                      variant="ghost"
+                      size="sm"
+                      icon="rotate-cw"
+                      :loading="retryOneBusy === event.id"
+                      :disabled="retryOneBusy !== null"
+                      :aria-label="t('events.retryOne')"
+                      @click="retryOne(event)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </KestrelUiTable>
+        </KestrelUiTableScroll>
+      </KestrelUiPanel>
     </template>
 
     <KestrelUiDialog :open="confirmRetryAll" :title="t('events.retryAll')" @update:open="(v) => { if (!v) confirmRetryAll = false }">
@@ -203,39 +191,9 @@ function retryOne(event: DeadEvent) {
   .events {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
     flex: 1 1 auto;
     min-height: 0;
-    overflow: hidden;
-
-    &__status {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--k-space-10);
-      flex: 0 0 auto;
-    }
-
-    &__stat {
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-4);
-      min-width: 8rem;
-    }
-    &__stat-label {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-    &__stat-value {
-      font-weight: var(--k-weight-medium);
-    }
-
-    &__bar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
-    }
+    overflow: hidden auto;
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);
@@ -244,12 +202,6 @@ function retryOne(event: DeadEvent) {
     &__error {
       max-width: 24rem;
       overflow-wrap: anywhere;
-    }
-
-    &__empty {
-      color: var(--k-text-secondary);
-      text-align: center;
-      padding: var(--k-space-10);
     }
   }
 }

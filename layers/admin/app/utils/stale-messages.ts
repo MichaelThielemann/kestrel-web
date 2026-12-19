@@ -50,3 +50,17 @@ export function staleAnnouncement(t: Translate, previous: StaleStatus | null, ne
   if (previous.stale > 0 && next.stale === 0) return next.failed > 0 ? staleCountText(t, 'failed', next.failed) : t('delivery.upToDate')
   return null
 }
+
+/** The word and tone of a status pill. */
+export interface StatusPill { variant: 'success' | 'warning' | 'danger' | 'info' | 'muted', text: string }
+
+/** The one-word state of the re-render backlog: what is wrong first, then what is running, then that every page is current. */
+export function staleStatusPill(t: Translate, status: StaleStatus | null, state: { loadError: boolean }): StatusPill | null {
+  if (state.loadError) return { variant: 'danger', text: t('delivery.statusUnavailable') }
+  if (status === null) return null
+  if (status.failed > 0) return { variant: 'danger', text: t('delivery.statusFailed') }
+  if (status.rendering > 0) return { variant: 'info', text: t('delivery.statusRendering') }
+  if (status.stale > 0) return { variant: 'warning', text: t('delivery.statusWaiting') }
+  if (status.unknown > 0) return { variant: 'muted', text: t('delivery.statusUnknown') }
+  return { variant: 'success', text: t('delivery.statusCurrent') }
+}

@@ -58,6 +58,7 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
     gap: var(--k-space-6);
 
     &__count {
+      padding: var(--k-space-8) var(--k-space-12) 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);

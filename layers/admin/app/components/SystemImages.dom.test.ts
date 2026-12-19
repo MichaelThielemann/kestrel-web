@@ -177,4 +177,40 @@ describe('SystemImages retry of failed variants', () => {
     expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(2)
     wrapper.unmount()
   })
+
+  describe('pills and busy states', () => {
+    const full: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, registerImageSizes: { method: 'POST', path: '/admin/images/sizes' }, syncImages: { method: 'POST', path: '/admin/images/sync' }, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+
+    async function mountStatus(next: ImagesStatus) {
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => full }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => next }))
+      await useSchema().load()
+      return mountSuspended(SystemImages)
+    }
+
+    it('shows failed variants as a danger pill and a clean registry as success', async () => {
+      const wrapper = await mountStatus(status)
+      const pills = wrapper.findAll('.ui-panel__head .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
+      expect(pills.slice(0, 2)).toEqual([[en['images.pillCurrent'], 'success'], [en['images.pillFailed'].replace('{n}', '28'), 'danger']])
+      wrapper.unmount()
+    })
+
+    it('disables the sync and prune buttons while a job runs', async () => {
+      const wrapper = await mountStatus({ ...status, job: runningJob, orphaned: { sizes: ['old'], variants: 2 } })
+      const head = wrapper.get('.ui-panel__head')
+      const labelled = (label: string) => head.findAll('button').find((button) => button.text() === label)
+      expect(labelled(en['images.sync'])?.attributes('disabled')).toBeDefined()
+      expect(labelled(en['images.pruneOrphans'])?.attributes('disabled')).toBeDefined()
+      expect(head.get('.ui-badge').text()).toBe(en['images.pillOrphaned'].replace('{n}', '1'))
+      wrapper.unmount()
+    })
+
+    it('words a failed job without the library text and reads it as a danger pill', async () => {
+      const wrapper = await mountStatus({ ...status, job: { ...runningJob, state: 'error', error: 'sharp: Input buffer contains unsupported image format' } })
+      expect(wrapper.text()).toContain(en['images.jobFailed'])
+      expect(wrapper.text()).not.toContain('sharp:')
+      expect(wrapper.get('.ui-panel__head .ui-badge').attributes('data-variant')).toBe('danger')
+      wrapper.unmount()
+    })
+  })
 })

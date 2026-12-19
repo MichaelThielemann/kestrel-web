@@ -61,31 +61,33 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
 <template>
   <section class="events-inline">
-    <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.deliveryNotAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiPanel :title="t('system.tabs.events')">
+      <template v-if="status" #help>{{ t('events.inlineNote') }}</template>
+      <template v-if="status" #status>
+        <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
+      </template>
+      <template v-if="status" #actions>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{ t('events.refresh') }}</KestrelUiButton>
+      </template>
+      <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.deliveryNotAvailable') }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
-    <template v-else-if="status">
-      <KestrelUiAlert variant="info">{{ t('events.inlineNote') }}</KestrelUiAlert>
+      <template v-else-if="status">
+        <dl class="events-inline__facts">
+          <dt>{{ t('events.failedInline') }}</dt>
+          <dd>{{ status.dead }}</dd>
+          <dt>{{ t('events.since') }}</dt>
+          <dd><KestrelUiRelativeTime :at="status.since" inline /></dd>
+          <dt>{{ t('events.lastFailure') }}</dt>
+          <dd><KestrelUiRelativeTime :at="status.lastDeadAt" inline /></dd>
+        </dl>
 
-      <dl class="events-inline__facts">
-        <dt>{{ t('events.failedInline') }}</dt>
-        <dd>{{ status.dead }}</dd>
-        <dt>{{ t('events.since') }}</dt>
-        <dd><KestrelUiRelativeTime :at="status.since" inline /></dd>
-        <dt>{{ t('events.lastFailure') }}</dt>
-        <dd><KestrelUiRelativeTime :at="status.lastDeadAt" inline /></dd>
-      </dl>
-
-      <p class="events-inline__hint">
-        {{ hint[0] }}<NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.insightsLive') }}</NuxtLink><template v-else>{{ t('events.insightsLive') }}</template>{{ hint[1] }}
-      </p>
-
-      <div class="events-inline__bar">
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">
-          {{ t('events.refresh') }}
-        </KestrelUiButton>
-      </div>
-    </template>
+        <p class="events-inline__loss">{{ t('events.inlineLoss') }}</p>
+        <p class="events-inline__hint">
+          {{ hint[0] }}<NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.insightsLive') }}</NuxtLink><template v-else>{{ t('events.insightsLive') }}</template>{{ hint[1] }}
+        </p>
+      </template>
+    </KestrelUiPanel>
   </section>
 </template>
 
@@ -94,9 +96,9 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
 #{$root} {
   .events-inline {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-10);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
 
     &__facts {
       display: grid;
@@ -115,16 +117,11 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
       }
     }
 
+    &__loss,
     &__hint {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
-    }
-
-    &__bar {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
     }
   }
 }
