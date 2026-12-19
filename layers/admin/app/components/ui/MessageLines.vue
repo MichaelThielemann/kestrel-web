@@ -39,8 +39,14 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
   }
 
   .ui-message-lines__copy {
-    vertical-align: middle;
     margin-inline-start: var(--k-space-2);
+  }
+
+  .ui-message-lines__part .ui-button {
+    min-inline-size: var(--k-h-target-min);
+    min-block-size: var(--k-h-target-min);
+    margin-block: calc((var(--k-leading-sm) - var(--k-h-target-min)) / 2);
+    vertical-align: middle;
   }
 }
 </style>

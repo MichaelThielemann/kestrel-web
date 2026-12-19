@@ -3,6 +3,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import { restoreMessages, type RunMessage } from '../utils/media-removal'
+import { joinTexts, type DisplayText } from '../utils/display-text'
 import { notifyMediaChanged } from './useMediaChanges'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -13,7 +14,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 export const UNDO_TIMEOUT_MS = 8000
 
 /** What the view shows in place of a toast: a message and, while it can still be undone, the undo. */
-export interface UndoNotice { type: RunMessage['type']; message: string; undo?: () => void }
+export interface UndoNotice { type: RunMessage['type']; message: DisplayText; undo?: () => void }
 
 /** An offer kept back while a dialog is open: its message and, where the role may restore, the undo. */
 export interface HeldUndo { message: string; undo?: () => void }
@@ -31,7 +32,7 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     if (!messages.length) return
     if (opts.inline) {
       const type = messages.some((m) => m.type === 'error') ? 'error' : (messages[0]?.type ?? 'success')
-      notice.value = { type, message: messages.map((m) => m.message).join(' '), ...(undo ? { undo } : {}) }
+      notice.value = { type, message: joinTexts(messages.map((m) => m.message)), ...(undo ? { undo } : {}) }
       return
     }
     for (const { type, message, timeout } of messages) {

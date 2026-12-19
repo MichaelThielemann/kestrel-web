@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isWrongCurrentPassword } from '../utils/login-errors'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
@@ -17,7 +18,7 @@ const toast = useToast()
 const current = ref('')
 const next = ref('')
 const confirm = ref('')
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const confirmError = ref<string | null>(null)
 const currentError = ref<string | null>(null)
 const { field: currentField, focus: focusCurrent } = useFieldFocus()
@@ -59,7 +60,7 @@ const submit = guard(async () => {
       currentError.value = t('account.password.currentWrong')
       focusCurrent()
     } else {
-      error.value = apiErrorText(t, e, t('account.password.failed'))
+      error.value = apiErrorDisplay(t, e, t('account.password.failed'))
     }
   } finally {
     busy.value = false

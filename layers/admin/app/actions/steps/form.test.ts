@@ -101,7 +101,10 @@ function runMapErrorsIn(catalog: Record<string, string>, failure: SaveFailure) {
 describe('formMapErrors with the real catalog', () => {
   it('names the next step after a server error in one sentence each, with the support clause only when there is an error id', () => {
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toBe('Speichern fehlgeschlagen (Fehler-ID a1b2c3d4e5f6). Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler-ID an den Support.')
+      .toEqual({
+        message: 'Speichern fehlgeschlagen. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler-ID an den Support.',
+        technical: [{ text: 'Fehler-ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+      })
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
       .toBe('Speichern fehlgeschlagen. Speichern Sie erneut.')
     expect(runMapErrorsIn(en, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
@@ -121,7 +124,7 @@ describe('formMapErrors with the real catalog', () => {
     const english = runMapErrorsIn(en, failure)
     expect(english.formError).toEqual({
       message: 'The change took too long and was rolled back. Your entries are kept. Save again later or report the error ID.',
-      technical: [{ text: 'pipeline updatePage' }, { text: 'step content.update:pages' }, { text: 'error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+      technical: [{ text: 'Pipeline updatePage' }, { text: 'Step content.update:pages' }, { text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
     })
     expect(plainText(english.formError)).not.toContain(en['editor.retryable'])
     expect(runMapErrorsIn(de, failure).formError)
@@ -219,10 +222,13 @@ describe('formMapErrors', () => {
     expect(state.formError).toBe(referencedFailure(`editor.unknownFieldSent ${message}`, 400))
   })
 
-  it('names the HTTP status and the error id of a server error', () => {
+  it('names the next step of a server error and gives its error id as a technical segment', () => {
     const withNextStep = (text: string) => `error.withHint:${JSON.stringify({ message: text, hint: 'editor.saveFailedServerHint' })}`
-    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError).toBe(withNextStep(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6')))
-    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '', runId: 'run-1' }).formError).toBe(withNextStep(referencedFailure('editor.saveFailed', 500, 'run-1')))
+    const idSegment = (id: string) => ({ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id })
+    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError)
+      .toEqual({ message: withNextStep('editor.saveFailed'), technical: [idSegment('a1b2c3d4e5f6')] })
+    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '', runId: 'run-1' }).formError)
+      .toEqual({ message: withNextStep('editor.saveFailed'), technical: [idSegment('run-1')] })
   })
 
   it('says that saving failed and that the request did not reach the server', () => {

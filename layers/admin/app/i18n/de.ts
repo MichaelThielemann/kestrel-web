@@ -209,6 +209,7 @@ export const de: Record<CatalogKey, string> = {
   'error.status.415': 'Dieser Dateityp wird nicht angenommen.',
   'error.status.429': 'Zu viele Anfragen, bitte gleich noch einmal versuchen.',
   'error.id': 'Fehler-ID {id}',
+  'error.idSegment': 'Fehler-ID {id}',
   'error.noAnswer': 'keine Antwort',
   'error.unreached': 'Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt ({reference})',
   'error.lateAnswer': 'Keine Antwort in der vorgesehenen Zeit; der Server hat die Anfrage womöglich trotzdem verarbeitet ({reference})',

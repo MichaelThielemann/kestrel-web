@@ -679,8 +679,11 @@
   the step that ran and the error id, each kept whole on a line, with a button that copies the error id. The admin
   never repeats such a write by itself. New admin strings: `error.reason.scopeTimeout`, `error.leadReason`,
   `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
-  `error.scopeTimeoutHint` and `error.scopeTimeoutHintNoId`. `KestrelUiMessageLines` shows a failure, plain or with
-  its technical line; the toast, inline error and progress row ports take either.
+  `error.scopeTimeoutHint`, `error.scopeTimeoutHintNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
+  failure, plain or with its technical line; the toast, inline error and progress row ports take either.
+- A save that the server answered with an error of its own shows the error id on the technical line below the
+  message, with the copy button, in place of the bracket after "Save failed". Upload rows, the crop editor, the
+  restore notice and the password dialog keep the technical line apart from the message as well.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.

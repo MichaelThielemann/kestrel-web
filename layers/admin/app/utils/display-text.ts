@@ -26,6 +26,11 @@ export const compactText = (parts: FailureParts): DisplayText => (parts.technica
 export const withMessage = (text: DisplayText, change: (message: string) => string): DisplayText =>
   typeof text === 'string' ? change(text) : { ...text, message: change(text.message) }
 
+/** Several texts as one: their sentences in order, followed by all their technical segments. */
+export function joinTexts(texts: readonly DisplayText[]): DisplayText {
+  return compactText({ message: texts.map(messageOf).join(' '), technical: texts.flatMap(technicalOf) })
+}
+
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the technical segments. */
 export function plainText(text: DisplayText): string {
   const technical = technicalOf(text)

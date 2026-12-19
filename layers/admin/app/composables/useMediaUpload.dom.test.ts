@@ -6,6 +6,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { useMediaUpload } from './useMediaUpload'
 import { UploadTransportError } from './useUploadTransport'
+import { plainText } from '../utils/display-text'
 
 const transportControl = vi.hoisted(() => {
   interface Progress { loaded: number, total: number, percent: number }
@@ -257,7 +258,7 @@ describe('useMediaUpload', () => {
     const { wrapper, api } = await mountProbe()
     await api.enqueue([file('a.png'), file('b.png')], '')
     const failed = api.queue.value[0]!
-    expect(failed.message?.startsWith(en['media.upload.network'])).toBe(true)
+    expect(plainText(failed.message ?? '').startsWith(en['media.upload.network'])).toBe(true)
 
     expect(api.retry(failed.id)).toBe(true)
     await vi.waitFor(() => expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done']]))

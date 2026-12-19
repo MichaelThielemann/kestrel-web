@@ -3,8 +3,8 @@ import type { DeleteItemsResult } from '../actions/media'
 import type { BulkFailure, BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
-import { answeredMessage, errorIdOf, failureDisplay, failureText } from './api-failure'
-import { plainText, type DisplayText } from './display-text'
+import { answeredMessage, errorIdOf, failureDisplay } from './api-failure'
+import { plainText, shownErrorId, type DisplayText } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referencedBy } from './references'
@@ -138,7 +138,7 @@ export function hasProblems(problems: Pick<RemovalDialogState, 'failures' | 'ski
 }
 
 /** A message about the outcome of a run, with the tone of a toast; `timeout` overrides how long its toast stays. */
-export interface RunMessage { type: 'success' | 'info' | 'error'; message: string; timeout?: number }
+export interface RunMessage { type: 'success' | 'info' | 'error'; message: DisplayText; timeout?: number }
 
 function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (id: string) => string): RunMessage[] {
   const byRequest = new Map<string, BulkFailure[]>()
@@ -149,9 +149,8 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
   return [...byRequest.values()].flatMap((group) => {
     const first = group[0]
     if (!first) return []
-    const message = failureText(t, answeredMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
-    const id = errorIdOf(first)
-    return [{ type: 'error' as const, message, ...(id && message.includes(id) ? { timeout: FAILURE_TOAST_MS } : {}) }]
+    const message = failureDisplay(t, answeredMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
+    return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }
 

@@ -1,6 +1,7 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, failureDisplay, failureText, retryableMessage, serverDetail } from '../utils/api-failure'
+import { answeredMessage, answerTimedOut, failureDisplay, failureText, isScopeTimeout, retryableMessage, serverDetail } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { UploadTransportError, type UploadProgress, type UploadTransport } from '../composables/useUploadTransport'
@@ -134,6 +135,7 @@ function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknow
   const folder = e instanceof FolderRequestError
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
+  if (isScopeTimeout(err)) return { err, message: answeredMessage(t, err, lead) }
   if (err.retryable) return { err, message: retryableMessage(t, err.details) }
   if (!folder && isNameTaken(err)) return { err, message: t('media.fileConflict') }
   return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
@@ -313,11 +315,11 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }
 
-function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): string {
+function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): DisplayText {
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
-  return failureText(t, kestrelMessage(t, err, file, lang), err, ID_ON_ROW)
+  return failureDisplay(t, kestrelMessage(t, err, file, lang), err, ID_ON_ROW)
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {

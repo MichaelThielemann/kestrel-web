@@ -8,6 +8,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
+import { plainText } from '#kestrel-admin/utils/display-text'
 
 const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
@@ -131,7 +132,7 @@ async function onSave(): Promise<void> {
   try {
     const saved = await editor.save()
     if (!saved) {
-      status.value = error.value
+      status.value = plainText(error.value)
       await nextTick()
       const line = root.value?.querySelector('[data-test="crop-error"]')
       if (typeof line?.scrollIntoView === 'function') line.scrollIntoView({ block: 'nearest' })

@@ -268,7 +268,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6')))
+    expect(state.formError).toEqual({ message: withServerHint('editor.saveFailed'), technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'a1b2c3d4e5f6' })}`, errorId: 'a1b2c3d4e5f6' }] })
     expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
     expect(toast.error).toHaveBeenCalledTimes(1)
   })

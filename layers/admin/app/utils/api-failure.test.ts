@@ -36,12 +36,13 @@ describe('failureText', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
   const id = (value: string) => t('error.id', { id: value })
+  const segment = (value: string) => t('error.idSegment', { id: value })
 
   const timeout = { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } }
   const technical = [
     { text: t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' }) },
     { text: t('error.scopeTimeoutStep', { step: 'content.update:pages' }) },
-    { text: id('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' },
+    { text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' },
   ]
 
   it('words an atomic group that ran out of time with its next step, and gives pipeline, step and error id as technical segments', () => {
@@ -69,9 +70,17 @@ describe('failureText', () => {
     expect(failureText(t, 'x', { status: 0, reached: false, step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } })).not.toContain('content.update:pages')
   })
 
+  it('gives the error id of an answered server error as a technical segment when asked, and keeps a refusal and an unanswered request as they were', () => {
+    expect(failureParts(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }, { idApart: true }))
+      .toEqual({ message: 'Save failed.', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
+    expect(failureParts(t, 'Save failed.', { status: 500 }, { idApart: true })).toEqual({ message: 'Save failed.' })
+    expect(failureParts(t, 'Taken.', { status: 409, requestId: 'a1b2c3d4e5f6' }, { idApart: true })).toEqual({ message: 'Taken.' })
+    expect(failureParts(t, 'x', { status: 502, reached: false, requestId: 'a1b2c3d4e5f6' }, { idApart: true }).technical).toBeUndefined()
+  })
+
   it('labels the request id as the error id, else the run id, and has none without either', () => {
-    expect(errorIdPart(t, { requestId: 'a1b2c3d4e5f6', runId: 'r-1' })).toEqual({ text: id('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' })
-    expect(errorIdPart(t, { runId: 'r-1' })).toEqual({ text: id('r-1'), errorId: 'r-1' })
+    expect(errorIdPart(t, { requestId: 'a1b2c3d4e5f6', runId: 'r-1' })).toEqual({ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' })
+    expect(errorIdPart(t, { runId: 'r-1' })).toEqual({ text: segment('r-1'), errorId: 'r-1' })
     expect(errorIdPart(t, {})).toBeUndefined()
   })
 

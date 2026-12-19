@@ -9,7 +9,7 @@ const { t } = useT()
 
 <template>
   <div class="media-undo" :class="notice ? `media-undo--${notice.type}` : 'media-undo--idle'">
-    <p class="media-undo__message" role="status" aria-live="polite">{{ notice?.message ?? '' }}</p>
+    <p class="media-undo__message" role="status" aria-live="polite"><KestrelUiMessageLines :text="notice?.message ?? ''" /></p>
     <template v-if="notice">
       <KestrelUiButton v-if="notice.undo" size="sm" variant="ghost" icon="rotate-ccw" data-test="media-undo" @click="notice.undo()">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiButton size="sm" variant="ghost" icon="x" :aria-label="t('toast.dismiss')" @click="emit('dismiss')" />

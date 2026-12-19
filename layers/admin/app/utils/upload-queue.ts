@@ -1,3 +1,5 @@
+import type { DisplayText } from './display-text'
+
 /** `skipped` marks a file the client refused before sending it, such as one over the upload limit. */
 export type QueueStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'failed' | 'cancelled' | 'skipped'
 
@@ -7,7 +9,7 @@ export interface QueueEntry {
   status: QueueStatus
   /** Percent of the body sent, 0–100. */
   progress: number
-  message?: string
+  message?: DisplayText
   /** Error code of the last failed attempt; `TOO_LARGE` marks a file the client refused before sending. */
   code?: string
   file: { size: number }

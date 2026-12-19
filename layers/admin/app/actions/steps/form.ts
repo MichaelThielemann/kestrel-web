@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
-import { plainText } from '../../utils/display-text'
+import { plainText, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -229,13 +229,13 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       return
     }
 
-    const text = failureText(t, answered('editor.saveFailed'), failure)
     if (failure.status < 500 || failure.reached === false) {
-      form.setFormError(text, 'error', errorId)
+      form.setFormError(failureText(t, answered('editor.saveFailed'), failure), 'error', errorId)
       return
     }
     const hint = errorIdOf(failure) ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
-    form.setFormError(t('error.withHint', { message: withoutFinalPeriod(text), hint: t(hint) }), 'error', errorId)
+    const text = failureDisplay(t, answered('editor.saveFailed'), failure, { idApart: true })
+    form.setFormError(withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint: t(hint) })), 'error', errorId)
   })
 }
 

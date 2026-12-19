@@ -50,7 +50,7 @@ export const errorIdOf = (trace: FailureTrace): string | undefined => trace.requ
 /** The error id of `trace` as a labelled technical segment; undefined when the request has none. */
 export function errorIdPart(t: Translate, trace: FailureTrace): TechnicalPart | undefined {
   const id = errorIdOf(trace)
-  return id ? { text: t('error.id', { id }), errorId: id } : undefined
+  return id ? { text: t('error.idSegment', { id }), errorId: id } : undefined
 }
 
 function scopeTimeoutParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
@@ -65,10 +65,10 @@ function scopeTimeoutParts(t: Translate, message: string, trace: FailureTrace, o
 }
 
 function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
-  const id = showId ? errorIdPart(t, trace) : undefined
+  const id = showId ? errorIdOf(trace) : undefined
   const parts: string[] = []
   if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
-  if (id) parts.push(id.text)
+  if (id) parts.push(t('error.id', { id }))
   if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
   return parts.join(' · ')
 }
@@ -82,6 +82,8 @@ export interface FailureTextOptions {
   id?: boolean
   /** The failed request saved the open form, so its next step is to save again. */
   save?: boolean
+  /** An answered failure gives its error id as a technical segment instead of in brackets after the message. */
+  idApart?: boolean
 }
 
 /**
@@ -100,6 +102,8 @@ export function failureParts(t: Translate, message: string, trace: FailureTrace,
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (isAnsweredRefusal(trace)) return { message: message || t('error.refused') }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
+  const id = options.idApart && options.id !== false && trace.reached !== false ? errorIdPart(t, trace) : undefined
+  if (id) return { message: message || t('error.requestFailed'), technical: [id] }
   return { message: failureSentence(t, message, trace, options) }
 }
 
@@ -183,6 +187,12 @@ export function withDetail(t: Translate, lead: string, detail: string): string {
 export function apiErrorText(t: Translate, e: unknown, lead: string): string {
   const err = toApiError(e)
   return failureText(t, answeredMessage(t, err, lead), err)
+}
+
+/** `apiErrorText` with the technical segments kept apart, for a display that renders them. */
+export function apiErrorDisplay(t: Translate, e: unknown, lead: string): DisplayText {
+  const err = toApiError(e)
+  return failureDisplay(t, answeredMessage(t, err, lead), err)
 }
 
 /**

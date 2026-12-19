@@ -5,7 +5,7 @@ import type { MediaItem, MediaRect, ReferenceTo } from '#kestrel-admin/types/api
 import { setMediaFraming } from '#kestrel-admin/actions/media'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { focusMiss, type FocusMiss } from '../utils/crop-advice'
-import { plainText } from '../utils/display-text'
+import type { DisplayText } from '../utils/display-text'
 import { coverSizesOf, measuresOriginal, rebaseDraft, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
 import { notifyMediaFramed } from './useMediaChanges'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -24,7 +24,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const draft = ref<FramingDraft>(draftOf(null))
   const stored = ref<FramingDraft>(draftOf(null))
   const busy = ref(false)
-  const error = ref('')
+  const error = ref<DisplayText>('')
   const usage = ref<number | null>(null)
 
   const loaded = ref<MediaItem | null>(null)
@@ -136,7 +136,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const ops: BusyPort = {
     setBusy: (on) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message) => { error.value = message === null ? '' : plainText(message) },
+    setError: (message) => { error.value = message ?? '' },
   }
 
   async function save(): Promise<MediaItem | null> {

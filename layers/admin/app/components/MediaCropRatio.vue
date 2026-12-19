@@ -6,6 +6,7 @@ import { useCropSnapPreference } from '../composables/useCropSnapPreference'
 import type { FocusMiss, StatusLine } from '../utils/crop-advice'
 import { displayCrop, smallerSizes, type CropSize, type FramingDraft } from '../utils/media-crop'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = withDefaults(defineProps<{
   src: string
@@ -17,7 +18,7 @@ const props = withDefaults(defineProps<{
   miss?: FocusMiss | null
   width: number
   height: number
-  error?: string
+  error?: DisplayText
   disabled?: boolean
 }>(), { uses: () => [], miss: null, error: '', disabled: false })
 const emit = defineEmits<{ crop: [key: string, rect: MediaRect | null], pending: [boolean] }>()

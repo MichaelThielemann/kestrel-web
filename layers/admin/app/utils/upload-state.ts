@@ -2,6 +2,7 @@ import type { Translate } from '#kestrel-admin/actions/types'
 import type { MediaVariantCounts } from '#kestrel-admin/types/api'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone, ProgressTone } from './progress-row'
 import type { QueueEntry, UploadSummary } from './upload-queue'
+import type { DisplayText } from './display-text'
 import { variantTotal } from './variant-state'
 
 /** Where the image variants of one upload stand; `pending` carries counts once the server reported them, and `generating` once the server is at work on them. */
@@ -57,7 +58,7 @@ export function uploadVariantPhase(item: PhaseEntry, context: UploadVariantConte
 export interface UploadStateView {
   status: ProgressRowStatus
   progress?: ProgressRowProgress
-  message?: string
+  message?: DisplayText
   tone: ProgressRowTone
 }
 

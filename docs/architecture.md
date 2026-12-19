@@ -1277,6 +1277,9 @@ Kit inventory:
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
 - `Menu.vue` — right-click context menu.
+- `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence with its technical
+  segments (pipeline, step, error id) on a line of their own, each segment kept whole, the error id with a copy
+  button unless `copyId` is false. Every inline error, toast and progress row renders its message through it.
 - `NumberInput.vue` — numeric input with min/max/step and an optional suffix; the arrow keys step, the browser's
   spin buttons stay hidden.
 - `Popover.vue` — anchored popover with a trigger slot.
@@ -1325,7 +1328,8 @@ Kit inventory:
 - `Textarea.vue` — multi-line text input.
 - `TextInput.vue` — single-line input with optional leading icon and password reveal.
 - `Toasts.vue` — the toast host with its polite/assertive live regions. `useToast().push(type, message,
-  { timeout, action: { label, run } })` (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a
+  { timeout, action: { label, run } })` (`message` is a `DisplayText`: a string, or a failure's sentence with its
+  technical segments; the live region speaks it in one line) (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a
   bare number as the third argument is still the timeout. A toast's timeout pauses while the pointer
   rests on it or focus is inside it, the timer is cleared on dismiss and when the host unmounts, and
   over the limit of four the oldest toast without an action goes first. The live region speaks a toast
@@ -1677,7 +1681,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 |---|---|
 | `ActionDeps` (`api`, `t`, `toast`, `capabilities`, optional `lang`) | `useAdminApi()`, `useT().t`, `useToast()`, `useCapabilities()`, `() => useT().lang.value` (read when a message is built, so it follows a language switch), built together by `useActionDeps()`. `api` takes an `ApiRoute` (`{ method, path }`) from `capabilities.route(pipeline, params?)`/`.pipelineRoute(name, params?)`/`.verbRoute(collection, verb, params?)`, never a path literal. Actions that talk to the backend take `WithDeps`. |
 | `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
-| `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. |
+| `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. The error, like `EditFormPort.setFormError` and the toast's `error` and `warning`, takes a `DisplayText`: a plain string, or the parts `failureDisplay` gives, whose technical segments `KestrelUiMessageLines` sets apart. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
 | `ConfirmPort` | `confirmDiscard` from `useUnsavedGuard`. |
 | `RefreshPort` | Whatever the screen does to refetch (`list.refresh` / `data.reload`). |

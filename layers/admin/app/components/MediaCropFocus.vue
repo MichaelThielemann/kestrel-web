@@ -5,6 +5,7 @@ import { useCropHelpPreference } from '../composables/useCropHelpPreference'
 import { FOCUS_MISSES, missesByKind, type FocusMiss, type StatusLine } from '../utils/crop-advice'
 import type { FramingDraft } from '../utils/media-crop'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = withDefaults(defineProps<{
   src: string
@@ -12,7 +13,7 @@ const props = withDefaults(defineProps<{
   draft: FramingDraft
   misses?: Readonly<Record<string, FocusMiss | null>>
   cover?: boolean
-  error?: string
+  error?: DisplayText
   disabled?: boolean
 }>(), { misses: () => ({}), cover: true, error: '', disabled: false })
 const emit = defineEmits<{ focus: [MediaRect | null] }>()
