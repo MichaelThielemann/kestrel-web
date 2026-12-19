@@ -54,7 +54,7 @@ test("tabs that do not fit move into their own menu, whose entry shows the open 
   await expect(page).toHaveURL(/tab=images/);
   const current = page.getByRole("button", { name: "Weitere Bereiche: Bilder", exact: true });
   await expect(current).toBeVisible();
-  await expect(current.locator(".ui-tabs__more-current")).toHaveText("Bilder");
+  await expect(current.locator(".ui-tabs__more-label")).toHaveText("Bilder");
   await expect(page.getByRole("tabpanel")).toBeVisible();
 
   await page.getByRole("button", { name: "Weitere Bereiche: Bilder", exact: true }).click();
@@ -94,9 +94,14 @@ for (const width of [1440, 1100]) {
     await expect(bar.getByRole("button", { name: "Wiederholen" })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Weitere Bereiche", exact: true })).toBeVisible();
 
-    await bar.getByRole("button", { name: "Mehr Aktionen" }).click();
+    const more = bar.getByRole("button", { name: "Mehr Aktionen" });
+    await expect(more).toBeDisabled();
+    await page.getByRole("textbox", { name: "Website-Beschreibung", exact: true }).fill("Beschreibung für das Menü");
+    await expect(more).toBeEnabled();
+    await more.click();
     await expect(page.getByRole("menuitem")).toHaveText(["Rückgängig", "Wiederholen"]);
-    await expect(page.getByRole("menuitem", { name: "Rückgängig" })).toBeDisabled();
+    await expect(page.getByRole("menuitem", { name: "Rückgängig" })).toBeEnabled();
+    await expect(page.getByRole("menuitem", { name: "Wiederholen" })).toBeDisabled();
   });
 }
 

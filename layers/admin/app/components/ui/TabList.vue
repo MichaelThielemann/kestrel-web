@@ -239,11 +239,11 @@ export type { TabListItem } from '../../utils/tab-list'
           :aria-hidden="overflowTabs.length === 0 || undefined"
           :style="{ insetInlineStart: `${moreOffset}px` }"
         >
-          <span class="ui-tabs__more-label">
-            <span class="ui-tabs__more-idle" :aria-hidden="selectedHidden || undefined">{{ t('tabs.more') }}</span>
-            <span v-if="selectedHidden" class="ui-tabs__more-current">{{ selectedLabel }}</span>
+          <span class="ui-tabs__more-face">
+            <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
+            <KestrelUiIcon name="chevron-down" :size="16" />
           </span>
-          <KestrelUiIcon name="chevron-down" :size="16" />
+          <span class="ui-tabs__more-reserve" aria-hidden="true">{{ t('tabs.more') }}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuPortal :to="portalTarget">
@@ -405,24 +405,35 @@ export type { TabListItem } from '../../utils/tab-list'
     }
   }
 
-  .ui-tabs__more-label {
-    display: grid;
-    min-inline-size: 0;
+  .ui-tabs__more {
+    display: inline-grid;
+    justify-content: start;
 
     > * {
       grid-area: 1 / 1;
     }
   }
 
-  .ui-tabs__more-idle[aria-hidden] {
-    opacity: 0;
-  }
-
-  .ui-tabs__more-current {
+  .ui-tabs__more-face {
+    display: flex;
+    align-items: center;
+    gap: var(--k-space-4);
     inline-size: 0;
     min-inline-size: 100%;
+  }
+
+  .ui-tabs__more-label {
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-tabs__more-reserve {
+    block-size: 0;
+    overflow: hidden;
+    padding-inline-end: calc(var(--k-icon-md) + var(--k-space-4));
+    opacity: 0;
     white-space: nowrap;
   }
 }

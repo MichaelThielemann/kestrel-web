@@ -79,7 +79,7 @@ onUnmounted(stopFit)
         <div v-if="$slots.secondary" ref="secondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
           <slot name="secondary" />
         </div>
-        <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
+        <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
           <KestrelUiIcon name="more-horizontal" :size="16" />
         </KestrelUiActionMenu>
         <div ref="primary" class="admin-bar__primary">
@@ -95,7 +95,6 @@ onUnmounted(stopFit)
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {

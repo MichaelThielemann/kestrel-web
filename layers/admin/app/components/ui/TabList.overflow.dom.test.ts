@@ -104,8 +104,7 @@ describe('KestrelUiTabList with overflow="menu"', () => {
 
     expect(trigger()?.hasAttribute('data-current')).toBe(true)
     expect(trigger()?.getAttribute('aria-label')).toBe('Other sections: delta')
-    expect(trigger()?.querySelector('.ui-tabs__more-current')?.textContent).toBe('delta')
-    expect(trigger()?.querySelector('.ui-tabs__more-idle')?.getAttribute('aria-hidden')).toBe('true')
+    expect(trigger()?.querySelector('.ui-tabs__more-label')?.textContent).toBe('delta')
     const stops = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]'), (tab) => `${tab.dataset.tab}:${tab.getAttribute('tabindex')}`)
     expect(stops).toEqual(['alpha:0', 'beta:-1', 'gamma:-1', 'delta:-1', 'epsilon:-1'])
     wrapper.unmount()
