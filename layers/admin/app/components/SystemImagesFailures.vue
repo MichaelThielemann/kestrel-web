@@ -3,6 +3,7 @@ import type { ImagesFailedVariant } from '#kestrel-admin/types/api'
 import { useMediaNames } from '#kestrel-admin/composables/useMediaNames'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { imageFailureKey } from '../utils/image-failures'
 
 const props = defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
@@ -35,7 +36,8 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
-                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t('images.failureGeneric')" :label="t('images.colError')" />
+                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t(imageFailureKey(f.code))" :label="t('images.colError')" />
+                <template v-else-if="imageFailureKey(f.code) !== 'images.failureGeneric'">{{ t(imageFailureKey(f.code)) }}</template>
                 <template v-else>—</template>
               </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>

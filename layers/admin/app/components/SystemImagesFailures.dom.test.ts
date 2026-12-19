@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema, ImagesFailedVariant } from '#kestrel-admin/types/api'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import SystemImagesFailures from './SystemImagesFailures.vue'
 
@@ -74,6 +75,32 @@ describe('SystemImagesFailures', () => {
       expect(rows[1]!.get('.images-failures__media').text()).toContain(en['field.media.notFound'])
       expect(rows[1]!.get('.images-failures__media details code').text()).toBe('med-2')
       expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+    })
+
+    it('names each failure by its code and keeps the generic message for unknown, a missing and an unfamiliar code', async () => {
+      const coded: ImagesFailedVariant[] = [
+        { ...recent[0]!, size: 'a', code: 'render-timeout' },
+        { ...recent[0]!, size: 'b', code: 'undecodable', error: 'Input image exceeds pixel limit' },
+        { ...recent[0]!, size: 'c', code: 'storage-write-failed', error: null },
+        { ...recent[0]!, size: 'd', code: 'unknown' },
+        { ...recent[0]!, size: 'e' },
+        boundaryCast<ImagesFailedVariant>({ ...recent[0]!, size: 'f', code: 'disk-full' }, 'json'),
+      ]
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 6, recent: coded } })
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+      const cells = wrapper.findAll('tbody tr .images-failures__error')
+      expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.text())).toEqual([
+        en['images.failure.render-timeout'],
+        en['images.failure.undecodable'],
+        en['images.failure.storage-write-failed'],
+        en['images.failureGeneric'],
+        en['images.failureGeneric'],
+        en['images.failureGeneric'],
+      ])
+      expect(cells[1]!.get('details code').text()).toBe('Input image exceeds pixel limit')
+      expect(cells[2]!.find('details').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('disk-full')
     })
 
     it('gives the two disclosures of one row different accessible names', async () => {

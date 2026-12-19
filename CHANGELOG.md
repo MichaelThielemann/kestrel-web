@@ -795,6 +795,12 @@
   in every language. A chip opens the document in the current content language when the use is there, else in its
   first language. `ReferenceTo` carries the optional `locales`, and a `KestrelUiReferenceList` item the optional
   `detail` shown after its label.
+- System → Images names why a variant failed from kestrel 7's `code` of each failed variant: an original that cannot
+  be read as an image, a render that took too long, content that does not match the image type, a render error, an
+  empty result, a storage write that failed and a render that was begun too often each read as their own message in
+  the admin language, with the server's text still behind "Technical details for support". `unknown`, a missing code
+  and a code the admin does not know keep the generic message. New admin strings: `images.failure.<code>` for the seven
+  codes.
 - `NUXT_KESTREL_ACCESS_PROBES` (`kestrel.access.probes`): with `minimal`, a `GET` or `HEAD` of `/api/health` or
   `/api/ready` from outside the `site` list is answered with `{ ok }` or `{ ready }` alone instead of 403, so a
   platform check works without its address in the list. The default `listed` refuses it as before.
