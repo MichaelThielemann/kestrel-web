@@ -31,7 +31,7 @@ const modules = presetModuleConfig({
   ...(ratelimit === undefined ? {} : { ratelimit }),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
     anonymous: ["pages.read", "blog.read", "settings.read", "media.read"],
   },
   bootstrap: {

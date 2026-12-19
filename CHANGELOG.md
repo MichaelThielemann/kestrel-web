@@ -743,15 +743,20 @@
   Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
   `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
 - The preview toolbar switches the size with a text switch, Desktop, Tablet, Mobile and Free, and writes the shown
-  width and the scale beside it ("1280 px · 54 %"). The width and height fields appear only for Free, which stays
-  chosen when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the
-  word "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue).
+  width and the scale beside it ("1280 px · 54 %"). Desktop is always 1280 px; while the preview fits the pane, no
+  size is pressed and only the fit button is. The width and height fields appear only for Free, which stays chosen
+  when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the word
+  "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue). The bar is
+  now `KestrelBlockPreviewBar` with `.block-preview-bar__*` classes in place of the former `.block-preview__*` bar
+  classes. The block name tab sits above the selection frame and moves inside only for a block at the top of the page.
 - The inspector of a block opens with a tile that shows the icon of the block type beside its name, and names a
   hidden block with the word "Hidden" in that row. The switch "Show on the website" is gone from the field list: the
   toolbar carries the visibility as an eye toggle with the note "Hidden does not mean confidential" behind its info
   button; where blocks cannot be hidden, the toolbar offers the toggle for a block that is hidden anyway and prints
   that it cannot be hidden again. A reader who may not write still sees the visibility as text. The alias is a folded
-  section. The admin string `blocks.inspectorHide` names the toggle.
+  section whose input is named by the toggle and which opens by itself on an alias error. The admin string
+  `blocks.inspectorHide` names the toggle. The classes `.block-fields__switch*` and `.block-fields__visibility` are
+  gone. While a block is dragged in the tree, its copy is offset and half transparent, so the drop line shows.
 - The info button after a field label stays on the line of the label's last word instead of wrapping alone,
   and long German label words hyphenate only when they have ten characters or more.
 - While a block row is dragged in the block tree, no drop line is drawn at its own place, where it ran through the text

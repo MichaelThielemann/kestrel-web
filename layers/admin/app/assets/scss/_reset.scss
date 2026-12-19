@@ -39,7 +39,7 @@ $tracked: '.replication__badge, .admin-account__avatar, .list__badge, .block-pic
   visibility: inherit;
 }
 
-#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title)) {
+#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title, .block-fields__title)) {
   hyphens: inherit;
 }
 

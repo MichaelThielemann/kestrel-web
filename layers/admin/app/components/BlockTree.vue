@@ -358,25 +358,28 @@ function onKeydown(event: KeyboardEvent): void {
     }
 
     &__node.is-dragging {
-      z-index: 2;
+      z-index: 3;
 
       > .block-tree__row {
+        translate: var(--k-space-12) var(--k-space-12);
         border-color: var(--k-accent);
         background: var(--k-bg-surface);
         box-shadow: var(--k-shadow-drag);
+        opacity: 0.6;
         cursor: grabbing;
       }
     }
 
     &__indicator {
       position: absolute;
-      z-index: 3;
+      z-index: 4;
       top: -1px;
       left: 0;
       right: 0;
-      height: 2px;
+      height: var(--k-line-strong);
       border-radius: var(--k-radius-full);
       background: var(--k-accent);
+      box-shadow: 0 0 0 var(--k-line) var(--k-bg-surface);
       pointer-events: none;
 
       &--after {

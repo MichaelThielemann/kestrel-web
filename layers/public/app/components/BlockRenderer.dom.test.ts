@@ -112,6 +112,24 @@ describe('BlockRenderer', () => {
     expect(wrapper.find('.block-marker__name').exists()).toBe(false)
   })
 
+  it('moves the name tab inside a block that starts at the top of the page, and keeps it above any other block', async () => {
+    const nodes = [{ id: 'a', type: 'plain', props: { text: 'A' } }]
+    const props = { nodes, editable: true, selectedId: 'a', selectedLabel: 'Plain text' }
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20)
+    const top = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+
+    top.mockReturnValue(new DOMRect(0, 0, 100, 100))
+    const flush = await mountSuspended(BlockRenderer, { props })
+    expect(flush.find('.block-marker__name').attributes('data-inside')).toBeDefined()
+
+    top.mockReturnValue(new DOMRect(0, 120, 100, 100))
+    const below = await mountSuspended(BlockRenderer, { props })
+    expect(below.find('.block-marker__name').attributes('data-inside')).toBeUndefined()
+
+    height.mockRestore()
+    top.mockRestore()
+  })
+
   it('passes the hidden label down to the blocks inside a slot', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: {

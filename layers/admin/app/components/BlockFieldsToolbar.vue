@@ -43,7 +43,7 @@ const { t } = useT()
         />
         <template #content>{{ t('blocks.inspectorHide') }}</template>
       </KestrelUiTooltip>
-      <KestrelUiFieldHelp v-if="hintOnHide && visibilityNote" :name="t('blocks.inspectorHide')">{{ visibilityNote }}</KestrelUiFieldHelp>
+      <KestrelUiFieldHelp v-if="hintOnHide && visibilityNote" side="bottom" :name="t('blocks.inspectorHide')">{{ visibilityNote }}</KestrelUiFieldHelp>
     </template>
     <KestrelUiTooltip side="bottom">
       <KestrelUiButton type="button" variant="icon" size="sm" icon="copy" :disabled="disabled" :aria-label="t('blocks.inspectorDuplicate')" @click="emit('duplicate')" />

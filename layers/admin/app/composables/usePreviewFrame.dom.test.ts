@@ -90,9 +90,9 @@ describe('usePreviewFrame', () => {
     wrapper.unmount()
   })
 
-  it('reads the fit as the desktop mode, and each preset as its own mode', async () => {
+  it('reads the fit as no mode, and each preset as its own mode', async () => {
     const { wrapper, frame } = await mountFrame(2000)
-    expect(frame.mode.value).toBe('desktop')
+    expect(frame.mode.value).toBeNull()
     frame.selectMode('tablet')
     expect(frame.mode.value).toBe('tablet')
     expect(frame.width.value).toBe(768)
@@ -105,11 +105,12 @@ describe('usePreviewFrame', () => {
     wrapper.unmount()
   })
 
-  it('keeps choosing the desktop mode while fitting as no change', async () => {
+  it('leaves the fit when the desktop mode is chosen', async () => {
     const { wrapper, frame } = await mountFrame(2000)
     frame.selectMode('desktop')
-    expect(frame.fit.value).toBe(true)
+    expect(frame.fit.value).toBe(false)
     expect(frame.mode.value).toBe('desktop')
+    expect(frame.width.value).toBe(1440)
     wrapper.unmount()
   })
 
@@ -136,7 +137,7 @@ describe('usePreviewFrame', () => {
 
     frame.fitToWidth()
     expect(frame.fit.value).toBe(true)
-    expect(frame.mode.value).toBe('desktop')
+    expect(frame.mode.value).toBeNull()
     wrapper.unmount()
   })
 

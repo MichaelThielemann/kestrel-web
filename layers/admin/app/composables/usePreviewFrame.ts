@@ -20,9 +20,9 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
   const shownWidth = computed<Dim>(() => (fit.value ? fillWidth(availW.value, desktopWidth) : width.value))
   const shownHeight = computed<Dim>(() => (fit.value ? 'auto' : height.value))
   const activePreset = computed(() => (fit.value ? null : matchPreset(width.value, height.value, presets)))
-  const mode = computed<ViewportMode>(() => {
+  const mode = computed<ViewportMode | null>(() => {
     if (free.value) return 'free'
-    if (fit.value) return 'desktop'
+    if (fit.value) return null
     const preset = activePreset.value
     return preset === null || preset === 'custom' ? 'free' : preset
   })
@@ -61,7 +61,6 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
 
   function selectMode(next: ViewportMode): void {
     if (next === 'free') selectFree()
-    else if (next === 'desktop' && fit.value && !free.value) return
     else selectPreset(presets.find((p) => p.key === next) ?? presets[0]!)
   }
 

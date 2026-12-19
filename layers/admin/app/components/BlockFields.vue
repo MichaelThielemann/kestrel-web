@@ -51,9 +51,11 @@ const fieldErrors = computed<Record<string, string>>(() => {
   for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && (!e.path?.length || !hasRows(e.field))) out[e.field] ??= e.message
   return out
 })
+const aliasError = computed(() => (props.errors ?? []).find((e) => e.field === 'alias' && !e.path?.length)?.message)
 const blockAlerts = computed(() =>
-  (props.errors ?? []).filter((e) => (!e.field || !(e.field in subFields.value)) && !e.path?.length).map((e) => e.message),
+  (props.errors ?? []).filter((e) => e.field !== 'alias' && (!e.field || !(e.field in subFields.value)) && !e.path?.length).map((e) => e.message),
 )
+const showVisibility = computed(() => (props.hideable || props.block.hidden === true) && !viewOnly.value)
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
@@ -72,7 +74,7 @@ function onHiddenChange(hidden: boolean): void {
   <div class="block-fields">
     <div class="block-fields__head">
       <div class="block-fields__name">
-        <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" :size="16" /></span>
+        <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" /></span>
         <p ref="titleEl" class="block-fields__title" tabindex="-1">{{ title }}</p>
       </div>
       <KestrelUiBadge v-if="block.hidden === true" class="block-fields__hidden" icon="eye-off">{{ t('blocks.hiddenMarker') }}</KestrelUiBadge>
@@ -83,7 +85,7 @@ function onHiddenChange(hidden: boolean): void {
       :can-up="position.canUp"
       :can-down="position.canDown"
       :hidden="block.hidden === true"
-      :can-hide="hideable || block.hidden === true"
+      :can-hide="showVisibility"
       :hint-on-hide="hideable"
       :visibility-note-id="visibilityNoteId"
       :visibility-note="visibilityNote"
@@ -96,13 +98,13 @@ function onHiddenChange(hidden: boolean): void {
     <div class="block-fields__body">
       <slot name="notice" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
-      <p v-if="position && (hideable || block.hidden === true)" :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
+      <p v-if="showVisibility" :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
       <KestrelUiField v-if="viewOnly && (hideable || block.hidden === true)" :label="t('blocks.showOnSite')">
         <template #default="f">
           <KestrelUiTextInput :model-value="block.hidden === true ? t('switch.off') : t('switch.on')" readonly v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelBlockAlias v-if="aliasable" :alias="block.alias" :disabled="disabled" @update="(v) => emit('update-alias', v)" />
+      <KestrelBlockAlias v-if="aliasable" :alias="block.alias" :error="aliasError" :disabled="disabled" @update="(v) => emit('update-alias', v)" />
       <KestrelFieldDatetimeZoneNotice :fields="subFields" />
       <KestrelFieldLayout
         :layout="blockLayout"
@@ -148,11 +150,16 @@ function onHiddenChange(hidden: boolean): void {
       align-items: center;
       justify-content: center;
       flex: 0 0 auto;
-      inline-size: 28px;
-      block-size: 28px;
+      inline-size: var(--k-h-row);
+      block-size: var(--k-h-row);
       border-radius: var(--k-radius-md);
       background: var(--k-accent-tint);
       color: var(--k-accent);
+
+      .ui-icon {
+        inline-size: var(--k-icon-md);
+        block-size: var(--k-icon-md);
+      }
     }
     &__hidden {
       flex: 0 0 auto;

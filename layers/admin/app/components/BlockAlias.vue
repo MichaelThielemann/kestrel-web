@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
-defineProps<{ alias?: string; disabled?: boolean }>()
+const props = defineProps<{ alias?: string; disabled?: boolean; error?: string }>()
 const emit = defineEmits<{ update: [value: string] }>()
 
 const { t } = useT()
 const viewOnly = useViewOnly()
-const open = ref(false)
+const open = ref(!!props.error)
 const panelId = useId()
+const labelId = useId()
+
+watch(() => props.error, (error) => {
+  if (error) open.value = true
+})
 </script>
 
 <template>
@@ -21,12 +26,12 @@ const panelId = useId()
       :aria-controls="panelId"
       @click="open = !open"
     >
-      <KestrelUiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="14" />
-      <span class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
+      <KestrelUiIcon :name="open ? 'chevron-down' : 'chevron-right'" />
+      <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
       <span v-if="alias && !open" class="block-alias__value">{{ alias }}</span>
     </KestrelUiButton>
     <div v-show="open" :id="panelId" class="block-alias__panel">
-      <KestrelUiField :label="t('blocks.aliasLabel')" :hint="viewOnly ? undefined : t('blocks.aliasHint')">
+      <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" :error="error">
         <template #default="f">
           <KestrelUiTextInput
             :model-value="alias ?? ''"
@@ -34,6 +39,7 @@ const panelId = useId()
             :readonly="viewOnly"
             maxlength="200"
             v-bind="f"
+            :aria-labelledby="labelId"
             @update:model-value="(v) => emit('update', v ?? '')"
           />
         </template>
@@ -74,6 +80,10 @@ const panelId = useId()
         background: var(--k-bg-subtle);
         color: var(--k-text);
       }
+    }
+    &__toggle .ui-icon {
+      inline-size: var(--k-icon-sm);
+      block-size: var(--k-icon-sm);
     }
     &__label {
       flex: 0 0 auto;

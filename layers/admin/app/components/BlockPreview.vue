@@ -67,7 +67,7 @@ watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
 
 const stage = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
-const frame = usePreviewFrame(stage, 1440)
+const frame = usePreviewFrame(stage, 1280)
 const { width, height, fit, mode, shownWidth, scale, scalePct, canvasStyle, viewportStyle } = frame
 
 function onDimCommit(target: 'w' | 'h', e: Event) {

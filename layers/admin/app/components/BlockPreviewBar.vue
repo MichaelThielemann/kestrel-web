@@ -4,7 +4,7 @@ import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type Viewport
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
-  mode: ViewportMode
+  mode: ViewportMode | null
   fit: boolean
   width: Dim
   height: Dim
@@ -105,13 +105,13 @@ function onMode(next: string | string[] | null | undefined): void {
     &__dims {
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-8);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
 
       .ui-number {
-        width: 4.5rem;
+        width: 9ch;
         flex: none;
         font-variant-numeric: tabular-nums;
       }
@@ -125,7 +125,7 @@ function onMode(next: string | string[] | null | undefined): void {
     &__sep {
       align-self: stretch;
       width: var(--k-line);
-      min-height: 1.25rem;
+      min-height: var(--k-icon-lg);
       margin-inline: var(--k-space-4);
       background: var(--k-border);
     }
