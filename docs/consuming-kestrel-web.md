@@ -1901,7 +1901,8 @@ cannot state fails the build with the block and the prop named: a `field` path o
 prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, so a
 pattern that is not valid with it (such as `\-` outside a character class) fails the build for any block prop,
 required or not, and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection
-and the field. `kestrel upgrade check` reports the block props as [`blocks/condition`](#blocks-condition).
+and the field. A condition that is not of the condition shape (such as `{ and: "x" }`, or a rule without `field`)
+fails the same way. `kestrel upgrade check` reports the block props as [`blocks/condition`](#blocks-condition).
 
 `defineBlock({ label, slots, slotLabels, icon, image })` is optional; without it the block gets no label,
 no slots and no icon. `slotLabels` names each slot for editors, as a string or a `{ locale: string }` map
@@ -3711,12 +3712,14 @@ for a read anonymous callers reach); an override that ends with the field step o
 
 #### blocks-condition
 
-`blocks/condition` (error, manual) reports each block prop whose `condition` the build refuses: a `regexp` that is
-not valid with the `u` flag, on any prop, and a condition of a required prop that the block schema cannot state. It
-reads the block files and runs the build's own check, so it reports them even when `nuxt prepare` fails on them, in
-which case the load and boot checks do not run. Rewrite the pattern so it is valid with the `u` flag (`\-` outside
-a character class becomes `-`), or give the required prop a condition the block schema can state, then run `check`
-again.
+`blocks/condition` (error, manual) reports each block prop whose `condition` the build refuses: one that is not of
+the condition shape or has a `regexp` that is not valid with the `u` flag, on any prop, and a condition of a
+required prop that the block schema cannot state. It reads the block files of the project and of every layer its
+`nuxt.config.ts` extends and runs the build's own check, so it reports them even when `nuxt prepare` fails on them,
+in which case the load and boot checks do not run. A block file it cannot read as a block is reported on its own,
+and the other blocks are still checked. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
+character class becomes `-`), write the condition in the condition shape, or give the required prop a condition the
+block schema can state, then run `check` again.
 
 #### preset-problem
 

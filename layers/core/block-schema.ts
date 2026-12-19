@@ -4,7 +4,7 @@ import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import type { FieldTypes } from "./field-types";
-import { ConditionSchemaError, checkConditionPatterns, conditionSchema } from "./condition-schema";
+import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
 
 type Schema = Record<string, unknown>;
 
@@ -69,10 +69,11 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
 function conditionProblem(name: string, field: SerializedField, where: string): string | undefined {
   if (field.condition === undefined) return undefined;
   try {
-    checkConditionPatterns(field.condition);
+    checkCondition(field.condition);
   } catch (error) {
     if (!(error instanceof ConditionSchemaError)) throw error;
-    return `${where}: the field "${name}" cannot be shown, because ${error.message}. Rewrite the pattern so it is valid with the u flag.`;
+    const remedy = error.remedy === undefined ? "" : ` ${error.remedy.charAt(0).toUpperCase()}${error.remedy.slice(1)}.`;
+    return `${where}: the field "${name}" cannot be shown, because ${error.message}.${remedy}`;
   }
   if (!field.required) return undefined;
   try {

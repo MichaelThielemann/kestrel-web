@@ -18,9 +18,9 @@
   pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
   prop and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection and the
   field, whether the field is required or not; before, the admin evaluated it without the flag and showed the field.
-  A `fieldOverrides` condition that is not an object of the condition shape fails the boot the same way.
-  `kestrel upgrade check` reports each block prop the build would refuse as `blocks/condition`, also when
-  `nuxt prepare` fails on it.
+  A block prop or `fieldOverrides` condition that is not of the condition shape (such as `{ and: "x" }`) fails the
+  build or the boot the same way. `kestrel upgrade check` reports each block prop the build would refuse, in the
+  project and in every layer it extends, as `blocks/condition`, also when `nuxt prepare` fails on it.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x

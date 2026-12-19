@@ -1,9 +1,27 @@
 import type { Condition, ConditionRule } from "./app/types/kestrel";
+import { boundaryCast } from "./app/utils/cast";
 
 type Schema = Record<string, unknown>;
 
-/** A field condition the block schema cannot state in JSON Schema with the meaning the admin gives it. */
-export class ConditionSchemaError extends Error {}
+/**
+ * A field condition the block schema cannot state in JSON Schema with the meaning the admin gives it, or one the
+ * admin cannot evaluate at all. `remedy` says what to change, when the condition itself is at fault.
+ */
+export class ConditionSchemaError extends Error {
+  constructor(
+    message: string,
+    readonly remedy?: string,
+  ) {
+    super(message);
+  }
+}
+
+const PATTERN_REMEDY = "rewrite the pattern so it is valid with the u flag";
+const SHAPE_REMEDY = "write it as { field, is }, { field, op }, { and: [...] }, { or: [...] } or { not: ... }";
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 const EMPTY: Schema = { anyOf: [{ type: "null" }, { const: "" }, { type: "array", maxItems: 0 }] };
 const NEVER: Schema = { not: {} };
@@ -21,7 +39,7 @@ function checkPattern(key: string, pattern: string): void {
   try {
     new RegExp(pattern, "u");
   } catch {
-    throw new ConditionSchemaError(`its condition matches "${key}" against /${pattern}/, which is not a valid pattern with the u flag`);
+    throw new ConditionSchemaError(`its condition matches "${key}" against /${pattern}/, which is not a valid pattern with the u flag`, PATTERN_REMEDY);
   }
 }
 
@@ -77,15 +95,39 @@ export function conditionSchema(condition: Condition): Schema {
   return ruleSchema(condition);
 }
 
-/**
- * Throws {@link ConditionSchemaError} for the first `regexp` in `condition` that is not a valid pattern with the
- * `u` flag, which the admin and the server's block schema both evaluate it with: such a condition never shows its
- * field.
- */
-export function checkConditionPatterns(condition: Condition): void {
-  if ("and" in condition) return condition.and.forEach(checkConditionPatterns);
-  if ("or" in condition) return condition.or.forEach(checkConditionPatterns);
-  if ("not" in condition) return checkConditionPatterns(condition.not);
+function shapeProblem(value: unknown): string | undefined {
+  if (!isObject(value)) return "a condition is not an object";
+  for (const key of ["and", "or"] as const) {
+    if (!(key in value)) continue;
+    const list = value[key];
+    if (!Array.isArray(list)) return `"${key}" of its condition does not hold a list of conditions`;
+    for (const item of list) {
+      const problem = shapeProblem(item);
+      if (problem !== undefined) return problem;
+    }
+    return undefined;
+  }
+  if ("not" in value) return shapeProblem(value.not);
+  if (typeof value.field !== "string") return 'a rule of its condition names no "field"';
+  if (value.op !== undefined && !isObject(value.op)) return `"op" of its condition on "${value.field}" is not an object`;
+  return undefined;
+}
+
+function checkPatterns(condition: Condition): void {
+  if ("and" in condition) return condition.and.forEach(checkPatterns);
+  if ("or" in condition) return condition.or.forEach(checkPatterns);
+  if ("not" in condition) return checkPatterns(condition.not);
   const pattern = condition.op?.regexp;
   if (typeof pattern === "string") checkPattern(condition.field, pattern);
+}
+
+/**
+ * Throws {@link ConditionSchemaError} for a `condition` the admin cannot evaluate: one that is not of the condition
+ * shape, or one with a `regexp` that is not a valid pattern with the `u` flag, which the admin and the server's
+ * block schema both evaluate it with. Either would never show its field.
+ */
+export function checkCondition(condition: unknown): asserts condition is Condition {
+  const shape = shapeProblem(condition);
+  if (shape !== undefined) throw new ConditionSchemaError(`its condition is not one the admin can evaluate: ${shape}`, SHAPE_REMEDY);
+  checkPatterns(boundaryCast<Condition>(condition, "json"));
 }
