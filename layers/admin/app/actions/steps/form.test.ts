@@ -102,8 +102,8 @@ describe('formMapErrors with the real catalog', () => {
   it('names the next step after a server error in one sentence each, with the support clause only when there is an error id', () => {
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
       .toEqual({
-        message: 'Speichern fehlgeschlagen. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler-ID an den Support.',
-        technical: [{ text: 'Fehler-ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+        message: 'Speichern fehlgeschlagen. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler‑ID an den Support.',
+        technical: [{ text: 'Fehler‑ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
       })
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
       .toBe('Speichern fehlgeschlagen. Speichern Sie erneut.')
@@ -124,13 +124,13 @@ describe('formMapErrors with the real catalog', () => {
     const english = runMapErrorsIn(en, failure)
     expect(english.formError).toEqual({
       message: 'The change took too long and was rolled back. Your entries are kept. Save again later or report the error ID.',
-      technical: [{ text: 'Pipeline updatePage' }, { text: 'Step content.update:pages' }, { text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+      technical: [{ text: 'Pipeline updatePage' }, { text: 'Step content.update:pages' }, { text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
     })
     expect(plainText(english.formError)).not.toContain(en['editor.retryable'])
     expect(runMapErrorsIn(de, failure).formError)
       .toEqual({
-        message: 'Die Änderung hat zu lange gedauert und wurde zurückgenommen. Ihre Eingaben sind erhalten. Speichern Sie später erneut oder melden Sie die Fehler-ID.',
-        technical: [{ text: 'Pipeline updatePage' }, { text: 'Schritt content.update:pages' }, { text: 'Fehler-ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+        message: 'Die Änderung hat zu lange gedauert und wurde zurückgenommen. Ihre Eingaben sind erhalten. Speichern Sie später erneut oder melden Sie die Fehler‑ID.',
+        technical: [{ text: 'Pipeline updatePage' }, { text: 'Schritt content.update:pages' }, { text: 'Fehler‑ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
       })
   })
 

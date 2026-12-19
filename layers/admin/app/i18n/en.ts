@@ -207,7 +207,7 @@ export const en = {
   'error.status.415': 'This file type is not accepted.',
   'error.status.429': 'Too many requests, try again shortly.',
   'error.id': 'error ID {id}',
-  'error.idSegment': 'Error ID {id}',
+  'error.idSegment': 'Error ID {id}',
   'error.noAnswer': 'no answer',
   'error.unreached': 'The request did not reach the server or was refused in front of it ({reference})',
   'error.lateAnswer': 'No answer in time; the server may still have processed the request ({reference})',

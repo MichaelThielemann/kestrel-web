@@ -137,7 +137,7 @@ for (const setup of SETUPS) {
       await plan.start(3);
       await expect(plan.panel().getByText("Upload fehlgeschlagen").first()).toBeVisible();
       await expect(plan.panel().getByRole("button", { name: "Fehlgeschlagene erneut versuchen" })).toBeVisible();
-      await shot(plan, "failed", [plan.panel().getByText(/Fehler-ID/)]);
+      await shot(plan, "failed", [plan.panel().locator(".ui-message-lines__technical")]);
     });
 
     test("variants failed for a file", async ({ page, seed, adminApi }) => {
