@@ -152,6 +152,22 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.attributes('style') ?? '').not.toContain('overflow')
   })
 
+  it('describes a blocked publish button by its reason and leaves an enabled one without a description', async () => {
+    stubMatchMedia(false)
+    const blocked = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, publishBlocked: true }, attachTo: document.body })
+    onTestFinished(() => blocked.unmount())
+    await nextTick()
+    const publish = blocked.findAll('button').find((b) => b.text() === en['common.publish'])!
+    expect(publish.attributes('disabled')).toBeDefined()
+    const reason = document.getElementById(publish.attributes('aria-describedby')!)
+    expect(reason?.textContent).toBe(en['editor.publishNeedsTranslation'])
+
+    const open = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+    onTestFinished(() => open.unmount())
+    await nextTick()
+    expect(open.findAll('button').find((b) => b.text() === en['common.publish'])!.attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('hides save, and its "no changes" hint, without the write verb', async () => {
     stubMatchMedia(false)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })

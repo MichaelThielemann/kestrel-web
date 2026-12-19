@@ -5,6 +5,7 @@ import {
   ListboxRoot, ListboxContent, ListboxItem, ListboxItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import UiTooltip from './Tooltip.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import { parseTimeText, timeSlots, timeTextOf } from '../../utils/time-text'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -154,14 +155,16 @@ onUnmounted(() => {
             @blur="commit"
             @keydown="onKeydown"
           >
-          <PopoverTrigger
-            class="ui-time__toggle"
-            :disabled="locked"
-            :aria-label="t('timeInput.showTimes')"
-            :title="t('timeInput.showTimes')"
-          >
-            <UiIcon name="clock" :size="16" />
-          </PopoverTrigger>
+          <UiTooltip>
+            <PopoverTrigger
+              class="ui-time__toggle"
+              :disabled="locked"
+              :aria-label="t('timeInput.showTimes')"
+            >
+              <UiIcon name="clock" :size="16" />
+            </PopoverTrigger>
+            <template #content>{{ t('timeInput.showTimes') }}</template>
+          </UiTooltip>
         </div>
       </PopoverAnchor>
       <PopoverPortal :to="portalTarget">

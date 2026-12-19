@@ -50,6 +50,7 @@ const isPhone = useIsPhone()
 const isCompact = useMediaQuery('(max-width: 1399px)')
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
+const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
 
 const compactItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
@@ -152,8 +153,9 @@ function onOverflowSelect(value: string) {
       </template>
       <template v-if="!isPhone">
         <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
+        <span v-if="publishBlocked" :id="PUBLISH_BLOCKED_ID" class="record-actions__hint">{{ t('editor.publishNeedsTranslation') }}</span>
         <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
         <KestrelUiActionMenu
           v-if="isCompact && compactItems.length"

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone } from '../../utils/progress-row'
-import { useOverflowing } from '../../composables/useOverflowing'
 
 withDefaults(defineProps<{
   title: string
@@ -12,9 +10,6 @@ withDefaults(defineProps<{
   tone?: ProgressRowTone
   truncate?: boolean
 }>(), { tone: 'default', truncate: false })
-
-const titleEl = ref<HTMLElement | null>(null)
-const truncated = useOverflowing(titleEl)
 </script>
 
 <template>
@@ -23,10 +18,7 @@ const truncated = useOverflowing(titleEl)
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
         <div class="ui-progress-row__line">
-          <KestrelUiTooltip>
-            <span ref="titleEl" class="ui-progress-row__title" :tabindex="truncated ? 0 : undefined">{{ title }}</span>
-            <template #content>{{ title }}</template>
-          </KestrelUiTooltip>
+          <KestrelUiClipped class="ui-progress-row__title" :text="title" />
           <span v-if="meta" class="ui-progress-row__meta">{{ meta }}</span>
         </div>
         <KestrelUiProgress

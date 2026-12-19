@@ -74,7 +74,7 @@ const rowMenu = computed<MenuItem[]>(() => [
       <template #content>{{ t('blocks.dragHint') }}</template>
     </KestrelUiTooltip>
     <span v-else class="block-tree__gutter" aria-hidden="true" />
-    <KestrelUiTooltip touch side="bottom" :disabled="tipLines.length === 0">
+    <KestrelUiTooltip side="bottom" :disabled="tipLines.length === 0">
       <KestrelUiButton
         variant="bare"
         class="block-tree__node-label"
