@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePreviewMessage, readyMessage, selectMessage, selectedMessage } from "./preview-messages";
+import { parsePreviewMessage, readyMessage, selectMessage, selectedMessage, zoomMessage } from "./preview-messages";
 
 const ORIGIN = "https://example.test";
 
@@ -19,6 +19,10 @@ describe("build helpers", () => {
   });
 
 
+  it("builds a zoom message", () => {
+    expect(zoomMessage(0.27)).toEqual({ type: "kestrel-preview:zoom", scale: 0.27 });
+  });
+
   it("builds a ready message", () => {
     expect(readyMessage()).toEqual({ type: "kestrel-preview:ready" });
   });
@@ -34,6 +38,16 @@ describe("parsePreviewMessage", () => {
   });
 
 
+
+  it("parses a zoom message with a positive finite scale", () => {
+    expect(parsePreviewMessage(messageEvent(zoomMessage(0.5)), ORIGIN)).toEqual(zoomMessage(0.5));
+  });
+
+  it("rejects a zoom message with a non-positive or non-numeric scale", () => {
+    expect(parsePreviewMessage(messageEvent({ type: "kestrel-preview:zoom", scale: 0 }), ORIGIN)).toBeNull();
+    expect(parsePreviewMessage(messageEvent({ type: "kestrel-preview:zoom", scale: "1" }), ORIGIN)).toBeNull();
+    expect(parsePreviewMessage(messageEvent({ type: "kestrel-preview:zoom", scale: Number.NaN }), ORIGIN)).toBeNull();
+  });
 
   it("parses a ready message from the expected origin", () => {
     expect(parsePreviewMessage(messageEvent(readyMessage()), ORIGIN)).toEqual(readyMessage());

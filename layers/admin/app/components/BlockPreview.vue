@@ -11,7 +11,7 @@ import {
   previewTabPath,
   publishPreview,
 } from '#kestrel-core/app/utils/preview-channel'
-import { parsePreviewMessage, selectedMessage } from '#kestrel-core/app/utils/preview-messages'
+import { parsePreviewMessage, selectedMessage, zoomMessage } from '#kestrel-core/app/utils/preview-messages'
 import { usePreviewFrame } from '#kestrel-admin/composables/usePreviewFrame'
 import { usePreviewImageReload } from '#kestrel-admin/composables/usePreviewImageReload'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -69,7 +69,7 @@ watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
 const stage = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
 const frame = usePreviewFrame(stage, 1440)
-const { presets, width, height, fit, shownWidth, activePreset, scalePct, canvasStyle, viewportStyle } = frame
+const { presets, width, height, fit, shownWidth, activePreset, scale, scalePct, canvasStyle, viewportStyle } = frame
 
 function onDimCommit(target: 'w' | 'h', e: Event) {
   if (e.target instanceof HTMLInputElement) frame.commitDim(target, e.target)
@@ -91,8 +91,17 @@ function onWindowMessage(event: MessageEvent) {
   const message = parsePreviewMessage(event, window.location.origin)
   if (!message) return
   if (message.type === 'kestrel-preview:select') emit('select', message.id)
-  else if (message.type === 'kestrel-preview:ready') iframeEl.value?.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null), window.location.origin)
+  else if (message.type === 'kestrel-preview:ready') {
+    iframeEl.value?.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null), window.location.origin)
+    postZoom()
+  }
 }
+
+function postZoom() {
+  iframeEl.value?.contentWindow?.postMessage(zoomMessage(scale.value), window.location.origin)
+}
+
+watch(scale, postZoom)
 
 watch(
   () => props.selectedId,

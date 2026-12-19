@@ -75,6 +75,7 @@ function onSelect(id: string | null): void {
 function onWindowMessage(event: MessageEvent): void {
   const message = parsePreviewMessage(event, window.location.origin)
   if (message?.type === 'kestrel-preview:selected') selectedId.value = message.id
+  else if (message?.type === 'kestrel-preview:zoom') document.documentElement.style.setProperty('--kestrel-preview-zoom', String(message.scale))
 }
 
 function onDocumentClick(event: MouseEvent): void {
@@ -104,6 +105,7 @@ onUnmounted(() => {
   window.removeEventListener('message', onWindowMessage)
   document.removeEventListener('click', onDocumentClick, true)
   document.documentElement.classList.remove('kestrel-embed')
+  document.documentElement.style.removeProperty('--kestrel-preview-zoom')
 })
 
 watch(

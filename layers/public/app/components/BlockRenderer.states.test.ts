@@ -15,11 +15,15 @@ describe('block preview marker states', () => {
     expect(focus).toContain('var(--_focus)')
     expect(bodies('.block-marker')).toContain('--_focus: var(--color-focus, #2563eb)')
     expect(focus).toContain('dashed')
-    expect(bodies('.block-marker--selected')).toContain('2px solid var(--kestrel-selection)')
+    expect(bodies('.block-marker--selected')).toContain('var(--_line) solid var(--kestrel-selection)')
+  })
+
+  it('compensates the frame width for the preview zoom', () => {
+    expect(bodies('.block-marker')).toContain('--_line: calc(2px / var(--kestrel-preview-zoom, 1))')
   })
 
   it('keeps the selection outline when a selected block has the focus', () => {
-    expect(bodies('.block-marker--selected:focus-visible')).toContain('2px solid var(--kestrel-selection)')
+    expect(bodies('.block-marker--selected:focus-visible')).toContain('var(--_line) solid var(--kestrel-selection)')
   })
 
   it('hovers only the innermost block', () => {

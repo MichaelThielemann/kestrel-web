@@ -87,5 +87,5 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
     ro = null
   })
 
-  return { presets, width, height, fit, shownWidth, activePreset, scalePct, canvasStyle, viewportStyle, selectPreset, fitToWidth, commitDim }
+  return { presets, width, height, fit, shownWidth, activePreset, scale, scalePct, canvasStyle, viewportStyle, selectPreset, fitToWidth, commitDim }
 }
