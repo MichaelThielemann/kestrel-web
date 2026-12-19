@@ -96,7 +96,7 @@ export type RedirectRuleReason = ResponseOf<'publishAllPages', 200>['redirects']
 
 export interface ApiErrorBody { error: string; code: string; retryable: boolean; runId?: string; step?: string; details?: ApiErrorDetails }
 
-/** The claims every identity carries: `authn-multi` sets `username` and `roles`, `authn-single` only `roles` (its `id` is the username). */
+/** The claims of an identity from the shipped authn modules: `authn-multi` sets `username` and `roles`, `authn-single` only `roles` (its `id` is the username). The authn contract leaves claims open; another authn module may set others. */
 export interface IdentityClaims { roles: string[]; username?: string }
 
 /** The signed-in caller as `GET /auth/me` answers it, with the claims the authn modules set. */
@@ -176,12 +176,13 @@ export type PublicSiteResponse = PublicPageDocument | { redirect: RedirectHit } 
 
 export interface RedirectRule { from: string; to: string; status?: string }
 
-/** The redirects single; `rules` follows the layer's `redirects.rules` schema, which every write is validated against. */
+/** The redirects single; `rules` has this shape with the layer's default `redirects.rules` schema, which every write is validated against. A project that replaces that schema owns the shape of its rules. */
 export type RedirectsDocument = Omit<FullOf<'getRedirects'>, 'rules'> & { rules?: RedirectRule[] | null }
 
 export interface PublicRedirectRule { from: string; pattern: string; target: string; status: number }
 
-export type SettingsDocument = FullOf<'getSettings'>
+/** The settings single as a caller with every field receives it, plus the fields a project adds to its own settings model. */
+export type SettingsDocument = FullOf<'getSettings'> & { [field: string]: unknown }
 
 export interface BlockNode {
   id?: string
@@ -305,7 +306,7 @@ export type ImageSizeRow = ImagesStatus['sizes'][number]
 
 export type ImagesJob = NonNullable<ImagesStatus['job']>
 
-/** A failed variant as an older kestrel sends it (no `code`) or a current one. */
+/** One entry of `ImagesStatus.failed.recent`, with `code` optional. */
 export type ImagesFailedVariant = Omit<ImagesStatus['failed']['recent'][number], 'code'> & { code?: ImagesStatus['failed']['recent'][number]['code'] }
 
 export type ImagesPruneResult = ResponseOf<'pruneImages', 200>

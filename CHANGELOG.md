@@ -84,11 +84,14 @@
   `registrySeen`. `MediaReconcileReport` carries `legacyKeys`. `MediaRepairPublicReport._publicVariants` is
   required. `EventsQueueStatus` carries `lanes` and `worker.blocked`. `InsightsStats.recentFailures` is required.
   `InsightsStep.description` is never `null` and `InsightsStepDescription` carries `anonymous`, `atomicSafe`,
-  `narrows` and `terminalOutput`. `RedirectsDocument` and `SettingsDocument` are the settings and redirects singles
+  `narrows` and `terminalOutput`. `RedirectsDocument` and `SettingsDocument` are the redirects and settings singles
   as `GET` answers them to a caller with every field: `id`, `createdAt` and `updatedAt` are absent while the single
-  was never stored, `SettingsDocument` types `description`, `titleSeparator` and `titlePosition` and carries
-  `mounts` and `_links`. The admin string `insights.descriptionDependsOnArgument` is gone.
-  Upgrade rule: none, `pnpm typecheck` names each place that reads a changed field.
+  was never stored, and `RedirectsDocument.rules`, `SettingsDocument.title` and `SettingsDocument.navigation` are
+  optional. `SettingsDocument` types `description` and `titleSeparator` as `string | null` and `titlePosition` as
+  `'suffix' | 'prefix' | null`, carries `mounts` and `_links`, and keeps an index signature for the fields a project
+  adds to its settings. The admin string `insights.descriptionDependsOnArgument` is gone.
+  Upgrade rule: none, the changes are by hand (see Upgrading); `pnpm typecheck` names each place that reads a changed
+  field.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
@@ -2012,7 +2015,8 @@
   `images.pruneMoreSizes`. An override of these keys in `shared/admin-i18n.ts` has to follow.
 - Code that reads one of the admin API types listed under Breaking checks what the type no longer promises:
   `identity.claims.username` may be absent, `BrokenLink.ok` and the `checkedAt` of a broken reference or link may
-  be `null`, and `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent. A
+  be `null`, `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent, and so may
+  `RedirectsDocument.rules`, `SettingsDocument.title` and `SettingsDocument.navigation`. A
   fixture typed with one of these types adds the fields that became required. An override of
   `insights.descriptionDependsOnArgument` in `shared/admin-i18n.ts` is removed.
 - Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.

@@ -339,6 +339,7 @@ interface ExpectedRedirectsDocument extends ExpectedSingleMeta {
 }
 
 interface ExpectedSettingsDocument extends ExpectedSingleMeta {
+  [field: string]: unknown
   _links?: { [key: string]: { broken?: boolean; locale?: string; path?: string } }
   description?: string | null
   mounts?: unknown
@@ -520,7 +521,7 @@ describe('the public API types keep exactly their published shape', () => {
   })
 
   it('SettingsDocument, the settings single as a caller with every field receives it', () => {
-    expectTypeOf<SettingsDocument>().toEqualTypeOf<ExpectedSettingsDocument>()
+    expectTypeOf<SettingsDocument>().branded.toEqualTypeOf<ExpectedSettingsDocument>()
   })
 
   it('AnonymousOf reads the anonymous answer of an operation that documents one, and refuses any other', () => {
