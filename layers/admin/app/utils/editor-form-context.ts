@@ -59,7 +59,8 @@ export interface EditorFormContext {
   pageFieldsBindings: ComputedRef<PageFieldsBindings>
   pageFieldsHandlers: Record<string, (...args: never[]) => void>
 
-  registerRevealError: (fn: () => void) => void
+  /** `fn` leads to the first field or block with an error; `moves` says whether calling it now would change what is shown. */
+  registerRevealError: (fn: () => void, moves: () => boolean) => void
 
   /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. `label` names the field in the note of a block. */
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string) => void

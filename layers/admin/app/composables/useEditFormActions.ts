@@ -41,7 +41,6 @@ export interface UseEditFormActionsOptions {
   setField: (name: string, value: unknown) => void
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
-  invalidBlockInputs: () => number
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   deliveryEntry: EditFormPort['deliveryEntry']
@@ -63,7 +62,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
-    validateAll, validateBlocksClientSide, invalidBlockInputs, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -71,9 +70,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const keptBlocks = shallowRef<ReadonlyMap<string, KeptReason>>(new Map())
 
   let revealErrorFn: (() => void) | null = null
+  const revealMovesFn = shallowRef<(() => boolean) | null>(null)
+  const revealMoves = computed(() => revealMovesFn.value?.() ?? false)
 
-  function registerRevealError(fn: () => void) {
+  function registerRevealError(fn: () => void, moves: () => boolean) {
     revealErrorFn = fn
+    revealMovesFn.value = moves
   }
 
   function revealError() {
@@ -133,7 +135,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         validateBlocksClientSide()
         return blockErrors.value.size
       },
-      invalidBlockInputs,
+      marksInput: () => Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
       loadDelivery,
       deliveryEntry,
@@ -257,5 +259,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     conflict.value = null
   }
 
-  return { submit, setStatus, copyTranslation, revealError, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
+  return { submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
 }

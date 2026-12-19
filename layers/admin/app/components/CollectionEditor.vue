@@ -35,7 +35,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 
 const {
   formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
-  locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, draftOffer, restoreDraft, discardDraft,
+  locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange,
 } = f
 
@@ -193,7 +193,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
         <span class="editor__error-text">{{ formError }}</span>
-        <KestrelUiButton v-if="blockErrors.size" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
+        <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />

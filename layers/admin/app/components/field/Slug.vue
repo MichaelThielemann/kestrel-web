@@ -110,7 +110,7 @@ function onFocus(event: FocusEvent) {
   <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError">
     <template #default="f">
       <div class="field-slug">
-        <KestrelUiClipped class="field-slug__prefix" :text="prefix" />
+        <KestrelUiClipped class="field-slug__prefix" :text="prefix"><span dir="ltr">{{ prefix }}</span></KestrelUiClipped>
         <KestrelUiTextInput
           :id="f.id"
           v-model="model"
@@ -127,7 +127,7 @@ function onFocus(event: FocusEvent) {
           @blur="onBlur"
         />
       </div>
-      <ul v-if="notes.length" :id="notesId" class="field-slug__notes" data-field-wide>
+      <ul v-if="notes.length" :id="notesId" class="field-slug__notes">
         <li v-for="note in notes" :key="note">{{ note }}</li>
       </ul>
     </template>
@@ -141,7 +141,7 @@ function onFocus(event: FocusEvent) {
   background: var(--k-bg-surface); overflow: hidden;
 }
 .field-slug :deep(.field-slug__prefix) {
-  display: block; align-content: center; flex: 0 1 auto; max-inline-size: 60%; padding: var(--k-space-4) var(--k-space-8);
+  display: block; align-content: center; flex: 0 1 auto; max-inline-size: 60%; direction: rtl; padding: var(--k-space-4) var(--k-space-8);
   background: var(--k-bg-subtle); color: var(--k-text-secondary);
   border-right: 1px solid var(--k-border); font-size: var(--k-text-md); line-height: var(--k-leading-md); white-space: nowrap;
 }
@@ -166,4 +166,10 @@ function onFocus(event: FocusEvent) {
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md); color: var(--k-warning-text);
 }
+</style>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root} .ui-field-row:has(.field-slug__notes) { grid-template-columns: 1fr; }
 </style>

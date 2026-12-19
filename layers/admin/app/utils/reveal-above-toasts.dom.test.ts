@@ -35,6 +35,22 @@ afterEach(() => {
 })
 
 describe('revealAboveToasts', () => {
+  it('leaves the scroll alone when the field is in view and nothing is drawn over it', async () => {
+    const { input } = setup(200, null)
+    const field = input.closest<HTMLElement>('.ui-field')
+    const scrollIntoView = vi.fn()
+    if (field) field.scrollIntoView = scrollIntoView
+    let hit: Element = input
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => hit })
+    await revealAboveToasts(input)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    hit = document.body
+    await revealAboveToasts(input)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
   it('scrolls a field with its message up until the toast no longer covers it', async () => {
     const { scroller, input } = setup(760, 780)
     scroller.scrollTop = 100

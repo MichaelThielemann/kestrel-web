@@ -48,7 +48,7 @@ interface FormState {
   sessionExpired: boolean
 }
 
-function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, invalidBlockInputs?: number, blocks?: BlockRow[] } = {}) {
+function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, blocks?: BlockRow[] } = {}) {
   const state: FormState = {
     formError: '',
     formErrorTone: 'error',
@@ -93,7 +93,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
     validateAll: () => opts.valid !== false,
     validateBlocks: () => opts.blockProblems ?? 0,
-    invalidBlockInputs: () => opts.invalidBlockInputs ?? 0,
+    marksInput: () => opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
     deliveryEntry: () => null,
@@ -172,7 +172,7 @@ describe('saveRecord', () => {
 
   it('refuses to save while a block holds input it cannot turn into a value', async () => {
     const { deps, calls } = fakeDeps([doc()])
-    const { form, state } = fakeForm({}, { blockProblems: 1, invalidBlockInputs: 1 })
+    const { form, state } = fakeForm({}, { blockProblems: 1 })
 
     const result = await runAction(saveRecord, { deps, form })
 
@@ -191,6 +191,19 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect([...boundaryCast<Map<string, unknown[]>>(state.blockErrors, 'json').keys()]).toEqual(['b1'])
     expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
+  })
+
+  it('raises no toast for a refusal the form marks at a block, and points a toast to the notice for one it cannot mark', async () => {
+    const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: { heading: '' } }]
+    const marked = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required')])
+    await runAction(saveRecord, { deps: marked.deps, form: fakeForm({}, { blocks }).form })
+    expect(marked.toast.error).not.toHaveBeenCalled()
+
+    const unmarked = fakeDeps([apiError(413, '')])
+    const { form, state } = fakeForm()
+    await runAction(saveRecord, { deps: unmarked.deps, form })
+    expect(state.formError).not.toBe('')
+    expect(unmarked.toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
   })
 
   it('maps a 400 row error onto the repeater field', async () => {
@@ -247,7 +260,7 @@ describe('saveRecord', () => {
     expect(failureForm.state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
   })
 
-  it('keeps the form error of a failed save, with its error id, in the form and raises no toast beside it', async () => {
+  it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
     const refusal = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     const { deps, toast } = fakeDeps([refusal])
     const { form, state } = fakeForm()
@@ -255,7 +268,8 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6')))
-    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
+    expect(toast.error).toHaveBeenCalledTimes(1)
   })
 
   it('leaves an expired session to the editor that stayed open, with no toast of its own and an empty form error', async () => {

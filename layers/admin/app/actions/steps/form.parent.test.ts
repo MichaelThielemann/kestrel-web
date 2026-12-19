@@ -39,7 +39,7 @@ function run(failure: SaveFailure) {
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,
-    invalidBlockInputs: () => 0,
+    marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
     deliveryEntry: () => null,

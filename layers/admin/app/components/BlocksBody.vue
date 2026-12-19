@@ -172,6 +172,9 @@ ctx.registerRevealError(() => {
   if (!Object.values(ctx.errors).some(Boolean)) return
   if (panel.isPhone.value) panel.showFields()
   void revealFieldError(null)
+}, () => {
+  const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
+  return flagged !== null && (flagged !== selectedId.value || (panel.isPhone.value && panel.view.value !== 'fields'))
 })
 
 async function revealFieldError(id: string | null): Promise<void> {

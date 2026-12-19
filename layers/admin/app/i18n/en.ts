@@ -69,6 +69,7 @@ export const en = {
   'editor.fixPageFields': 'Please fix the highlighted fields.',
   'editor.fixBlockContent': 'Some block content is invalid. Check the highlighted block fields.',
   'editor.saveConflict': 'This conflicts with an existing entry.',
+  'editor.notSavedSeeForm': 'Not saved. The reason is shown above the form.',
   'editor.saveFailedServerHint': 'Save again. If the error stays, give the error id to support.',
   'editor.saveFailedRetryHint': 'Save again.',
   'editor.saveFailed': 'Save failed.',

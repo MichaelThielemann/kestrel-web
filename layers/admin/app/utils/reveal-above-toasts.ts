@@ -40,6 +40,17 @@ function addRoomUntilToastsLeave(scroller: HTMLElement, extra: number): void {
   releaseRoom = release
 }
 
+function uncovered(field: HTMLElement): boolean {
+  if (typeof document.elementFromPoint !== 'function') return false
+  const rect = field.getBoundingClientRect()
+  if (rect.height === 0 || rect.top < 0 || rect.bottom > window.innerHeight) return false
+  const x = rect.left + Math.min(8, rect.width / 2)
+  return [rect.top + 1, rect.bottom - 1].every((y) => {
+    const hit = document.elementFromPoint(x, y)
+    return hit !== null && field.contains(hit)
+  })
+}
+
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()))
 }
@@ -56,15 +67,15 @@ async function settled(field: HTMLElement): Promise<void> {
 }
 
 /**
- * Scrolls the field around `target`, with its message, into the middle of its scroll container and, once the scroll
- * has settled, far enough up that no toast covers it. When the field sits too close to the end of the container,
+ * Scrolls the field around `target`, with its message, into the middle of its scroll container, unless it is in view
+ * already with nothing drawn over it, and, once the scroll has settled, far enough up that no toast covers it. When the field sits too close to the end of the container,
  * room is added below it until the last toast has left.
  */
 export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   releaseRoom?.()
   const own = ++generation
   const field = target.closest<HTMLElement>('.ui-field, .ui-fieldset') ?? target
-  if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' })
+  if (!uncovered(field) && typeof field.scrollIntoView === 'function') field.scrollIntoView({ block: 'center' })
   await settled(field)
   if (own !== generation) return
   const rect = field.getBoundingClientRect()

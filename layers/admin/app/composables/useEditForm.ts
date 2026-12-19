@@ -69,7 +69,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs } = useEditFormValidation({
+  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -257,7 +257,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     setField,
     validateAll,
     validateBlocksClientSide,
-    invalidBlockInputs,
     applySaved,
     loadDelivery,
     deliveryEntry,
@@ -274,7 +273,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     readStored: () => readStored(),
     rebaseOnto,
   })
-  const { copyTranslation, revealError, registerRevealError, conflict } = actions
+  const { copyTranslation, revealError, revealMoves, registerRevealError, conflict } = actions
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
   const recreate = (): Promise<SubmitResult> => (canRecreate.value ? actions.recreate() : refused())
   function takeStored(): void {
@@ -383,6 +382,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dismissStoredChange: freshness.dismiss,
     registerRevealError,
     revealError,
+    revealMoves,
     undo,
     redo,
     canUndo,

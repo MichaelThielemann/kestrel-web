@@ -109,6 +109,21 @@ describe('a block with an empty required field', () => {
     wrapper.unmount()
   })
 
+  it('offers the jump to the block with problems only while another block is selected', async () => {
+    const { wrapper } = await mountHome()
+    await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+    await wrapper.get('.editor3__fields input').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
+    expect(wrapper.find('.editor__error-action').exists()).toBe(false)
+
+    await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+    await wrapper.get('.editor__error-action').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
+    expect(wrapper.find('.editor__error-action').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('saves once the field is filled again', async () => {
     const { wrapper, saved } = await mountHome()
     await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
