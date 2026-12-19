@@ -295,6 +295,11 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true'] {
     cursor: progress;
   }
+
+  .ui-button:is(.ui-button--primary, .ui-button--danger-primary)[aria-busy='true']:focus-visible {
+    outline-offset: calc(-1 * var(--k-focus-width));
+    box-shadow: inset 0 0 0 calc(var(--k-focus-width) + var(--k-line)) var(--k-bg-surface);
+  }
 }
 
 #{$root} .ui-button .ui-button__spinner {
@@ -382,6 +387,16 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
 }
 #{$root} :where(.ui-button--bare:is(.ui-button--disabled, :disabled:not([aria-busy='true']))) {
   cursor: not-allowed;
+}
+
+#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] {
+  color: var(--k-disabled-text);
+}
+#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] > :where(:not(.ui-button__spinner)) {
+  opacity: 0.6;
+}
+#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] .ui-button__spinner {
+  color: var(--k-text-secondary);
 }
 
 #{$root-where} .ui-button--bare {
