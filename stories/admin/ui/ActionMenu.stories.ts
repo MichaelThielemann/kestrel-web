@@ -45,3 +45,31 @@ export const LongText: Story = {
   args: { items: [{ label: "Alle verknüpften Medien und Weiterleitungen gemeinsam in den Papierkorb verschieben", value: "all", danger: true }] },
   play: Open.play,
 };
+
+const openMenu: Story["play"] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "Aktionen für Über uns" }));
+  await expect(await within(canvasElement.ownerDocument.body).findByRole("menu")).toBeInTheDocument();
+};
+
+export const OpenSelected: Story = {
+  args: {
+    selection: "single",
+    items: [
+      { label: "A4", value: "list" },
+      { label: "A5", value: "grid", checked: true },
+      { label: "B5", value: "tree" },
+    ],
+  },
+  play: openMenu,
+};
+export const OpenMultiple: Story = {
+  args: {
+    selection: "multiple",
+    items: [
+      { label: "RSS", value: "advice", checked: true },
+      { label: "PDF", value: "press" },
+      { label: "CSV", value: "events", checked: true },
+    ],
+  },
+  play: openMenu,
+};

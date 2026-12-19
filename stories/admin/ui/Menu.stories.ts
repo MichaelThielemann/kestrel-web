@@ -63,3 +63,32 @@ export const LongLabel: Story = {
 export const Closed: Story = {
   play: undefined,
 };
+const VIEWS: MenuItem[] = [
+  { label: "A4", value: "list" },
+  { label: "A5", value: "grid", checked: true },
+  { label: "B5", value: "tree" },
+  { label: "Letter", value: "timeline", disabled: true },
+];
+const TOPICS: MenuItem[] = [
+  { label: "RSS", value: "advice", checked: true },
+  { label: "PDF", value: "press" },
+  { label: "Programme of events in the district / Veranstaltungsprogramm im Stadtteil", value: "events", checked: true },
+  { label: "Atom", value: "archive", disabled: true },
+];
+
+export const SelectedItem: Story = { args: { items: VIEWS, selection: "single" } };
+export const SelectedItemHighlighted: Story = {
+  args: { items: VIEWS, selection: "single" },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector("#menu-target")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 120 }));
+    await userEvent.hover(await within(canvasElement.ownerDocument.body).findByRole("menuitemradio", { name: "A5" }));
+  },
+};
+export const MultipleItems: Story = { args: { items: TOPICS, selection: "multiple" } };
+export const MultipleItemsHighlighted: Story = {
+  args: { items: TOPICS, selection: "multiple" },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector("#menu-target")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 120, clientY: 120 }));
+    await userEvent.hover(await within(canvasElement.ownerDocument.body).findByRole("menuitemcheckbox", { name: "PDF" }));
+  },
+};

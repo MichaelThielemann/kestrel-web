@@ -76,7 +76,7 @@ export const WithAction: Story = {
   render: (args) => ({
     components: { Popover },
     setup() {
-      const open = ref(false);
+      const open = ref(true);
       return { args, open };
     },
     template: `

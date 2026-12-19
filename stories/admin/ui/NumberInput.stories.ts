@@ -99,3 +99,21 @@ export const Matrix: Story = {
       </div>`,
   }),
 };
+
+const stepped = (value: number | null, extra = ""): Story => ({
+  args: { stepper: true },
+  render: (args) => ({
+    components: { NumberInput },
+    setup: () => ({ args, value: ref<number | null>(value) }),
+    template: `<div style="max-width: 18rem"><NumberInput v-bind="args" v-model="value" ${extra} aria-label="Offset" /></div>`,
+  }),
+});
+
+export const Stepper: Story = stepped(24);
+export const StepperEmpty: Story = stepped(null);
+export const StepperAtMinimum: Story = stepped(0);
+export const StepperAtMaximum: Story = stepped(100);
+export const StepperWithSuffix: Story = { ...stepped(24), args: { stepper: true, suffix: "px" } };
+export const StepperDisabled: Story = { ...stepped(24), args: { stepper: true, disabled: true } };
+export const StepperFocus: Story = { ...stepped(24), parameters: forcedOn({ focusVisible: [".ui-number-steps button:nth-of-type(2)"] }) };
+export const StepperAtMaximumFocus: Story = { ...stepped(100), parameters: forcedOn({ focusVisible: [".ui-number-steps button:nth-of-type(2)"] }) };

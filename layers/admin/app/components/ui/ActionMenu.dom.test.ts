@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import ActionMenu from './ActionMenu.vue'
+import type { MenuItem } from './Menu.vue'
 import PortalHost from './PortalHost.vue'
 
 beforeAll(() => {
@@ -79,5 +80,34 @@ describe('ActionMenu separators', () => {
     expect(separators).toHaveLength(1)
     expect(separators[0]?.nextElementSibling?.textContent).toBe('Delete')
     expect(separators[0]?.previousElementSibling?.textContent).toBe('Edit')
+  })
+})
+
+describe('ActionMenu with a selection', () => {
+  async function openMenu(items: MenuItem[], selection: 'single' | 'multiple') {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, { props: { items, selection, label: 'View' }, attachTo: document.body })
+    onTestFinished(() => menu.unmount())
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    return menu
+  }
+
+  it('gives a single selection the radio role and a check on the chosen entry', async () => {
+    await openMenu([{ label: 'List', value: 'list' }, { label: 'Grid', value: 'grid', checked: true }], 'single')
+    await vi.waitFor(() => expect(document.querySelectorAll('.ui-menu [role="menuitemradio"]')).toHaveLength(2))
+    const items = [...document.querySelectorAll('.ui-menu [role="menuitemradio"]')]
+    expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['false', 'true'])
+    expect(document.querySelector('.ui-menu [role="menuitemcheckbox"]')).toBeNull()
+    expect(items[1]?.querySelector('.ui-menu__tick svg')).not.toBeNull()
+  })
+
+  it('shows checkboxes for a multiple selection and stays open after a choice', async () => {
+    const menu = await openMenu([{ label: 'Advice', value: 'advice', checked: true }, { label: 'Press', value: 'press' }], 'multiple')
+    await vi.waitFor(() => expect(document.querySelectorAll('.ui-menu [role="menuitemcheckbox"]')).toHaveLength(2))
+    document.querySelectorAll<HTMLElement>('.ui-menu [role="menuitemcheckbox"]')[1]?.click()
+    await vi.waitFor(() => expect(menu.emitted('select')?.at(-1)).toEqual(['press']))
+    expect(document.querySelector('.ui-menu')).not.toBeNull()
   })
 })

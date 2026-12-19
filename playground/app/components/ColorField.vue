@@ -33,8 +33,8 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
     flex: none;
     inline-size: 1.75rem;
     block-size: 1.75rem;
-    border: 1px solid var(--k-border);
-    border-radius: var(--k-radius-md);
+    border: var(--k-line) solid var(--k-border-strong);
+    border-radius: var(--k-radius-full);
     background: var(--k-bg-subtle);
   }
 }

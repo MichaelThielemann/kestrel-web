@@ -271,6 +271,16 @@
   the file with unsaved input and says so until it is saved or discarded, and leaving the page asks first, and the delete dialog of such a file says the input is lost, with the undo until it
   expires. With several files selected the empty column shows their count. The picker
   dialog of a media field has no column. New admin strings `mediaDetail.*` and `media.head.total`.
+- `KestrelUiMenu` and `KestrelUiActionMenu` take a `selection` (`"single"` or `"multiple"`) and a `MenuItem.checked`:
+  a single selection marks the chosen entry with a check on the right and the role `menuitemradio`, a multiple
+  selection shows a checkbox per entry (role `menuitemcheckbox`) and stays open on a choice. Without `selection`
+  the menu is unchanged.
+- `KestrelUiNumberInput` takes `stepper`: a decrease and an increase button beside the field that step by `step`
+  within `min` and `max`. At a limit the button is `aria-disabled` and keeps the focus; a click does nothing, and the new
+  value is announced politely. The prop `label` names the field in the button names ("Offset: increase"); the number
+  field type shows the buttons wherever its field has a `min` or a `max`. The wrapper element `.ui-number-steps` exists
+  only with `stepper`. New admin strings `numberInput.decrease`, `numberInput.increase`, `numberInput.decreaseNamed`
+  and `numberInput.increaseNamed`.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -858,6 +868,10 @@
   Ctrl or Cmd, Shift and the checkboxes still extend the selection, and below 64 rem a click toggles as before. While
   the column shows the one selected file, the filter bar stays where it is instead of giving way to the selection
   bar. From 64 rem on the title bar shows the number of files in the library.
+- Popovers no longer draw a tip: `KestrelUiPopover` and the calendar of `KestrelUiDatePicker` open as a plain panel
+  below or beside their trigger. The classes `.ui-popover__arrow` and `.ui-datepicker__arrow` are gone.
+- `KestrelUiTable` has no outer frame; the head row (12 px, semibold, muted) and the row lines carry the structure.
+  The stacked cards of the phone layout keep their frame.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,

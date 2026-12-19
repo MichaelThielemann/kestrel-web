@@ -47,8 +47,7 @@ onUpdated(labelCells)
     color: var(--k-text);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
-    border: var(--k-line) solid var(--k-border-strong);
-    border-radius: var(--k-radius-md);
+    border: 0;
     overflow: clip;
 
     th,
@@ -101,9 +100,6 @@ onUpdated(labelCells)
     }
 
     &--plain {
-      border: 0;
-      border-radius: 0;
-
       th,
       td {
         padding: var(--k-space-4) var(--k-space-6);

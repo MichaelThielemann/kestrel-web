@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent, PopoverArrow } from 'reka-ui'
+import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end' }>(), {
@@ -19,7 +19,6 @@ const { target: portalTarget } = useAdminPortal()
     <PopoverPortal :to="portalTarget">
       <PopoverContent class="ui-popover u-stack" :side="side" :align="align" :side-offset="6" :collision-padding="8">
         <slot />
-        <PopoverArrow class="ui-popover__arrow" />
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
@@ -40,10 +39,6 @@ const { target: portalTarget } = useAdminPortal()
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     z-index: var(--k-z-popover);
-  }
-  .ui-popover__arrow {
-    fill: var(--k-bg-surface);
-    stroke: var(--k-border-strong);
   }
 }
 </style>

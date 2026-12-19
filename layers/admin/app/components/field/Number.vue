@@ -41,6 +41,8 @@ const shown = computed(() => (model.value == null ? '' : [String(model.value), u
         :max="c.max"
         :step="c.step"
         :suffix="unit"
+        :stepper="c.min != null || c.max != null"
+        :label="name"
         :disabled="disabled"
         v-bind="f"
       />

@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from 'reka-ui'
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuCheckboxItem, ContextMenuSeparator } from 'reka-ui'
+import UiMenuItemBody from './MenuItemBody.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 /** One entry of a menu; `separatorBefore` draws a rule above it to set it apart from the entries before. */
-export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean; separatorBefore?: boolean }
-defineProps<{ items: MenuItem[] }>()
+export interface MenuItem {
+  label: string
+  value: string
+  danger?: boolean
+  disabled?: boolean
+  separatorBefore?: boolean
+  /** Whether the entry is chosen; shown only while the menu has a `selection`. */
+  checked?: boolean
+}
+const props = defineProps<{ items: MenuItem[]; selection?: 'single' | 'multiple' }>()
 const emit = defineEmits<{ select: [string] }>()
 const { target: portalTarget } = useAdminPortal()
+
+function choose(event: Event, value: string) {
+  if (props.selection === 'multiple') event.preventDefault()
+  emit('select', value)
+}
 </script>
 
 <template>
@@ -18,7 +32,17 @@ const { target: portalTarget } = useAdminPortal()
       <ContextMenuContent class="ui-menu" :collision-padding="8">
         <template v-for="it in items" :key="it.value">
           <ContextMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
+          <ContextMenuCheckboxItem
+            v-if="selection"
+            :model-value="!!it.checked"
+            :disabled="it.disabled"
+            v-bind="selection === 'single' ? { role: 'menuitemradio' } : {}"
+            class="ui-menu__item ui-menu__item--choice"
+            :class="{ 'ui-menu__item--danger': it.danger }"
+            @select="choose($event, it.value)"
+          ><UiMenuItemBody :item="it" :selection="selection" /></ContextMenuCheckboxItem>
           <ContextMenuItem
+            v-else
             :disabled="it.disabled"
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
@@ -40,6 +64,8 @@ const { target: portalTarget } = useAdminPortal()
     flex-direction: column;
     gap: var(--k-line);
     min-width: 11rem;
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--k-space-8)), var(--reka-context-menu-content-available-width, 100vw), var(--reka-dropdown-menu-content-available-width, 100vw));
+    overflow-wrap: anywhere;
     background: var(--k-bg-surface);
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
@@ -58,6 +84,24 @@ const { target: portalTarget } = useAdminPortal()
     flex: 0 0 auto;
     inline-size: var(--k-icon-md);
     margin-inline-start: auto;
+  }
+  .ui-menu__label { flex: 1; min-inline-size: 0; }
+  .ui-menu__box {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--k-icon-md);
+    block-size: var(--k-icon-md);
+    border: var(--k-line) solid var(--k-border-strong);
+    border-radius: var(--k-radius-sm);
+    background: var(--k-bg-surface);
+    color: var(--k-on-accent);
+  }
+  .ui-menu__item--choice[data-state='checked'] .ui-menu__box {
+    border-color: var(--k-accent);
+    background: var(--k-accent);
   }
   .ui-menu__item {
     @include mixins.focus-ring;

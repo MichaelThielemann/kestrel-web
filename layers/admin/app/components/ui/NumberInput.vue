@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
+import UiNumberInputControl from './NumberInputControl.vue'
+import UiButton from './Button.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineOptions({ inheritAttrs: false })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     min?: number
     max?: number
@@ -14,64 +17,52 @@ withDefaults(
     suffix?: string
 
     slim?: boolean
+    stepper?: boolean
+    label?: string
   }>(),
-  { disabled: false, slim: false },
+  { disabled: false, slim: false, stepper: false },
 )
 
 const model = defineModel<number | null>()
+const attrs = useAttrs()
+const { t } = useT()
 
-const text = computed<number | string>({
-  get: () => model.value ?? '',
-  set: (v) => { model.value = v === '' ? null : Number(v) },
-})
+const steps = computed(() => props.stepper && !props.slim)
+const stepSize = computed(() => (typeof props.step === 'number' && props.step > 0 ? props.step : 1))
+const locked = computed(() => props.disabled || attrs.readonly === true || attrs.readonly === '')
+const atMin = computed(() => model.value != null && props.min != null && model.value <= props.min)
+const atMax = computed(() => model.value != null && props.max != null && model.value >= props.max)
 
-function snapBack(el: HTMLInputElement) {
-  if (el.validity?.badInput) el.value = model.value == null ? '' : String(model.value)
-}
-function onBlur(e: Event) {
-  if (e.target instanceof HTMLInputElement) snapBack(e.target)
+function decimalsOf(value: number): number {
+  const fraction = String(value).split('.')[1]
+  return fraction ? fraction.length : 0
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Enter' || e.isComposing) return
-  if (!(e.target instanceof HTMLInputElement)) return
-  const el = e.target
-  if (el.validity?.badInput) { e.preventDefault(); snapBack(el) }
+const announced = ref('')
+
+function bump(direction: 1 | -1) {
+  if (locked.value || (direction < 0 ? atMin.value : atMax.value)) return
+  const size = stepSize.value
+  let next = model.value == null ? (props.min ?? 0) : model.value + direction * size
+  next = Number(next.toFixed(Math.max(decimalsOf(size), decimalsOf(model.value ?? 0))))
+  if (props.min != null) next = Math.max(props.min, next)
+  if (props.max != null) next = Math.min(props.max, next)
+  model.value = next
+  announced.value = String(next)
 }
+
+const decreaseName = computed(() => (props.label ? t('numberInput.decreaseNamed', { label: props.label }) : t('numberInput.decrease')))
+const increaseName = computed(() => (props.label ? t('numberInput.increaseNamed', { label: props.label }) : t('numberInput.increase')))
 </script>
 
 <template>
-  <div v-if="suffix" class="ui-number-wrap" :class="{ 'ui-number-wrap--slim': slim }" :data-disabled="disabled || undefined">
-    <input
-      v-model="text"
-      type="number"
-      :min="min"
-      :max="max"
-      :step="step"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      class="ui-number-wrap__input"
-      v-bind="$attrs"
-      @blur="onBlur"
-      @keydown="onKeydown"
-    >
-    <span class="ui-number-wrap__suffix" aria-hidden="true">{{ suffix }}</span>
+  <div v-if="steps" class="ui-number-steps">
+    <UiNumberInputControl v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim }" />
+    <UiButton icon="minus" :aria-label="decreaseName" :disabled="locked" :aria-disabled="atMin || undefined" :class="{ 'ui-button--disabled': atMin }" @click="bump(-1)" />
+    <UiButton icon="plus" :aria-label="increaseName" :disabled="locked" :aria-disabled="atMax || undefined" :class="{ 'ui-button--disabled': atMax }" @click="bump(1)" />
+    <span class="ui-number-steps__live" aria-live="polite">{{ announced }}</span>
   </div>
-  <input
-    v-else
-    v-model="text"
-    type="number"
-    :min="min"
-    :max="max"
-    :step="step"
-    :placeholder="placeholder"
-    :disabled="disabled"
-    class="ui-number"
-    :class="{ 'ui-number--slim': slim }"
-    v-bind="$attrs"
-    @blur="onBlur"
-    @keydown="onKeydown"
-  >
+  <UiNumberInputControl v-else v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim }" />
 </template>
 
 <style lang="scss">
@@ -79,76 +70,16 @@ function onKeydown(e: KeyboardEvent) {
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-number {
-    @include mixins.input-base;
-    @include mixins.input-placeholder;
-    @include mixins.no-spin;
-    width: 100%;
-    font-family: inherit;
-
-    &--slim {
-      @include mixins.input-slim;
-    }
-  }
-
-  .ui-number-wrap {
-    @include mixins.field-frame(':has(.ui-number-wrap__input[aria-invalid="true"])', '[data-disabled]', ':has(.ui-number-wrap__input[readonly])', '.ui-number-wrap__input');
+  .ui-number-steps {
     display: flex;
-    align-items: stretch;
-    width: 100%;
-    min-width: 0;
-    overflow: hidden;
+    align-items: center;
+    gap: var(--k-space-6);
 
-    &:has(.ui-number-wrap__input[aria-invalid='true']:focus) {
-      @include mixins.field-ring;
-    }
-    &:has(.ui-number-wrap__input.is-warning) {
-      border-color: var(--k-warning-icon);
-      box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
-    }
-
-    &__input {
-      @include mixins.input-placeholder;
-      @include mixins.no-spin;
+    > :first-child {
       flex: 1 1 auto;
-      min-width: 0;
-      padding: var(--k-space-4) var(--k-space-8);
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-family: inherit;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-
-      &:focus-visible {
-        outline: none;
-      }
-      &:disabled {
-        cursor: not-allowed;
-      }
+      min-inline-size: 0;
     }
-
-    &__suffix {
-      display: inline-flex;
-      align-items: center;
-      padding-inline: var(--k-space-8) var(--k-space-8);
-      color: var(--k-text-muted);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      white-space: nowrap;
-    }
-  }
-
-  .ui-number-wrap--slim {
-    min-block-size: var(--k-h-control-sm);
-
-    .ui-number-wrap__input {
-      @include mixins.input-slim;
-      border: 0;
-    }
-    .ui-number-wrap__suffix {
-      padding-inline: var(--k-space-6);
-    }
+    &__live { @include mixins.sr-only; }
   }
 }
 </style>

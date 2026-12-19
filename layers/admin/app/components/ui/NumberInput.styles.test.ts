@@ -13,7 +13,7 @@ function compiledStyles(file: string): string {
 }
 
 describe('KestrelUiNumberInput styles', () => {
-  const css = compiledStyles('./NumberInput.vue')
+  const css = compiledStyles('./NumberInputControl.vue')
 
   it.each(['.ui-number', '.ui-number-wrap__input'])('hides the native spin buttons of %s and leaves the arrow keys alone', (selector) => {
     expect(css).toMatch(new RegExp(`${selector.replace('.', '\\.')}\\s*\\{[^}]*appearance: textfield`))
