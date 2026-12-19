@@ -1675,6 +1675,7 @@ export const de: Record<CatalogKey, string> = {
   'insights.colVersion': 'Version',
   'insights.colProvides': 'Stellt bereit',
   'insights.colRequires': 'Benötigt',
+  'insights.showModules': 'Module anzeigen',
   'insights.colOptional': 'Optional',
   'insights.colSteps': 'Steps',
   'insights.colConfig': 'Konfiguration',

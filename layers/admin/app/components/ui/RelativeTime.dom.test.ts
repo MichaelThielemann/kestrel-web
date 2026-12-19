@@ -21,6 +21,15 @@ describe('KestrelUiRelativeTime', () => {
     expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
+  it('writes the absolute time on its own line without a tab stop when stacked', async () => {
+    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, stacked: true } })
+
+    expect(wrapper.get('time').attributes('tabindex')).toBeUndefined()
+    expect(wrapper.get('.ui-relative-time__absolute--stacked').text()).toContain(new Date(FIVE_MINUTES_AGO).getFullYear().toString())
+    expect(wrapper.find('[tabindex]').exists()).toBe(false)
+    expect(wrapper.find('[title]').exists()).toBe(false)
+  })
+
   it('offers the absolute time in a tooltip that opens on focus and on a tap', async () => {
     const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO }, attachTo: document.body })
     const time = wrapper.get('time')

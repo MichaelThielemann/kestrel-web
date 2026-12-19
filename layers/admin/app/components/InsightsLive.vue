@@ -97,7 +97,7 @@ onUnmounted(() => {
                 <td class="insights-num">{{ p.errors }}</td>
                 <td class="insights-num">{{ formatMs(p.p50Ms, lang) }}</td>
                 <td class="insights-num">{{ formatMs(p.p95Ms, lang) }}</td>
-                <td><KestrelUiRelativeTime :at="p.lastAt" /></td>
+                <td><KestrelUiRelativeTime :at="p.lastAt" stacked /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -146,7 +146,7 @@ onUnmounted(() => {
               <tr v-for="e in stats.events" :key="e.name">
                 <td>{{ e.name }}</td>
                 <td class="insights-num">{{ e.count }}</td>
-                <td><KestrelUiRelativeTime :at="e.lastAt" /></td>
+                <td><KestrelUiRelativeTime :at="e.lastAt" stacked /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -167,7 +167,7 @@ onUnmounted(() => {
               <tr v-for="b in stats.ratelimit" :key="b.key">
                 <td>{{ b.key }}</td>
                 <td class="insights-num">{{ b.remaining }}</td>
-                <td><KestrelUiRelativeTime :at="b.resetAt" /></td>
+                <td><KestrelUiRelativeTime :at="b.resetAt" stacked /></td>
               </tr>
             </template>
           </KestrelUiTable>

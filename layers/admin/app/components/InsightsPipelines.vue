@@ -14,6 +14,7 @@ const { stats, loadStats } = useInsights()
 onMounted(() => { void loadStats() })
 
 const filter = ref('')
+const showModules = ref(false)
 
 const statsByName = computed(() => pipelineStatsByName(stats.value))
 
@@ -35,6 +36,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
     <div class="insights-pipelines__bar">
       <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
       <p class="insights-pipelines__count" role="status">{{ t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+      <KestrelUiSwitch v-model="showModules" :label="t('insights.showModules')" />
       <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
     </div>
 
@@ -54,9 +56,9 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
-                  <KestrelInsightsStepChip v-if="segment.kind === 'step'" :spec="segment.step.spec" :module="segment.step.module" />
+                  <KestrelInsightsStepChip v-if="segment.kind === 'step'" :spec="segment.step.spec" :module="segment.step.module" :show-module="showModules" />
                   <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
-                    <KestrelInsightsStepChip v-for="s in segment.steps" :key="s.spec" :spec="s.spec" :module="s.module" />
+                    <KestrelInsightsStepChip v-for="s in segment.steps" :key="s.spec" :spec="s.spec" :module="s.module" :show-module="showModules" />
                   </span>
                 </template>
               </div>

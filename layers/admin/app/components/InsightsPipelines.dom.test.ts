@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsPipelines from './InsightsPipelines.vue'
@@ -104,27 +104,38 @@ describe('InsightsPipelines trigger chips', () => {
     expect(group.attributes('role')).toBe('group')
     expect(group.attributes('aria-label')).toBeTruthy()
     expect(group.findAll('.insights-chip')).toHaveLength(2)
-    expect(group.findAll('.insights-chip').map((chip) => chip.text())).toEqual(['content.create:pages', 'references.index:pages'])
+    expect(group.findAll('.insights-chip').map((chip) => chip.get('.insights-name').text())).toEqual(['content.create:pages', 'references.index:pages'])
 
     const chips = stepCell.findAll('.insights-chips > *')
     expect(chips[0]!.classes()).toContain('insights-chip')
-    expect(chips[0]!.text()).toBe('authn.requireUser')
-    expect(chips[2]!.text()).toBe('events.emit:page.created')
+    expect(chips[0]!.get('.insights-name').text()).toBe('authn.requireUser')
+    expect(chips[2]!.get('.insights-name').text()).toBe('events.emit:page.created')
     expect(wrapper.get('.insights-pipelines__legend').text()).toBe(en['insights.pipelines.atomicLegend'])
   })
 
-  it('names the module of a step in a tooltip that opens on focus and on a tap', async () => {
+  it('keeps step chips out of the tab order and names their module for screen readers', async () => {
     unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
 
-    const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest }, attachTo: document.body })
+    const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
 
     const chip = wrapper.get('tbody tr').findAll('td')[1]!.get('.insights-chip')
     expect(chip.attributes('title')).toBeUndefined()
-    expect(chip.attributes('tabindex')).toBe('0')
+    expect(chip.attributes('tabindex')).toBeUndefined()
+    expect(chip.get('.insights-step-chip__sr').text()).toBe('(media-default)')
+    expect(wrapper.findAll('tbody [tabindex]')).toHaveLength(0)
+  })
 
-    await chip.trigger('focus')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('media-default'))
-    wrapper.unmount()
+  it('shows the module of every step as visible text once the modules switch is on', async () => {
+    unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
+
+    const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
+    expect(wrapper.find('.insights-step-chip__module').exists()).toBe(false)
+
+    await wrapper.get('[role="switch"]').trigger('click')
+
+    const chip = wrapper.get('tbody tr').findAll('td')[1]!.get('.insights-chip')
+    expect(chip.get('.insights-step-chip__module').text()).toBe('media-default')
+    expect(chip.find('.insights-step-chip__sr').exists()).toBe(false)
   })
 
   it('explains the dashed frame on screen only when a pipeline has an atomic group', async () => {

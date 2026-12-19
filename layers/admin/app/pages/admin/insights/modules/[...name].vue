@@ -20,6 +20,7 @@ const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
+const showModules = ref(false)
 const hasAtomicGroup = computed(() => pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
 
 function segmentsOf(steps: InsightsPipelineStep[]) {
@@ -84,6 +85,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
         <section class="insights-module__section">
           <h2 class="insights-module__section-title">{{ t('insights.pipelinesUsingModule') }}</h2>
+          <KestrelUiSwitch v-if="pipelines.length" v-model="showModules" :label="t('insights.showModules')" />
           <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
           <p v-if="pipelines.length === 0" class="insights-module__muted">{{ t('insights.noPipelines') }}</p>
           <KestrelUiTableScroll v-else :label="t('insights.pipelinesUsingModule')">
@@ -104,6 +106,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                           :spec="segment.step.spec"
                           :module="segment.step.module"
                           :highlight="segment.step.module === module.name"
+                          :show-module="showModules"
                         />
                         <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
                           <KestrelInsightsStepChip
@@ -112,6 +115,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                             :spec="s.spec"
                             :module="s.module"
                             :highlight="s.module === module.name"
+                            :show-module="showModules"
                           />
                         </span>
                       </template>

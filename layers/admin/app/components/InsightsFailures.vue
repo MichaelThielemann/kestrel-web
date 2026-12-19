@@ -26,7 +26,7 @@ const { t } = useT()
         </template>
         <template #body>
           <tr v-for="f in failures" :key="f.runId">
-            <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" /></td>
+            <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" stacked /></td>
             <td><span class="insights-chip">{{ f.pipeline }}</span></td>
             <td><span class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</span></td>
             <td class="insights-num">{{ f.status }}</td>

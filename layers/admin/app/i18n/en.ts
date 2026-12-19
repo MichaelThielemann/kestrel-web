@@ -1673,6 +1673,7 @@ export const en = {
   'insights.colVersion': 'Version',
   'insights.colProvides': 'Provides',
   'insights.colRequires': 'Requires',
+  'insights.showModules': 'Show modules',
   'insights.colOptional': 'Optional',
   'insights.colSteps': 'Steps',
   'insights.colConfig': 'Config',
