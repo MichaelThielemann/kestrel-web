@@ -6,6 +6,7 @@ import UiIcon from './Icon.vue'
 import type { FieldOption } from '../../utils/field-component'
 import { groupOptions } from '../../utils/option-groups'
 import { matchParts } from '../../utils/match-parts'
+import type { DisplayText } from '../../utils/display-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -14,6 +15,7 @@ const props = defineProps<{
   multiple: boolean
   loading: boolean
   loadFailed: boolean
+  loadError?: DisplayText | null
   query: string
   count: number
 }>()
@@ -28,7 +30,7 @@ const groups = computed(() => groupOptions(props.options))
 const flat = computed(() => groups.value.flatMap((g) => g.options))
 const ids = computed(() => new Map(flat.value.map((o, i) => [o.value, `${uid}-opt-${i}`])))
 const optionId = (value: string) => ids.value.get(value)
-const note = computed(() => (props.loading ? t('combobox.loading') : props.loadFailed ? t('combobox.load_failed') : !props.options.length ? t('combobox.no_results') : null))
+const note = computed(() => (props.loading ? t('combobox.loading') : props.loadFailed ? null : !props.options.length ? t('combobox.no_results') : null))
 
 const activeValue = ref<string | null>(null)
 const viaKeyboard = ref(false)
@@ -90,11 +92,7 @@ defineExpose({ focus: () => search.value?.focus() })
       >
     </div>
     <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="t('combobox.options')">
-      <div v-if="loadFailed && !loading" class="ui-combobox__note-row" role="presentation">
-        <p class="ui-combobox__note ui-combobox__note--error">{{ note }}</p>
-        <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
-      </div>
-      <p v-else-if="note" class="ui-combobox__note" role="presentation">{{ note }}</p>
+      <p v-if="note" class="ui-combobox__note" role="presentation">{{ note }}</p>
       <template v-else>
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
           <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>
@@ -124,6 +122,10 @@ defineExpose({ focus: () => search.value?.focus() })
           </div>
         </div>
       </template>
+    </div>
+    <div v-if="loadFailed && !loading" class="ui-combobox__failure" role="alert">
+      <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
+      <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
     </div>
     <div v-if="multiple" class="ui-combobox__foot">
       <span class="ui-combobox__count">{{ t('combobox.selected_count', { count }) }}</span>

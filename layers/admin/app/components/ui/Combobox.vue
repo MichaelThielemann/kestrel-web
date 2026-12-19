@@ -170,6 +170,7 @@ function moveChip(from: number, to: number) {
               @click="moveChip(i, i + 1)"
             ><UiIcon name="chevron-right" :size="14" /></button>
             <button
+              v-if="!disabled"
               type="button"
               draggable="false"
               class="ui-combobox__chip-remove"
@@ -225,6 +226,7 @@ function moveChip(from: number, to: number) {
           :multiple="multiple"
           :loading="loading"
           :load-failed="loadFailed"
+          :load-error="loadError"
           :count="chosen.length"
           @pick="pick"
           @clear="clear"

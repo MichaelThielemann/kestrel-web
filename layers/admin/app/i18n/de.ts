@@ -998,7 +998,7 @@ export const de: Record<CatalogKey, string> = {
   'field.linkPicker.loadError': 'Sammlungen konnten nicht geladen werden.',
   'field.linkPicker.chooseCollection': 'Sammlung wählen…',
   'field.linkPicker.collectionLabel': 'Sammlung',
-  'field.linkPicker.searchRecords': 'Einträge suchen…',
+  'field.linkPicker.searchRecords': 'Eintrag wählen…',
   'field.repeater.moved': 'Eintrag an Position {n} von {total} verschoben',
   'field.repeater.removed': 'Eintrag {n} entfernt, noch {remaining} übrig',
   'field.repeater.duplicated': 'Eintrag {n} dupliziert',

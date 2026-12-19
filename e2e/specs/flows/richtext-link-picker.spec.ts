@@ -15,7 +15,7 @@ test("the internal link picker keeps the chosen record readable next to its stat
   const collection = page.getByRole("combobox", { name: "Sammlung" });
   await expect(collection).toHaveText("Sammlung wählen…");
   await chooseOption(page, collection, "Seiten");
-  const record = page.getByRole("combobox", { name: "Einträge suchen…" });
+  const record = page.getByRole("combobox", { name: "Eintrag wählen…" });
   await record.click();
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
 
@@ -156,7 +156,7 @@ test("the link button on an internal link opens the internal panel with its targ
   await expect(internalButton).toHaveAttribute("aria-pressed", "true");
   await expect(internalButton).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
   await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
-  await expect(panel.getByRole("combobox", { name: "Einträge suchen…" })).toContainText("Über uns");
+  await expect(panel.getByRole("combobox", { name: "Eintrag wählen…" })).toContainText("Über uns");
 
   await page.getByRole("button", { name: "Link entfernen" }).click();
   await expect(editor.locator('a[href^="kestrel:"]')).toHaveCount(0);
@@ -171,7 +171,7 @@ test("Escape in the internal panel closes an open list first and the panel after
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
   const panel = page.locator(".ui-rt-toolbar__link--internal");
-  await panel.getByRole("combobox", { name: "Einträge suchen…" }).click();
+  await panel.getByRole("combobox", { name: "Eintrag wählen…" }).click();
   await expect(page.locator(".ui-combobox__content")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".ui-combobox__content")).toHaveCount(0);

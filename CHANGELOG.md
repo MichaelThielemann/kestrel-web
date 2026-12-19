@@ -209,6 +209,8 @@
 
 ### Added
 
+- `KestrelUiCombobox` takes `loadError` (the failure text with its error id, shown with the failure line) and emits
+  `retry` when the editor asks for a new load from the failure line or the open list.
 - Admin strings `field.type.<type>` name each built-in field type in the block details of the block picker; a project
   that declares its own field type can add `field.type.<name>` to its admin strings, otherwise the name is shown
   in readable form.

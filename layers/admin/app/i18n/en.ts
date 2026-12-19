@@ -996,7 +996,7 @@ export const en = {
   'field.linkPicker.loadError': 'Could not load collections.',
   'field.linkPicker.chooseCollection': 'Choose a collection…',
   'field.linkPicker.collectionLabel': 'Collection',
-  'field.linkPicker.searchRecords': 'Search entries…',
+  'field.linkPicker.searchRecords': 'Choose an entry…',
   'field.repeater.moved': 'Moved item to position {n} of {total}',
   'field.repeater.removed': 'Item {n} removed, {remaining} remaining',
   'field.repeater.duplicated': 'Duplicated item {n}',

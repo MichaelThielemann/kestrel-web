@@ -199,6 +199,7 @@
       max-block-size: min(16rem, 50dvh);
       overflow-y: auto;
       overscroll-behavior: contain;
+      @include scroll-shadow;
     }
     &__group {
       display: flex;
@@ -289,12 +290,15 @@
       > svg { flex: none; }
     }
     &__retry { margin-inline-start: var(--k-space-4); }
-    &__note-row {
+    &__failure {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--k-space-4);
-      padding-inline-end: var(--k-space-8);
+      gap: var(--k-space-4) var(--k-space-8);
+      padding: var(--k-space-6) var(--k-space-8) var(--k-space-2);
+      color: var(--k-danger-text);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
     &__option {
       display: flex;

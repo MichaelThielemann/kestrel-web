@@ -49,6 +49,8 @@ describe('the lists of select and combobox', () => {
     expect(rule(select, '.ui-select__viewport')).toContain('overflow-y: auto')
     expect(rule(select, '.ui-select__content')).toContain('--reka-select-content-available-height')
     expect(rule(combobox, '.ui-combobox__list')).toContain('overflow-y: auto')
+    expect(rule(combobox, '.ui-combobox__list')).toContain('background-attachment: local, local, scroll, scroll')
+    expect(rule(select, '.ui-select__viewport')).toContain('background-attachment: local, local, scroll, scroll')
   })
 
   it('keep a floor under the shown value of a combobox so its hint badge gives way first', () => {

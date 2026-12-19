@@ -185,6 +185,7 @@ function onCloseAutoFocus(event: Event) {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--k-space-4);
+    @include mixins.scroll-shadow;
   }
   .ui-select__item {
     display: flex;

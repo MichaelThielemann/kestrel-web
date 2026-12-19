@@ -175,7 +175,15 @@ describe('KestrelUiCombobox load failure', () => {
   it('shows the failure line instead of "No results" in the open list', async () => {
     const wrapper = await mountBox({ options: [], loadFailed: true })
     await wrapper.get('.ui-combobox__trigger').trigger('click')
-    await vi.waitFor(() => expect(notes()).toEqual(['Could not load options']))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__failure')?.textContent).toContain('Could not load options'))
+    expect(notes()).toEqual([])
+    expect(document.body.querySelector('[role="listbox"] .ui-combobox__failure')).toBeNull()
+  })
+
+  it('shows the error id of the failure in the open panel', async () => {
+    const wrapper = await mountBox({ options: [], loadFailed: true, loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] } })
+    await wrapper.get('.ui-combobox__trigger').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__failure .ui-message-lines__technical')?.textContent).toContain('Error ID r-17'))
   })
 
   it('keeps the failure visible and described on the closed field and announces it', async () => {
@@ -197,8 +205,8 @@ describe('KestrelUiCombobox load failure', () => {
     await wrapper.get('.ui-combobox__retry').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
     await wrapper.get('.ui-combobox__trigger').trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__note-row button')).not.toBeNull())
-    document.body.querySelector<HTMLElement>('.ui-combobox__note-row button')?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__failure button')).not.toBeNull())
+    document.body.querySelector<HTMLElement>('.ui-combobox__failure button')?.click()
     expect(wrapper.emitted('retry')).toHaveLength(2)
   })
 
@@ -262,6 +270,12 @@ describe('KestrelUiCombobox warning and clear button', () => {
 
   it('offers no clear button while nothing is chosen', async () => {
     expect(clear(await mountBox({ modelValue: null }))).toHaveLength(0)
+  })
+
+  it('offers no chip remove buttons on a disabled field', async () => {
+    const wrapper = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true })
+    expect(wrapper.findAll('.ui-combobox__chip-remove')).toHaveLength(0)
+    expect(wrapper.findAll('.ui-combobox__chip')).toHaveLength(2)
   })
 
   it('offers no clear button on a disabled field', async () => {

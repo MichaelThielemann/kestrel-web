@@ -1218,7 +1218,8 @@ Kit inventory:
   empty term when the popover opens); the match in each label is emphasised and the caller filters. Arrow keys move
   the active option, Enter chooses it, Escape closes and returns the focus to the field. A `FieldOption` may carry a
   `hint`: it shows as a `Badge` behind the label in the list, on the chips and on the field of a single choice. An
-  option with a hint gets the accessible name "label hint". A `group` lists the option under a heading; options
+  option with a hint gets the accessible name "label hint". A failed load (`loadFailed`, with the text and error id in
+  `loadError`) shows a line with a retry button below the field and in the popover; the button emits `retry`. A `group` lists the option under a heading; options
   without one come first. With `loadFailed` set, an empty open list shows "Could not load options" instead of "No
   results", and the same line stays below the closed field, is announced through the live region and describes the
   field.
