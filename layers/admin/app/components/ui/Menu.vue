@@ -62,6 +62,19 @@ const { target: portalTarget } = useAdminPortal()
     &[data-highlighted] { background: var(--k-bg-subtle); }
     &:active:not([data-disabled]) { background: var(--k-bg-active); }
     &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+    &--choice {
+      gap: var(--k-space-8);
+
+      .ui-menu__mark {
+        display: inline-flex;
+        flex: 0 0 auto;
+        inline-size: 16px;
+      }
+
+      &[data-state='checked'] {
+        font-weight: var(--k-weight-semibold);
+      }
+    }
     &--danger {
       color: var(--k-danger-text);
       &[data-highlighted] { background: var(--k-danger-tint); }

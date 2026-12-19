@@ -7,11 +7,16 @@ import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
+async function openMoreFormatting(page: Page) {
+  await page.getByRole("button", { name: "Weitere Formatierungen" }).click();
+}
+
 test("the internal link picker keeps the chosen record readable next to its status badge at the narrowest reflow width", async ({ page, seed }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await treeBlock(page, "Fließtext").click();
-  await page.getByRole("button", { name: "Interner Link" }).click();
+  await openMoreFormatting(page);
+  await page.getByRole("menuitemcheckbox", { name: "Interner Link" }).click();
   const collection = page.getByRole("combobox", { name: "Sammlung" });
   await expect(collection).toHaveText("Sammlung wählen…");
   await chooseOption(page, collection, "Seiten");
@@ -94,13 +99,15 @@ test("the link button opens the panel on an existing link with its URL, keeps th
   await linkButton.click();
   await expect(linkButton).toHaveAttribute("aria-expanded", "true");
   await expect(linkButton).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Interner Link" })).toHaveAttribute("aria-pressed", "false");
 
   const field = page.getByRole("textbox", { name: "Link-URL" });
   await expect(field).toHaveValue("https://alt.example/pfad");
   await expect(field).toBeFocused();
   await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Link entfernen" })).toBeVisible();
+  await openMoreFormatting(page);
+  await expect(page.getByRole("menuitemcheckbox", { name: "Interner Link" })).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
 
   await field.fill("https://neu.example/pfad");
   await page.getByRole("button", { name: "Übernehmen" }).click();
@@ -151,12 +158,11 @@ test("the link button on an internal link opens the internal panel with its targ
   await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
   const panel = page.locator(".ui-rt-toolbar__link--internal");
   await expect(panel).toBeVisible();
-  const internalButton = page.getByRole("button", { name: "Interner Link" });
-  await expect(internalButton).toHaveAttribute("aria-expanded", "true");
-  await expect(internalButton).toHaveAttribute("aria-pressed", "true");
-  await expect(internalButton).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
   await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
   await expect(panel.getByRole("combobox", { name: "Eintrag wählen…" })).toContainText("Über uns");
+  await openMoreFormatting(page);
+  await expect(page.getByRole("menuitemcheckbox", { name: "Interner Link" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Link entfernen" }).click();
   await expect(editor.locator('a[href^="kestrel:"]')).toHaveCount(0);

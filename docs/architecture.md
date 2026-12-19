@@ -1316,7 +1316,7 @@ Kit inventory:
   past `limit` the rest collapses into "+N more", whose title names the hidden entries; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the
   wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
   sorted by title; it loads titles for the first 20 pages only.
-- `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape.
+- `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar, one row: the block type and the everyday formats first, the formats that do not fit in a "More" menu; a word count sits above the toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape.
 - `Select.vue` — a dropdown field that opens a `role="listbox"` popover (30 px options, the chosen one in semibold
   with a check). It keeps the keyboard behaviour of a native select: arrows, Home and End, typing to jump, Enter or
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the

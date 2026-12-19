@@ -7,6 +7,7 @@ import { EditorState } from '@tiptap/pm/state'
 import RichtextToolbar from './RichtextToolbar.vue'
 import UiAlert from './Alert.vue'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
+import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -34,6 +35,7 @@ const { t } = useT()
 let lastDoc: unknown = null
 const loss = ref<RichtextLoss | null>(null)
 const edited = ref(false)
+const words = ref(0)
 const lossId = useId()
 
 const htmlOf = (e: { isEmpty: boolean; getHTML: () => string }): string => (e.isEmpty ? '' : e.getHTML())
@@ -42,6 +44,8 @@ function refreshLoss(e: { schema: Schema }, html: string | null | undefined): vo
   loss.value = detectRichtextLoss(e.schema, html)
   edited.value = false
 }
+
+const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => { words.value = countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale) }
 
 function forgetHistory(e: Editor): void {
   const { doc, selection, plugins } = e.state
@@ -57,12 +61,14 @@ const editor = useEditor({
   onCreate: ({ editor }) => {
     lastDoc = editor.state.doc
     refreshLoss(editor, model.value)
+    syncWords(editor)
   },
   onUpdate: ({ editor, transaction }) => {
     if (editor.state.doc === lastDoc) return
     lastDoc = editor.state.doc
     if (!transaction.docChanged) return
     edited.value = true
+    syncWords(editor)
     model.value = htmlOf(editor)
   },
 })
@@ -76,6 +82,7 @@ watch(model, (value) => {
     refreshLoss(e, next)
     e.commands.setContent(next, { emitUpdate: false })
     forgetHistory(e)
+    syncWords(e)
   }
 })
 
@@ -126,6 +133,7 @@ watchEffect(() => {
       <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
       <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
     </UiAlert>
+    <p class="ui-richtext__count">{{ t(words === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words }) }}</p>
     <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
   </div>
@@ -168,6 +176,16 @@ watchEffect(() => {
       margin: var(--k-space-6);
 
       p + p { margin-top: var(--k-space-6); }
+    }
+
+    &__count {
+      margin: 0;
+      padding: var(--k-space-4) var(--k-space-10) 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      text-align: end;
+      font-variant-numeric: tabular-nums;
     }
 
     &__content {

@@ -770,6 +770,10 @@
   show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
   appending it to the hint. The block visibility switch keeps its confidentiality note behind the info button; the
   note on a block that cannot be hidden again stays printed.
+- The rich-text toolbar is one row, also in the narrow inspector: the block type, bold, italic, link, bullet list and
+  ordered list stay in view, and every other format, with its shortcut, moves into a "More" menu at the end of the
+  row; its entries show which formats are active. The internal link button is in that menu while the row is narrow.
+  The field shows the number of words above the toolbar.
 - The top bar of System and Insights is one 44 px row on a wide screen: the title, the tabs, then the actions and the
   account at the end. The tabs are laid out first and keep their place whichever tab is open. The actions of the open
   tab (undo, redo, status and save of the settings, "New user") take the room that is left and move into a "More"

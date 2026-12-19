@@ -42,16 +42,34 @@ describe('ui/Richtext toolbar without options', () => {
   })
 })
 
-describe('ui/Richtext toolbar groups', () => {
-  it('splits the marks into groups of four and keeps clear formatting with the blocks, so no button wraps alone', async () => {
+describe('ui/Richtext toolbar order', () => {
+  it('puts the everyday formats first so they stay in view when the rest moves into the menu', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
-    const groups = wrapper.findAll('.ui-rt-toolbar__group').map((group) => group.findAll('button').map((button) => button.attributes('aria-label')))
-    expect(groups).toEqual([
-      ['Bold', 'Italic', 'Underline', 'Strikethrough'],
-      ['Inline code', 'Highlight', 'Subscript', 'Superscript'],
-      ['Link', 'Internal link'],
-      ['Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting'],
-    ])
+    const order = wrapper.findAll('.ui-rt-toolbar__strip button').map((button) => button.attributes('aria-label'))
+    expect(order).toEqual(['Bold', 'Italic', 'Link', 'Bullet list', 'Ordered list', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting', 'Internal link'])
+  })
+
+  it('keeps the toolbar in one row with the block type first', async () => {
+    const { wrapper } = await mountEditor('<p>x</p>')
+    const row = wrapper.get('.ui-rt-toolbar__row')
+    expect(row.element.firstElementChild?.classList.contains('ui-rt-toolbar__block')).toBe(true)
+    expect(wrapper.find('.ui-rt-toolbar__more').exists()).toBe(false)
+  })
+})
+
+describe('ui/Richtext word count', () => {
+  it('counts the words of the text and follows edits', async () => {
+    const { wrapper, editor } = await mountEditor('<p>Wir bauen Seiten.</p>')
+    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('3 words'))
+    editor.commands.setContent('<p>One</p>', { emitUpdate: true })
+    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('1 word'))
+    editor.commands.setContent('', { emitUpdate: true })
+    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('0 words'))
+  })
+
+  it('counts across paragraphs', async () => {
+    const { wrapper } = await mountEditor('<p>one two</p><p>three</p>')
+    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('3 words'))
   })
 })
 

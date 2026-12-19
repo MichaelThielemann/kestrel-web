@@ -403,20 +403,6 @@ export type { TabListItem } from '../../utils/tab-list'
   }
 }
 
-#{$root} .ui-menu__item--choice {
-  gap: var(--k-space-8);
-
-  .ui-menu__mark {
-    display: inline-flex;
-    flex: 0 0 auto;
-    inline-size: 16px;
-  }
-
-  &[data-state='checked'] {
-    font-weight: var(--k-weight-semibold);
-  }
-}
-
 #{$root} .ui-tabs--segmented {
   display: flex;
   flex-wrap: nowrap;

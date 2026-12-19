@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, useId } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, useId } from 'vue'
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuItemIndicator } from 'reka-ui'
 import type { Editor } from '@tiptap/vue-3'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
@@ -12,6 +13,8 @@ import { richtextLinkHref, parseRichtextLinkHref } from '#kestrel-core/app/utils
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { isAllowedLinkHref } from '../../utils/richtext/link-url'
+import { hiddenFromRow } from '../../utils/row-fit'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean; config?: RichtextConfig }>()
@@ -56,15 +59,6 @@ const BLOCK_OPTIONS = computed(() => [
   { label: t('richtext.paragraph'), value: 'p' },
   ...cfg.value.headings.map((level) => ({ label: t(`richtext.heading${level}`), value: `h${level}` })),
 ])
-const marks = computed(() => MARKS.value.filter((item) => cfg.value.formats.has(item.name)))
-const MARKS_PER_GROUP = 4
-const markGroups = computed(() => {
-  const groups: FormatItem[][] = []
-  for (let i = 0; i < marks.value.length; i += MARKS_PER_GROUP) groups.push(marks.value.slice(i, i + MARKS_PER_GROUP))
-  return groups
-})
-const blocks = computed(() => BLOCKS.value.filter((item) => cfg.value.formats.has(item.name)))
-
 const tick = ref(0)
 watch(() => props.editor, (editor, _old, onCleanup) => {
   if (!editor) return
@@ -184,72 +178,155 @@ function closePanelOnEscape(event: KeyboardEvent) {
   linkInternalOpen.value = false
   props.editor?.commands.focus()
 }
+
+interface ToolbarItem {
+  key: string
+  label: string
+  icon: IconName
+  toggle: boolean
+  active: boolean
+  expanded?: boolean
+  controls?: string
+  run: () => void
+}
+
+const ORDER = ['bold', 'italic', 'link', 'bulletList', 'orderedList', 'underline', 'strike', 'code', 'highlight', 'subscript', 'superscript', 'blockquote', 'codeBlock', 'horizontalRule', 'clear', 'linkInternal']
+
+const items = computed((): ToolbarItem[] => {
+  void tick.value
+  const e = props.editor
+  if (!e) return []
+  const byName = new Map<string, ToolbarItem>()
+  for (const item of [...MARKS.value, ...BLOCKS.value]) {
+    if (cfg.value.formats.has(item.name)) byName.set(item.name, { key: item.name, label: item.label, icon: item.icon, toggle: item.active !== undefined, active: item.active?.(e) ?? false, run: () => item.run(e) })
+  }
+  for (const item of EXTRA.value) byName.set(item.name, { key: item.name, label: item.label, icon: item.icon, toggle: false, active: false, run: () => item.run(e) })
+  if (cfg.value.formats.has('link')) {
+    byName.set('link', { key: 'link', label: t('richtext.link'), icon: 'link', toggle: true, active: inLink.value, expanded: linkOpen.value, controls: linkPanelId, run: toggleLink })
+    byName.set('linkInternal', { key: 'linkInternal', label: t('richtext.linkInternal'), icon: 'link-2', toggle: true, active: inInternalLink.value, expanded: linkInternalOpen.value, controls: internalPanelId, run: toggleInternalLink })
+  }
+  return ORDER.flatMap((name) => byName.get(name) ?? [])
+})
+
+const row = ref<HTMLElement | null>(null)
+const strip = ref<HTMLElement | null>(null)
+const blockBox = ref<HTMLElement | null>(null)
+const hidden = ref<readonly string[]>([])
+const hiddenSet = computed(() => new Set(hidden.value))
+const overflowItems = computed(() => items.value.filter((item) => hiddenSet.value.has(item.key)))
+const blockShort = computed(() => (blockValue.value === 'p' ? BLOCK_OPTIONS.value[0]!.label : blockValue.value.toUpperCase()))
+const { target: portalTarget } = useAdminPortal()
+let observer: ResizeObserver | null = null
+let chosenFromMenu = false
+
+function fit() {
+  const el = row.value
+  const list = strip.value
+  if (!el || !list) return
+  const style = getComputedStyle(el)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const unit = Number.parseFloat(getComputedStyle(list).getPropertyValue('--k-h-control-sm')) || 26
+  const room = el.clientWidth - (blockBox.value?.offsetWidth ?? 0) - (blockBox.value ? gap : 0)
+  const rtl = style.direction === 'rtl'
+  const origin = list.getBoundingClientRect()
+  const boxes = Array.from(list.querySelectorAll<HTMLElement>('[data-item]'), (item) => {
+    const box = item.getBoundingClientRect()
+    return { id: item.dataset.item ?? '', right: rtl ? origin.right - box.left : box.right - origin.left }
+  })
+  const next = hiddenFromRow(boxes, room, unit + gap)
+  if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
+}
+
+function observe() {
+  observer?.disconnect()
+  if (typeof ResizeObserver === 'undefined' || !row.value) return
+  observer = new ResizeObserver(fit)
+  observer.observe(row.value)
+  if (blockBox.value) observer.observe(blockBox.value)
+  for (const item of strip.value?.querySelectorAll('[data-item]') ?? []) observer.observe(item)
+}
+
+onMounted(() => {
+  fit()
+  observe()
+})
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+})
+const stopFit = watch(() => items.value.map((item) => item.key).join(), async () => {
+  await nextTick()
+  fit()
+  observe()
+})
+onUnmounted(stopFit)
+
+function choose(item: ToolbarItem) {
+  chosenFromMenu = true
+  item.run()
+}
+
+function onMenuClosed(event: Event) {
+  if (chosenFromMenu) event.preventDefault()
+  chosenFromMenu = false
+}
 </script>
 
 <template>
   <div v-if="editor" class="ui-rt-toolbar" :data-rev="tick">
-    <UiSelect
-      v-if="BLOCK_OPTIONS.length > 1"
-      class="ui-rt-toolbar__block"
-      :model-value="blockValue"
-      :options="BLOCK_OPTIONS"
-      :aria-label="t('richtext.blockType')"
-      :disabled="disabled"
-      @update:model-value="onBlock"
-    />
+    <div ref="row" class="ui-rt-toolbar__row">
+      <span v-if="BLOCK_OPTIONS.length > 1" ref="blockBox" class="ui-rt-toolbar__block">
+        <UiSelect
+          :model-value="blockValue"
+          :options="BLOCK_OPTIONS"
+          :aria-label="t('richtext.blockType')"
+          :disabled="disabled"
+          @update:model-value="onBlock"
+        />
+        <span class="ui-rt-toolbar__block-value" aria-hidden="true"><span>{{ blockShort }}</span></span>
+      </span>
 
-    <div v-for="(group, g) in markGroups" :key="g" class="ui-rt-toolbar__group">
-      <UiButton
-        v-for="item in group" :key="item.name"
-        type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': item.active!(editor) }"
-        :aria-label="item.label"
-        :aria-pressed="item.active!(editor) ? 'true' : 'false'"
-        :disabled="disabled"
-        @click="item.run(editor)"
-      ><UiIcon :name="item.icon" :size="16" /></UiButton>
-    </div>
+      <div ref="strip" class="ui-rt-toolbar__strip">
+        <UiButton
+          v-for="item in items" :key="item.key"
+          type="button" size="sm" variant="ghost"
+          :class="{ 'rt-on': item.active }"
+          :data-item="item.key"
+          :data-overflow="hiddenSet.has(item.key) || undefined"
+          :inert="hiddenSet.has(item.key) || undefined"
+          :aria-hidden="hiddenSet.has(item.key) || undefined"
+          :aria-label="item.label"
+          :aria-pressed="item.toggle ? (item.active ? 'true' : 'false') : undefined"
+          :aria-expanded="item.expanded === undefined ? undefined : item.expanded ? 'true' : 'false'"
+          :aria-controls="item.controls"
+          :disabled="disabled"
+          @click="item.run()"
+        ><UiIcon :name="item.icon" :size="16" /></UiButton>
+      </div>
 
-    <div v-if="cfg.formats.has('link')" class="ui-rt-toolbar__group">
-      <UiButton
-        type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': inLink }"
-        :aria-label="t('richtext.link')"
-        :aria-pressed="inLink ? 'true' : 'false'"
-        :aria-expanded="linkOpen ? 'true' : 'false'"
-        :aria-controls="linkPanelId"
-        :disabled="disabled"
-        @click="toggleLink"
-      ><UiIcon name="link" :size="16" /></UiButton>
-      <UiButton
-        type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': inInternalLink }"
-        :aria-label="t('richtext.linkInternal')"
-        :aria-pressed="inInternalLink ? 'true' : 'false'"
-        :aria-expanded="linkInternalOpen ? 'true' : 'false'"
-        :aria-controls="internalPanelId"
-        :disabled="disabled"
-        @click="toggleInternalLink"
-      ><UiIcon name="link-2" :size="16" /></UiButton>
-    </div>
-
-    <div class="ui-rt-toolbar__group">
-      <UiButton
-        v-for="item in blocks" :key="item.name"
-        type="button" size="sm" variant="ghost"
-        :class="{ 'rt-on': item.active && item.active(editor) }"
-        :aria-label="item.label"
-        :aria-pressed="item.active ? (item.active(editor) ? 'true' : 'false') : undefined"
-        :disabled="disabled"
-        @click="item.run(editor)"
-      ><UiIcon :name="item.icon" :size="16" /></UiButton>
-      <UiButton
-        v-for="item in EXTRA" :key="item.name"
-        type="button" size="sm" variant="ghost"
-        :aria-label="item.label"
-        :disabled="disabled"
-        @click="item.run(editor)"
-      ><UiIcon :name="item.icon" :size="16" /></UiButton>
+      <DropdownMenuRoot v-if="overflowItems.length > 0">
+        <DropdownMenuTrigger as-child>
+          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
+            <UiIcon name="more-horizontal" :size="16" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal :to="portalTarget">
+          <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="onMenuClosed">
+            <template v-for="item in overflowItems" :key="item.key">
+              <DropdownMenuCheckboxItem v-if="item.toggle" :model-value="item.active" class="ui-menu__item ui-menu__item--choice" @select="choose(item)">
+                <span class="ui-menu__mark" aria-hidden="true"><DropdownMenuItemIndicator><UiIcon name="check" :size="16" /></DropdownMenuItemIndicator></span>
+                <UiIcon :name="item.icon" :size="16" />
+                <span>{{ item.label }}</span>
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuItem v-else class="ui-menu__item ui-menu__item--choice" @select="choose(item)">
+                <span class="ui-menu__mark" aria-hidden="true" />
+                <UiIcon :name="item.icon" :size="16" />
+                <span>{{ item.label }}</span>
+              </DropdownMenuItem>
+            </template>
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenuRoot>
     </div>
 
     <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
@@ -286,21 +363,88 @@ function closePanelOnEscape(event: KeyboardEvent) {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-4) var(--k-space-8);
-    padding: var(--k-space-4) var(--k-space-6);
+    padding: var(--k-space-2);
     border-bottom: var(--k-line) solid var(--k-border);
 
-    &__group {
-      display: inline-flex;
-      flex-shrink: 0;
+    &__row {
+      display: flex;
+      flex: 1 1 100%;
+      align-items: center;
       gap: var(--k-space-2);
+      min-inline-size: 0;
+    }
 
-      > * {
-        flex-shrink: 0;
+    &__block {
+      position: relative;
+      display: block;
+      flex: 0 0 auto;
+      inline-size: 5.75rem;
+
+      .ui-select__field {
+        color: transparent;
+        min-block-size: var(--k-h-control-sm);
+
+        option {
+          color: var(--k-text);
+        }
+
+        &:disabled + .ui-select__icon {
+          color: var(--k-disabled-text);
+        }
       }
     }
-    &__block {
-      flex-basis: 100%;
+
+    &__block-value {
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--k-space-6) calc(var(--k-space-6) + 14px);
+      display: flex;
+      align-items: center;
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      pointer-events: none;
+      > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
+
+    &__block:has(select:disabled) .ui-rt-toolbar__block-value {
+      color: var(--k-disabled-text);
+    }
+
+    @media (forced-colors: active) {
+      &__block-value { display: none; }
+      &__block .ui-select__field { color: CanvasText; }
+    }
+
+    &__strip {
+      display: flex;
+      flex: 1 1 0;
+      gap: var(--k-space-2);
+      min-inline-size: 0;
+      overflow: hidden;
+
+      > .ui-button.ui-button {
+        flex: 0 0 auto;
+        min-inline-size: var(--k-h-control-sm);
+        padding-inline: var(--k-space-4);
+      }
+
+      > [data-overflow] {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    &__more.ui-button.ui-button {
+      flex: 0 0 auto;
+      min-inline-size: var(--k-h-control-sm);
+      padding-inline: var(--k-space-4);
+    }
+
     &__link {
       display: flex;
       flex-wrap: wrap;
@@ -325,7 +469,7 @@ function closePanelOnEscape(event: KeyboardEvent) {
       margin: 0;
     }
 
-    &__group .ui-button.rt-on:not(.ui-button--disabled) {
+    &__strip .ui-button.rt-on:not(.ui-button--disabled) {
       background: var(--k-accent-tint);
       box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
       color: var(--k-accent);
