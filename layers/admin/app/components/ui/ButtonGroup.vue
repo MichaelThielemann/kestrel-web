@@ -7,7 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string; icon?: IconName }[]
+    options: { label: string; value: string; icon?: IconName; count?: number }[]
     multiple?: boolean
     disabled?: boolean
     checkmark?: boolean
@@ -50,6 +50,7 @@ function onUpdate(v: unknown) {
       <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="14" />
       <UiIcon v-else-if="o.icon" :name="o.icon" :size="14" />
       {{ o.label }}
+      <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
     </ToggleGroupItem>
   </ToggleGroupRoot>
 </template>
@@ -112,6 +113,14 @@ function onUpdate(v: unknown) {
       &[data-disabled][aria-pressed='true'] {
         box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-disabled-text);
       }
+    }
+
+    &__count {
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--k-weight-regular);
     }
 
     &--pills {

@@ -3,6 +3,7 @@ import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId 
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useT } from '#kestrel-admin/composables/useT'
+import { configNotOkCount } from '#kestrel-admin/utils/insights-config'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
@@ -29,7 +30,7 @@ function setTab(tab: InsightsTabId) {
   return router.replace({ query: { ...route.query, tab } })
 }
 
-const tabItems = computed(() => INSIGHTS_TABS.map((id) => ({ id, label: t(`insights.tabs.${id}`) })))
+const tabItems = computed(() => INSIGHTS_TABS.map((id) => ({ id, label: t(`insights.tabs.${id}`), count: id === 'config' && manifest.value ? configNotOkCount(manifest.value) : 0 })))
 
 const manifestCounts = computed(() => {
   if (!manifest.value) return ''
@@ -58,7 +59,9 @@ function onTabSelect(id: string) {
           overflow="menu"
           :label="t('insights.tabsLabel')"
           @update:model-value="onTabSelect"
-        />
+        >
+          <template #tab="{ tab }"><KestrelInsightsTabLabel :label="tab.label" :count="tab.count" /></template>
+        </KestrelUiTabList>
       </template>
     </KestrelAdminBar>
 

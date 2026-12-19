@@ -114,7 +114,7 @@ test("the media viewer scrolls only its details panel while the preview and the 
 
 test("the insights variable table sizes its columns to the content, keeps short cells on one line and bounds wrapping values", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/admin/insights?tab=config");
+  await page.goto("/admin/insights/modules/authn/multi");
   const table = page.locator(".insights-table").first();
   await expect(table).toBeVisible();
 
@@ -145,7 +145,7 @@ test("the insights variable table sizes its columns to the content, keeps short 
 
 test("the insights variable table stacks its rows into labelled cards at 390 px, without sideways page scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/insights?tab=config");
+  await page.goto("/admin/insights/modules/authn/multi");
   const table = page.locator(".insights-table").first();
   await expect(table).toBeVisible();
 

@@ -108,6 +108,7 @@ const UNREFERENCED = [
   'gallery.lede.before',
   'gallery.title',
   'history.label',
+  'insights.configFilterPlaceholder',
   'insights.secretBadge',
   'list.actionConfirm',
   'list.actionDone',

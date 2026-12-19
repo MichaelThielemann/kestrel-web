@@ -209,6 +209,8 @@
 
 ### Added
 
+- `KestrelUiButtonGroup` options take an optional `count`, shown after the label in a muted, tabular figure. The
+  Insights config tab uses it for the number of variables behind each status.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -714,6 +716,16 @@
 
 ### Changed
 
+- The Insights config tab is one table over all modules with the columns module (a link to its page), key (with a
+  "Required" mark and the type), default, set value and status. A segment filters by status (all, not OK, default
+  active, OK), each with its count within the current search and module; a search matches module, key and value, and a
+  module select narrows to one module (`/admin/insights?tab=config&module=<name>` opens it preselected). A missing
+  required value tints its row and counts in a badge on the tab. A default that applies shows "not set" as the set
+  value, and a value a preset supplies counts as the default in effect, not as set. Values stay on one line and expand on request; redacted values, the copy buttons, the link to the module
+  page and the modules without config stay. The explanation of the statuses sits behind an info button; the status
+  hints that were a tooltip on the status are gone, the source of a default stays in the status ("Default active ·
+  Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
+  `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,

@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsConfigValue from './InsightsConfigValue.vue'
@@ -62,6 +62,35 @@ describe('InsightsConfigValue', () => {
     const text = wrapper.get('.insights-value__text')
     expect(text.text()).toBe(JSON.stringify(value))
     expect(text.findAll('wbr').length).toBeGreaterThan(2)
-    expect(text.html()).toContain('authn.<wbr>confirmPassword')
+    expect(text.html()).toMatch(/authn\.<\/span><wbr><span[^>]*>confirmPassword/)
+  })
+
+  describe('clamped to one line', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('has no expand button while the value fits', async () => {
+      const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ value: 'short' }), clamp: true } })
+
+      expect(wrapper.get('.insights-value__text').classes()).toContain('insights-value__text--clamp')
+      expect(wrapper.find('[aria-expanded]').exists()).toBe(false)
+    })
+
+    it('expands and collapses a clipped value with a named, state-bearing button', async () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(120)
+      const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ type: 'array', value: ['one', 'two', 'three', 'four', 'five'] }), clamp: true } })
+
+      const button = wrapper.get('[aria-expanded]')
+      expect(button.attributes('aria-expanded')).toBe('false')
+      expect(button.attributes('aria-label')).toBe((en['insights.expandValue'] ?? '').replace('{path}', 'a.b'))
+      await button.trigger('click')
+
+      const open = wrapper.get('[aria-expanded]')
+      expect(open.attributes('aria-expanded')).toBe('true')
+      expect(open.attributes('aria-label')).toBe((en['insights.collapseValue'] ?? '').replace('{path}', 'a.b'))
+      expect(wrapper.get('.insights-value__text').classes()).not.toContain('insights-value__text--clamp')
+    })
   })
 })
