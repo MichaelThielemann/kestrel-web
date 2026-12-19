@@ -1902,8 +1902,9 @@ and To. `mode` says what the ends are:
 
 `fromLabel` and `toLabel` (a string or a `{ locale: string }` map) replace the default labels "From" and "To". A
 required range needs both ends. In every mode To must not lie before From: the admin names such a To on the field and
-does not save it, in a collection form and in a block alike, and the backend refuses it too, through the schema
-keyword `x-kestrel-ascending` of `kestrel-validate-jsonschema`. The schema also checks the shape of the mode and, for
+does not save it, in a collection form and in a block alike. The schema carries the keyword `x-kestrel-ascending`,
+with which a `kestrel-validate-jsonschema` that knows it (kestrel 7) refuses such a range on the backend too; kestrel
+6 ignores the keyword, so there only the admin checks the order. The schema also checks the shape of the mode and, for
 a required field, both ends. A collection field takes the options through `fieldOverrides.<field>.options`, and the backend
 reads the mode from there too, so pass the same `collectionsUi` to `definePreset()` and to `presetModuleConfig()` or,
 in a hand-written module list, to `presetSchemas({ features, collections, collectionsUi, fieldTypes })`. When they

@@ -1967,6 +1967,7 @@ export interface components {
                 period?: unknown | null;
                 seo?: unknown | null;
                 slug?: string | null;
+                starts?: number | null;
                 status?: ("draft" | "finished" | "published") | null;
                 title?: string | null;
                 updatedAt: number;
@@ -1994,6 +1995,7 @@ export interface components {
                 period?: unknown | null;
                 seo?: unknown | null;
                 slug?: string | null;
+                starts?: number | null;
                 status?: ("draft" | "finished" | "published") | null;
                 title?: string | null;
             }[];
@@ -2247,6 +2249,7 @@ export interface components {
             period?: unknown | null;
             seo?: unknown | null;
             slug?: string | null;
+            starts?: number | null;
             status?: ("draft" | "finished" | "published") | null;
             title?: string | null;
             updatedAt: number;
@@ -2271,6 +2274,7 @@ export interface components {
             period?: unknown | null;
             seo?: unknown | null;
             slug?: string | null;
+            starts?: number | null;
             status?: ("draft" | "finished" | "published") | null;
             title?: string | null;
         };
@@ -2370,6 +2374,7 @@ export interface components {
             period?: unknown | null;
             seo?: unknown | null;
             slug?: string | null;
+            starts?: number | null;
             status?: ("draft" | "finished" | "published") | null;
             title?: string | null;
             updatedAt: number;
@@ -2404,6 +2409,7 @@ export interface components {
             period?: unknown | null;
             seo?: unknown | null;
             slug?: string | null;
+            starts?: number | null;
             status?: ("draft" | "finished" | "published") | null;
             title?: string | null;
         };
@@ -2738,6 +2744,7 @@ export interface operations {
                             period?: unknown | null;
                             seo?: unknown | null;
                             slug?: string | null;
+                            starts?: number | null;
                             status?: ("draft" | "finished" | "published") | null;
                             title?: string | null;
                             updatedAt: number;
@@ -2836,6 +2843,7 @@ export interface operations {
                         period?: unknown | null;
                         seo?: unknown | null;
                         slug?: string | null;
+                        starts?: number | null;
                         status?: ("draft" | "finished" | "published") | null;
                         title?: string | null;
                         updatedAt: number;
@@ -3226,6 +3234,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
+                    starts?: number | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                 };
@@ -3274,6 +3283,7 @@ export interface operations {
                         };
                         seo?: unknown | null;
                         slug?: string | null;
+                        starts?: number | null;
                         status?: ("draft" | "finished" | "published") | null;
                         title?: string | null;
                         updatedAt: number;
@@ -8075,6 +8085,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug: string;
+                    starts?: number | null;
                     /** @enum {string} */
                     status: "draft" | "finished" | "published";
                     title: string;
@@ -8119,6 +8130,7 @@ export interface operations {
                         period?: unknown | null;
                         seo?: unknown | null;
                         slug?: string | null;
+                        starts?: number | null;
                         status?: ("draft" | "finished" | "published") | null;
                         title?: string | null;
                         updatedAt: number;
@@ -8382,6 +8394,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
+                    starts?: number | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                 };
@@ -8425,6 +8438,7 @@ export interface operations {
                         period?: unknown | null;
                         seo?: unknown | null;
                         slug?: string | null;
+                        starts?: number | null;
                         status?: ("draft" | "finished" | "published") | null;
                         title?: string | null;
                         updatedAt: number;
@@ -8550,6 +8564,7 @@ export interface operations {
                         period?: unknown | null;
                         seo?: unknown | null;
                         slug?: string | null;
+                        starts?: number | null;
                         status?: ("draft" | "finished" | "published") | null;
                         title?: string | null;
                         updatedAt: number;

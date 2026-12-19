@@ -25,8 +25,9 @@ declares it the way a project declares a type of its own (below), stored as `jso
 `{ from, to }` (numbers, or `HH:mm` texts in mode `time`, each end nullable), so `presetModuleConfig` hands `kestrel-content-default` a `json` field and
 `definePreset` checks the value with `validate.check:<collection>.<field>`. The schema follows the field's `mode` from
 `collectionsUi.<collection>.fieldOverrides.<field>.options` (a block prop's from its own options), and for a required
-field it needs both ends. Its `x-kestrel-ascending: ["from", "to"]` makes `kestrel-validate-jsonschema` refuse a `to`
-before `from`, so the backend checks `to >= from` in every mode as the admin does on the field.
+field it needs both ends. Its `x-kestrel-ascending: ["from", "to"]` lets a `kestrel-validate-jsonschema` that knows
+the keyword (kestrel 7) refuse a `to` before `from`, so the backend checks `to >= from` as the admin does on the
+field; kestrel 6 ignores the keyword.
 
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
 the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. A field

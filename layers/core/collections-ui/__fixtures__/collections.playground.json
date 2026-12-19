@@ -346,11 +346,11 @@
           "en": "Rules",
           "de": "Regeln"
         },
+        "type": "repeater",
         "hint": {
           "en": "Browsers remember permanent redirects. For time-limited campaigns, choose temporary.",
           "de": "Browser merken sich dauerhafte Weiterleitungen. Für befristete Aktionen wählen Sie „vorübergehend“."
         },
-        "type": "repeater",
         "options": {
           "fields": {
             "from": {
@@ -705,11 +705,11 @@
           "en": "Title",
           "de": "Titel"
         },
+        "type": "text",
         "hint": {
           "en": "Shown in the browser tab and in search results.",
           "de": "Erscheint im Browser-Tab und in den Suchergebnissen."
-        },
-        "type": "text"
+        }
       },
       "body": {
         "required": false,
@@ -761,11 +761,18 @@
           "display": "select"
         }
       },
-      "blockAliases": {
+      "starts": {
         "required": false,
         "unique": false,
         "localized": false,
-        "type": "json"
+        "label": {
+          "en": "Starts",
+          "de": "Beginn"
+        },
+        "type": "datetime",
+        "options": {
+          "precision": "datetime"
+        }
       },
       "period": {
         "required": false,
@@ -813,6 +820,12 @@
             "de": "Letzter Tag"
           }
         }
+      },
+      "blockAliases": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "type": "json"
       }
     },
     "fieldLayout": [
@@ -833,6 +846,15 @@
         ],
         "tracks": [
           2,
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "starts"
+        ],
+        "tracks": [
           1
         ]
       },
