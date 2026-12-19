@@ -37,7 +37,8 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * table, so it is declared known-safe here: its `setup()` only registers the `renderer@1` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
- * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets and page bodies against the block schema.
+ * not replace either rule. A failing `nuxt prepare` becomes a load issue rather than an exception, so the source-tier
+ * rules, `blocks/condition` among them, still report what made it fail. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets and page bodies against the block schema.
  * `ops` (plugin API 6) answers {@link layerOpsFacts}: how a local copy starts, the variables that hold secrets and the
  * ids of the content migrations, which `kestrel update` reads, the blob store and database file a deployed
  * environment's variables select, and a readiness route, an export check and the migration switches, which it does not read.
@@ -47,7 +48,11 @@ export function createLayerPlugin(): UpgradePlugin {
     kind: "kestrel-web",
     detect: detectLayerProject,
     async load(root, scratch, cache) {
-      await prepareLayerProject(root, scratch, cache);
+      try {
+        await prepareLayerProject(root, scratch, cache);
+      } catch (error) {
+        return { issues: [{ message: `nuxt prepare failed, so the load and boot checks did not run: ${error instanceof Error ? error.message : String(error)}` }] };
+      }
       return loadLayerProject(scratch);
     },
     sandbox: { "@michaelthielemann/kestrel-renderer-nuxt": (config) => config },

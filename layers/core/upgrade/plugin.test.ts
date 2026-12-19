@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,19 @@ afterEach(() => {
 });
 
 describe("the layer's upgrade plugin", () => {
+  it("turns a failed nuxt prepare into a load issue instead of throwing, so the source rules still report", async () => {
+    const scratch = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
+    dirs.push(scratch);
+    mkdirSync(join(scratch, "node_modules", ".bin"), { recursive: true });
+    const nuxt = join(scratch, "node_modules", ".bin", "nuxt");
+    writeFileSync(nuxt, '#!/bin/sh\necho \'Block "teaser": the field "code" cannot be shown\' >&2\nexit 1\n');
+    chmodSync(nuxt, 0o755);
+    const result = await createLayerPlugin().load(scratch, scratch, new Map());
+    expect(result.project).toBeUndefined();
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]?.message).toMatch(/^nuxt prepare failed, so the load and boot checks did not run: .*Block "teaser": the field "code" cannot be shown/s);
+  });
+
   it("reports stored link targets outside the allowed schemes and the body that breaks the block schema from the data command's hook", async () => {
     const dir = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
     dirs.push(dir);

@@ -2,7 +2,7 @@ import { HIDDEN_BLOCK_KEY, HIDDEN_BLOCK_SCHEMA } from "@michaelthielemann/kestre
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
-import type { Condition, SerializedBlock, SerializedField } from "./app/types/kestrel";
+import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import type { FieldTypes } from "./field-types";
 import { ConditionSchemaError, checkConditionPatterns, conditionSchema } from "./condition-schema";
 
@@ -57,10 +57,8 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     }
     case "link":
       return nullable(linkValueSchema());
-    case "repeater": {
-      const fields = boundaryCast<Record<string, SerializedField> | undefined>(field.options?.fields, "json") ?? {};
-      return nullable({ type: "array", items: propsSchema(fields, fieldTypes, where) });
-    }
+    case "repeater":
+      return nullable({ type: "array", items: propsSchema(repeaterFields(field) ?? {}, fieldTypes, where) });
     default: {
       const custom = fieldTypes[field.type];
       return custom === undefined ? {} : nullable({ ...custom.schema });
@@ -68,22 +66,49 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
   }
 }
 
-function conditionalRequired(name: string, condition: Condition, where: string): Schema {
+function conditionProblem(name: string, field: SerializedField, where: string): string | undefined {
+  if (field.condition === undefined) return undefined;
   try {
-    return { if: conditionSchema(condition), then: { required: [name], properties: { [name]: { not: { type: "null" } } } } };
+    checkConditionPatterns(field.condition);
   } catch (error) {
     if (!(error instanceof ConditionSchemaError)) throw error;
-    throw new Error(`${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the block schema can state, or make the field optional.`, { cause: error });
+    return `${where}: the field "${name}" cannot be shown, because ${error.message}. Rewrite the pattern so it is valid with the u flag.`;
+  }
+  if (!field.required) return undefined;
+  try {
+    conditionSchema(field.condition);
+  } catch (error) {
+    if (!(error instanceof ConditionSchemaError)) throw error;
+    return `${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the block schema can state, or make the field optional.`;
+  }
+  return undefined;
+}
+
+function repeaterFields(field: SerializedField): Record<string, SerializedField> | undefined {
+  return field.type === "repeater" ? (boundaryCast<Record<string, SerializedField> | undefined>(field.options?.fields, "json") ?? {}) : undefined;
+}
+
+/** A prop condition of a block that `blockSchema()` refuses: the block, the prop (a repeater's prop as `rows.url`) and the message the build fails with. */
+export interface BlockConditionProblem {
+  block: string;
+  field: string;
+  message: string;
+}
+
+function collectProblems(fields: Record<string, SerializedField>, block: string, where: string, prefix: string, into: BlockConditionProblem[]): void {
+  for (const [name, field] of Object.entries(fields)) {
+    const message = conditionProblem(name, field, where);
+    if (message !== undefined) into.push({ block, field: `${prefix}${name}`, message });
+    const nested = repeaterFields(field);
+    if (nested !== undefined) collectProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into);
   }
 }
 
-function checkPatterns(name: string, condition: Condition, where: string): void {
-  try {
-    checkConditionPatterns(condition);
-  } catch (error) {
-    if (!(error instanceof ConditionSchemaError)) throw error;
-    throw new Error(`${where}: the field "${name}" cannot be shown, because ${error.message}. Rewrite the pattern so it is valid with the u flag.`, { cause: error });
-  }
+/** Every prop condition of `blocks` that `blockSchema()` refuses, one entry per block and prop, in the words the build fails with. */
+export function blockConditionProblems(blocks: readonly SerializedBlock[]): BlockConditionProblem[] {
+  const problems: BlockConditionProblem[] = [];
+  for (const block of blocks) collectProblems(block.fields, block.name, `Block "${block.name}"`, "", problems);
+  return problems;
 }
 
 function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string): Schema {
@@ -91,10 +116,11 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
   const required: string[] = [];
   const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
-    if (field.condition !== undefined) checkPatterns(name, field.condition, where);
+    const problem = conditionProblem(name, field, where);
+    if (problem !== undefined) throw new Error(problem);
     if (field.required && field.condition !== undefined) {
       properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
-      conditional.push(conditionalRequired(name, field.condition, where));
+      conditional.push({ if: conditionSchema(field.condition), then: { required: [name], properties: { [name]: { not: { type: "null" } } } } });
       continue;
     }
     properties[name] = fieldSchema(field, fieldTypes, `${where}, field "${name}"`);

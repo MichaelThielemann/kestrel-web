@@ -767,6 +767,12 @@ field component supports a repeater inside a repeater generically, at any depth,
   pickers is `fieldOverrides.<field>.relation.labelField` (a partial override — `many` and `collection`
   still come from the model), else the target collection's first `text` field, else `'title'` — the
   resolved name must exist on the target collection or serialization throws.
+- **Field condition**: `fieldOverrides.<field>.condition` shows the field only while the condition holds, with
+  the operators of a block prop's condition, and so do the fields nested in a repeater's
+  `fieldOverrides.<field>.options.fields`. The content model has no condition of its own, so the override's
+  condition is the field's whole condition: nothing is merged into it, and only the override's pattern is checked. A
+  condition of the wrong shape, or a `regexp` that is not valid with the `u` flag, stops the start, naming the
+  collection and the field.
 - Any `fieldLayout`, `fieldLabels`, `fieldOverrides` or `editorOwned` key naming a field your content model
   doesn't have throws, naming the collection and field — `fieldLayout` groups are checked recursively. A
   group (`{ kind: "group", label, hint?, rows }`) may carry a localized `hint`, shown as an (i) tooltip next
@@ -1894,8 +1900,8 @@ cannot state fails the build with the block and the prop named: a `field` path o
 `a.b`), `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid with the `u` flag. Make such a
 prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, so a
 pattern that is not valid with it (such as `\-` outside a character class) fails the build for any block prop,
-required or not, and the boot for a collection field or a `fieldOverrides` entry, naming the block or collection
-and the field.
+required or not, and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection
+and the field. `kestrel upgrade check` reports the block props as [`blocks/condition`](#blocks-condition).
 
 `defineBlock({ label, slots, slotLabels, icon, image })` is optional; without it the block gets no label,
 no slots and no icon. `slotLabels` names each slot for editors, as a string or a `{ locale: string }` map
@@ -3702,6 +3708,15 @@ override of a page list or read without `site.attachPaths:pages` answers without
 composition check nor boot reports it. Guard steps and write companions are left out, because the preset's own
 composition check reports those. A field step is left out when the override ends with none (boot refuses that
 for a read anonymous callers reach); an override that ends with the field step of another resource is listed.
+
+#### blocks-condition
+
+`blocks/condition` (error, manual) reports each block prop whose `condition` the build refuses: a `regexp` that is
+not valid with the `u` flag, on any prop, and a condition of a required prop that the block schema cannot state. It
+reads the block files and runs the build's own check, so it reports them even when `nuxt prepare` fails on them, in
+which case the load and boot checks do not run. Rewrite the pattern so it is valid with the `u` flag (`\-` outside
+a character class becomes `-`), or give the required prop a condition the block schema can state, then run `check`
+again.
 
 #### preset-problem
 
