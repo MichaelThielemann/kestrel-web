@@ -1,4 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import { errorIdOf } from '../utils/api-failure'
+import { technicalOf } from '../utils/display-text'
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -615,6 +617,7 @@ describe('upload', () => {
 
   const unreached = (cause: string, reference: string) =>
     `media.upload.unreached:${JSON.stringify({ cause, detail: `error.unreached:${JSON.stringify({ reference })}` })}`
+  const idApart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
 
   function sizedItem(size: number, type = '') {
     const file = new File(['x'], 'a.bin', { type })
@@ -702,7 +705,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`)
+    expect(item.message).toEqual(idApart(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, 'f0e1d2c3b4a5'))
   })
 
   it.each([
@@ -739,17 +742,18 @@ describe('upload', () => {
   })
 
   it.each([
-    ['the browser gave up waiting', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), 'error.noAnswer'],
-    ['a proxy gave up waiting', new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), 'error.noAnswer'],
-    ['no id is known', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT'), 'error.noAnswer'],
-  ])('says that the server may still have stored the file when %s', async (_title, error, reference) => {
+    ['the browser gave up waiting', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), '0a0b0c0d0e0f'],
+    ['a proxy gave up waiting', new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), '0a0b0c0d0e0f'],
+    ['no id is known', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT'), undefined],
+  ])('says that the server may still have stored the file when %s, with the error id apart', async (_title, error, id) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([error])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe(`error.lateAnswer:${JSON.stringify({ reference })}`)
+    const late = `error.lateAnswer:${JSON.stringify({ reference: 'error.noAnswer' })}`
+    expect(item.message).toEqual(id ? idApart(late, id) : late)
   })
 
   it('keeps no error id on the entry of a kestrel refusal', async () => {
@@ -764,7 +768,7 @@ describe('upload', () => {
     expect(item.message).toBe('media.upload.unsupported')
   })
 
-  it('leaves the error id of an upload a proxy refused in front of the server to the row', async () => {
+  it('gives the error id of an upload a proxy refused in front of the server as a segment of its own', async () => {
     const { deps } = fakeDeps()
     const refusal = new UploadTransportError(413, 'Request Entity Too Large', 'PAYLOAD_TOO_LARGE', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5' })
     const { transport } = fakeTransport([refusal])
@@ -773,7 +777,18 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toBe(unreached('media.upload.rejectedTooLarge', ''))
+    expect(item.message).toEqual(idApart(unreached('media.upload.rejectedTooLarge', ''), 'f0e1d2c3b4a5'))
+  })
+
+  it('keeps the run id of a server error without a request id, as the error id of the entry and of its message', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([new ApiError(500, 'disk full', 'INTERNAL', false, 'run-7')])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(errorIdOf(item)).toBe('run-7')
+    expect(technicalOf(item.message ?? '')).toEqual([{ text: `error.idSegment:${JSON.stringify({ id: 'run-7' })}`, errorId: 'run-7' }])
   })
 
   it('forgets the error id of an earlier attempt when the upload starts again', async () => {

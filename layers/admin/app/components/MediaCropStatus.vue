@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { StatusLine } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
+import { noticeIcon } from '../utils/notice-icon'
 
 const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText }>(), { lines: () => [], error: '' })
 
@@ -53,7 +54,7 @@ onUnmounted(() => {
 <template>
   <div ref="root" class="media-crop-status" data-test="crop-status">
     <p v-if="error" class="media-crop-status__line" data-tone="error" data-test="crop-error">
-      <KestrelUiIcon name="triangle-alert" :size="16" class="media-crop-status__icon" /><KestrelUiMessageLines :text="error" />
+      <KestrelUiIcon :name="noticeIcon.error" :size="16" class="media-crop-status__icon" /><KestrelUiMessageLines :text="error" />
     </p>
     <slot name="state" />
     <p v-for="line in lines" :key="line.id" class="media-crop-status__line" :data-tone="line.tone" v-bind="line.attrs">

@@ -12,9 +12,9 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
   <span class="ui-message-lines">
     <span class="ui-message-lines__message">{{ message }}</span>
     <span v-if="technical.length" class="ui-message-lines__technical">
-      <template v-for="(part, i) in technical" :key="part.text">
-        <span v-if="i > 0" class="ui-message-lines__sep"> · </span>
-        <span class="ui-message-lines__part">{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
+      <template v-for="(part, i) in technical" :key="i">
+        <template v-if="i > 0">{{ ' ' }}</template>
+        <span class="ui-message-lines__part"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
       </template>
     </span>
   </span>

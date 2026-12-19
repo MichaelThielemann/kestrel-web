@@ -4,6 +4,7 @@ import { computed, nextTick, ref } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, uploadVariantPhase } from '../utils/upload-state'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
+import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -31,7 +32,7 @@ const { has } = useFeatures()
 const state = computed(() => uploadStateView(props.item, t, { phase: uploadVariantPhase(props.item, { images: has('images') }) }))
 const progressText = computed(() => state.value.status.text)
 const progressValueText = computed(() => state.value.progress?.valueText ?? progressText.value)
-const errorId = computed(() => (props.item.status === 'failed' ? props.item.requestId : undefined))
+const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props.item) : undefined))
 const root = ref<HTMLElement | null>(null)
 
 function retry() {

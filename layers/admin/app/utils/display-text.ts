@@ -28,7 +28,11 @@ export const withMessage = (text: DisplayText, change: (message: string) => stri
 
 /** Several texts as one: their sentences in order, followed by all their technical segments. */
 export function joinTexts(texts: readonly DisplayText[]): DisplayText {
-  return compactText({ message: texts.map(messageOf).join(' '), technical: texts.flatMap(technicalOf) })
+  const technical: TechnicalPart[] = []
+  for (const part of texts.flatMap(technicalOf)) {
+    if (part.errorId || !technical.some((kept) => !kept.errorId && kept.text === part.text)) technical.push(part)
+  }
+  return compactText({ message: texts.map(messageOf).join(' '), technical })
 }
 
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the technical segments. */

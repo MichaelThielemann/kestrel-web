@@ -19,6 +19,8 @@ export interface UploadItem extends QueueEntry {
   totalKnown?: boolean
   /** The `x-request-id` of the last failed attempt, the error id its message names. */
   requestId?: string
+  /** The run id of the last failed attempt, the error id when the answer carried no request id. */
+  runId?: string
   result?: MediaItem
 }
 

@@ -45,7 +45,7 @@ const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 
 export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
 
 /** The error id of the request behind `trace`, which a support report names: its request id, else its run id. */
-export const errorIdOf = (trace: FailureTrace): string | undefined => trace.requestId ?? trace.runId
+export const errorIdOf = (trace: Pick<FailureTrace, 'requestId' | 'runId'>): string | undefined => trace.requestId ?? trace.runId
 
 /** The error id of `trace` as a labelled technical segment; undefined when the request has none. */
 export function errorIdPart(t: Translate, trace: FailureTrace): TechnicalPart | undefined {

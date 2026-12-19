@@ -4,6 +4,7 @@ import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, type UploadVariantPhase } from '../utils/upload-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
@@ -16,7 +17,7 @@ const capabilities = useCapabilities()
 const canRetry = computed(() => canRetryVariants(capabilities))
 const view = computed(() => uploadStateView(props.item, t, props.variants ? { phase: props.variants, canRetry: canRetry.value } : undefined))
 const fallbackIcon = computed(() => (props.item.file.type.startsWith('image/') ? 'image' : 'file-text'))
-const errorId = computed(() => (props.item.status === 'failed' ? props.item.requestId : undefined))
+const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props.item) : undefined))
 </script>
 
 <template>

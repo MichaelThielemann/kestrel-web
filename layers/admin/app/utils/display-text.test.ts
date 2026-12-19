@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactText, plainText, shownErrorId, withMessage } from './display-text'
+import { compactText, joinTexts, plainText, shownErrorId, withMessage } from './display-text'
 
 const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
 
@@ -18,6 +18,15 @@ describe('display-text', () => {
   it('changes the sentence and keeps the technical segments', () => {
     expect(withMessage(timeout, (message) => `2 of 3 saved. ${message}`)).toEqual({ ...timeout, message: '2 of 3 saved. Rolled back.' })
     expect(withMessage('Failed.', (message) => `${message} Check the list.`)).toBe('Failed. Check the list.')
+  })
+
+  it('joins texts into one, keeping each error id and a repeated segment without one once', () => {
+    const other = { message: 'Also failed.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID c3d4', errorId: 'c3d4' }] }
+    expect(joinTexts([timeout, other, 'Done.'])).toEqual({
+      message: 'Rolled back. Also failed. Done.',
+      technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }, { text: 'error ID c3d4', errorId: 'c3d4' }],
+    })
+    expect(joinTexts(['One.', 'Two.'])).toBe('One. Two.')
   })
 
   it('finds the error id in the technical line, or in a plain string that names it', () => {

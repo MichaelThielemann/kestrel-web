@@ -26,7 +26,7 @@ describe('MediaRenameDialog', () => {
     await nextTick()
     const alert = dialog().querySelector('.ui-alert--error')
     expect(alert?.querySelector('.ui-message-lines__message')?.textContent).toBe('Renaming failed. Try again later.')
-    expect([...alert?.querySelectorAll('.ui-message-lines__part') ?? []].map((part) => part.textContent)).toEqual(['step media.rename', 'error ID a1b2'])
+    expect([...alert?.querySelectorAll('.ui-message-lines__part') ?? []].map((part) => part.textContent?.replaceAll('\u00a0', ' '))).toEqual(['step media.rename', '· error ID a1b2'])
   })
 
   it('asks to clear the failure when the name is edited', async () => {

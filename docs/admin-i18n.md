@@ -119,8 +119,11 @@ names, except an atomic group that ran out of time (`details.reason` `scope-time
 `error.reason.scopeTimeout`, which says that the change was rolled back, and is not retried. The next step follows:
 `error.scopeTimeoutSaveHint` after a save, `error.scopeTimeoutHint` after any other action, each with a `…NoId`
 variant for an answer without an error id. A technical line below names the pipeline (`error.scopeTimeoutPipeline`),
-the step that ran (`error.scopeTimeoutStep`) and the error id (`error.id`), each kept whole on a line; every inline
-error, toast and progress row shows it with `KestrelUiMessageLines`, which also offers to copy the error id.
+the step that ran (`error.scopeTimeoutStep`) and the error id (`error.idSegment`), each kept whole on a line; every
+inline error, toast and progress row shows it with `KestrelUiMessageLines`, which also offers to copy the error id. The
+editor's notice of a failed save and an upload row always put the error id there, as `error.idSegment`, never in
+brackets after the message; elsewhere a failure other than a timed-out atomic group names it in brackets as
+`error.id`.
 
 ## Choosing the language
 

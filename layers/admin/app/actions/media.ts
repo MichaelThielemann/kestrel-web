@@ -1,7 +1,7 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, failureDisplay, failureText, isScopeTimeout, retryableMessage, serverDetail } from '../utils/api-failure'
-import type { DisplayText } from '../utils/display-text'
+import { answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, retryableMessage, serverDetail } from '../utils/api-failure'
+import { withMessage, type DisplayText } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { UploadTransportError, type UploadProgress, type UploadTransport } from '../composables/useUploadTransport'
@@ -287,13 +287,13 @@ const UPSTREAM_MESSAGE_KEYS: Record<string, string> = {
   UNAVAILABLE: 'media.upload.unavailable',
 }
 
-const ID_ON_ROW = { id: false } as const
+const ID_APART = { idApart: true } as const
 
-function upstreamMessage(t: Translate, e: UploadTransportError): string {
-  const detail = failureText(t, '', e, ID_ON_ROW)
+function upstreamMessage(t: Translate, e: UploadTransportError): DisplayText {
+  const detail = failureDisplay(t, '', e, ID_APART)
   if (answerTimedOut(e)) return detail
   const cause = e.code === 'NETWORK' ? t('media.upload.network') : t(UPSTREAM_MESSAGE_KEYS[e.code] ?? 'media.uploadFailedReason')
-  return t('media.upload.unreached', { cause, detail })
+  return withMessage(detail, (message) => t('media.upload.unreached', { cause, detail: message }))
 }
 
 function tooLargeMessage(t: Translate, message: string, file: File, lang?: string): string {
@@ -319,7 +319,7 @@ function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): Dis
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
-  return failureDisplay(t, kestrelMessage(t, err, file, lang), err, ID_ON_ROW)
+  return failureDisplay(t, kestrelMessage(t, err, file, lang), err, ID_APART)
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {
@@ -348,6 +348,7 @@ const uploadBegin = defineUiStep<UploadInput, UploadItem>('upload.begin', (ctx) 
   item.message = undefined
   item.code = undefined
   item.requestId = undefined
+  item.runId = undefined
 })
 
 const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', async (ctx) => {
@@ -370,7 +371,10 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
     }
     item.status = 'failed'
     const failure = toApiError(e)
-    if (item.code !== 'UNAUTHENTICATED' && !isRefusal(failure)) item.requestId = failure.requestId
+    if (item.code !== 'UNAUTHENTICATED' && !isRefusal(failure)) {
+      item.requestId = failure.requestId
+      item.runId = failure.runId
+    }
     item.message = uploadMessage(deps.t, e, item.file, deps.lang?.())
   }
 })
