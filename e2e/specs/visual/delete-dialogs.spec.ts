@@ -52,6 +52,17 @@ async function refused(page: Page, dialog: Locator): Promise<void> {
   await expect(dialog.locator("[data-test=remove-cancel]")).toHaveText("Schließen");
 }
 
+async function fixedRequestIds(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = <T extends ArrayBufferView>(array: T): T => {
+      if (array instanceof Uint8Array && array.length === 6) array.set([0x01, 0x23, 0x45, 0x67, 0x89, 0xab]);
+      else random(array);
+      return array;
+    };
+  });
+}
+
 const referrersLookup = "**/api/admin/references/to/media?*";
 
 async function checkPassed(page: Page): Promise<void> {
@@ -118,6 +129,7 @@ for (const setup of SETUPS) {
     });
 
     test("a real error", async ({ page }) => {
+      await fixedRequestIds(page);
       await answerDeletes(page, (route) => route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } }));
       const dialog = await openDelete(page, [FILE_FREE, FILE_FREE_TOO]);
       await confirm(dialog);
@@ -159,6 +171,7 @@ for (const setup of SETUPS) {
     });
 
     test("a usage refusal and a real error in one result", async ({ page, seed }) => {
+      await fixedRequestIds(page);
       await checkPassed(page);
       await answerDeletes(page, (route) => (route.request().url().endsWith(seed.fileFree) ? route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } }) : route.fallback()));
       const dialog = await openDelete(page, [FILE_FREE, FILE_MANY]);
@@ -299,6 +312,7 @@ for (const setup of SETUPS) {
     });
 
     test("empty the trash, and a failure", async ({ page }) => {
+      await fixedRequestIds(page);
       await trashPage(page);
       await page.route("**/api/media/trash/empty", (route) => route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } }));
       await page.getByRole("button", { name: "Papierkorb leeren" }).click();
