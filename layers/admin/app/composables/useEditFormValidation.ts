@@ -50,10 +50,6 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return [...(invalidInputs.get(key)?.values() ?? [])].filter((label): label is string => label !== undefined)
   }
 
-  function invalidBlockInputs(): number {
-    return [...invalidInputs.keys()].filter((key) => key.startsWith(BLOCK_SCOPE_PREFIX)).length
-  }
-
   function problemText(field: SerializedField, value: unknown): string {
     const problem = validateField(asFieldDef(field), value)
     return problem ? validationText(t, lang?.(), problem) : ''
@@ -106,5 +102,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
-  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, invalidBlockInputs }
+  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels }
 }

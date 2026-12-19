@@ -41,11 +41,12 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
   })
 
   it('does not let a block key block the page fields', () => {
-    const validation = setup()
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }] }, 'body')
     validation.markInvalid(blockScopeKey('b1'), Symbol('x'), true)
 
     expect(validation.validateAll()).toBe(true)
-    expect(validation.invalidBlockInputs()).toBe(1)
+    expect(validation.validateBlocksClientSide()).toBe(false)
+    expect([...validation.blockErrors.value.keys()]).toEqual(['b1'])
   })
 
   it('names the block that holds such input among its problems and counts it', () => {
@@ -55,7 +56,6 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect([...validation.blockErrors.value.keys()]).toEqual(['b2'])
     expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Data: Not valid JSON: check the brackets, quotes and commas.' }])
-    expect(validation.invalidBlockInputs()).toBe(1)
   })
 
   it('names every field of a block that holds such input', () => {
@@ -89,10 +89,11 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
     expect(validation.invalidLabels(blockScopeKey('b2'))).toEqual([])
   })
 
-  it('counts no block when only a page field is marked', () => {
-    const validation = setup()
+  it('flags no block when only a page field is marked', () => {
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }] }, 'body')
     validation.markInvalid('meta', Symbol('x'), true)
 
-    expect(validation.invalidBlockInputs()).toBe(0)
+    expect(validation.validateBlocksClientSide()).toBe(true)
+    expect(validation.blockErrors.value.size).toBe(0)
   })
 })
