@@ -29,8 +29,8 @@ field it needs both ends. Its `x-kestrel-ascending: ["from", "to"]` makes `kestr
 before `from`, so the backend checks `to >= from` in every mode as the admin does on the field.
 
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
-the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. Without a
-zone the admin uses the editor's browser zone and `formatFieldDate` UTC
+the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. A field
+stored as `date`, or a `dateRange` field outside mode `time`, needs that zone: without it the server refuses to start
 ([`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5, "Dates and the site time zone").
 
 ## Declaring a type

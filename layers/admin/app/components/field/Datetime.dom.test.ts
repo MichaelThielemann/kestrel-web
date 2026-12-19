@@ -57,6 +57,7 @@ describe('field/Datetime', () => {
 
 const FIRST_OF_DECEMBER_IN_BERLIN = 1_796_079_600_000
 const processZone = process.env.TZ
+const SITE_ZONE = 'Europe/Berlin'
 
 function useZones(site: string, process_: string) {
   useRuntimeConfig().public.kestrelTimeZone = site
@@ -70,7 +71,7 @@ function emittedValue(wrapper: Awaited<ReturnType<typeof mountField>>): unknown 
 
 describe('field/Datetime in the site time zone', () => {
   afterEach(() => {
-    useRuntimeConfig().public.kestrelTimeZone = ''
+    useRuntimeConfig().public.kestrelTimeZone = SITE_ZONE
     if (processZone === undefined) delete process.env.TZ
     else process.env.TZ = processZone
     resetLocalTimeZone()
@@ -108,7 +109,7 @@ describe('field/Datetime in the site time zone', () => {
   })
 
   it('shows only the format message while a typed time is no time of day, not the field error', async () => {
-    useZones('', 'UTC')
+    useZones('UTC', 'UTC')
     const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'Start', required: true, options: { precision: 'time' } }, 'json')
     const wrapper = await mountSuspended(FieldDatetime, { props: { field, name: 'Start', locale: 'en', modelValue: null, error: 'Choose a time.' } })
     expect(wrapper.get('.ui-field__error').text()).toContain('Choose a time.')
@@ -132,13 +133,14 @@ describe('field/Datetime in the site time zone', () => {
     wrapper.unmount()
   })
 
-  it('reads and writes in the zone of the process without a site time zone', async () => {
+  it('takes no input without a site time zone', async () => {
     useZones('', 'America/New_York')
-    const wrapper = await mountField({ precision: 'date' })
-    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01')
-    expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 5))
-    await wrapper.setProps({ modelValue: FIRST_OF_DECEMBER_IN_BERLIN })
-    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-11-30')
+    const wrapper = await mountField({ precision: 'date' }, FIRST_OF_DECEMBER_IN_BERLIN)
+    const picker = wrapper.getComponent(UiDatePicker)
+    expect(picker.props('disabled')).toBe(true)
+    expect(picker.props('modelValue')).toBeNull()
+    await picker.setValue('2026-12-01')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     wrapper.unmount()
   })
 

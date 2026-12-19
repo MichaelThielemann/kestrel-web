@@ -43,14 +43,7 @@ export function dateRangeMode(field: FieldDef): DateRangeMode {
 
 const msOf = (end: number | string | null): number | null => (typeof end === 'number' ? end : null)
 
-function endOfDay(iso: string, zone: string | null): number | null {
-  if (zone === null) {
-    const next = Date.parse(`${iso}T00:00`)
-    if (Number.isNaN(next)) return null
-    const day = new Date(next)
-    day.setDate(day.getDate() + 1)
-    return day.getTime() - 1
-  }
+function endOfDay(iso: string, zone: string): number | null {
   try {
     return parseDate(iso).add({ days: 1 }).toDate(zone).getTime() - 1
   } catch {
@@ -58,8 +51,8 @@ function endOfDay(iso: string, zone: string | null): number | null {
   }
 }
 
-/** The picker text of a stored range in `zone`, or in the runtime's zone for `null`; mode `time` needs no zone. */
-export function dateRangeToText(value: unknown, mode: DateRangeMode, zone: string | null): DateRangeText {
+/** The picker text of a stored range in `zone`; mode `time` ignores the zone. */
+export function dateRangeToText(value: unknown, mode: DateRangeMode, zone: string): DateRangeText {
   const range = dateRangeOf(value, mode)
   if (mode === 'time') return { from: typeof range.from === 'string' ? range.from : null, to: typeof range.to === 'string' ? range.to : null }
   return { from: storedToIso(msOf(range.from), mode, zone), to: storedToIso(msOf(range.to), mode, zone) }
@@ -69,7 +62,7 @@ export function dateRangeToText(value: unknown, mode: DateRangeMode, zone: strin
  * The stored range for the picker text, read in `zone`. Without time From is the first and To the last millisecond of
  * its day. An end whose text is the text of `current` keeps its stored value, so an untouched end never shifts.
  */
-export function textToDateRange(text: DateRangeText, mode: DateRangeMode, zone: string | null, current: unknown): DateRange {
+export function textToDateRange(text: DateRangeText, mode: DateRangeMode, zone: string, current: unknown): DateRange {
   if (mode === 'time') return { from: text.from?.slice(0, 5) || null, to: text.to?.slice(0, 5) || null }
   const before = dateRangeOf(current, mode)
   const shown = dateRangeToText(before, mode, zone)
@@ -90,9 +83,9 @@ export function dateRangeProblem(value: unknown, required: boolean, mode: DateRa
   return before ? 'order' : null
 }
 
-/** A range as text in `lang`, in `zone` or, for `null`, in the runtime's zone the field enters it in; empty without a readable end. */
-export function dateRangeDisplay(value: unknown, lang: string, mode: DateRangeMode, zone: string | null): string {
-  return formatFieldDateRange(value, lang, mode, undefined, zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+/** A range as text in `lang`, in `zone` or else in the site time zone as `formatFieldDateRange` writes it; empty without a readable end. */
+export function dateRangeDisplay(value: unknown, lang: string, mode: DateRangeMode, zone?: string): string {
+  return formatFieldDateRange(value, lang, mode, undefined, zone)
 }
 
 const MINUTE = 60_000

@@ -55,11 +55,15 @@ export const BUILTIN_FIELD_TYPES: Record<BuiltinFieldType, FieldTypeDefinition> 
   dateRange: { storage: "json", schema: dateRangeSchema(), empty: { from: null, to: null } },
 };
 
-function fieldOptions(collectionsUi: Record<string, unknown> | undefined, collection: string, field: string): unknown {
+function fieldOverride(collectionsUi: Record<string, unknown> | undefined, collection: string, field: string): Record<string, unknown> | undefined {
   const ui = collectionsUi?.[collection];
   const overrides: unknown = isFieldObject(ui) ? ui.fieldOverrides : undefined;
   const override: unknown = isFieldObject(overrides) ? overrides[field] : undefined;
-  return isFieldObject(override) ? override.options : undefined;
+  return isFieldObject(override) ? override : undefined;
+}
+
+function fieldOptions(collectionsUi: Record<string, unknown> | undefined, collection: string, field: string): unknown {
+  return fieldOverride(collectionsUi, collection, field)?.options;
 }
 
 function withBuiltins(fieldTypes: FieldTypes): FieldTypes {
@@ -227,6 +231,44 @@ export function stampFields(fields: Record<string, SerializedField>, fieldTypes:
   const stamped: Record<string, SerializedField> = {};
   for (const [name, field] of Object.entries(fields)) stamped[name] = stampField(field, fieldTypes);
   return stamped;
+}
+
+function readsInSiteZone(field: SerializedField): boolean {
+  if (field.type === "datetime" || field.storageType === "datetime") return true;
+  if (field.type === "dateRange") return dateRangeMode(field.options) !== "time";
+  const nested = nestedFields(field);
+  return nested !== undefined && Object.values(nested).some(readsInSiteZone);
+}
+
+/**
+ * The block fields, as `<block>.<field>`, that read and write dates in the site time zone: a `datetimeField` of any
+ * precision, a field of a declared type stored as `date`, a `dateRangeField` outside mode `time`, or a repeater that
+ * holds one of these. `blocks` are stamped with `stampBlockFieldTypes`.
+ */
+export function siteZoneBlockFields(blocks: readonly SerializedBlock[]): string[] {
+  return blocks.flatMap((block) => Object.entries(block.fields).filter(([, field]) => readsInSiteZone(field)).map(([name]) => `${block.name}.${name}`));
+}
+
+/**
+ * The collection fields, as `<collection>.<field>`, that read and write dates in the site time zone: a field stored as
+ * `date`, a `dateRange` field outside mode `time` (its mode from `collectionsUi`), or a field that `collectionsUi`
+ * turns into a repeater holding such a field.
+ */
+export function siteZoneCollectionFields(types: Record<string, FieldTypesModel>, declared: FieldTypes, collectionsUi?: Record<string, unknown>): string[] {
+  const fieldTypes = withBuiltins(declared);
+  const names: string[] = [];
+  for (const [collection, model] of Object.entries(types)) {
+    for (const [field, raw] of Object.entries(model.fields)) {
+      const type = fieldTypeName(raw);
+      const definition = type === undefined ? undefined : fieldTypes[type];
+      const override = fieldOverride(collectionsUi, collection, field);
+      const zoned = type === "dateRange"
+        ? dateRangeMode(override?.options) !== "time"
+        : (definition?.storage ?? type) === "date" || (override !== undefined && readsInSiteZone(boundaryCast<SerializedField>({ type: override.type ?? type, options: override.options }, "ast")));
+      if (zoned) names.push(`${collection}.${field}`);
+    }
+  }
+  return names;
 }
 
 export function stampBlockFieldTypes(blocks: readonly SerializedBlock[], fieldTypes: FieldTypes): SerializedBlock[] {

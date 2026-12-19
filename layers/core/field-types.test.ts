@@ -3,7 +3,7 @@ import { boundaryCast } from "#kestrel/cast";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { blockSchema } from "./block-schema";
-import { BUILTIN_FIELD_TYPE_NAMES, BUILTIN_FIELD_TYPES, customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, stampBlockFieldTypes } from "./field-types";
+import { BUILTIN_FIELD_TYPE_NAMES, BUILTIN_FIELD_TYPES, customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, siteZoneBlockFields, siteZoneCollectionFields, stampBlockFieldTypes } from "./field-types";
 import type { FieldTypes } from "./field-types";
 import type { SerializedBlock } from "./app/types/kestrel";
 
@@ -95,6 +95,50 @@ describe("stampBlockFieldTypes", () => {
     expect(block?.fields.heading?.storageType).toBeUndefined();
     const nested = block?.fields.rows?.options?.fields;
     expect(nested).toEqual({ tint: { type: "color", required: false, unique: false, storageType: "text" } });
+  });
+});
+
+describe("fields that read and write in the site time zone", () => {
+  const field = (type: string, options?: Record<string, unknown>) => ({ type, required: false, unique: false, ...(options === undefined ? {} : { options }) });
+  const day: FieldTypes = { day: { storage: "date", schema: { type: "number" }, empty: null } };
+
+  it("names the date fields of a collection, a declared type stored as a date among them, but no range of times", () => {
+    const types = {
+      events: {
+        kind: "multi" as const,
+        fields: { title: "text", starts: "date", day: "day", period: "dateRange", days: "dateRange", hours: "dateRange", rows: "json", notes: "json" },
+      },
+    };
+    const collectionsUi = {
+      events: {
+        fieldOverrides: {
+          days: { options: { mode: "date" } },
+          hours: { options: { mode: "time" } },
+          rows: { type: "repeater", options: { fields: { at: field("datetime") } } },
+          notes: { type: "repeater", options: { fields: { opens: field("dateRange", { mode: "time" }) } } },
+        },
+      },
+    };
+    expect(siteZoneCollectionFields(types, day, collectionsUi)).toEqual(["events.starts", "events.day", "events.period", "events.days", "events.rows"]);
+  });
+
+  it("names the date fields of a block, of any precision and inside rows, but no range of times", () => {
+    const blocks: SerializedBlock[] = [
+      {
+        name: "event",
+        label: "Event",
+        fields: {
+          heading: field("text"),
+          at: field("datetime", { precision: "time" }),
+          day: field("day"),
+          period: field("dateRange"),
+          hours: field("dateRange", { mode: "time" }),
+          rows: field("repeater", { fields: { on: field("datetime", { precision: "date" }) } }),
+        },
+      },
+      { name: "hero", label: "Hero", fields: { heading: field("text") } },
+    ];
+    expect(siteZoneBlockFields(stampBlockFieldTypes(blocks, day))).toEqual(["event.at", "event.day", "event.period", "event.rows"]);
   });
 });
 

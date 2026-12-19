@@ -4,7 +4,6 @@ import { asFieldDef, valuesEqual } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { pluralRule } from './validation-text'
-import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { dateRangeDisplay, dateRangeMode, isDateRange } from './kestrel/date-range-value'
 
 const MAX_TEXT = 160
@@ -39,8 +38,7 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   if (value === null || value === undefined || value === '') return t('editor.conflictValueEmpty')
   const rangeMode = field?.type === 'dateRange' ? dateRangeMode(asFieldDef(field)) : undefined
   if (rangeMode !== undefined && isDateRange(value, rangeMode)) {
-    const zone = rangeMode === 'time' ? null : siteTimeZone()
-    return dateRangeDisplay(value, lang, rangeMode, zone?.state === 'set' ? zone.name : null) || t('editor.conflictValueEmpty')
+    return dateRangeDisplay(value, lang, rangeMode) || t('editor.conflictValueEmpty')
   }
   if (typeof value === 'boolean') return t(value ? 'field.boolean.yes' : 'field.boolean.no')
   if (typeof value === 'number') return String(value)

@@ -2,6 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Plugin = () => void;
 
+const consumer = vi.hoisted(() => {
+  const state: { contentTypes: Record<string, unknown>; collectionsUi: Record<string, unknown>; blockFields: string[] } = { contentTypes: {}, collectionsUi: {}, blockFields: [] };
+  return state;
+});
+
+vi.mock("#kestrel/field-types", () => ({ default: {} }));
+vi.mock("#kestrel/zone-fields", () => ({ get siteZoneBlockFields() { return consumer.blockFields; } }));
+vi.mock("~~/shared/collections-ui", () => ({ get default() { return consumer.collectionsUi; } }));
+vi.mock("~~/shared/model", () => ({ get contentTypes() { return consumer.contentTypes; } }));
+
 function isPlugin(value: unknown): value is Plugin {
   return typeof value === "function";
 }
@@ -21,10 +31,36 @@ describe("time zone plugin", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    consumer.contentTypes = {};
+    consumer.collectionsUi = {};
+    consumer.blockFields = [];
   });
 
   it("starts without a time zone", async () => {
     for (const value of ["", "  ", undefined, null]) await expect(start(value), String(value)).resolves.toBeUndefined();
+  });
+
+  it("starts without a time zone when only ranges of times and no dates are declared", async () => {
+    consumer.contentTypes = { events: { kind: "multi", fields: { title: "text", hours: "dateRange" } } };
+    consumer.collectionsUi = { events: { fieldOverrides: { hours: { options: { mode: "time" } } } } };
+    await expect(start("")).resolves.toBeUndefined();
+  });
+
+  it("stops the start without a time zone when a collection or a block reads dates in it, and names the key, the variable and the fields", async () => {
+    consumer.contentTypes = { events: { kind: "multi", fields: { title: "text", starts: "date", period: "dateRange" } } };
+    consumer.blockFields = ["event.period"];
+    await expect(start("")).rejects.toThrow('time zone: public.kestrelTimeZone (NUXT_PUBLIC_KESTREL_TIME_ZONE) must name the site time zone, an IANA name such as "Europe/Berlin", because these fields read and write dates in it: events.starts, events.period, block event.period');
+  });
+
+  it("stops the start without a time zone when only a block reads dates in it", async () => {
+    consumer.blockFields = ["event.period"];
+    await expect(start(undefined)).rejects.toThrow("these fields read and write dates in it: block event.period");
+  });
+
+  it("starts with a time zone when fields read dates in it", async () => {
+    consumer.contentTypes = { events: { kind: "multi", fields: { starts: "date" } } };
+    consumer.blockFields = ["event.period"];
+    await expect(start("Europe/Berlin")).resolves.toBeUndefined();
   });
 
   it("starts with a time zone the server knows", async () => {

@@ -1874,7 +1874,10 @@ the admin turns the date `2026-12-01` into midnight of that day in that zone, a 
 that time on 1970-01-01 in that zone, and shows a stored value the same way back. A time-only value therefore
 carries the zone's offset of 1970, which can differ from today's. Set the zone in `nuxt.config.ts`, since it is the
 same in every environment; `create-kestrel` writes it there. A name the server does not know stops the start,
-naming the key, the variable and the value. A form with date fields names the zone once above its fields.
+naming the key, the variable and the value. So does a missing zone while any collection field or block prop reads
+dates in it: a `date` storage type, a `datetimeField` of any precision, a `dateRangeField` in mode `datetime` or
+`date`, also inside a repeater; the message names those fields. A range of times (`mode: "time"`) needs no zone. A
+form with date fields names the zone once above its fields.
 
 Render such a value with `formatFieldDate(ms, locale, precision?, options?, timeZone?)` (auto-imported): it formats
 with `Intl.DateTimeFormat` in the site time zone, so the server render, a static export and the browser show the
@@ -1882,7 +1885,7 @@ same day and time, whatever zone the process runs in. `precision` (`"date"`, `"d
 `"datetime"`) picks a medium date, a short time or both; `options` replace that format, and the time zone stays the
 site's. `timeZone` names the zone in place of the runtime config, for a caller outside a Nuxt app context, such as a
 server route or a script, where `useRuntimeConfig()` of the app is not available. A value that is not a finite
-number gives `""`. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
+number gives `""`, and without a site time zone it formats in UTC. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
 `{ state: "unknown", name }`.
 
 **Date ranges.** A `dateRangeField` (or a collection field `{ type: "dateRange" }`) holds a range as `{ from, to }`,
@@ -1918,9 +1921,8 @@ Render it with `formatFieldDateRange(value, locale, mode?, options?, timeZone?)`
 the field's mode as the third argument. In mode `"time"` it writes the stored times as they are (`09:00–17:30`),
 without converting them to any zone. A value without a readable end gives `""`.
 
-Without a site time zone, the admin reads and writes dates in the editor's browser zone, and `formatFieldDate`
-formats in UTC, so an editor in Berlin who enters 1 December sees 30 November on the site. Set the zone before
-editors enter dates. Setting it on an existing project changes how stored values are shown and saved back: a
+Set the zone before editors enter dates; with date fields the server does not start without it. Setting or changing
+it on an existing project changes how stored values are shown and saved back: a
 date-only value an editor entered in another zone can show one day off, and a time-only value is off by the
 difference between the two zones. Nothing converts them; check and re-enter such values after setting the zone.
 
@@ -3704,6 +3706,15 @@ component of a built-in type directly (`KestrelFieldText` and its siblings).
 of a field type kestrel-web now builds in, `dateRange`. `defineFieldTypes()` refuses such a name, so the build stops.
 Rename your type in `shared/field-types.ts` and in every collection field and block prop that names it, or move those
 fields to the built-in `dateRange` type (§5, "Date ranges") and convert their stored values to `{ from, to }`.
+
+#### config-site-time-zone
+
+`config/site-time-zone` (warning, manual) reports a project whose `shared/model.ts`, `shared/field-types.ts` or
+blocks declare date fields while neither `nuxt.config.ts` nor an `.env` file names a site time zone. The server
+refuses to start without one (§5, "Dates and the site time zone"). Set `runtimeConfig.public.kestrelTimeZone` in
+`nuxt.config.ts` to the zone your editors enter dates in, or `NUXT_PUBLIC_KESTREL_TIME_ZONE` in every environment.
+Before 4.0 the admin read and wrote these values in each editor's browser zone; pick the zone they used, or values
+entered there shift by the difference.
 
 #### admin-theme-tokens
 

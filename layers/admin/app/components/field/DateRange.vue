@@ -26,8 +26,8 @@ const labels = computed(() => {
 const required = computed(() => !!props.field.required)
 
 const zone = siteTimeZone()
-const zoneName = zone.state === 'set' ? zone.name : null
-const zoneBlocks = computed(() => zone.state === 'unknown' && mode.value !== 'time')
+const zoneName = zone.state === 'set' ? zone.name : 'UTC'
+const zoneBlocks = computed(() => zone.state !== 'set' && mode.value !== 'time')
 
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
 const notice = computed(() => (zoneBlocks.value ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
@@ -65,7 +65,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
         :from-label="labels.from"
         :to-label="labels.to"
         :locale="lang"
-        :time-zone="zoneName ?? undefined"
+        :time-zone="zoneName"
         :describedby="f['aria-describedby']"
         :invalid="invalidPart(f['aria-invalid'])"
         :required="!!f.required"

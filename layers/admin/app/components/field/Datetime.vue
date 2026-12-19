@@ -25,31 +25,31 @@ const isTime = computed(() => cfg.value.precision === 'time')
 const pickerPrecision = computed<'date' | 'datetime'>(() => (cfg.value.precision === 'date' ? 'date' : 'datetime'))
 
 const zone = siteTimeZone()
-const zoneName = zone.state === 'set' ? zone.name : null
-const zoneUnknown = zone.state === 'unknown'
+const zoneName = zone.state === 'set' ? zone.name : 'UTC'
+const zoneBlocks = zone.state !== 'set'
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
-const notice = computed(() => (zoneUnknown ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
+const notice = computed(() => (zoneBlocks ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
 const typedInvalid = ref(false)
 
 const single = computed<string | null>({
-  get: () => (zoneUnknown ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
-  set: (v) => { if (!zoneUnknown) model.value = isoToStored(v, cfg.value.precision, zoneName) },
+  get: () => (zoneBlocks ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
+  set: (v) => { if (!zoneBlocks) model.value = isoToStored(v, cfg.value.precision, zoneName) },
 })
 </script>
 
 <template>
   <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid ? null : error" :required="required">
     <template #default="f">
-      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneUnknown" v-bind="f" @invalid="typedInvalid = $event" />
+      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneBlocks" v-bind="f" @invalid="typedInvalid = $event" />
       <UiDatePicker
         v-else
         v-model="single"
         :precision="pickerPrecision"
-        :disabled="disabled || zoneUnknown"
+        :disabled="disabled || zoneBlocks"
         :aria-label="name"
         :locale="lang"
-        :time-zone="zoneName ?? undefined"
+        :time-zone="zoneName"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"
         :required="!!f.required"

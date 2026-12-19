@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addTemplate, defineNuxtModule, updateTemplates, useLogger } from "@nuxt/kit";
 import { blockSchema } from "../../block-schema";
-import { stampBlockFieldTypes } from "../../field-types";
+import { siteZoneBlockFields, stampBlockFieldTypes } from "../../field-types";
 import type { FieldTypes } from "../../field-types";
 import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types-entry";
 import { registerKestrelAlias } from "../shared/alias";
@@ -24,6 +24,9 @@ const IMAGES_TEMPLATE = "kestrel/block-images.mjs";
 const SIZES_VIRTUAL_ID = "#kestrel/image-sizes";
 const SIZES_TEMPLATE = "kestrel/image-sizes.mjs";
 const SIZES_TYPES = fileURLToPath(new URL("../../types/image-sizes.d.ts", import.meta.url));
+const ZONE_FIELDS_VIRTUAL_ID = "#kestrel/zone-fields";
+const ZONE_FIELDS_TEMPLATE = "kestrel/zone-fields.mjs";
+const ZONE_FIELDS_TYPES = fileURLToPath(new URL("../../types/zone-fields.d.ts", import.meta.url));
 const SCHEMA_FILE = "pages.body.json";
 const IMAGE_SIZES_SCHEMA_FILE = "image-sizes.json";
 const TYPES = fileURLToPath(new URL("../../types/blocks.d.ts", import.meta.url));
@@ -90,6 +93,9 @@ export default defineNuxtModule<ModuleOptions>({
     const sizesTemplate = addTemplate({ filename: SIZES_TEMPLATE, write: true, getContents: () => renderImageSizesModule(scan().catalog.sizes) });
     registerKestrelAlias(nuxt, SIZES_VIRTUAL_ID, sizesTemplate.dst);
 
+    const zoneFieldsTemplate = addTemplate({ filename: ZONE_FIELDS_TEMPLATE, write: true, getContents: () => `export const siteZoneBlockFields = ${JSON.stringify(siteZoneBlockFields(scan().definitions))};\n` });
+    registerKestrelAlias(nuxt, ZONE_FIELDS_VIRTUAL_ID, zoneFieldsTemplate.dst, { nuxt: false, vite: false });
+
     const generateImages = (): string => renderBlockImagesModule(stampBlockFieldTypes(extractBlocks(collectBlockSfcs(roots), undefined, undefined, imagesDir), fieldTypes));
     const imagesTemplate = addTemplate({ filename: IMAGES_TEMPLATE, write: true, getContents: generateImages });
 
@@ -106,7 +112,7 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.hook("nitro:config", (config) => {
       config.typescript ??= {};
       config.typescript.tsConfig ??= {};
-      config.typescript.tsConfig.include = [...(config.typescript.tsConfig.include ?? []), TYPES, SIZES_TYPES];
+      config.typescript.tsConfig.include = [...(config.typescript.tsConfig.include ?? []), TYPES, SIZES_TYPES, ZONE_FIELDS_TYPES];
     });
 
     nuxt.hook("prepare:types", ({ references }) => {
@@ -124,7 +130,7 @@ export default defineNuxtModule<ModuleOptions>({
       const isBlock = BLOCK_WATCH_EXTENSIONS.some((extension) => absolute.endsWith(extension)) && watchDirs.some((dir) => absolute.startsWith(`${dir}/`));
       const isSizes = sizeFiles.includes(absolute);
       if (!isBlock && !isSizes) return;
-      void updateTemplates({ filter: (candidate) => candidate.filename === TEMPLATE || candidate.filename === IMAGES_TEMPLATE || candidate.filename === SIZES_TEMPLATE });
+      void updateTemplates({ filter: (candidate) => candidate.filename === TEMPLATE || candidate.filename === IMAGES_TEMPLATE || candidate.filename === SIZES_TEMPLATE || candidate.filename === ZONE_FIELDS_TEMPLATE });
     });
   },
 });

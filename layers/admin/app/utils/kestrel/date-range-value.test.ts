@@ -41,13 +41,6 @@ describe('a date range with time in the site time zone', () => {
     expect(dateRangeToText(undefined, 'datetime', BERLIN)).toEqual({ from: null, to: null })
     expect(dateRangeToText('not a range', 'datetime', BERLIN)).toEqual({ from: null, to: null })
   })
-
-  it('reads and writes in the runtime zone without a site time zone', () => {
-    const range = textToDateRange({ from: '2026-11-24T09:30', to: null }, 'datetime', null, null)
-    expect(range.from).toBe(new Date(2026, 10, 24, 9, 30).getTime())
-    expect(dateRangeToText(range, 'datetime', null)).toEqual({ from: '2026-11-24T09:30', to: null })
-    expect(textToDateRange({ from: null, to: '2026-11-28' }, 'date', null, null).to).toBe(new Date(2026, 10, 29).getTime() - 1)
-  })
 })
 
 describe('dateRangeProblem', () => {
@@ -80,13 +73,13 @@ describe('dateRangeDisplay', () => {
 describe('a time-of-day range', () => {
   it('stores the typed times as they are, without a date or a zone', () => {
     expect(textToDateRange({ from: '09:00', to: '17:30' }, 'time', BERLIN, null)).toEqual({ from: '09:00', to: '17:30' })
-    expect(textToDateRange({ from: '09:00', to: null }, 'time', null, null)).toEqual({ from: '09:00', to: null })
+    expect(textToDateRange({ from: '09:00', to: null }, 'time', 'UTC', null)).toEqual({ from: '09:00', to: null })
     expect(dateRangeToText({ from: '09:00', to: '17:30' }, 'time', 'Pacific/Auckland')).toEqual({ from: '09:00', to: '17:30' })
     expect(dateRangeToText({ from: 1_000, to: null }, 'time', BERLIN)).toEqual({ from: null, to: null })
   })
 
   it('is written as the stored times', () => {
-    expect(dateRangeDisplay({ from: '09:00', to: '17:30' }, 'de-DE', 'time', null)).toMatch(/^09:00\s?–\s?17:30/)
+    expect(dateRangeDisplay({ from: '09:00', to: '17:30' }, 'de-DE', 'time')).toMatch(/^09:00\s?–\s?17:30/)
   })
 })
 

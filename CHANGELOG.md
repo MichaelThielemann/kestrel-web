@@ -21,6 +21,13 @@
   A block prop or `fieldOverrides` condition that is not of the condition shape (such as `{ and: "x" }`) fails the
   build or the boot the same way. `kestrel upgrade check` reports each block prop the build would refuse, in the
   project and in every layer it extends, as `blocks/condition`, also when `nuxt prepare` fails on it.
+- The server refuses to start without a site time zone (`runtimeConfig.public.kestrelTimeZone`,
+  `NUXT_PUBLIC_KESTREL_TIME_ZONE`) while a collection field or a block prop reads dates in it: a `date` storage type,
+  a `datetimeField` of any precision, or a `dateRangeField` in mode `datetime` or `date`, also inside a repeater. The
+  message names the key, the variable and those fields. Before, the admin read and wrote such values in each
+  editor's browser zone and the site rendered them in UTC, so a date could show one day off. `formatFieldDate` still
+  formats in UTC for a caller without a zone. Upgrade rule: `config/site-time-zone` reports a project with date
+  fields and no zone in `nuxt.config.ts` or `.env` (manual).
 - `KestrelUiDateRangePicker` is two fields, From and To, that share one calendar. Its `v-model` is
   `{ from: string | null, to: string | null }` instead of `{ start, end } | null`, always an object, each end the
   text `KestrelUiDatePicker` reads and writes; it takes `fromLabel`, `toLabel`, `fromId` and an `invalid` that names

@@ -9,6 +9,8 @@ const DATE_FIELDS = { when: { type: 'datetime', label: 'When', options: { precis
 const REPEATER_FIELDS = { dates: { type: 'repeater', label: 'Dates', options: { fields: { day: { type: 'datetime', label: 'Day' } } } } }
 const TEXT_FIELDS = { title: { type: 'text', label: 'Title' } }
 
+const SITE_ZONE = 'Europe/Berlin'
+
 function mountNotice(fields: Record<string, unknown>, zone: string) {
   useRuntimeConfig().public.kestrelTimeZone = zone
   return mountSuspended(DatetimeZoneNotice, { props: { fields: boundaryCast<Record<string, FieldDef>>(fields, 'json') } })
@@ -16,7 +18,7 @@ function mountNotice(fields: Record<string, unknown>, zone: string) {
 
 describe('field/DatetimeZoneNotice', () => {
   afterEach(() => {
-    useRuntimeConfig().public.kestrelTimeZone = ''
+    useRuntimeConfig().public.kestrelTimeZone = SITE_ZONE
     vi.restoreAllMocks()
   })
 
