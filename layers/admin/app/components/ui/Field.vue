@@ -65,13 +65,14 @@ const slotProps = computed(() => ({
 
     &__label {
       flex: 0 1 auto;
-      min-inline-size: 0;
+      min-inline-size: auto;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
     }
     &__head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-6);
     }

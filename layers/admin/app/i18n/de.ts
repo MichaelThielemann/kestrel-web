@@ -1991,5 +1991,6 @@ export const de: Record<CatalogKey, string> = {
   'redirects.reason.notAList': 'Die Weiterleitungsregeln müssen eine Liste sein.',
   'redirects.reason.tooManyRules': 'Eine Liste enthält höchstens 1000 Weiterleitungsregeln.',
   'redirects.reason.tooComplex': 'Diese Weiterleitungsregeln sind zu komplex, um sie auf Weiterleitungsschleifen zu prüfen. Bitte weniger Wildcard-Regeln verwenden, die auf dieselben Pfade passen können, oder kürzere Ziele.',
-  'field.mounts.limit': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
+  'field.mounts.limit_one': 'Ein Speichern darf höchstens {limit} Adresse verschieben.',
+  'field.mounts.limit_other': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
 }

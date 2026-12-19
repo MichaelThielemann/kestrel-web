@@ -1989,5 +1989,6 @@ export const en = {
   'redirects.reason.notAList': 'The redirect rules must be a list.',
   'redirects.reason.tooManyRules': 'A list holds at most 1000 redirect rules.',
   'redirects.reason.tooComplex': 'These redirect rules are too complex to check for redirect loops. Use fewer wildcard rules that can match the same paths, or shorter targets.',
-  'field.mounts.limit': 'One save may move at most {limit} addresses.',
+  'field.mounts.limit_one': 'One save may move at most {limit} address.',
+  'field.mounts.limit_other': 'One save may move at most {limit} addresses.',
 } satisfies Record<string, string>

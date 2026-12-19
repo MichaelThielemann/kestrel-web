@@ -74,7 +74,7 @@ function limitWarning(name: string): string | null {
   const n = moved(name)
   const limit = schema.value?.maxCascade
   if (n === undefined || limit === undefined || n < limit * LIMIT_NEAR) return null
-  return t('field.mounts.limit', { limit })
+  return t(`field.mounts.limit_${pluralRule(lang.value, limit)}`, { limit })
 }
 
 const uid = useId()
