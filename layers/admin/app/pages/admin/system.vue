@@ -12,6 +12,8 @@ import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { ComponentPublicInstance } from 'vue'
 import { isSingletonActionsEditor } from '../../utils/editor-expose'
+import { CREATE_PANEL, type CreatePanel } from '../../utils/system-bar'
+import { useSystemBarMenu } from '../../composables/useSystemBarMenu'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -68,6 +70,10 @@ const singletonEditor = computed(() => {
   return isSingletonActionsEditor(editor) ? editor : null
 })
 
+const createPanel = shallowRef<CreatePanel | null>(null)
+provide(CREATE_PANEL, createPanel)
+const barMenu = useSystemBarMenu(singletonEditor, createPanel)
+
 watch(activeTab, (next, previous) => {
   if (previous === undefined || next === previous || visibleTabs.value.includes(previous)) return
   titleRef.value?.focus()
@@ -98,7 +104,7 @@ async function setTab(value: unknown) {
 
 <template>
   <section class="system">
-    <KestrelAdminBar>
+    <KestrelAdminBar tabbed :more-items="barMenu.items.value" :more-mark="barMenu.mark.value" :more-mark-label="barMenu.markLabel.value" @more-select="barMenu.select">
       <template #title>
         <h1 ref="titleRef" class="admin-bar__title system__title" tabindex="-1">{{ t('system.title') }}</h1>
       </template>
@@ -109,11 +115,12 @@ async function setTab(value: unknown) {
           :model-value="activeTab"
           id-prefix="system"
           :label="t('system.tabsLabel')"
+          overflow="menu"
           @update:model-value="setTab"
         />
       </template>
       <KestrelSingletonActions v-if="singletonEditor?.canWrite" :editor="singletonEditor" />
-      <span v-else class="system__actions-room" aria-hidden="true" />
+      <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="sm" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
     </KestrelAdminBar>
 
     <div v-if="hasAccess" class="system__tabs">
@@ -143,10 +150,6 @@ async function setTab(value: unknown) {
 #{$root} {
   .system {
     @include mixins.page-frame;
-
-    .admin-bar__actions {
-      min-block-size: var(--k-h-control);
-    }
 
     @media (max-width: 40rem) {
       .admin-bar__actions {

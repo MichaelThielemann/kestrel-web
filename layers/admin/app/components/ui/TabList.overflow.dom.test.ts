@@ -1,0 +1,140 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import TabList from './TabList.vue'
+
+const TABS = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].map((id) => ({ id, label: id }))
+const TAB_WIDTH = 100
+const TRIGGER_WIDTH = 60
+
+const originals = {
+  clientWidth: Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth'),
+  offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),
+  getBoundingClientRect: Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect'),
+}
+
+function rect(left: number, right: number): DOMRect {
+  return { left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }
+}
+
+function laidOut(frameWidth: number) {
+  Object.defineProperty(Element.prototype, 'clientWidth', {
+    configurable: true,
+    get(this: Element) { return this.classList.contains('ui-tabs-frame') ? frameWidth : 0 },
+  })
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get(this: HTMLElement) { return this.classList.contains('ui-tabs__more') ? TRIGGER_WIDTH : 0 },
+  })
+  Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value(this: HTMLElement) {
+      const index = TABS.findIndex((tab) => tab.id === this.dataset.tab)
+      if (index >= 0) return rect(index * TAB_WIDTH, (index + 1) * TAB_WIDTH)
+      return rect(0, TABS.length * TAB_WIDTH)
+    },
+  })
+}
+
+async function mountRow(frameWidth: number, props: Record<string, unknown> = {}) {
+  laidOut(frameWidth)
+  const wrapper = await mountSuspended(TabList, {
+    attachTo: document.body,
+    props: {
+      tabs: TABS,
+      modelValue: 'alpha',
+      idPrefix: 'row',
+      label: 'Sections',
+      overflow: 'menu',
+      'onUpdate:modelValue': (value: string) => { void wrapper.setProps({ modelValue: value }) },
+      ...props,
+    },
+  })
+  await nextTick()
+  await nextTick()
+  return wrapper
+}
+
+const moved = () => Array.from(document.querySelectorAll<HTMLElement>('[role="tab"][data-overflow]'), (tab) => tab.dataset.tab)
+const trigger = () => document.querySelector<HTMLElement>('.ui-tabs__more')
+
+afterEach(() => {
+  for (const [target, name, key] of [[Element.prototype, 'clientWidth', 'clientWidth'], [HTMLElement.prototype, 'offsetWidth', 'offsetWidth'], [Element.prototype, 'getBoundingClientRect', 'getBoundingClientRect']] as const) {
+    const original = originals[key]
+    if (original) Object.defineProperty(target, name, original)
+    else Reflect.deleteProperty(target, name)
+  }
+})
+
+describe('KestrelUiTabList with overflow="menu"', () => {
+  it('keeps every tab when the row is wide enough and leaves the menu trigger idle', async () => {
+    const wrapper = await mountRow(520)
+
+    expect(moved()).toEqual([])
+    expect(trigger()?.hasAttribute('data-idle')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('moves the tabs that reach into the room of the menu trigger', async () => {
+    const wrapper = await mountRow(350)
+
+    expect(moved()).toEqual(['gamma', 'delta', 'epsilon'])
+    expect(Array.from(document.querySelectorAll('[role="tab"][data-overflow]'), (tab) => tab.hasAttribute('inert'))).toEqual([true, true, true])
+    expect(trigger()?.hasAttribute('data-idle')).toBe(false)
+    expect(trigger()?.getAttribute('aria-label')).toBe('Other sections')
+    expect(trigger()?.hasAttribute('data-current')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('moves the same tabs whichever tab is selected', async () => {
+    const wrapper = await mountRow(350)
+    const first = moved()
+
+    await wrapper.setProps({ modelValue: 'beta' })
+    await nextTick()
+    expect(moved()).toEqual(first)
+    await wrapper.setProps({ modelValue: 'epsilon' })
+    await nextTick()
+    expect(moved()).toEqual(first)
+    wrapper.unmount()
+  })
+
+  it('shows a selected tab that moved on the trigger, and keeps the row reachable by keyboard', async () => {
+    const wrapper = await mountRow(350, { modelValue: 'delta' })
+
+    expect(trigger()?.hasAttribute('data-current')).toBe(true)
+    expect(trigger()?.getAttribute('aria-label')).toBe('Other sections: delta')
+    const stops = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]'), (tab) => `${tab.dataset.tab}:${tab.getAttribute('tabindex')}`)
+    expect(stops).toEqual(['alpha:0', 'beta:-1', 'gamma:-1', 'delta:-1', 'epsilon:-1'])
+    wrapper.unmount()
+  })
+
+  it('cycles the arrow keys through the tabs that stayed in the row', async () => {
+    const wrapper = await mountRow(350, { modelValue: 'beta' })
+
+    document.getElementById('row-tab-beta')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('row-tab-alpha')
+    document.getElementById('row-tab-alpha')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('row-tab-beta')
+    wrapper.unmount()
+  })
+
+  it('reserves the width of the selected weight in every tab label', async () => {
+    const wrapper = await mountRow(520)
+
+    expect(Array.from(document.querySelectorAll('.ui-tabs__label'), (label) => label.getAttribute('data-label'))).toEqual(TABS.map((tab) => tab.label))
+    wrapper.unmount()
+  })
+
+  it('scrolls instead of using a menu by default', async () => {
+    const wrapper = await mountRow(350, { overflow: undefined })
+
+    expect(moved()).toEqual([])
+    expect(trigger()).toBeNull()
+    wrapper.unmount()
+  })
+})

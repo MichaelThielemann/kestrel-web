@@ -102,3 +102,8 @@ export const Matrix: Story = {
       </div>`,
   }),
 };
+
+export const OverflowMenu: Story = {
+  args: { overflow: "menu" },
+  decorators: [() => ({ template: `<div style="max-inline-size: 320px"><story /></div>` })],
+};

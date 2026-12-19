@@ -52,3 +52,17 @@ export const LongTitleNarrow: Story = {
   args: { title: "Termine, Veranstaltungen und Kursangebote für Mitglieder" },
   globals: { viewport: { value: "phone", isRotated: false } },
 };
+
+export const Tabbed: Story = {
+  args: { title: "System", tabbed: true, moreItems: [{ label: "Rückgängig", value: "undo" }, { label: "Speichern", value: "save" }] },
+  render: (args) => ({
+    components: { AdminBar, Button, TabList },
+    setup: () => ({ args, tabs: TABS }),
+    template: `<AdminBar v-bind="args"><template #tabs><TabList :tabs="tabs" model-value="modules" id-prefix="story" label="Bereiche" overflow="menu" /></template><Button variant="primary" size="sm" icon="check">Speichern</Button></AdminBar>`,
+  }),
+};
+
+export const TabbedNarrow: Story = {
+  ...Tabbed,
+  decorators: [() => ({ template: `<div style="max-inline-size: 640px"><story /></div>` })],
+};

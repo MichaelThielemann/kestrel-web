@@ -1,6 +1,11 @@
 <script setup lang="ts" generic="T extends TabListItem">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { TabListItem } from '../../utils/tab-list'
+import { hiddenFromRow } from '../../utils/row-fit'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{
   tabs: readonly T[]
@@ -9,12 +14,18 @@ const props = withDefaults(defineProps<{
   label: string
   orientation?: 'horizontal' | 'vertical'
   variant?: 'segmented' | 'tiles'
-}>(), { orientation: 'horizontal', variant: 'segmented' })
+  overflow?: 'scroll' | 'menu'
+}>(), { orientation: 'horizontal', variant: 'segmented', overflow: 'scroll' })
 
 defineOptions({ inheritAttrs: false })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{ tab?: (scope: { tab: T, selected: boolean }) => unknown }>()
+
+const { t } = useT()
+const { target: portalTarget } = useAdminPortal()
+const isPhone = useIsPhone()
+const menuMode = computed(() => props.overflow === 'menu' && props.orientation === 'horizontal' && !isPhone.value)
 
 const NEXT = new Set(['ArrowRight'])
 const PREVIOUS = new Set(['ArrowLeft'])
@@ -23,6 +34,10 @@ const PREVIOUS_VERTICAL = new Set(['ArrowLeft', 'ArrowUp'])
 
 function select(id: string) {
   if (id !== props.modelValue) emit('update:modelValue', id)
+}
+
+function selectFromMenu(value: unknown) {
+  if (typeof value === 'string') select(value)
 }
 
 async function focusTab(id: string) {
@@ -37,14 +52,25 @@ function revealFocused(event: FocusEvent) {
   if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
+const frame = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
+const hidden = ref<readonly string[]>([])
+const moreOffset = ref(0)
+const hiddenSet = computed(() => new Set(menuMode.value ? hidden.value : []))
+const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.has(tab.id)))
+const selectedHidden = computed(() => hiddenSet.value.has(props.modelValue))
+const selectedLabel = computed(() => props.tabs.find((tab) => tab.id === props.modelValue)?.label ?? '')
+const tabbableId = computed(() => {
+  if (!selectedHidden.value) return props.modelValue
+  return props.tabs.find((tab) => !hiddenSet.value.has(tab.id))?.id ?? props.modelValue
+})
 const fadeStart = ref(false)
 const fadeEnd = ref(false)
 let resizeObserver: ResizeObserver | null = null
 
 function updateFade() {
   const el = list.value
-  if (!el || props.orientation === 'vertical') {
+  if (!el || props.orientation === 'vertical' || menuMode.value) {
     fadeStart.value = false
     fadeEnd.value = false
     return
@@ -54,9 +80,31 @@ function updateFade() {
   fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
 }
 
+function fit() {
+  const row = frame.value
+  const el = list.value
+  if (!menuMode.value || !row || !el) {
+    if (hidden.value.length > 0) hidden.value = []
+    return
+  }
+  const rtl = getComputedStyle(el).direction === 'rtl'
+  const listBox = el.getBoundingClientRect()
+  const extent = (item: HTMLElement) => {
+    const box = item.getBoundingClientRect()
+    return rtl ? listBox.right - box.left : box.right - listBox.left
+  }
+  const boxes = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => ({ id: item.dataset.tab ?? '', right: extent(item) }))
+  const trigger = row.querySelector<HTMLElement>('.ui-tabs__more')
+  const moreWidth = trigger ? trigger.offsetWidth + (Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0) : 0
+  const next = hiddenFromRow(boxes, row.clientWidth, moreWidth)
+  if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
+  const shown = boxes.filter((box) => !next.includes(box.id))
+  moreOffset.value = shown.length > 0 ? shown[shown.length - 1]!.right : 0
+}
+
 function revealSelected() {
   const el = list.value
-  if (!el || props.orientation === 'vertical') return
+  if (!el || props.orientation === 'vertical' || menuMode.value) return
   const tab = document.getElementById(`${props.idPrefix}-tab-${props.modelValue}`)
   if (!tab || !el.contains(tab)) return
   const style = getComputedStyle(el)
@@ -68,14 +116,27 @@ function revealSelected() {
   else if (box.right > frame.right - padRight) el.scrollLeft += box.right - frame.right + padRight
 }
 
+function observe() {
+  resizeObserver?.disconnect()
+  if (typeof ResizeObserver === 'undefined' || !list.value) return
+  resizeObserver = new ResizeObserver(() => {
+    updateFade()
+    fit()
+  })
+  resizeObserver.observe(list.value)
+  if (menuMode.value && frame.value) {
+    resizeObserver.observe(frame.value)
+    for (const item of list.value.querySelectorAll('[role="tab"]')) resizeObserver.observe(item)
+  }
+}
+
 onMounted(() => {
   revealSelected()
   updateFade()
+  fit()
   list.value?.addEventListener('scroll', updateFade, { passive: true })
-  if (typeof ResizeObserver !== 'undefined' && list.value) {
-    resizeObserver = new ResizeObserver(updateFade)
-    resizeObserver.observe(list.value)
-  }
+  observe()
+  if (import.meta.client) void document.fonts?.ready.then(fit)
 })
 
 onUnmounted(() => {
@@ -84,7 +145,12 @@ onUnmounted(() => {
   resizeObserver = null
 })
 
-const stopWatch = watch(() => [props.tabs, props.orientation], () => { void nextTick(updateFade) })
+const stopWatch = watch(() => [props.tabs, props.orientation, menuMode.value], async () => {
+  await nextTick()
+  updateFade()
+  fit()
+  observe()
+})
 const stopReveal = watch(() => props.modelValue, () => { void nextTick(revealSelected) })
 onUnmounted(() => {
   stopWatch()
@@ -100,8 +166,9 @@ function page(direction: 1 | -1) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const ids = props.tabs.map((tab) => tab.id)
-  const index = ids.indexOf(props.modelValue)
+  const ids = props.tabs.map((tab) => tab.id).filter((id) => !hiddenSet.value.has(id))
+  const focused = event.target instanceof HTMLElement ? event.target.dataset.tab : undefined
+  const index = ids.indexOf(focused ?? props.modelValue)
   if (index < 0) return
   const vertical = props.orientation === 'vertical'
   const next = (vertical ? NEXT_VERTICAL : NEXT).has(event.key)
@@ -124,7 +191,7 @@ export type { TabListItem } from '../../utils/tab-list'
 </script>
 
 <template>
-  <div class="ui-tabs-frame" :data-orientation="orientation">
+  <div ref="frame" class="ui-tabs-frame" :data-orientation="orientation" :data-overflow="menuMode ? 'menu' : undefined">
     <div
       ref="list"
       v-bind="$attrs"
@@ -146,15 +213,47 @@ export type { TabListItem } from '../../utils/tab-list'
         variant="bare"
         role="tab"
         class="ui-tabs__item"
+        :data-tab="tab.id"
+        :data-overflow="hiddenSet.has(tab.id) || undefined"
+        :inert="hiddenSet.has(tab.id) || undefined"
+        :aria-hidden="hiddenSet.has(tab.id) || undefined"
         :aria-selected="tab.id === modelValue"
         :aria-controls="`${idPrefix}-panel-${tab.id}`"
-        :tabindex="tab.id === modelValue ? 0 : -1"
+        :tabindex="tab.id === tabbableId ? 0 : -1"
         :data-state="tab.id === modelValue ? 'on' : 'off'"
         @click="select(tab.id)"
       >
-        <slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot>
+        <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span>
+        <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot>
       </KestrelUiButton>
     </div>
+    <DropdownMenuRoot v-if="menuMode">
+      <DropdownMenuTrigger as-child>
+        <button
+          type="button"
+          class="ui-tabs__more"
+          :data-idle="overflowTabs.length === 0 || undefined"
+          :data-current="selectedHidden || undefined"
+          :aria-label="selectedHidden ? `${t('tabs.more')}: ${selectedLabel}` : t('tabs.more')"
+          :inert="overflowTabs.length === 0 || undefined"
+          :aria-hidden="overflowTabs.length === 0 || undefined"
+          :style="{ insetInlineStart: `${moreOffset}px` }"
+        >
+          <span>{{ t('tabs.more') }}</span>
+          <KestrelUiIcon name="chevron-down" :size="16" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuPortal :to="portalTarget">
+        <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8">
+          <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
+            <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
+              <span class="ui-menu__mark" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
+              <span>{{ tab.label }}</span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenuRoot>
     <button v-if="fadeStart" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--start" tabindex="-1" aria-hidden="true" @click="page(-1)">
       <KestrelUiIcon name="chevron-left" :size="16" />
     </button>
@@ -167,6 +266,40 @@ export type { TabListItem } from '../../utils/tab-list'
 <style lang="scss">
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
+
+@mixin segmented-tab {
+  @include mixins.focus-ring;
+
+  display: inline-flex;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--k-space-4);
+  min-block-size: var(--k-h-nav);
+  padding: 0 var(--k-space-10);
+  border: 0;
+  border-block-end: var(--k-line-strong) solid transparent;
+  background: transparent;
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+  font-weight: var(--k-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: color var(--k-duration) var(--k-ease);
+
+  @include mixins.hover {
+    color: var(--k-text);
+  }
+
+  &[data-state='on'] {
+    border-block-end-color: var(--k-accent);
+    color: var(--k-text);
+    font-weight: var(--k-weight-semibold);
+  }
+}
 
 #{$root} .ui-tabs-frame {
   position: relative;
@@ -217,6 +350,73 @@ export type { TabListItem } from '../../utils/tab-list'
   }
 }
 
+#{$root} .ui-tabs-frame[data-overflow='menu'] {
+  align-items: stretch;
+
+  > .ui-tabs {
+    position: relative;
+    overflow: hidden;
+    scroll-padding-inline: 0;
+  }
+
+  .ui-tabs__item[data-overflow] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ui-tabs__label {
+    display: inline-block;
+
+    &::after {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      display: block;
+      block-size: 0;
+      overflow: hidden;
+      font-weight: var(--k-weight-semibold);
+      pointer-events: none;
+      user-select: none;
+    }
+  }
+
+  .ui-tabs__more {
+    @include segmented-tab;
+
+    position: absolute;
+    inset-block: 0;
+    margin-inline-start: var(--k-space-4);
+
+    &[data-current],
+    &[data-state='open'] {
+      color: var(--k-text);
+    }
+
+    &[data-current] {
+      border-block-end-color: var(--k-accent);
+      font-weight: var(--k-weight-semibold);
+    }
+
+    &[data-idle] {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+
+#{$root} .ui-menu__item--choice {
+  gap: var(--k-space-8);
+
+  .ui-menu__mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    inline-size: 16px;
+  }
+
+  &[data-state='checked'] {
+    font-weight: var(--k-weight-semibold);
+  }
+}
+
 #{$root} .ui-tabs--segmented {
   display: flex;
   flex-wrap: nowrap;
@@ -257,37 +457,7 @@ export type { TabListItem } from '../../utils/tab-list'
 }
 
 #{$root} .ui-tabs--segmented .ui-tabs__item {
-  @include mixins.focus-ring;
-
-  display: inline-flex;
-  flex: 0 0 auto;
-  white-space: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--k-space-4);
-  min-block-size: var(--k-h-nav);
-  padding: 0 var(--k-space-10);
-  border: 0;
-  border-block-end: var(--k-line-strong) solid transparent;
-  background: transparent;
-  color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-  font-weight: var(--k-weight-regular);
-  letter-spacing: normal;
-  text-transform: none;
-  cursor: pointer;
-  transition: color var(--k-duration) var(--k-ease);
-
-  @include mixins.hover {
-    color: var(--k-text);
-  }
-
-  &[data-state='on'] {
-    border-block-end-color: var(--k-accent);
-    color: var(--k-text);
-    font-weight: var(--k-weight-semibold);
-  }
+  @include segmented-tab;
 }
 
 #{$root} .ui-tabs--segmented[data-orientation='vertical'] .ui-tabs__item {

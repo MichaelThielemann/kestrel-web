@@ -770,6 +770,13 @@
   show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
   appending it to the hint. The block visibility switch keeps its confidentiality note behind the info button; the
   note on a block that cannot be hidden again stays printed.
+- The top bar of System and Insights is one 44 px row on a wide screen: the title, the tabs, then the actions and the
+  account at the end. The tabs are laid out first and keep their place whichever tab is open. The actions of the open
+  tab (undo, redo, status and save of the settings, "New user") take the room that is left and move into a "More"
+  menu when it is too small; a dot on the menu marks unsaved changes or a running save. Tabs that do not fit in the
+  row move into a menu at the end of the row, named "Other sections", whose entry shows the open tab when it is one of
+  them. `KestrelUiTabList` takes `overflow="menu"` for this and `KestrelAdminBar` takes `tabbed`; a phone keeps the
+  tab row on its own line and scrolls it. The "New user" button moved from the Users panel into the bar.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

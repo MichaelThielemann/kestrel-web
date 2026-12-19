@@ -197,3 +197,51 @@ describe('the system page settings tab', () => {
     schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
   })
 })
+
+describe('the system page Users tab bar', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
+  })
+
+  async function visitUsers(createUser: boolean) {
+    schemaState.capabilities = {
+      eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' },
+      listUsers: { method: 'GET', path: '/users' },
+      ...(createUser ? { createUser: { method: 'POST', path: '/users' } } : {}),
+    }
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'GET', handler: () => [] }))
+    const wrapper = await mountSuspended(SystemPage, { attachTo: document.body, route: { path: '/admin/system', query: { tab: 'users' } } })
+    await vi.waitFor(() => expect(wrapper.find('#system-panel-users .users').exists()).toBe(true))
+    for (let i = 0; i < 3; i++) await nextTick()
+    return wrapper
+  }
+
+  it('offers the new-user action in the bar and not in the panel', async () => {
+    const wrapper = await visitUsers(true)
+
+    const inBar = wrapper.findAll('.admin-bar button').filter((button) => button.text() === en['users.new'])
+    expect(inBar).toHaveLength(1)
+    expect(wrapper.find('#system-panel-users').text()).not.toContain(en['users.new'])
+    wrapper.unmount()
+  })
+
+  it('shows no new-user action to an account that may not create users', async () => {
+    const wrapper = await visitUsers(false)
+
+    expect(wrapper.findAll('.admin-bar button').some((button) => button.text() === en['users.new'])).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('drops the new-user action when the tab is left', async () => {
+    const wrapper = await visitUsers(true)
+
+    await wrapper.get('#system-tab-events').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('[role="tab"][aria-selected="true"]').attributes('id')).toBe('system-tab-events'))
+    for (let i = 0; i < 3; i++) await nextTick()
+    expect(wrapper.findAll('.admin-bar button').some((button) => button.text() === en['users.new'])).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { User } from '#kestrel-admin/types/api'
+import { CREATE_PANEL, type CreatePanel } from '../utils/system-bar'
 import { userToggle } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { userRowMenu } from '../utils/user-row-menu'
@@ -29,6 +30,13 @@ async function load() {
 await load()
 
 const newOpen = ref(false)
+const createSlot = inject(CREATE_PANEL, null)
+const createPanel: CreatePanel = {
+  get canCreate() { return deps.capabilities.has('createUser') },
+  openCreate: () => { newOpen.value = true },
+}
+onMounted(() => { if (createSlot) createSlot.value = createPanel })
+onUnmounted(() => { if (createSlot?.value === createPanel) createSlot.value = null })
 const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
 const resetFactorUser = ref<User | null>(null)
@@ -62,10 +70,6 @@ const { formatDateTime } = useAdminFormat()
 
 <template>
   <section class="users">
-    <div class="users__bar">
-      <KestrelUiButton v-if="deps.capabilities.has('createUser')" type="button" variant="primary" size="sm" icon="plus" @click="newOpen = true">{{ t('users.new') }}</KestrelUiButton>
-    </div>
-
     <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <KestrelUiTable v-else stack class="users__table">

@@ -47,7 +47,7 @@ function onTabSelect(id: string) {
 
 <template>
   <section class="insights">
-    <KestrelAdminBar :title="t('insights.title')">
+    <KestrelAdminBar tabbed :title="t('insights.title')">
       <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ manifestCounts }}</template>
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
@@ -55,6 +55,7 @@ function onTabSelect(id: string) {
           :tabs="tabItems"
           :model-value="activeTab"
           id-prefix="insights"
+          overflow="menu"
           :label="t('insights.tabsLabel')"
           @update:model-value="onTabSelect"
         />

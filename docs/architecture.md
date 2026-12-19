@@ -1176,7 +1176,12 @@ Every admin page starts with `AdminBar.vue` (`components/`, not the kit): a `tit
 `h1`, or a `title` slot for a page that needs its own heading element (System focuses it on tab change); a
 `context` slot for one line of muted context beside or under the title; a `tabs` slot for the page's `TabList`,
 which takes a row of its own below 40rem; and the default slot for the page's actions, the one filled primary
-first. The page body below it uses the `page-frame` and `page-body` mixins, so only the body scrolls.
+first. With `tabbed` (System and Insights) the bar is one 44 px row from 40rem up: the title and the tabs are laid
+out first, the context or the actions take the rest, so the tabs keep their place whichever tab is open. Given
+`moreItems`, the actions move into a "More" menu (`moreSelect` carries the chosen value, `moreMark` a dot for unsaved
+changes or a running save) as soon as they are wider than that rest. The page's `TabList` takes `overflow="menu"` to
+move the tabs that do not fit into an "Other sections" menu at the end of the row instead of scrolling; below 40rem it
+scrolls. The page body below it uses the `page-frame` and `page-body` mixins, so only the body scrolls.
 
 The admin layout renders `AdminProgress.vue` above every page: while a navigation takes longer than 200 ms
 (Nuxt's `useLoadingIndicator`), the kit's `Progress` in its indeterminate form runs along the top edge, labelled
