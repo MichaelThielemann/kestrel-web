@@ -50,3 +50,13 @@ describe('field/Richtext notice about formatting the field does not allow', () =
     await vi.waitFor(() => expect(wrapper.find('.ui-richtext__loss').exists()).toBe(false))
   })
 })
+
+describe('field/Richtext word count', () => {
+  it('shows the number of words in the counter of the label row and follows the text', async () => {
+    const wrapper = await mountField({ type: 'richtext' })
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__counter').text()).toBe('1 word'))
+
+    await wrapper.setProps({ modelValue: '<p>one two</p><p>three</p>' })
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__counter').text()).toBe('3 words'))
+  })
+})

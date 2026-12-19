@@ -6,7 +6,6 @@ export const en = {
   'common.moreActions': 'More actions',
   'tabs.more': 'Other sections',
   'common.help': 'Help',
-  'common.cancel': 'Cancel',
   'common.create': 'Create',
   'common.delete': 'Delete',
   'common.close': 'Close',

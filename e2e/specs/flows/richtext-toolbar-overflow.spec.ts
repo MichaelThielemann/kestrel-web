@@ -43,7 +43,7 @@ test("the shortcut of a format that sits behind Mehr still works and the word co
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await treeBlock(page, "Fließtext").click();
   const editor = page.locator(".ProseMirror");
-  const count = page.locator(".ui-richtext__count");
+  const count = page.locator(".ui-field__counter");
   await expect(count).toHaveText("3 Wörter");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");

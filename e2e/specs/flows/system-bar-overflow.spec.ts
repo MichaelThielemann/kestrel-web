@@ -71,7 +71,7 @@ test("a tab row that stays in the row keeps its keyboard: arrows move, Tab reach
   await expect(page.getByRole("button", { name: /^Weitere Bereiche/ })).toBeFocused();
 });
 
-const STATUS = /^(Gespeichert|Ungespeichert|Speichert)/;
+const STATUS = /^(Gespeichert|Gerade gespeichert|Ungespeichert|Speichert)/;
 
 test("at 1800 px the bar holds undo, redo, the status and Speichern, with no menu", async ({ page }) => {
   await open(page, 1800, "settings");

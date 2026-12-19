@@ -28,6 +28,7 @@ const props = withDefaults(
   { disabled: false },
 )
 const model = defineModel<string | null>()
+const emit = defineEmits<{ words: [count: number] }>()
 
 const resolved = props.config ?? resolveRichtextConfig(undefined)
 const { t } = useT()
@@ -35,7 +36,6 @@ const { t } = useT()
 let lastDoc: unknown = null
 const loss = ref<RichtextLoss | null>(null)
 const edited = ref(false)
-const words = ref(0)
 const lossId = useId()
 
 const htmlOf = (e: { isEmpty: boolean; getHTML: () => string }): string => (e.isEmpty ? '' : e.getHTML())
@@ -45,7 +45,7 @@ function refreshLoss(e: { schema: Schema }, html: string | null | undefined): vo
   edited.value = false
 }
 
-const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => { words.value = countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale) }
+const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => { emit('words', countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale)) }
 
 function forgetHistory(e: Editor): void {
   const { doc, selection, plugins } = e.state
@@ -133,7 +133,6 @@ watchEffect(() => {
       <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
       <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
     </UiAlert>
-    <p class="ui-richtext__count">{{ t(words === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words }) }}</p>
     <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
     <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
   </div>
@@ -176,16 +175,6 @@ watchEffect(() => {
       margin: var(--k-space-6);
 
       p + p { margin-top: var(--k-space-6); }
-    }
-
-    &__count {
-      margin: 0;
-      padding: var(--k-space-4) var(--k-space-10) 0;
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      text-align: end;
-      font-variant-numeric: tabular-nums;
     }
 
     &__content {

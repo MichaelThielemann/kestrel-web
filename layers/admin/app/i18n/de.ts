@@ -8,7 +8,6 @@ export const de: Record<CatalogKey, string> = {
   'common.moreActions': 'Mehr Aktionen',
   'tabs.more': 'Weitere Bereiche',
   'common.help': 'Hilfe',
-  'common.cancel': 'Abbrechen',
   'common.create': 'Erstellen',
   'common.delete': 'Löschen',
   'common.close': 'Schließen',

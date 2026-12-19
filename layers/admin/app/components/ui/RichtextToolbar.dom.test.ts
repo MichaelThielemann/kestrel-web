@@ -57,22 +57,6 @@ describe('ui/Richtext toolbar order', () => {
   })
 })
 
-describe('ui/Richtext word count', () => {
-  it('counts the words of the text and follows edits', async () => {
-    const { wrapper, editor } = await mountEditor('<p>Wir bauen Seiten.</p>')
-    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('3 words'))
-    editor.commands.setContent('<p>One</p>', { emitUpdate: true })
-    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('1 word'))
-    editor.commands.setContent('', { emitUpdate: true })
-    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('0 words'))
-  })
-
-  it('counts across paragraphs', async () => {
-    const { wrapper } = await mountEditor('<p>one two</p><p>three</p>')
-    await vi.waitFor(() => expect(wrapper.get('.ui-richtext__count').text()).toBe('3 words'))
-  })
-})
-
 describe('ui/Richtext toolbar with a restricted set', () => {
   it('offers only the paragraph and the listed heading levels', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { headings: [3, 2] })
