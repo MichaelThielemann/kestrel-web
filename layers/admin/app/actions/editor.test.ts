@@ -126,6 +126,16 @@ describe('saveRecord', () => {
     expect(state.savingLog).toEqual([true, false])
   })
 
+  it('raises no toast for a plain save when the editor shows the saved state itself', async () => {
+    const { deps, toast } = fakeDeps([doc()])
+    const { form } = fakeForm({ statusShown: true })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(true)
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   it('patches only the dirty keys of an existing record', async () => {
     const { deps, calls } = fakeDeps([doc()])
     const { form } = fakeForm()

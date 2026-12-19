@@ -741,6 +741,12 @@
   phone the column opens from a button above the grid.
 - The link field shows the link type (page, URL, email, phone) as a segmented control above the value instead of in
   the settings popover, which keeps the anchor and the link text.
+- The editor header shows a record's status as a neutral pill (Draft, Published, Finished) and, next to it, how long
+  ago the record was saved in muted text ("Saved 2 min. ago"). The check mark shows only for a few seconds after a
+  save, and a plain save no longer raises a "Saved" toast, since the header says it; a save that merged changes made
+  elsewhere, or that created the record again, still raises its toast. The Save button carries a disk icon instead of
+  a check mark. `KestrelEditorStatus` takes a `savedAt` time; `KestrelCollectionEditor` with `actions` set keeps the
+  toast, as it has no header to show the state.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

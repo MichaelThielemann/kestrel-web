@@ -32,6 +32,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Saved: Story = { args: { status: undefined, workflow: undefined } };
+export const SavedTwoMinutesAgo: Story = { args: { savedAt: Date.now() - 130_000 } };
 export const Published: Story = {};
 export const Draft: Story = { args: { status: "draft" } };
 export const Finished: Story = { args: { status: "done" } };

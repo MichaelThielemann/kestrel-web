@@ -237,6 +237,7 @@ async function confirmDeleteTranslation() {
         :publish-blocked="publishBlocked"
         :dirty="editorRef?.dirty ?? false"
         :status="editorRef?.savedStatus"
+        :saved-at="editorRef?.expectedUpdatedAt"
         :delivery-enabled="(editorRef?.deliveryEnabled ?? false) && id !== 'new'"
         :delivery="editorRef?.delivery ?? null"
         :delivery-loading="editorRef?.deliveryLoading ?? false"

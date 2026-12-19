@@ -119,6 +119,8 @@ export interface EditFormPort {
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
   /** Hands a conflict the editor cannot resolve on its own to the person editing. */
   showConflict: (conflict: SaveConflict) => void
+  /** The editor's header shows the saved state, so a plain save raises no toast of its own. */
+  statusShown?: boolean
 }
 
 export interface ApiFailure {

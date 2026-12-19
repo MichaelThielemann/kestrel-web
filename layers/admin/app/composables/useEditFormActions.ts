@@ -15,6 +15,7 @@ import type { KeptReason } from '../utils/block-merge'
 
 export interface UseEditFormActionsOptions {
   deps: ActionDeps
+  statusShown: boolean
   homeSlug: () => string
   collection: string
   id: string
@@ -87,6 +88,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return {
       collection,
       id,
+      statusShown: opts.statusShown,
       mode: mode.value,
       deliveryEnabled: deliveryEnabled.value,
       hasDelivery: hasDelivery.value,

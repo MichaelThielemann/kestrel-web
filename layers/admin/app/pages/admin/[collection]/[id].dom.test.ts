@@ -261,7 +261,7 @@ describe('delivery derivation from the schema, not the slug field', () => {
 
     await wrapper.get('input').setValue('Renamed widget')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(newToastsSince(toast, idsBefore).length).toBeGreaterThan(0))
+    await vi.waitFor(() => expect(document.body.querySelector('.editor-status')?.getAttribute('data-state')).toBe('saved-now'))
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(publishStatusRequested.count).toBe(0)

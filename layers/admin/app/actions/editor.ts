@@ -111,7 +111,12 @@ function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
     formRebaseline<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
-    toastSuccess<I, SaveOutcome>((ctx) => (deliveryOwed(ctx) ? null : { key: ctx.input.recreate ? 'toast.recreated' : ctx.result?.merged ? 'toast.savedMerged' : 'toast.saved' })),
+    toastSuccess<I, SaveOutcome>((ctx) => {
+      if (deliveryOwed(ctx)) return null
+      if (ctx.input.recreate) return { key: 'toast.recreated' }
+      if (ctx.result?.merged) return { key: 'toast.savedMerged' }
+      return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
+    }),
   ]
 }
 

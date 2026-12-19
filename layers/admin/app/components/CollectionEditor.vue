@@ -32,7 +32,7 @@ const props = withDefaults(
 const emit = defineEmits<{ saved: [record: unknown]; cancel: []; missing: [] }>()
 
 const { t } = useT()
-const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam })
+const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: !props.actions })
 
 const {
   formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,

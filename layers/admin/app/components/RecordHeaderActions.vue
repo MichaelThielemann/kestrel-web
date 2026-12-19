@@ -24,6 +24,7 @@ const props = defineProps<{
   publishBlocked: boolean
   dirty: boolean
   status?: string
+  savedAt?: number | null
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
   deliveryLoading: boolean
@@ -124,6 +125,7 @@ function onOverflowSelect(value: string) {
         :saving="saving"
         :workflow="workflow"
         :status="status"
+        :saved-at="savedAt"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"
         :delivery-loading="deliveryLoading"
@@ -143,7 +145,7 @@ function onOverflowSelect(value: string) {
             :form="formId"
             :variant="publishFirst && !isPhone ? 'secondary' : 'primary'"
             size="sm"
-            icon="check"
+            icon="save"
             :loading="saving"
             :disabled="!canSave"
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"

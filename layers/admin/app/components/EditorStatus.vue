@@ -9,6 +9,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { noticeIcon } from '../utils/notice-icon'
+import { savedAgo } from '../utils/saved-ago'
 
 const props = defineProps<{
   dirty: boolean
@@ -31,30 +32,92 @@ const props = defineProps<{
   publicUrl?: string
 
   steady?: boolean
+
+  savedAt?: number | null
 }>()
 const { t } = useT()
-const { formatDateTime } = useAdminFormat()
+const { lang, formatDate, formatDateTime } = useAdminFormat()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
+type SaveState = 'saving' | 'unsaved' | 'saved-now' | 'rest'
 
 const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
+const SAVED_FLASH_MS = 4000
+const CLOCK_TICK_MS = 30_000
+
+const now = ref(Date.now())
+const savedNow = ref(false)
+const savedLocally = ref<number | null>(null)
+let clock: ReturnType<typeof setInterval> | null = null
+let flash: ReturnType<typeof setTimeout> | null = null
+
+onMounted(() => {
+  clock = setInterval(() => { now.value = Date.now() }, CLOCK_TICK_MS)
+})
+onUnmounted(() => {
+  if (clock !== null) clearInterval(clock)
+  if (flash !== null) clearTimeout(flash)
+  clock = null
+  flash = null
+})
+
+const stopSavedWatch = watch(() => props.saving, (saving, was) => {
+  if (saving || !was || props.dirty) return
+  now.value = Date.now()
+  savedLocally.value = now.value
+  savedNow.value = true
+  if (flash !== null) clearTimeout(flash)
+  flash = setTimeout(() => { savedNow.value = false }, SAVED_FLASH_MS)
+})
+onUnmounted(stopSavedWatch)
+
+const storedAt = computed(() => {
+  const at = Math.max(props.savedAt ?? 0, savedLocally.value ?? 0)
+  return at > 0 ? at : null
+})
+
+function savedWord(at: number | null, reference: number): string {
+  if (at === null) return t('editorStatus.word.saved')
+  const ago = savedAgo(at, reference, lang.value)
+  if (ago.kind === 'moment') return t('editorStatus.word.savedMoment')
+  if (ago.kind === 'ago') return t('editorStatus.word.savedAgo', { time: ago.text })
+  return t('editorStatus.word.savedOn', { date: formatDate(at) })
+}
+
 const saveWords = computed(() => {
-  const words = [t('editorStatus.word.saving'), t('editorStatus.word.unsaved'), t('editorStatus.word.saved')]
-  if (props.workflow) {
-    words.push(t('editorStatus.word.draft'), t('editorStatus.word.published'))
-    if (props.workflow.done !== undefined) words.push(t('editorStatus.word.finished'))
-  }
+  const at = now.value
+  const samples = [59 * 60_000, 23 * 3_600_000, 6 * 86_400_000, 8 * 86_400_000]
+  return [
+    t('editorStatus.word.saving'),
+    t('editorStatus.word.unsaved'),
+    t('editorStatus.word.saved'),
+    ...samples.map((age) => savedWord(at - age, at)),
+  ]
+})
+const pillWords = computed(() => {
+  const workflow = props.workflow
+  if (!workflow) return []
+  const words = [t('editorStatus.word.draft'), t('editorStatus.word.published')]
+  if (workflow.done !== undefined) words.push(t('editorStatus.word.finished'))
   return words
 })
-const save = computed<{ tone: Tone; word: string; detail: string }>(() => {
-  if (props.saving) return { tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
-  if (props.dirty) return { tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
+
+const pill = computed<{ word: string; detail: string } | null>(() => {
   const workflow = props.workflow
-  if (workflow && props.status === workflow.draft) return { tone: 'blue', word: t('editorStatus.word.draft'), detail: t('editorStatus.detail.draft') }
-  if (workflow?.done !== undefined && props.status === workflow.done) return { tone: 'neutral', word: t('editorStatus.word.finished'), detail: t('editorStatus.detail.finished') }
-  if (workflow && props.status === workflow.live) return { tone: 'green', word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
-  return { tone: 'green', word: t('editorStatus.word.saved'), detail: t('editorStatus.detail.saved') }
+  if (!workflow) return null
+  if (props.status === workflow.draft) return { word: t('editorStatus.word.draft'), detail: t('editorStatus.detail.draft') }
+  if (workflow.done !== undefined && props.status === workflow.done) return { word: t('editorStatus.word.finished'), detail: t('editorStatus.detail.finished') }
+  if (props.status === workflow.live) return { word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
+  return null
+})
+
+const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string }>(() => {
+  if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
+  if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
+  const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
+  if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
+  return { state: 'rest', tone: 'neutral', word: savedWord(storedAt.value, now.value), detail }
 })
 
 type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -115,13 +178,21 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
     <span class="editor-status-sr" role="status" aria-live="polite">{{ save.detail }}</span>
 
+    <KestrelUiBadge v-if="pill" class="editor-status-pill" variant="muted">
+      <span v-if="steady" class="editor-status__overlap">
+        <span>{{ pill.word }}</span>
+        <span v-for="word in pillWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>
+      </span>
+      <template v-else>{{ pill.word }}</template>
+    </KestrelUiBadge>
+
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
-        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
-          <KestrelUiMark v-if="saving" :size="14" busy class="editor-status__mark" />
-          <KestrelUiIcon v-else-if="toneIcon[save.tone]" :name="toneIcon[save.tone] ?? 'check'" :size="14" class="editor-status__mark" />
-          <span v-else class="editor-status__dot" aria-hidden="true" />
-          <span v-if="steady" class="editor-status__word editor-status__word--steady">
+        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
+          <KestrelUiMark v-if="save.state === 'saving'" :size="14" busy class="editor-status__mark" />
+          <KestrelUiIcon v-else-if="save.state === 'saved-now'" :name="noticeIcon.success" :size="14" class="editor-status__mark" />
+          <span v-else-if="save.state === 'unsaved'" class="editor-status__dot" aria-hidden="true" />
+          <span v-if="steady" class="editor-status__word editor-status__overlap">
             <span>{{ save.word }}</span>
             <span v-for="word in saveWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>
           </span>
@@ -204,13 +275,12 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     line-height: var(--k-leading-sm);
     color: var(--_text);
     white-space: nowrap;
+  }
+  &__overlap {
+    display: inline-grid;
 
-    &--steady {
-      display: inline-grid;
-
-      > * {
-        grid-area: 1 / 1;
-      }
+    > * {
+      grid-area: 1 / 1;
     }
   }
   &--steady &__dot {

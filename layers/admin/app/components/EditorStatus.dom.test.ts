@@ -21,36 +21,88 @@ afterEach(() => {
 
 const CUSTOM: Workflow = { field: 'status', live: 'live', draft: 'entwurf' }
 
-async function light(props: { workflow?: Workflow, status?: string }) {
+async function light(props: { workflow?: Workflow, status?: string, savedAt?: number | null }) {
   const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, ...props } })
-  const node = wrapper.find('.editor-status')
-  const result = { tone: node.attributes('data-tone'), word: node.find('.editor-status__word').text() }
+  const result = { pill: wrapper.find('.editor-status-pill').exists() ? wrapper.find('.editor-status-pill').text() : null, save: wrapper.find('.editor-status__word').text() }
   wrapper.unmount()
   return result
 }
 
 describe('EditorStatus with a custom workflow', () => {
-  it('shows the live tone for the workflow live value', async () => {
-    expect(await light({ workflow: CUSTOM, status: 'live' })).toEqual({ tone: 'green', word: en['editorStatus.word.published'] })
+  it('shows the published word in the pill for the workflow live value', async () => {
+    expect((await light({ workflow: CUSTOM, status: 'live' })).pill).toBe(en['editorStatus.word.published'])
   })
 
-  it('shows the draft tone for the workflow draft value', async () => {
-    expect(await light({ workflow: CUSTOM, status: 'entwurf' })).toEqual({ tone: 'blue', word: en['editorStatus.word.draft'] })
+  it('shows the draft word in the pill for the workflow draft value', async () => {
+    expect((await light({ workflow: CUSTOM, status: 'entwurf' })).pill).toBe(en['editorStatus.word.draft'])
   })
 
-  it('ignores the conventional values a custom workflow does not use', async () => {
-    expect(await light({ workflow: CUSTOM, status: 'published' })).toEqual({ tone: 'green', word: en['editorStatus.word.saved'] })
-    expect(await light({ workflow: CUSTOM, status: 'draft' })).toEqual({ tone: 'green', word: en['editorStatus.word.saved'] })
+  it('shows no pill for the conventional values a custom workflow does not use', async () => {
+    expect((await light({ workflow: CUSTOM, status: 'published' })).pill).toBeNull()
+    expect((await light({ workflow: CUSTOM, status: 'draft' })).pill).toBeNull()
   })
 
-  it('shows the done tone only for a workflow that declares one', async () => {
-    expect(await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig' }))
-      .toEqual({ tone: 'neutral', word: en['editorStatus.word.finished'] })
-    expect(await light({ workflow: CUSTOM, status: '' })).toEqual({ tone: 'green', word: en['editorStatus.word.saved'] })
+  it('shows the done word only for a workflow that declares one', async () => {
+    expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig' })).pill).toBe(en['editorStatus.word.finished'])
+    expect((await light({ workflow: CUSTOM, status: '' })).pill).toBeNull()
   })
 
-  it('shows no status word at all without a workflow', async () => {
-    expect(await light({ status: 'published' })).toEqual({ tone: 'green', word: en['editorStatus.word.saved'] })
+  it('shows no pill at all without a workflow', async () => {
+    expect((await light({ status: 'published' })).pill).toBeNull()
+  })
+})
+
+describe('EditorStatus save state', () => {
+  it('says saved, without a time, for a record whose store time is unknown', async () => {
+    expect((await light({})).save).toBe(en['editorStatus.word.saved'])
+  })
+
+  it('says how long ago the record was stored, muted, at rest', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, savedAt: Date.now() - 2 * 60_000 - 5_000 } })
+    expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.savedAgo'].replace('{time}', '2 min. ago'))
+    expect(wrapper.find('.editor-status').attributes('data-state')).toBe('rest')
+    expect(wrapper.find('.editor-status svg').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows unsaved changes with the warning tone and the saving state as busy', async () => {
+    const unsaved = await mountSuspended(EditorStatus, { props: { dirty: true } })
+    expect(unsaved.find('.editor-status').attributes('data-state')).toBe('unsaved')
+    expect(unsaved.find('.editor-status__word').text()).toBe(en['editorStatus.word.unsaved'])
+    unsaved.unmount()
+    const saving = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true } })
+    expect(saving.find('.editor-status').attributes('aria-busy')).toBe('true')
+    expect(saving.find('.editor-status__word').text()).toBe(en['editorStatus.word.saving'])
+    saving.unmount()
+  })
+
+  describe('right after a save', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('shows the check mark for a moment and then the muted time', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true } })
+      await wrapper.setProps({ saving: false, dirty: false })
+      expect(wrapper.find('.editor-status').attributes('data-state')).toBe('saved-now')
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.saved'])
+      expect(wrapper.find('.editor-status svg').exists()).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(4_500)
+      expect(wrapper.find('.editor-status').attributes('data-state')).toBe('rest')
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.savedMoment'])
+      expect(wrapper.find('.editor-status svg').exists()).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(3 * 60_000)
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.savedAgo'].replace('{time}', '3 min. ago'))
+      wrapper.unmount()
+    })
+
+    it('shows no check mark when the save left the form unsaved', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true } })
+      await wrapper.setProps({ saving: false, dirty: true })
+      expect(wrapper.find('.editor-status').attributes('data-state')).toBe('unsaved')
+      wrapper.unmount()
+    })
   })
 })
 
@@ -259,13 +311,15 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 describe('a steady save status', () => {
   it('reserves the width of every save word it can show, hidden from assistive technology', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf' } })
-    const word = wrapper.get('.editor-status__word--steady')
+    const word = wrapper.get('.editor-status__word')
     const ghosts = word.findAll('.editor-status__ghost')
-    expect(ghosts.map((ghost) => ghost.text())).toEqual([
+    expect(ghosts.map((ghost) => ghost.text()).slice(0, 3)).toEqual([
       en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.saved'],
-      en['editorStatus.word.draft'], en['editorStatus.word.published'],
     ])
-    expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(ghosts.length).toBeGreaterThan(3)
+    const pillGhosts = wrapper.findAll('.editor-status-pill .editor-status__ghost')
+    expect(pillGhosts.map((ghost) => ghost.text())).toEqual([en['editorStatus.word.draft'], en['editorStatus.word.published']])
+    expect([...ghosts, ...pillGhosts].every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
     wrapper.unmount()
   })

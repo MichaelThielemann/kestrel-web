@@ -33,6 +33,8 @@ export interface UseEditFormOptions {
   id: string
 
   locale?: string
+  /** The editor's header shows the saved state, so a plain save raises no toast. */
+  statusShown?: boolean
 }
 
 export function useEditForm(opts: UseEditFormOptions) {
@@ -232,6 +234,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const actions = useEditFormActions({
     deps,
+    statusShown: opts.statusShown === true,
     homeSlug: () => homeSlugOf(schema.value),
     collection,
     id,

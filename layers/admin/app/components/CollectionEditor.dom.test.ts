@@ -166,6 +166,29 @@ describe('CollectionEditor', () => {
     expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] })
   })
 
+  it('raises no success toast for a save when the header shows the saved state', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    let saved = false
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        saved = true
+        return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
+      },
+    }))
+
+    const toast = useToast()
+    const successesBefore = toast.items.filter((item) => item.type === 'success').length
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1', actions: false } })
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await until(() => expect(saved).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(toast.items.filter((item) => item.type === 'success')).toHaveLength(successesBefore)
+  })
+
   it('shows a refused save in the form alone, without a toast, and saves once the field is filled', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }) }))
