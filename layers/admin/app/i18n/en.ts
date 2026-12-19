@@ -356,6 +356,7 @@ export const en = {
   'preview.device.mobile': 'Mobile',
   'preview.device.free': 'Free',
   'preview.sizeLabel': '{size} · {scale} %',
+  'preview.scaleLabel': '{scale} %',
   'preview.refresh': 'Reload preview',
   'preview.auto': 'Auto',
   'preview.width': 'Width',

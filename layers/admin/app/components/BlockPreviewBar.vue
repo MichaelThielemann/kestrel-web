@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const { t } = useT()
 
 const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`) })))
-const sizeLabel = computed(() => t('preview.sizeLabel', { size: typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'), scale: props.scalePct }))
+const sizeLabel = computed(() => props.mode === 'free' ? t('preview.scaleLabel', { scale: props.scalePct }) : t('preview.sizeLabel', { size: typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'), scale: props.scalePct }))
 
 function onMode(next: string | string[] | null | undefined): void {
   const mode = VIEWPORT_MODES.find((value) => value === next)
@@ -33,6 +33,7 @@ function onMode(next: string | string[] | null | undefined): void {
 
 <template>
   <div class="block-preview-bar">
+    <div class="block-preview-bar__row">
     <KestrelUiButtonGroup :model-value="mode" :options="options" :aria-label="t('preview.deviceLabel')" @update:model-value="onMode" />
     <p class="block-preview-bar__size">{{ sizeLabel }}</p>
 
@@ -76,6 +77,7 @@ function onMode(next: string | string[] | null | undefined): void {
         <template #content>{{ t('editor.previewUnsaved') }}</template>
       </KestrelUiTooltip>
     </div>
+    </div>
   </div>
 </template>
 
@@ -84,17 +86,40 @@ function onMode(next: string | string[] | null | undefined): void {
 
 #{$root} {
   .block-preview-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--k-space-6) var(--k-space-8);
     flex: 0 0 auto;
     min-height: var(--k-h-panel-head);
     padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-10);
     border-bottom: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
+    container-type: inline-size;
+
+    &__row {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'mode size dims tools';
+      align-items: center;
+      gap: var(--k-space-6) var(--k-space-8);
+
+      @container (max-width: 34rem) {
+        grid-template-areas:
+          'mode size . tools'
+          'dims dims dims dims';
+      }
+      @container (max-width: 30rem) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          'mode mode'
+          'size tools'
+          'dims dims';
+      }
+    }
+    &__row > .ui-btngroup {
+      grid-area: mode;
+      justify-self: start;
+    }
 
     &__size {
+      grid-area: size;
       margin: 0;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
@@ -103,6 +128,7 @@ function onMode(next: string | string[] | null | undefined): void {
       white-space: nowrap;
     }
     &__dims {
+      grid-area: dims;
       display: flex;
       align-items: center;
       gap: var(--k-space-8);
@@ -117,10 +143,11 @@ function onMode(next: string | string[] | null | undefined): void {
       }
     }
     &__tools {
+      grid-area: tools;
+      justify-self: end;
       display: flex;
       align-items: center;
       gap: var(--k-space-2);
-      margin-inline-start: auto;
     }
     &__sep {
       align-self: stretch;

@@ -59,4 +59,9 @@ describe('BlockPreviewBar', () => {
     await wrapper.setProps({ canOpenTab: false })
     expect(wrapper.find(`button[aria-label="${en['editor.previewUnsaved']}"]`).exists()).toBe(false)
   })
+
+  it('writes only the scale beside the size fields of the free mode, which already show the size', async () => {
+    const wrapper = await mountSuspended(BlockPreviewBar, { props: { ...base, mode: 'free' } })
+    expect(wrapper.get('.block-preview-bar__size').text()).toBe('54 %')
+  })
 })

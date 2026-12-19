@@ -254,12 +254,15 @@ describe('BlockFields head and alias', () => {
   it('opens the alias section by itself when the alias has an error', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true } })
     expect(wrapper.get('.block-alias__toggle').attributes('aria-expanded')).toBe('false')
-    await wrapper.setProps({ errors: [{ field: 'alias', message: 'Alias is too long.' }] })
+    await wrapper.setProps({ errors: [{ message: 'Alias is too long.', alias: true }] })
     expect(wrapper.get('.block-alias__toggle').attributes('aria-expanded')).toBe('true')
     expect(wrapper.get('.block-alias__panel').text()).toContain('Alias is too long.')
     expect(wrapper.find('.block-fields__alert').exists()).toBe(false)
 
-    const started = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ field: 'alias', message: 'Alias is too long.' }] } })
+    const own = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ field: 'alias', message: 'No block alias.' }] } })
+    expect(own.get('.block-alias__toggle').attributes('aria-expanded')).toBe('false')
+
+    const started = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ message: 'Alias is too long.', alias: true }] } })
     expect(started.get('.block-alias__toggle').attributes('aria-expanded')).toBe('true')
   })
 

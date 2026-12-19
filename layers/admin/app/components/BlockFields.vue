@@ -22,7 +22,7 @@ const props = defineProps<{
   localized?: boolean
   disabled?: boolean
 
-  errors?: { field?: string; message: string; path?: string[] }[]
+  errors?: { field?: string; message: string; path?: string[]; alias?: true }[]
 
   position?: { canUp: boolean; canDown: boolean }
 }>()
@@ -51,9 +51,9 @@ const fieldErrors = computed<Record<string, string>>(() => {
   for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && (!e.path?.length || !hasRows(e.field))) out[e.field] ??= e.message
   return out
 })
-const aliasError = computed(() => (props.errors ?? []).find((e) => e.field === 'alias' && !e.path?.length)?.message)
+const aliasError = computed(() => (props.errors ?? []).find((e) => e.alias)?.message)
 const blockAlerts = computed(() =>
-  (props.errors ?? []).filter((e) => e.field !== 'alias' && (!e.field || !(e.field in subFields.value)) && !e.path?.length).map((e) => e.message),
+  (props.errors ?? []).filter((e) => !e.alias && (!e.field || !(e.field in subFields.value)) && !e.path?.length).map((e) => e.message),
 )
 const showVisibility = computed(() => (props.hideable || props.block.hidden === true) && !viewOnly.value)
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))

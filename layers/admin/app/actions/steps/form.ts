@@ -8,6 +8,9 @@ import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { schemaRowErrorsOf } from '../../utils/row-errors'
 import { schemaProblemsOf } from '../../utils/schema-problems'
+import { BLOCK_ALIASES_FIELD } from '../../utils/block-fields'
+import type { BlockRow } from '../../utils/block-tree'
+import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
@@ -37,6 +40,39 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
     const list = map.get(resolved.blockId) ?? []
     list.push({ field: resolved.field, message: resolved.message, path: resolved.path })
     map.set(resolved.blockId, list)
+  }
+  if (!map.size) return false
+
+  form.setBlockErrors(map)
+  form.setFormError(blocksProblemText(t, lang, map.size))
+  return true
+}
+
+function holdsBlock(blocks: BlockRow[], id: string): boolean {
+  return blocks.some((block) => block.id === id || Object.values(block.slots ?? {}).some((children) => Array.isArray(children) && holdsBlock(boundaryCast<BlockRow[]>(children, 'json'), id)))
+}
+
+function aliasRefusals(failure: SaveFailure, collection: string): [string, string][] {
+  const out: [string, string][] = []
+  for (const problem of schemaProblemsOf(failure, `${collection}.${BLOCK_ALIASES_FIELD}`) ?? []) {
+    const id = problem.path.split(/[./]/).filter(Boolean).at(-1)
+    if (id) out.push([id, problem.message])
+  }
+  for (const entry of failure.details?.fields ?? []) {
+    const id = typeof entry?.field === 'string' ? new RegExp(`^${BLOCK_ALIASES_FIELD}[./][^./]+[./](.+)$`).exec(entry.field)?.[1] : undefined
+    if (id && typeof entry.message === 'string') out.push([id, entry.message])
+  }
+  return out
+}
+
+function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
+  if (!form.fieldKeys().includes(BLOCK_ALIASES_FIELD)) return false
+  const map: BlockErrors = new Map()
+  for (const [blockId, message] of aliasRefusals(failure, form.collection)) {
+    if (!holdsBlock(form.blocks(), blockId)) continue
+    const list = map.get(blockId) ?? []
+    list.push({ message: humanizeSchemaMessage(t, lang, serverDetail(message)), alias: true })
+    map.set(blockId, list)
   }
   if (!map.size) return false
 
@@ -183,6 +219,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const shown = problems.text || answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, failure)) return
+      if (mapAliasError(t, deps.lang?.(), form, failure)) return
       const rows = mapRows(t, deps.lang?.(), form, failure)
       if (rows) {
         if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {

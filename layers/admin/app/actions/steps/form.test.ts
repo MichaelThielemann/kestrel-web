@@ -27,7 +27,7 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
+interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
@@ -41,7 +41,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     status: () => '',
     saving: () => false,
     blocksField: () => options.blocksField ?? '',
-    fieldKeys: () => ['title', 'slug', 'status'],
+    fieldKeys: () => options.fieldKeys ?? ['title', 'slug', 'status'],
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
@@ -551,5 +551,30 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     const conflicts = failure.details?.conflicts ?? []
     const state = runMapErrors({ ...failure, message: 'refused', details: { conflicts: conflicts.map((c) => ({ ...c, label: 'Launch plan' })), fields: [{ field: 'slug', message: 'refused', reason: 'taken', path: '/plan', locale: 'de' }] } })
     expect(state.fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
+  })
+})
+
+describe('formMapErrors on a refused block alias', () => {
+  const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: {} }, { id: 'b2', type: 'columns', props: {}, slots: { left: [{ id: 'b3', type: 'hero', props: {} }] } }]
+  const options = { blocks, blocksField: 'body', fieldKeys: ['title', 'body', 'blockAliases'] }
+  const aliasOf = (state: { blockErrors?: BlockErrors }) => Object.fromEntries([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ alias, field }) => ({ alias, field }))]))
+
+  it('marks the refusal of the schema check on blockAliases as the alias error of the block it names', () => {
+    const failure: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', step: 'validate.check:pages.blockAliases', details: { problems: [{ path: '/de/b3', message: 'must NOT have more than 200 characters' }] } }
+    const state = runMapErrors(failure, fullAccessCapabilities, options)
+    expect(aliasOf(state)).toEqual({ b3: [{ alias: true, field: undefined }] })
+    expect(state.fieldErrors).toEqual({})
+  })
+
+  it('reads a field error named blockAliases.<locale>.<block id> the same way', () => {
+    const failure: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.b1', message: 'too long' }] } }
+    expect(aliasOf(runMapErrors(failure, fullAccessCapabilities, options))).toEqual({ b1: [{ alias: true, field: undefined }] })
+  })
+
+  it('leaves a refusal naming no block of the page, or a collection without block aliases, alone', () => {
+    const unknown: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.zz', message: 'too long' }] } }
+    expect(runMapErrors(unknown, fullAccessCapabilities, options).blockErrors).toBeUndefined()
+    const known: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.b1', message: 'too long' }] } }
+    expect(runMapErrors(known, fullAccessCapabilities, { blocks, blocksField: 'body' }).blockErrors).toBeUndefined()
   })
 })

@@ -743,7 +743,8 @@
   Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
   `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
 - The preview toolbar switches the size with a text switch, Desktop, Tablet, Mobile and Free, and writes the shown
-  width and the scale beside it ("1280 px · 54 %"). Desktop is always 1280 px; while the preview fits the pane, no
+  width and the scale beside it ("1280 px · 54 %"; Free writes the scale only, its fields show the size). Desktop is
+  always 1280 px, so a stored size of 1440 px without the fit now opens as Free; while the preview fits the pane, no
   size is pressed and only the fit button is. The width and height fields appear only for Free, which stays chosen
   when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the word
   "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue). The bar is
@@ -754,7 +755,7 @@
   toolbar carries the visibility as an eye toggle with the note "Hidden does not mean confidential" behind its info
   button; where blocks cannot be hidden, the toolbar offers the toggle for a block that is hidden anyway and prints
   that it cannot be hidden again. A reader who may not write still sees the visibility as text. The alias is a folded
-  section whose input is named by the toggle and which opens by itself on an alias error. The admin string
+  section whose input is named by the toggle and which opens by itself when the server refuses the alias. The admin string
   `blocks.inspectorHide` names the toggle. The classes `.block-fields__switch*` and `.block-fields__visibility` are
   gone. While a block is dragged in the tree, its copy is offset and half transparent, so the drop line shows.
 - The info button after a field label stays on the line of the label's last word instead of wrapping alone,

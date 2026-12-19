@@ -169,6 +169,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     text-overflow: ellipsis;
     text-transform: none;
     white-space: nowrap;
+    box-shadow: 0 0 0 calc(1px / var(--kestrel-preview-zoom, 1)) var(--color-surface, #fff), 0 calc(2px / var(--kestrel-preview-zoom, 1)) calc(6px / var(--kestrel-preview-zoom, 1)) rgb(0 0 0 / 0.28);
     pointer-events: none;
 
     &[data-inside] {

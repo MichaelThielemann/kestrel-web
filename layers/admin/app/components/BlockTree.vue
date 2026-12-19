@@ -361,7 +361,7 @@ function onKeydown(event: KeyboardEvent): void {
       z-index: 3;
 
       > .block-tree__row {
-        translate: var(--k-space-12) var(--k-space-12);
+        translate: 0 calc(var(--k-h-row) / 2 + var(--k-space-8));
         border-color: var(--k-accent);
         background: var(--k-bg-surface);
         box-shadow: var(--k-shadow-drag);

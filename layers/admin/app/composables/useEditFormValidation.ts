@@ -15,7 +15,8 @@ const BLOCK_SCOPE_PREFIX = 'blocks:'
 /** The key under which the fields of one block report `markInvalid`; no field name starts with it. */
 export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockId}`
 
-export type BlockErrors = Map<string, { field?: string; message: string; path?: string[] }[]>
+/** `alias` marks the refusal of the block's alias, which belongs to the folded alias section and not to a field. */
+export type BlockErrors = Map<string, { field?: string; message: string; path?: string[]; alias?: true }[]>
 export type RowErrors = Record<string, RowErrorMap>
 
 export interface UseEditFormValidationOptions {
