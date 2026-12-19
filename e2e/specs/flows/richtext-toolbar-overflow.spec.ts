@@ -49,7 +49,38 @@ test("the shortcut of a format that sits behind Mehr still works and the word co
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+u");
   await expect(editor.locator("u")).toHaveCount(1);
+  await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" und mehr");
   await expect(count).toHaveText("5 Wörter");
+});
+
+test("with room for it the internal link button stays in the row and reports its panel", async ({ page, seed }) => {
+  await page.setViewportSize({ width: 2400, height: 900 });
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await treeBlock(page, "Fließtext").click();
+  const wide = page.locator(".ui-richtext").first();
+  await wide.evaluate((node) => { node.style.width = "640px"; node.style.maxWidth = "none"; });
+  await expect.poll(async () => (await wide.boundingBox())?.width ?? 0).toBeGreaterThan(600);
+
+  await expect(page.getByRole("button", { name: "Weitere Formatierungen" })).toHaveCount(0);
+  const internal = page.getByRole("button", { name: "Interner Link" });
+  await expect(internal).toHaveAttribute("aria-expanded", "false");
+  await expect(internal).toHaveAttribute("aria-pressed", "false");
+  await internal.click();
+  const panel = page.getByRole("group", { name: "Interner Link" });
+  await expect(panel).toBeVisible();
+  await expect(internal).toHaveAttribute("aria-expanded", "true");
+  await expect(internal).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
+});
+
+test("while the internal link panel is open behind Mehr, the menu button shows as pressed and the panel carries a title", async ({ page, seed }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await treeBlock(page, "Fließtext").click();
+  const more = page.getByRole("button", { name: "Weitere Formatierungen" });
+  await more.click();
+  await page.getByRole("menuitemcheckbox", { name: "Interner Link" }).click();
+  await expect(page.locator(".ui-rt-toolbar__link-title")).toHaveText("Interner Link");
+  await expect(more).toHaveClass(/rt-on/);
 });
