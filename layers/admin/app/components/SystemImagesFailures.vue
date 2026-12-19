@@ -6,7 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 const props = defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
 const { t } = useT()
-const { names, status } = useMediaNames(() => props.recent.map((f) => f.mediaId))
+const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId))
 
 </script>
 
@@ -15,7 +15,7 @@ const { names, status } = useMediaNames(() => props.recent.map((f) => f.mediaId)
     <KestrelUiEmptyState v-if="recent.length === 0" icon="check" :title="t('images.noFailures')" :description="t('images.noFailuresHint')" />
     <template v-else>
       <p class="images-failures__count">{{ t('images.failedCount', { variants, shown: recent.length }) }}</p>
-      <KestrelUiTableScroll class="images-failures__scroll" :label="t('images.failedTitle')">
+      <KestrelUiTableScroll :label="t('images.failedTitle')">
         <KestrelUiTable :sticky="false">
           <template #head>
             <th scope="col">{{ t('images.colMedia') }}</th>
@@ -28,13 +28,13 @@ const { names, status } = useMediaNames(() => props.recent.map((f) => f.mediaId)
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
               <td>
                 <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }">{{ names.get(f.mediaId) }}</NuxtLink>
-                <span v-else-if="status === 'loading'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
-                <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" :summary="t(status === 'ready' ? 'images.fileDeleted' : 'images.fileUnknown')" />
+                <span v-else-if="stateOf(f.mediaId) === 'pending'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
+                <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
               </td>
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
-                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t('images.failureGeneric')" />
+                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t('images.failureGeneric')" :label="t('images.colError')" />
                 <template v-else>—</template>
               </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>
@@ -60,10 +60,6 @@ const { names, status } = useMediaNames(() => props.recent.map((f) => f.mediaId)
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-    }
-
-    &__scroll {
-      max-height: 18rem;
     }
 
     &__media {

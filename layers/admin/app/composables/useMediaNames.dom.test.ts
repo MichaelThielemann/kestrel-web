@@ -52,6 +52,33 @@ describe('useMediaNames', () => {
 
     expect(result.names.value.get('a')).toBeUndefined()
     expect(result.names.value.get('b')).toBe('new.jpg')
-    expect(result.status.value).toBe('ready')
+    expect(result.stateOf('b')).toBe('found')
+    expect(result.stateOf('a')).toBe('pending')
+  })
+
+  it('marks an id missing only after an answer that asked for it, and keeps known names across a reload', async () => {
+    let releaseSecond: () => void = () => undefined
+    const second = new Promise<void>((resolve) => { releaseSecond = resolve })
+    unregister.push(registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: async (event) => {
+        const ids = String(getQuery(event).ids).split(',')
+        if (ids.includes('c')) await second
+        return { items: ids.filter((id) => id === 'a').map((id) => ({ id, filename: 'a.jpg' })), total: 1 }
+      },
+    }))
+    const ids = ref(['a', 'gone'])
+    let result!: ReturnType<typeof useMediaNames>
+    await mountSuspended(defineComponent({ setup() { result = useMediaNames(() => ids.value); return () => h('div') } }))
+    await vi.waitFor(() => expect(result.stateOf('gone')).toBe('missing'))
+
+    ids.value = ['a', 'gone', 'c']
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    expect(result.stateOf('a')).toBe('found')
+    expect(result.stateOf('gone')).toBe('missing')
+    expect(result.stateOf('c')).toBe('pending')
+    releaseSecond()
+    await vi.waitFor(() => expect(result.stateOf('c')).toBe('missing'))
   })
 })

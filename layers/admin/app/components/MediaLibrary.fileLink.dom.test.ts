@@ -68,4 +68,14 @@ describe('MediaLibrary opening one file from a link', () => {
     expect(document.body.querySelector('.media-viewer')).toBeNull()
     await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'warning', message: en['field.media.notFound'] }))
   })
+
+  it('reports a failed lookup as an error, not as a missing file', async () => {
+    unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: (event) => (getQuery(event).ids ? Promise.reject(createError({ statusCode: 500, statusMessage: 'down' })) : { items: [], total: 0 }) }))
+    const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, route: '/?file=img1', attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'error' }))
+    expect(useToast().items.at(-1)?.message).not.toBe(en['field.media.notFound'])
+    expect(document.body.querySelector('.media-viewer')).toBeNull()
+  })
 })

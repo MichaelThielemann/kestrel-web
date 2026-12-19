@@ -2,7 +2,7 @@
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ note: string; summaryId?: string; summary?: string }>()
+defineProps<{ note: string; summaryId?: string; summary?: string; label?: string }>()
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
@@ -12,7 +12,7 @@ const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCop
   <div class="replication-note">
     <p :id="summaryId" class="replication-note__summary">{{ summary ?? t('replication.noteAction') }}</p>
     <details class="replication-note__details">
-      <summary class="replication-note__toggle">
+      <summary class="replication-note__toggle" :aria-label="label ? `${t('replication.noteDetails')}: ${label}` : undefined">
         <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
         {{ t('replication.noteDetails') }}
       </summary>

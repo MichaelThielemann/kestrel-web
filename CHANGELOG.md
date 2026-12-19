@@ -638,7 +638,8 @@
   the times of the live and failure tables show the absolute time as visible second line.
 - System, Images, "Failed variants" shows the file name (linked to the file in the library) in place of the media id,
   a translated message in place of the backend text, and the backend text behind "Technical details" with a copy
-  button.
+  button. A file whose name cannot be resolved shows a placeholder while the lookup runs and "File not found" (or a
+  neutral "File" without the permission to list media) afterwards, with the id behind "Technical details".
 - No admin template sets a native `title` attribute any more, as a hover-only hint is out of reach by touch and
   keyboard. What a `title` carried is now visible text (a trigger's kind beside its name, the staged restore file,
   the absolute time of an inline status), a wrapped label in place of a clipped one (file names and folders in the media

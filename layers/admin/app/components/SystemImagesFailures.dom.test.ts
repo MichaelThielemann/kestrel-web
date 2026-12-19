@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema, ImagesFailedVariant } from '#kestrel-admin/types/api'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { en } from '#kestrel-admin/i18n/en'
@@ -71,9 +71,44 @@ describe('SystemImagesFailures', () => {
       expect(rows[0]!.find('[title]').exists()).toBe(false)
 
       expect(rows[1]!.find('a').exists()).toBe(false)
-      expect(rows[1]!.get('.images-failures__media').text()).toContain(en['images.fileDeleted'])
+      expect(rows[1]!.get('.images-failures__media').text()).toContain(en['field.media.notFound'])
       expect(rows[1]!.get('.images-failures__media details code').text()).toBe('med-2')
       expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+    })
+
+    it('gives the two disclosures of one row different accessible names', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent: [{ ...recent[0]!, mediaId: 'med-2' }] } })
+      await vi.waitFor(() => expect(wrapper.find('.images-failures__media details').exists()).toBe(true))
+
+      const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label'))
+      expect(labels).toHaveLength(2)
+      expect(new Set(labels).size).toBe(2)
+      expect(labels.every((label) => label?.startsWith(en['replication.noteDetails'] ?? ''))).toBe(true)
+    })
+
+    it('shows the pending placeholder, not the not-found label, for a row that arrives after the first answer', async () => {
+      const rowsProp = ref<ImagesFailedVariant[]>([recent[0]!])
+      let release: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => { release = resolve })
+      unregister.push(registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const ids = String(getQuery(event).ids ?? '').split(',')
+          if (ids.includes('med-3')) await gate
+          return { items: ids.filter((id) => id === 'med-1').map((id) => ({ id, filename: 'harbour.jpg' })), total: 1 }
+        },
+      }))
+      const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(SystemImagesFailures, { variants: 2, recent: rowsProp.value }) }))
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+      rowsProp.value = [recent[0]!, { ...recent[1]!, mediaId: 'med-3' }]
+      await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(2))
+
+      const second = wrapper.findAll('tbody tr')[1]!
+      expect(second.find('[data-test="name-pending"]').exists()).toBe(true)
+      expect(second.text()).not.toContain(en['field.media.notFound'])
+      release()
+      await vi.waitFor(() => expect(second.text()).toContain(en['field.media.notFound']))
     })
 
     it('reserves the name cell without showing the id while the lookup is pending', async () => {

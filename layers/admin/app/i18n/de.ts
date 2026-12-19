@@ -1560,7 +1560,6 @@ export const de: Record<CatalogKey, string> = {
   'images.colError': 'Fehler',
   'images.colWhen': 'Wann',
   'images.failureGeneric': 'Die Variante konnte nicht erzeugt werden.',
-  'images.fileDeleted': 'Gelöschte Datei',
   'images.fileUnknown': 'Datei',
   'images.empty.title': 'Keine Bildgrößen',
   'images.empty.desc': 'Noch keine Bildgröße deklariert oder registriert.',
