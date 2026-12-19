@@ -10,7 +10,7 @@ async function mountTree(props: Partial<InstanceType<typeof MediaFolderTree>['$p
   return wrapper
 }
 
-const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folders__name').map((el) => el.text())
+const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folder-name').map((el) => el.text())
 
 describe('MediaFolderTree rows', () => {
   it('lists all media and the top-level folders with the files of each folder and everything below it', async () => {

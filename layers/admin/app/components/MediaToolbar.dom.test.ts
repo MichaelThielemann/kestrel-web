@@ -50,3 +50,18 @@ describe('MediaToolbar filter row', () => {
     expect(row.find('[data-test="media-count"]').exists()).toBe(false)
   })
 })
+
+describe('MediaToolbar count line at the top level', () => {
+  it('names the files on the top level and the total, and falls back to the plain count in a folder or while searching', async () => {
+    const mount = async (props: Record<string, unknown>) => {
+      const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props } })
+      onTestFinished(() => wrapper.unmount())
+      return wrapper.get('[data-test="media-count"]').text()
+    }
+
+    expect(await mount({ resultCount: 1, rootTotal: 13 })).toBe('1 file at the top level · 13 in total')
+    expect(await mount({ resultCount: 4, rootTotal: 13 })).toBe('4 files at the top level · 13 in total')
+    expect(await mount({ resultCount: 4, rootTotal: null })).toBe('4 files')
+    expect(await mount({ resultCount: 4, rootTotal: 13, searching: true })).toBe('4 files in all folders')
+  })
+})

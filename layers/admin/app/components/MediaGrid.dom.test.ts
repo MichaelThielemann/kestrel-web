@@ -6,6 +6,7 @@ import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { LibraryItem } from '../utils/library'
+import { boundaryCast } from '#kestrel/cast'
 import MediaGrid from './MediaGrid.vue'
 
 const schema: AdminSchema = {
@@ -373,5 +374,14 @@ describe('MediaGrid file tile text', () => {
 
     expect(wrapper.get('.media-grid__name--file').text()).toBe('a-very-long-name-that-cannot-fit.jpg')
     expect(wrapper.find('.media-grid__check').exists()).toBe(true)
+  })
+})
+
+describe('MediaGrid alternative text warning', () => {
+  it('does not judge an entry that carries no alt member at all', async () => {
+    const { alt: _alt, ...withoutAlt } = file({ id: 'noalt' })
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(boundaryCast<MediaItem>(withoutAlt, 'json'))], isSelected: () => false } })
+
+    expect(wrapper.find('[data-test="media-alt-missing"]').exists()).toBe(false)
   })
 })

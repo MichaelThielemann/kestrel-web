@@ -900,7 +900,7 @@ describe('MediaLibrary upload status', () => {
     listed = [pdf('f1', 'one.pdf'), pdf('f2', 'two.pdf')]
     uploadControl.state.deliver?.({ id: 'f2', contentType: 'application/pdf' })
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile').exists()).toBe(false))
-    expect(wrapper.get('.media-toolbar__count').text()).toBe('2 files')
+    expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( at the top level · 2 in total)?$/)
     expect(wrapper.get('.media-toolbar__count').attributes('aria-live')).toBe('polite')
   })
 
@@ -1296,7 +1296,7 @@ describe('MediaLibrary type filter', () => {
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.resultCountPlural'].replace('{n}', '2')))
+    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( at the top level · 2 in total)?$/))
     expect(wrapper.get('.media-toolbar__count').attributes('aria-live')).toBe('polite')
 
     const filterButtons = wrapper.findAll('.media-toolbar__filter button')

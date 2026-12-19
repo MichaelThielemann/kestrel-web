@@ -175,7 +175,7 @@ defineExpose({ clearSelection: selection.clearListed })
 </script>
 
 <template>
-  <section ref="mediaLibraryRef" class="media-library" :class="{ 'media-library--page': mode === 'library' }" tabindex="-1" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+  <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
       :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
@@ -184,7 +184,7 @@ defineExpose({ clearSelection: selection.clearListed })
       :counts="folderCounts" :folder="folder" :root-total="lib.rootTotal.value" :drop-target-path="dropFolder"
       :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" @navigate="lib.navigate" @new-folder="intake.openNewFolder"
     />
-    <div class="media-library__main" @click.self="onBackgroundClick">
+    <div class="media-library__main" :class="{ 'media-library__main--tree': lib.foldersAvailable.value }" @click.self="onBackgroundClick">
     <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate">
       <template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
         <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
@@ -196,7 +196,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
+        :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
@@ -265,7 +265,7 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     </div>
     </div>
-    <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span></div>
+    <div v-if="dragActive && dropFolder === null && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span></div>
   </section>
 </template>
 
@@ -292,12 +292,13 @@ defineExpose({ clearSelection: selection.clearListed })
   min-height: 0;
   overflow-y: auto;
 }
-.media-library--page .media-library__main { padding: var(--k-space-12); }
+.media-library__main { padding: var(--k-space-12); }
 .media-library__main > :not(.media-library__items) { flex: 0 0 auto; }
 @media (max-width: 40rem) {
   .media-library__body { flex-direction: column; }
-  .media-library--page .media-library__body > :deep(.media-folders) { padding: var(--k-space-12) var(--k-space-12) 0; }
-  .media-library--page .media-library__main { padding-block-start: var(--k-space-8); }
+  .media-library__body > :deep(.media-folders) { padding: var(--k-space-12) var(--k-space-12) 0; }
+  .media-library__main { padding-block-start: var(--k-space-8); }
+  .media-library__main--tree > :deep(.media-pathbar) { display: none; }
 }
 .media-library__tools { display: flex; flex-direction: column; gap: var(--k-space-10); }
 .media-library__tools--stacked {

@@ -17,6 +17,7 @@ const props = defineProps<{
   typeFilter?: MediaTypeFilter
   accept?: MediaAccept
   resultCount?: number
+  rootTotal?: number | null
   quietCount?: boolean
   searching?: boolean
   hideActions?: boolean
@@ -96,6 +97,7 @@ const resultLabel = computed(() => {
     const key = props.usagePageOnly ? 'mediaToolbar.resultCountFilteredPage' : 'mediaToolbar.resultCountFiltered'
     return t(listed === 1 ? key : `${key}Plural`, { shown: props.usageShown, n: listed })
   }
+  if (props.rootTotal != null && props.rootTotal >= n && (props.typeFilter ?? 'all') === 'all' && !props.searching) return t(n === 1 ? 'mediaToolbar.resultCountRoot' : 'mediaToolbar.resultCountRootPlural', { n, total: props.rootTotal })
   return t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
 })
 

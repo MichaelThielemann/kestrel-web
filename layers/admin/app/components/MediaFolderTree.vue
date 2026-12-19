@@ -106,7 +106,8 @@ onUnmounted(() => { items.clear() })
 <template>
   <section class="media-folders" :class="{ 'media-folders--open': phoneOpen }" :aria-label="t('media.folders.title')" data-test="media-folders">
     <KestrelUiButton class="media-folders__phone" variant="secondary" icon="folder" :aria-expanded="phoneOpen" :aria-controls="panelId" data-test="media-folders-toggle" @click="phoneOpen = !phoneOpen">
-      {{ t('media.folders.current', { name: currentName }) }}
+      <span class="media-folders__phone-text">{{ t('media.folders.current', { name: currentName }) }}</span>
+      <KestrelUiIcon name="chevron-down" :size="14" class="media-folders__phone-chevron" aria-hidden="true" />
     </KestrelUiButton>
     <div :id="panelId" class="media-folders__panel">
       <div class="media-folders__head">
@@ -138,8 +139,11 @@ onUnmounted(() => { items.clear() })
             <KestrelUiIcon v-if="row.hasChildren" :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
           </span>
           <KestrelUiIcon name="folder" :size="16" class="media-folders__icon" aria-hidden="true" />
-          <span class="media-folders__name">{{ row.name }}</span>
-          <span v-if="countOf(row) !== null" class="media-folders__count">{{ formatCount(countOf(row) ?? 0) }}</span>
+          <KestrelMediaFolderName :name="row.name" />
+          <template v-if="countOf(row) !== null">
+            <span class="media-folders__count" aria-hidden="true">{{ formatCount(countOf(row) ?? 0) }}</span>
+            <span class="media-folders__vh">{{ t(countOf(row) === 1 ? 'media.folders.fileCount' : 'media.folders.fileCountPlural', { n: formatCount(countOf(row) ?? 0) }) }}</span>
+          </template>
         </div>
       </div>
     </div>
@@ -148,6 +152,11 @@ onUnmounted(() => { items.clear() })
 
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
+
+.media-folders__vh { @include mixins.sr-only; }
+.media-folders__phone-chevron { flex: none; margin-inline-start: auto; transition: transform var(--k-duration) var(--k-ease); }
+.media-folders--open .media-folders__phone-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .media-folders__phone-chevron { transition: none; } }
 
 .media-folders {
   flex: 0 0 var(--k-w-folders);
@@ -190,7 +199,7 @@ onUnmounted(() => { items.clear() })
     padding: var(--k-space-6);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--k-space-2);
   }
 
   &__row {
@@ -199,9 +208,9 @@ onUnmounted(() => { items.clear() })
     display: flex;
     align-items: center;
     gap: var(--k-space-6);
-    min-block-size: 28px;
+    min-block-size: var(--k-h-row);
     padding-block: 0;
-    padding-inline: calc(var(--k-space-4) + var(--depth, 0) * 16px) var(--k-space-8);
+    padding-inline: calc(var(--k-space-4) + var(--depth, 0) * var(--k-space-16)) var(--k-space-8);
     border-radius: var(--k-radius-md);
     color: var(--k-text);
     font-size: var(--k-text-md);
@@ -221,9 +230,9 @@ onUnmounted(() => { items.clear() })
       &::before {
         content: '';
         position: absolute;
-        inset-block: 4px;
+        inset-block: var(--k-space-4);
         inset-inline-start: 0;
-        inline-size: 4px;
+        inline-size: var(--k-space-4);
         border-radius: var(--k-radius-sm);
         background: var(--k-accent);
       }
@@ -244,20 +253,19 @@ onUnmounted(() => { items.clear() })
     flex: none;
     display: inline-grid;
     place-items: center;
-    inline-size: 20px;
-    block-size: 20px;
+    position: relative;
+    inline-size: var(--k-space-20);
+    block-size: var(--k-space-20);
     color: var(--k-text-secondary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * var(--k-space-2));
+    }
   }
 
   &__icon { flex: none; color: var(--k-text-secondary); }
-
-  &__name {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
   &__count {
     flex: none;
@@ -276,7 +284,9 @@ onUnmounted(() => { items.clear() })
     border-inline-end: 0;
     background: transparent;
 
-    &__phone { display: inline-flex; align-self: flex-start; max-inline-size: 100%; }
+    &__phone { display: inline-flex; justify-content: flex-start; align-self: flex-start; max-inline-size: 100%; }
+    &__phone :deep(.ui-button__label) { display: flex; flex: 1 1 auto; align-items: center; gap: var(--k-space-6); min-inline-size: 0; }
+    &__phone-text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     &__panel { display: none; }
 
     &--open &__panel {

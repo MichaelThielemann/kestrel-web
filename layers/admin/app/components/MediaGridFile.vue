@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin, provenanceShortKey } from '../utils/provenance'
-import { folderOrigin, typeLabel } from '../utils/library'
+import { altTextMissing, folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { dimensionsLabel } from '../utils/media-crop'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -28,7 +28,7 @@ const meta = computed(() => {
   const lead = isImage.value && props.file.width != null && props.file.height != null ? dimensionsLabel(props.file) : ext.value
   return `${lead} · ${size}`
 })
-const altMissing = computed(() => isImage.value && (props.file.alt ?? '').trim() === '')
+const altMissing = computed(() => altTextMissing(props.file))
 </script>
 
 <template>
@@ -55,7 +55,7 @@ const altMissing = computed(() => isImage.value && (props.file.alt ?? '').trim()
     <template #content>{{ file.filename }}</template>
   </KestrelUiTooltip>
   <span class="media-grid__meta">{{ meta }}</span>
-  <span v-if="altMissing" class="media-grid__alt-missing" data-test="media-alt-missing"><KestrelUiIcon name="triangle-alert" :size="12" aria-hidden="true" />{{ t('media.altMissing') }}</span>
+  <KestrelMediaAltMissing v-if="altMissing" />
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
   <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
@@ -109,7 +109,6 @@ const altMissing = computed(() => isImage.value && (props.file.alt ?? '').trim()
 }
 .media-grid__name--file { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.media-grid__alt-missing { display: inline-flex; align-items: center; align-self: flex-start; max-inline-size: 100%; gap: var(--k-space-4); padding: 1px var(--k-space-6); border-radius: var(--k-radius-sm); background: var(--k-warning-tint); color: var(--k-warning-text); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); font-weight: var(--k-weight-medium); }
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
 .media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow-wrap: anywhere; margin-block-start: calc(var(--k-space-4) * -1); }

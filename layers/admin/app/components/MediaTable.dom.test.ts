@@ -259,3 +259,12 @@ describe('MediaTable type', () => {
     expect(wrapper.text()).not.toContain('octet-stream')
   })
 })
+
+describe('MediaTable alternative text warning', () => {
+  it('flags an image without an alternative text beside its name, and no other row', async () => {
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(file({ id: 'm', alt: null })), libraryItem(file({ id: 's', alt: 'A tree' }))], isSelected: () => false } })
+
+    expect(wrapper.get('[data-test="row-file-m"] [data-test="media-alt-missing"]').text()).toBe('Alt text missing')
+    expect(wrapper.find('[data-test="row-file-s"] [data-test="media-alt-missing"]').exists()).toBe(false)
+  })
+})

@@ -69,7 +69,7 @@ describe('MediaLibrary folder tree', () => {
     const wrapper = await mountLibrary()
 
     await vi.waitFor(() => expect(wrapper.get('[data-test="tree-root"] .media-folders__count').text()).toBe('9'))
-    expect(wrapper.findAll('[data-test="media-folders"] [role="treeitem"]').map((el) => el.text())).toEqual(['All media9', 'brand3', 'events5'])
+    expect(wrapper.findAll('[data-test="media-folders"] [role="treeitem"]').map((el) => el.text())).toEqual(['All media99 files', 'brand33 files', 'events55 files'])
   })
 
   it('lists the files of the folder of a clicked row and marks the row', async () => {
@@ -80,6 +80,25 @@ describe('MediaLibrary folder tree', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-in-events"]').exists()).toBe(true))
     expect(asked.some((query) => query.folder === 'events')).toBe(true)
     expect(wrapper.get('[data-test="tree-events"]').attributes('aria-selected')).toBe('true')
+  })
+
+  it('names the unit of each count for a screen reader and says one file in the singular', async () => {
+    const wrapper = await mountLibrary()
+
+    expect(wrapper.get('[data-test="tree-events"] .media-folders__vh').text()).toBe('5 files')
+    expect(wrapper.get('[data-test="tree-events"] .media-folders__count').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('does not raise the drop overlay for the all-media row of the tree', async () => {
+    const wrapper = await mountLibrary({ pick: true })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-in-top"]').exists()).toBe(true))
+    const dragEvent = (type: string) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], dropEffect: 'none' } }); return e }
+
+    wrapper.get('.media-library').element.dispatchEvent(dragEvent('dragenter'))
+    wrapper.get('[data-test="tree-root"]').element.dispatchEvent(dragEvent('dragover'))
+    await nextTick()
+
+    expect(wrapper.find('.media-library__dropzone').exists()).toBe(false)
   })
 
   it('opens the new-folder dialog from the plus button', async () => {

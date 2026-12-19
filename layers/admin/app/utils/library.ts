@@ -236,3 +236,8 @@ export function folderTreeRows(counts: ReadonlyMap<string, number>, open: Readon
   walk('', 0)
   return rows
 }
+
+/** Whether an image's list entry carries an alternative text field that holds no text; an entry without the field is not judged. */
+export function altTextMissing(file: { contentType: string; alt?: string | null }): boolean {
+  return file.contentType.startsWith('image/') && 'alt' in file && (file.alt === null || file.alt === undefined || file.alt.trim() === '')
+}

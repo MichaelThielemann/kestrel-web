@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nameParts } from '../utils/name-parts'
-import { folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
+import { altTextMissing, folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
@@ -130,6 +130,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span v-if="showFolder" class="media-table__folder-line"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
+            <KestrelMediaAltMissing v-if="altTextMissing(item.file)" class="media-table__alt" />
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
@@ -151,7 +152,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 </template>
 
 <style lang="scss" scoped>
-.media-table__ai { margin-inline-start: var(--k-space-6); }
+.media-table__ai,
+.media-table__alt { margin-inline-start: var(--k-space-6); }
 .media-table__row { cursor: pointer; }
 @media (hover: hover) {
   .media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
