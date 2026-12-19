@@ -80,6 +80,37 @@ describe('DashReplicationAlert', () => {
     wrapper.unmount()
   })
 
+  it('describes the link with the translated summary of every coded note', async () => {
+    const notes = [{ code: 'empty-start', text: 'first' }, { code: 'not-yet-known', text: 'second' }]
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'first; second', notes }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'], en['replication.noteAction']])
+    expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['first', 'second'])
+    expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
+    expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
+    wrapper.unmount()
+  })
+
+  it('shows a lost instance lock as an error', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'lost', notes: [{ code: 'lock-lost', text: 'lost' }] }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--error')
+    expect(wrapper.get('svg').attributes('data-icon')).toBe('circle-x')
+    expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.notes.lock-lost'])
+    wrapper.unmount()
+  })
+
+  it('renders nothing for an empty list of notes', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: null, notes: [] }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.find('a').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it.each([
     ['a null note', { ...status, note: null }],
     ['a status from a kestrel without the field', status],

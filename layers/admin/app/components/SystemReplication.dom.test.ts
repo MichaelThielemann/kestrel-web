@@ -165,6 +165,48 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it('shows each coded note with its own translated summary in one warning, the server text behind its details', async () => {
+    const notes = [
+      { code: 'empty-start', text: 'replication/sqlite: the replica held no snapshot at start, so the database started empty' },
+      { code: 'sync-behind', text: 'replication/sqlite: no sync has succeeded for 3 intervals' },
+      { code: 'disk-on-fire', text: 'replication/sqlite: a hint this admin does not know' },
+    ]
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: notes.map((n) => n.text).join('; '), notes }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+    const alert = wrapper.get('.replication__note')
+    expect(alert.classes()).toContain('ui-alert--warning')
+    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.findAll('.replication-note__summary').map((p) => p.text())).toEqual([
+      en['replication.notes.empty-start'],
+      en['replication.notes.sync-behind'],
+      en['replication.noteAction'],
+    ])
+    expect(alert.findAll('details code').map((c) => c.text())).toEqual(notes.map((n) => n.text))
+    expect(alert.findAll('details').every((d) => d.attributes('open') === undefined)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows a lost instance lock as an error', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
+      method: 'GET',
+      handler: () => ({ ...status, note: 'b; a', notes: [{ code: 'database-size', text: 'a' }, { code: 'lock-lost', text: 'b' }] }),
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+    const alert = wrapper.get('.replication__note')
+    expect(alert.classes()).toContain('ui-alert--error')
+    expect(alert.text()).toContain(en['replication.notes.lock-lost'])
+    expect(alert.text()).toContain(en['replication.notes.database-size'])
+    wrapper.unmount()
+  })
+
   it('shows the staged restore line alone when there is no note', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, pendingRestore: '/data/kestrel.db.restore', note: null }) }))

@@ -783,6 +783,12 @@
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
   The hint is part of the replication status from kestrel 6.1; with an older kestrel the status carries none and
   nothing shows. The kestrel range stays `^6.0.0`.
+- The replication notice reads each hint of kestrel 7's `notes` by its code: a prepared restore, an empty start, a
+  sync that has fallen behind, a second writer, a large database file, a lock heartbeat that failed and a lost lock
+  each get their own line in the admin language, one below the other, each with the server's text behind its own
+  "Technical details for support". A lost lock turns the notice into an error; every other hint, an empty start
+  included, is a warning. A code the admin does not know, and a status with `note` alone, read as the generic line.
+  New admin strings: `replication.notes.<code>` for the seven codes.
 - `NUXT_KESTREL_ACCESS_PROBES` (`kestrel.access.probes`): with `minimal`, a `GET` or `HEAD` of `/api/health` or
   `/api/ready` from outside the `site` list is answered with `{ ok }` or `{ ready }` alone instead of 403, so a
   platform check works without its address in the list. The default `listed` refuses it as before.
