@@ -752,6 +752,42 @@ describe("a field schema no write pipeline checks", () => {
   });
 });
 
+describe("a date range field checked with a schema for another mode", () => {
+  const collections = { news: { kind: "multi" as const, fields: { title: { type: "text" }, hours: { type: "dateRange" } } } };
+  const collectionsUi = { news: { fieldOverrides: { hours: { options: { mode: "time" } } } } };
+
+  function withSchemas(schemas: Record<string, unknown>): PresetOptions["modules"] {
+    return [
+      ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
+      { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas } },
+    ];
+  }
+
+  function mismatches(testOptions: PresetOptions): string[] {
+    return checkPreset(testOptions).problems.filter((problem) => problem.code === "preset/date-range-schema").map((problem) => problem.message);
+  }
+
+  it("reports the field when presetSchemas() was given the collection UI and definePreset() was not", () => {
+    const schemas = presetSchemas({ features: [], collections, collectionsUi });
+    const testOptions = options({ modules: withSchemas(schemas), features: [], collections, unlimitedLogin: true });
+
+    expect(mismatches(testOptions)).toEqual([
+      'preset: module "@michaelthielemann/kestrel-validate-jsonschema" checks the date range field "news.hours" with a schema for another mode or required setting than the preset derives – pass the same collectionsUi and fieldTypes to definePreset() as to presetSchemas() or presetModuleConfig()',
+    ]);
+    expect(() => definePreset(testOptions)).toThrow(/date range field "news\.hours"/);
+  });
+
+  it("reports the field when definePreset() was given the collection UI and presetSchemas() was not", () => {
+    const schemas = presetSchemas({ features: [], collections });
+    expect(mismatches(options({ modules: withSchemas(schemas), features: [], collections, collectionsUi, unlimitedLogin: true }))).toHaveLength(1);
+  });
+
+  it("stays silent when both get the same collection UI", () => {
+    const schemas = presetSchemas({ features: [], collections, collectionsUi });
+    expect(mismatches(options({ modules: withSchemas(schemas), features: [], collections, collectionsUi, unlimitedLogin: true }))).toEqual([]);
+  });
+});
+
 describe("checkPreset: module configs that do not parse or leave keys out", () => {
   const queue = "@michaelthielemann/kestrel-events-queue";
   const deliveryStatic = "@michaelthielemann/kestrel-delivery-static";

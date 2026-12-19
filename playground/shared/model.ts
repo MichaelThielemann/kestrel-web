@@ -55,6 +55,7 @@ export const contentTypes = {
       status: { type: "enum", options: ["draft", "finished", "published"], required: true, localized: true },
       period: { type: "dateRange" },
       hours: { type: "dateRange" },
+      days: { type: "dateRange" },
     },
   },
 } satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;

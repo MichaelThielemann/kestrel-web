@@ -33,7 +33,13 @@ const slotProps = computed(() => ({
 
 <template>
   <div class="ui-field" :data-invalid="error ? 'true' : undefined">
-    <label v-if="label" :for="fieldId" class="ui-field__label">
+    <div v-if="label && $slots.aside" class="ui-field__head">
+      <label :for="fieldId" class="ui-field__label">
+        {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
+      </label>
+      <span class="ui-field__aside"><slot name="aside" /></span>
+    </div>
+    <label v-else-if="label" :for="fieldId" class="ui-field__label">
       {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
     </label>
     <slot v-bind="slotProps" />
@@ -56,6 +62,19 @@ const slotProps = computed(() => ({
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
+    }
+    &__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--k-space-8);
+    }
+    &__aside {
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     &__required {
       color: var(--k-danger-text);

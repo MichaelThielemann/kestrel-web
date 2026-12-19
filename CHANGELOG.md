@@ -135,6 +135,10 @@
   is reported by `checked: false`, as any other lookup that did not finish, and the delete and trash dialogs warn that
   the use of the files or entries could not be checked.
   Upgrade rule: none; `nuxt typecheck` names code of your own that reads the field.
+- `dateRange` is the name of a built-in field type (see Added), so `defineFieldTypes()` refuses a type of your own
+  by that name and the build stops. Rename such a type in `shared/field-types.ts` and in the fields and block props
+  that name it, or move them to the built-in type.
+  Upgrade rule: `model/builtin-field-type-name` reports the declaration (manual).
 - `ready` and `limits` are reserved collection names: `definePreset()` refuses them with
   `preset/collection-name-reserved`, since the layer's own routes `GET /ready` and `GET /limits` answer before the
   collection's list route, so such a collection's list was never reached. Rename such a collection and move its stored
@@ -193,9 +197,11 @@
   `{ from, to }`, `null` for an open end. Editors enter it as two fields, From and To. `mode: "datetime"` (default)
   stores points in time in milliseconds since the epoch, entered with one shared calendar; `mode: "date"` whole days
   (From the start, To the last millisecond of its day in the site time zone); `mode: "time"` times of day as `HH:mm`
-  without a date or a zone, entered as two time fields, To after From on the same day. `fromLabel` and `toLabel`
-  rename the two fields. A required range needs both ends; the admin names a To before From on the field, the
-  backend checks the shape of the mode. `formatFieldDateRange()` renders it in the site time zone
+  without a date or a zone, entered as two time fields; a span across midnight is not a value of this mode. `fromLabel` and `toLabel`
+  rename the two fields. A required range needs both ends. In every mode To must not lie before From: the admin
+  refuses it on the field, in a collection form and in a block, and the backend through `x-kestrel-ascending`. A collection field takes its mode
+  from `collectionsUi`, so a hand-written module list passes it to `presetSchemas({ …, collectionsUi })`;
+  `definePreset()` throws `preset/date-range-schema` when the schema checks another mode. `formatFieldDateRange()` renders it in the site time zone
   (`docs/consuming-kestrel-web.md` §5, "Date ranges"; `docs/field-types.md`).
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and

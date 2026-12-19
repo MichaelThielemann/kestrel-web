@@ -18,6 +18,8 @@ const props = withDefaults(
     disabled?: boolean
     readonly?: boolean
     step?: number
+    toggleLabel?: string
+    toggleHint?: string
   }>(),
   { disabled: false, readonly: false, step: 30 },
 )
@@ -159,11 +161,11 @@ onUnmounted(() => {
             <PopoverTrigger
               class="ui-time__toggle"
               :disabled="locked"
-              :aria-label="t('timeInput.showTimes')"
+              :aria-label="toggleLabel ?? t('timeInput.showTimes')"
             >
               <UiIcon name="clock" :size="16" />
             </PopoverTrigger>
-            <template #content>{{ t('timeInput.showTimes') }}</template>
+            <template #content>{{ toggleHint ?? t('timeInput.showTimes') }}</template>
           </UiTooltip>
         </div>
       </PopoverAnchor>

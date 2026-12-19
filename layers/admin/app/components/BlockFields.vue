@@ -42,15 +42,16 @@ const subFields = computed(() =>
   localizedSubFields(Object.fromEntries(Object.entries(props.def?.fields ?? {}).map(([k, v]) => [k, asFieldDef(v)])), props.localized),
 )
 
+const hasRows = (field: string) => subFields.value[field]?.type === 'repeater'
 const fieldErrors = computed<Record<string, string>>(() => {
   const out: Record<string, string> = {}
-  for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && !e.path?.length) out[e.field] = e.message
+  for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && (!e.path?.length || !hasRows(e.field))) out[e.field] ??= e.message
   return out
 })
 const blockAlerts = computed(() =>
   (props.errors ?? []).filter((e) => (!e.field || !(e.field in subFields.value)) && !e.path?.length).map((e) => e.message),
 )
-const fieldRowErrors = computed(() => blockRowErrors(props.errors ?? []))
+const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
 const blockValues = computed(() => readonly(props.block.props))

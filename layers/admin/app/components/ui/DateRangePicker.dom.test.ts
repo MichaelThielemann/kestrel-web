@@ -36,7 +36,7 @@ function trigger(name: string): HTMLButtonElement {
 }
 
 async function openFrom(end: 'From' | 'To') {
-  trigger(`${end}: open calendar`).click()
+  trigger(`${end}: open selection`).click()
   await flushPromises()
 }
 
@@ -83,15 +83,15 @@ describe('KestrelUiDateRangePicker names', () => {
     const { from, to } = ends(wrapper)
     expect(nameOf(from.element)).toBe('From')
     expect(nameOf(to.element)).toBe('To')
-    expect(trigger('From: open calendar').getAttribute('aria-haspopup')).toBe('dialog')
-    expect(trigger('To: open calendar').getAttribute('aria-expanded')).toBe('false')
+    expect(trigger('From: open selection').getAttribute('aria-haspopup')).toBe('dialog')
+    expect(trigger('To: open selection').getAttribute('aria-expanded')).toBe('false')
   })
 
   it('takes custom end labels and an outer label by id', async () => {
     const wrapper = await mountRange({ precision: 'date', modelValue: null, ariaLabel: undefined, labelledby: 'outer', fromLabel: 'Start', toLabel: 'Finish', fromId: 'start-input' })
     expect(wrapper.get('.ui-daterange').attributes('aria-labelledby')).toBe('outer')
     expect(nameOf(ends(wrapper).from.element)).toBe('Start')
-    expect(trigger('Finish: open calendar')).toBeTruthy()
+    expect(trigger('Finish: open selection')).toBeTruthy()
     expect(document.getElementById('start-input')).not.toBeNull()
   })
 
@@ -100,7 +100,8 @@ describe('KestrelUiDateRangePicker names', () => {
     await openFrom('To')
     expect(content()?.getAttribute('role')).toBe('dialog')
     expect(content()?.getAttribute('aria-label')).toBe('To: choose a date')
-    expect(trigger('To: open calendar').getAttribute('aria-expanded')).toBe('true')
+    expect(trigger('To: open selection').getAttribute('aria-expanded')).toBe('true')
+    expect(content()?.querySelector('.ui-daterange__popover-label')?.textContent).toBe('To')
   })
 })
 
@@ -169,7 +170,7 @@ describe('KestrelUiDateRangePicker for dates', () => {
     focused?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(content()).toBeNull()
-    expect(document.activeElement).toBe(trigger('To: open calendar'))
+    expect(document.activeElement).toBe(trigger('To: open selection'))
   })
 })
 
@@ -259,8 +260,8 @@ describe('KestrelUiDateRangePicker states', () => {
   it('disables both ends and both calendar buttons', async () => {
     const wrapper = await mountRange({ precision: 'date', modelValue: null, disabled: true })
     for (const end of Object.values(ends(wrapper))) expect(end.attributes('data-disabled')).toBeDefined()
-    expect(trigger('From: open calendar').disabled).toBe(true)
-    expect(trigger('To: open calendar').disabled).toBe(true)
+    expect(trigger('From: open selection').disabled).toBe(true)
+    expect(trigger('To: open selection').disabled).toBe(true)
   })
 
   it('shows a read-only range without the buttons that change it', async () => {
@@ -296,7 +297,8 @@ describe('KestrelUiDateRangePicker for times of day', () => {
     expect(wrapper.get('.ui-daterange').attributes('aria-label')).toBe('Opening hours')
     expect(timeInput('From').value).toBe('09:00')
     expect(timeInput('To').value).toBe('17:30')
-    expect(document.body.querySelector('button[aria-label$="open calendar"]')).toBeNull()
+    expect(document.body.querySelector('.ui-datepicker__calendar')).toBeNull()
+    expect([...document.body.querySelectorAll('.ui-time__toggle')].map((button) => button.getAttribute('aria-label'))).toEqual(['From: open selection', 'To: open selection'])
   })
 
   it('writes each typed end as HH:mm', async () => {

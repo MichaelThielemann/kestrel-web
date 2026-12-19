@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateRangeDisplay, dateRangeProblem, dateRangeToText, textToDateRange } from './date-range-value'
+import { dateRangeDisplay, dateRangeDuration, dateRangeProblem, dateRangeToText, textToDateRange } from './date-range-value'
 
 const BERLIN = 'Europe/Berlin'
 const NOV_24_MIDNIGHT_BERLIN = Date.UTC(2026, 10, 23, 23, 0)
@@ -60,9 +60,9 @@ describe('dateRangeProblem', () => {
     expect(dateRangeProblem({ from: 1, to: 2 }, true, 'datetime')).toBeNull()
   })
 
-  it('wants the end of a time range after its start, on the same day', () => {
+  it('wants the end of a time range not before its start, on the same day', () => {
     expect(dateRangeProblem({ from: '09:00', to: '17:30' }, true, 'time')).toBeNull()
-    expect(dateRangeProblem({ from: '09:00', to: '09:00' }, false, 'time')).toBe('order')
+    expect(dateRangeProblem({ from: '09:00', to: '09:00' }, false, 'time')).toBeNull()
     expect(dateRangeProblem({ from: '22:00', to: '02:00' }, false, 'time')).toBe('order')
     expect(dateRangeProblem({ from: '09:00', to: null }, false, 'time')).toBeNull()
     expect(dateRangeProblem({ from: 1_000, to: null }, false, 'time')).toBe('invalid')
@@ -87,5 +87,35 @@ describe('a time-of-day range', () => {
 
   it('is written as the stored times', () => {
     expect(dateRangeDisplay({ from: '09:00', to: '17:30' }, 'de-DE', 'time', null)).toMatch(/^09:00\s?–\s?17:30/)
+  })
+})
+
+describe('dateRangeDuration', () => {
+  it('counts the days of a date range, the first and the last included', () => {
+    expect(dateRangeDuration({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'de', 'date')).toBe('5 Tage')
+    expect(dateRangeDuration({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_24_MIDNIGHT_BERLIN + 86_400_000 - 1 }, 'en', 'date')).toBe('1 day')
+  })
+
+  it('counts a range across the change to summer time as whole days', () => {
+    const march28 = Date.UTC(2026, 2, 27, 23, 0)
+    const march29End = Date.UTC(2026, 2, 29, 22, 0) - 1
+    expect(dateRangeDuration({ from: march28, to: march29End }, 'en', 'date')).toBe('2 days')
+  })
+
+  it('writes the hours and minutes of a time-of-day range', () => {
+    expect(dateRangeDuration({ from: '09:00', to: '17:30' }, 'de', 'time')).toBe('8 Std. 30 Min.')
+    expect(dateRangeDuration({ from: '09:00', to: '12:00' }, 'en', 'time')).toBe('3 hr')
+  })
+
+  it('writes days, hours and minutes of a range with times', () => {
+    const from = Date.UTC(2026, 10, 24, 8, 30)
+    expect(dateRangeDuration({ from, to: from + ((4 * 24 + 8) * 60 + 30) * 60_000 }, 'de', 'datetime')).toBe('4 Tage 8 Std. 30 Min.')
+  })
+
+  it('gives nothing for an open end, a reversed or empty range and an unreadable value', () => {
+    expect(dateRangeDuration({ from: '09:00', to: null }, 'en', 'time')).toBeNull()
+    expect(dateRangeDuration({ from: '17:30', to: '09:00' }, 'en', 'time')).toBeNull()
+    expect(dateRangeDuration({ from: 5, to: 5 }, 'en', 'datetime')).toBeNull()
+    expect(dateRangeDuration('soon', 'en', 'datetime')).toBeNull()
   })
 })

@@ -2,7 +2,6 @@
 
 @mixin ui-daterange {
   .ui-daterange {
-    &__anchor { display: none; }
     &__ends {
       display: flex;
       flex-wrap: wrap;
@@ -21,7 +20,20 @@
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
     }
-    &__field[data-active]:not([aria-invalid='true'], [data-warning], [data-disabled]) { border-color: var(--k-accent); }
+    &__field[data-active]:not([aria-invalid='true'], [data-warning], [data-disabled]) {
+      &,
+      &:hover {
+        border-color: var(--k-accent);
+        box-shadow: inset 0 0 0 var(--k-line) var(--k-accent);
+      }
+    }
+    &__popover-label {
+      margin-block-end: var(--k-space-4);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      font-weight: var(--k-weight-semibold);
+      line-height: var(--k-leading-sm);
+    }
   }
   .ui-datepicker__cell.ui-daterange__cell {
     &[data-range-start],

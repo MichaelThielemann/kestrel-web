@@ -26,6 +26,13 @@ describe('conflictValueText', () => {
 })
 
 describe('conflictValuePair', () => {
+  it('shows two date ranges as their texts, without naming their parts', () => {
+    const pair = conflictValuePair(t, 'en', field('dateRange', { mode: 'time' }), { from: '09:00', to: '17:00' }, { from: '09:00', to: '18:00' })
+    expect(pair.difference).toBeNull()
+    expect(pair.stored).toMatch(/9:00.*5:00/)
+    expect(pair.mine).toMatch(/9:00.*6:00/)
+  })
+
   it('shows short values as they are', () => {
     expect(conflictValuePair(t, 'en', field('text'), 'Theirs', 'Mine')).toEqual({ stored: 'Theirs', mine: 'Mine', difference: null })
   })

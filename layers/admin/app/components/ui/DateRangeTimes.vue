@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import UiTimeInput from './TimeInput.vue'
+import { useT } from '#kestrel-admin/composables/useT'
 import type { DateRangeValue, RangeEnd } from '../../utils/date-range'
 
 const props = defineProps<{
@@ -14,6 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ set: [end: RangeEnd, time: string | null], invalid: [end: RangeEnd, invalid: boolean] }>()
 
+const { t } = useT()
 const ENDS: readonly RangeEnd[] = ['from', 'to']
 const ids: Record<RangeEnd, string> = { from: useId(), to: useId() }
 
@@ -33,6 +35,8 @@ function inputId(end: RangeEnd): string {
         :readonly="readonly"
         :aria-invalid="invalid === true || invalid === end ? 'true' : undefined"
         :aria-required="required || undefined"
+        :toggle-label="t('dateRange.openCalendar', { label: labels[end] })"
+        :toggle-hint="t('dateRange.openHint')"
         @update:model-value="(time: string | null | undefined) => emit('set', end, time ?? null)"
         @invalid="emit('invalid', end, $event)"
       />

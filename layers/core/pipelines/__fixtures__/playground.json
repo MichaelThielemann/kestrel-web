@@ -99,6 +99,7 @@
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
+      "validate.check:blog.days",
       "validate.check:blog.hours",
       "validate.check:blog.period",
       {
@@ -766,6 +767,7 @@
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
+      "validate.check:blog.days",
       "validate.check:blog.hours",
       "validate.check:blog.period",
       {
@@ -996,6 +998,7 @@
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
+      "validate.check:blog.days",
       "validate.check:blog.hours",
       "validate.check:blog.period",
       {

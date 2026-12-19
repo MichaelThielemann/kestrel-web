@@ -21,6 +21,7 @@ const KNOWN = [
   'must match format "uri"',
   'must be equal to one of the allowed values',
   'must be null',
+  'must pass "x-kestrel-ascending" keyword validation',
 ]
 
 describe('humanizeSchemaMessage', () => {
@@ -50,6 +51,11 @@ describe('humanizeSchemaMessage', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 2 items')).toBe('Add at least 2 items.')
     expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 1 items')).toBe('Höchstens 1 Eintrag verwenden.')
     expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 Einträge verwenden.')
+  })
+
+  it('words a range whose end lies before its start as the date range field does', () => {
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must pass "x-kestrel-ascending" keyword validation')).toBe('Das Ende darf nicht vor dem Beginn liegen.')
+    expect(humanizeSchemaMessage(t, 'en', "must not be before 'from'")).toBe('The end must not be before the start.')
   })
 
   it('leaves unknown messages untouched', () => {

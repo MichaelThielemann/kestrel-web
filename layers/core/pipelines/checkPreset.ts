@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { isRecord, isWritten, parsedConfigOf, valueOf } from "./module-config";
 import { definePipeline as defineRawPipeline, isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
@@ -6,7 +7,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../module-registry";
 import type { Workflow } from "../app/types/kestrel";
-import { customFieldTypes, htmlFieldsOf } from "../field-types";
+import { customFieldTypes, fieldTypeSchemas, htmlFieldsOf } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { appendRelay, applyFeaturePatches, emitEntryIndex, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
 import type { GroupSignature, Patch, PresetEntry } from "./compose";
@@ -630,6 +631,24 @@ function uncheckedFieldSchemas(
   return unchecked;
 }
 
+function dateRangeSchemaMismatches(
+  modules: readonly { use: string; config?: unknown }[],
+  collections: Record<string, CollectionModel>,
+  fieldTypes: FieldTypes,
+  collectionsUi: PresetOptions["collectionsUi"],
+): string[] {
+  const expected = fieldTypeSchemas(collections, fieldTypes, collectionsUi);
+  const dateRanges = Object.entries(customFieldTypes(collections, fieldTypes))
+    .flatMap(([collection, fields]) => Object.entries(fields).filter(([, type]) => type === "dateRange").map(([field]) => `${collection}.${field}`));
+  const configured = modules
+    .filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE)
+    .map((entry) => schemasOf(effectiveModuleConfig(entry)) ?? {});
+  return dateRanges.filter((key) => configured.some((schemas) => {
+    const schema = schemas[key];
+    return schema !== undefined && typeof schema !== "string" && !isDeepStrictEqual(schema, expected[key]);
+  }));
+}
+
 function isSlugField(field: unknown): boolean {
   return field === "slug" || (typeof field === "object" && field !== null && "type" in field && field.type === "slug");
 }
@@ -1094,6 +1113,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       code: "preset/unchecked-field-schema",
       pipeline,
       message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has a schema for "${key}", but pipeline "${pipeline}" never runs "validate.check:${key}" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
+    });
+  }
+
+  for (const key of dateRangeSchemaMismatches(options.modules, collections, options.fieldTypes ?? {}, options.collectionsUi)) {
+    sink.report({
+      code: "preset/date-range-schema",
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks the date range field "${key}" with a schema for another mode or required setting than the preset derives – pass the same collectionsUi and fieldTypes to definePreset() as to presetSchemas() or presetModuleConfig()`,
     });
   }
 

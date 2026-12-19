@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useId, type ShallowRef } from 'vue'
-import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent, PopoverArrow } from 'reka-ui'
+import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
 import { getLocalTimeZone, type DateValue } from '@internationalized/date'
 import UiIcon from './Icon.vue'
+import UiTooltip from './Tooltip.vue'
 import UiDateRangeCalendar from './DateRangeCalendar.vue'
 import UiDateRangeTimes from './DateRangeTimes.vue'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
@@ -50,9 +51,7 @@ const open = ref(false)
 const active = ref<RangeEnd>('from')
 let opener: RangeEnd = 'from'
 let interactedOutside = false
-const endEls: Record<RangeEnd, ShallowRef<HTMLElement | null>> = { from: shallowRef(null), to: shallowRef(null) }
 const triggerEls: Record<RangeEnd, ShallowRef<HTMLElement | null>> = { from: shallowRef(null), to: shallowRef(null) }
-const anchor = computed(() => endEls[active.value].value ?? undefined)
 const contentLabel = computed(() => (props.precision === 'date'
   ? t('dateRange.chooseDate', { label: labelOf(active.value) })
   : t('dateRange.chooseDateTime', { label: labelOf(active.value) })))
@@ -135,9 +134,9 @@ function returnFocus(event: Event) {
       @invalid="(end, invalid) => emit('invalid', end, invalid)"
     />
     <PopoverRoot v-else v-model:open="open">
-      <PopoverAnchor :reference="anchor" class="ui-daterange__anchor" />
+      <PopoverAnchor as-child>
       <div class="ui-daterange__ends">
-        <div v-for="end in ENDS" :key="end" :ref="(el) => setEl(endEls, end, el)" class="ui-daterange__end">
+        <div v-for="end in ENDS" :key="end" class="ui-daterange__end">
           <span :id="labelIds[end]" class="ui-daterange__label">{{ labelOf(end) }}</span>
           <DateFieldRoot
             :id="end === 'from' ? fromId : undefined"
@@ -158,6 +157,7 @@ function returnFocus(event: Event) {
             <span class="ui-datepicker__segments">
               <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
             </span>
+            <UiTooltip>
             <button
               :ref="(el) => setEl(triggerEls, end, el)"
               type="button"
@@ -169,9 +169,12 @@ function returnFocus(event: Event) {
               :disabled="disabled"
               @click="toggle(end)"
             ><UiIcon name="calendar" :size="16" /></button>
+              <template #content>{{ t('dateRange.openHint') }}</template>
+            </UiTooltip>
           </DateFieldRoot>
         </div>
       </div>
+      </PopoverAnchor>
       <PopoverPortal :to="portalTarget">
         <PopoverContent
           :id="contentId"
@@ -184,7 +187,7 @@ function returnFocus(event: Event) {
           @close-auto-focus="returnFocus"
           @interact-outside="onInteractOutside"
         >
-          <PopoverArrow class="ui-datepicker__arrow" />
+          <p class="ui-daterange__popover-label" aria-hidden="true">{{ labelOf(active) }}</p>
           <UiDateRangeCalendar
             :value="range"
             :active-end="active"

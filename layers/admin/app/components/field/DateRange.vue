@@ -7,13 +7,15 @@ import { joinHints } from '../../utils/field-hint'
 import { resolveLocalized } from '../../utils/localized'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
-import { dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
+import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
 
 const model = defineModel<unknown>()
+const viewOnly = useViewOnly()
 
 const mode = computed(() => dateRangeMode(props.field))
 const labels = computed(() => {
@@ -30,6 +32,7 @@ const zoneBlocks = computed(() => zone.state === 'unknown' && mode.value !== 'ti
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
 const notice = computed(() => (zoneBlocks.value ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
 const typedInvalid = reactive({ from: false, to: false })
+const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
   get: () => (zoneBlocks.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, zoneName)),
@@ -51,11 +54,13 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
 
 <template>
   <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid.from || typedInvalid.to ? null : error" :required="required">
+    <template v-if="duration" #aside>{{ duration }}</template>
     <template #default="f">
       <UiDateRangePicker
         v-model="text"
         :precision="mode"
-        :disabled="disabled || zoneBlocks"
+        :disabled="(disabled && !viewOnly) || zoneBlocks"
+        :readonly="viewOnly"
         :aria-label="name"
         :from-label="labels.from"
         :to-label="labels.to"

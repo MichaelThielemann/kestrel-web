@@ -7,7 +7,9 @@ import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 vi.mock('#kestrel/field-types', () => ({ default: {} }))
+const blocks = vi.hoisted(() => ({ definitions: [] as unknown[] }))
 vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [] }))
+vi.mock('#kestrel-admin/composables/useBlocks', () => ({ useBlocks: () => ({ blocks: { value: blocks.definitions } }) }))
 vi.mock('#kestrel/block-images', () => ({ blockImages: {} }))
 
 const fieldsDef: Record<string, SerializedField> = {
@@ -122,5 +124,32 @@ describe('useEditFormValidation', () => {
     expect(validation.validateAll()).toBe(false)
     expect(validation.errors.title).toBe('Muss mindestens 10.000 Zeichen lang sein.')
     expect(validation.errors.count).toBe('Muss mindestens 1,5 sein.')
+  })
+})
+
+describe('useEditFormValidation for blocks', () => {
+  const hours = field('dateRange', { options: { mode: 'time' } })
+  const heading = field('text', { required: true })
+  blocks.definitions.push({ name: 'event', label: 'Event', fields: { heading, hours } })
+
+  function blockSetup(props: Record<string, unknown>) {
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'b1', type: 'event', props }] })
+    return useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
+  }
+
+  it('refuses a block whose time range ends before it starts', () => {
+    const validation = blockSetup({ heading: 'Open day', hours: { from: '17:30', to: '09:00' } })
+
+    expect(validation.validateBlocksClientSide()).toBe(false)
+    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'hours', message: 'The end must not be before the start.' }])
+  })
+
+  it('lets the block go again once the range is in order', () => {
+    const props = reactive<Record<string, unknown>>({ heading: 'Open day', hours: { from: '17:30', to: '09:00' } })
+    const validation = blockSetup(props)
+    validation.validateBlocksClientSide()
+
+    props.hours = { from: '09:00', to: '17:30' }
+    expect(validation.validateBlocksClientSide()).toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const props = defineProps({
   heading: textField({ required: true, label: { en: 'Heading', de: 'Überschrift' } }),
-  period: dateRangeField({ label: { en: 'Period', de: 'Zeitraum' } }),
+  period: dateRangeField({ required: true, label: { en: 'Period', de: 'Zeitraum' } }),
   days: dateRangeField({ mode: 'date', label: { en: 'Opening days', de: 'Öffnungstage' }, fromLabel: { en: 'Opens', de: 'Öffnet' }, toLabel: { en: 'Closes', de: 'Schließt' } }),
   hours: dateRangeField({ mode: 'time', label: { en: 'Opening hours', de: 'Öffnungszeiten' } }),
 })

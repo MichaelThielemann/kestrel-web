@@ -37,6 +37,14 @@ describe('BlockFields', () => {
     expect(rows[1]!.findAll('.ui-field-cell')).toHaveLength(1)
   })
 
+  it('names a server problem inside a field without rows at the field itself, once', async () => {
+    const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { period: { type: 'dateRange', required: true, unique: false } } }
+    const errors = [{ field: 'period', path: ['from'], message: 'This field is required.' }, { field: 'period', path: ['to'], message: 'This field is required.' }]
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', errors } })
+
+    expect(wrapper.findAll('.ui-field__error').map((error) => error.text())).toEqual(['This field is required.'])
+  })
+
   it('titles a block without a label by its humanized type', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block: { id: 'b2', type: 'call_to_action', props: {} }, def: undefined, locale: 'en' } })
 

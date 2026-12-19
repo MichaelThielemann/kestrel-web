@@ -80,7 +80,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
         post: operations["restoreBlogRevision"];
         delete?: never;
         options?: never;
@@ -967,7 +967,7 @@ export interface paths {
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listBlog"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createBlog"];
         delete?: never;
         options?: never;
@@ -990,7 +990,7 @@ export interface paths {
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateBlog"];
         trace?: never;
     };
@@ -1961,6 +1961,7 @@ export interface components {
                 blockAliases?: unknown | null;
                 body?: unknown | null;
                 createdAt: number;
+                days?: unknown | null;
                 hours?: unknown | null;
                 id: string;
                 period?: unknown | null;
@@ -1987,6 +1988,7 @@ export interface components {
                     [key: string]: boolean;
                 };
                 body?: unknown | null;
+                days?: unknown | null;
                 hours?: unknown | null;
                 id: string;
                 period?: unknown | null;
@@ -2239,6 +2241,7 @@ export interface components {
             blockAliases?: unknown | null;
             body?: unknown | null;
             createdAt: number;
+            days?: unknown | null;
             hours?: unknown | null;
             id: string;
             period?: unknown | null;
@@ -2262,6 +2265,7 @@ export interface components {
                 [key: string]: boolean;
             };
             body?: unknown | null;
+            days?: unknown | null;
             hours?: unknown | null;
             id: string;
             period?: unknown | null;
@@ -2360,6 +2364,7 @@ export interface components {
             blockAliases?: unknown | null;
             body?: unknown | null;
             createdAt: number;
+            days?: unknown | null;
             hours?: unknown | null;
             id: string;
             period?: unknown | null;
@@ -2393,6 +2398,7 @@ export interface components {
                 [key: string]: boolean;
             };
             body?: unknown | null;
+            days?: unknown | null;
             hours?: unknown | null;
             id: string;
             period?: unknown | null;
@@ -2726,6 +2732,7 @@ export interface operations {
                             blockAliases?: unknown | null;
                             body?: unknown | null;
                             createdAt: number;
+                            days?: unknown | null;
                             hours?: unknown | null;
                             id: string;
                             period?: unknown | null;
@@ -2823,6 +2830,7 @@ export interface operations {
                         blockAliases?: unknown | null;
                         body?: unknown | null;
                         createdAt: number;
+                        days?: unknown | null;
                         hours?: unknown | null;
                         id: string;
                         period?: unknown | null;
@@ -3211,6 +3219,7 @@ export interface operations {
                 "application/json": {
                     blockAliases?: unknown | null;
                     body?: unknown | null;
+                    days?: unknown | null;
                     hours?: unknown | null;
                     /** @enum {string} */
                     locale?: "de" | "en";
@@ -3254,6 +3263,7 @@ export interface operations {
                         blockAliases?: unknown | null;
                         body?: unknown | null;
                         createdAt: number;
+                        days?: unknown | null;
                         hours?: unknown | null;
                         id: string;
                         period?: unknown | null;
@@ -8058,6 +8068,7 @@ export interface operations {
                 "application/json": {
                     blockAliases?: unknown | null;
                     body?: unknown | null;
+                    days?: unknown | null;
                     hours?: unknown | null;
                     /** @enum {string} */
                     locale?: "de" | "en";
@@ -8102,6 +8113,7 @@ export interface operations {
                         blockAliases?: unknown | null;
                         body?: unknown | null;
                         createdAt: number;
+                        days?: unknown | null;
                         hours?: unknown | null;
                         id: string;
                         period?: unknown | null;
@@ -8363,6 +8375,7 @@ export interface operations {
                 "application/json": {
                     blockAliases?: unknown | null;
                     body?: unknown | null;
+                    days?: unknown | null;
                     hours?: unknown | null;
                     /** @enum {string} */
                     locale?: "de" | "en";
@@ -8406,6 +8419,7 @@ export interface operations {
                         blockAliases?: unknown | null;
                         body?: unknown | null;
                         createdAt: number;
+                        days?: unknown | null;
                         hours?: unknown | null;
                         id: string;
                         period?: unknown | null;
@@ -8530,6 +8544,7 @@ export interface operations {
                         blockAliases?: unknown | null;
                         body?: unknown | null;
                         createdAt: number;
+                        days?: unknown | null;
                         hours?: unknown | null;
                         id: string;
                         period?: unknown | null;

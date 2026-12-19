@@ -136,7 +136,7 @@ describe("presetModuleConfig with the playground inputs", () => {
         use: "@michaelthielemann/kestrel-references-default",
         ...preset({
           targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } },
-          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
+          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),
       },

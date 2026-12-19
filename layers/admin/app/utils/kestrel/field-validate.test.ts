@@ -79,11 +79,11 @@ describe('validateField for a date range field', () => {
     expect(validateField(range(true), { from: null, to: 1_000 })).toEqual({ key: 'validation.dateRangeBothEnds' })
   })
 
-  it('wants the end of a time range after its start', () => {
+  it('refuses the end of a time range before its start, also across midnight', () => {
     const hours = boundaryCast<FieldDef>({ type: 'dateRange', required: false, unique: false, options: { mode: 'time' } }, 'json')
     expect(validateField(hours, { from: '09:00', to: '17:00' })).toBeNull()
-    expect(validateField(hours, { from: '17:00', to: '17:00' })).toEqual({ key: 'validation.timeRangeOrder' })
-    expect(validateField(hours, { from: '22:00', to: '02:00' })).toEqual({ key: 'validation.timeRangeOrder' })
+    expect(validateField(hours, { from: '17:00', to: '17:00' })).toBeNull()
+    expect(validateField(hours, { from: '22:00', to: '02:00' })).toEqual({ key: 'validation.dateRangeOrder' })
     expect(validateField(hours, { from: 1_000, to: null })).toEqual({ key: 'validation.invalidDateTime' })
   })
 

@@ -52,8 +52,9 @@ export default defineCollectionsUi({
       { kind: "row", fields: ["slug", "status"], tracks: [2, 1] },
       { kind: "row", fields: ["period"], tracks: [1] },
       { kind: "row", fields: ["hours"], tracks: [1] },
+      { kind: "row", fields: ["days"], tracks: [1] },
     ],
-    fieldLabels: { title: { en: "Title", de: "Titel" }, slug: "Slug", status: "Status", period: { en: "Event period", de: "Veranstaltungszeitraum" }, hours: { en: "Opening hours", de: "Öffnungszeiten" }, body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
+    fieldLabels: { title: { en: "Title", de: "Titel" }, slug: "Slug", status: "Status", period: { en: "Event period", de: "Veranstaltungszeitraum" }, hours: { en: "Opening hours", de: "Öffnungszeiten" }, days: { en: "Market days", de: "Markttage" }, body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
     editorOwned: ["body", "seo"],
     fieldOverrides: {
       title: { hint: { en: "Shown in the browser tab and in search results.", de: "Erscheint im Browser-Tab und in den Suchergebnissen." } },
@@ -69,6 +70,7 @@ export default defineCollectionsUi({
         },
       },
       hours: { options: { mode: "time" } },
+      days: { options: { mode: "date", fromLabel: { en: "First day", de: "Erster Tag" }, toLabel: { en: "Last day", de: "Letzter Tag" } } },
     },
   },
 }, contentTypes);

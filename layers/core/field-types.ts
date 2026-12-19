@@ -1,5 +1,7 @@
 import { boundaryCast } from "./app/utils/cast";
-import { ADMIN_FIELD_TYPES } from "./field-type-names";
+import { ADMIN_FIELD_TYPES, BUILTIN_FIELD_TYPE_NAMES } from "./field-type-names";
+
+export { BUILTIN_FIELD_TYPE_NAMES };
 import type { FieldType, SerializedBlock, SerializedField } from "./app/types/kestrel";
 
 export const STORAGE_FIELD_TYPES = ["text", "richtext", "number", "boolean", "date", "slug", "json", "enum", "ref"] as const;
@@ -23,6 +25,9 @@ export type CustomFieldTypes = Record<string, Record<string, string>>;
 
 const FIELD_TYPE_NAME_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
 
+/** The names of the field types kestrel-web builds in on top of the storage types. */
+export type BuiltinFieldType = (typeof BUILTIN_FIELD_TYPE_NAMES)[number];
+
 /** What a `dateRange` field holds: points in time with or without the time of day, or times of day without a date. */
 export type DateRangeMode = "datetime" | "date" | "time";
 
@@ -37,21 +42,15 @@ export function dateRangeMode(options: unknown): DateRangeMode {
 
 /**
  * The JSON Schema of a `dateRange` value: numbers for `datetime` and `date`, `HH:mm` texts for `time`; `required`
- * makes both ends mandatory. JSON Schema cannot compare the two ends, so the order of the ends is not part of it.
+ * makes both ends mandatory. `x-kestrel-ascending` of `kestrel-validate-jsonschema` refuses a `to` before `from`.
  */
 export function dateRangeSchema(required = false, mode: DateRangeMode = "datetime"): Record<string, unknown> {
   const value = mode === "time" ? { type: "string", pattern: TIME_OF_DAY_PATTERN } : { type: "number" };
   const end = required ? value : { anyOf: [value, { type: "null" }] };
-  return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false };
+  return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false, "x-kestrel-ascending": ["from", "to"] };
 }
 
-/**
- * The field types kestrel-web builds in on top of the content module's storage types. A collection field names one
- * like a type of its own declaration; `defineFieldTypes` refuses their names.
- */
-/** The names of the field types kestrel-web builds in on top of the storage types. */
-export type BuiltinFieldType = "dateRange";
-
+/** The definition of each built-in field type, its storage type, schema and empty value. */
 export const BUILTIN_FIELD_TYPES: Record<BuiltinFieldType, FieldTypeDefinition> = {
   dateRange: { storage: "json", schema: dateRangeSchema(), empty: { from: null, to: null } },
 };

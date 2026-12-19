@@ -29,7 +29,6 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
   if (fieldIs(field, 'dateRange')) {
     const mode = dateRangeMode(field)
     const problem = dateRangeProblem(value, !!field.required, mode)
-    if (problem === 'order' && mode === 'time') return { key: 'validation.timeRangeOrder' }
     return problem === null ? null : DATE_RANGE_PROBLEMS[problem]
   }
   if (isEmptyValue(value)) {

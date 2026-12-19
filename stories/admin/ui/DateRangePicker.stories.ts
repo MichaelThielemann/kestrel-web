@@ -73,6 +73,8 @@ export const TimeOfDayNarrow: Story = {
     template: '<div style="width: 288px"><DateRangePicker v-bind="args" v-model="value" /></div>',
   }),
 };
+export const TimeOfDayReadOnly: Story = { ...TimeOfDayNarrow, args: { ...TimeOfDayNarrow.args, readonly: true } };
+export const TimeOfDayDisabled: Story = { ...TimeOfDayNarrow, args: { ...TimeOfDayNarrow.args, disabled: true } };
 export const Open: Story = {
   play: ({ canvasElement }) => {
     canvasElement.querySelector<HTMLElement>(".ui-datepicker__trigger")?.click();

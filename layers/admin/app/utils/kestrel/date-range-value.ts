@@ -87,10 +87,43 @@ export function dateRangeProblem(value: unknown, required: boolean, mode: DateRa
   if (from === null && to === null) return required ? 'required' : null
   if (from === null || to === null) return required ? 'bothEnds' : null
   const before = typeof from === 'number' && typeof to === 'number' ? to < from : String(to) < String(from)
-  return before || (mode === 'time' && to === from) ? 'order' : null
+  return before ? 'order' : null
 }
 
 /** A range as text in `lang`, in `zone` or, for `null`, in the runtime's zone the field enters it in; empty without a readable end. */
 export function dateRangeDisplay(value: unknown, lang: string, mode: DateRangeMode, zone: string | null): string {
   return formatFieldDateRange(value, lang, mode, undefined, zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+}
+
+const MINUTE = 60_000
+const DAY = 86_400_000
+
+function minutesOfDay(time: string): number {
+  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+}
+
+function unit(lang: string, unit: 'day' | 'hour' | 'minute', value: number): string {
+  return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: unit === 'day' ? 'long' : 'short' }).format(value)
+}
+
+/**
+ * How long a range lasts, in `lang`: whole days in mode `date` ("5 days"), otherwise days, hours and minutes
+ * ("8 hr 30 min"). `null` unless both ends are set and To lies after From.
+ */
+export function dateRangeDuration(value: unknown, lang: string, mode: DateRangeMode): string | null {
+  if (!isDateRange(value, mode) || value.from === null || value.to === null || dateRangeProblem(value, false, mode) !== null) return null
+  const { from, to } = value
+  if (mode === 'date') {
+    const days = Math.round((Number(to) + 1 - Number(from)) / DAY)
+    return days > 0 ? unit(lang, 'day', days) : null
+  }
+  const minutes = typeof from === 'string' && typeof to === 'string' ? minutesOfDay(to) - minutesOfDay(from) : Math.round((Number(to) - Number(from)) / MINUTE)
+  if (minutes <= 0) return null
+  const parts: string[] = []
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  if (days > 0) parts.push(unit(lang, 'day', days))
+  if (hours > 0) parts.push(unit(lang, 'hour', hours))
+  if (minutes % 60 > 0) parts.push(unit(lang, 'minute', minutes % 60))
+  return parts.join(' ')
 }

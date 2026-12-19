@@ -3,7 +3,7 @@ import { boundaryCast } from "#kestrel/cast";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { blockSchema } from "./block-schema";
-import { customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, stampBlockFieldTypes } from "./field-types";
+import { BUILTIN_FIELD_TYPE_NAMES, BUILTIN_FIELD_TYPES, customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, stampBlockFieldTypes } from "./field-types";
 import type { FieldTypes } from "./field-types";
 import type { SerializedBlock } from "./app/types/kestrel";
 
@@ -121,6 +121,11 @@ describe("blockSchema with declared field types", () => {
 });
 
 describe("the built-in dateRange type", () => {
+  it("is the one built-in type, with a definition, and defineFieldTypes() refuses its name", () => {
+    expect([...BUILTIN_FIELD_TYPE_NAMES]).toEqual(Object.keys(BUILTIN_FIELD_TYPES));
+    for (const name of BUILTIN_FIELD_TYPE_NAMES) expect(() => defineFieldTypes({ [name]: { storage: "json", schema: {} } })).toThrow("is a built-in field type");
+  });
+
   const events = {
     events: { kind: "multi" as const, fields: { title: { type: "text" }, period: { type: "dateRange" }, run: { type: "dateRange", required: true } } },
   };

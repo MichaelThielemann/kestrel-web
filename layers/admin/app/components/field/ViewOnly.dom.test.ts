@@ -7,6 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { viewOnlyKey } from '../../composables/useViewOnly'
 import FieldBoolean from './Boolean.vue'
 import FieldChoice from './Choice.vue'
+import FieldDateRange from './DateRange.vue'
 import FieldLink from './Link.vue'
 import FieldNumber from './Number.vue'
 import FieldRepeater from './Repeater.vue'
@@ -29,6 +30,13 @@ async function mountViewOnly(component: Component, props: Record<string, unknown
 }
 
 describe('fields shown to a reader who may not write', () => {
+  it('shows a date range read-only, without the buttons that change it', async () => {
+    const wrapper = await mountViewOnly(FieldDateRange, { field: field({ type: 'dateRange', required: false, options: { mode: 'time' } }), name: 'Opening hours', locale: 'en', disabled: true, modelValue: { from: '09:00', to: '17:30' } })
+    const inputs = wrapper.findAll('input')
+    expect(inputs.map((input) => (input.element as HTMLInputElement).value)).toEqual(['09:00', '17:30'])
+    expect(inputs.every((input) => input.attributes('readonly') !== undefined && input.attributes('disabled') === undefined)).toBe(true)
+  })
+
   it('shows a single choice as read-only text like the other read-only values, without chips and without a required marker', async () => {
     const wrapper = await mountViewOnly(FieldChoice, { field: field({ type: 'choice', options: { choices } }), name: 'Colour', locale: 'en', modelValue: 'blue' })
     const input = wrapper.get('input')

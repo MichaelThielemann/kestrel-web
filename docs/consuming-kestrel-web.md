@@ -452,7 +452,7 @@ rather than booting with something plausible.
   `backoffSeconds` instead of `indexesDelayMs` (§4, "`delivery` and the pages that show a change").
 - **`events-queue.relayPipelines`, `lanes` and `delayMs`** — `relayPipelinesFor(features)`,
   `lanesFor(features)` and `delaysFor(features)` (§4).
-- **`validate-jsonschema.schemas`** — `presetSchemas({ features, collections })`, with `watch` on
+- **`validate-jsonschema.schemas`** — `presetSchemas({ features, collections, collectionsUi, fieldTypes })`, with `watch` on
   outside production.
 - **`authz-roles.anonymousFields`** — which fields of each answer a caller without a session receives,
   from the content model, the features and `roles.anonymous` (§4, "What a visitor without a session
@@ -1894,16 +1894,17 @@ and To. `mode` says what the ends are:
 - `"date"`: whole days, entered with the shared calendar. From is stored as the start of its day and To as the last
   millisecond of its day, both in the site time zone, so a range of one day runs from 00:00 to 23:59:59.999.
 - `"time"`: two times of day such as opening hours, stored as `"HH:mm"` texts without a date and without a time
-  zone, entered as two time fields without a calendar. To must lie after From on the same day: a range across
-  midnight (22:00 to 02:00) is refused.
+  zone, entered as two time fields without a calendar. Both lie on one day: a span across midnight (22:00 to
+  02:00) is not a value of this mode.
 
 `fromLabel` and `toLabel` (a string or a `{ locale: string }` map) replace the default labels "From" and "To". A
-required range needs both ends. The admin names a To before From (in mode `"time"` also a To equal to From) on the
-field and does not save a collection form with it; in a block it marks the block, as it does for every block field,
-and saves. The backend's schema checks the shape of the mode and, for a required field, both ends, but cannot compare
-the two ends, so a request that bypasses the admin can store such a range. A collection field takes the options
-through `fieldOverrides.<field>.options`, and the backend reads the mode from there too, so pass the same
-`collectionsUi` to `presetModuleConfig()` and `definePreset()`:
+required range needs both ends. In every mode To must not lie before From: the admin names such a To on the field and
+does not save it, in a collection form and in a block alike, and the backend refuses it too, through the schema
+keyword `x-kestrel-ascending` of `kestrel-validate-jsonschema`. The schema also checks the shape of the mode and, for
+a required field, both ends. A collection field takes the options through `fieldOverrides.<field>.options`, and the backend
+reads the mode from there too, so pass the same `collectionsUi` to `definePreset()` and to `presetModuleConfig()` or,
+in a hand-written module list, to `presetSchemas({ features, collections, collectionsUi, fieldTypes })`. When they
+differ, `definePreset()` throws `preset/date-range-schema` at boot:
 
 ```ts
 // shared/model.ts
@@ -2177,7 +2178,7 @@ and block change — inside the Nuxt build dir, so it needs no `.gitignore` entr
 **Do not edit it by hand**: it is what the backend validates every page body against, and it regenerates
 from your `app/blocks/*.vue` files on every build that must run before a production boot.
 
-`presetSchemas({ features, collections })` (from `#kestrel/pipelines`, see §3) builds the whole
+`presetSchemas({ features, collections, collectionsUi, fieldTypes })` (from `#kestrel/pipelines`, see §3) builds the whole
 `validate-jsonschema` config: `"<name>.body"` for every collection in `collections` that has a `body`
 field (`collections` defaults to just `pages`), `"settings.navigation"` always, plus `"redirects.rules"`
 when the `redirects` feature is on. `pages.body` is the generated file. So is the `<name>.body` of a mounted
@@ -2193,8 +2194,11 @@ real files instead, so edits are picked up (`watch`). The remaining runtime inpu
 
 ```ts
 { use: "@michaelthielemann/kestrel-validate-jsonschema",
-  config: { schemas: presetSchemas({ features, collections: contentTypes }), watch: process.env.NODE_ENV !== "production" } }
+  config: { schemas: presetSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } }
 ```
+
+Pass the `collectionsUi` and `fieldTypes` you give `definePreset()`: the schemas of link fields and of the mode of a
+date range field come from `collectionsUi`, those of your own field types from `fieldTypes`.
 
 `watch` makes the validator pick up the regenerated `pages.body` schema while you edit block SFCs; leave
 it off in production.
@@ -3693,6 +3697,13 @@ components are imported by the admin's field renderer alone, so they stay out of
 built-in type such as `resolveFieldComponent("text")` returns `undefined`. Render a field through
 `<KestrelFieldRenderer>`, which resolves a registered component first and the built-in one second, or use the
 component of a built-in type directly (`KestrelFieldText` and its siblings).
+
+#### model-builtin-field-type-name
+
+`model/builtin-field-type-name` (error, manual) reports a type declared in `shared/field-types.ts` under the name
+of a field type kestrel-web now builds in, `dateRange`. `defineFieldTypes()` refuses such a name, so the build stops.
+Rename your type in `shared/field-types.ts` and in every collection field and block prop that names it, or move those
+fields to the built-in `dateRange` type (§5, "Date ranges") and convert their stored values to `{ from, to }`.
 
 #### admin-theme-tokens
 

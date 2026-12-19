@@ -25,8 +25,8 @@ declares it the way a project declares a type of its own (below), stored as `jso
 `{ from, to }` (numbers, or `HH:mm` texts in mode `time`, each end nullable), so `presetModuleConfig` hands `kestrel-content-default` a `json` field and
 `definePreset` checks the value with `validate.check:<collection>.<field>`. The schema follows the field's `mode` from
 `collectionsUi.<collection>.fieldOverrides.<field>.options` (a block prop's from its own options), and for a required
-field it needs both ends. JSON Schema cannot compare two values of one object, so `to >= from` is checked by the admin on the field and
-not by the backend.
+field it needs both ends. Its `x-kestrel-ascending: ["from", "to"]` makes `kestrel-validate-jsonschema` refuse a `to`
+before `from`, so the backend checks `to >= from` in every mode as the admin does on the field.
 
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
 the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. Without a
@@ -260,7 +260,7 @@ element, or calls `preventDefault()` on the undo keys it handles; otherwise the 
 `dateRange` (from `dateRangeField`, or a collection field `{ type: "dateRange" }`) shows two fields, From and To. In the
 modes `datetime` and `date` each is typed like a date field and has a calendar button; with a time and in a narrow
 column such as the block inspector they stack. In mode `time` they are two time fields side by side, without a
-calendar, and To must lie after From on the same day. Both buttons open the same calendar, which edits the end that opened it and shows the
+calendar; a span across midnight is not a value of this mode. Both buttons open the same calendar, which edits the end that opened it and shows the
 whole range. Picking From while To is empty moves the calendar on to To. With a time, picking a day puts 00:00 (From)
 or 23:59 (To) into the time box, and Apply writes the end. A To before From stays as entered and the field names the
 problem, so the editor decides which end is wrong. `fromLabel` and `toLabel` replace "From"/"To"; `mode: "date"` takes

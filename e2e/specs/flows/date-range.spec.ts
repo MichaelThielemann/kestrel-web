@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { type Api, idOf, isRecord } from "../../support/api.ts";
-import { save } from "../../support/editor.ts";
+import { save, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -47,7 +47,7 @@ test("a date range and a time range are entered, saved, shown after a reload and
   await expect(to.getByRole("spinbutton", { name: /^hour/ })).toHaveText("18");
   await expect(again.hours.getByRole("textbox", { name: "Bis", exact: true })).toHaveValue("17:30");
 
-  await again.period.getByRole("button", { name: "Bis: Kalender öffnen" }).click();
+  await again.period.getByRole("button", { name: "Bis: Auswahl öffnen" }).click();
   const calendar = page.getByRole("dialog");
   await calendar.getByRole("button", { name: /29\. November 2026/ }).click();
   await calendar.getByRole("button", { name: "Übernehmen" }).click();
@@ -62,7 +62,25 @@ test("an end before the start is named on the field and not saved", async ({ pag
   await hours.getByRole("textbox", { name: "Bis", exact: true }).fill("09:00");
   await hours.getByRole("textbox", { name: "Bis", exact: true }).press("Tab");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(page.getByText("Das Ende muss nach dem Beginn liegen.")).toBeVisible();
+  await expect(page.getByText("Das Ende darf nicht vor dem Beginn liegen.")).toBeVisible();
   await expect(hours.getByRole("textbox", { name: "Bis", exact: true })).toHaveAttribute("aria-invalid", "true");
   expect((await stored(adminApi, id)).hours).toEqual({ from: "17:30", to: null });
 });
+
+test("an end before the start in a block is named on the field and not saved", async ({ page, adminApi }) => {
+  const hours = { from: "17:30", to: null };
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zeitraum-block", title: "Zeitraum Block", status: "published", body: [{ id: "t1", type: "event", props: { heading: "Tag der offenen Tür", period: { from: Date.UTC(2026, 10, 24, 8, 30), to: Date.UTC(2026, 10, 28, 17, 0) }, hours } }] }));
+
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeBlock(page, "Termin").click();
+  const range = page.getByRole("group", { name: "Öffnungszeiten", exact: true });
+  await range.getByRole("textbox", { name: "Bis", exact: true }).fill("09:00");
+  await range.getByRole("textbox", { name: "Bis", exact: true }).press("Tab");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+
+  await expect(page.getByText("Das Ende darf nicht vor dem Beginn liegen.").first()).toBeVisible();
+  await expect(range.getByRole("textbox", { name: "Bis", exact: true })).toHaveAttribute("aria-invalid", "true");
+  const stored = await adminApi.call("GET", `/pages/${id}?locale=de`);
+  expect(isRecord(stored) && Array.isArray(stored.body) ? stored.body : []).toMatchObject([{ props: { hours } }]);
+});
+

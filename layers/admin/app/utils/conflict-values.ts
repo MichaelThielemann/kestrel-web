@@ -100,7 +100,7 @@ export function conflictValuePair(t: Translate, lang: string, field: SerializedF
     const n = differingEntries(stored, mine)
     return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? 'editor.conflictDiffersEntries_one' : 'editor.conflictDiffersEntries', { n, total }) }
   }
-  if (isRecord(stored) && isRecord(mine)) {
+  if (isRecord(stored) && isRecord(mine) && field?.type !== 'dateRange') {
     const parts = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))
     return { ...plain, difference: t('editor.conflictDiffersParts', { parts: parts.map(humanizeFieldName).join(', ') }) }
   }
