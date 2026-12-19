@@ -49,7 +49,7 @@ describe('mergeAdminI18n', () => {
     const merged = mergeAdminI18n({
       'de-DE': { 'nav.dashboard': 'Start' },
       de: { 'common.save': 'Sichern' },
-    })
+    }, [])
     expect(merged.langs).toEqual(['en', 'de', 'de-DE'])
     expect(merged.catalogs['de-DE']?.['common.cancel']).toBe(de['common.cancel'])
     expect(merged.catalogs['de-DE']?.['common.save']).toBe('Sichern')
