@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nameParts } from '../utils/name-parts'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin, provenanceShortKey } from '../utils/provenance'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
+import { dimensionsLabel } from '../utils/media-crop'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useVariantChipText } from '#kestrel-admin/composables/useVariantChipText'
 
 const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null; usagePending?: boolean }>()
@@ -19,6 +20,15 @@ const chipText = useVariantChipText(() => chip.value ?? { state: 'pending' })
 const chipNote = computed(() => (chip.value && (chip.value.state === 'failed' || chip.value.stalled) ? chipText.fullText.value : null))
 const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
+const nameEl = ref<HTMLElement | null>(null)
+const nameClipped = useTruncated(nameEl, () => props.file.filename)
+const isImage = computed(() => props.file.contentType.startsWith('image/'))
+const meta = computed(() => {
+  const size = formatSize(props.file.size)
+  const lead = isImage.value && props.file.width != null && props.file.height != null ? dimensionsLabel(props.file) : ext.value
+  return `${lead} · ${size}`
+})
+const altMissing = computed(() => isImage.value && (props.file.alt ?? '').trim() === '')
 </script>
 
 <template>
@@ -39,9 +49,13 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
     <span v-if="refused" class="media-grid__processing media-grid__processing--wrap">{{ refused }}</span>
     <span v-else-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
-    <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
-  <span class="media-grid__name"><template v-for="(part, n) in nameParts(file.filename)" :key="n">{{ part }}<wbr></template></span>
+  <KestrelUiTooltip :disabled="!nameClipped">
+    <span ref="nameEl" class="media-grid__name media-grid__name--file">{{ file.filename }}</span>
+    <template #content>{{ file.filename }}</template>
+  </KestrelUiTooltip>
+  <span class="media-grid__meta">{{ meta }}</span>
+  <span v-if="altMissing" class="media-grid__alt-missing" data-test="media-alt-missing"><KestrelUiIcon name="triangle-alert" :size="12" aria-hidden="true" />{{ t('media.altMissing') }}</span>
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
   <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
@@ -62,7 +76,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   max-inline-size: calc(100% - var(--k-space-8));
 }
 .media-grid__ai-full { @include mixins.sr-only; }
-.media-grid__meta,
 .media-grid__processing {
   position: absolute;
   padding: 2px var(--k-space-4);
@@ -74,20 +87,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   text-overflow: ellipsis;
   color: var(--k-on-accent);
 }
-.media-grid__meta {
-  inset-inline: 0;
-  bottom: 0;
-  background: linear-gradient(transparent, var(--k-media-scrim));
-  color: var(--k-on-media);
-  border-radius: 0 0 var(--k-radius-md) var(--k-radius-md);
-  opacity: 0;
-  transition: opacity var(--k-duration) var(--k-ease);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .media-grid__tile:hover .media-grid__meta { opacity: 1; }
-}
-.media-grid__tile:focus-visible .media-grid__meta { opacity: 1; }
 .media-grid__processing {
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
@@ -108,7 +107,9 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
 }
-.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow-wrap: anywhere; }
+.media-grid__name--file { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.media-grid__alt-missing { display: inline-flex; align-items: center; align-self: flex-start; max-inline-size: 100%; gap: var(--k-space-4); padding: 1px var(--k-space-6); border-radius: var(--k-radius-sm); background: var(--k-warning-tint); color: var(--k-warning-text); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); font-weight: var(--k-weight-medium); }
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
 .media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow-wrap: anywhere; margin-block-start: calc(var(--k-space-4) * -1); }

@@ -338,3 +338,40 @@ describe('MediaGrid badge of a file without a preview', () => {
     expect(badge(wrapper, 'bytes').find('.media-grid__badge-text').exists()).toBe(true)
   })
 })
+
+describe('MediaGrid file tile text', () => {
+  it('shows the dimensions and the size under the name of an image, the type and the size under a document', async () => {
+    const image = file({ id: 'img', filename: 'hero.jpg', size: 1_258_291, width: 2400, height: 1600, alt: 'A hero' })
+    const doc = file({ id: 'doc', filename: 'price.pdf', contentType: 'application/pdf', size: 409_600 })
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(image), libraryItem(doc)], isSelected: () => false } })
+
+    expect(wrapper.get('[data-test="file-img"] .media-grid__meta').text()).toBe('2400 × 1600 · 1.2 MB')
+    expect(wrapper.get('[data-test="file-doc"] .media-grid__meta').text()).toBe('PDF · 400.0 KB')
+  })
+
+  it('shows the size alone behind the type for an image whose dimensions are unknown', async () => {
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(file({ filename: 'a.png', width: null, height: null, alt: 'x' }))], isSelected: () => false } })
+
+    expect(wrapper.get('.media-grid__meta').text()).toBe('PNG · 1 B')
+  })
+
+  it('flags an image without an alternative text and nothing else', async () => {
+    const missing = file({ id: 'm', alt: null })
+    const blank = file({ id: 'b', alt: '  ' })
+    const set = file({ id: 's', alt: 'A tree' })
+    const doc = file({ id: 'd', contentType: 'application/pdf', alt: null })
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [missing, blank, set, doc].map(libraryItem), isSelected: () => false } })
+
+    expect(wrapper.get('[data-test="file-m"] [data-test="media-alt-missing"]').text()).toBe('Alt text missing')
+    expect(wrapper.find('[data-test="file-b"] [data-test="media-alt-missing"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="file-s"] [data-test="media-alt-missing"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="file-d"] [data-test="media-alt-missing"]').exists()).toBe(false)
+  })
+
+  it('renders the whole file name in one element that the stylesheet clips to a line', async () => {
+    const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(file({ filename: 'a-very-long-name-that-cannot-fit.jpg' }))], isSelected: () => false, checkboxes: true } })
+
+    expect(wrapper.get('.media-grid__name--file').text()).toBe('a-very-long-name-that-cannot-fit.jpg')
+    expect(wrapper.find('.media-grid__check').exists()).toBe(true)
+  })
+})

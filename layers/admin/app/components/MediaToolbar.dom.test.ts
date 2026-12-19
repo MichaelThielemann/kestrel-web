@@ -36,3 +36,17 @@ describe('MediaToolbar actions', () => {
     expect(buttons.map((b) => b.get('.ui-button__icon').attributes('data-icon'))).toEqual(['upload', 'folder-plus'])
   })
 })
+
+describe('MediaToolbar filter row', () => {
+  it('lines up the type segment, the search with its magnifier, the sort and the view switch in one row', async () => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', resultCount: 3 } })
+    onTestFinished(() => wrapper.unmount())
+
+    const row = wrapper.get('.media-toolbar__row')
+    const order = row.findAll('.media-toolbar__filter, .media-toolbar__search, .media-toolbar__sort, .media-toolbar__actions > .ui-btngroup').map((el) => el.classes()[0])
+    expect(order).toEqual(['media-toolbar__filter', 'media-toolbar__search', 'media-toolbar__sort', 'ui-btngroup'])
+    expect(row.get('.media-toolbar__search [data-icon="search"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="media-count"]').text()).toBe('3 files')
+    expect(row.find('[data-test="media-count"]').exists()).toBe(false)
+  })
+})

@@ -857,6 +857,7 @@ export const en = {
   'media.colDimensions': 'Dimensions',
   'media.typeFolder': 'Folder',
   'media.typeFile': 'File',
+  'media.altMissing': 'Alt text missing',
   'media.parentFolder': 'Parent folder',
   'media.usage.count': 'Used in 1 place',
   'media.usage.countPlural': 'Used in {n} places',

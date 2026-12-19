@@ -115,70 +115,77 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
 <template>
   <div class="media-toolbar">
-    <div class="media-toolbar__search">
-      <KestrelUiTextInput
-        :model-value="search"
-        type="search"
-        :disabled="disabled && !search"
-        :placeholder="t('mediaToolbar.searchPlaceholder')"
-        :aria-label="t('mediaToolbar.searchAriaLabel')"
-        @update:model-value="(v) => emit('update:search', v ?? '')"
-      />
-    </div>
+    <div class="media-toolbar__row">
+      <div class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
+        <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
+      </div>
 
-    <div class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
-      <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
-      <span id="media-toolbar-count" class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
-    </div>
+      <div class="media-toolbar__search">
+        <KestrelUiTextInput
+          :model-value="search"
+          type="search"
+          icon="search"
+          slim
+          :disabled="disabled && !search"
+          :placeholder="t('mediaToolbar.searchPlaceholder')"
+          :aria-label="t('mediaToolbar.searchAriaLabel')"
+          @update:model-value="(v) => emit('update:search', v ?? '')"
+        />
+      </div>
 
-    <div class="media-toolbar__actions">
-      <span v-if="usageFilter != null" class="media-toolbar__usage">
-        <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
-      </span>
-      <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
-      <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
-      <template v-if="!hideActions && (canUpload || canCreateFolder)">
-        <span class="media-toolbar__divider" aria-hidden="true"></span>
-        <template v-if="canUpload">
-          <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-          <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
+      <div class="media-toolbar__actions">
+        <span v-if="usageFilter != null" class="media-toolbar__usage">
+          <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
+        </span>
+        <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
+        <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
+        <template v-if="!hideActions && (canUpload || canCreateFolder)">
+          <span class="media-toolbar__divider" aria-hidden="true"></span>
+          <template v-if="canUpload">
+            <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
+            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
+          </template>
+          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
         </template>
-        <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
-      </template>
+      </div>
     </div>
+    <span id="media-toolbar-count" class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .media-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--k-space-8);
-  row-gap: var(--k-space-6);
-  align-items: center;
+  flex-direction: column;
+  gap: var(--k-space-6);
 
-  &__search {
-    flex: 0 1 16rem;
-    min-width: 8rem;
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--k-space-8);
+    row-gap: var(--k-space-6);
+    align-items: center;
   }
 
   &__filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--k-space-6);
-    margin-inline-end: auto;
+    flex: 0 0 auto;
 
     > :deep(.ui-btngroup) {
       flex-shrink: 0;
     }
   }
 
+  &__search {
+    flex: 1 1 10rem;
+    min-width: 8rem;
+    max-width: 20rem;
+  }
+
   &__count {
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     color: var(--k-text-secondary);
-    white-space: nowrap;
+    min-block-size: var(--k-leading-md);
   }
 
   &__actions {
@@ -186,6 +193,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
+    margin-inline-start: auto;
   }
 
   &__usage {
@@ -198,10 +206,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
   &__usage :deep(.ui-select),
   &__sort :deep(.ui-select) {
     width: auto;
-  }
-
-  @media (max-width: 40rem) {
-    &__count { flex-basis: 100%; }
   }
 
   &__divider {

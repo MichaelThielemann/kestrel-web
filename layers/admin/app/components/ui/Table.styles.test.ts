@@ -45,3 +45,19 @@ describe('media tile names', () => {
     expect(upload).not.toMatch(/\.media-upload-tile__name \{[^}]*text-overflow: ellipsis/)
   })
 })
+
+describe('media file tiles', () => {
+  const grid = compiledStyles('../MediaGrid.vue')
+  const file = compiledStyles('../MediaGridFile.vue')
+
+  it('clip the file name to one line and mute the meta line', () => {
+    expect(file).toMatch(/\.media-grid__name--file \{[^}]*white-space: nowrap;/)
+    expect(file).toMatch(/\.media-grid__meta \{[^}]*color: var\(--k-text-muted\);/)
+  })
+
+  it('show the checkbox only on hover, focus or selection, and always where there is no hover', () => {
+    expect(grid).toMatch(/\.media-grid__check \{[^}]*opacity: 0;/)
+    expect(grid).toMatch(/\.media-grid__cell:hover \.media-grid__check[^{]*\{[^}]*opacity: 1;/)
+    expect(grid).toMatch(/@media \(hover: none\) \{\s*\.media-grid__check \{\s*opacity: 1;/)
+  })
+})

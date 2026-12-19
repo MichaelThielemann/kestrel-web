@@ -171,7 +171,17 @@ function uploadProcessing(upload: UploadItem): boolean {
   display: inline-flex;
   background: var(--k-bg-surface);
 }
-.media-grid__check { border-radius: var(--k-radius-sm); }
+.media-grid__check { border-radius: var(--k-radius-sm); opacity: 0; transition: opacity var(--k-duration) var(--k-ease); }
+.media-grid__cell:hover .media-grid__check,
+.media-grid__cell:focus-within .media-grid__check,
+.media-grid__cell:has(.media-grid__tile[aria-pressed='true']) .media-grid__check,
+.is-selecting .media-grid__check { opacity: 1; }
+@media (hover: none) {
+  .media-grid__check { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-grid__check { transition: none; }
+}
 .media-grid__menu { border-radius: var(--k-radius-full); }
 .media-grid__menu :deep(.media-grid__menu-trigger) { min-inline-size: 1.75rem; min-block-size: 1.75rem; }
 .media-grid__tile { display: flex; flex-direction: column; gap: var(--k-space-6); width: 100%; padding: 0; border: 0; border-radius: var(--k-radius-md); background: transparent; color: var(--k-text); cursor: pointer; text-align: left; }

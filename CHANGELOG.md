@@ -715,6 +715,11 @@
   `loading`) are new. Changed defaults: `dash.deliveryStaleFailedOne`, `dash.deliveryStaleFailed`, `events.dashDead_one`,
   `events.dashDead_other`, `events.dashFailedInline_one` and `events.dashFailedInline_other` use one dash ("—") and end
   in "review" ("prüfen"); a project that overrides them keeps its text.
+- The media library's filter row sits above the grid: the type segment (all, images, videos, others), the search with a
+  magnifier, the sort and the grid/table switch. A file tile shows its name on one line (the full name as a tooltip when
+  it is cut), the dimensions and size below it in a muted line, and the checkbox only while the tile is hovered,
+  focused, selected or a selection is under way (always on touch devices). An image without an alternative text carries
+  the warning "Alternative text missing".
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
