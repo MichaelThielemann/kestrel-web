@@ -114,6 +114,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     <div class="dash__body">
       <div class="dash__notices">
+        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><p v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></p></KestrelUiAlert>
         <p v-if="brokenError" class="dash__alert dash__alert--error" role="alert">
           <KestrelUiIcon :name="noticeIcon.error" :size="16" />
           <span>{{ brokenError }}</span>
@@ -125,7 +126,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
         <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
-        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><p v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></p></KestrelUiAlert>
       </div>
 
       <div v-if="!hasAnyCard" class="dash__empty">
@@ -135,7 +135,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
         />
       </div>
-      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')" :busy="loading" :busy-label="t('dash.loading')">
+      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')" :busy="loading" :busy-label="t('dash.loading')" :done-label="t('dash.loaded')">
         <KestrelUiStat
           v-for="c in cards"
           :key="c.name"
@@ -145,7 +145,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :plain="c.mode === 'single'"
           :error="countShort(c.countError)"
           :loading="loading && c.mode === 'multi'"
-         
         />
         <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="countShort(mediaCountError)" :loading="loading" />
         <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="countShort(usersCountError)" :loading="loading" />
@@ -179,6 +178,10 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     &__failure {
       margin: 0;
+
+      + .dash__failure {
+        margin-block-start: var(--k-space-4);
+      }
     }
 
     &__empty {

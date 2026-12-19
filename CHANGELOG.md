@@ -702,11 +702,19 @@
   Insights shows a bar chart, and the failed-delivery counter at System uses the danger tint instead of the inverse
   colours.
 - The dashboard shows its collections, media and users as one flush strip of figures with 1 px dividers instead of
-  separate tiles; every cell still links to its list, a single-entry collection still reads "Single entry", and a
-  failed count still shows its message in the cell. The notices (broken references, failed deliveries, pages that
-  could not be re-rendered, replication) are bands across the full width above the strip. On the Insights Live tab the
-  counters use the same strip and the notes are full-width bands; refresh stays. `KestrelUiAlert` takes `band` for
-  that look, and `KestrelUiStatStrip` with `KestrelUiStat` is the strip.
+  separate tiles. A cell links to its list and carries a chevron; a single-entry collection still reads "Single
+  entry". The page no longer waits for the counts: each cell shows a skeleton until its count arrives, the strip
+  announces "Loading figures …" and then "Figures loaded" once (`dash.loading`, `dash.loaded`), and a dash means the
+  count is unknown. A failed count shows the short `dash.countError` in its cell; the full messages with their error
+  ids stand once, together, in an error band at the top of the notices. The notices (broken references, failed
+  deliveries, pages that could not be re-rendered, replication) are bands across the full width above the strip. On
+  the Insights Live tab the counters use the same strip, with skeletons while the first answer is pending, and the
+  notes are full-width bands; refresh stays. Only numbers are set in tabular figures. The counter at System in the
+  collapsed rail sits beside the icon, 16 px high. `KestrelUiAlert` takes `band`, `KestrelUiStatStrip`
+  (`label`, `busy`, `busyLabel`, `doneLabel`) and `KestrelUiStat` (`label`, `value`, `to`, `hint`, `error`, `plain`,
+  `loading`) are new. Changed defaults: `dash.deliveryStaleFailedOne`, `dash.deliveryStaleFailed`, `events.dashDead_one`,
+  `events.dashDead_other`, `events.dashFailedInline_one` and `events.dashFailedInline_other` use one dash ("—") and end
+  in "review" ("prüfen"); a project that overrides them keeps its text.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

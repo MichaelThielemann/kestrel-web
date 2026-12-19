@@ -1,10 +1,15 @@
 <script setup lang="ts">
-defineProps<{ label?: string, busy?: boolean, busyLabel?: string }>()
+import { computed, ref, watch } from 'vue'
+
+const props = defineProps<{ label?: string, busy?: boolean, busyLabel?: string, doneLabel?: string }>()
+const wasBusy = ref(props.busy === true)
+watch(() => props.busy, (busy) => { if (busy) wasBusy.value = true })
+const status = computed(() => (props.busy ? props.busyLabel : wasBusy.value ? props.doneLabel : '') ?? '')
 </script>
 
 <template>
   <div class="ui-stat-strip">
-    <p v-if="busy && busyLabel" class="ui-stat-strip__busy" role="status">{{ busyLabel }}</p>
+    <p class="ui-stat-strip__busy" role="status">{{ status }}</p>
     <ul class="ui-stat-strip__list" :aria-label="label" :aria-busy="busy ? 'true' : undefined">
       <slot />
     </ul>

@@ -2,7 +2,9 @@ import tokens from '../assets/scss/_tokens.scss?raw'
 import { MARK_TILT, MARK_VIEWBOX, markCuts } from './kestrel-mark'
 
 function lightToken(name: string): string {
-  return new RegExp(`'${name}': (#[0-9a-fA-F]{6})`).exec(tokens)?.[1] ?? 'currentColor'
+  const value = new RegExp(`'${name}': (#[0-9a-fA-F]{6})`).exec(tokens)?.[1]
+  if (value === undefined) throw new Error(`token ${name} is missing from _tokens.scss`)
+  return value
 }
 
 /** The Kestrel mark on its accent tile as an SVG data URI, for the admin's `<link rel="icon">`; the colours are the light accent tokens. */

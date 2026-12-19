@@ -50,6 +50,7 @@ export const de: Record<CatalogKey, string> = {
   'login.backendUnreachable': 'Backend nicht erreichbar.',
 
   'dash.title': 'Übersicht',
+  'dash.loaded': 'Zahlen geladen',
   'dash.loading': 'Zahlen werden geladen …',
   'dash.statsLabel': 'Inhalte im Überblick',
   'insights.liveStatsLabel': 'Live-Zähler',

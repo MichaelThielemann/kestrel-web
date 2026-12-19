@@ -49,6 +49,7 @@ export const en = {
 
   'dash.title': 'Dashboard',
   'dash.countError': 'Count unavailable',
+  'dash.loaded': 'Figures loaded',
   'dash.loading': 'Loading figures …',
   'dash.statsLabel': 'Content at a glance',
   'insights.liveStatsLabel': 'Live counters',

@@ -32,7 +32,6 @@ onUnmounted(() => {
   timer = null
 })
 
-
 const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns', 'insights.totalRuns', 'insights.failedRuns', 'insights.errorRuns']
 </script>
 
@@ -160,7 +159,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
         </div>
       </div>
     </template>
-    <KestrelUiStatStrip v-else-if="!statsError" :label="t('insights.liveStatsLabel')" busy :busy-label="t('dash.loading')">
+    <KestrelUiStatStrip v-else-if="!statsError" :label="t('insights.liveStatsLabel')" busy :busy-label="t('dash.loading')" :done-label="t('dash.loaded')">
       <KestrelUiStat v-for="key in placeholderKeys" :key="key" :label="t(key)" :value="null" loading />
     </KestrelUiStatStrip>
   </section>
