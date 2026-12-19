@@ -5,9 +5,8 @@ import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
-import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
-import { isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
+import { datetimePrecision, isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
@@ -15,11 +14,7 @@ const props = defineProps<FieldComponentProps>()
 
 const model = defineModel<unknown>()
 
-const cfg = computed(() => {
-  const field = props.field
-  if (!fieldIs(field, 'datetime')) return { precision: 'datetime' as const }
-  return { precision: field.options?.precision ?? 'datetime' }
-})
+const cfg = computed(() => ({ precision: datetimePrecision(props.field) }))
 const required = computed(() => !!props.field.required)
 const isTime = computed(() => cfg.value.precision === 'time')
 const pickerPrecision = computed<'date' | 'datetime'>(() => (cfg.value.precision === 'date' ? 'date' : 'datetime'))

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { conflictValuePair, conflictValueText } from './conflict-values'
@@ -22,6 +22,21 @@ describe('conflictValueText', () => {
     expect(conflictValueText(t, 'en', field('repeater'), [{}, {}])).toBe('2 entries')
     expect(conflictValueText(t, 'en', field('repeater'), [{}])).toBe('1 entry')
     expect(conflictValueText(t, 'en', field('seo'), { title: 'x' })).toBe('Changed content')
+  })
+})
+
+describe('a date in the conflict dialog', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('writes a stored date in the site time zone with the precision of its field, not as milliseconds', () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { kestrelTimeZone: 'Europe/Berlin' } }))
+    const firstOfDecember = Date.UTC(2026, 10, 30, 23)
+    expect(conflictValueText(t, 'en', field('datetime', { precision: 'date' }), firstOfDecember)).toBe('Dec 1, 2026')
+    expect(conflictValueText(t, 'en', field('datetime'), Date.UTC(2026, 11, 1, 17, 30))).toBe('Dec 1, 2026, 6:30 PM')
+    expect(conflictValueText(t, 'en', { ...field('day'), storageType: 'datetime' }, firstOfDecember)).toBe('Dec 1, 2026, 12:00 AM')
+    expect(conflictValuePair(t, 'en', field('datetime', { precision: 'date' }), firstOfDecember, Date.UTC(2026, 11, 1, 23)).mine).toBe('Dec 2, 2026')
   })
 })
 

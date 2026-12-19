@@ -15,7 +15,6 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must match format/, () => ({ key: 'validation.invalidFormat' })],
   [/^must be equal to one of the allowed values$/, () => ({ key: 'validation.allowedValue' })],
   [/^must be null$/, () => ({ key: 'validation.unexpected' })],
-  [/^must pass "x-kestrel-ascending" keyword validation$|^must not be (?:less than|before) '?[^']+'?$/, () => ({ key: 'validation.dateRangeOrder' })],
 ]
 
 /** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */

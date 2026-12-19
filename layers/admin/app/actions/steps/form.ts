@@ -7,6 +7,7 @@ import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromE
 import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { schemaRowErrorsOf } from '../../utils/row-errors'
+import { schemaProblemsOf } from '../../utils/schema-problems'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
@@ -63,6 +64,15 @@ function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormP
 function mapRows(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): { unmapped: string[] } | null {
   if (mapRowError(form, failure.message)) return { unmapped: unparsedRowParts(failure.message, form.collection) }
   return mapSchemaRowError(t, lang, form, failure)
+}
+
+function mapFieldSchemaError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
+  const field = form.fieldKeys().find((key) => failure.step === `validate.check:${form.collection}.${key}`)
+  const problem = field === undefined ? undefined : schemaProblemsOf(failure, `${form.collection}.${field}`)?.[0]
+  if (field === undefined || problem === undefined) return false
+  form.setFieldError(field, humanizeSchemaMessage(t, lang, problem.message))
+  form.setFormError(t('editor.fixPageFields'))
+  return true
 }
 
 function problemField(path: string): string {
@@ -181,6 +191,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
         } else setFormError(shown)
         return
       }
+      if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
       const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
       if (!mappedFields.length) {
         const key = fieldFromErrorMessage(message, form.fieldKeys())

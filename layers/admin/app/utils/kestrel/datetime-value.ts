@@ -4,6 +4,16 @@ import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 
 type DatetimePrecision = NonNullable<DatetimeFieldOptions['precision']>
 
+/** The precision a date field enters its value in: its `precision` option, `datetime` without one. */
+export function datetimePrecision(field: FieldDef): DatetimePrecision {
+  return (fieldIs(field, 'datetime') ? field.options?.precision : undefined) ?? 'datetime'
+}
+
+/** Whether the field enters a point in time: a `datetime` field or a declared type stored as a date. */
+export function isDatetimeField(field: FieldDef): boolean {
+  return field.type === 'datetime' || field.storageType === 'datetime'
+}
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 interface Parts { year: number, month: number, day: number, hour: number, minute: number }
@@ -43,5 +53,5 @@ export function isoToStored(iso: string | null | undefined, precision: DatetimeP
 /** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone. */
 export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
   return Object.values(fields).some((field) =>
-    field.type === 'datetime' || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') || field.storageType === 'datetime' || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
+    isDatetimeField(field) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
 }

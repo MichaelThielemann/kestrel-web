@@ -490,6 +490,25 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(fromText.formError).toBe('editor.fixPageFields')
   })
 
+  it('names a problem below a field that its own schema checks at that field, not at the part of its value', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:pages.title',
+      message: 'validate.check:pages.title: payload does not match schema (/to must NOT have fewer than 3 characters)',
+      details: { problems: [{ path: '/to', message: 'must NOT have fewer than 3 characters' }] },
+    })
+    expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}' })
+    expect(state.formError).toBe('editor.fixPageFields')
+  })
+
+  it('names a problem below a block prop at that prop', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:pages.body',
+      message: 'validate.check:pages.body: payload does not match schema (/0/props/period/to must be number)',
+      details: { problems: [{ path: '/0/props/period/to', message: 'must be number' }] },
+    }, fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'event', props: { period: { from: 2, to: 1 } } }] })
+    expect([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field, path }) => ({ field, path }))])).toEqual([['b1', [{ field: 'period', path: ['to'] }]]])
+  })
+
   it('places a malformed redirect rule on its row from the problems of the schema check', () => {
     const state = runMapErrors(reworded(answeredFailure('redirectSchema')), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' })
     expect(state.rowErrors).toEqual({ rules: { 0: { fields: { from: 'validation.minLength:{"min":"1"}' } } } })
