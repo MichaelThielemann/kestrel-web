@@ -439,7 +439,8 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
 
 `KestrelUiField` owns the label, the required marker, the error line and the
 `id`/`aria-describedby`/`aria-invalid` wiring, which it passes to its default slot; bind them onto the
-control with `v-bind="f"` rather than setting them yourself. The built-in field components
+control with `v-bind="f"` rather than setting them yourself. A `hint` becomes the info button in the label row, and
+the `counter` prop (or slot) puts a figure such as "17 / 60" at the end of that row. The built-in field components
 (`layers/admin/app/components/field/Text.vue` and its siblings) are the reference for this shape.
 
 A Nuxt plugin registers it. The registries are reactive, so a late registration is picked up, but a

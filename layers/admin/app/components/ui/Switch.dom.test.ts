@@ -11,6 +11,15 @@ async function mountSwitch(props: { modelValue: boolean, disabled?: boolean }) {
 }
 
 describe('KestrelUiSwitch', () => {
+  it('keeps its label as the accessible name while hiding it visually with labelHidden', async () => {
+    const wrapper = await mountSuspended(Switch, { attachTo: document.body, props: { label: 'Snap to guides', modelValue: true, labelHidden: true } })
+
+    const label = wrapper.get('.ui-switch__label')
+    expect(wrapper.get('button').text()).toBe('Snap to guides')
+    expect(label.classes()).toContain('ui-switch__label--hidden')
+    wrapper.unmount()
+  })
+
   it('is a button with the switch role, named by its label, that reports its state', async () => {
     const wrapper = await mountSwitch({ modelValue: true })
 

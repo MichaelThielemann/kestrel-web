@@ -209,6 +209,9 @@
 
 ### Added
 
+- `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
+  slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
+  stays the accessible name, for a label rendered next to the switch.
 - `KestrelUiCombobox` takes `loadError` (the failure text with its error id, shown with the failure line) and emits
   `retry` when the editor asks for a new load from the failure line or the open list.
 - Admin strings `field.type.<type>` name each built-in field type in the block details of the block picker; a project
@@ -765,7 +768,8 @@
   choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help`
   stays in the catalogue but no admin view uses it any more. A hint without a label is still printed. The date fields
   show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
-  appending it to the hint.
+  appending it to the hint. The block visibility switch keeps its confidentiality note behind the info button; the
+  note on a block that cannot be hidden again stays printed.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
