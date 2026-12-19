@@ -100,15 +100,21 @@ function onKeydown(event: KeyboardEvent, row: TreeRow, index: number) {
   event.preventDefault()
 }
 
+let revealPending = true
+
 async function revealSelected() {
+  revealPending = true
   await nextTick()
   const el = items.get(props.folder)
-  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+  if (!el) return
+  revealPending = false
+  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'auto' })
 }
 
 onMounted(() => { void revealSelected() })
 watch(() => props.folder, () => { void revealSelected() })
 watch(phoneOpen, (on) => { if (on) void revealSelected() })
+watch(rows, () => { if (revealPending) void revealSelected() })
 
 onUnmounted(() => { items.clear() })
 </script>

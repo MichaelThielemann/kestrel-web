@@ -151,3 +151,18 @@ describe('MediaFolderTree keyboard', () => {
     expect(wrapper.emitted('navigate')).toEqual([['events'], ['brand']])
   })
 })
+
+describe('MediaFolderTree selected row, late rows', () => {
+  it('scrolls the selected row into view once its folder is listed', async () => {
+    const seen: string[] = []
+    const original = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) { seen.push(this.dataset.test ?? '') }
+    onTestFinished(() => { HTMLElement.prototype.scrollIntoView = original })
+
+    const wrapper = await mountTree({ folder: 'brand/logos', counts: new Map() })
+    expect(seen).not.toContain('tree-brand/logos')
+
+    await wrapper.setProps({ counts })
+    await vi.waitFor(() => expect(seen).toContain('tree-brand/logos'))
+  })
+})
