@@ -1,6 +1,7 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { pruneBlockProps } from './edit-form'
+import { isEmptyValue } from './kestrel/empty-value'
 
 export type BlockFieldsByType = Record<string, Record<string, unknown>>
 
@@ -12,13 +13,8 @@ export function stable(value: unknown): string {
   return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(',')}}`
 }
 
-export function isEmpty(value: unknown): boolean {
-  if (value === undefined || value === null || value === '') return true
-  return Array.isArray(value) && value.length === 0
-}
-
 function isBlank(value: unknown): boolean {
-  if (isEmpty(value)) return true
+  if (isEmptyValue(value)) return true
   return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0
 }
 

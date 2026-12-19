@@ -95,3 +95,27 @@ describe('validateField for the other field types', () => {
     }
   })
 })
+
+describe('validateField for an empty required list', () => {
+  const field = (type: string, extra: Record<string, unknown>, required = true) => boundaryCast<FieldDef>({ type, required, unique: false, ...extra }, 'json')
+  const lists: [string, FieldDef][] = [
+    ['multiple media field', field('media', { options: { multiple: true } })],
+    ['relation field with many', field('relation', { relation: { collection: 'pages', many: true } })],
+    ['repeater', field('repeater', { options: { fields: {} } })],
+  ]
+
+  for (const [name, def] of lists) {
+    it(`refuses an empty ${name} that is required, like a missing value`, () => {
+      expect(validateField(def, [])).toEqual({ key: 'validation.required' })
+      expect(validateField(def, null)).toEqual({ key: 'validation.required' })
+      expect(validateField({ ...def, required: false }, [])).toBeNull()
+    })
+  }
+
+  it('asks for at least one option of an empty required multiple choice, and accepts an optional one empty', () => {
+    const choice = field('choice', { options: { multiple: true, choices: [{ value: 'a', label: 'A' }] } })
+    expect(validateField(choice, [])).toEqual({ key: 'validation.selectAtLeastOne' })
+    expect(validateField(choice, undefined)).toEqual({ key: 'validation.selectAtLeastOne' })
+    expect(validateField({ ...choice, required: false }, [])).toBeNull()
+  })
+})

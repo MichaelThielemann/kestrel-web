@@ -3,6 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
 import type { CatalogKey } from '../../i18n/define'
 import { choiceValues, numberIsInteger } from './field-constraints.js'
+import { isEmptyValue } from './empty-value'
 
 export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
 
@@ -16,12 +17,11 @@ export const REQUIRED: ValidationProblem = { key: 'validation.required' }
 const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
 
-function isEmpty(value: unknown): boolean {
-  return value === undefined || value === null || value === ''
-}
-
 export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
-  if (isEmpty(value)) return field.required ? REQUIRED : null
+  if (isEmptyValue(value)) {
+    if (!field.required) return null
+    return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED
+  }
 
   if (fieldIs(field, 'text')) {
     if (typeof value !== 'string') return null
@@ -68,7 +68,6 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
     const allowed = new Set(choiceValues(opts))
     if (opts.multiple) {
       const arr = Array.isArray(value) ? boundaryCast<unknown[]>(value, 'json') : []
-      if (field.required && arr.length === 0) return { key: 'validation.selectAtLeastOne' }
       if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTION
       return null
     }

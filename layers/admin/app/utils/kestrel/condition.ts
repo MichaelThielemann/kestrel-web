@@ -1,8 +1,5 @@
 import type { Condition, ConditionOperator, ConditionRule } from '#kestrel-admin/types/kestrel'
-
-export function isEmptyValue(value: unknown): boolean {
-  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
-}
+import { isEmptyValue } from './empty-value'
 
 function resolvePath(field: string, scope: Record<string, unknown>): unknown {
   const key = field.startsWith('./') ? field.slice(2) : field

@@ -1,6 +1,7 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import { diffBlockTrees, type BlockListChange } from './revision-block-diff'
-import { asBlocks, isEmpty, normalizeBlocks, stable, type BlockFieldsByType } from './revision-normalize'
+import { asBlocks, normalizeBlocks, stable, type BlockFieldsByType } from './revision-normalize'
+import { isEmptyValue } from './kestrel/empty-value'
 
 export interface BlockCount {
   total: number
@@ -56,8 +57,8 @@ export function diffRevision(
     if (key === blocksField) continue
     const before = snapshot?.[key]
     const after = current[key]
-    if (isEmpty(before) && isEmpty(after)) continue
-    if (isEmpty(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key])) continue
+    if (isEmptyValue(before) && isEmptyValue(after)) continue
+    if (isEmptyValue(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key])) continue
     if (stable(before) !== stable(after)) fields.push(key)
   }
 
