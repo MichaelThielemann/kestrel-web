@@ -67,14 +67,4 @@ describe('blockDetails', () => {
     const block: SerializedBlock = { name: 'prose', fields: {} }
     expect(blockDetails(block, 'en').imageSizes).toEqual([])
   })
-
-  it('carries the source path through unchanged', () => {
-    const block: SerializedBlock = { name: 'hero', fields: {}, source: 'app/blocks/Hero.vue' }
-    expect(blockDetails(block, 'en').source).toBe('app/blocks/Hero.vue')
-  })
-
-  it('leaves source undefined when the block has none', () => {
-    const block: SerializedBlock = { name: 'hero', fields: {} }
-    expect(blockDetails(block, 'en').source).toBeUndefined()
-  })
 })

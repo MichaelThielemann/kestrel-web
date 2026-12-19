@@ -21,7 +21,6 @@ export interface BlockDetails {
   slotLabels: Record<string, string | null>
   fields: BlockDetailField[]
   imageSizes: BlockDetailImageSize[]
-  source?: string
 }
 
 export function blockDetails(block: SerializedBlock, lang: string): BlockDetails {
@@ -38,6 +37,5 @@ export function blockDetails(block: SerializedBlock, lang: string): BlockDetails
     imageSizes: (block.imageSizes ?? []).map((size) => (
       size.height !== undefined ? { name: size.name, width: size.width, height: size.height } : { name: size.name, width: size.width }
     )),
-    source: block.source,
   }
 }

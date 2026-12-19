@@ -1044,6 +1044,8 @@
   instead of "Status".
 - Counts in admin messages use a singular and a plural form in German and English ("1 Datei gelöscht", "3 Dateien
   gelöscht") instead of endings in brackets such as "file(s)".
+- The block picker's details popover names the content areas of a block and the type of each field in plain words,
+  in German and English, and no longer shows the source file of the block.
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow
