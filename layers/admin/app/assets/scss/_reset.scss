@@ -34,10 +34,13 @@ $tracked: '.replication__badge, .admin-account__avatar, .list__badge, .block-pic
   word-spacing: inherit;
   text-indent: inherit;
   text-shadow: inherit;
-  hyphens: inherit;
   font-variant: inherit;
   font-variant-numeric: inherit;
   visibility: inherit;
+}
+
+#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title)) {
+  hyphens: inherit;
 }
 
 @include unclassed-defaults('*:not(small, sub, sup, code, pre, kbd, samp)') {
