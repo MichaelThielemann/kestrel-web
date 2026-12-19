@@ -34,8 +34,7 @@ export const en = {
   'a11y.rowActions': 'Actions',
   'lang.label': 'Language',
 
-  'account.label': 'Account',
-  'account.railTip': '{name} · Account',
+  'account.triggerLabel': 'Account: {name}',
   'account.name': 'Admin',
   'account.collections': 'More',
 

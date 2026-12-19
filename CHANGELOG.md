@@ -696,6 +696,10 @@
 
 ### Changed
 
+- The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
+  password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
+  rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
+  to the page actions; its name is `Account: <name>` and the name shows as a tooltip.
 - "Empty" means one thing everywhere in the admin: no value, `null`, `''` or an empty list. A required field that holds
   an empty list (several media, a relation to many, a repeater) is refused like a missing value, on the page and in a
   block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use

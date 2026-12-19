@@ -82,7 +82,6 @@ useHead(() => ({
         </nav>
 
         <div class="rail__tools">
-          <KestrelAdminAccount />
           <KestrelAdminRailTip :label="toggleLabel">
             <KestrelUiButton
               variant="bare"

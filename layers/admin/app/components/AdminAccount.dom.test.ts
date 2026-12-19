@@ -1,9 +1,8 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
-import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import AdminAccount from './AdminAccount.vue'
 
 const { rawState } = vi.hoisted(() => {
@@ -47,16 +46,16 @@ const profile: AdminSchema['collections'][number] = {
 
 const changePassword: AdminSchema['capabilities'] = { changePassword: { method: 'POST', path: '/change-password' } }
 
-async function openMenu(collapsed = false) {
-  const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body, global: { provide: { [RAIL_COLLAPSED]: ref(collapsed) } } })
-  await wrapper.get('.rail-account__trigger').trigger('keydown', { key: 'Enter' })
+async function openMenu() {
+  const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body })
+  await wrapper.get('.admin-account__trigger').trigger('keydown', { key: 'Enter' })
   await flushPromises()
   return wrapper
 }
 
 function menuChildren(): string[] {
-  const menu = document.body.querySelector('.rail-account__menu')
-  return [...(menu?.children ?? [])].map((child) => (child.classList.contains('rail-account__sep') ? 'sep' : 'item'))
+  const menu = document.body.querySelector('.admin-account__menu')
+  return [...(menu?.children ?? [])].map((child) => (child.classList.contains('admin-account__sep') ? 'sep' : 'item'))
 }
 
 describe('the account menu separators', () => {
@@ -107,32 +106,33 @@ describe('the account menu separators', () => {
     state.capabilities = changePassword
     state.collections = [{ ...profile, label: { singular: 'Settings', plural: 'Settings' }, icon: 'settings' }]
     const wrapper = await openMenu()
-    const icons = [...document.body.querySelectorAll('.rail-account__item .rail-account__item-icon')].map((icon) => icon.getAttribute('data-icon'))
+    const icons = [...document.body.querySelectorAll('.admin-account__item .admin-account__item-icon')].map((icon) => icon.getAttribute('data-icon'))
     expect(icons).toContain('lock')
     expect(icons.filter((icon) => icon === 'settings')).toHaveLength(1)
     wrapper.unmount()
   })
 
-  it('opens above the trigger at its width in the expanded rail and beside the collapsed rail', async () => {
-    const expanded = await openMenu()
-    const above = document.body.querySelector('.rail-account__menu')
-    expect(above?.getAttribute('data-side')).toBe('top')
-    expect(above?.classList.contains('rail-account__menu--beside')).toBe(false)
-    expanded.unmount()
-    document.body.innerHTML = ''
+  it('opens below the trigger, aligned to its end', async () => {
+    const wrapper = await openMenu()
+    const menu = document.body.querySelector('.admin-account__menu')
+    expect(menu?.getAttribute('data-side')).toBe('bottom')
+    expect(menu?.getAttribute('data-align')).toBe('end')
+    wrapper.unmount()
+  })
 
-    const collapsed = await openMenu(true)
-    const beside = document.body.querySelector('.rail-account__menu')
-    expect(beside?.getAttribute('data-side')).toBe('right')
-    expect(beside?.classList.contains('rail-account__menu--beside')).toBe(true)
-    collapsed.unmount()
+  it('names the trigger after the user and shows only the avatar', async () => {
+    const wrapper = await mountSuspended(AdminAccount, { attachTo: document.body })
+    const trigger = wrapper.get('.admin-account__trigger')
+    expect(trigger.get('.admin-account__sr').text()).toBe('Account: ada')
+    expect(trigger.get('.admin-account__avatar').attributes('aria-hidden')).toBe('true')
+    wrapper.unmount()
   })
 
   it('marks the chosen language with a check and its checked state, not by tint alone', async () => {
     const wrapper = await openMenu()
-    const checked = [...document.body.querySelectorAll('.rail-account__item[aria-checked="true"]')]
+    const checked = [...document.body.querySelectorAll('.admin-account__item[aria-checked="true"]')]
     expect(checked).toHaveLength(1)
-    expect(checked[0]?.querySelector('.rail-account__check [data-icon="check"]')).not.toBeNull()
+    expect(checked[0]?.querySelector('.admin-account__check [data-icon="check"]')).not.toBeNull()
     wrapper.unmount()
   })
 })

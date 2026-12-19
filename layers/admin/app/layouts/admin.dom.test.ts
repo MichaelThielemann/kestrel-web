@@ -87,16 +87,6 @@ function accessibleName(element: Element): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-function visibleText(element: Element): string {
-  const parts: string[] = []
-  const walk = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? '')
-    else node.childNodes.forEach(walk)
-  }
-  element.childNodes.forEach(walk)
-  return parts.join(' ').replace(/\s+/g, ' ').trim().toLowerCase()
-}
-
 describe('the admin rail accessible names', () => {
   const unregisterAll: (() => void)[] = []
 
@@ -117,12 +107,10 @@ describe('the admin rail accessible names', () => {
     wrapper.unmount()
   })
 
-  it('names the account trigger after the user name it shows', async () => {
+  it('keeps the account out of the rail, which ends in the collapse toggle', async () => {
     const wrapper = await mountRail()
-    const trigger = wrapper.get('.rail-account__trigger').element
-    expect(trigger.hasAttribute('aria-label')).toBe(false)
-    expect(accessibleName(trigger)).toBe('ada Account')
-    expect(accessibleName(trigger).toLowerCase().startsWith(visibleText(wrapper.get('.rail-account__name').element))).toBe(true)
+    expect(wrapper.find('.admin-account__trigger').exists()).toBe(false)
+    expect(wrapper.get('.rail__tools').findAll('button')).toHaveLength(1)
     wrapper.unmount()
   })
 
@@ -131,7 +119,6 @@ describe('the admin rail accessible names', () => {
     try {
       const wrapper = await mountRail()
       expect(accessibleName(wrapper.get('.rail__brand').element)).toBe('kestrel')
-      expect(accessibleName(wrapper.get('.rail-account__trigger').element)).toBe('ada Account')
       wrapper.unmount()
     } finally {
       document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'

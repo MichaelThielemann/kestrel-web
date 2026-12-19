@@ -142,7 +142,7 @@ is client-rendered, so the guard only matters for a server-rendered page that re
 is no `Accept-Language` negotiation. Picking a language in the UI stores the cookie, and from then on
 the browser's own list is ignored. A cookie value with no catalog silently renders English.
 
-The switch is in the account menu at the foot of the rail (`AdminAccount.vue`), a radio group over
+The switch is in the account menu behind the avatar at the end of the top bar (`AdminAccount.vue`), a radio group over
 `ADMIN_LANGS` — `['en', 'de']` plus the languages your `shared/admin-i18n.ts` adds, in that order.
 Each entry carries `lang="…"` and its own endonym from `Intl.DisplayNames` (`English`, `Deutsch`,
 `français`), so a screen reader pronounces it in the right language.

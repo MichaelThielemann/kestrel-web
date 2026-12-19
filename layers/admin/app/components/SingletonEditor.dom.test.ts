@@ -92,7 +92,7 @@ describe('SingletonEditor', () => {
     const titled = await mountAs(true)
     await nextTick()
     expect(titled.get('.singleton__bar').text()).toContain('Settings')
-    expect(titled.find('button').exists()).toBe(false)
+    expect(titled.findAll('.admin-bar__actions button')).toHaveLength(0)
     titled.unmount()
   })
 

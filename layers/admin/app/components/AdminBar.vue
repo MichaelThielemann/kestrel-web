@@ -13,8 +13,11 @@ defineProps<{ title?: string }>()
     <div v-if="$slots.tabs" class="admin-bar__tabs">
       <slot name="tabs" />
     </div>
-    <div v-if="$slots.default" class="admin-bar__actions">
-      <slot />
+    <div class="admin-bar__end">
+      <div v-if="$slots.default" class="admin-bar__actions">
+        <slot />
+      </div>
+      <KestrelAdminAccount />
     </div>
   </header>
 </template>
@@ -72,12 +75,21 @@ defineProps<{ title?: string }>()
       }
     }
 
+    &__end {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+      min-width: 0;
+      margin-inline-start: auto;
+    }
+
     &__actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: var(--k-space-8);
-      margin-inline-start: auto;
+      min-width: 0;
     }
   }
 

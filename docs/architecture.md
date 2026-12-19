@@ -716,7 +716,7 @@ which returns the `settings` entry always — including a `navigation` repeater 
 filters the rail on `placement === 'rail'`, `pages/admin/system.vue` builds its tab list from every
 `placement === 'system'` `single` collection (settings first, then the rest in model order, then the
 fixed feature tabs — including the Events tab from the `eventsQueue` feature), `pages/admin/index.vue`'s dashboard cards link `"rail"` to the list and `"system"`
-to the tab (skipping `"account"` cards), and `AdminAccount.vue`'s rail-foot menu lists every
+to the tab (skipping `"account"` cards), and `AdminAccount.vue`'s menu in the top bar lists every
 `placement === 'account'` collection. `nav: false` still opts a `"rail"`-placed collection out of the
 rail link and dashboard card. An invalid `placement` value throws, in both `defineCollectionsUi` and
 `serializeCollection` (a consumer can build a `CollectionUi` map without going through

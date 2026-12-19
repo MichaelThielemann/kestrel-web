@@ -18,7 +18,7 @@ function ruleBodies(css: string, needle: string): string {
 
 describe.each([
   ['the kit menu', '../ui/Menu.vue', '.ui-menu__item'],
-  ['the account menu', '../AdminAccount.vue', '.rail-account__item'],
+  ['the account menu', '../AdminAccount.vue', '.admin-account__item'],
 ])('%s item focus', (_name, path, item) => {
   const css = compiledStyles(path)
 

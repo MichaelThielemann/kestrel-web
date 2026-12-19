@@ -36,8 +36,7 @@ export const de: Record<CatalogKey, string> = {
   'a11y.rowActions': 'Aktionen',
   'lang.label': 'Sprache',
 
-  'account.label': 'Konto',
-  'account.railTip': '{name} · Konto',
+  'account.triggerLabel': 'Konto: {name}',
   'account.name': 'Admin',
   'account.collections': 'Weitere',
 

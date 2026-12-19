@@ -60,6 +60,7 @@ export default defineConfig({
           environment: "nuxt",
           environmentOptions: { nuxt: { rootDir: playgroundDir, domEnvironment: "jsdom" } },
           hookTimeout: 30_000,
+          setupFiles: [fileURLToPath(new URL("./test-setup/match-media.ts", import.meta.url))],
         },
       }),
     ],
