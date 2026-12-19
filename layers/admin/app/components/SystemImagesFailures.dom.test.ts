@@ -86,6 +86,28 @@ describe('SystemImagesFailures', () => {
       expect(labels.every((label) => label?.startsWith(en['replication.noteDetails'] ?? ''))).toBe(true)
     })
 
+    it('keeps an opened disclosure open when a poll delivers the same rows again or one more', async () => {
+      unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: 'med-1', filename: 'harbour.jpg' }], total: 1 }) }))
+      const rowsProp = ref<ImagesFailedVariant[]>(recent.map((row) => ({ ...row })))
+      const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(SystemImagesFailures, { variants: 3, recent: rowsProp.value }) }), { attachTo: document.body })
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+      const opened = () => wrapper.findAll('tbody tr').slice(0, 2).map((row) => row.findAll('details').map((d) => (d.element as HTMLDetailsElement).open))
+
+      await wrapper.findAll('tbody tr')[0]!.get('summary').trigger('click')
+      await wrapper.findAll('tbody tr')[1]!.get('summary').trigger('click')
+      expect(opened()).toEqual([[true], [true]])
+
+      rowsProp.value = recent.map((row) => ({ ...row, updatedAt: row.updatedAt + 1 }))
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      expect(opened()).toEqual([[true], [true]])
+
+      rowsProp.value = [...recent.map((row) => ({ ...row })), { mediaId: 'med-9', size: 'card', attempts: 1, error: 'x', updatedAt: 1 }]
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+      expect(opened()).toEqual([[true], [true]])
+      wrapper.unmount()
+    })
+
     it('shows the pending placeholder, not the not-found label, for a row that arrives after the first answer', async () => {
       const rowsProp = ref<ImagesFailedVariant[]>([recent[0]!])
       let release: () => void = () => undefined
