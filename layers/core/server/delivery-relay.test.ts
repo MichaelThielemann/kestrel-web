@@ -470,7 +470,12 @@ describe("publishInLane answers a save before the page is rendered", () => {
       return boundaryCast<Array<{ state: string }>>(status.result, "host").map((row) => row.state);
     };
     const remove = (id: string) => kestrel.run("deletePage", { trigger: { kind: "http", name: "DELETE /pages/:id" }, headers, params: { id } });
-    return { kestrel, create, states, remove };
+    const queueIdle = async (): Promise<boolean> => {
+      const status = await kestrel.run("eventsQueueStatus", { trigger: { kind: "http", name: "GET /admin/events/status" }, headers });
+      const counts = boundaryCast<{ pending: number; running: number }>(status.result, "host");
+      return counts.pending === 0 && counts.running === 0;
+    };
+    return { kestrel, create, states, remove, queueIdle };
   }
 
   const outputOf = (slug: string): string => resolve(appRoot, "blobs", "site", slug, "index.html");
@@ -496,12 +501,13 @@ describe("publishInLane answers a save before the page is rendered", () => {
   }, 20000);
 
   it("removes the output before DELETE answers, and a page saved and deleted at once leaves no output behind", async () => {
-    const { kestrel, create, states, remove } = await bootWithLane();
+    const { kestrel, create, states, remove, queueIdle } = await bootWithLane();
     try {
       const first = await create("lane-delete");
       const firstId = boundaryCast<{ id: string }>(first.result, "host").id;
       gate.open();
       await until(async () => (await states(firstId)).includes("live"));
+      await until(queueIdle);
       expect(existsSync(outputOf("lane-delete"))).toBe(true);
       const deleted = await remove(firstId);
       expect(deleted.status).toBe(200);
