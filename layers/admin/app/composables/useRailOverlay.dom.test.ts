@@ -3,7 +3,8 @@ import { defineComponent, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { useRailOverlay } from './useRailOverlay'
 
-function mountOverlay(initial: { isPhone?: boolean; routePath?: string; collapsed?: boolean } = {}) {
+function mountOverlay(initial: { isPhone?: boolean; routePath?: string; collapsed?: boolean; autoCollapse?: boolean } = {}) {
+  const autoCollapse = ref(initial.autoCollapse ?? false)
   const isPhone = ref(initial.isPhone ?? true)
   const routePath = ref(initial.routePath ?? '/admin')
   const collapsed = ref(initial.collapsed ?? false)
@@ -14,13 +15,13 @@ function mountOverlay(initial: { isPhone?: boolean; routePath?: string; collapse
   let exposed!: ReturnType<typeof useRailOverlay>
   const Probe = defineComponent({
     setup() {
-      exposed = useRailOverlay({ isPhone, routePath, collapsed, toggleCollapsed })
+      exposed = useRailOverlay({ isPhone, routePath, collapsed, toggleCollapsed, autoCollapse })
       return () => null
     },
   })
   const wrapper = mount(Probe)
 
-  return { wrapper, isPhone, routePath, collapsed, toggleCollapsed, overlay: () => exposed }
+  return { wrapper, isPhone, routePath, collapsed, toggleCollapsed, autoCollapse, overlay: () => exposed }
 }
 
 describe('useRailOverlay', () => {
@@ -112,5 +113,35 @@ describe('useRailOverlay', () => {
     overlay().toggleRail()
     await nextTick()
     expect(overlay().railCollapsed.value).toBe(false)
+  })
+
+  describe('when the page folds the rail by itself', () => {
+    it('shows the rail collapsed whatever the stored setting says, and stores nothing', () => {
+      const { overlay, toggleCollapsed } = mountOverlay({ isPhone: false, collapsed: false, autoCollapse: true })
+      expect(overlay().railCollapsed.value).toBe(true)
+      expect(toggleCollapsed).not.toHaveBeenCalled()
+    })
+
+    it('widens the rail on toggle without touching the stored setting, and folds it again on a route change', async () => {
+      const { overlay, toggleCollapsed, routePath } = mountOverlay({ isPhone: false, collapsed: false, autoCollapse: true })
+      overlay().toggleRail()
+      await nextTick()
+      expect(overlay().railCollapsed.value).toBe(false)
+      expect(toggleCollapsed).not.toHaveBeenCalled()
+
+      routePath.value = '/admin/pages/other'
+      await nextTick()
+      expect(overlay().railCollapsed.value).toBe(true)
+    })
+
+    it('returns to the stored setting once the fold no longer applies', async () => {
+      const { overlay, autoCollapse, collapsed } = mountOverlay({ isPhone: false, collapsed: false, autoCollapse: true })
+      overlay().toggleRail()
+      autoCollapse.value = false
+      await nextTick()
+      expect(overlay().railCollapsed.value).toBe(false)
+      collapsed.value = true
+      expect(overlay().railCollapsed.value).toBe(true)
+    })
   })
 })

@@ -346,7 +346,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       @include mixins.sr-only;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 999px) {
       grid-template-columns: var(--k-w-structure) minmax(0, 1fr);
       grid-template-rows: max-content max-content;
       grid-auto-rows: max-content;

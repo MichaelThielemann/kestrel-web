@@ -164,6 +164,7 @@ export const en = {
   'editor.storedChangeReload': 'Load saved version',
   'editor.translationDeleteStale': 'This entry was saved elsewhere meanwhile. Check the notice above the form: if the form still has unsaved changes, load the saved version there first. Then delete the translation again.',
   'editor.moreActions': 'More actions',
+  'editor.moreShort': 'More',
   'editor.unknownFieldSent': 'The form sent a field the server does not accept.',
   'editor.retryable': 'Temporarily unavailable, try again.',
   'editor.retryableIn': 'Temporarily unavailable, try again in {seconds}s.',

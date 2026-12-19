@@ -58,7 +58,7 @@ async function openCompactMenu(props: Record<string, unknown>) {
   const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
-  await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+  await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
   await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
   return { wrapper, items: Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')) }
 }
@@ -266,25 +266,27 @@ describe('RecordHeaderActions', () => {
   })
 
   describe('between phone and wide desktop', () => {
-    it('keeps cancel as a button and moves history, duplicate and delete into the menu', async () => {
+    it('moves history, duplicate, cancel and delete into the menu, with a rule above delete', async () => {
       const { wrapper, items } = await openCompactMenu({ canDuplicate: true })
-      expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['editor.duplicate'], en['common.delete']])
-      const cancel = wrapper.findAll('button').find((el) => el.text() === en['common.cancel'])
-      await cancel!.trigger('click')
-      expect(wrapper.emitted('cancel')).toEqual([[]])
+      expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['editor.duplicate'], en['common.cancel'], en['common.delete']])
+      expect(document.querySelectorAll('.ui-menu__sep')).toHaveLength(1)
+      expect(document.querySelector('.ui-menu__sep')?.nextElementSibling?.textContent).toBe(en['common.delete'])
+      items.find((el) => el.textContent === en['common.cancel'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await vi.waitFor(() => expect(wrapper.emitted('cancel')).toEqual([[]]))
     })
 
-    it('puts the menu last in the row, after cancel and save, as on a phone', async () => {
+    it('leads the row with the labelled menu, ahead of undo and redo, and leaves only save and publish as buttons', async () => {
       stubMatchMedia('compact')
       const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
-      const main = wrapper.get('.record-actions__main')
-      const labels = main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())
-      expect(labels.at(-1)).toBe(en['editor.moreActions'])
-      expect(labels.slice(0, 2)).toEqual([en['common.cancel'], en['common.save']])
-      expect(wrapper.get('.record-actions').element.lastElementChild).toBe(main.element)
+      const more = wrapper.get('.record-actions__more')
+      expect(more.text()).toBe(en['editor.moreShort'])
+      expect(more.attributes('aria-label')).toBe(en['editor.moreActions'])
+      expect(wrapper.get('.record-actions').element.querySelector('button')).toBe(more.element)
+      const labels = wrapper.get('.record-actions__main').findAll('button').map((el) => el.attributes('aria-label') ?? el.text())
+      expect(labels).toEqual([en['common.save'], en['common.publish']])
     })
 
     it('asks the page to delete from the menu', async () => {
@@ -298,6 +300,25 @@ describe('RecordHeaderActions', () => {
       const remove = items.find((el) => el.textContent === en['common.delete'])
       expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
     })
+  })
+
+  it.each([['duplicating', { duplicating: true }], ['deleting', { deleting: true }]])('marks the menu button busy while the record is %s', async (_state, props) => {
+    stubMatchMedia('compact')
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const trigger = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
+    expect(trigger.attributes('aria-busy')).toBe('true')
+    expect(trigger.text()).toBe(en['editor.moreShort'])
+  })
+
+  it('keeps Cancel inline and shows no menu when Cancel would be its only entry', async () => {
+    stubMatchMedia('compact')
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, showHistory: false, canDuplicate: false, canDelete: false }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    expect(wrapper.find(`[aria-label="${en['editor.moreActions']}"]`).exists()).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.text() === en['common.cancel'])).toBe(true)
   })
 
   it('shows no separator before undo and redo when no action stands before them', async () => {

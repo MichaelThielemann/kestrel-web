@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem } from 'reka-ui'
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
+/** One entry of a menu; `separatorBefore` draws a rule above it to set it apart from the entries before. */
+export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean; separatorBefore?: boolean }
 defineProps<{ items: MenuItem[] }>()
 const emit = defineEmits<{ select: [string] }>()
 const { target: portalTarget } = useAdminPortal()
@@ -15,14 +16,15 @@ const { target: portalTarget } = useAdminPortal()
     </ContextMenuTrigger>
     <ContextMenuPortal :to="portalTarget">
       <ContextMenuContent class="ui-menu" :collision-padding="8">
-        <ContextMenuItem
-          v-for="it in items"
-          :key="it.value"
-          :disabled="it.disabled"
-          class="ui-menu__item"
-          :class="{ 'ui-menu__item--danger': it.danger }"
-          @select="emit('select', it.value)"
-        >{{ it.label }}</ContextMenuItem>
+        <template v-for="it in items" :key="it.value">
+          <ContextMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
+          <ContextMenuItem
+            :disabled="it.disabled"
+            class="ui-menu__item"
+            :class="{ 'ui-menu__item--danger': it.danger }"
+            @select="emit('select', it.value)"
+          >{{ it.label }}</ContextMenuItem>
+        </template>
       </ContextMenuContent>
     </ContextMenuPortal>
   </ContextMenuRoot>
@@ -44,6 +46,12 @@ const { target: portalTarget } = useAdminPortal()
     box-shadow: var(--k-shadow-popover);
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
+  }
+  .ui-menu__sep {
+    flex: 0 0 auto;
+    block-size: var(--k-line);
+    margin-block: var(--k-space-2);
+    background: var(--k-border);
   }
   .ui-menu__tick {
     display: inline-flex;

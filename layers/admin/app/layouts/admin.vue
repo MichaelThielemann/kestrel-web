@@ -1,13 +1,14 @@
 <script setup lang="ts">
 
 import '#kestrel-admin/assets/scss/main.scss'
-import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
+import { EDITOR_RAIL_MIN_PX, RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import { adminFaviconHref } from '#kestrel-admin/utils/admin-favicon'
 import { useAdminBodyClass } from '#kestrel-admin/composables/useAdminBodyClass'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBootStatus } from '#kestrel-admin/composables/useBootStatus'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useRailCollapsed } from '#kestrel-admin/composables/useRailCollapsed'
 import { useRailOverlay } from '#kestrel-admin/composables/useRailOverlay'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -27,11 +28,14 @@ const route = useRoute()
 const routePath = computed(() => route.path)
 const framed = computed(() => authenticated.value && !route.path.startsWith('/admin/login'))
 const flush = computed(() => route.meta.flush === true)
+const belowEditorRail = useMediaQuery(`(max-width: ${EDITOR_RAIL_MIN_PX - 1}px)`)
+const autoCollapse = computed(() => route.meta.foldRail === true && belowEditorRail.value)
 const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay({
   isPhone,
   routePath,
   collapsed: cookieCollapsed,
   toggleCollapsed: toggleCookieCollapsed,
+  autoCollapse,
 })
 provide(RAIL_COLLAPSED, railCollapsed)
 const toggleLabel = computed(() => {

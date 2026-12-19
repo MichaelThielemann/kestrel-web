@@ -62,3 +62,22 @@ describe('ActionMenu trigger', () => {
     expect(tab.defaultPrevented).toBe(true)
   })
 })
+
+describe('ActionMenu separators', () => {
+  it('draws a rule above an item that asks for one and above no other', async () => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items: [{ label: 'Edit', value: 'edit' }, { label: 'Delete', value: 'delete', danger: true, separatorBefore: true }], label: 'Actions' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => menu.unmount())
+
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const separators = document.querySelectorAll('.ui-menu__sep')
+    expect(separators).toHaveLength(1)
+    expect(separators[0]?.nextElementSibling?.textContent).toBe('Delete')
+    expect(separators[0]?.previousElementSibling?.textContent).toBe('Edit')
+  })
+})

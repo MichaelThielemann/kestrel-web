@@ -172,7 +172,7 @@ onUnmounted(() => {
       overflow-x: hidden;
       scrollbar-gutter: stable;
 
-      @media (max-width: 1100px) {
+      @media (max-width: 999px) {
         height: 70vh;
       }
     }

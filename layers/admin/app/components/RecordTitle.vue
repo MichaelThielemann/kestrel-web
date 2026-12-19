@@ -2,7 +2,7 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean }>()
+const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean; fit?: boolean }>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
@@ -12,22 +12,24 @@ defineExpose({ element: titleEl })
 </script>
 
 <template>
-  <div class="record-title">
+  <div class="record-title" :class="{ 'record-title--fit': fit }">
     <NuxtLink :to="listPath" class="record-title__back">
       <KestrelUiIcon name="arrow-left" :size="16" />
       <span class="record-title__back-text">{{ t('editor.back', { collection: plural }) }}</span>
     </NuxtLink>
     <span class="record-title__sep" aria-hidden="true">/</span>
-    <KestrelUiTooltip side="bottom" :disabled="!clipped">
-      <h1
-        ref="titleEl"
-        class="record-title__heading"
-        :class="{ 'record-title__heading--generic': generic, 'record-title__heading--untitled': untitled }"
-        :tabindex="clipped ? 0 : focusable ? -1 : undefined"
-      >{{ heading }}</h1>
-      <template #content>{{ heading }}</template>
-    </KestrelUiTooltip>
-    <p v-if="note" class="record-title__note">{{ note }}</p>
+    <div class="record-title__text">
+      <KestrelUiTooltip side="bottom" :disabled="!clipped">
+        <h1
+          ref="titleEl"
+          class="record-title__heading"
+          :class="{ 'record-title__heading--generic': generic, 'record-title__heading--untitled': untitled }"
+          :tabindex="clipped ? 0 : focusable ? -1 : undefined"
+        >{{ heading }}</h1>
+        <template #content>{{ heading }}</template>
+      </KestrelUiTooltip>
+      <p v-if="note" class="record-title__note">{{ note }}</p>
+    </div>
   </div>
 </template>
 
@@ -42,6 +44,10 @@ defineExpose({ element: titleEl })
     gap: var(--k-space-6);
     min-width: 6rem;
     flex: 0 1 auto;
+
+    &__text {
+      display: contents;
+    }
 
     &__back {
       display: inline-flex;
@@ -98,6 +104,20 @@ defineExpose({ element: titleEl })
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
+    }
+
+    &--fit {
+      flex: 1 1 auto;
+      min-width: min-content;
+
+      .record-title__text {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        gap: var(--k-space-6);
+        min-width: 12ch;
+        contain: inline-size;
+      }
     }
 
     @media (max-width: 40rem) {

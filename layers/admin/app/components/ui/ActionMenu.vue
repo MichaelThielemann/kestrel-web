@@ -1,30 +1,42 @@
-<script setup lang="ts">
-import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui'
+<script lang="ts">
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
+export interface ActionMenuSlots {
+  default?: () => unknown
+  /** Custom trigger element in place of the default button. With it `label`, `busy`, `disabled`, `triggerClass` and `triggerTabindex` have no effect; set `aria-label` and `aria-busy` on the element. */
+  trigger?: () => unknown
+}
+</script>
+
+<script setup lang="ts">
 defineProps<{ items: MenuItem[]; label: string; disabled?: boolean; busy?: boolean; triggerClass?: string; triggerTabindex?: number }>()
 const emit = defineEmits<{ select: [string] }>()
+defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
 </script>
 
 <template>
   <DropdownMenuRoot>
     <DropdownMenuTrigger as-child>
-      <button type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
-        <slot />
-      </button>
+      <slot name="trigger">
+        <button type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
+          <slot />
+        </button>
+      </slot>
     </DropdownMenuTrigger>
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8">
-        <DropdownMenuItem
-          v-for="it in items"
-          :key="it.value"
-          :disabled="it.disabled"
-          class="ui-menu__item"
-          :class="{ 'ui-menu__item--danger': it.danger }"
-          @select="emit('select', it.value)"
-        >{{ it.label }}</DropdownMenuItem>
+        <template v-for="it in items" :key="it.value">
+          <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
+          <DropdownMenuItem
+            :disabled="it.disabled"
+            class="ui-menu__item"
+            :class="{ 'ui-menu__item--danger': it.danger }"
+            @select="emit('select', it.value)"
+          >{{ it.label }}</DropdownMenuItem>
+        </template>
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>

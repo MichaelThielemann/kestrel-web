@@ -220,6 +220,10 @@
   away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
   `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
   toggle (an eye with `aria-pressed`, pressed while the block is hidden) between the arrows and Duplicate.
+- `MenuItem.separatorBefore` draws a rule above an item of `KestrelUiMenu` and `KestrelUiActionMenu`.
+- `KestrelUiActionMenu` takes a `trigger` slot that replaces its default button, so any `KestrelUiButton` can open
+  the menu.
+- `route.meta.foldRail` is typed on `PageMeta`: a page that sets it folds the rail in below 1280 px.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -762,6 +766,12 @@
   and long German label words hyphenate only when they have ten characters or more.
 - While a block row is dragged in the block tree, no drop line is drawn at its own place, where it ran through the text
   of the moving row.
+- The record editor folds the admin rail to icons by itself below 1280 px; nothing is stored, the toggle widens it
+  until you leave the page, and wider windows follow the stored setting again. The block editor keeps its three
+  columns (structure, preview, inspector) down to 1000 px and the header stays on one line: title, a labelled
+  "More" menu, undo and redo, status, Save and Publish. Below 1400 px "More" holds version history, duplicate,
+  Cancel (Close on a read-only record) and, behind a rule, Delete. The German text of `editor.moreActions` is now
+  "Mehr Aktionen" and `editor.moreShort` is the visible "More".
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,

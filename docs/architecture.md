@@ -873,7 +873,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   `field/Relation.vue` and `field/LinkInternalPicker.vue` pass to the combobox as `loadFailed`. The search filters the loaded records only. A collection without a workflow
   gets no status light, no publish button and no bulk status actions rather than writing a value its model
   does not know.
-- Rail: `layouts/admin.vue` draws the rail; its System link is `AdminSystemLink.vue`, which shows a `counter`
+- Rail: `layouts/admin.vue` draws the rail. A page that sets `route.meta.foldRail` (typed in `types/page-meta.d.ts`; the record editor does) gets the rail folded in below 1280 px without storing the choice: the toggle widens it for the visit only and a route change folds it again. Above 1280 px the rail shows as the user set it. In the record editor's header the secondary actions (history, duplicate, delete, cancel) move into one "More" menu below 1400 px, except when cancel would be its only entry, which then stays inline. Its System link is `AdminSystemLink.vue`, which shows a `counter`
   `Badge` with the number of dead-letter events from `useDeadLetterCount()`. The composable reads
   `GET /admin/events/delivery` (`eventsDeliveryStatus`) and reports `dead` only for `scope: "store"`, the count the
   persistent queue holds across processes and a retry can lower; with the default inline delivery (`scope:
@@ -1280,6 +1280,7 @@ Kit inventory:
   reaches a form in the body with `type="submit"` and `form="<id>"`. A body that scrolls and holds nothing
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot.
+- `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
   `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.
@@ -2984,7 +2985,7 @@ never leak into the admin bundle. The snapshot channel (`layers/core/app/utils/p
 `readPreviewSnapshot` on mount already has data.
 
 The block editor (`BlocksBody.vue`) places structure, preview and inspector in three columns of 248 px, the rest and
-288 px. Up to 1100 px structure and inspector share the first row and the preview takes the full width below them.
+288 px. Up to 1000 px structure and inspector share the first row and the preview takes the full width below them.
 On a phone (`useIsPhone`, 640 px) one column shows either the structure, with the preview below the tree, or the
 fields; `useEditorPanelView()` holds that choice, a switch above the column changes it, choosing a block shows its
 fields, and a viewport that narrows to phone width with a block selected keeps its fields in view.

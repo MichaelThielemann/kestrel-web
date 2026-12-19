@@ -21,7 +21,7 @@ import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, key: (route) => route.fullPath })
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, foldRail: true, key: (route) => route.fullPath })
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
@@ -216,7 +216,7 @@ async function confirmDeleteTranslation() {
     <template v-else>
     <KestrelAdminBar class="record__bar">
       <template #title>
-        <KestrelRecordTitle :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
+        <KestrelRecordTitle fit :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"
@@ -323,12 +323,17 @@ async function confirmDeleteTranslation() {
     }
 
     &__bar {
-      flex-wrap: nowrap;
-      gap: var(--k-space-12);
+      flex-wrap: wrap;
+      gap: var(--k-space-6) var(--k-space-12);
 
       > .admin-bar__head {
         flex: 1 1 0;
         flex-wrap: nowrap;
+        min-width: min-content;
+      }
+
+      > .admin-bar__actions {
+        flex: 0 0 auto;
       }
     }
 
@@ -366,7 +371,13 @@ async function confirmDeleteTranslation() {
 
     }
 
-    @media (max-width: 1100px) {
+    @media (min-width: 40.0625rem) and (max-width: 999px) {
+      &__bar > .admin-bar__head {
+        flex-basis: 100%;
+      }
+    }
+
+    @media (max-width: 999px) {
       &__bar {
         flex-wrap: wrap;
         height: auto;
