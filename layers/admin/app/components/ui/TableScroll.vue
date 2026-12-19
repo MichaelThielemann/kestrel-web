@@ -98,6 +98,7 @@ onUnmounted(() => {
 
     &[data-scrolls] {
       overflow: auto;
+      --ui-table-sticky-top: 0;
     }
 
     &:focus-visible {

@@ -167,9 +167,7 @@ function retry() {
     max-width: 100%;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .media-upload-tile__failed {

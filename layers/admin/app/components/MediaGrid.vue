@@ -91,7 +91,7 @@ function uploadProcessing(upload: UploadItem): boolean {
         <span class="media-grid__thumb-wrap">
           <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder-up" :size="40" /></span>
         </span>
-        <span class="media-grid__name media-grid__name--wrap">{{ upLabel }}</span>
+        <span class="media-grid__name">{{ upLabel }}</span>
       </KestrelUiButton>
     </li>
     <template v-for="item in items" :key="itemKey(item)">
@@ -188,6 +188,5 @@ function uploadProcessing(upload: UploadItem): boolean {
 .media-grid__thumb-wrap { position: relative; width: 100%; }
 .media-grid__thumb { aspect-ratio: 4 / 3; width: 100%; border-radius: var(--k-radius-md); background: var(--k-bg-active); display: block; }
 .media-grid__thumb--folder { display: grid; place-items: center; color: var(--k-text-secondary); }
-.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__name--wrap { white-space: normal; overflow-wrap: anywhere; }
+.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow-wrap: anywhere; }
 </style>

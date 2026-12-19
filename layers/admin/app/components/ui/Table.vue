@@ -85,7 +85,7 @@ onUpdated(labelCells)
 
     &--sticky thead th {
       position: sticky;
-      top: 0;
+      top: var(--ui-table-sticky-top, 0);
       z-index: 2;
     }
 
@@ -109,7 +109,7 @@ onUpdated(labelCells)
         padding: var(--k-space-4) var(--k-space-6);
       }
 
-      thead th {
+      &:not(.ui-table--sticky) thead th {
         background: transparent;
       }
 

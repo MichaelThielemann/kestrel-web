@@ -281,7 +281,14 @@ defineExpose({ clearSelection: selection.clearListed })
     > .media-library__covered { display: none; }
   }
 }
-.media-library__items { flex: 1 1 auto; min-height: min(10rem, 25svh); overflow: auto; padding: calc(var(--k-focus-width) + var(--k-space-4) + 2 * var(--k-line-strong)); }
+.media-library__items {
+  --media-library-pad: calc(var(--k-focus-width) + var(--k-space-4) + 2 * var(--k-line-strong));
+  --ui-table-sticky-top: calc(-1 * var(--media-library-pad));
+  flex: 1 1 auto;
+  min-height: min(10rem, 25svh);
+  overflow: auto;
+  padding: var(--media-library-pad);
+}
 .media-library__dropzone {
   position: absolute;
   inset: 0;

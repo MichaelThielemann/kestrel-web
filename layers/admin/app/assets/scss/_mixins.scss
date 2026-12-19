@@ -28,6 +28,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--k-space-12);
+  --ui-table-sticky-top: calc(-1 * var(--k-space-12));
 }
 
 @mixin hover {
