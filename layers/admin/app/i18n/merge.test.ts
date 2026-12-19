@@ -59,6 +59,12 @@ describe('mergeAdminI18n', () => {
     expect(mergeAdminI18n({ 'fr-CA': { 'common.save': 'Sauvegarder' } }).catalogs['fr-CA']).toEqual({ 'common.save': 'Sauvegarder' })
   })
 
+  it('accepts a field.type override for a type the admin does not ship', () => {
+    const merged = mergeAdminI18n({ de: { 'field.type.colorPicker': 'Farbe' } })
+    expect(merged.unknownKeys).toEqual({})
+    expect(merged.catalogs.de?.['field.type.colorPicker']).toBe('Farbe')
+  })
+
   it('reports keys that no catalog defines', () => {
     const overrides: Record<string, Record<string, string>> = { fr: { 'common.save': 'Enregistrer', 'common.notAKey': 'x' } }
     expect(mergeAdminI18n(overrides).unknownKeys).toEqual({ fr: ['common.notAKey'] })

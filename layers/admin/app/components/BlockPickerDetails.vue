@@ -49,7 +49,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
     <section v-if="details.imageSizes.length" class="block-picker-details__section">
       <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsImageSizes') }}</h3>
       <ul class="block-picker-details__slots">
-        <li v-for="size in details.imageSizes" :key="size.name">{{ size.name }} ({{ sizeLabel(size) }})</li>
+        <li v-for="size in details.imageSizes" :key="size.name">{{ sizeLabel(size) }}</li>
       </ul>
     </section>
 
@@ -66,6 +66,10 @@ function sizeLabel(size: { width: number; height?: number }): string {
     gap: var(--k-space-8);
     max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * var(--k-space-8));
     overflow-y: auto;
+    padding-block-end: var(--k-space-8);
+    background:
+      linear-gradient(var(--k-bg-surface) 0 0) bottom / 100% var(--k-space-16) no-repeat local,
+      linear-gradient(to top, var(--k-border-strong), transparent) bottom / 100% var(--k-space-16) no-repeat scroll;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
   }

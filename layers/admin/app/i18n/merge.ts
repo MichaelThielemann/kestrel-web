@@ -1,6 +1,6 @@
 import { en } from './en'
 import { de } from './de'
-import type { AdminI18n, Catalog } from './define'
+import { isFieldTypeKey, type AdminI18n, type Catalog } from './define'
 
 export interface MergedAdminI18n {
   catalogs: Record<string, Catalog>
@@ -27,7 +27,7 @@ export function mergeAdminI18n(overrides: AdminI18n): MergedAdminI18n {
     const unknown: string[] = []
     for (const [key, value] of Object.entries(strings)) {
       if (value === undefined) continue
-      if (!(key in en)) unknown.push(key)
+      if (!(key in en) && !isFieldTypeKey(key)) unknown.push(key)
       catalog[key] = value
     }
     if (unknown.length > 0) unknownKeys[lang] = [...(unknownKeys[lang] ?? []), ...unknown]

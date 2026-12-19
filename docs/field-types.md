@@ -99,6 +99,19 @@ export const contentTypes = {
 } satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;
 ```
 
+## Naming the type for editors
+
+The block details of the block picker show each field's type by name. The admin looks the name up under the admin
+string `field.type.<name>` and falls back to the type name in readable form (`colorPicker` becomes "Color Picker").
+Add the strings in `shared/admin-i18n.ts` (`docs/admin-i18n.md`):
+
+```ts
+export default defineAdminI18n({
+  en: { "field.type.color": "Colour" },
+  de: { "field.type.color": "Farbe" },
+});
+```
+
 ## Collection names
 
 `kestrel-content-default` and `kestrel-validate-jsonschema` both require `^[a-z][a-z0-9_]*$` for a

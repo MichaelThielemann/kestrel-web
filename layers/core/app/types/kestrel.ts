@@ -1,6 +1,7 @@
 import type { ImageSize } from '../utils/define-image-sizes'
 import type { MediaAccept } from '../utils/media-accept'
 import type { CollectionVerb } from '#kestrel/pipelines'
+import type { ADMIN_FIELD_TYPES } from '../../field-types'
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -12,10 +13,7 @@ export interface Capability {
 
 export type CollectionCapabilities = Partial<Record<CollectionVerb, Capability>>
 
-export type FieldType =
-  | 'text' | 'slug' | 'richtext' | 'number' | 'boolean' | 'datetime'
-  | 'choice' | 'link' | 'media' | 'relation' | 'repeater' | 'json'
-  | (string & {})
+export type FieldType = (typeof ADMIN_FIELD_TYPES)[number] | (string & {})
 
 export type Localized = string | Record<string, string>
 
