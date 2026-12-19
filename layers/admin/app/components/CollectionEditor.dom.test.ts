@@ -204,11 +204,11 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
+    await until(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    await until(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
@@ -245,13 +245,13 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
+    await until(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
     const copy = wrapper.get('.editor__error .editor__error-id button')
     expect(wrapper.get('.editor__error-text').text()).toContain(copy.attributes('aria-label')?.replace(/^Copy error ID /, ''))
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageFields']))
+    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageFields']))
     expect(wrapper.find('.editor__error-id').exists()).toBe(false)
   })
 
