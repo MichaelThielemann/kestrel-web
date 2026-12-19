@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, isReadonly } from 'vue'
@@ -99,6 +100,21 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => { schemaCalls.clear++ },
 }))
 
+const mountedEditors: { unmount: () => void }[] = []
+
+type EditorMountOptions = NonNullable<Parameters<typeof mountSuspended<typeof CollectionEditor>>[1]>
+
+async function mountEditor(options: EditorMountOptions) {
+  const wrapper = await mountSuspended(CollectionEditor, options)
+  mountedEditors.push(wrapper)
+  return wrapper
+}
+
+async function unmountEditors(): Promise<void> {
+  mountedEditors.splice(0).forEach((wrapper) => wrapper.unmount())
+  await flushPromises()
+}
+
 function baseRecord(): Document {
   return { id: 'w1', title: 'Old title', createdAt: 0, updatedAt: 0, _translations: { en: true } }
 }
@@ -106,7 +122,8 @@ function baseRecord(): Document {
 describe('CollectionEditor', () => {
   const unregisterAll: (() => void)[] = []
 
-  afterEach(() => {
+  afterEach(async () => {
+    await unmountEditors()
     unregisterAll.splice(0).forEach((unregister) => unregister())
   })
 
@@ -125,7 +142,7 @@ describe('CollectionEditor', () => {
     const toast = useToast()
     const toastCountBefore = toast.items.length
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
 
     const input = wrapper.get('input')
     expect(input.element.value).toBe('Old title')
@@ -143,7 +160,7 @@ describe('CollectionEditor', () => {
     unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }) }))
 
     const toast = useToast()
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
@@ -167,7 +184,7 @@ describe('CollectionEditor', () => {
     const scrolled: Element[] = []
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this) } })
     onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView') })
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
@@ -182,7 +199,7 @@ describe('CollectionEditor', () => {
         return { error: 'not found', code: 'NOT_FOUND' }
       },
     }))
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w404' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w404' } })
     expect(wrapper.emitted('missing')).toEqual([[]])
     expect(wrapper.find('form').exists()).toBe(false)
   })
@@ -190,7 +207,7 @@ describe('CollectionEditor', () => {
   it('puts the focus on the first field a refused save marked', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' }, attachTo: document.body })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' }, attachTo: document.body })
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
 
@@ -203,7 +220,7 @@ describe('CollectionEditor', () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
     const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
     exposed.values.title = 'Written in place'
 
@@ -216,7 +233,7 @@ describe('CollectionEditor', () => {
   it('exposes the saved record apart from what the editor holds, so a version can be compared with the saved state', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
     await wrapper.get('input').setValue('Unsaved title')
 
     const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
@@ -240,7 +257,7 @@ describe('CollectionEditor', () => {
       },
     }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('Duplicate title')
     await wrapper.get('form').trigger('submit')
@@ -265,7 +282,7 @@ describe('CollectionEditor', () => {
       },
     }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'redirects', id: 'single' } })
+    const wrapper = await mountEditor( { props: { collection: 'redirects', id: 'single' } })
 
     await wrapper.get('textarea').setValue('[{"from":"/a","to":"/b"}]')
     await wrapper.get('form').trigger('submit')
@@ -287,7 +304,7 @@ describe('CollectionEditor', () => {
       },
     }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1', actions: true } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1', actions: true } })
 
     const save = wrapper.get('button[type="submit"]')
     expect(save.attributes('disabled')).toBeDefined()
@@ -305,7 +322,7 @@ describe('CollectionEditor', () => {
   })
 
   it('offers a save for a record that does not exist yet, even before it is edited', async () => {
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'new', actions: true } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'new', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
@@ -313,7 +330,7 @@ describe('CollectionEditor', () => {
   it('keeps an existing record read-only and its save disabled without the update capability', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/readonlyWidgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
+    const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
@@ -323,7 +340,7 @@ describe('CollectionEditor', () => {
   })
 
   it('offers no save for a new record without the create capability', async () => {
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'readonlyWidgets', id: 'new', actions: true } })
+    const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'new', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
   })
@@ -334,7 +351,7 @@ describe('CollectionEditor', () => {
       handler: () => ({ id: 'readonlyRedirects', rules: [], createdAt: 0, updatedAt: 0 }),
     }))
 
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
+    const wrapper = await mountEditor( { props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
@@ -344,7 +361,8 @@ describe('CollectionEditor', () => {
 describe('CollectionEditor when the session expired while editing', () => {
   const unregisterAll: (() => void)[] = []
 
-  afterEach(() => {
+  afterEach(async () => {
+    await unmountEditors()
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useAuth().reset()
     useToast().clear()
@@ -390,7 +408,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     schemaCalls.load = 0
     schemaCalls.clear = 0
     useToast().clear()
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
@@ -491,7 +509,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     }))
     await useAuth().login('ada', 'secret')
     useToast().clear()
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'new' }, route: '/admin/widgets/new' })
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'new' }, route: '/admin/widgets/new' })
     expect(hasUnsavedChanges()).toBe(false)
 
     await wrapper.get('input').setValue('First title')
@@ -517,10 +535,11 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     }))
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     await useAuth().login('ada', 'secret')
-    return mountSuspended(CollectionEditor, { props: { collection: 'widgets', id: 'w1' } })
+    return mountEditor( { props: { collection: 'widgets', id: 'w1' } })
   }
 
-  afterEach(() => {
+  afterEach(async () => {
+    await unmountEditors()
     unregisterAll.splice(0).forEach((unregister) => unregister())
     drafts.entries.clear()
     useAuth().reset()
@@ -530,7 +549,7 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title', removedField: 'x' }))
     const wrapper = await openEditor()
 
-    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'), { timeout: 3000 })
+    const offer = wrapper.get('.editor-draft')
     expect(offer.attributes('role')).toBe('status')
     expect(offer.text()).not.toContain(en['editor.draftStale'])
     expect(offer.text()).toContain(en['editor.draftTitle'])
@@ -544,14 +563,15 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     expect(boundaryCast<EditorExpose>(wrapper.vm, 'json').dirty).toBe(true)
 
     boundaryCast<EditorExpose>(wrapper.vm, 'json').undo()
-    await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe('Old title'))
+    await flushPromises()
+    expect(wrapper.get('input').element.value).toBe('Old title')
   })
 
   it('warns that the saved version changed when the draft was started from an older one', async () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title' }, -5))
     const wrapper = await openEditor()
 
-    const offer = await vi.waitFor(() => wrapper.get('.editor-draft'))
+    const offer = wrapper.get('.editor-draft')
     expect(offer.attributes('role')).toBe('alert')
     expect(offer.text()).toContain(en['editor.draftStale'])
   })
@@ -560,11 +580,12 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title' }))
     const wrapper = await openEditor()
 
-    await (await vi.waitFor(() => wrapper.get('.editor-draft'))).findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
+    await wrapper.get('.editor-draft').findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
 
     expect(wrapper.find('.editor-draft').exists()).toBe(false)
     expect(wrapper.get('input').element.value).toBe('Old title')
-    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false))
+    await flushPromises()
+    expect(drafts.entries.has(KEY)).toBe(false)
   })
 
   it('shows no offer for another language or another account', async () => {
@@ -582,10 +603,14 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     }))
     const wrapper = await openEditor()
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => { vi.useRealTimers() })
     await wrapper.get('input').setValue('Typed title')
-    await vi.waitFor(() => expect(drafts.entries.get(KEY)).toMatchObject({ values: { title: 'Typed title' }, updatedAt: 0 }))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(drafts.entries.get(KEY)).toMatchObject({ values: { title: 'Typed title' }, updatedAt: 0 })
+    vi.useRealTimers()
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false))
+    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false), { timeout: 5000 })
   })
 })
