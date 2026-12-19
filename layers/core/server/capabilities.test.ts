@@ -78,6 +78,7 @@ describe("adminSchemaModel run to admin schema", () => {
     const pages = schema.body.collections.find((collection) => collection.name === "pages");
     expect(pages?.capabilities.update).toEqual({ method: "PATCH", path: "/pages/:id" });
     expect(pages?.capabilities.delete).toEqual({ method: "DELETE", path: "/pages/:id" });
+    expect(pages?.capabilities.deleteTranslation).toEqual({ method: "DELETE", path: "/pages/:id/translations/:locale" });
   });
 
   it("gives a caller no capability whose authz.require permission its roles lack, and keeps what they do have", async () => {
@@ -110,6 +111,8 @@ describe("adminSchemaModel run to admin schema", () => {
 
     const pages = schema.body.collections.find((collection) => collection.name === "pages");
     expect(pages?.capabilities.update).toEqual({ method: "PATCH", path: "/pages/:id" });
+    expect(pages?.capabilities.delete).toBeUndefined();
+    expect(pages?.capabilities.deleteTranslation).toBeUndefined();
   });
 });
 

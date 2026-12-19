@@ -277,6 +277,17 @@ describe("projectFiles", () => {
     expect(config).toMatch(/definePreset\(\{ modules, features, collections: contentTypes, collectionsUi, \.\.\.pipelineChanges \}\)/);
   });
 
+  it("lets the editor role read, save and manage pages, and leaves deleting pages and their translations to admin", () => {
+    const config = text(files({}), "kestrel.config.ts");
+    const editor = /editor: (\[[^\]]*\])/.exec(config)?.[1];
+    expect(editor).toBeDefined();
+    const grants: unknown = JSON.parse(editor ?? "[]");
+    expect(grants).toEqual(expect.arrayContaining(["pages.read", "pages.write", "pages.manage"]));
+    expect(grants).not.toContain("pages.*");
+    expect(grants).not.toContain("pages.delete");
+    expect(config).toMatch(/admin: \["\*"\]/);
+  });
+
   it("keeps the redirects collection only with the redirects feature", () => {
     expect(text(files({}), "shared/model.ts")).toContain('redirects: { kind: "single", fields: { rules: { type: "json" } } },');
     expect(text(files({ features: ["images"] }), "shared/model.ts")).not.toContain("redirects:");

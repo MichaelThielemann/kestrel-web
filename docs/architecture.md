@@ -489,7 +489,7 @@ mounted collection, `delivery-names.ts`'s `routedPipelineNames`); `pages` gets `
 collection `resolve<Name>`. Every other collection's pipelines are untouched by those features.
 
 A `multi` collection with at least one `localized: true` field (`collections.ts`'s `hasLocalizedField`)
-additionally gets `delete<Name>Translation` (`authn.requireUser`, `authz.require:<name>.write`,
+additionally gets `delete<Name>Translation` (`authn.requireUser`, `authz.require:<name>.delete`,
 `content.removeTranslation:<name>`, `events.emit:<event>.translationRemoved`) and
 `DELETE /<name>/:id/translations/:locale`, so a single locale's fields can be cleared without removing
 the document — the backend answers 409 when it is the last remaining translation.

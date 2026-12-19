@@ -161,6 +161,22 @@ describe('the record page delete gate', () => {
     expect(document.body.textContent).not.toContain(en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'))
     wrapper.unmount()
   })
+
+  it('offers neither delete nor removing a translation on a translated record to a caller who may only save it', async () => {
+    schemaState.locales = ['en', 'de']
+    schemaState.collection = { ...schemaState.collection, capabilities: widgetsCapabilities(false) }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', {
+      method: 'GET',
+      handler: () => ({ id: 'w1', title: 'A widget', createdAt: 0, updatedAt: 0, _translations: { en: true, de: true } }),
+    }))
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
+
+    expect(wrapper.findAll('button').some((b) => b.text() === en['common.delete'])).toBe(false)
+    expect(document.body.textContent).not.toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'EN'))
+    wrapper.unmount()
+  })
 })
 
 describe('the record page publish gate', () => {

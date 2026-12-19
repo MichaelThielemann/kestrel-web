@@ -168,7 +168,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
       name: `delete${singular}Translation`,
       steps: [
         "authn.requireUser",
-        `authz.require:${name}.write`,
+        `authz.require:${name}.delete`,
         ...write(`content.removeTranslation:${name}`),
         `events.emit:${event}.translationRemoved`,
       ],

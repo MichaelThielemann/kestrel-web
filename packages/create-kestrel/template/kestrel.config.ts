@@ -20,7 +20,7 @@ const modules = presetModuleConfig({
   prefixPrimary,
   robots: envRobots(),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.*", "media.*", "images.read", "settings.read", "redirects.*"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"] },
     anonymous: ["pages.read", "settings.read", "media.read"],
   },
   bootstrap: { username: __ADMIN_USER__, passwordHash: adminPasswordHash() },

@@ -98,6 +98,39 @@
       }
     ]
   },
+  "deletePageTranslation": {
+    "reason": "removing a translation deletes that language's content and version history for good, so the preset requires pages.delete",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.removeTranslation:pages",
+      "revisions.removeTranslation:pages",
+      "references.index:pages",
+      "links.extract:pages",
+      "site.indexPath:pages",
+      "site.announcePaths",
+      "events.emit:page.translationRemoved",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "content.removeTranslation:pages",
+          "revisions.removeTranslation:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "events.emit:page.translationRemoved",
+          "events.relay"
+        ]
+      }
+    ]
+  },
   "exportMedia": {
     "reason": "the preset's export directory is a placeholder the host fills",
     "preset": [

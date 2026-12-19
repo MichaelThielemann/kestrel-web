@@ -331,7 +331,7 @@ const modules = presetModuleConfig({
   features,
   collectionsUi,
   roles: {
-    roles: { admin: ["*"], editor: ["pages.*", "media.*", "images.read", "settings.read", "redirects.*"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"] },
     anonymous: ["pages.read", "settings.read", "media.read"],
   },
   bootstrap: { username: "admin", passwordHash: adminPasswordHash() },
@@ -350,6 +350,12 @@ export default defineConfig({
 `features` is a plain list — order in the array doesn't matter, the preset applies them in a fixed
 canonical order internally. `#kestrel/pipelines` is an alias into `layers/core/pipelines/`, the same
 mechanism as `#kestrel/blocks`.
+
+The `editor` role of the example writes pages without deleting them: `pages.read` and `pages.write` read and save,
+`pages.manage` opens every page in the admin, drafts included, with its version history. Whatever removes stored
+content for good needs `pages.delete`: deleting a page, and removing one of its translations, which takes that
+language's content and version history with it. The example leaves both to `admin`; add `pages.delete` to a role
+whose accounts should do them, or grant `pages.*`. The same holds for every other collection.
 
 Every HTTP trigger is mounted under `/api`. With an `admin` allowlist set (§7), a trigger that writes, such as the
 `POST /myRoute` above, counts as admin: a request from an address outside the list gets 403 before the pipeline runs,
@@ -527,7 +533,7 @@ const modules = [
   {
     use: "@michaelthielemann/kestrel-authz-roles",
     config: {
-      roles: { admin: ["*"], editor: ["pages.*", "media.*", "images.read", "settings.read", "redirects.*"] },
+      roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"] },
       anonymous: ["pages.read", "settings.read", "media.read"],
       anonymousFields: {
         settings: ["id", "title", "titlePosition", "titleSeparator", "description", "navigation", "_locales", "_translations", "_links"],
@@ -1041,7 +1047,7 @@ keeps every derived `pages` field except `layout`, and gives visitors a smaller 
 
 ```ts
 roles: {
-  roles: { admin: ["*"], editor: ["pages.*", "media.*", "images.read", "settings.read", "redirects.*"], reviewer: ["pages.read"] },
+  roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"], reviewer: ["pages.read"] },
   anonymous: ["pages.read", "settings.read", "media.read"],
   anonymousFields: {
     pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "_locales", "_translations", "_locale", "_links", "redirect"],
@@ -1529,7 +1535,7 @@ does) and `GET /<name>` / `PUT /<name>`. A `single` type with a workflow filters
 caller. It also gets `getAny<Name>` (`<name>.manage`, no filter) on `GET /admin/<name>`, which the admin's
 editor reads the document through; editing such a single in the admin therefore needs `<name>.manage` next
 to `<name>.write`. A `multi` type with at least one `localized: true` field also
-gets `delete<Name>Translation` (`<name>.write`, `content.removeTranslation:<name>`, then
+gets `delete<Name>Translation` (`<name>.delete`, `content.removeTranslation:<name>`, then
 `events.emit:<event>.translationRemoved`) and `DELETE /<name>/:id/translations/:locale` — it clears one
 locale's fields instead of removing the document; the backend answers 409 on the last remaining
 translation. `pages` goes through the same generator but is special-cased twice: its pipelines carry
@@ -1753,8 +1759,9 @@ The server logs these warnings at start and still starts; `kestrel check` and `k
   defaults for those; the default `field` is the `identifier` authn-multi logs in by. Without the feature, `login` has no attempt limit at all; `create-kestrel` preselects it, and a
   feature list that leaves it out should come with an equivalent limit at the edge and set `unlimitedLogin: true`,
   or `definePreset()` warns with `preset/login-unlimited`.
-- Every collection needs its `<name>.read`/`write`/`manage`/`delete` permissions (`<name>.read`/`write`
-  only for a `single` type) granted in your roles config, the same way `pages.*` already is — including
+- Every collection needs its `<name>.read`/`write`/`manage` permissions (`<name>.read`/`write`
+  only for a `single` type) granted in your roles config, the same way the `editor` example grants `pages.read`,
+  `pages.write` and `pages.manage`, plus `<name>.delete` for a role that may delete entries for good — including
   the `anonymous` role: public reads on a new collection 403 until `<name>.read` is granted there too,
   alongside `pages.read`/`settings.read`/`media.read` (a production deployment's `authz-roles` config is
   a worked example of this, same as `playground/kestrel.config.ts`'s). Once granted, they answer the
@@ -3475,7 +3482,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure` and `runtime/access-defaults`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults` and `preset/translation-delete-permission`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3745,6 +3752,16 @@ to the rule, so it reports the setting all the same; nothing is changed.
 without a `robots.policy`. It then decides by the `NODE_ENV` of the running process and never reads
 `KESTREL_ROBOTS_POLICY`, so a staging server started in production mode lets crawlers in. Set `robots: { policy:
 envRobots().policy ?? "allow" }` on the entry; the details are under "3.x → 4.0" above.
+
+#### preset-translation-delete-permission
+
+`preset/translation-delete-permission` (information) names each role of the `kestrel-authz-roles` entry that grants
+`<collection>.write` but not `<collection>.delete` for a collection whose `delete<Name>Translation` requires
+`<collection>.delete`. Removing a translation deletes that language's content and its version history for good, so it
+needs the same permission as deleting the entry; such a role still saves, but the admin no longer offers it to remove a
+translation, and the server answers 403. Grant `<collection>.delete` to a role whose accounts should keep removing
+translations, knowing that it also lets them delete whole entries; otherwise nothing is to be done. A role written as
+`<collection>.*` or `*` already holds the permission and is not named.
 
 ## Keeping your styles out of the admin
 

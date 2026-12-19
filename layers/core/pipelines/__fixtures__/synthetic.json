@@ -129,7 +129,7 @@
     "deleteNewsTranslation": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:news.write",
+      "authz.require:news.delete",
       {
         "atomic": [
           "content.removeTranslation:news"
@@ -155,7 +155,7 @@
     "deletePageTranslation": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:pages.write",
+      "authz.require:pages.delete",
       {
         "atomic": [
           "content.removeTranslation:pages",

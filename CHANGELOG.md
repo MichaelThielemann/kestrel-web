@@ -167,6 +167,15 @@
   `step` prop sets the minutes between the listed times (default 30); a `step`, `min` or `max` attribute given for the
   browser's control in seconds no longer applies.
   Upgrade rule: none; a `step` given in seconds becomes a `step` in minutes by hand.
+- Removing a translation (`delete<Name>Translation`, `DELETE /<name>/:id/translations/:locale`) requires
+  `<name>.delete` instead of `<name>.write`: it deletes that language's content and its version history for good, the
+  same as deleting the entry. A role that grants `<name>.write` without `<name>.delete` keeps saving, but the admin no
+  longer offers it "Delete only the … translation" (with no delete permission at all, the editor shows no delete
+  button), and the server answers 403. A role written as `<name>.*` or `*` is not affected.
+  Upgrade rule: `preset/translation-delete-permission` names each such role and collection (information).
+- `create-kestrel` gives the `editor` role `pages.read`, `pages.write` and `pages.manage` instead of `pages.*`, so a
+  new project leaves deleting pages and removing their translations to `admin`; the role examples in
+  `docs/consuming-kestrel-web.md` do the same. An existing project keeps its roles; see Upgrading.
 
 ### Added
 
@@ -1558,6 +1567,12 @@
   for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
   `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
   `images.retryFailedDone` no longer takes effect.
+- Check every role that saves a translated collection: removing a translation now needs `<name>.delete`.
+  `kestrel upgrade check` lists the roles that grant `<name>.write` without it. Grant `<name>.delete` to a role whose
+  accounts should keep removing translations, knowing that it also deletes whole entries. The other way round, a
+  project created with an earlier `create-kestrel` gives `editor` `pages.*`, which includes `pages.delete`; to leave
+  deleting pages and their translations to `admin`, as new projects do, change it to `"pages.read", "pages.write",
+  "pages.manage"`.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`

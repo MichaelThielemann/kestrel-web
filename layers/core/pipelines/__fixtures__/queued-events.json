@@ -185,7 +185,7 @@
     "deleteBlogTranslation": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:blog.write",
+      "authz.require:blog.delete",
       {
         "atomic": [
           "content.removeTranslation:blog",
@@ -241,7 +241,7 @@
     "deletePageTranslation": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:pages.write",
+      "authz.require:pages.delete",
       {
         "atomic": [
           "content.removeTranslation:pages",
