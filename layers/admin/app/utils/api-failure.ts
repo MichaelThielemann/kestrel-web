@@ -82,7 +82,7 @@ export interface FailureTextOptions {
   id?: boolean
   /** The failed request saved the open form, so its next step is to save again. */
   save?: boolean
-  /** An answered failure gives its error id as a technical segment instead of in brackets after the message. */
+  /** The error id stands as a technical segment, with its copy button, instead of in brackets after the message. */
   idApart?: boolean
 }
 
@@ -102,8 +102,8 @@ export function failureParts(t: Translate, message: string, trace: FailureTrace,
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (isAnsweredRefusal(trace)) return { message: message || t('error.refused') }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
-  const id = options.idApart && options.id !== false && trace.reached !== false ? errorIdPart(t, trace) : undefined
-  if (id) return { message: message || t('error.requestFailed'), technical: [id] }
+  const id = options.idApart && options.id !== false ? errorIdPart(t, trace) : undefined
+  if (id) return { message: failureSentence(t, message, trace, { ...options, id: false }), technical: [id] }
   return { message: failureSentence(t, message, trace, options) }
 }
 

@@ -681,8 +681,8 @@
   `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
   `error.scopeTimeoutHint`, `error.scopeTimeoutHintNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
   failure, plain or with its technical line; the toast, inline error and progress row ports take either.
-- A save that the server answered with an error of its own shows the error id on the technical line below the
-  message, with the copy button, in place of the bracket after "Save failed". Upload rows, the crop editor, the
+- The editor's notice of a save that failed on the server, or got no answer, shows the error id once, on the technical
+  line below the message with its copy button, instead of in brackets after "Save failed". Upload rows, the crop editor, the
   restore notice and the password dialog keep the technical line apart from the message as well.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and

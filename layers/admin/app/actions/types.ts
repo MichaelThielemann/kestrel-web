@@ -88,9 +88,9 @@ export interface EditFormPort {
   setBlockErrors: (errors: BlockErrors) => void
   /**
    * `warning` marks an expected refusal, such as a save against a record changed meanwhile, rather than an error.
-   * `errorId` is the error id of a failure the editor cannot fix, offered to copy beside the message.
+   * A failure the editor cannot fix carries its error id as a technical segment, offered to copy below the message.
    */
-  setFormError: (message: DisplayText, tone?: 'error' | 'warning', errorId?: string) => void
+  setFormError: (message: DisplayText, tone?: 'error' | 'warning') => void
   /** Shows or hides the editor's notice that the session expired and the user should sign in again in another tab. */
   setSessionExpired: (on: boolean) => void
   /** Whether the editor stayed open with the expired-session notice: false once it was left for the sign-in page. */

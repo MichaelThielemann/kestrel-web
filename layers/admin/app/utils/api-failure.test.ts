@@ -70,12 +70,14 @@ describe('failureText', () => {
     expect(failureText(t, 'x', { status: 0, reached: false, step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } })).not.toContain('content.update:pages')
   })
 
-  it('gives the error id of an answered server error as a technical segment when asked, and keeps a refusal and an unanswered request as they were', () => {
+  it('gives the error id of a server error or an unanswered request as a technical segment when asked, and keeps a refusal as it was', () => {
     expect(failureParts(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }, { idApart: true }))
       .toEqual({ message: 'Save failed.', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
     expect(failureParts(t, 'Save failed.', { status: 500 }, { idApart: true })).toEqual({ message: 'Save failed.' })
     expect(failureParts(t, 'Taken.', { status: 409, requestId: 'a1b2c3d4e5f6' }, { idApart: true })).toEqual({ message: 'Taken.' })
-    expect(failureParts(t, 'x', { status: 502, reached: false, requestId: 'a1b2c3d4e5f6' }, { idApart: true }).technical).toBeUndefined()
+    const unreached = failureParts(t, 'Save failed.', { status: 502, reached: false, requestId: 'a1b2c3d4e5f6' }, { idApart: true })
+    expect(unreached.technical).toEqual([{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }])
+    expect(unreached.message).not.toContain('a1b2c3d4e5f6')
   })
 
   it('labels the request id as the error id, else the run id, and has none without either', () => {

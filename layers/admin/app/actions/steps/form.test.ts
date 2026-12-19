@@ -16,7 +16,7 @@ import { formMapErrors, formReset } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
-import { plainText, type DisplayText } from '../../utils/display-text'
+import { plainText, technicalOf, type DisplayText } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -30,7 +30,7 @@ function fakeApiClient(): ApiClient {
 interface FakeFormOptions { collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: DisplayText, formErrorId?: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
+  const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -52,7 +52,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
-    setFormError: (message: DisplayText, _tone?: 'error' | 'warning', errorId?: string) => { state.formError = message; state.formErrorId = errorId },
+    setFormError: (message: DisplayText) => { state.formError = message },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: () => {},
@@ -232,17 +232,20 @@ describe('formMapErrors', () => {
   })
 
   it('says that saving failed and that the request did not reach the server', () => {
-    const hint = `error.unreached:${JSON.stringify({ reference: `error.id:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}` })}`
-    expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formError)
-      .toBe(`error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint })}`)
+    const hint = `error.unreached:${JSON.stringify({ reference: '' })}`
+    expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formError).toEqual({
+      message: `error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint })}`,
+      technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}`, errorId: 'f0e1d2c3b4a5' }],
+    })
   })
 
-  it('offers the error id of a failure the editor cannot fix beside the message, and none for an answered refusal', () => {
-    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBe('a1b2c3d4e5f6')
-    expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formErrorId).toBe('f0e1d2c3b4a5')
-    expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '' }).formErrorId).toBeUndefined()
-    expect(runMapErrors({ status: 403, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBeUndefined()
-    expect(runMapErrors({ status: 413, code: 'PAYLOAD_TOO_LARGE', retryable: false, message: 'too large', requestId: 'a1b2c3d4e5f6' }).formErrorId).toBeUndefined()
+  it('offers the error id of a failure the editor cannot fix as a technical segment, and none for an answered refusal', () => {
+    const idsOf = (failure: SaveFailure) => technicalOf(runMapErrors(failure).formError).flatMap((part) => (part.errorId ? [part.errorId] : []))
+    expect(idsOf({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' })).toEqual(['a1b2c3d4e5f6'])
+    expect(idsOf({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false })).toEqual(['f0e1d2c3b4a5'])
+    expect(idsOf({ status: 500, code: 'INTERNAL', retryable: false, message: '' })).toEqual([])
+    expect(idsOf({ status: 403, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' })).toEqual([])
+    expect(idsOf({ status: 413, code: 'PAYLOAD_TOO_LARGE', retryable: false, message: 'too large', requestId: 'a1b2c3d4e5f6' })).toEqual([])
   })
 
   it('takes the translated text for a host server answer that carries no message of its own', () => {
@@ -360,7 +363,8 @@ describe('formMapErrors', () => {
   })
 
   it('offers a retry for retryable errors and names the Retry-After seconds when present', () => {
-    expect(runMapErrors({ status: 503, code: 'TRANSIENT', retryable: true, message: 'database is busy', runId: 'run-2' }).formError).toBe(referencedFailure('editor.retryable', 503, 'run-2'))
+    expect(runMapErrors({ status: 503, code: 'TRANSIENT', retryable: true, message: 'database is busy', runId: 'run-2' }).formError)
+      .toEqual({ message: 'editor.retryable', technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'run-2' })}`, errorId: 'run-2' }] })
     expect(runMapErrors({ status: 429, code: 'RATE_LIMITED', retryable: true, message: 'too many requests', details: { retryAfterSeconds: 12 } }).formError).toBe(referencedFailure('editor.retryableIn:{"seconds":12}', 429))
   })
 

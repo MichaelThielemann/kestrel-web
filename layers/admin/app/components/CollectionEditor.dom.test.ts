@@ -246,13 +246,16 @@ describe('CollectionEditor', () => {
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
     await until(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
-    const copy = wrapper.get('.editor__error .editor__error-id button')
-    expect(wrapper.get('.editor__error-text').text()).toContain(copy.attributes('aria-label')?.replace(/^Copy error ID /, ''))
+    const copy = wrapper.findAll('.editor__error button').filter((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))
+    expect(copy).toHaveLength(1)
+    const id = copy[0]!.attributes('aria-label')!.replace(/^Copy error ID /, '')
+    expect(wrapper.get('.editor__error .ui-message-lines__technical').text()).toContain(id)
+    expect(wrapper.get('.editor__error-text').text().split(id)).toHaveLength(2)
 
     fail = false
     await wrapper.get('form').trigger('submit')
     await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageFields']))
-    expect(wrapper.find('.editor__error-id').exists()).toBe(false)
+    expect(wrapper.findAll('.editor__error button').some((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))).toBe(false)
   })
 
   it('reports a record that does not exist instead of throwing, and shows no form', async () => {

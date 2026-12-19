@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
 import { plainText, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
@@ -163,8 +163,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (!failure) return
     const { code, retryable, message, details } = failure
     const { t } = deps
-    const errorId = isAnsweredRefusal(failure) ? undefined : (failure.requestId ?? failure.runId)
-    const setFormError = (text: string) => form.setFormError(failureDisplay(t, text, failure, { save: true }), 'error', errorId)
+    const setFormError = (text: string) => form.setFormError(failureDisplay(t, text, failure, { save: true, idApart: true }))
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return
@@ -230,12 +229,12 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     if (failure.status < 500 || failure.reached === false) {
-      form.setFormError(failureText(t, answered('editor.saveFailed'), failure), 'error', errorId)
+      form.setFormError(failureDisplay(t, answered('editor.saveFailed'), failure, { idApart: true }))
       return
     }
     const hint = errorIdOf(failure) ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
     const text = failureDisplay(t, answered('editor.saveFailed'), failure, { idApart: true })
-    form.setFormError(withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint: t(hint) })), 'error', errorId)
+    form.setFormError(withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint: t(hint) })))
   })
 }
 
