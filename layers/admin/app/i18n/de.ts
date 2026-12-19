@@ -50,6 +50,8 @@ export const de: Record<CatalogKey, string> = {
   'login.backendUnreachable': 'Backend nicht erreichbar.',
 
   'dash.title': 'Übersicht',
+  'dash.statsLabel': 'Inhalte im Überblick',
+  'insights.liveStatsLabel': 'Live-Zähler',
   'dash.countError': 'Anzahl nicht verfügbar',
   'dash.lede': 'Wählen Sie einen Bereich, um seine Inhalte zu verwalten.',
   'dash.empty.title': 'Noch keine Sammlungen',

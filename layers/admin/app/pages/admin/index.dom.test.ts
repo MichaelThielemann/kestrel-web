@@ -79,7 +79,7 @@ describe('admin dashboard for a role without users.manage', () => {
     lang.value = 'en'
 
     const wrapper = await mountSuspended(DashboardPage)
-    const names = () => wrapper.findAll('.dash__name').map((n) => n.text())
+    const names = () => wrapper.findAll('.ui-stat__label').map((n) => n.text())
     expect(names()).toEqual(['Dates and events', 'Blog posts'])
 
     try {

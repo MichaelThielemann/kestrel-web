@@ -119,29 +119,26 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
       </div>
 
-      <KestrelUiEmptyState
-        v-if="!hasAnyCard"
-        icon="layout-grid"
-        :title="noCollectionsDefined ? t('dash.empty.title') : t('dash.empty.unavailable.title')"
-        :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
-      />
-      <ul v-else class="dash__grid">
-        <li v-for="c in cards" :key="c.name">
-          <KestrelDashTile
-            :to="c.placement === 'system' ? `/admin/system?tab=${c.name}` : `/admin/${c.name}`"
-            :icon="c.icon"
-            :name="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)"
-            :value="c.mode === 'single' ? t('dash.mode.singleton') : c.count"
-            :error="c.countError"
-          />
-        </li>
-        <li v-if="capabilities.has('listMedia')">
-          <KestrelDashTile to="/admin/media" icon="image" :name="t('media.title')" :value="mediaCount" :error="mediaCountError" />
-        </li>
-        <li v-if="capabilities.has('listUsers')">
-          <KestrelDashTile to="/admin/system?tab=users" icon="users" :name="t('users.title')" :value="usersCount" :error="usersCountError" />
-        </li>
-      </ul>
+      <div v-if="!hasAnyCard" class="dash__empty">
+        <KestrelUiEmptyState
+          icon="layout-grid"
+          :title="noCollectionsDefined ? t('dash.empty.title') : t('dash.empty.unavailable.title')"
+          :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
+        />
+      </div>
+      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')">
+        <KestrelUiStat
+          v-for="c in cards"
+          :key="c.name"
+          :to="c.placement === 'system' ? `/admin/system?tab=${c.name}` : `/admin/${c.name}`"
+          :label="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)"
+          :value="c.mode === 'single' ? t('dash.mode.singleton') : c.count"
+          :plain="c.mode === 'single'"
+          :error="c.countError"
+        />
+        <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="mediaCountError" />
+        <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="usersCountError" />
+      </KestrelUiStatStrip>
     </div>
   </section>
 </template>
@@ -156,28 +153,31 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     &__body {
       @include mixins.page-body;
+      gap: 0;
+      padding: 0;
     }
 
     &__notices {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: var(--k-space-8);
 
       &:empty {
         display: none;
       }
     }
 
+    &__empty {
+      padding: var(--k-space-12);
+    }
+
     &__alert {
-      display: inline-flex;
+      display: flex;
       align-items: flex-start;
       gap: var(--k-space-8);
-      max-width: min(100%, 48rem);
-      padding: var(--k-space-8) var(--k-space-10);
-      border: var(--k-line) solid var(--k-border);
+      padding: var(--k-space-8) var(--k-space-12);
+      border: 0;
+      border-block-end: var(--k-line) solid var(--k-border);
       border-inline-start: var(--k-line-strong) solid var(--k-warning-icon);
-      border-radius: var(--k-radius-md);
       background: var(--k-warning-tint);
       color: var(--k-text);
       font-size: var(--k-text-md);
@@ -195,8 +195,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         text-underline-offset: 2px;
 
         @include mixins.hover {
-          border-color: var(--k-border-strong);
-          border-inline-start-color: var(--k-warning-icon);
+          border-block-end-color: var(--k-border-strong);
         }
       }
 
@@ -208,16 +207,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           color: var(--k-danger);
         }
       }
-
-    }
-
-    &__grid {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
-      gap: var(--k-space-8);
     }
   }
 }

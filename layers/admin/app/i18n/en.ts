@@ -49,6 +49,8 @@ export const en = {
 
   'dash.title': 'Dashboard',
   'dash.countError': 'Count unavailable',
+  'dash.statsLabel': 'Content at a glance',
+  'insights.liveStatsLabel': 'Live counters',
   'dash.lede': 'Choose an area to manage its content.',
   'dash.empty.title': 'No collections yet',
   'dash.empty.desc': 'Define a collection to start managing content.',

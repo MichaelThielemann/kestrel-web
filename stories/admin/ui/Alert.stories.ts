@@ -55,3 +55,7 @@ export const Matrix: Story = {
     </div>`,
   }),
 };
+
+export const Band: Story = {
+  args: { variant: "warning", band: true },
+};

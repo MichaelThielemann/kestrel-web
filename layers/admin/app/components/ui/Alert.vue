@@ -6,8 +6,9 @@ const props = withDefaults(
   defineProps<{
     variant?: NoticeTone
     live?: 'auto' | 'off'
+    band?: boolean
   }>(),
-  { variant: 'info', live: 'auto' },
+  { variant: 'info', live: 'auto', band: false },
 )
 
 const role = computed(() => {
@@ -17,7 +18,7 @@ const role = computed(() => {
 </script>
 
 <template>
-  <div class="ui-alert" :class="`ui-alert--${variant}`" :role="role">
+  <div class="ui-alert" :class="[`ui-alert--${variant}`, { 'ui-alert--band': band }]" :role="role">
     <KestrelUiIcon :name="noticeIcon[variant]" :size="16" class="ui-alert__icon" />
     <div class="ui-alert__content">
       <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>
@@ -60,6 +61,14 @@ const role = computed(() => {
       margin-bottom: var(--k-space-4);
       color: var(--_text);
       font-weight: var(--k-weight-semibold);
+    }
+
+    &--band {
+      padding-inline: var(--k-space-12);
+      border-width: 0;
+      border-block-end: var(--k-line) solid var(--k-border);
+      border-inline-start: var(--k-line-strong) solid var(--_tone);
+      border-radius: 0;
     }
 
     &--success {

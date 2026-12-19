@@ -701,6 +701,12 @@
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,
   Insights shows a bar chart, and the failed-delivery counter at System uses the danger tint instead of the inverse
   colours.
+- The dashboard shows its collections, media and users as one flush strip of figures with 1 px dividers instead of
+  separate tiles; every cell still links to its list, a single-entry collection still reads "Single entry", and a
+  failed count still shows its message in the cell. The notices (broken references, failed deliveries, pages that
+  could not be re-rendered, replication) are bands across the full width above the strip. On the Insights Live tab the
+  counters use the same strip and the notes are full-width bands; refresh stays. `KestrelUiAlert` takes `band` for
+  that look, and `KestrelUiStatStrip` with `KestrelUiStat` is the strip.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
