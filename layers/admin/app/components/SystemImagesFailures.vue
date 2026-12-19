@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { ImagesFailedVariant } from '#kestrel-admin/types/api'
+import { useMediaNames } from '#kestrel-admin/composables/useMediaNames'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
+const props = defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
 const { t } = useT()
+const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
 
 </script>
 
@@ -25,11 +27,15 @@ const { t } = useT()
           <template #body>
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
               <td>
-                <NuxtLink class="images-failures__media" to="/admin/media">{{ f.mediaId }}</NuxtLink>
+                <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }">{{ names.get(f.mediaId) }}</NuxtLink>
+                <code v-else class="images-failures__media">{{ f.mediaId }}</code>
               </td>
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
-              <td class="images-failures__error">{{ f.error ?? '—' }}</td>
+              <td class="images-failures__error">
+                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t('images.failureGeneric')" />
+                <template v-else>—</template>
+              </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" /></td>
             </tr>
           </template>

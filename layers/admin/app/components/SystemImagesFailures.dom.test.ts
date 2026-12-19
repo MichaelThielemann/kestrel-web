@@ -1,8 +1,24 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
-import type { ImagesFailedVariant } from '#kestrel-admin/types/api'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { getQuery } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed } from 'vue'
+import type { AdminSchema, ImagesFailedVariant } from '#kestrel-admin/types/api'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { en } from '#kestrel-admin/i18n/en'
 import SystemImagesFailures from './SystemImagesFailures.vue'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: { listMedia: { method: 'GET', path: '/media' } },
+}
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const recent: ImagesFailedVariant[] = [
   { mediaId: 'med-1', size: 'thumb', attempts: 3, error: 'render timed out after 30000ms', updatedAt: Date.UTC(2026, 8, 19, 10, 0, 0) },
@@ -17,21 +33,46 @@ describe('SystemImagesFailures', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
-  it('lists media, size, attempts, error and time, with the time as a tooltip target', async () => {
-    const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
+  describe('with the media list available', () => {
+    const unregister: (() => void)[] = []
 
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(2)
+    beforeEach(async () => {
+      unregister.push(registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const ids = String(getQuery(event).ids ?? '').split(',')
+          const known: Record<string, string> = { 'med-1': 'harbour.jpg' }
+          return { items: ids.filter((id) => known[id]).map((id) => ({ id, filename: known[id] })), total: 1 }
+        },
+      }))
+      await useSchema().load()
+    })
 
-    expect(rows[0]!.get('a').attributes('href')).toBe('/admin/media')
-    expect(rows[0]!.get('a').text()).toBe('med-1')
-    expect(rows[0]!.text()).toContain('thumb')
-    expect(rows[0]!.get('.images-failures__num').text()).toBe('3')
-    expect(rows[0]!.get('.images-failures__error').text()).toBe('render timed out after 30000ms')
-    expect(rows[0]!.get('.images-failures__when time').attributes('tabindex')).toBe('0')
-    expect(rows[0]!.find('[title]').exists()).toBe(false)
+    afterEach(() => {
+      unregister.splice(0).forEach((fn) => fn())
+    })
 
-    expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+    it('names the file, links to it, translates the error and keeps the raw text behind a disclosure', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+      const rows = wrapper.findAll('tbody tr')
+      expect(rows).toHaveLength(2)
+
+      const link = rows[0]!.get('a')
+      expect(link.text()).toBe('harbour.jpg')
+      expect(link.attributes('href')).toBe('/admin/media?file=med-1')
+      expect(rows[0]!.text()).toContain('thumb')
+      expect(rows[0]!.get('.images-failures__num').text()).toBe('3')
+      expect(rows[0]!.get('.images-failures__error').text()).toContain(en['images.failureGeneric'])
+      expect(rows[0]!.get('.images-failures__error details code').text()).toBe('render timed out after 30000ms')
+      expect(rows[0]!.get('.images-failures__when time').attributes('tabindex')).toBe('0')
+      expect(rows[0]!.find('[title]').exists()).toBe(false)
+
+      expect(rows[1]!.find('a').exists()).toBe(false)
+      expect(rows[1]!.get('.images-failures__media').text()).toBe('med-2')
+      expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+    })
   })
 
   it('reports the total next to the sample size', async () => {

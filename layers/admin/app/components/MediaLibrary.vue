@@ -13,6 +13,7 @@ import { countMessage } from '../utils/media-removal'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useMediaBulkActions } from '#kestrel-admin/composables/useMediaBulkActions'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
+import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
 import { useMediaFocusReturn } from '#kestrel-admin/composables/useMediaFocusReturn'
 import { useMediaIntake } from '#kestrel-admin/composables/useMediaIntake'
 import { useMediaKeyboard } from '#kestrel-admin/composables/useMediaKeyboard'
@@ -83,6 +84,8 @@ function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 const { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed } = useMediaViewerState({
   deps, ops: opsPort, refresh: mediaRefresh, opError, saveFailed: () => t('mediaViewer.saveFailed'),
 })
+
+if (!props.pick) useMediaFileLink(openViewer)
 
 const removal = useMediaBulkActions({
   deps: () => deps, ops: opsPort, refresh: mediaRefresh, files, folderCounts, inlineUndo: mode !== 'library',
