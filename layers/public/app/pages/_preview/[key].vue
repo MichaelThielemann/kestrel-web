@@ -73,6 +73,7 @@ function onSelect(id: string | null): void {
 }
 
 function onWindowMessage(event: MessageEvent): void {
+  if (event.source !== window.parent) return
   const message = parsePreviewMessage(event, window.location.origin)
   if (message?.type === 'kestrel-preview:selected') selectedId.value = message.id
   else if (message?.type === 'kestrel-preview:zoom') document.documentElement.style.setProperty('--kestrel-preview-zoom', String(message.scale))

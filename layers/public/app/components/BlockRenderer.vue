@@ -86,7 +86,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
 .block-marker {
   --kestrel-selection: var(--color-primary, #4f46e5);
   --_focus: var(--color-focus, #2563eb);
-  --_line: calc(2px / var(--kestrel-preview-zoom, 1));
+  --_line: min(12px, calc(2px / var(--kestrel-preview-zoom, 1)));
   position: relative;
 
   @media (prefers-color-scheme: dark) {
@@ -94,8 +94,8 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   }
 
   &--editable {
-    outline: calc(1px / var(--kestrel-preview-zoom, 1)) solid transparent;
-    outline-offset: calc(-1px / var(--kestrel-preview-zoom, 1));
+    outline: min(6px, calc(1px / var(--kestrel-preview-zoom, 1))) solid transparent;
+    outline-offset: max(-6px, calc(-1px / var(--kestrel-preview-zoom, 1)));
     cursor: pointer;
     isolation: isolate;
 
@@ -109,7 +109,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
       &::after {
         content: '';
         position: absolute;
-        inset: calc(4px / var(--kestrel-preview-zoom, 1));
+        inset: min(24px, calc(4px / var(--kestrel-preview-zoom, 1)));
         z-index: 2147483647;
         outline: var(--_line) dashed var(--_focus);
         outline-offset: 0;
@@ -121,14 +121,14 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   &--selected:hover,
   &--selected:focus-visible {
     outline: var(--_line) solid var(--kestrel-selection);
-    outline-offset: calc(-2px / var(--kestrel-preview-zoom, 1));
+    outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
   }
   &--hidden {
     --_hidden-line: var(--color-text-muted, currentColor);
 
     &:not(.block-marker--selected) {
       outline: var(--_line) dashed var(--_hidden-line);
-      outline-offset: calc(-2px / var(--kestrel-preview-zoom, 1));
+      outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
     }
 
     > :not(.block-marker__hidden) {

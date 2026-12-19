@@ -19,7 +19,7 @@ describe('block preview marker states', () => {
   })
 
   it('compensates the frame width for the preview zoom', () => {
-    expect(bodies('.block-marker')).toContain('--_line: calc(2px / var(--kestrel-preview-zoom, 1))')
+    expect(bodies('.block-marker')).toContain('--_line: min(12px, calc(2px / var(--kestrel-preview-zoom, 1)))')
   })
 
   it('keeps the selection outline when a selected block has the focus', () => {

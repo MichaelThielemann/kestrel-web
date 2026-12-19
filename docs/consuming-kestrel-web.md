@@ -2159,7 +2159,9 @@ not match.
 The admin renders the page inside an iframe on `/_preview/<key>?embed=1`, which uses your layout
 (header, navigation, footer) and adds `class="kestrel-embed"` to `<html>`. With height "auto" the
 iframe fills the preview pane and the page scrolls inside it, so a layout may keep its usual
-`min-height: 100vh`; the embed class only neutralises the default body margin.
+`min-height: 100vh`; the embed class only neutralises the default body margin. The admin scales the iframe down on narrow panes and
+sets `--kestrel-preview-zoom` (the scale, between 0 and 1) on `<html>`; CSS of your own that draws thin frames in
+the preview can divide its width by it.
 
 ### Announcing and focusing a client-side navigation
 

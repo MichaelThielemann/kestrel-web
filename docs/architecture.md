@@ -2969,13 +2969,16 @@ copies every other renderable field (`Object.keys(pageFieldsBindings.value.field
 through and then pins `status`/`shareImage` to `null` — those two are never meaningful in a preview.
 
 The editor and the preview iframe are different documents, so block selection crosses that boundary via
-`postMessage`. `app/utils/preview-messages.ts` defines three message shapes: `kestrel-preview:select`,
-`kestrel-preview:selected` and `kestrel-preview:ready`. `parsePreviewMessage` checks `event.origin` against
+`postMessage`. `app/utils/preview-messages.ts` defines four message shapes: `kestrel-preview:select`,
+`kestrel-preview:selected`, `kestrel-preview:ready` and `kestrel-preview:zoom`. `parsePreviewMessage` checks `event.origin` against
 `window.location.origin` on both sides and drops anything else, and `BlockPreview` also checks
 `event.source` against the iframe's `contentWindow` before acting on a message. The preview page posts
 `ready` from `onMounted` once its own message listener is registered (client-only mount plus an awaited
 `useSiteSettings` in the layout otherwise make the very first `select` reply arrive too early to be heard);
-`BlockPreview` replies with `selected` on `ready` and on every `selectedId` change. `?embed=1` puts
+`BlockPreview` replies with `selected` on `ready` and on every `selectedId` change, and sends `zoom` (a finite scale
+greater than 0) on `ready` and on every change of the preview scale; the preview page, which only accepts messages
+from `window.parent`, writes it to `--kestrel-preview-zoom` on `<html>`, and the block frames widen by the inverse
+factor so they stay visible when the page is scaled down. `?embed=1` puts
 `KestrelBlockRenderer` in `editable` mode inside the preview page — a block click posts `select` to
 `window.parent`, the parent replies with `selected` to keep the tree pane and the iframe's outline in sync.
 A capture-phase `click` listener on the preview page's `document` prevents default on any `a[href]` click
