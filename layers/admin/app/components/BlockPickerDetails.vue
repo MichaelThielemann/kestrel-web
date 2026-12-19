@@ -99,6 +99,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
   .block-picker-details {
     max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * var(--k-space-8));
     overflow-y: auto;
+    padding: var(--k-space-4);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
 
