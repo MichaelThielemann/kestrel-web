@@ -122,6 +122,7 @@ function onOverflowSelect(value: string) {
     <div class="record-actions__status">
       <KestrelEditorStatus
         steady
+        compact
         :dirty="dirty"
         :saving="saving"
         :workflow="workflow"

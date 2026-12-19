@@ -753,7 +753,7 @@
   ago the record was saved in muted text ("Saved 2 min. ago"). The check mark shows only for a few seconds after a
   save, and a plain save no longer raises a "Saved" toast, since the header says it; a save that merged changes made
   elsewhere, or that created the record again, still raises its toast. The Save button carries a disk icon instead of
-  a check mark. `KestrelEditorStatus` takes a `savedAt` time; `KestrelCollectionEditor` takes `statusShown`, which a page
+  a check mark. `KestrelEditorStatus` takes a `savedAt` time and a `compact` flag that shows only "Saved" on a phone; `KestrelCollectionEditor` takes `statusShown`, which a page
   sets when its own header shows the state; without it the editor keeps the "Saved" toast.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The

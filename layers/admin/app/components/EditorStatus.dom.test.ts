@@ -319,11 +319,8 @@ describe('a steady save status', () => {
       en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.saved'],
       ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
     ])
-    expect(texts).toHaveLength(7)
-    expect(texts[6]).toMatch(/^Saved on /)
-    const pillGhosts = wrapper.findAll('.editor-status-pill .editor-status__ghost')
-    expect(pillGhosts.map((ghost) => ghost.text())).toEqual([en['editorStatus.word.draft'], en['editorStatus.word.published']])
-    expect([...ghosts, ...pillGhosts].every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(texts).toHaveLength(6)
+    expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
     wrapper.unmount()
   })

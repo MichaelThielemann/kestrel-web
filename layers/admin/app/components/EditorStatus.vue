@@ -92,7 +92,7 @@ function savedWord(at: number | null, reference: number): string {
 
 const saveWords = computed(() => {
   const at = now.value
-  const samples = [59 * 60_000, 23 * 3_600_000, 6 * 86_400_000, 8 * 86_400_000]
+  const samples = [59 * 60_000, 23 * 3_600_000, 6 * 86_400_000]
   return [...new Set([
     t('editorStatus.word.saving'),
     t('editorStatus.word.unsaved'),
@@ -100,14 +100,6 @@ const saveWords = computed(() => {
     ...samples.map((age) => savedWord(at - age, at)),
   ])]
 })
-const pillWords = computed(() => {
-  const workflow = props.workflow
-  if (!workflow) return []
-  const words = [t('editorStatus.word.draft'), t('editorStatus.word.published')]
-  if (workflow.done !== undefined) words.push(t('editorStatus.word.finished'))
-  return words
-})
-
 const pill = computed<{ word: string; detail: string } | null>(() => {
   const workflow = props.workflow
   if (!workflow) return null
@@ -183,13 +175,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
     <span class="editor-status-sr" role="status" aria-live="polite">{{ save.detail }}</span>
 
-    <KestrelUiBadge v-if="pill" class="editor-status-pill" variant="muted">
-      <span v-if="steady" class="editor-status__overlap">
-        <span>{{ pill.word }}</span>
-        <span v-for="word in pillWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>
-      </span>
-      <template v-else>{{ pill.word }}</template>
-    </KestrelUiBadge>
+    <KestrelUiBadge v-if="pill" class="editor-status-pill" variant="muted">{{ pill.word }}</KestrelUiBadge>
 
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
@@ -295,6 +281,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     block-size: 0;
     overflow: hidden;
   }
+
 
   &[data-tone='amber'] {
     --_mark: var(--k-warning-icon);

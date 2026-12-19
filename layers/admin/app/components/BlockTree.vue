@@ -368,23 +368,19 @@ function onKeydown(event: KeyboardEvent): void {
 
     &__indicator {
       position: absolute;
-      z-index: 1;
-      top: -4px;
+      z-index: 3;
+      top: -1px;
       left: 0;
       right: 0;
-      height: 4px;
-      border-radius: var(--k-radius-sm);
+      height: 2px;
+      border-radius: var(--k-radius-full);
+      background: var(--k-accent);
       pointer-events: none;
 
       &--after {
         top: auto;
-        bottom: -4px;
+        bottom: -1px;
       }
-    }
-
-    &__indicator.is-drop-target {
-      border: var(--k-line-strong) dashed var(--k-accent);
-      background: var(--k-accent-tint);
     }
 
     &__sr-only {
