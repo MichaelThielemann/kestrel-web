@@ -789,6 +789,12 @@
   "Technical details for support". A lost lock turns the notice into an error; every other hint, an empty start
   included, is a warning. A code the admin does not know, and a status with `note` alone, read as the generic line.
   New admin strings: `replication.notes.<code>` for the seven codes.
+- The chips of the documents that use a file or a record name the languages of that use after the title, such as
+  "About us DE, EN", from kestrel 7's `locales` of each referrer; a use in a field that is not localized holds in every
+  language and shows none. Entries of one document are merged: their languages are joined, unless one of them holds
+  in every language. A chip opens the document in the current content language when the use is there, else in its
+  first language. `ReferenceTo` carries the optional `locales`, and a `KestrelUiReferenceList` item the optional
+  `detail` shown after its label.
 - `NUXT_KESTREL_ACCESS_PROBES` (`kestrel.access.probes`): with `minimal`, a `GET` or `HEAD` of `/api/health` or
   `/api/ready` from outside the `site` list is answered with `{ ok }` or `{ ready }` alone instead of 403, so a
   platform check works without its address in the list. The default `listed` refuses it as before.

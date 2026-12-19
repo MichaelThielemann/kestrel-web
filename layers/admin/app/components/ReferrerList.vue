@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { uniquePages } from '../utils/media-removal'
-import { isMountReferrer, referrerHref, referrerKey } from '../utils/referrer-label'
+import { isMountReferrer, referrerHref, referrerKey, referrerLocale, referrerLocalesLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -17,8 +18,15 @@ const { displayOf } = useReferrerLabels(labelled)
 const { t } = useT()
 const mounted = computed(() => new Set(props.refs.filter(isMountReferrer).map(referrerKey)))
 const nameOf = (r: ReferenceTo) => (mounted.value.has(referrerKey(r)) ? `${displayOf(r)} · ${t('field.mounts.label')}` : displayOf(r))
+const route = useRoute()
+const { primary } = useContentLocales()
+const currentLocale = computed(() => (typeof route.query.locale === 'string' && route.query.locale !== '' ? route.query.locale : primary.value))
+function hrefOf(r: ReferenceTo): string {
+  const locale = referrerLocale(r, currentLocale.value)
+  return referrerHref(r, collections.value, locale === undefined ? '' : `?locale=${encodeURIComponent(locale)}`)
+}
 const items = computed(() => labelled.value
-  .map((r) => ({ key: referrerKey(r), label: nameOf(r), to: referrerHref(r, collections.value), ...(r.type === 'settings' ? { icon: 'settings' } : {}) }))
+  .map((r) => ({ key: referrerKey(r), label: nameOf(r), to: hrefOf(r), detail: referrerLocalesLabel(r), ...(r.type === 'settings' ? { icon: 'settings' } : {}) }))
   .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key)))
 </script>
 

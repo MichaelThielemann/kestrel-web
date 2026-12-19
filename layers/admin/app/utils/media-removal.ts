@@ -63,9 +63,22 @@ export function itemCountLabel(t: Translate, files: number, folders: number): st
   return f
 }
 
-/** The pages that use something, each once however many of its fields do. */
+/** The pages that use something, each once however many of its fields do, with the union of their locales; a use in a field that is not localized holds in every locale and empties the list. */
 export function uniquePages(refs: readonly ReferenceTo[]): ReferenceTo[] {
-  return refs.filter((r, i) => refs.findIndex((o) => o.type === r.type && o.id === r.id) === i)
+  const pages = new Map<string, ReferenceTo>()
+  for (const ref of refs) {
+    const key = `${ref.type}/${ref.id}`
+    const seen = pages.get(key)
+    if (seen === undefined) pages.set(key, ref)
+    else if (seen.locales !== undefined || ref.locales !== undefined) pages.set(key, { ...seen, locales: mergeLocales(seen.locales, ref.locales) })
+  }
+  return [...pages.values()]
+}
+
+function mergeLocales(a: readonly string[] | undefined, b: readonly string[] | undefined): string[] {
+  if (a === undefined || b === undefined) return [...(a ?? b ?? [])]
+  if (a.length === 0 || b.length === 0) return []
+  return [...new Set([...a, ...b])].sort()
 }
 
 /** Splits files into those no page uses and those some page does. */

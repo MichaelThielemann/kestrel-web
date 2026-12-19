@@ -50,4 +50,42 @@ describe('ReferrerList', () => {
     expect(hrefs).toEqual(['/admin/legacy/x1', '/admin/news/n1', '/admin/settings'])
     wrapper.unmount()
   })
+
+  describe('locales', () => {
+    const localized: AdminSchema = { ...schema, locales: { all: ['en', 'de', 'fr'], primary: 'en', prefixPrimary: false } }
+    const refs = [
+      { type: 'news', field: 'body', id: 'n1', locales: ['de'] },
+      { type: 'news', field: 'teaser', id: 'n1', locales: ['en'] },
+      { type: 'news', field: 'body', id: 'n2', locales: ['de', 'fr'] },
+      { type: 'news', field: 'cover', id: 'n3', locales: [] },
+      { type: 'settings', field: 'home', id: 'singleton', locales: ['fr'] },
+    ]
+
+    async function chips(route?: string) {
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => localized })
+      await useSchema().load()
+      const wrapper = await mountSuspended(ReferrerList, { props: { refs }, ...(route ? { route } : {}) })
+      const found = wrapper.findAll('a').map((a) => ({ href: a.attributes('href'), detail: a.find('.ui-reference-list__detail').exists() ? a.get('.ui-reference-list__detail').text() : null }))
+      wrapper.unmount()
+      return found.sort((a, b) => (a.href ?? '').localeCompare(b.href ?? ''))
+    }
+
+    it('shows the merged locales of each document after its title and opens the primary locale where it is listed', async () => {
+      expect(await chips()).toEqual([
+        { href: '/admin/news/n1?locale=en', detail: 'DE, EN' },
+        { href: '/admin/news/n2?locale=de', detail: 'DE, FR' },
+        { href: '/admin/news/n3', detail: null },
+        { href: '/admin/settings?locale=fr', detail: 'FR' },
+      ])
+    })
+
+    it('opens the content locale of the current page when the document uses the target there', async () => {
+      expect((await chips('/?locale=fr')).map((c) => c.href)).toEqual([
+        '/admin/news/n1?locale=de',
+        '/admin/news/n2?locale=fr',
+        '/admin/news/n3',
+        '/admin/settings?locale=fr',
+      ])
+    })
+  })
 })

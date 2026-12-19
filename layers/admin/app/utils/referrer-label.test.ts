@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { fieldPathLabel, isMountReferrer, isTechnicalId, referrerHref, referrerLabel, referrerPath, referrerKey } from './referrer-label'
+import { fieldPathLabel, isMountReferrer, isTechnicalId, referrerHref, referrerLabel, referrerLocale, referrerLocalesLabel, referrerPath, referrerKey } from './referrer-label'
 
 const pageFields: Record<string, SerializedField> = {
   title: { type: 'text', required: false, unique: false, localized: false },
@@ -83,5 +83,31 @@ describe('isMountReferrer', () => {
     expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'mounts.blog' })).toBe(true)
     expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'navigation' })).toBe(false)
     expect(isMountReferrer({ type: 'pages', id: 'p1', field: 'mounts' })).toBe(false)
+  })
+})
+
+describe('referrerLocale', () => {
+  const ref = { type: 'pages', id: 'p1', field: 'body', locales: ['de', 'fr'] }
+
+  it('opens the current content locale when the referrer uses the target there', () => {
+    expect(referrerLocale(ref, 'fr')).toBe('fr')
+  })
+
+  it('opens the first locale of the referrer when the current one is not among them', () => {
+    expect(referrerLocale(ref, 'en')).toBe('de')
+    expect(referrerLocale(ref, undefined)).toBe('de')
+  })
+
+  it('opens no particular locale for a use in every locale or from a kestrel without locales', () => {
+    expect(referrerLocale({ ...ref, locales: [] }, 'de')).toBeUndefined()
+    expect(referrerLocale({ type: 'pages', id: 'p1', field: 'body' }, 'de')).toBeUndefined()
+  })
+})
+
+describe('referrerLocalesLabel', () => {
+  it('writes the locales in capitals, and nothing when there are none', () => {
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body', locales: ['de', 'en'] })).toBe('DE, EN')
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body', locales: [] })).toBe('')
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body' })).toBe('')
   })
 })

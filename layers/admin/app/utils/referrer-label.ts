@@ -42,6 +42,17 @@ export function referrerHref(ref: ReferenceTo, collections: readonly Pick<AdminC
   return `${single ? `/admin/${ref.type}` : referrerPath(ref)}${query}`
 }
 
+/** The locale a link to a referrer opens: `current` when the referrer uses the target there, else its first locale, else none. */
+export function referrerLocale(ref: ReferenceTo, current: string | undefined): string | undefined {
+  const locales = ref.locales ?? []
+  return current !== undefined && locales.includes(current) ? current : locales[0]
+}
+
+/** The locales of a referrer as an editor reads them, `DE, EN`; empty when the use holds in every locale. */
+export function referrerLocalesLabel(ref: ReferenceTo): string {
+  return (ref.locales ?? []).map((l) => l.toUpperCase()).join(', ')
+}
+
 const TECHNICAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Whether `value` is a generated id in the form of a UUID, which an editor does not read. */

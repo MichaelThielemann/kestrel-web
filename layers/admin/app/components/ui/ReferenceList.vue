@@ -7,6 +7,8 @@ export interface ReferenceListItem {
   label: string
   to: string
   icon?: string
+  /** A short second text after the label, such as the locales of a use. */
+  detail?: string
 }
 
 const props = defineProps<{
@@ -29,12 +31,13 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
       <NuxtLink :to="item.to" class="ui-reference-list__chip">
         <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
+        <span v-if="item.detail" class="ui-reference-list__detail">{{ item.detail }}</span>
       </NuxtLink>
     </li>
     <li v-if="hidden > 0" class="ui-reference-list__more">
       <KestrelUiTooltip touch :disabled="rest.length === 0">
         <span :tabindex="rest.length ? 0 : undefined" :class="{ 'ui-reference-list__more-tip': rest.length }">{{ t('refs.referencedByMore', { n: hidden }) }}</span>
-        <template #content>{{ rest.map((item) => item.label).join(', ') }}</template>
+        <template #content>{{ rest.map((item) => (item.detail ? `${item.label} (${item.detail})` : item.label)).join(', ') }}</template>
       </KestrelUiTooltip>
     </li>
   </ul>
@@ -104,6 +107,12 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   .ui-reference-list__label {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ui-reference-list__detail {
+    flex: none;
+    color: var(--k-text-secondary);
+    font-weight: var(--k-weight-regular);
   }
 
   .ui-reference-list__more-tip {

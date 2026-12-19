@@ -131,6 +131,29 @@ describe('uniquePages', () => {
       { type: 'pages', id: 'p2', field: 'hero' },
     ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'hero' }])
   })
+
+  it('joins the locales of every entry of a page, sorted and once each', () => {
+    expect(uniquePages([
+      { type: 'pages', id: 'p1', field: 'hero', locales: ['fr'] },
+      { type: 'pages', id: 'p2', field: 'hero', locales: ['en'] },
+      { type: 'pages', id: 'p1', field: 'body', locales: ['de', 'fr'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: ['de', 'fr'] }, { type: 'pages', id: 'p2', field: 'hero', locales: ['en'] }])
+  })
+
+  it('empties the locales of a page when one of its entries holds the use in every locale', () => {
+    expect(uniquePages([
+      { type: 'pages', id: 'p1', field: 'hero', locales: ['de'] },
+      { type: 'pages', id: 'p1', field: 'cover', locales: [] },
+      { type: 'pages', id: 'p1', field: 'body', locales: ['en'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: [] }])
+  })
+
+  it('keeps the locales of the one entry that has them when another comes from a kestrel without locales', () => {
+    expect(uniquePages([
+      { type: 'pages', id: 'p1', field: 'hero' },
+      { type: 'pages', id: 'p1', field: 'body', locales: ['de'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: ['de'] }])
+  })
 })
 
 describe('splitByUse', () => {
