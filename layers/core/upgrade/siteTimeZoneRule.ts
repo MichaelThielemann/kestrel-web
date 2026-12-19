@@ -10,7 +10,9 @@ const MODEL_FILES = ["shared/model.ts", "kestrel.config.ts"];
 const ENV_FILES = [".env", ".env.production"];
 const MODEL_DATE = /:\s*["'](?:date|dateRange)["']/;
 const STORED_AS_DATE = /storage\s*:\s*["']date["']/;
-const BLOCK_DATE = /(?<![\w$])(?:datetimeField|dateRangeField)\s*\(/;
+const DATETIME_CALL = /(?<![\w$])datetimeField\s*\(/;
+const RANGE_CALL = /(?<![\w$])dateRangeField\s*\(/g;
+const TIME_RANGE_CALL = /(?<![\w$])dateRangeField\s*\(\s*\{[^{}]*\bmode\s*:\s*["']time["']/g;
 const SETTING = /(?<![\w$])(?:kestrelTimeZone|NUXT_PUBLIC_KESTREL_TIME_ZONE)(?![\w$])/;
 
 function blockFiles(dir: string): string[] {
@@ -23,11 +25,16 @@ function blockFiles(dir: string): string[] {
   return entries.flatMap((entry) => (entry.isDirectory() ? blockFiles(join(dir, entry.name)) : entry.name.endsWith(".vue") ? [join(dir, entry.name)] : []));
 }
 
+function readsDates(source: string): boolean {
+  if (DATETIME_CALL.test(source)) return true;
+  return (source.match(RANGE_CALL)?.length ?? 0) > (source.match(TIME_RANGE_CALL)?.length ?? 0);
+}
+
 function dateSources(ctx: SourceRuleContext): string[] {
   const found: string[] = [];
   for (const file of MODEL_FILES) if (MODEL_DATE.test(ctx.readFile(join(ctx.root, file)) ?? "")) found.push(file);
   if (STORED_AS_DATE.test(ctx.readFile(join(ctx.root, FIELD_TYPES_ENTRY)) ?? "")) found.push(FIELD_TYPES_ENTRY);
-  for (const file of blockFiles(join(ctx.root, BLOCKS_DIR))) if (BLOCK_DATE.test(ctx.readFile(file) ?? "")) found.push(relative(ctx.root, file));
+  for (const file of blockFiles(join(ctx.root, BLOCKS_DIR))) if (readsDates(ctx.readFile(file) ?? "")) found.push(relative(ctx.root, file));
   return found;
 }
 

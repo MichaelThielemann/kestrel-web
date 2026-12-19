@@ -267,6 +267,10 @@ or 23:59 (To) into the time box, and Apply writes the end. A To before From stay
 problem, so the editor decides which end is wrong. `fromLabel` and `toLabel` replace "From"/"To"; `mode: "date"` takes
 whole days, `mode: "time"` times of day.
 
+A new range starts as `{ from: null, to: null }`. That object is not empty for a condition's `empty` operator, which
+tests for `undefined`, `null`, `''` and `[]` only, so a condition on a range field holds `empty` only while the field
+has no value at all.
+
 ### The choice field
 
 `choice` (from `choiceField`, or a collection's `enum`) stores one value or, with `multiple`, a list of values from

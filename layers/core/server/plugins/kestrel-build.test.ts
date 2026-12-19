@@ -14,6 +14,7 @@ const consumer = vi.hoisted(() => {
 });
 
 vi.mock("~~/kestrel.config", () => ({ default: consumer.config }));
+vi.mock("#kestrel/field-types", () => ({ default: {} }));
 vi.mock("~~/shared/collections-ui", () => ({ default: {} }));
 vi.mock("~~/shared/model", () => ({ prefixPrimary: false, homeSlug: "home", contentTypes: {}, locales: [] }));
 vi.mock("#kestrel/build-assets", () => ({ default: [] }));

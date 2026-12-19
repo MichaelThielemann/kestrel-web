@@ -72,7 +72,7 @@ export function textToDateRange(text: DateRangeText, mode: DateRangeMode, zone: 
   return { from, to }
 }
 
-/** The problem of a range value: `required` asks for both ends; To may not lie before From, and in mode `time` it must lie after it. */
+/** The problem of a range value: `required` asks for both ends, and in every mode To must not lie before From; equal ends are a valid range. */
 export function dateRangeProblem(value: unknown, required: boolean, mode: DateRangeMode): 'required' | 'bothEnds' | 'order' | 'invalid' | null {
   if (isEmptyValue(value)) return required ? 'required' : null
   if (!isDateRange(value, mode)) return 'invalid'

@@ -41,10 +41,20 @@ const text = computed<DateRangeText>({
   },
 })
 
+const problem = computed(() => (zoneBlocks.value ? null : dateRangeProblem(model.value, required.value, mode.value)))
+const shownError = computed(() => {
+  if (typedInvalid.from || typedInvalid.to || !props.error) return null
+  if (problem.value === 'bothEnds') return t('validation.dateRangeBothEnds')
+  if (problem.value === 'order') return t('validation.dateRangeOrder')
+  return props.error
+})
+
 function invalidPart(ariaInvalid: string | undefined): boolean | 'from' | 'to' {
   if (typedInvalid.from || typedInvalid.to) return typedInvalid.from && typedInvalid.to ? true : typedInvalid.from ? 'from' : 'to'
   if (ariaInvalid !== 'true') return false
-  return dateRangeProblem(model.value, required.value, mode.value) === 'order' ? 'to' : true
+  if (problem.value === 'order') return 'to'
+  if (problem.value === 'bothEnds' && isDateRange(model.value, mode.value)) return model.value.from === null ? 'from' : 'to'
+  return true
 }
 
 function onInvalid(end: 'from' | 'to', invalid: boolean) {
@@ -53,7 +63,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid.from || typedInvalid.to ? null : error" :required="required">
+  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="shownError" :required="required">
     <template v-if="duration" #aside>{{ duration }}</template>
     <template #default="f">
       <UiDateRangePicker

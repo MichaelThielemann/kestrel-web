@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { isRecord, isWritten, parsedConfigOf, valueOf } from "./module-config";
 import { definePipeline as defineRawPipeline, isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
@@ -7,7 +6,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../module-registry";
 import type { Workflow } from "../app/types/kestrel";
-import { customFieldTypes, fieldTypeSchemas, htmlFieldsOf } from "../field-types";
+import { customFieldTypes, htmlFieldsOf } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { appendRelay, applyFeaturePatches, emitEntryIndex, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
 import type { GroupSignature, Patch, PresetEntry } from "./compose";
@@ -40,6 +39,7 @@ import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
+import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 
@@ -629,24 +629,6 @@ function uncheckedFieldSchemas(
     }
   }
   return unchecked;
-}
-
-function dateRangeSchemaMismatches(
-  modules: readonly { use: string; config?: unknown }[],
-  collections: Record<string, CollectionModel>,
-  fieldTypes: FieldTypes,
-  collectionsUi: PresetOptions["collectionsUi"],
-): string[] {
-  const expected = fieldTypeSchemas(collections, fieldTypes, collectionsUi);
-  const dateRanges = Object.entries(customFieldTypes(collections, fieldTypes))
-    .flatMap(([collection, fields]) => Object.entries(fields).filter(([, type]) => type === "dateRange").map(([field]) => `${collection}.${field}`));
-  const configured = modules
-    .filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE)
-    .map((entry) => schemasOf(effectiveModuleConfig(entry)) ?? {});
-  return dateRanges.filter((key) => configured.some((schemas) => {
-    const schema = schemas[key];
-    return schema !== undefined && typeof schema !== "string" && !isDeepStrictEqual(schema, expected[key]);
-  }));
 }
 
 function isSlugField(field: unknown): boolean {

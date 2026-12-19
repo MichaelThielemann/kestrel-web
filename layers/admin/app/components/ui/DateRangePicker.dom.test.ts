@@ -298,7 +298,7 @@ describe('KestrelUiDateRangePicker for times of day', () => {
     expect(timeInput('From').value).toBe('09:00')
     expect(timeInput('To').value).toBe('17:30')
     expect(document.body.querySelector('.ui-datepicker__calendar')).toBeNull()
-    expect([...document.body.querySelectorAll('.ui-time__toggle')].map((button) => button.getAttribute('aria-label'))).toEqual(['From: open selection', 'To: open selection'])
+    expect([...document.body.querySelectorAll('.ui-time__toggle')].map((button) => button.getAttribute('aria-label'))).toEqual(['From: show times', 'To: show times'])
   })
 
   it('writes each typed end as HH:mm', async () => {

@@ -3712,7 +3712,10 @@ fields to the built-in `dateRange` type (§5, "Date ranges") and convert their s
 
 `config/site-time-zone` (warning, manual) reports a project whose `shared/model.ts`, `shared/field-types.ts` or
 blocks declare date fields while neither `nuxt.config.ts` nor an `.env` file names a site time zone. The server
-refuses to start without one (§5, "Dates and the site time zone"). Set `runtimeConfig.public.kestrelTimeZone` in
+refuses to start without one (§5, "Dates and the site time zone"). A block's `dateRangeField({ mode: "time" })` needs
+no zone and is not reported. A collection field `{ type: "dateRange" }` is reported even when
+`collectionsUi.<collection>.fieldOverrides.<field>.options.mode` is `"time"`, since the rule does not read the
+collection UI; such a project starts without a zone and can leave the warning be. Set `runtimeConfig.public.kestrelTimeZone` in
 `nuxt.config.ts` to the zone your editors enter dates in, or `NUXT_PUBLIC_KESTREL_TIME_ZONE` in every environment.
 Before 4.0 the admin read and wrote these values in each editor's browser zone; pick the zone they used, or values
 entered there shift by the difference.

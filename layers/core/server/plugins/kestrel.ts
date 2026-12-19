@@ -8,6 +8,7 @@ import { imageSizes } from "#kestrel/image-sizes";
 import modules from "#kestrel/consumer-modules";
 import { migrationFiles } from "#kestrel/migration-files";
 import config from "~~/kestrel.config";
+import fieldTypes from "#kestrel/field-types";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
@@ -19,6 +20,7 @@ import { assertMediaPaths } from "../utils/media-paths";
 import { kestrelHandlers, type KestrelHandlers } from "../utils/kestrel-handlers";
 import { projectStatusFilter } from "../utils/status-filter";
 import { projectLinkCheckFailure } from "../utils/link-checks";
+import { dateRangeSchemaFailure } from "../utils/date-range-checks";
 import { bootWithAdminBootstrapCheck } from "../utils/admin-bootstrap";
 import { withFieldGrantHint } from "../utils/field-grant-hint";
 import { withPipelineEntryHint } from "../utils/pipeline-entry-hint";
@@ -42,6 +44,8 @@ function assertStatusFilters(kestrel: Kestrel): void {
   if (warning !== undefined) consoleLogger.warn?.(warning);
   const links = projectLinkCheckFailure(modules, config.modules, kestrel.steps.owner(CONTENT_LIST_STEP), collectionsUi, pipelines);
   if (links !== undefined) throw new Error(links);
+  const dateRanges = dateRangeSchemaFailure(config.modules, () => contentTypes, fieldTypes, collectionsUi);
+  if (dateRanges !== undefined) throw new Error(dateRanges);
 }
 
 async function registerImageSizes(kestrel: Kestrel): Promise<void> {

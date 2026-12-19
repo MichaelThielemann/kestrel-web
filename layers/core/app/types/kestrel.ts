@@ -80,7 +80,8 @@ export type DateRangeFieldDefOptions = {
   /**
    * `datetime` (default): two points in time in milliseconds since the epoch, entered in the site time zone. `date`:
    * whole days, From stored as the start and To as the last millisecond of its day in the site time zone. `time`: two
-   * times of day as `HH:mm`, without a date or a time zone; To must lie after From on the same day.
+   * times of day as `HH:mm`, without a date or a time zone, both on the same day. In every mode To must not lie before From; equal
+   * ends are a valid range.
    */
   mode?: 'datetime' | 'date' | 'time'
   /** The label of the start input; default the admin's own "From". */

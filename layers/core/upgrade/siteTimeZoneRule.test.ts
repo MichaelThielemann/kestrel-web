@@ -61,6 +61,13 @@ describe("siteTimeZoneRule", () => {
     expect(await siteTimeZoneRule.check(projectWith({ ...files, ".env": "NUXT_PUBLIC_KESTREL_TIME_ZONE=Europe/Berlin\n" }))).toEqual([]);
   });
 
+  it("stays quiet for a block whose only date range is in mode time, and warns once it has another", async () => {
+    const times = 'defineBlock({ props: { hours: dateRangeField({ mode: "time", required: true }) } })';
+    expect(await siteTimeZoneRule.check(projectWith({ "app/blocks/Hours.vue": `<script setup lang="ts">\n${times}\n</script>\n` }))).toEqual([]);
+    const both = 'defineBlock({ props: { hours: dateRangeField({ mode: "time" }), period: dateRangeField() } })';
+    expect((await siteTimeZoneRule.check(projectWith({ "app/blocks/Hours.vue": `<script setup lang="ts">\n${both}\n</script>\n` })))[0]?.message).toContain("app/blocks/Hours.vue declare date fields");
+  });
+
   it("stays quiet for a project without date fields, even where its model names the storage types", async () => {
     const ctx = projectWith({ "shared/model.ts": 'export type ContentFieldType = "text" | "date" | "json";\nexport const contentTypes = { pages: { fields: { title: "text" } } };\n' });
     expect(await siteTimeZoneRule.check(ctx)).toEqual([]);

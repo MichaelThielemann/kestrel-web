@@ -35,8 +35,8 @@ function inputId(end: RangeEnd): string {
         :readonly="readonly"
         :aria-invalid="invalid === true || invalid === end ? 'true' : undefined"
         :aria-required="required || undefined"
-        :toggle-label="t('dateRange.openCalendar', { label: labels[end] })"
-        :toggle-hint="t('dateRange.openHint')"
+        :toggle-label="t('dateRange.showTimes', { label: labels[end] })"
+        :toggle-hint="t('timeInput.showTimes')"
         @update:model-value="(time: string | null | undefined) => emit('set', end, time ?? null)"
         @invalid="emit('invalid', end, $event)"
       />
