@@ -110,7 +110,7 @@ function onFocus(event: FocusEvent) {
   <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError">
     <template #default="f">
       <div class="field-slug">
-        <span class="field-slug__prefix">{{ prefix }}</span>
+        <KestrelUiClipped class="field-slug__prefix" :text="prefix" />
         <KestrelUiTextInput
           :id="f.id"
           v-model="model"
@@ -127,7 +127,7 @@ function onFocus(event: FocusEvent) {
           @blur="onBlur"
         />
       </div>
-      <ul v-if="notes.length" :id="notesId" class="field-slug__notes">
+      <ul v-if="notes.length" :id="notesId" class="field-slug__notes" data-field-wide>
         <li v-for="note in notes" :key="note">{{ note }}</li>
       </ul>
     </template>
@@ -140,12 +140,12 @@ function onFocus(event: FocusEvent) {
   border: 1px solid var(--k-border-strong); border-radius: var(--k-radius-md);
   background: var(--k-bg-surface); overflow: hidden;
 }
-.field-slug__prefix {
-  display: inline-flex; align-items: center; padding: var(--k-space-4) var(--k-space-8);
+.field-slug :deep(.field-slug__prefix) {
+  display: block; align-content: center; flex: 0 1 auto; max-inline-size: 60%; padding: var(--k-space-4) var(--k-space-8);
   background: var(--k-bg-subtle); color: var(--k-text-secondary);
   border-right: 1px solid var(--k-border); font-size: var(--k-text-md); line-height: var(--k-leading-md); white-space: nowrap;
 }
-.field-slug :deep(.ui-input-wrap) { flex: 1 1 auto; min-width: 0; width: auto; }
+.field-slug :deep(.ui-input-wrap) { flex: 1 1 6rem; min-width: 0; width: auto; }
 .field-slug :deep(.field-slug__input) {
   width: 100%; min-block-size: calc(var(--k-h-control) - 2 * var(--k-line)); padding: var(--k-space-4) var(--k-space-8);
   border: 0; border-radius: 0; background: transparent; color: var(--k-text); font: inherit; font-size: var(--k-text-md); line-height: var(--k-leading-md);
@@ -155,10 +155,10 @@ function onFocus(event: FocusEvent) {
 .field-slug:focus-within { border-color: var(--k-accent); }
 .field-slug:has(:focus-visible) { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 .field-slug:has(.field-slug__input[readonly]) { border-color: var(--k-border); background: var(--k-bg-subtle); }
-.field-slug:has(.field-slug__input[readonly]) .field-slug__prefix { background: transparent; }
+.field-slug:has(.field-slug__input[readonly]) :deep(.field-slug__prefix) { background: transparent; }
 .field-slug :deep(.field-slug__input[readonly]) { text-overflow: ellipsis; }
 .field-slug:has(.field-slug__input:disabled) { border-color: var(--k-disabled-border); background: var(--k-disabled-bg); cursor: not-allowed; }
-.field-slug:has(.field-slug__input:disabled) .field-slug__prefix { background: transparent; color: var(--k-disabled-text); border-right-color: var(--k-disabled-border); }
+.field-slug:has(.field-slug__input:disabled) :deep(.field-slug__prefix) { background: transparent; color: var(--k-disabled-text); border-right-color: var(--k-disabled-border); }
 .field-slug :deep(.field-slug__input:disabled) { color: var(--k-disabled-text); cursor: not-allowed; }
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;

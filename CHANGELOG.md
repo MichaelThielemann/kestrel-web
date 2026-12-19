@@ -1054,6 +1054,10 @@
   page down, so the two states stay apart at any zoom.
 - The block picker's details popover names the content areas of a block and the type of each field in plain words,
   in German and English, and no longer shows the source file of the block.
+- A save the editor refuses is reported once above the form and once at the field, without a toast beside them: the
+  toast covered fields on a phone. The parent path in front of a slug ends in an ellipsis when it does not fit and
+  shows the whole path in a tooltip. A slug note (an address that is not reachable, or that uses the part of an
+  unpublished page) takes the whole row instead of the slug's share of it.
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow

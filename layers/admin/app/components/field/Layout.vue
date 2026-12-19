@@ -134,6 +134,8 @@ const renderNodes = computed<RenderNode[]>(() =>
     color: var(--k-text-secondary);
   }
 
+  .ui-field-row:has([data-field-wide]) { grid-template-columns: 1fr; }
+
   @media (max-width: 48rem) {
     .ui-field-row { grid-template-columns: 1fr; }
   }

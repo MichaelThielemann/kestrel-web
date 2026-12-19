@@ -154,7 +154,7 @@ describe('saveRecord', () => {
     expect(state.savingLog).toEqual([])
     expect(state.formError).toBe('editor.fixPageFields')
     expect(state.revealed).toBe(1)
-    expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('treats client block problems as advisory', async () => {
@@ -245,7 +245,7 @@ describe('saveRecord', () => {
     expect(failureForm.state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
   })
 
-  it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
+  it('keeps the form error of a failed save, with its error id, in the form and raises no toast beside it', async () => {
     const refusal = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     const { deps, toast } = fakeDeps([refusal])
     const { form, state } = fakeForm()
@@ -253,8 +253,7 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.formError).toBe(withServerHint(referencedFailure('editor.saveFailed', 500, 'a1b2c3d4e5f6')))
-    expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
-    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('leaves an expired session to the editor that stayed open, with no toast of its own and an empty form error', async () => {

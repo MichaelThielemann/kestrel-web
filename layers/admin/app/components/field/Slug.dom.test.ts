@@ -116,6 +116,17 @@ describe('field/Slug full path preview', () => {
     expect(wrapper.get('.field-slug__prefix').text()).toBe('/ueber-uns/')
   })
 
+  it('clips a long parent path with an ellipsis that offers the whole path as a tooltip, not as a native title', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '/ueber-uns/geschichte-und-menschen/team' }),
+    })
+    const prefix = wrapper.get('.field-slug__prefix')
+    expect(prefix.classes()).toContain('ui-clipped')
+    expect(prefix.text()).toBe('/ueber-uns/geschichte-und-menschen/')
+    expect(prefix.attributes('title')).toBeUndefined()
+  })
+
   const unregisterAll: (() => void)[] = []
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
@@ -168,6 +179,7 @@ describe('field/Slug full path preview', () => {
     })
     const notes = wrapper.get('.field-slug__notes')
     expect(notes.text()).toBe('This address includes the part of "About us", which is not published in this language.')
+    expect(notes.attributes('data-field-wide')).toBe('')
     expect(wrapper.get('input').attributes('aria-describedby')).toContain(notes.attributes('id'))
   })
 

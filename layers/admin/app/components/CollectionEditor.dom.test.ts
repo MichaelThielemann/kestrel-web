@@ -166,7 +166,7 @@ describe('CollectionEditor', () => {
     expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] })
   })
 
-  it('takes the failure toast of a refused save down once a later save succeeds', async () => {
+  it('shows a refused save in the form alone, without a toast, and saves once the field is filled', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }) }))
 
@@ -175,7 +175,9 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
+    await until(() => expect(wrapper.find('.editor__error').text()).toBe(en['editor.fixPageFields']))
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    expect(toast.items.some((item) => item.type === 'error')).toBe(false)
 
     await wrapper.get('input').setValue('A title')
     await wrapper.get('form').trigger('submit')

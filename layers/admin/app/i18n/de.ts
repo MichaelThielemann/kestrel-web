@@ -71,7 +71,6 @@ export const de: Record<CatalogKey, string> = {
   'editor.fixPageFields': 'Bitte die markierten Felder korrigieren.',
   'editor.fixBlockContent': 'Einige Block-Inhalte sind ungültig. Prüfen Sie die markierten Block-Felder.',
   'editor.saveConflict': 'Das steht im Konflikt mit einem vorhandenen Eintrag.',
-  'editor.notSavedSeeForm': 'Nicht gespeichert. Den Grund finden Sie über dem Formular.',
   'editor.saveFailedServerHint': 'Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler-ID an den Support.',
   'editor.saveFailedRetryHint': 'Speichern Sie erneut.',
   'editor.saveFailed': 'Speichern fehlgeschlagen.',
