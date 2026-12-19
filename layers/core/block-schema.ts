@@ -2,8 +2,9 @@ import { HIDDEN_BLOCK_KEY, HIDDEN_BLOCK_SCHEMA } from "@michaelthielemann/kestre
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
-import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
+import type { Condition, SerializedBlock, SerializedField } from "./app/types/kestrel";
 import type { FieldTypes } from "./field-types";
+import { ConditionSchemaError, conditionSchema } from "./condition-schema";
 
 type Schema = Record<string, unknown>;
 
@@ -28,7 +29,7 @@ export function linkValueSchema(): Schema {
   };
 }
 
-function fieldSchema(field: SerializedField, fieldTypes: FieldTypes): Schema {
+function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string): Schema {
   const nullable = (schema: Schema): Schema => (field.required ? schema : { anyOf: [schema, { type: "null" }] });
   switch (field.type) {
     case "richtext":
@@ -58,7 +59,7 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes): Schema {
       return nullable(linkValueSchema());
     case "repeater": {
       const fields = boundaryCast<Record<string, SerializedField> | undefined>(field.options?.fields, "json") ?? {};
-      return nullable({ type: "array", items: propsSchema(fields, fieldTypes) });
+      return nullable({ type: "array", items: propsSchema(fields, fieldTypes, where) });
     }
     default: {
       const custom = fieldTypes[field.type];
@@ -67,14 +68,29 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes): Schema {
   }
 }
 
-function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes): Schema {
+function conditionalRequired(name: string, condition: Condition, where: string): Schema {
+  try {
+    return { if: conditionSchema(condition), then: { required: [name], properties: { [name]: { not: { type: "null" } } } } };
+  } catch (error) {
+    if (!(error instanceof ConditionSchemaError)) throw error;
+    throw new Error(`${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the block schema can state, or make the field optional.`, { cause: error });
+  }
+}
+
+function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string): Schema {
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
+  const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
-    properties[name] = fieldSchema(field, fieldTypes);
+    if (field.required && field.condition !== undefined) {
+      properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
+      conditional.push(conditionalRequired(name, field.condition, where));
+      continue;
+    }
+    properties[name] = fieldSchema(field, fieldTypes, `${where}, field "${name}"`);
     if (field.required) required.push(name);
   }
-  return { type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false };
+  return { type: "object", properties, ...(required.length ? { required } : {}), ...(conditional.length ? { allOf: conditional } : {}), additionalProperties: false };
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
@@ -85,7 +101,7 @@ function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema
     properties: {
       id: { type: "string" },
       type: { const: block.name },
-      props: propsSchema(block.fields, fieldTypes),
+      props: propsSchema(block.fields, fieldTypes, `Block "${block.name}"`),
       slots: { type: "object", properties: slots, additionalProperties: false },
       [HIDDEN_BLOCK_KEY]: { ...HIDDEN_BLOCK_SCHEMA },
     },
