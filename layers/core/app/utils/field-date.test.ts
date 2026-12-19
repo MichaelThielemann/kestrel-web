@@ -98,3 +98,60 @@ describe("siteTimeZone", () => {
     expect((await load(" Europe/Berlin ")).siteTimeZone()).toEqual({ state: "set", name: "Europe/Berlin" });
   });
 });
+
+describe("formatFieldDateRange", () => {
+  const NOV_24_MIDNIGHT_BERLIN = Date.UTC(2026, 10, 23, 23, 0);
+  const NOV_28_LAST_MS_BERLIN = Date.UTC(2026, 10, 28, 23, 0) - 1;
+
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("writes both days in the site time zone and the shared month and year once", async () => {
+    const { formatFieldDateRange } = await load("Europe/Berlin");
+    expect(formatFieldDateRange({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, "de-DE", "date")).toBe("24.–28.11.2026");
+    expect(formatFieldDateRange({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, "en-GB", "date")).toMatch(/^24\s?–\s?28 Nov 2026$/);
+  });
+
+  it("writes the times of both ends in the site time zone", async () => {
+    const { formatFieldDateRange } = await load("Europe/Berlin");
+    expect(formatFieldDateRange({ from: Date.UTC(2026, 10, 24, 8, 30), to: Date.UTC(2026, 10, 24, 17, 0) }, "de-DE")).toMatch(/^24\.11\.2026, 09:30\s?–\s?18:00/);
+  });
+
+  it("writes an open end as a dash", async () => {
+    const { formatFieldDateRange } = await load("Europe/Berlin");
+    expect(formatFieldDateRange({ from: NOV_24_MIDNIGHT_BERLIN, to: null }, "de-DE", "date")).toBe("24.11.2026 –");
+    expect(formatFieldDateRange({ from: null, to: NOV_28_LAST_MS_BERLIN }, "de-DE", "date")).toBe("– 28.11.2026");
+  });
+
+  it("writes an end before the start as two dates instead of throwing", async () => {
+    const { formatFieldDateRange } = await load("Europe/Berlin");
+    expect(formatFieldDateRange({ from: NOV_28_LAST_MS_BERLIN, to: NOV_24_MIDNIGHT_BERLIN }, "de-DE", "date")).toBe("28.11.2026 – 24.11.2026");
+  });
+
+  it("formats in UTC without a site time zone and takes the zone from its argument", async () => {
+    const { formatFieldDateRange } = await load("");
+    expect(formatFieldDateRange({ from: NOV_24_MIDNIGHT_BERLIN, to: null }, "de-DE", "date")).toBe("23.11.2026 –");
+    expect(formatFieldDateRange({ from: NOV_24_MIDNIGHT_BERLIN, to: null }, "de-DE", "date", undefined, "Europe/Berlin")).toBe("24.11.2026 –");
+  });
+
+  it("writes the times of day of mode time as stored, whatever the site time zone", async () => {
+    const { formatFieldDateRange } = await load("Pacific/Auckland");
+    expect(formatFieldDateRange({ from: "09:00", to: "17:30" }, "de-DE", "time")).toMatch(/^09:00\s?–\s?17:30/);
+    expect(formatFieldDateRange({ from: "09:00", to: null }, "de-DE", "time")).toBe("09:00 –");
+    expect(formatFieldDateRange({ from: "9:00", to: "25:00" }, "de-DE", "time")).toBe("");
+    expect(formatFieldDateRange({ from: 1_000, to: null }, "de-DE", "time")).toBe("");
+  });
+
+  it("gives an empty string for a value without a readable end", async () => {
+    const { formatFieldDateRange } = await load("Europe/Berlin");
+    for (const value of [null, undefined, 1_000, "2026-11-24", { from: null, to: null }, { from: "x", to: Number.NaN }]) {
+      expect(formatFieldDateRange(value, "de-DE")).toBe("");
+    }
+  });
+});

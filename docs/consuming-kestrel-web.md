@@ -1843,6 +1843,7 @@ needs a new major and is listed under Breaking.
 | `numberField` | `number` | `min`, `max`, `integer`, `decimals`, `unit`, `units` |
 | `booleanField` | `boolean` | — |
 | `datetimeField` | `number` (ms epoch) | `precision` |
+| `dateRangeField` | `{ from, to }`: ms epoch, or `"HH:mm"` with `mode: "time"`; `null` for an open end | `mode` (`"datetime"` default, `"date"`, `"time"`), `fromLabel`, `toLabel` |
 | `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
 | `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` (the editor sets the order of the files) |
@@ -1883,6 +1884,38 @@ site's. `timeZone` names the zone in place of the runtime config, for a caller o
 server route or a script, where `useRuntimeConfig()` of the app is not available. A value that is not a finite
 number gives `""`. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
 `{ state: "unknown", name }`.
+
+**Date ranges.** A `dateRangeField` (or a collection field `{ type: "dateRange" }`) holds a range as `{ from, to }`,
+`null` for an end that is open; a new field starts at `{ from: null, to: null }`. Editors enter it as two fields, From
+and To. `mode` says what the ends are:
+
+- `"datetime"` (default): two points in time in milliseconds since the epoch, entered in the site time zone. Both
+  fields share one calendar with a time.
+- `"date"`: whole days, entered with the shared calendar. From is stored as the start of its day and To as the last
+  millisecond of its day, both in the site time zone, so a range of one day runs from 00:00 to 23:59:59.999.
+- `"time"`: two times of day such as opening hours, stored as `"HH:mm"` texts without a date and without a time
+  zone, entered as two time fields without a calendar. To must lie after From on the same day: a range across
+  midnight (22:00 to 02:00) is refused.
+
+`fromLabel` and `toLabel` (a string or a `{ locale: string }` map) replace the default labels "From" and "To". A
+required range needs both ends. The admin names a To before From (in mode `"time"` also a To equal to From) on the
+field and does not save a collection form with it; in a block it marks the block, as it does for every block field,
+and saves. The backend's schema checks the shape of the mode and, for a required field, both ends, but cannot compare
+the two ends, so a request that bypasses the admin can store such a range. A collection field takes the options
+through `fieldOverrides.<field>.options`, and the backend reads the mode from there too, so pass the same
+`collectionsUi` to `presetModuleConfig()` and `definePreset()`:
+
+```ts
+// shared/model.ts
+events: { kind: "multi", fields: { title: { type: "text", required: true }, period: { type: "dateRange" } } },
+// collectionsUi
+events: { …, fieldOverrides: { period: { options: { mode: "date", fromLabel: { en: "Opens", de: "Öffnet" } } } } },
+```
+
+Render it with `formatFieldDateRange(value, locale, mode?, options?, timeZone?)`, which works like
+`formatFieldDate` and writes both ends as one range (`24–28 Nov 2026`), an open end as a dash (`24 Nov 2026 –`); pass
+the field's mode as the third argument. In mode `"time"` it writes the stored times as they are (`09:00–17:30`),
+without converting them to any zone. A value without a readable end gives `""`.
 
 Without a site time zone, the admin reads and writes dates in the editor's browser zone, and `formatFieldDate`
 formats in UTC, so an editor in Berlin who enters 1 December sees 30 November on the site. Set the zone before
@@ -3802,8 +3835,8 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   once per name with both sources; it does not stop. Reported are the helpers this guide offers for your own calls:
   `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`,
   `useSanitizedHtml`, `useMediaItem`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
-  `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`, `slugField`, `numberField`,
-  `booleanField`, `datetimeField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
+  `formatFieldDateRange`, `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`,
+  `slugField`, `numberField`, `booleanField`, `datetimeField`, `dateRangeField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
   `repeaterField`.
 
 The reliable way to opt out of all of this is to put your own reset in a named cascade layer:

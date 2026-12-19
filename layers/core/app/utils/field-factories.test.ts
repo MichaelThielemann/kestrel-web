@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KESTREL_FIELD, choiceField, mediaField, textField } from "./field-factories";
+import { KESTREL_FIELD, choiceField, dateRangeField, mediaField, textField } from "./field-factories";
 
 const hint = { en: "Shown in the browser tab.", de: "Erscheint im Browser-Tab." };
 
@@ -61,5 +61,22 @@ describe("sortable choice field", () => {
   it("refuses sortable together with display", () => {
     // @ts-expect-error sortable takes the place of display
     expect(() => choiceField({ choices, multiple: true, sortable: true, display: "buttons" })).toThrow("drop `display`");
+  });
+});
+
+describe("dateRangeField", () => {
+  it("serializes the type, its options and a required range", () => {
+    const declared = dateRangeField({ required: true, mode: "date", fromLabel: { en: "Opens", de: "Öffnet" }, toLabel: "Closes" });
+    expect(declared[KESTREL_FIELD]).toEqual({ type: "dateRange", required: true, unique: false, options: { mode: "date", fromLabel: { en: "Opens", de: "Öffnet" }, toLabel: "Closes" } });
+    expect(declared.type).toBe(Object);
+  });
+
+  it("gives every prop its own copy of an object default", () => {
+    const declared = dateRangeField({ default: { from: 1_000, to: null } });
+    const make = declared.default;
+    expect(typeof make).toBe("function");
+    if (typeof make !== "function") return;
+    expect(make()).toEqual({ from: 1_000, to: null });
+    expect(make()).not.toBe(make());
   });
 });

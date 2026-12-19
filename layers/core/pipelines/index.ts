@@ -132,7 +132,7 @@ export function presetSchemas({
   for (const [name, fields] of Object.entries(linkOverrideFields(resolved, collectionsUi))) {
     for (const field of fields) schemas[`${name}.${field}`] ??= { anyOf: [linkValueSchema(), { type: "null" }] };
   }
-  for (const [target, schema] of Object.entries(fieldTypeSchemas(resolved, fieldTypes ?? {}))) schemas[target] = schema;
+  for (const [target, schema] of Object.entries(fieldTypeSchemas(resolved, fieldTypes ?? {}, collectionsUi))) schemas[target] = schema;
   return schemas;
 }
 

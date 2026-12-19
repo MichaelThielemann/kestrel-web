@@ -76,6 +76,19 @@ export type DatetimeFieldDefOptions = {
   range?: boolean
 }
 
+export type DateRangeFieldDefOptions = {
+  /**
+   * `datetime` (default): two points in time in milliseconds since the epoch, entered in the site time zone. `date`:
+   * whole days, From stored as the start and To as the last millisecond of its day in the site time zone. `time`: two
+   * times of day as `HH:mm`, without a date or a time zone; To must lie after From on the same day.
+   */
+  mode?: 'datetime' | 'date' | 'time'
+  /** The label of the start input; default the admin's own "From". */
+  fromLabel?: Localized
+  /** The label of the end input; default the admin's own "To". */
+  toLabel?: Localized
+}
+
 /** The formats a `richtext` field can offer besides headings; `link` covers the external and the internal link button. */
 export const RICHTEXT_FORMATS = [
   'bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'subscript', 'superscript', 'link',
@@ -98,6 +111,7 @@ export type FieldDef =
   | (BaseFieldDef & { type: 'number'; options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] } })
   | (BaseFieldDef & { type: 'boolean' })
   | (BaseFieldDef & { type: 'datetime'; options?: DatetimeFieldDefOptions })
+  | (BaseFieldDef & { type: 'dateRange'; options?: DateRangeFieldDefOptions })
   | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
   | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept } })

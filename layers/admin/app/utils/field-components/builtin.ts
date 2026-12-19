@@ -23,6 +23,7 @@ const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
   media: FieldMedia,
 
   datetime: defineAsyncComponent(() => import('../../components/field/Datetime.vue')),
+  dateRange: defineAsyncComponent(() => import('../../components/field/DateRange.vue')),
   richtext: defineAsyncComponent(() => import('../../components/field/Richtext.vue')),
 
   repeater: defineAsyncComponent(() => import('../../components/field/Repeater.vue')),

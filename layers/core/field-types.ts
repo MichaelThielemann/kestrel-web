@@ -23,6 +23,49 @@ export type CustomFieldTypes = Record<string, Record<string, string>>;
 
 const FIELD_TYPE_NAME_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
 
+/** What a `dateRange` field holds: points in time with or without the time of day, or times of day without a date. */
+export type DateRangeMode = "datetime" | "date" | "time";
+
+/** The text of a time of day a `dateRange` field in mode `time` stores, `HH:mm`. */
+export const TIME_OF_DAY_PATTERN = "^([01][0-9]|2[0-3]):[0-5][0-9]$";
+
+/** The mode of a `dateRange` field from its options; anything but `date` and `time` is `datetime`. */
+export function dateRangeMode(options: unknown): DateRangeMode {
+  const mode: unknown = isFieldObject(options) ? options.mode : undefined;
+  return mode === "date" || mode === "time" ? mode : "datetime";
+}
+
+/**
+ * The JSON Schema of a `dateRange` value: numbers for `datetime` and `date`, `HH:mm` texts for `time`; `required`
+ * makes both ends mandatory. JSON Schema cannot compare the two ends, so the order of the ends is not part of it.
+ */
+export function dateRangeSchema(required = false, mode: DateRangeMode = "datetime"): Record<string, unknown> {
+  const value = mode === "time" ? { type: "string", pattern: TIME_OF_DAY_PATTERN } : { type: "number" };
+  const end = required ? value : { anyOf: [value, { type: "null" }] };
+  return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false };
+}
+
+/**
+ * The field types kestrel-web builds in on top of the content module's storage types. A collection field names one
+ * like a type of its own declaration; `defineFieldTypes` refuses their names.
+ */
+/** The names of the field types kestrel-web builds in on top of the storage types. */
+export type BuiltinFieldType = "dateRange";
+
+export const BUILTIN_FIELD_TYPES: Record<BuiltinFieldType, FieldTypeDefinition> = {
+  dateRange: { storage: "json", schema: dateRangeSchema(), empty: { from: null, to: null } },
+};
+
+function fieldOptions(collectionsUi: Record<string, unknown> | undefined, collection: string, field: string): unknown {
+  const ui = collectionsUi?.[collection];
+  const overrides: unknown = isFieldObject(ui) ? ui.fieldOverrides : undefined;
+  const override: unknown = isFieldObject(overrides) ? overrides[field] : undefined;
+  return isFieldObject(override) ? override.options : undefined;
+}
+
+function withBuiltins(fieldTypes: FieldTypes): FieldTypes {
+  return { ...BUILTIN_FIELD_TYPES, ...fieldTypes };
+}
 
 const RESERVED_FIELD_TYPE_NAMES = new Set<string>([...STORAGE_FIELD_TYPES, ...ADMIN_FIELD_TYPES]);
 
@@ -73,7 +116,8 @@ export function defineFieldTypes<T extends FieldTypes>(map: T): T {
   return map;
 }
 
-export function customFieldTypes(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes): CustomFieldTypes {
+export function customFieldTypes(types: Record<string, FieldTypesModel>, declared: FieldTypes): CustomFieldTypes {
+  const fieldTypes = withBuiltins(declared);
   const custom: CustomFieldTypes = {};
   for (const [collection, model] of Object.entries(types)) {
     const fields: Record<string, string> = {};
@@ -121,7 +165,8 @@ export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes:
   return result;
 }
 
-export function resolveStorageTypes(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes, where: string): Record<string, FieldTypesModel> {
+export function resolveStorageTypes(types: Record<string, FieldTypesModel>, declared: FieldTypes, where: string): Record<string, FieldTypesModel> {
+  const fieldTypes = withBuiltins(declared);
   const resolved: Record<string, FieldTypesModel> = {};
   for (const [collection, model] of Object.entries(types)) {
     const fields: Record<string, unknown> = {};
@@ -144,12 +189,24 @@ export function resolveStorageTypes(types: Record<string, FieldTypesModel>, fiel
   return resolved;
 }
 
-export function fieldTypeSchemas(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes): Record<string, Record<string, unknown>> {
+function isRequired(field: unknown): boolean {
+  return isFieldObject(field) && field.required === true;
+}
+
+/**
+ * One schema per collection field of a declared or built-in type, keyed `<collection>.<field>`. A `dateRange` field takes
+ * its mode from `collectionsUi.<collection>.fieldOverrides.<field>.options.mode`.
+ */
+export function fieldTypeSchemas(types: Record<string, FieldTypesModel>, declared: FieldTypes, collectionsUi?: Record<string, unknown>): Record<string, Record<string, unknown>> {
+  const fieldTypes = withBuiltins(declared);
   const schemas: Record<string, Record<string, unknown>> = {};
-  for (const [collection, fields] of Object.entries(customFieldTypes(types, fieldTypes))) {
+  for (const [collection, fields] of Object.entries(customFieldTypes(types, declared))) {
     for (const [field, type] of Object.entries(fields)) {
       const definition = fieldTypes[type];
-      if (definition !== undefined) schemas[`${collection}.${field}`] = definition.schema;
+      if (definition === undefined) continue;
+      schemas[`${collection}.${field}`] = type === "dateRange"
+        ? dateRangeSchema(isRequired(types[collection]?.fields[field]), dateRangeMode(fieldOptions(collectionsUi, collection, field)))
+        : definition.schema;
     }
   }
   return schemas;

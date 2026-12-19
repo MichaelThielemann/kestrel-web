@@ -3,7 +3,7 @@ import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl"
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
-import type { FieldTypes } from "./field-types";
+import { dateRangeMode, dateRangeSchema, type FieldTypes } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
 
 type Schema = Record<string, unknown>;
@@ -48,6 +48,8 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "number":
     case "datetime":
       return nullable({ type: "number" });
+    case "dateRange":
+      return nullable(dateRangeSchema(field.required, dateRangeMode(field.options)));
     case "boolean":
       return nullable({ type: "boolean" });
     case "choice": {
@@ -121,7 +123,8 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
     if (problem !== undefined) throw new Error(problem);
     if (field.required && field.condition !== undefined) {
       properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
-      conditional.push({ if: conditionSchema(field.condition), then: { required: [name], properties: { [name]: { not: { type: "null" } } } } });
+      const present = field.type === "dateRange" ? dateRangeSchema(true, dateRangeMode(field.options)) : { not: { type: "null" } };
+      conditional.push({ if: conditionSchema(field.condition), then: { required: [name], properties: { [name]: present } } });
       continue;
     }
     properties[name] = fieldSchema(field, fieldTypes, `${where}, field "${name}"`);

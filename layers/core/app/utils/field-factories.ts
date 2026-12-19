@@ -1,7 +1,7 @@
 import type { PropType } from "vue";
 import { boundaryCast } from "./cast";
 import type { MediaAccept } from "./media-accept";
-import type { Condition, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
+import type { Condition, DateRangeFieldDefOptions, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
 
 export const KESTREL_FIELD = Symbol.for("kestrel.field");
 
@@ -89,6 +89,26 @@ export interface DatetimeFieldOptions extends BaseFieldOptions {
   precision?: "date" | "datetime" | "time";
 }
 export const datetimeField = (opts: DatetimeFieldOptions = {}): FieldProp<number | null> => prop(serialize("datetime", opts), Number);
+
+/** The value of a `dateRangeField` in mode `datetime` or `date`: both ends in milliseconds since the epoch, `null` for an open end. */
+export interface DateRangeFieldValue {
+  from: number | null;
+  to: number | null;
+}
+
+/** The value of a `dateRangeField` in mode `time`: both ends as `HH:mm`, `null` for an open end. */
+export interface TimeRangeFieldValue {
+  from: string | null;
+  to: string | null;
+}
+
+export type DateRangeFieldOptions = BaseFieldOptions & DateRangeFieldDefOptions;
+/** A range with a start and an end, entered as two fields From and To; `required` needs both ends. @public */
+export function dateRangeField(opts: DateRangeFieldOptions & { mode: "time" }): FieldProp<TimeRangeFieldValue | null>;
+export function dateRangeField(opts?: DateRangeFieldOptions & { mode?: "datetime" | "date" }): FieldProp<DateRangeFieldValue | null>;
+export function dateRangeField(opts: DateRangeFieldOptions = {}): FieldProp<DateRangeFieldValue | TimeRangeFieldValue | null> {
+  return prop(serialize("dateRange", opts), Object);
+}
 
 export interface ChoiceFieldOptions extends BaseFieldOptions {
   choices: { value: string; label?: Localized }[];

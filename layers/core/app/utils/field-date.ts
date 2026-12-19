@@ -51,3 +51,36 @@ export function formatFieldDate(ms: unknown, locale: string, precision: NonNulla
   const zone = timeZone === undefined ? siteTimeZone() : readTimeZone(timeZone, "the timeZone argument of formatFieldDate");
   return formatter(locale, { ...(options ?? FORMATS[precision]), timeZone: zone.state === "set" ? zone.name : "UTC" }).format(ms);
 }
+
+const TIME_OF_DAY = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+
+function rangeEnd(value: object, end: "from" | "to", mode: "date" | "datetime" | "time"): number | null {
+  const raw: unknown = Reflect.get(value, end);
+  if (mode !== "time") return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+  const match = typeof raw === "string" ? TIME_OF_DAY.exec(raw) : null;
+  return match === null ? null : Date.UTC(1970, 0, 1, Number(match[1]), Number(match[2]));
+}
+
+/**
+ * A `dateRangeField` value written in `locale`: both ends as one range (`Intl.DateTimeFormat#formatRange`, so a shared
+ * month or year is written once), an open end as a dash (`24 Nov 2026 –`, `– 28 Nov 2026`). `mode` is the field's
+ * mode. `datetime` and `date` are written in the site time zone as `formatFieldDate` writes one date; `time` writes the
+ * stored `HH:mm` times as they are, without any time zone. `options` replace the default format of the mode except for
+ * `timeZone`, which names the zone in place of the app's runtime config as in `formatFieldDate`. A value with no
+ * readable end gives an empty string.
+ */
+export function formatFieldDateRange(value: unknown, locale: string, mode: "date" | "datetime" | "time" = "datetime", options?: Intl.DateTimeFormatOptions, timeZone?: string): string {
+  if (typeof value !== "object" || value === null) return "";
+  const from = rangeEnd(value, "from", mode);
+  const to = rangeEnd(value, "to", mode);
+  if (from === null && to === null) return "";
+  const zone = mode === "time" ? "UTC" : zoneName(timeZone === undefined ? siteTimeZone() : readTimeZone(timeZone, "the timeZone argument of formatFieldDateRange"));
+  const format = formatter(locale, { ...(options ?? FORMATS[mode]), timeZone: zone });
+  if (from === null) return to === null ? "" : `– ${format.format(to)}`;
+  if (to === null) return `${format.format(from)} –`;
+  return to >= from ? format.formatRange(from, to) : `${format.format(from)} – ${format.format(to)}`;
+}
+
+function zoneName(zone: SiteTimeZone): string {
+  return zone.state === "set" ? zone.name : "UTC";
+}

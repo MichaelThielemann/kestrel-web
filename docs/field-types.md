@@ -2,7 +2,7 @@
 
 A field type is one string that travels from where a field is declared to four places: the admin's
 editing component, the generated JSON Schema, the backend's storage, and the value the renderer
-receives. Twelve types are built in; a consumer declares its own once and uses it on collection
+receives. Thirteen types are built in; a consumer declares its own once and uses it on collection
 fields *and* block props. The factory list itself is in
 [`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5.
 
@@ -11,7 +11,7 @@ fields *and* block props. The factory list itself is in
 | declared in | shape | reaches the admin via |
 |---|---|---|
 | a block's `defineProps` (`app/blocks/*.vue`) | a field-factory call | `#kestrel/blocks`' `blockDefinitions` |
-| a collection's fields (`shared/model.ts`) | `{ type: "text" \| "richtext" \| "number" \| "boolean" \| "date" \| "slug" \| "json" \| "enum" \| "ref" \| <your type> }` | `GET /api/admin/schema` |
+| a collection's fields (`shared/model.ts`) | `{ type: "text" \| "richtext" \| "number" \| "boolean" \| "date" \| "slug" \| "json" \| "enum" \| "ref" \| "dateRange" \| <your type> }` | `GET /api/admin/schema` |
 | a `repeaterField`'s `fields` | nested field-factory calls | whichever of the two carries the repeater |
 
 The two vocabularies are not the same. A collection field is **backend** configuration and is handed
@@ -19,6 +19,14 @@ to `kestrel-content-default`, which knows nine types and nothing else; a block p
 artifact** of kestrel-web and never reaches the content module. `serializeCollections` maps the
 backend's names onto the admin's (`enum → choice`, `ref(media) → media`, `ref(x) → relation`,
 `date → datetime`, everything else 1:1), which is why the admin only ever sees one vocabulary.
+
+`dateRange` is the one admin type a collection field can name although the content module does not know it: kestrel-web
+declares it the way a project declares a type of its own (below), stored as `json` with a schema for
+`{ from, to }` (numbers, or `HH:mm` texts in mode `time`, each end nullable), so `presetModuleConfig` hands `kestrel-content-default` a `json` field and
+`definePreset` checks the value with `validate.check:<collection>.<field>`. The schema follows the field's `mode` from
+`collectionsUi.<collection>.fieldOverrides.<field>.options` (a block prop's from its own options), and for a required
+field it needs both ends. JSON Schema cannot compare two values of one object, so `to >= from` is checked by the admin on the field and
+not by the backend.
 
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
 the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. Without a
@@ -160,7 +168,7 @@ export function field(type: string, opts: AnyFieldOptions = {}): FieldProp<unkno
 ```
 
 The `type` parameter is a plain `string`. `FieldType` (`layers/core/app/types/kestrel.ts`) lists the
-twelve built-ins and ends in `(string & {})`, so a declared name type-checks everywhere.
+thirteen built-ins and ends in `(string & {})`, so a declared name type-checks everywhere.
 
 ## How the build reads it
 
@@ -246,6 +254,17 @@ function addTag(tag: string) {
 Ctrl+Z, Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo the whole record unless the focus is in a text input, a textarea
 or a `contenteditable` element, which keep their own undo. A field with an undo of its own keeps the focus in such an
 element, or calls `preventDefault()` on the undo keys it handles; otherwise the record's undo runs as well.
+
+### The date range field
+
+`dateRange` (from `dateRangeField`, or a collection field `{ type: "dateRange" }`) shows two fields, From and To. In the
+modes `datetime` and `date` each is typed like a date field and has a calendar button; with a time and in a narrow
+column such as the block inspector they stack. In mode `time` they are two time fields side by side, without a
+calendar, and To must lie after From on the same day. Both buttons open the same calendar, which edits the end that opened it and shows the
+whole range. Picking From while To is empty moves the calendar on to To. With a time, picking a day puts 00:00 (From)
+or 23:59 (To) into the time box, and Apply writes the end. A To before From stays as entered and the field names the
+problem, so the editor decides which end is wrong. `fromLabel` and `toLabel` replace "From"/"To"; `mode: "date"` takes
+whole days, `mode: "time"` times of day.
 
 ### The choice field
 

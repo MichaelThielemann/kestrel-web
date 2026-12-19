@@ -21,6 +21,12 @@
   A block prop or `fieldOverrides` condition that is not of the condition shape (such as `{ and: "x" }`) fails the
   build or the boot the same way. `kestrel upgrade check` reports each block prop the build would refuse, in the
   project and in every layer it extends, as `blocks/condition`, also when `nuxt prepare` fails on it.
+- `KestrelUiDateRangePicker` is two fields, From and To, that share one calendar. Its `v-model` is
+  `{ from: string | null, to: string | null }` instead of `{ start, end } | null`, always an object, each end the
+  text `KestrelUiDatePicker` reads and writes; it takes `fromLabel`, `toLabel`, `fromId` and an `invalid` that names
+  one end (`"from"` or `"to"`) or both (`true`). The `dateRange.chooseRange` string is gone, `dateRange.openCalendar`
+  takes the label of the end.
+  Upgrade rule: none; rename `start` and `end` in code that reads or writes the picker's value.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
@@ -183,6 +189,14 @@
   that declares its own field type can add `field.type.<name>` to its admin strings, otherwise the name is shown
   in readable form.
 - The preview page reads the scale the admin sends (`kestrel-preview:zoom`) into `--kestrel-preview-zoom` on `<html>`.
+- A date range field: `dateRangeField()` on a block prop and `{ type: "dateRange" }` on a collection field store
+  `{ from, to }`, `null` for an open end. Editors enter it as two fields, From and To. `mode: "datetime"` (default)
+  stores points in time in milliseconds since the epoch, entered with one shared calendar; `mode: "date"` whole days
+  (From the start, To the last millisecond of its day in the site time zone); `mode: "time"` times of day as `HH:mm`
+  without a date or a zone, entered as two time fields, To after From on the same day. `fromLabel` and `toLabel`
+  rename the two fields. A required range needs both ends; the admin names a To before From on the field, the
+  backend checks the shape of the mode. `formatFieldDateRange()` renders it in the site time zone
+  (`docs/consuming-kestrel-web.md` §5, "Date ranges"; `docs/field-types.md`).
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and
   drops the parameter; a file the library no longer holds is reported in a toast, and a failed lookup in an error toast.
@@ -1080,8 +1094,8 @@
   deprecated and are removed in kestrel-web 4. The server never sent `blocks.allowed`, so `blocksAllowed` was always
   `undefined` and the block picker has always offered every block; the editor no longer reads either of them.
 - `range` in the options of a datetime field (`FieldDef`, typed or set through `collectionsUi.fieldOverrides`) is
-  deprecated and has no effect; `KestrelUiDateRangePicker`, its `dateRange.*` strings and `field.datetime.range_start`
-  and `field.datetime.range_end` are removed in kestrel-web 4 together with it.
+  deprecated and has no effect; `field.datetime.range_start` and `field.datetime.range_end` are removed in
+  kestrel-web 4 together with it. A period is a `dateRange` field.
 
 ### Fixed
 

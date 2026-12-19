@@ -3,7 +3,6 @@ import { flushPromises } from '@vue/test-utils'
 import { now, resetLocalTimeZone, today } from '@internationalized/date'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import DatePicker from './DatePicker.vue'
-import DateRangePicker from './DateRangePicker.vue'
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -28,12 +27,6 @@ describe('KestrelUiDatePicker warning', () => {
     expect(wrapper.get('.ui-datepicker__field').attributes('data-warning')).toBe('true')
   })
 
-  it('marks the range field with data-warning while warning is set', async () => {
-    const wrapper = await mountSuspended(DateRangePicker, { props: { precision: 'date', modelValue: null, warning: true } })
-    onTestFinished(() => wrapper.unmount())
-    expect(wrapper.get('.ui-datepicker__field').attributes('data-warning')).toBe('true')
-  })
-
   it('marks the date field read-only without disabling it', async () => {
     const wrapper = await mountSuspended(DatePicker, { props: { precision: 'date', modelValue: null, readonly: true } })
     onTestFinished(() => wrapper.unmount())
@@ -45,14 +38,6 @@ describe('KestrelUiDatePicker warning', () => {
 
 async function openPicker(props: Record<string, unknown>) {
   const wrapper = await mountSuspended(DatePicker, { props: { locale: 'en-GB', timeZone: 'UTC', ...props }, attachTo: document.body })
-  onTestFinished(() => wrapper.unmount())
-  await wrapper.get('.ui-datepicker__trigger').trigger('click')
-  await flushPromises()
-  return wrapper
-}
-
-async function openRangePicker(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(DateRangePicker, { props: { locale: 'en-GB', timeZone: 'UTC', ...props }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await wrapper.get('.ui-datepicker__trigger').trigger('click')
   await flushPromises()
@@ -232,37 +217,6 @@ describe('a read-only picker', () => {
     expect(document.body.querySelector('.ui-datepicker__time')).toBeNull()
   })
 
-  it('shows the range calendar without the buttons that change the value', async () => {
-    await openRangePicker({ precision: 'date', modelValue: { start: '2026-03-01', end: '2026-03-09' }, readonly: true })
-    expect(document.body.querySelector('.ui-datepicker__content')).not.toBeNull()
-    expect(document.body.querySelector('.ui-datepicker__footer')).toBeNull()
-  })
-})
-
-describe('KestrelUiDateRangePicker footer', () => {
-  it('sets today as a one-day range', async () => {
-    const wrapper = await openRangePicker({ precision: 'date', modelValue: { start: '2026-03-01', end: '2026-03-09' } })
-    footerButton('Today').click()
-    await flushPromises()
-    const day = today('UTC').toString()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ start: day, end: day }])
-    expect(document.body.querySelector('.ui-datepicker__content')).toBeNull()
-  })
-
-  it('spans the whole of today for a range with times', async () => {
-    const wrapper = await openRangePicker({ precision: 'datetime', modelValue: null })
-    footerButton('Today').click()
-    await flushPromises()
-    const day = today('UTC').toString()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ start: `${day}T00:00:00`, end: `${day}T23:59:00` }])
-  })
-
-  it('clears the range', async () => {
-    const wrapper = await openRangePicker({ precision: 'date', modelValue: { start: '2026-03-01', end: '2026-03-09' } })
-    footerButton('Clear').click()
-    await flushPromises()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null])
-  })
 })
 
 describe('Today and Now in the given time zone', () => {

@@ -1,4 +1,4 @@
-import type { StorageFieldType } from '../../field-types'
+import type { BuiltinFieldType, StorageFieldType } from '../../field-types'
 
 /** What a navigation link points to: a page of the site, a URL, an e-mail address or a phone number. */
 export type NavigationLinkType = 'internal' | 'external' | 'email' | 'tel'
@@ -27,11 +27,11 @@ export interface NavigationItem {
 export type UntranslatedPagesPolicy = 'notFound' | 'redirect'
 
 /**
- * A field of the content model in `shared/model`: a built-in field type, or one of `Custom`, the names of the
+ * A field of the content model in `shared/model`: a storage type, a field type kestrel-web builds in (`dateRange`), or one of `Custom`, the names of the
  * project's own field types (`keyof typeof fieldTypes`).
  */
 export interface ContentModelField<Custom extends string = never> {
-  type: StorageFieldType | Custom
+  type: StorageFieldType | BuiltinFieldType | Custom
   required?: boolean
   unique?: boolean
   localized?: boolean

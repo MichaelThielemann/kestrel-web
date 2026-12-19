@@ -63,7 +63,7 @@ afterEach(() => {
 describe("presetModuleConfig with the playground inputs", () => {
   it("produces the module list the playground spelled out by hand, plus delivery's media publicPath", () => {
     const resolved = resolveStorageTypes(contentTypes, fieldTypes, "presetModuleConfig");
-    const { mount: _mount, ...blog } = contentTypes.blog;
+    const { mount: _mount, ...blog } = { ...contentTypes.blog, ...resolved.blog };
     const storedTypes = { ...resolved, blog, settings: { ...resolved.settings, fields: { ...resolved.settings?.fields, mounts: { type: "json", required: true } } } };
     function preset(values: Record<string, unknown>): { defaults: { from: string; values: Record<string, unknown> } } {
       return { defaults: { from: "preset", values } };
@@ -136,7 +136,7 @@ describe("presetModuleConfig with the playground inputs", () => {
         use: "@michaelthielemann/kestrel-references-default",
         ...preset({
           targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } },
-          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
+          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),
       },

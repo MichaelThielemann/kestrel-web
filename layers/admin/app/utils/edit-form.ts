@@ -52,6 +52,8 @@ export function emptyForField(field: EmptyableField): unknown {
       return false
     case 'repeater':
       return []
+    case 'dateRange':
+      return { from: null, to: null }
     case 'choice': {
       if (field.options?.multiple) return []
 

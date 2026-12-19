@@ -52,6 +52,48 @@ describe('validateField for a datetime field', () => {
   })
 })
 
+describe('validateField for a date range field', () => {
+  const range = (required = false) => boundaryCast<FieldDef>({ type: 'dateRange', required, unique: false }, 'json')
+
+  it('refuses an end before the start', () => {
+    expect(validateField(range(), { from: 2_000, to: 1_000 })).toEqual({ key: 'validation.dateRangeOrder' })
+    expect(validateField(range(true), { from: 2_000, to: 1_000 })).toEqual({ key: 'validation.dateRangeOrder' })
+  })
+
+  it('accepts an end equal to or after the start', () => {
+    expect(validateField(range(), { from: 1_000, to: 1_000 })).toBeNull()
+    expect(validateField(range(true), { from: 1_000, to: 2_000 })).toBeNull()
+  })
+
+  it('accepts an open start or an open end on an optional field', () => {
+    expect(validateField(range(), { from: 1_000, to: null })).toBeNull()
+    expect(validateField(range(), { from: null, to: 1_000 })).toBeNull()
+    expect(validateField(range(), { from: null, to: null })).toBeNull()
+    expect(validateField(range(), null)).toBeNull()
+  })
+
+  it('asks a required field for both ends', () => {
+    expect(validateField(range(true), { from: null, to: null })).toEqual({ key: 'validation.required' })
+    expect(validateField(range(true), null)).toEqual({ key: 'validation.required' })
+    expect(validateField(range(true), { from: 1_000, to: null })).toEqual({ key: 'validation.dateRangeBothEnds' })
+    expect(validateField(range(true), { from: null, to: 1_000 })).toEqual({ key: 'validation.dateRangeBothEnds' })
+  })
+
+  it('wants the end of a time range after its start', () => {
+    const hours = boundaryCast<FieldDef>({ type: 'dateRange', required: false, unique: false, options: { mode: 'time' } }, 'json')
+    expect(validateField(hours, { from: '09:00', to: '17:00' })).toBeNull()
+    expect(validateField(hours, { from: '17:00', to: '17:00' })).toEqual({ key: 'validation.timeRangeOrder' })
+    expect(validateField(hours, { from: '22:00', to: '02:00' })).toEqual({ key: 'validation.timeRangeOrder' })
+    expect(validateField(hours, { from: 1_000, to: null })).toEqual({ key: 'validation.invalidDateTime' })
+  })
+
+  it('refuses a value that is not a range', () => {
+    expect(validateField(range(), 1_000)).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(range(), { from: 'today', to: null })).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(range(), { from: Number.NaN, to: null })).toEqual({ key: 'validation.invalidDateTime' })
+  })
+})
+
 describe('validateField for the other field types', () => {
   const field = (type: string, options: Record<string, unknown> = {}, required = false) => boundaryCast<FieldDef>({ type, required, unique: false, options }, 'json')
   const choice = (multiple: boolean, required = false) => field('choice', { choices: [{ label: 'A', value: 'a' }], multiple }, required)

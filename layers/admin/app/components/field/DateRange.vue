@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed, reactive } from 'vue'
+import UiField from '../ui/Field.vue'
+import UiDateRangePicker from '../ui/DateRangePicker.vue'
+import type { FieldComponentProps } from '../../utils/field-component'
+import { joinHints } from '../../utils/field-hint'
+import { resolveLocalized } from '../../utils/localized'
+import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
+import { dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
+import { useT } from '#kestrel-admin/composables/useT'
+
+const { t, lang } = useT()
+const props = defineProps<FieldComponentProps>()
+
+const model = defineModel<unknown>()
+
+const mode = computed(() => dateRangeMode(props.field))
+const labels = computed(() => {
+  const field = props.field
+  const options = fieldIs(field, 'dateRange') ? field.options : undefined
+  return { from: resolveLocalized(options?.fromLabel, lang.value), to: resolveLocalized(options?.toLabel, lang.value) }
+})
+const required = computed(() => !!props.field.required)
+
+const zone = siteTimeZone()
+const zoneName = zone.state === 'set' ? zone.name : null
+const zoneBlocks = computed(() => zone.state === 'unknown' && mode.value !== 'time')
+
+const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
+const notice = computed(() => (zoneBlocks.value ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
+const typedInvalid = reactive({ from: false, to: false })
+
+const text = computed<DateRangeText>({
+  get: () => (zoneBlocks.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, zoneName)),
+  set: (next) => {
+    if (!zoneBlocks.value) model.value = textToDateRange(next, mode.value, zoneName, model.value)
+  },
+})
+
+function invalidPart(ariaInvalid: string | undefined): boolean | 'from' | 'to' {
+  if (typedInvalid.from || typedInvalid.to) return typedInvalid.from && typedInvalid.to ? true : typedInvalid.from ? 'from' : 'to'
+  if (ariaInvalid !== 'true') return false
+  return dateRangeProblem(model.value, required.value, mode.value) === 'order' ? 'to' : true
+}
+
+function onInvalid(end: 'from' | 'to', invalid: boolean) {
+  typedInvalid[end] = invalid
+}
+</script>
+
+<template>
+  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid.from || typedInvalid.to ? null : error" :required="required">
+    <template #default="f">
+      <UiDateRangePicker
+        v-model="text"
+        :precision="mode"
+        :disabled="disabled || zoneBlocks"
+        :aria-label="name"
+        :from-label="labels.from"
+        :to-label="labels.to"
+        :locale="lang"
+        :time-zone="zoneName ?? undefined"
+        :describedby="f['aria-describedby']"
+        :invalid="invalidPart(f['aria-invalid'])"
+        :required="!!f.required"
+        :from-id="f.id"
+        @invalid="onInvalid"
+      />
+    </template>
+  </UiField>
+</template>

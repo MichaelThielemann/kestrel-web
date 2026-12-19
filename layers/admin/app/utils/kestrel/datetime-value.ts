@@ -53,5 +53,5 @@ export function isoToStored(iso: string | null | undefined, precision: DatetimeP
 /** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone. */
 export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
   return Object.values(fields).some((field) =>
-    field.type === 'datetime' || field.storageType === 'datetime' || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
+    field.type === 'datetime' || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') || field.storageType === 'datetime' || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
 }

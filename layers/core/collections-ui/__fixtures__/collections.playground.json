@@ -766,6 +766,31 @@
         "unique": false,
         "localized": false,
         "type": "json"
+      },
+      "period": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Event period",
+          "de": "Veranstaltungszeitraum"
+        },
+        "type": "dateRange",
+        "storageType": "json"
+      },
+      "hours": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Opening hours",
+          "de": "Öffnungszeiten"
+        },
+        "type": "dateRange",
+        "storageType": "json",
+        "options": {
+          "mode": "time"
+        }
       }
     },
     "fieldLayout": [
@@ -786,6 +811,24 @@
         ],
         "tracks": [
           2,
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "period"
+        ],
+        "tracks": [
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "hours"
+        ],
+        "tracks": [
           1
         ]
       }

@@ -4,6 +4,7 @@ import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
 import type { CatalogKey } from '../../i18n/define'
 import { choiceValues, numberIsInteger } from './field-constraints.js'
 import { isEmptyValue } from './empty-value'
+import { dateRangeMode, dateRangeProblem } from './date-range-value'
 
 export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
 
@@ -17,7 +18,20 @@ export const REQUIRED: ValidationProblem = { key: 'validation.required' }
 const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
 
+const DATE_RANGE_PROBLEMS = {
+  required: REQUIRED,
+  bothEnds: { key: 'validation.dateRangeBothEnds' },
+  order: { key: 'validation.dateRangeOrder' },
+  invalid: INVALID_DATE_TIME,
+} satisfies Record<NonNullable<ReturnType<typeof dateRangeProblem>>, ValidationProblem>
+
 export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
+  if (fieldIs(field, 'dateRange')) {
+    const mode = dateRangeMode(field)
+    const problem = dateRangeProblem(value, !!field.required, mode)
+    if (problem === 'order' && mode === 'time') return { key: 'validation.timeRangeOrder' }
+    return problem === null ? null : DATE_RANGE_PROBLEMS[problem]
+  }
   if (isEmptyValue(value)) {
     if (!field.required) return null
     return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED

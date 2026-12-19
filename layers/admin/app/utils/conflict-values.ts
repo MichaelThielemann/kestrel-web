@@ -1,9 +1,11 @@
 import type { Localized, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
-import { valuesEqual } from './edit-form'
+import { asFieldDef, valuesEqual } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { pluralRule } from './validation-text'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
+import { dateRangeDisplay, dateRangeMode, isDateRange } from './kestrel/date-range-value'
 
 const MAX_TEXT = 160
 const LEAD = 60
@@ -35,6 +37,11 @@ function choiceLabel(field: SerializedField | undefined, value: string, lang: st
  */
 export function conflictValueText(t: Translate, lang: string, field: SerializedField | undefined, value: unknown): string {
   if (value === null || value === undefined || value === '') return t('editor.conflictValueEmpty')
+  const rangeMode = field?.type === 'dateRange' ? dateRangeMode(asFieldDef(field)) : undefined
+  if (rangeMode !== undefined && isDateRange(value, rangeMode)) {
+    const zone = rangeMode === 'time' ? null : siteTimeZone()
+    return dateRangeDisplay(value, lang, rangeMode, zone?.state === 'set' ? zone.name : null) || t('editor.conflictValueEmpty')
+  }
   if (typeof value === 'boolean') return t(value ? 'field.boolean.yes' : 'field.boolean.no')
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') {

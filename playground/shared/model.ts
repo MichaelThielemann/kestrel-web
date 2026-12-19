@@ -53,6 +53,8 @@ export const contentTypes = {
       body: { type: "json", localized: true },
       seo: { type: "json", localized: true },
       status: { type: "enum", options: ["draft", "finished", "published"], required: true, localized: true },
+      period: { type: "dateRange" },
+      hours: { type: "dateRange" },
     },
   },
 } satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;
