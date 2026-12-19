@@ -23,7 +23,7 @@ import { collectionLayoutProblems, type CollectionUi, type ContentType } from ".
 import { blockLayoutGaps, collectBlockSfcs } from "../modules/blocks/scan";
 import type { CollectionModel } from "../pipelines/collections";
 import type { FieldTypes, FieldTypesModel } from "../field-types";
-import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
+import { FIELD_TYPES_ENTRY, loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
 const execFileAsync = promisify(execFile);
@@ -84,7 +84,6 @@ interface ServerInputs {
   layoutProblems: string[];
   blockLayoutProblems: string[];
   contentTypes?: Record<string, FieldTypesModel>;
-  fieldTypes?: FieldTypes;
 }
 
 async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | undefined): Promise<ServerInputs> {
@@ -99,13 +98,11 @@ async function serverInputs(jiti: Jiti, scratch: string, schemasFile: string | u
       : [];
   const blockLayoutProblems = blockLayoutGaps(collectBlockSfcs([scratch]));
   const contentTypes = isRecord(model?.contentTypes) ? boundaryCast<Record<string, FieldTypesModel>>(model.contentTypes, "host") : undefined;
-  const fieldTypes = await loadFieldTypes(scratch, (href) => jiti.import<unknown>(href));
   return {
     bundledSchemas: schemaBundleOf(schemas?.default),
     collectionsUi,
     layoutProblems,
     blockLayoutProblems,
-    fieldTypes,
     ...(contentTypes === undefined ? {} : { contentTypes }),
     ...(siteModel === undefined ? {} : { siteModel }),
   };
@@ -313,6 +310,12 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     } catch (err) {
       issues.push({ file: "shared/model.ts", message: err instanceof Error ? err.message : String(err) });
     }
+    let fieldTypes: FieldTypes | undefined;
+    try {
+      fieldTypes = await loadFieldTypes(scratch, (href) => jiti.import<unknown>(href));
+    } catch (err) {
+      issues.push({ file: FIELD_TYPES_ENTRY, message: err instanceof Error ? err.message : String(err) });
+    }
 
     const data: LayerProjectData = {
       presetProblems,
@@ -321,7 +324,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       layoutProblems: server.layoutProblems,
       blockLayoutProblems: server.blockLayoutProblems,
       ...(server.contentTypes === undefined ? {} : { contentTypes: server.contentTypes }),
-      ...(server.fieldTypes === undefined ? {} : { fieldTypes: server.fieldTypes }),
+      ...(fieldTypes === undefined ? {} : { fieldTypes }),
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
       ...(capture.captured.last === undefined ? {} : { presetOptions: capture.captured.last.options }),
     };

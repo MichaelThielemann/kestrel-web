@@ -22,7 +22,7 @@ export interface LayerHostCheckInput {
   collectionsUi: Record<string, WorkflowUi>;
   /** The project's `contentTypes` from `shared/model.ts`; without them the date range schemas are not compared. */
   contentTypes?: Record<string, FieldTypesModel>;
-  /** The project's own field types from `shared/field-types.ts`. */
+  /** The project's own field types from `shared/field-types.ts`; without them, as when that file fails to load, the date range schemas are not compared. */
   fieldTypes?: FieldTypes;
   /** The `fieldLayout` problems of the collections UI, each of which stops the boot. */
   layoutProblems?: readonly string[];
@@ -64,11 +64,11 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   for (const layout of input.layoutProblems ?? []) problems.push(error("collection-layout", layout));
   for (const layout of input.blockLayoutProblems ?? []) problems.push(error("block-layout", layout));
 
-  const contentTypes = input.contentTypes;
-  if (contentTypes !== undefined) {
+  const { contentTypes, fieldTypes } = input;
+  if (contentTypes !== undefined && fieldTypes !== undefined) {
     problems.push(
       ...guarded("date-range-schema", () => {
-        const failure = dateRangeSchemaFailure(input.configModules, () => contentTypes, input.fieldTypes ?? {}, input.collectionsUi);
+        const failure = dateRangeSchemaFailure(input.configModules, () => contentTypes, fieldTypes, input.collectionsUi);
         return failure === undefined ? [] : [error("date-range-schema", failure)];
       }),
     );

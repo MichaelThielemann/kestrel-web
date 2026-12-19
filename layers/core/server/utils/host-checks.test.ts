@@ -160,6 +160,13 @@ describe("layerHostProblems", () => {
     expect(layerHostProblems(input({ configModules: matching, collectionsUi, contentTypes, fieldTypes: {} }))).toEqual([]);
   });
 
+  it("skips the date range comparison without the project's field types", () => {
+    const contentTypes = { news: { kind: "multi" as const, fields: { hours: { type: "dateRange" } } } };
+    const collectionsUi = { news: { fieldOverrides: { hours: { options: { mode: "time" } } } } };
+    const configModules = [{ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features: [], collections: contentTypes }) } }];
+    expect(layerHostProblems(input({ configModules, collectionsUi, contentTypes }))).toEqual([]);
+  });
+
   it("adds the pipeline entry hint as a warning for a trigger on a pipeline that was not loaded", () => {
     const bootErrors: BootProblem[] = [
       { code: "unknown-trigger-pipeline", owner: "kestrel", reason: 'trigger references unknown pipeline "greet"' },
