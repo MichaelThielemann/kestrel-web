@@ -22,7 +22,14 @@ const STUB_DECLARATIONS = `declare module "@vue-flow/core" {
     type?: string;
     position: { x: number; y: number };
     data?: unknown;
+    selected?: boolean;
+    draggable?: boolean;
+    selectable?: boolean;
+    connectable?: boolean;
     focusable?: boolean;
+    ariaLabel?: string;
+    zIndex?: number;
+    style?: Record<string, string>;
     sourcePosition?: string;
     targetPosition?: string;
   }
@@ -32,17 +39,22 @@ const STUB_DECLARATIONS = `declare module "@vue-flow/core" {
     target: string;
     sourceHandle?: string;
     targetHandle?: string;
-    label?: string;
     animated?: boolean;
-    class?: string;
+    class?: string | (string | undefined)[];
+    markerEnd?: { type: string; color?: string; width?: number; height?: number };
     focusable?: boolean;
   }
   export const Position: { Left: string; Top: string; Right: string; Bottom: string };
+  export const MarkerType: { Arrow: string; ArrowClosed: string };
   export const VueFlow: import("vue").DefineComponent<Record<string, unknown>>;
   export const Handle: import("vue").DefineComponent<Record<string, unknown>>;
   export function useVueFlow(): {
-    fitView: (options?: unknown) => void;
+    setViewport: (viewport: { x: number; y: number; zoom: number }) => Promise<boolean>;
+    zoomIn: () => Promise<boolean>;
+    zoomOut: () => Promise<boolean>;
+    setCenter: (x: number, y: number, options?: { zoom?: number; duration?: number }) => Promise<boolean>;
     getSelectedNodes: import("vue").ComputedRef<Node[]>;
+    viewport: import("vue").ComputedRef<{ x: number; y: number; zoom: number }>;
   };
 }
 declare module "@dagrejs/dagre" {

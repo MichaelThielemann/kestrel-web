@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { InsightsManifest, InsightsPipelineStep  } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import manifest from './__fixtures__/insights-manifest.json'
-import { buildGraph, stepSegments } from './insights-graph'
+import { buildGraph, moduleLevels, moduleRelations, stepSegments } from './insights-graph'
 
 const typedManifest = boundaryCast<InsightsManifest>(manifest, 'json')
 
@@ -76,6 +76,107 @@ describe('buildGraph', () => {
     const { nodes, edges } = buildGraph(noCrons)
     expect(nodes.some((n) => n.id === 'trigger:cron')).toBe(false)
     expect(edges.some((e) => e.source === 'trigger:cron')).toBe(false)
+  })
+})
+
+describe('moduleLevels', () => {
+  it('puts a module that requires nothing at level 1 and a module on top of its deepest provider', () => {
+    const levels = moduleLevels(typedManifest)
+    expect(levels.get('persistence/sqlite')).toBe(1)
+    expect(levels.get('events/inmemory')).toBe(1)
+    expect(levels.get('authn/multi')).toBe(2)
+    expect(levels.get('content/default')).toBe(2)
+  })
+
+  it('ignores optional contracts', () => {
+    const levels = moduleLevels(typedManifest)
+    expect(levels.get('authz/roles')).toBe(1)
+    expect(levels.get('content/default')).toBe(2)
+  })
+
+  it('counts a chain of requirements level by level', () => {
+    const chain: InsightsManifest = {
+      ...typedManifest,
+      modules: typedManifest.modules.map((m) => (m.name === 'persistence/sqlite' ? { ...m, requires: ['blobstore@1'] } : m)),
+    }
+    const levels = moduleLevels(chain)
+    expect(levels.get('blobstore/filesystem')).toBe(1)
+    expect(levels.get('persistence/sqlite')).toBe(2)
+    expect(levels.get('authn/multi')).toBe(3)
+  })
+
+  it('terminates on a cycle and gives every module a level', () => {
+    const cyclic: InsightsManifest = {
+      ...typedManifest,
+      modules: typedManifest.modules.map((m) => (m.name === 'persistence/sqlite' ? { ...m, requires: ['authn@1'] } : m)),
+    }
+    const levels = moduleLevels(cyclic)
+    expect(levels.size).toBe(typedManifest.modules.length)
+    expect([...levels.values()].every((level) => level >= 1)).toBe(true)
+  })
+})
+
+describe('event edges', () => {
+  it('draws the edge from the module a sending pipeline starts with, as the trigger edges do, to the module whose pipeline the event starts', () => {
+    const { edges } = buildGraph(typedManifest)
+    const event = edges.filter((e) => e.kind === 'event')
+    expect(event).toHaveLength(1)
+    expect(event[0]).toMatchObject({ source: 'ratelimit/memory', target: 'persistence/sqlite', label: 'auth.loggedIn' })
+  })
+
+  it('also takes an event a module lists in emits, which no pipeline step sends', () => {
+    const outside: InsightsManifest = {
+      ...typedManifest,
+      modules: typedManifest.modules.map((m) => (m.name === 'authz/roles' ? { ...m, emits: ['x.y'] } : m)),
+      triggers: { ...typedManifest.triggers, events: [...typedManifest.triggers.events, { event: 'x.y', pipeline: 'auditAuth' }] },
+    }
+    const own = buildGraph(outside).edges.filter((e) => e.kind === 'event' && e.label === 'x.y')
+    expect(own).toHaveLength(1)
+    expect(own[0]).toMatchObject({ source: 'authz/roles', target: 'persistence/sqlite' })
+  })
+
+  it('leaves them out when events are off', () => {
+    const { edges } = buildGraph(typedManifest, { events: false })
+    expect(edges.some((e) => e.kind === 'event')).toBe(false)
+  })
+
+  it('shows the first event and the number of the others on a pair that exchanges several', () => {
+    const many: InsightsManifest = {
+      ...typedManifest,
+      modules: typedManifest.modules.map((m) => (m.name === 'ratelimit/memory' ? { ...m, emits: ['auth.loggedOut'] } : m)),
+      triggers: { ...typedManifest.triggers, events: [...typedManifest.triggers.events, { event: 'auth.loggedOut', pipeline: 'auditAuth' }] },
+    }
+    expect(buildGraph(many).edges.find((e) => e.kind === 'event')?.label).toBe('auth.loggedIn +1')
+  })
+})
+
+describe('moduleRelations', () => {
+  it('names the modules a module uses and the modules that use it', () => {
+    const relations = moduleRelations(typedManifest, 'persistence/sqlite')
+    expect(relations.uses).toEqual([])
+    expect(relations.usedBy).toEqual(['authn/multi', 'content/default'])
+    expect(moduleRelations(typedManifest, 'authn/multi').uses).toEqual(['persistence/sqlite'])
+  })
+
+  it('lists the events a module sends and the events that start a pipeline it begins', () => {
+    expect(moduleRelations(typedManifest, 'ratelimit/memory').sends).toEqual([{ event: 'auth.loggedIn', pipeline: 'login' }])
+    expect(moduleRelations(typedManifest, 'persistence/sqlite').receives).toEqual([{ event: 'auth.loggedIn', pipeline: 'auditAuth' }])
+    expect(moduleRelations(typedManifest, 'authz/roles')).toEqual({ uses: [], usedBy: [], sends: [], receives: [] })
+  })
+
+  it('lists an event a module both sends and receives, although no edge joins a module to itself', () => {
+    const same: InsightsManifest = {
+      ...typedManifest,
+      pipelines: typedManifest.pipelines.map((p) => (p.name === 'auditAuth' ? { ...p, steps: p.steps.map((step) => ({ ...step, module: 'ratelimit/memory' })) } : p)),
+    }
+    const relations = moduleRelations(same, 'ratelimit/memory')
+    expect(relations.sends).toEqual([{ event: 'auth.loggedIn', pipeline: 'login' }])
+    expect(relations.receives).toEqual([{ event: 'auth.loggedIn', pipeline: 'auditAuth' }])
+    expect(buildGraph(same).edges.some((e) => e.kind === 'event')).toBe(false)
+  })
+
+  it('is empty for an unknown module', () => {
+    expect(moduleRelations(typedManifest, 'nope')).toEqual({ uses: [], usedBy: [], sends: [], receives: [] })
   })
 })
 

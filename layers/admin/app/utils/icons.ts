@@ -58,9 +58,11 @@ type LucideIconName =
   | 'eye' | 'eye-off'
   | 'monitor' | 'tablet' | 'smartphone' | 'move-horizontal' | 'rotate-cw' | 'rotate-ccw'
   | 'circle-check' | 'circle-x'
-  | 'clock' | 'history' | 'user' | 'users' | 'star' | 'activity' | 'lock' | 'crop'
+  | 'clock' | 'history' | 'user' | 'users' | 'star' | 'activity' | 'lock' | 'crop' | 'maximize' | 'minimize'
 
 const lucideIcons: Record<LucideIconName, string> = {
+  'maximize': '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  'minimize': '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
   'activity': '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   'tablet': '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>',

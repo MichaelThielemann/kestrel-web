@@ -716,6 +716,13 @@
 
 ### Changed
 
+- The Insights graph arranges modules in columns by dependency depth ("Level N" with an explanation behind an info
+  button) and draws 148 by 40 px cards with curved edges on a dot grid. Event connections run from the module a sending
+  pipeline starts with (or that lists the event in `emits`) to the pipelines its events start. The toolbar gains a module search, a Graph/List switch (the list replaces the text
+  alternative and is grouped by level), zoom, fit and fullscreen; a 320 px panel shows a selected module's uses,
+  users, events, contracts and configuration state, and a card shows how many required values are missing. Wiring is
+  shown by default; events, pipelines and triggers are switched on in the toolbar, also on a phone, where the list
+  shows them.
 - The Insights config tab is one table over all modules with the columns module (a link to its page), key (with a
   "Required" mark and the type), default, set value and status. A segment filters by status (all, not OK, default
   active, OK), each with its count within the current search and module; a search matches module, key and value, and a

@@ -2,12 +2,12 @@
 import type { GraphEdge, GraphNode } from '#kestrel-admin/utils/insights-graph'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ nodes: GraphNode[]; edges: GraphEdge[] }>()
+defineProps<{ nodes: GraphNode[]; edges: GraphEdge[]; selectedId: string | null; dimmed: ReadonlySet<string> | null }>()
 defineEmits<{ select: [id: string | null] }>()
 
 const { t } = useT()
 
-defineExpose({ fitView: () => {} })
+defineExpose({ fitView: () => {}, zoomIn: () => {}, zoomOut: () => {}, focusNode: () => {} })
 </script>
 
 <template>

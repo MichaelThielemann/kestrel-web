@@ -150,13 +150,28 @@ pipeline names collected on the edge), and one node per trigger kind (HTTP, even
 the module that starts its pipeline — the trigger label is translated from
 `insights.graph.triggerHttp`/`triggerEvent`/`triggerCron`.
 
-`utils/insights-layout.ts` holds `layoutGraph`, the only function that imports dagre; it runs dagre
-left-to-right and returns top-left positions. Edge families can be toggled; the legend explains the
-line styles; a selected node opens a side panel with a link to the module page. Every node is
-focusable (Enter selects it), and a text alternative below the canvas lists the same edges in words
-for screen readers.
+Modules are arranged in columns by dependency depth. `moduleLevels` gives a module the level of its
+deepest provider plus one, following `requires` only (optional contracts do not count, cycles are cut); a
+module without a provider sits in level 1, and trigger nodes form their own column in front. Each column
+has a neutral heading ("Level N") with a sentence behind an info button. Event edges run from the module a sending
+pipeline starts with (a pipeline with an `events.emit:<name>` step, drawn like the trigger edges) or that lists the
+event in `emits` to the first step's module of each pipeline that event starts.
 
-Below the phone breakpoint (`useIsPhone`, 640px) the canvas and side panel give way to that same text
-alternative, shown directly instead of behind a disclosure, with a short hint above it; the toolbar
-keeps the contract/pipeline/trigger toggles but drops "Fit view" and the legend, since there is no
-canvas to fit or annotate. `InsightsGraphTextAlternative.vue` renders the list for both layouts.
+`utils/insights-layout.ts` holds `layoutGraph`, the only function that imports dagre. The column of a
+card comes from its level, dagre orders the cards within the column (`ranker: 'none'`, so only the
+vertical order is dagre's), and the result carries the column rectangles drawn behind the cards.
+Cards are 148 by 40 px, edges are curved, the background is a dot grid that follows pan and zoom.
+
+The toolbar holds the module search (dims non-matching cards and their edges, Enter selects and centres
+the first hit), the connection toggles (wiring is on by default; events, pipelines and triggers are off),
+the info button, the Graph/List switch, zoom, fit and fullscreen. The graph never draws smaller than its
+text size: it starts at 100 % in the top left corner and a larger graph is scrolled. Fullscreen is a fixed
+overlay inside the page with `role="dialog"`, a focus trap and Escape to leave; the focus returns to the
+button. A selected card opens the 320 px panel (config state, uses, used by, sent and
+events it receives with the pipeline each starts, contracts, counts, links to the module page and its
+configuration); the other edges dim while a card is selected. Every card is focusable (Enter selects it). The list view is the
+text alternative, grouped by level.
+
+Below the phone breakpoint (`useIsPhone`, 640px) the canvas and panel give way to the list, with a
+short hint above it; the toolbar keeps the search, the connection toggles and the info button, so the list can
+show pipelines and triggers.
