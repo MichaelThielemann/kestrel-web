@@ -15,6 +15,7 @@ const deps = useActionDeps()
 const canSnapshot = computed(() => deps.capabilities.has('replicationSnapshot'))
 const canRestore = computed(() => deps.capabilities.has('replicationRestore'))
 const canPoints = computed(() => deps.capabilities.has('replicationPoints'))
+const pathParts = (path: string): string[] => path.split(/(?<=[/-])/)
 
 const status = ref<ReplicationStatusWithNote | null>(null)
 const points = ref<ReplicationPoint[]>([])
@@ -139,7 +140,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
 
       <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning">
         <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
-        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code>{{ status.pendingRestore }}</code></p>
+        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code><template v-for="(part, n) in pathParts(status.pendingRestore)" :key="n">{{ part }}<wbr></template></code></p>
         <KestrelReplicationNote v-if="note !== null" :note="note" />
       </KestrelUiAlert>
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const APP = fileURLToPath(new URL('../', import.meta.url))
 const COMPONENTS = join(APP, 'components')
-const TITLE_ATTRIBUTE = /^(?:v-bind)?:?title$/
+const TITLE_ATTRIBUTE = /^(?:(?:v-bind)?:|\.)?title(?:\.[a-z]+)*$/
 const TITLE_PROP = /\btitle\??\s*:/
 const NAMED_BY_TITLE = new Set(['iframe'])
 const TITLE_KEY = /[{,]\s*['"]?title['"]?\s*(?:[:,}])/
@@ -112,6 +112,11 @@ describe('admin native title attribute', () => {
       { tag: 'NuxtLink', attribute: ':title' },
     ])
     expect(titledTags('<KestrelUiButton\n  variant="icon"\n  :title="a > b ? c : d"\n  @click="() => go()"\n>x</KestrelUiButton>')).toEqual([{ tag: 'KestrelUiButton', attribute: ':title' }])
+    expect(titledTags('<a :title.attr="x" /><b .title="y" /><i v-bind:title="z" />')).toEqual([
+      { tag: 'a', attribute: ':title.attr' },
+      { tag: 'b', attribute: '.title' },
+      { tag: 'i', attribute: 'v-bind:title' },
+    ])
   })
 
   it('ignores attributes that merely contain the word and values that mention it', () => {

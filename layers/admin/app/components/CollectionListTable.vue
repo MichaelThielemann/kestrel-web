@@ -137,7 +137,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <span class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</span>
               <template #content>{{ t('list.missingTranslation') }}</template>
             </KestrelUiTooltip>
-            <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.missingTranslation') }}</span>
+            <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.noTranslation') }}</span>
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="c in secondaryColumns" :key="c.key">
                 <KestrelUiBadge v-if="c.key === 'status' && workflow" :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>

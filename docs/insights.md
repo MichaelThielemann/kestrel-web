@@ -62,10 +62,10 @@ in both layers.
 failures (status 500 and above, and every run that is not HTTP-triggered), the other the remaining failed
 runs, so a flood of 401s does not push out a 500. The size of each ring is the `recentFailures` config of the
 `insights` module (default 50, `0` turns both off); the list holds up to twice that. `InsightsFailures.vue`
-renders it above the pipeline counters on the live tab: time (relative, with the absolute time in
-`title`), pipeline, trigger, status, code, step, message and run id. The message wraps, every other long
-value ellipsizes as an `.insights-chip` with the full text in `title`, and `KestrelUiEmptyState` covers
-the case of no failure yet.
+renders it above the pipeline counters on the live tab: time (`KestrelUiRelativeTime`, a relative time
+that shows the absolute time in a tooltip on focus or hover), pipeline, trigger, status, code, step, message
+and run id. The message wraps, every other long value wraps inside an `.insights-chip`, and
+`KestrelUiEmptyState` covers the case of no failure yet.
 
 `message` is the text the caller already received in the HTTP answer, truncated by the backend and never
 a stack — an unexpected `throw` only contributes `"<pipeline>/<step>: unexpected <ErrorName>"`, its own

@@ -1398,6 +1398,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.copySource': 'Quellsprache',
   'editor.copyOverwriteConfirm': 'Das ersetzt Ihre ungespeicherten Änderungen durch den Inhalt aus {locale}. Fortfahren?',
   'list.untitled': 'Ohne Titel',
+  'list.noTranslation': 'Keine Übersetzung in dieser Sprache.',
   'list.missingTranslation': 'Keine Übersetzung in dieser Sprache — mit dem Titel der Hauptsprache aufgeführt.',
   'editor.publishNeedsTranslation': 'Erst die Übersetzung anlegen — Titel und Adressteil in dieser Sprache speichern, bevor sie veröffentlicht wird.',
   'editorStatus.word.unknown': 'Unbekannt',

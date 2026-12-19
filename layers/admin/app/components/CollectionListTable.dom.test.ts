@@ -41,7 +41,7 @@ describe('CollectionListTable', () => {
     ]
     const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
     const cells = wrapper.findAll('td.list-table__col--title')
-    expect(cells[0]!.find('.list-table__missing').text()).toBe(en['list.missingTranslation'])
+    expect(cells[0]!.find('.list-table__missing').text()).toBe(en['list.noTranslation'])
     expect(cells[1]!.find('.list-table__missing').exists()).toBe(false)
     wrapper.unmount()
   })

@@ -1396,6 +1396,7 @@ export const en = {
   'editor.copySource': 'Source language',
   'editor.copyOverwriteConfirm': 'This replaces your unsaved changes with the content of {locale}. Continue?',
   'list.untitled': 'Untitled',
+  'list.noTranslation': 'No translation in this language.',
   'list.missingTranslation': 'No translation in this language — listed under its primary-language title.',
   'editor.publishNeedsTranslation': 'Create the translation first — save a title and URL segment in this language before publishing.',
   'editorStatus.word.unknown': 'Unknown',
