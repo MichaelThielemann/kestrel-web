@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { fieldTypeLabelKey } from '../utils/field-type-label'
+import { fieldTypeLabel } from '../utils/field-type-label'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { blockDetails } from '../utils/block-details'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -39,7 +39,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
         <template #body>
           <tr v-for="field in details.fields" :key="field.key">
             <td>{{ field.label }}</td>
-            <td>{{ t(fieldTypeLabelKey(field.type)) }}</td>
+            <td>{{ fieldTypeLabel(field.type, t) }}</td>
             <td>{{ field.required ? t('blocks.pickerDetailsFieldRequired') : '' }}</td>
           </tr>
         </template>
@@ -64,8 +64,14 @@ function sizeLabel(size: { width: number; height?: number }): string {
     display: flex;
     flex-direction: column;
     gap: var(--k-space-8);
+    max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * var(--k-space-8));
+    overflow-y: auto;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
+  }
+  .block-picker-details td:not(:first-child),
+  .block-picker-details th:not(:first-child) {
+    white-space: nowrap;
   }
   .block-picker-details__desc {
     color: var(--k-text);

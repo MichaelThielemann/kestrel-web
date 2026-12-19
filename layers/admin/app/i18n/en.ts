@@ -631,7 +631,6 @@ export const en = {
   'field.type.relation': 'Reference',
   'field.type.repeater': 'List',
   'field.type.json': 'Structured data',
-  'field.type.custom': 'Special field',
   'blocks.pickerAddFavorite': 'Add to favorites',
   'blocks.pickerRemoveFavorite': 'Remove from favorites',
   'blocks.pickerFavoritesGroup': 'Favorites',

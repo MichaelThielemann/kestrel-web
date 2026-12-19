@@ -6,6 +6,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockPickerView } from '../utils/block-picker-view'
 import BlockPickerDetails from './BlockPickerDetails.vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 
 const props = defineProps<{
   type: SerializedBlock
@@ -19,6 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [string]; 'toggle-favorite': [string] }>()
 
 const { t } = useT()
+const isPhone = useIsPhone()
 
 const label = computed(() => resolveLocalized(props.type.label, props.lang) ?? humanizeFieldName(props.type.name))
 const description = computed(() => resolveLocalized(props.type.description, props.lang))
@@ -53,7 +55,7 @@ const detailsOpen = ref(false)
       <KestrelUiIcon name="star" :size="16" />
     </KestrelUiButton>
 
-    <KestrelUiPopover v-model:open="detailsOpen" side="right" align="start">
+    <KestrelUiPopover v-model:open="detailsOpen" :side="isPhone ? 'bottom' : 'right'" align="start">
       <template #trigger>
         <KestrelUiButton variant="icon" class="block-picker-item__info" :aria-label="t('blocks.pickerDetailsFor', { type: label })" @click.stop>
           <KestrelUiIcon name="info" :size="16" />

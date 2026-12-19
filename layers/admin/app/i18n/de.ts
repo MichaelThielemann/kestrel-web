@@ -633,7 +633,6 @@ export const de: Record<CatalogKey, string> = {
   'field.type.relation': 'Verknüpfung',
   'field.type.repeater': 'Liste',
   'field.type.json': 'Strukturierte Daten',
-  'field.type.custom': 'Sonderfeld',
   'blocks.pickerAddFavorite': 'Zu Favoriten hinzufügen',
   'blocks.pickerRemoveFavorite': 'Aus Favoriten entfernen',
   'blocks.pickerFavoritesGroup': 'Favoriten',

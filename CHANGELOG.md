@@ -153,6 +153,10 @@
 
 ### Added
 
+- Admin strings `field.type.<type>` name each built-in field type in the block details of the block picker; a project
+  that declares its own field type can add `field.type.<name>` to its admin strings, otherwise the name is shown
+  in readable form.
+- The preview page reads the scale the admin sends (`kestrel-preview:zoom`) into `--kestrel-preview-zoom` on `<html>`.
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and
   drops the parameter; a file the library no longer holds is reported in a toast, and a failed lookup in an error toast.
@@ -1479,6 +1483,7 @@
 
 ### Upgrading
 
+- Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.
 - Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.

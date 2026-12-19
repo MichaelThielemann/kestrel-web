@@ -1,6 +1,8 @@
-const BUILTIN_TYPES = new Set(['text', 'slug', 'richtext', 'number', 'boolean', 'datetime', 'choice', 'link', 'media', 'relation', 'repeater', 'json'])
+import { humanizeFieldName } from './humanize'
 
-/** i18n key of the editor-facing name of a field type; custom field types share one generic label. */
-export function fieldTypeLabelKey(type: string): string {
-  return BUILTIN_TYPES.has(type) ? `field.type.${type}` : 'field.type.custom'
+/** Editor-facing name of a field type: the catalogue text under `field.type.<type>`, else the type name in readable form. */
+export function fieldTypeLabel(type: string, t: (key: string) => string): string {
+  const key = `field.type.${type}`
+  const text = t(key)
+  return text === key ? humanizeFieldName(type) : text
 }

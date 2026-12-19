@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest'
+import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-types'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { fieldTypeLabelKey } from './field-type-label'
+import { translate } from '../i18n/translate'
+import { fieldTypeLabel } from './field-type-label'
 
-describe('fieldTypeLabelKey', () => {
-  it('maps every built-in type to a catalogued label in both languages', () => {
-    for (const type of ['text', 'slug', 'richtext', 'number', 'boolean', 'datetime', 'choice', 'link', 'media', 'relation', 'repeater', 'json']) {
-      const key = fieldTypeLabelKey(type)
-      expect(key).toBe(`field.type.${type}`)
-      expect(Object.keys(en)).toContain(key)
-      expect(Object.keys(de)).toContain(key)
+describe('fieldTypeLabel', () => {
+  it('has a catalogue text in both languages for every built-in field type', () => {
+    for (const type of ADMIN_FIELD_TYPES) {
+      expect(Object.keys(en), type).toContain(`field.type.${type}`)
+      expect(Object.keys(de), type).toContain(`field.type.${type}`)
     }
   })
 
-  it('maps a custom type to the generic label instead of its raw name', () => {
-    const key = fieldTypeLabelKey('colorPicker')
-    expect(key).toBe('field.type.custom')
-    expect(Object.keys(en)).toContain(key)
+  it('returns the catalogue text of a built-in type', () => {
+    expect(fieldTypeLabel('choice', (key) => translate(de, en, key))).toBe('Auswahl')
+  })
+
+  it('writes a custom type name readably when no catalogue text exists', () => {
+    expect(fieldTypeLabel('colorPicker', (key) => translate(en, en, key))).toBe('Color Picker')
+  })
+
+  it('uses a catalogue text a consumer added for a custom type', () => {
+    const catalog = { ...en, 'field.type.colorPicker': 'Colour' }
+    expect(fieldTypeLabel('colorPicker', (key) => translate(catalog, en, key))).toBe('Colour')
   })
 })
