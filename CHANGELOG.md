@@ -786,9 +786,12 @@
 - The replication notice reads each hint of kestrel 7's `notes` by its code: a prepared restore, an empty start, a
   sync that has fallen behind, a second writer, a large database file, a lock heartbeat that failed and a lost lock
   each get their own line in the admin language, one below the other, each with the server's text behind its own
-  "Technical details for support". A lost lock turns the notice into an error; every other hint, an empty start
-  included, is a warning. A code the admin does not know, and a status with `note` alone, read as the generic line.
-  New admin strings: `replication.notes.<code>` for the seven codes.
+  "Technical details for support". A lost lock is an error and stands in an error box of its own above the warnings;
+  every other hint, an empty start included, is a warning. Each box is titled for its tone and count ("Replication
+  reports an error", "Replication reports 3 notices"); the dashboard card takes the strongest tone, its title and
+  icon, and lists errors first. A code the admin does not know reads as a neutral further hint, and a status with
+  `note` alone as the generic line. New admin strings: `replication.notes.<code>` for the seven codes,
+  `replication.notes.unknown`, `replication.errorTitle_one` and `replication.errorTitle_other`.
 - The chips of the documents that use a file or a record name the languages of that use after the title, such as
   "About us DE, EN", from kestrel 7's `locales` of each referrer; a use in a field that is not localized holds in every
   language and shows none. Entries of one document are merged: their languages are joined, unless one of them holds
@@ -1987,7 +1990,7 @@
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.
 - Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses
-  `replication.noteTitle` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
+  `replication.noteTitle_one` / `replication.noteTitle_other` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
   `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
   `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`, and
   `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`.

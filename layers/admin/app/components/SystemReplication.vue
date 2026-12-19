@@ -11,7 +11,8 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { breakParts } from '#kestrel-admin/utils/break-parts'
 import { useT } from '#kestrel-admin/composables/useT'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { replicationNotes, replicationNotesTone } from '../utils/replication-notes'
+import { replicationNoteGroups, replicationNotes, replicationNotesTitleKey } from '../utils/replication-notes'
+import { pluralRule } from '../utils/validation-text'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
@@ -25,6 +26,9 @@ const notFound = ref(false)
 const loadError = ref<string | null>(null)
 const pointsError = ref<string | null>(null)
 const notes = computed(() => replicationNotes(status.value))
+const errorNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'error')?.notes ?? [])
+const warningNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'warning')?.notes ?? [])
+const notesTitle = (tone: 'error' | 'warning', n: number) => t(replicationNotesTitleKey(tone, pluralRule(lang.value, n)), { n })
 const snapshotBusy = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
@@ -137,7 +141,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 function absolute(ms: number | null): string | undefined { return ms === null ? undefined : formatDateTime(ms) }
 
 const pill = computed<{ variant: 'success' | 'warning' | 'danger', text: string }>(() => {
-  if (notes.value.length) return { variant: replicationNotesTone(notes.value) === 'error' ? 'danger' : 'warning', text: t('replication.pillNote') }
+  if (notes.value.length) return { variant: errorNotes.value.length ? 'danger' : 'warning', text: t('replication.pillNote') }
   if (status.value?.pendingRestore) return { variant: 'warning', text: t('replication.pillRestoreStaged') }
   return { variant: 'success', text: t('replication.pillOk') }
 })
@@ -167,10 +171,14 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
             {{ restoreText[0] }}<template v-for="(part, n) in breakParts(restoreResult.generation)" :key="n">{{ part }}<wbr></template>{{ restoreText[1] }}
           </KestrelUiAlert>
 
-          <KestrelUiAlert v-if="status.pendingRestore || notes.length" class="replication__note" :variant="replicationNotesTone(notes)">
-            <template v-if="notes.length" #title>{{ t('replication.noteTitle') }}</template>
+          <KestrelUiAlert v-if="errorNotes.length" class="replication__note" variant="error">
+            <template #title>{{ notesTitle('error', errorNotes.length) }}</template>
+            <KestrelReplicationNote v-for="(n, i) in errorNotes" :key="i" :note="n.text" :summary="t(n.summaryKey)" :label="notes.length > 1 ? t(n.summaryKey) : undefined" />
+          </KestrelUiAlert>
+          <KestrelUiAlert v-if="status.pendingRestore || warningNotes.length" class="replication__note" variant="warning">
+            <template v-if="warningNotes.length" #title>{{ notesTitle('warning', warningNotes.length) }}</template>
             <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code><template v-for="(part, n) in breakParts(status.pendingRestore)" :key="n">{{ part }}<wbr></template></code></p>
-            <KestrelReplicationNote v-for="(n, i) in notes" :key="i" :note="n.text" :summary="t(n.summaryKey)" :label="notes.length > 1 ? t(n.summaryKey) : undefined" />
+            <KestrelReplicationNote v-for="(n, i) in warningNotes" :key="i" :note="n.text" :summary="t(n.summaryKey)" :label="notes.length > 1 ? t(n.summaryKey) : undefined" />
           </KestrelUiAlert>
         </div>
 

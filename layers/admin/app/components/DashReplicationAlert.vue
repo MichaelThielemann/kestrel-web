@@ -3,12 +3,13 @@ import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
-import { replicationNotes, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
+import { replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
+import { pluralRule } from '../utils/validation-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const { t } = useT()
+const { t, lang } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
@@ -16,8 +17,13 @@ const notes = ref<ReplicationNoteView[]>([])
 const loadError = ref<string | null>(null)
 const detailId = useId()
 const summaryId = (i: number) => `${detailId}-${i}`
-const describedBy = computed(() => notes.value.map((_, i) => summaryId(i)).join(' '))
 const tone = computed(() => replicationNotesTone(notes.value))
+const ordered = computed(() => replicationNoteGroups(notes.value).flatMap((g) => g.notes))
+const describedBy = computed(() => ordered.value.map((_, i) => summaryId(i)).join(' '))
+const title = computed(() => {
+  const n = notes.value.filter((note) => note.tone === tone.value).length
+  return t(replicationNotesTitleKey(tone.value, pluralRule(lang.value, n)), { n })
+})
 
 try {
   notes.value = replicationNotes(await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus')))
@@ -34,9 +40,9 @@ try {
   <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">
-      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="describedBy">{{ t('replication.noteTitle') }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="describedBy">{{ title }}</NuxtLink>
       <KestrelReplicationNote
-        v-for="(n, i) in notes"
+        v-for="(n, i) in ordered"
         :key="i"
         :note="n.text"
         :summary="t(n.summaryKey)"

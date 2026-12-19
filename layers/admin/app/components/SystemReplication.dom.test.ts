@@ -120,7 +120,7 @@ describe('SystemReplication', () => {
     const noted = await mountSuspended(SystemReplication)
     const alert = noted.get('.replication__note')
     expect(alert.classes()).toContain('ui-alert--warning')
-    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.text()).toContain(en['replication.noteTitle_one'])
     expect(alert.text()).toContain('the last one failed: 503')
     noted.unmount()
 
@@ -143,7 +143,7 @@ describe('SystemReplication', () => {
     const alert = wrapper.get('.replication__note')
     expect(alert.classes()).toContain('ui-alert--warning')
     expect(alert.classes()).not.toContain('ui-alert--info')
-    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.text()).toContain(en['replication.noteTitle_one'])
     expect(alert.text()).toContain(en['replication.noteAction'])
     wrapper.unmount()
   })
@@ -159,7 +159,7 @@ describe('SystemReplication', () => {
 
     expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
     const text = wrapper.get('.replication__note').text()
-    expect(text).toContain(en['replication.noteTitle'])
+    expect(text).toContain(en['replication.noteTitle_one'])
     expect(text.indexOf(en['replication.pendingRestore'])).toBeGreaterThan(-1)
     expect(text.indexOf('a restore is prepared')).toBeGreaterThan(text.indexOf(en['replication.pendingRestore']))
     wrapper.unmount()
@@ -178,19 +178,20 @@ describe('SystemReplication', () => {
 
     const wrapper = await mountSuspended(SystemReplication)
     const alert = wrapper.get('.replication__note')
+    expect(wrapper.findAll('.replication__note')).toHaveLength(1)
     expect(alert.classes()).toContain('ui-alert--warning')
-    expect(alert.text()).toContain(en['replication.noteTitle'])
+    expect(alert.text()).toContain(en['replication.noteTitle_other'].replace('{n}', '3'))
     expect(alert.findAll('.replication-note__summary').map((p) => p.text())).toEqual([
       en['replication.notes.empty-start'],
       en['replication.notes.sync-behind'],
-      en['replication.noteAction'],
+      en['replication.notes.unknown'],
     ])
     expect(alert.findAll('details code').map((c) => c.text())).toEqual(notes.map((n) => n.text))
     expect(alert.findAll('details').every((d) => d.attributes('open') === undefined)).toBe(true)
     wrapper.unmount()
   })
 
-  it('shows a lost instance lock as an error', async () => {
+  it('shows a lost instance lock in an error box above a box with the warnings, each titled for its tone', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
       method: 'GET',
@@ -200,10 +201,14 @@ describe('SystemReplication', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication)
-    const alert = wrapper.get('.replication__note')
-    expect(alert.classes()).toContain('ui-alert--error')
-    expect(alert.text()).toContain(en['replication.notes.lock-lost'])
-    expect(alert.text()).toContain(en['replication.notes.database-size'])
+    const [error, warning] = wrapper.findAll('.replication__note')
+    expect(error!.classes()).toContain('ui-alert--error')
+    expect(error!.text()).toContain(en['replication.errorTitle_one'])
+    expect(error!.text()).toContain(en['replication.notes.lock-lost'])
+    expect(error!.text()).not.toContain(en['replication.notes.database-size'])
+    expect(warning!.classes()).toContain('ui-alert--warning')
+    expect(warning!.text()).toContain(en['replication.noteTitle_one'])
+    expect(warning!.text()).toContain(en['replication.notes.database-size'])
     wrapper.unmount()
   })
 

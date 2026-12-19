@@ -45,7 +45,7 @@ describe('DashReplicationAlert', () => {
     const wrapper = await mountSuspended(DashReplicationAlert)
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/admin/system?tab=replication')
-    expect(link.text()).toBe(en['replication.noteTitle'])
+    expect(link.text()).toBe(en['replication.noteTitle_one'])
     const detail = wrapper.get(`#${link.attributes('aria-describedby') ?? 'missing'}`)
     expect(detail.text()).toBe(en['replication.noteAction'])
     expect(link.element.contains(detail.element)).toBe(false)
@@ -74,7 +74,7 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--info')
-    expect(wrapper.get('a').text()).toBe(en['replication.noteTitle'])
+    expect(wrapper.get('a').text()).toBe(en['replication.noteTitle_one'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.noteAction'])
     wrapper.unmount()
@@ -86,20 +86,22 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'], en['replication.noteAction']])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'], en['replication.notes.unknown']])
     expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['first', 'second'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
+    expect(wrapper.get('a').text()).toBe(en['replication.noteTitle_other'].replace('{n}', '2'))
     wrapper.unmount()
   })
 
   it('shows a lost instance lock as an error', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'lost', notes: [{ code: 'lock-lost', text: 'lost' }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'big; lost', notes: [{ code: 'database-size', text: 'big' }, { code: 'lock-lost', text: 'lost' }] }) }))
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--error')
     expect(wrapper.get('svg').attributes('data-icon')).toBe('circle-x')
-    expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.notes.lock-lost'])
+    expect(wrapper.get('a').text()).toBe(en['replication.errorTitle_one'])
+    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'], en['replication.notes.database-size']])
     wrapper.unmount()
   })
 

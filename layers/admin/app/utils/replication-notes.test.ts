@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { REPLICATION_NOTE_TONES, replicationNotes, replicationNotesTone, replicationNoteView } from './replication-notes'
+import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
@@ -31,14 +31,33 @@ describe('replication notes', () => {
   it.each([
     ['a code this admin does not know', 'disk-on-fire'],
     ['a code shaped like an inherited property', 'toString'],
-    ['no code', null],
-  ])('falls back to the generic summary as a warning for %s and keeps the server text', (_name, code) => {
+  ])('reads %s in the list as a neutral further hint, a warning, and keeps the server text', (_name, code) => {
     expect(replicationNoteView(code, 'replication/sqlite: something new')).toEqual({
       code,
-      summaryKey: 'replication.noteAction',
+      summaryKey: 'replication.notes.unknown',
       tone: 'warning',
       text: 'replication/sqlite: something new',
     })
+  })
+
+  it('reads the lone note of an older kestrel with the generic summary', () => {
+    expect(replicationNoteView(null, 'x').summaryKey).toBe('replication.noteAction')
+  })
+
+  it('groups the hints by tone, errors first, and leaves out an empty tone', () => {
+    const views = ['database-size', 'lock-lost', 'sync-behind'].map((code) => replicationNoteView(code, code))
+    expect(replicationNoteGroups(views).map((g) => [g.tone, g.notes.map((n) => n.text)])).toEqual([['error', ['lock-lost']], ['warning', ['database-size', 'sync-behind']]])
+    expect(replicationNoteGroups(views.slice(0, 1)).map((g) => g.tone)).toEqual(['warning'])
+  })
+
+  it('titles a box by its tone and the plural category of its count', () => {
+    expect(replicationNotesTitleKey('error', 'one')).toBe('replication.errorTitle_one')
+    expect(replicationNotesTitleKey('error', 'other')).toBe('replication.errorTitle_other')
+    expect(replicationNotesTitleKey('warning', 'one')).toBe('replication.noteTitle_one')
+    expect(replicationNotesTitleKey('warning', 'other')).toBe('replication.noteTitle_other')
+    for (const key of ['replication.errorTitle_one', 'replication.errorTitle_other', 'replication.noteTitle_one', 'replication.noteTitle_other', 'replication.notes.unknown']) {
+      expect(Object.hasOwn(en, key) && Object.hasOwn(de, key)).toBe(true)
+    }
   })
 
   it('reads every entry of notes in order and ignores the joined note beside it', () => {
