@@ -81,4 +81,27 @@ describe('useMediaNames', () => {
     releaseSecond()
     await vi.waitFor(() => expect(result.stateOf('c')).toBe('missing'))
   })
+
+  it('shows ids that are not yet asked for as pending after an earlier lookup failed', async () => {
+    let fail = true
+    unregister.push(registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: async () => {
+        if (fail) throw createError({ statusCode: 500, statusMessage: 'down' })
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        return { items: [], total: 0 }
+      },
+    }))
+    const ids = ref(['a'])
+    let result!: ReturnType<typeof useMediaNames>
+    await mountSuspended(defineComponent({ setup() { result = useMediaNames(() => ids.value); return () => h('div') } }))
+    await vi.waitFor(() => expect(result.stateOf('a')).toBe('unavailable'))
+
+    fail = false
+    ids.value = ['a', 'b']
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    expect(result.stateOf('b')).toBe('pending')
+    await vi.waitFor(() => expect(result.stateOf('b')).toBe('missing'))
+  })
 })

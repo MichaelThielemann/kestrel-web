@@ -1504,6 +1504,7 @@ export const en = {
   'media.metaSaveFailed': 'Saving the texts failed.',
   'media.provenanceSaveFailed': 'Saving the origin failed.',
   'media.loadError': 'The media library could not be loaded.',
+  'media.fileLookupError': 'The file could not be opened.',
   'media.limitLoadError': 'The upload limit could not be loaded.',
   'media.uploadTooLarge': 'File too large ({detail})',
   'media.uploadUnsupported': 'File type not allowed ({detail})',

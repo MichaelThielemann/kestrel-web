@@ -151,7 +151,7 @@
 
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and
-  drops the parameter; a file the library no longer holds is reported in a toast.
+  drops the parameter; a file the library no longer holds is reported in a toast, and a failed lookup in an error toast.
 - `KestrelUiRelativeTime` writes a time relative to now and gives the absolute time behind it: as visible text with
   `inline`, otherwise in a tooltip on a tab stop that a tap also opens. `KestrelUiClipped` clips a label to one line and
   offers the full text the same way once it is clipped. `KestrelUiDisabledHint` names why a control is disabled, in a

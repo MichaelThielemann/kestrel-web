@@ -16,6 +16,7 @@ export function useMediaNames(ids: () => readonly string[]): { names: Ref<Readon
 
   async function load(wanted: readonly string[]) {
     const request = ++latest
+    failed.value = false
     if (!capabilities.has('listMedia')) { failed.value = true; return }
     if (wanted.length === 0) return
     try {

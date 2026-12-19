@@ -1123,7 +1123,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - Single pick. Without checkboxes, every file tile and row has a "…" menu (the kit `ActionMenu`) whose
     only entry deletes that file; the context menu stays.
   - One file. `/admin/media?file=<id>` opens that file's viewer over the library (`useMediaFileLink`) and
-    drops the parameter; an id the library no longer holds ends in a "File not found" toast.
+    drops the parameter; an id the library no longer holds ends in a "File not found" toast, and a failed lookup in an error toast with the error id.
   - Trash. The path bar links to `/admin/media?trash=1` as "Trash (n)" for roles with `listMediaTrash`;
     `pages/admin/media.vue` then renders `MediaTrash.vue` instead of the library. It lists one page of
     trashed items (`MediaTrashTable.vue`: name, folder, trashed on, when it is deleted for good) with the

@@ -1506,6 +1506,7 @@ export const de: Record<CatalogKey, string> = {
   'media.metaSaveFailed': 'Die Texte konnten nicht gespeichert werden.',
   'media.provenanceSaveFailed': 'Die Herkunft konnte nicht gespeichert werden.',
   'media.loadError': 'Die Mediathek konnte nicht geladen werden.',
+  'media.fileLookupError': 'Die Datei konnte nicht geöffnet werden.',
   'media.limitLoadError': 'Das Upload-Limit konnte nicht geladen werden.',
   'media.uploadTooLarge': 'Datei zu groß ({detail})',
   'media.uploadUnsupported': 'Dateityp nicht erlaubt ({detail})',

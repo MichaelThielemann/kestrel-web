@@ -93,7 +93,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
           <KestrelUiTableScroll v-else :label="t('insights.pipelinesUsingModule')">
             <KestrelUiTable class="insights-table" stack>
               <template #head>
-                <th scope="col">{{ t('insights.colPipeline') }}</th>
+                <th scope="col" class="insights-module__pipeline-col">{{ t('insights.colPipeline') }}</th>
                 <th scope="col">{{ t('insights.colSteps') }}</th>
                 <th scope="col">{{ t('insights.colTriggers') }}</th>
               </template>
@@ -192,6 +192,12 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     &__switch {
       margin-inline-start: auto;
+    }
+
+    &__pipeline-col {
+      @media (min-width: 64rem) {
+        min-width: 12rem;
+      }
     }
 
     &__missing {

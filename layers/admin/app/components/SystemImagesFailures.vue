@@ -16,13 +16,13 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
     <template v-else>
       <p class="images-failures__count">{{ t('images.failedCount', { variants, shown: recent.length }) }}</p>
       <KestrelUiTableScroll :label="t('images.failedTitle')">
-        <KestrelUiTable :sticky="false">
+        <KestrelUiTable :sticky="false" class="images-failures__table">
           <template #head>
-            <th scope="col">{{ t('images.colMedia') }}</th>
-            <th scope="col">{{ t('images.colSizeName') }}</th>
-            <th scope="col">{{ t('images.colAttempts') }}</th>
-            <th scope="col">{{ t('images.colError') }}</th>
-            <th scope="col">{{ t('images.colWhen') }}</th>
+            <th scope="col" class="images-failures__media-col">{{ t('images.colMedia') }}</th>
+            <th scope="col" class="images-failures__size-col">{{ t('images.colSizeName') }}</th>
+            <th scope="col" class="images-failures__num-col">{{ t('images.colAttempts') }}</th>
+            <th scope="col" class="images-failures__error-col">{{ t('images.colError') }}</th>
+            <th scope="col" class="images-failures__when-col">{{ t('images.colWhen') }}</th>
           </template>
           <template #body>
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
@@ -62,8 +62,20 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
       line-height: var(--k-leading-md);
     }
 
+    &__table {
+      table-layout: fixed;
+      min-inline-size: 44rem;
+    }
+
+    &__media-col { inline-size: 26%; }
+    &__size-col { inline-size: 11%; }
+    &__num-col { inline-size: 10%; }
+    &__error-col { inline-size: 33%; }
+    &__when-col { inline-size: 20%; }
+
     &__media {
       display: inline-block;
+      max-inline-size: 100%;
       min-width: 9rem;
       overflow-wrap: break-word;
       vertical-align: bottom;
@@ -86,7 +98,6 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
     }
 
     &__error {
-      min-width: 14rem;
       overflow-wrap: anywhere;
     }
 

@@ -28,7 +28,7 @@ export function useMediaFileLink(open: (file: MediaItem) => void) {
       if (item) open(item)
       else toast.warning(t('field.media.notFound'))
     } catch (e) {
-      toast.error(apiErrorText(t, e, t('media.loadError')))
+      toast.error(apiErrorText(t, e, t('media.fileLookupError')))
     }
   }
 
