@@ -860,6 +860,8 @@ export const de: Record<CatalogKey, string> = {
   'media.typeFolder': 'Ordner',
   'media.typeFile': 'Datei',
   'media.altMissing': 'Alternativtext fehlt',
+  'media.folders.title': 'Ordner',
+  'media.folders.current': 'Ordner: {name}',
   'media.parentFolder': 'Übergeordneter Ordner',
   'media.usage.count': 'Verwendet an 1 Stelle',
   'media.usage.countPlural': 'Verwendet an {n} Stellen',

@@ -175,9 +175,16 @@ defineExpose({ clearSelection: selection.clearListed })
 </script>
 
 <template>
-  <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @click.self="onBackgroundClick" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+  <section ref="mediaLibraryRef" class="media-library" :class="{ 'media-library--page': mode === 'library' }" tabindex="-1" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
       :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
+    <div class="media-library__body">
+    <KestrelMediaFolderTree
+      v-if="lib.foldersAvailable.value"
+      :counts="folderCounts" :folder="folder" :root-total="lib.rootTotal.value" :drop-target-path="dropFolder"
+      :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" @navigate="lib.navigate" @new-folder="intake.openNewFolder"
+    />
+    <div class="media-library__main" @click.self="onBackgroundClick">
     <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate">
       <template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
         <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
@@ -256,6 +263,8 @@ defineExpose({ clearSelection: selection.clearListed })
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
       @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"
     />
+    </div>
+    </div>
     <div v-if="dragActive && !dropFolder && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span></div>
   </section>
 </template>
@@ -265,12 +274,31 @@ defineExpose({ clearSelection: selection.clearListed })
   position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.media-library__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.media-library__main {
+  display: flex;
+  flex-direction: column;
   gap: var(--k-space-10);
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
 }
-.media-library > :not(.media-library__items) { flex: 0 0 auto; }
+.media-library--page .media-library__main { padding: var(--k-space-12); }
+.media-library__main > :not(.media-library__items) { flex: 0 0 auto; }
+@media (max-width: 40rem) {
+  .media-library__body { flex-direction: column; }
+  .media-library--page .media-library__body > :deep(.media-folders) { padding: var(--k-space-12) var(--k-space-12) 0; }
+  .media-library--page .media-library__main { padding-block-start: var(--k-space-8); }
+}
 .media-library__tools { display: flex; flex-direction: column; gap: var(--k-space-10); }
 .media-library__tools--stacked {
   position: relative;

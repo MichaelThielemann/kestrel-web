@@ -186,3 +186,53 @@ export function childFolders(counts: Map<string, number>, parent: string): Libra
   }
   return out
 }
+
+export interface FolderTreeRow {
+  path: string
+  name: string
+  depth: number
+  /** The files in the folder and in every folder below it. */
+  total: number
+  hasChildren: boolean
+  expanded: boolean
+  /** The position among the siblings, from 1. */
+  position: number
+  siblings: number
+}
+
+/** The folders on the way to `path`, top-most first, `path` excluded: `a/b/c` yields `a` and `a/b`. */
+export function folderAncestors(path: string): string[] {
+  const parts = path.split('/').filter(Boolean)
+  return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('/'))
+}
+
+/** The files per folder including every folder below it, derived from the direct counts; a folder missing from `counts` that lies on the way to one counts as empty. */
+export function folderSubtreeTotals(counts: ReadonlyMap<string, number>): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const [path, count] of counts) {
+    for (const key of [...folderAncestors(path), path]) totals.set(key, (totals.get(key) ?? 0) + count)
+  }
+  return totals
+}
+
+/** The visible rows of the folder tree in reading order: the top-level folders, and below each one in `open` its subfolders, sorted by name. */
+export function folderTreeRows(counts: ReadonlyMap<string, number>, open: ReadonlySet<string>): FolderTreeRow[] {
+  const totals = folderSubtreeTotals(counts)
+  const children = new Map<string, string[]>()
+  for (const path of totals.keys()) {
+    const parent = parentFolder(path) ?? ''
+    children.set(parent, [...(children.get(parent) ?? []), path])
+  }
+  const rows: FolderTreeRow[] = []
+  const walk = (parent: string, depth: number) => {
+    const names = (children.get(parent) ?? []).sort((a, b) => a.localeCompare(b))
+    names.forEach((path, i) => {
+      const hasChildren = (children.get(path)?.length ?? 0) > 0
+      const expanded = hasChildren && open.has(path)
+      rows.push({ path, name: path.slice(path.lastIndexOf('/') + 1), depth, total: totals.get(path) ?? 0, hasChildren, expanded, position: i + 1, siblings: names.length })
+      if (expanded) walk(path, depth + 1)
+    })
+  }
+  walk('', 0)
+  return rows
+}

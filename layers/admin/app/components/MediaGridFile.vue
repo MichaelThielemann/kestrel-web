@@ -108,7 +108,7 @@ const altMissing = computed(() => isImage.value && (props.file.alt ?? '').trim()
   bottom: var(--k-space-4);
 }
 .media-grid__name--file { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-grid__alt-missing { display: inline-flex; align-items: center; align-self: flex-start; max-inline-size: 100%; gap: var(--k-space-4); padding: 1px var(--k-space-6); border-radius: var(--k-radius-sm); background: var(--k-warning-tint); color: var(--k-warning-text); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); font-weight: var(--k-weight-medium); }
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }

@@ -858,6 +858,8 @@ export const en = {
   'media.typeFolder': 'Folder',
   'media.typeFile': 'File',
   'media.altMissing': 'Alt text missing',
+  'media.folders.title': 'Folders',
+  'media.folders.current': 'Folder: {name}',
   'media.parentFolder': 'Parent folder',
   'media.usage.count': 'Used in 1 place',
   'media.usage.countPlural': 'Used in {n} places',

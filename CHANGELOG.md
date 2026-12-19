@@ -720,6 +720,10 @@
   it is cut), the dimensions and size below it in a muted line, and the checkbox only while the tile is hovered,
   focused, selected or a selection is under way (always on touch devices). An image without an alternative text carries
   the warning "Alternative text missing".
+- The media library has a folder column on the left: "All media" and the folders as a tree with the number of files in
+  each folder and below it, the open folder highlighted, and a plus button for a new folder. Dropping files or tiles on
+  a row of the tree moves or uploads them into that folder. The picker dialog of a field has the same column. On a
+  phone the column opens from a button above the grid.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

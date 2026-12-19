@@ -168,11 +168,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
   }
 
   &__filter {
-    flex: 0 0 auto;
-
-    > :deep(.ui-btngroup) {
-      flex-shrink: 0;
-    }
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   &__search {

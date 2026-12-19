@@ -51,6 +51,8 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const files = ref<MediaItem[]>([])
   const total = ref(0)
   const folderList = ref<MediaFolder[]>([])
+  const rootTotal = ref<number | null>(null)
+  const foldersAvailable = computed(() => capabilities.has('listMediaFolders'))
 
   const typeFilter = ref<MediaTypeFilter>(acceptTypeFilter(acceptPatterns))
 
@@ -93,6 +95,14 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   async function fetchFolders() {
     if (!capabilities.has('listMediaFolders')) { folderList.value = []; return }
     folderList.value = await api<MediaFolder[]>(capabilities.route('listMediaFolders'))
+  }
+
+  async function fetchRootTotal() {
+    try {
+      rootTotal.value = (await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { limit: 1 } })).total
+    } catch {
+      rootTotal.value = null
+    }
   }
 
   watch(searchActive, () => { files.value = [] })
@@ -145,6 +155,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
       rememberMediaFolder('')
     }
     await fetchFiles()
+    if (foldersAvailable.value) void fetchRootTotal()
   }
 
   function navigate(path: string) {
@@ -207,7 +218,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   return {
     folder, folders, files, search, sort, view, loading, error, searchActive, searchListed,
     page, perPage, total, totalPages, typeFilter, accept, acceptPatterns,
-    items, parentPath, allFolderPaths, counts,
+    items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
   }
 }

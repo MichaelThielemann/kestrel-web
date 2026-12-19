@@ -45,7 +45,7 @@ describe('MediaToolbar filter row', () => {
     const row = wrapper.get('.media-toolbar__row')
     const order = row.findAll('.media-toolbar__filter, .media-toolbar__search, .media-toolbar__sort, .media-toolbar__actions > .ui-btngroup').map((el) => el.classes()[0])
     expect(order).toEqual(['media-toolbar__filter', 'media-toolbar__search', 'media-toolbar__sort', 'ui-btngroup'])
-    expect(row.get('.media-toolbar__search [data-icon="search"]').exists()).toBe(true)
+    expect(row.find('.media-toolbar__search').find('[data-icon="search"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-count"]').text()).toBe('3 files')
     expect(row.find('[data-test="media-count"]').exists()).toBe(false)
   })

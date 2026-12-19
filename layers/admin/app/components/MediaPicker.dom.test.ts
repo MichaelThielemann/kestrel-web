@@ -74,7 +74,7 @@ describe('MediaPicker', () => {
     let requestedFolder: string | undefined
     unregisterAll.push(registerEndpoint('/api/media', {
       method: 'GET',
-      handler: (event) => { requestedFolder = String(getQuery(event).folder ?? ''); return emptyFiles },
+      handler: (event) => { if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder); return emptyFiles },
     }))
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true } })
@@ -89,7 +89,7 @@ describe('MediaPicker', () => {
     const requested: string[] = []
     unregisterAll.push(registerEndpoint('/api/media', {
       method: 'GET',
-      handler: (event) => { requested.push(String(getQuery(event).folder ?? '')); return emptyFiles },
+      handler: (event) => { if (getQuery(event).folder !== undefined) requested.push(String(getQuery(event).folder)); return emptyFiles },
     }))
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true }, attachTo: document.body })
@@ -117,7 +117,7 @@ describe('MediaPicker', () => {
     let requestedFolder: string | undefined
     unregisterAll.push(registerEndpoint('/api/media', {
       method: 'GET',
-      handler: (event) => { requestedFolder = String(getQuery(event).folder ?? ''); return emptyFiles },
+      handler: (event) => { if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder); return emptyFiles },
     }))
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true, initialFolder: 'products' } })

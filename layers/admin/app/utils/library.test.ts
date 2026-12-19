@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName, typeLabel } from './library'
+import { folderAncestors, folderSubtreeTotals, folderTreeRows, humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName, typeLabel } from './library'
 
 describe('parseMediaTypeFilter', () => {
   it('accepts each of the declared type filter values', () => {
@@ -144,5 +144,40 @@ describe('typeLabel', () => {
     expect(label('Bericht Version 2. Entwurf', 'application/pdf')).toBe('PDF')
     expect(label('x.extensionlong', 'image/png')).toBe('PNG')
     expect(label('x.extensionlong', 'application/octet-stream')).toBe('File')
+  })
+})
+
+describe('folder tree', () => {
+  const counts = new Map([['a', 1], ['a/b', 2], ['a/b/c', 4], ['a/d', 0], ['z', 8]])
+
+  it('lists the ancestors of a folder, top-most first, without the folder itself', () => {
+    expect(folderAncestors('a/b/c')).toEqual(['a', 'a/b'])
+    expect(folderAncestors('a')).toEqual([])
+    expect(folderAncestors('')).toEqual([])
+  })
+
+  it('sums the files of every folder with those below it', () => {
+    expect(Object.fromEntries(folderSubtreeTotals(counts))).toEqual({ a: 7, 'a/b': 6, 'a/b/c': 4, 'a/d': 0, z: 8 })
+  })
+
+  it('counts a folder that is missing but lies on the way to another as empty', () => {
+    const totals = folderSubtreeTotals(new Map([['x/y', 3]]))
+    expect(totals.get('x')).toBe(3)
+    expect(totals.get('x/y')).toBe(3)
+  })
+
+  it('shows the top level only until a folder is opened, and the subfolders of an open one in name order', () => {
+    expect(folderTreeRows(counts, new Set()).map((r) => [r.path, r.depth, r.total, r.hasChildren, r.expanded])).toEqual([
+      ['a', 0, 7, true, false],
+      ['z', 0, 8, false, false],
+    ])
+    const open = folderTreeRows(counts, new Set(['a', 'a/b']))
+    expect(open.map((r) => r.path)).toEqual(['a', 'a/b', 'a/b/c', 'a/d', 'z'])
+    expect(open.map((r) => r.depth)).toEqual([0, 1, 2, 1, 0])
+    expect(open.find((r) => r.path === 'a/d')).toMatchObject({ position: 2, siblings: 2, hasChildren: false, name: 'd' })
+  })
+
+  it('does not open a folder without subfolders', () => {
+    expect(folderTreeRows(counts, new Set(['z'])).find((r) => r.path === 'z')?.expanded).toBe(false)
   })
 })

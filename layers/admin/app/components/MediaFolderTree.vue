@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue'
+import { folderAncestors, folderTreeRows, type FolderTreeRow } from '../utils/library'
+import { useT } from '#kestrel-admin/composables/useT'
+
+interface TreeRow extends FolderTreeRow { root: boolean }
+
+const props = defineProps<{
+  counts: ReadonlyMap<string, number>
+  folder: string
+  rootTotal: number | null
+  dropTargetPath?: string | null
+  canCreateFolder: boolean
+  disabled?: boolean
+}>()
+const emit = defineEmits<{ navigate: [string]; 'new-folder': [] }>()
+
+const { t, lang } = useT()
+
+const open = ref<ReadonlySet<string>>(new Set())
+const phoneOpen = ref(false)
+const panelId = useId()
+const focusedPath = ref<string | null>(null)
+const items = new Map<string, HTMLElement>()
+
+watch(() => props.folder, (folder) => {
+  open.value = new Set([...open.value, ...folderAncestors(folder), ...(folder === '' ? [] : [folder])])
+}, { immediate: true })
+
+const numbers = computed(() => {
+  try {
+    return new Intl.NumberFormat(lang.value)
+  } catch {
+    return new Intl.NumberFormat('en')
+  }
+})
+const formatCount = (n: number) => numbers.value.format(n)
+
+const rows = computed<TreeRow[]>(() => [
+  { path: '', name: t('media.topLevel'), depth: 0, total: props.rootTotal ?? 0, hasChildren: false, expanded: false, position: 1, siblings: 1, root: true },
+  ...folderTreeRows(props.counts, open.value).map((row) => ({ ...row, root: false })),
+])
+const countOf = (row: TreeRow): number | null => (row.root ? props.rootTotal : row.total)
+const activePath = computed(() => {
+  const wanted = focusedPath.value ?? props.folder
+  return rows.value.some((row) => row.path === wanted) ? wanted : rows.value[0]?.path ?? ''
+})
+const currentName = computed(() => rows.value.find((row) => row.path === props.folder)?.name ?? props.folder.slice(props.folder.lastIndexOf('/') + 1))
+
+function setItem(path: string, el: unknown) {
+  if (el instanceof HTMLElement) items.set(path, el)
+  else items.delete(path)
+}
+
+function setExpanded(path: string, on: boolean) {
+  const next = new Set(open.value)
+  if (on) next.add(path)
+  else next.delete(path)
+  open.value = next
+}
+
+async function focusRow(path: string | undefined) {
+  if (path === undefined) return
+  focusedPath.value = path
+  await nextTick()
+  items.get(path)?.focus()
+}
+
+function parentRow(row: TreeRow): string | undefined {
+  const at = row.path.lastIndexOf('/')
+  return at === -1 ? undefined : row.path.slice(0, at)
+}
+
+function choose(path: string) {
+  phoneOpen.value = false
+  emit('navigate', path)
+}
+
+function onKeydown(event: KeyboardEvent, row: TreeRow, index: number) {
+  if (event.target !== event.currentTarget) return
+  const list = rows.value
+  switch (event.key) {
+    case 'ArrowDown': void focusRow(list[index + 1]?.path); break
+    case 'ArrowUp': void focusRow(list[index - 1]?.path); break
+    case 'Home': void focusRow(list[0]?.path); break
+    case 'End': void focusRow(list.at(-1)?.path); break
+    case 'ArrowRight':
+      if (!row.hasChildren) return
+      if (!row.expanded) setExpanded(row.path, true)
+      else void focusRow(list[index + 1]?.path)
+      break
+    case 'ArrowLeft':
+      if (row.expanded) setExpanded(row.path, false)
+      else void focusRow(parentRow(row))
+      break
+    case 'Enter':
+    case ' ': choose(row.path); break
+    default: return
+  }
+  event.preventDefault()
+}
+
+onUnmounted(() => { items.clear() })
+</script>
+
+<template>
+  <section class="media-folders" :class="{ 'media-folders--open': phoneOpen }" :aria-label="t('media.folders.title')" data-test="media-folders">
+    <KestrelUiButton class="media-folders__phone" variant="secondary" icon="folder" :aria-expanded="phoneOpen" :aria-controls="panelId" data-test="media-folders-toggle" @click="phoneOpen = !phoneOpen">
+      {{ t('media.folders.current', { name: currentName }) }}
+    </KestrelUiButton>
+    <div :id="panelId" class="media-folders__panel">
+      <div class="media-folders__head">
+        <h2 class="media-folders__title">{{ t('media.folders.title') }}</h2>
+        <KestrelUiButton v-if="canCreateFolder" variant="ghost" size="sm" icon="plus" :disabled="disabled" :aria-label="t('mediaToolbar.newFolder')" data-test="media-folders-add" @click="emit('new-folder')" />
+      </div>
+      <div class="media-folders__tree" role="tree" :aria-label="t('media.folders.title')">
+        <div
+          v-for="(row, index) in rows"
+          :key="row.path"
+          :ref="(el) => setItem(row.path, el)"
+          role="treeitem"
+          class="media-folders__row"
+          :class="{ 'is-drop-target': dropTargetPath === row.path }"
+          :aria-level="row.depth + 1"
+          :aria-setsize="row.siblings"
+          :aria-posinset="row.position"
+          :aria-expanded="row.hasChildren ? row.expanded : undefined"
+          :aria-selected="row.path === folder"
+          :tabindex="row.path === activePath ? 0 : -1"
+          :data-drop-folder="row.path"
+          :data-test="`tree-${row.root ? 'root' : row.path}`"
+          :style="{ '--depth': row.depth }"
+          @click="choose(row.path)"
+          @keydown="onKeydown($event, row, index)"
+          @focusin="focusedPath = row.path"
+        >
+          <span class="media-folders__chevron" aria-hidden="true" data-test="tree-toggle" @click.stop="row.hasChildren && setExpanded(row.path, !row.expanded)">
+            <KestrelUiIcon v-if="row.hasChildren" :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
+          </span>
+          <KestrelUiIcon name="folder" :size="16" class="media-folders__icon" aria-hidden="true" />
+          <span class="media-folders__name">{{ row.name }}</span>
+          <span v-if="countOf(row) !== null" class="media-folders__count">{{ formatCount(countOf(row) ?? 0) }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
+.media-folders {
+  flex: 0 0 var(--k-w-folders);
+  inline-size: var(--k-w-folders);
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: var(--k-line) solid var(--k-border);
+  background: var(--k-bg-surface);
+
+  &__phone { display: none; }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--k-h-control);
+    padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-12);
+    border-block-end: var(--k-line) solid var(--k-border);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    font-weight: var(--k-weight-semibold);
+  }
+
+  &__tree {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--k-space-6);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__row {
+    @include mixins.focus-ring;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--k-space-6);
+    min-block-size: 28px;
+    padding-block: 0;
+    padding-inline: calc(var(--k-space-4) + var(--depth, 0) * 16px) var(--k-space-8);
+    border-radius: var(--k-radius-md);
+    color: var(--k-text);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    font-weight: var(--k-weight-medium);
+    cursor: pointer;
+    user-select: none;
+
+    @media (hover: hover) {
+      &:hover { background: var(--k-bg-subtle); }
+    }
+
+    &[aria-selected='true'] {
+      background: var(--k-accent-tint);
+      font-weight: var(--k-weight-semibold);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 4px;
+        inset-inline-start: 0;
+        inline-size: 4px;
+        border-radius: var(--k-radius-sm);
+        background: var(--k-accent);
+      }
+
+      @media (hover: hover) {
+        &:hover { background: var(--k-accent-tint-hover); }
+      }
+    }
+
+    &.is-drop-target {
+      background: var(--k-accent-tint);
+      outline: var(--k-line-strong) dashed var(--k-accent);
+      outline-offset: calc(-1 * var(--k-line-strong));
+    }
+  }
+
+  &__chevron {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    color: var(--k-text-secondary);
+  }
+
+  &__icon { flex: none; color: var(--k-text-secondary); }
+
+  &__name {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    flex: none;
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+    font-weight: var(--k-weight-regular);
+    font-variant-numeric: tabular-nums;
+    color: var(--k-text-muted);
+  }
+}
+
+@media (max-width: 40rem) {
+  .media-folders {
+    flex: 0 0 auto;
+    inline-size: auto;
+    border-inline-end: 0;
+    background: transparent;
+
+    &__phone { display: inline-flex; align-self: flex-start; max-inline-size: 100%; }
+    &__panel { display: none; }
+
+    &--open &__panel {
+      display: flex;
+      max-block-size: 40svh;
+      margin-block-start: var(--k-space-6);
+      border: var(--k-line) solid var(--k-border);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
+    }
+  }
+}
+</style>

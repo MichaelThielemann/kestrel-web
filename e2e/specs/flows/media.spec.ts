@@ -42,7 +42,7 @@ test("the media picker reopens in the folder the user last browsed", async ({ pa
   await page.getByRole("button", { name: "Bild hinzufügen" }).click();
   await page.getByRole("region", { name: "Block-Felder" }).getByRole("button", { name: "Bild" }).click();
   const picker = page.getByRole("dialog", { name: "Datei auswählen" });
-  await expect(picker.getByText("kampagnen")).toBeVisible();
+  await expect(picker.getByRole("treeitem", { name: /^kampagnen/, selected: true })).toBeVisible();
 });
 
 test("an uploaded file in use goes to the trash only after a warning, stays there when deleted for good, and comes back on restore", async ({ page, seed, adminApi }) => {
