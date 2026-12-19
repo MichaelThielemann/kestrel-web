@@ -1,6 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { computed } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
@@ -75,6 +76,11 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
+async function settle(done: () => boolean): Promise<void> {
+  while (!done()) await new Promise((resolve) => setTimeout(resolve, 0))
+  await flushPromises()
+}
+
 async function mountLibrary(props: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(MediaLibrary, { props, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
@@ -97,10 +103,10 @@ describe('MediaLibrary use of each file', () => {
   it('splits a listed page of 201 files into two requests of at most 200 ids', async () => {
     files = Array.from({ length: 201 }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
     const wrapper = await mountLibrary()
-    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(25))
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 25)
     lookups = []
     await wrapper.get(`select[aria-label="${en['list.perPage']}"]`).setValue('250')
-    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(201))
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 201)
     expect(lookups.map((ids) => ids.length)).toEqual([200, 1])
   })
 

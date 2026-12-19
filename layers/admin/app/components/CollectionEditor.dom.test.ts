@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { readBody, setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, isReadonly } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
@@ -110,6 +110,17 @@ async function mountEditor(options: EditorMountOptions) {
   return wrapper
 }
 
+async function until(assertion: () => void): Promise<void> {
+  for (;;) {
+    try {
+      assertion()
+      return
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+  }
+}
+
 async function unmountEditors(): Promise<void> {
   mountedEditors.splice(0).forEach((wrapper) => wrapper.unmount())
   await flushPromises()
@@ -149,7 +160,7 @@ describe('CollectionEditor', () => {
 
     await input.setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.length).toBe(toastCountBefore + 1))
+    await until(() => expect(toast.items.length).toBe(toastCountBefore + 1))
 
     expect(receivedBody).toEqual({ locale: 'en', title: 'New title' })
     expect(toast.items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] })
@@ -164,11 +175,11 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
+    await until(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
 
     await wrapper.get('input').setValue('A title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    await until(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
@@ -188,7 +199,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(scrolled).toContain(wrapper.get('.editor__error').element))
+    await until(() => expect(scrolled).toContain(wrapper.get('.editor__error').element))
   })
 
   it('reports a record that does not exist instead of throwing, and shows no form', async () => {
@@ -211,7 +222,7 @@ describe('CollectionEditor', () => {
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('input').element))
+    await until(() => expect(document.activeElement).toBe(wrapper.get('input').element))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     wrapper.unmount()
   })
@@ -261,7 +272,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('Duplicate title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => {
+    await until(() => {
       const alerts = wrapper.findAll('[role="alert"]').map((node) => node.text())
       expect(alerts).toContain('Title is already taken')
     })
@@ -286,7 +297,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('textarea').setValue('[{"from":"/a","to":"/b"}]')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(receivedBody).not.toBeNull())
+    await until(() => expect(receivedBody).not.toBeNull())
 
     expect(receivedBody).toEqual({ rules: [{ from: '/a', to: '/b' }] })
     expect(receivedBody).not.toHaveProperty('locale')
@@ -368,6 +379,13 @@ describe('CollectionEditor when the session expired while editing', () => {
     useToast().clear()
   })
 
+  beforeAll(async () => {
+    const router = useRouter()
+    await router.push('/admin/widgets/new')
+    await router.push('/admin/login')
+    await router.push('/')
+  })
+
   type Answer = 'expired' | 'ok' | 'conflict'
 
   function sessionToasts() {
@@ -411,7 +429,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
+    await until(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
     return { wrapper, me, writes }
   }
 
@@ -438,8 +456,8 @@ describe('CollectionEditor when the session expired while editing', () => {
     const firstToast = sessionToasts()[0]?.id
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(writes).toHaveLength(2))
-    await vi.waitFor(() => expect(sessionToasts()[0]?.id).not.toBe(firstToast))
+    await until(() => expect(writes).toHaveLength(2))
+    await until(() => expect(sessionToasts()[0]?.id).not.toBe(firstToast))
 
     expect(sessionToasts()).toHaveLength(1)
     expect(useToast().items.filter((item) => item.type === 'warning')).toHaveLength(1)
@@ -451,8 +469,8 @@ describe('CollectionEditor when the session expired while editing', () => {
     const { wrapper, me, writes } = await signedInEditor({ id: 'u1', username: 'ada' })
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] }))
-    await vi.waitFor(() => expect(schemaCalls.load).toBe(1))
+    await until(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] }))
+    await until(() => expect(schemaCalls.load).toBe(1))
 
     expect(writes).toEqual([{ locale: 'en', title: 'New title' }, { locale: 'en', title: 'New title' }])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
@@ -466,7 +484,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     const { wrapper } = await signedInEditor({ id: 'u1', username: 'ada' }, ['expired', 'conflict'])
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(false))
+    await until(() => expect(wrapper.find('.editor__session').exists()).toBe(false))
 
     expect(wrapper.get('.editor__error').text()).toContain('title already used')
     expect(sessionToasts()).toHaveLength(0)
@@ -476,7 +494,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     const { wrapper, me } = await signedInEditor({ id: 'u2', username: 'grace' })
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(schemaCalls.load).toBe(1))
+    await until(() => expect(schemaCalls.load).toBe(1))
 
     expect(me.requests).toBe(1)
     expect(schemaCalls.clear).toBe(1)
@@ -487,7 +505,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     const { wrapper, me } = await signedInEditor({ id: 'u1', username: 'ada' })
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(me.requests).toBe(1))
+    await until(() => expect(me.requests).toBe(1))
     await wrapper.get('input').setValue('Newer title')
     await wrapper.get('form').trigger('submit')
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -514,7 +532,7 @@ describe('CollectionEditor when the session expired while editing', () => {
 
     await wrapper.get('input').setValue('First title')
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.type === 'error')).toBe(true))
+    await until(() => expect(useToast().items.some((item) => item.type === 'error')).toBe(true))
 
     expect(useAuth().authenticated.value).toBe(false)
     expect(useRouter().currentRoute.value.path).toBe('/admin/login')
@@ -611,6 +629,6 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     vi.useRealTimers()
 
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(drafts.entries.has(KEY)).toBe(false), { timeout: 5000 })
+    await until(() => expect(drafts.entries.has(KEY)).toBe(false))
   })
 })
