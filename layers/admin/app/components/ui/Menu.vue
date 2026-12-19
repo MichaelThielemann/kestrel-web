@@ -45,6 +45,12 @@ const { target: portalTarget } = useAdminPortal()
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
   }
+  .ui-menu__tick {
+    display: inline-flex;
+    flex: 0 0 auto;
+    inline-size: var(--k-icon-md);
+    margin-inline-start: auto;
+  }
   .ui-menu__item {
     @include mixins.focus-ring;
     display: flex;
@@ -64,12 +70,6 @@ const { target: portalTarget } = useAdminPortal()
     &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
     &--choice {
       gap: var(--k-space-8);
-
-      .ui-menu__mark {
-        display: inline-flex;
-        flex: 0 0 auto;
-        inline-size: 16px;
-      }
 
       &[data-state='checked'] {
         font-weight: var(--k-weight-semibold);

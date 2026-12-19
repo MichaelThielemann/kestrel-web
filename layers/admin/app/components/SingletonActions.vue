@@ -4,9 +4,10 @@ import type { MenuItem } from './ui/Menu.vue'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   editor: SingletonActionsEditor | null
-}>()
+  part?: 'all' | 'primary' | 'secondary'
+}>(), { part: 'all' })
 
 const { t } = useT()
 const NO_CHANGES_ID = 'singleton-editor-no-changes'
@@ -28,10 +29,12 @@ function onHistorySelect(value: string) {
 
 <template>
   <div class="singleton-actions">
-    <KestrelEditHistoryButtons v-if="canWrite && !isPhone" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
-    <span v-if="canWrite && !isPhone" class="singleton-actions__sep" aria-hidden="true" />
-    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" steady compact :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
-    <template v-if="canWrite">
+    <template v-if="canWrite && !isPhone && part !== 'primary'">
+      <KestrelEditHistoryButtons :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
+      <span v-if="part === 'all'" class="singleton-actions__sep" aria-hidden="true" />
+    </template>
+    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+    <template v-if="canWrite && part !== 'secondary'">
       <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
         <KestrelUiButton
           type="submit"

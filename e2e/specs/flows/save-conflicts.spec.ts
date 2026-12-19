@@ -310,7 +310,6 @@ test("two editors of the settings changing different fields both keep their chan
 test("the settings keep their save button in the System bar after switching to another tab and back", async ({ page, adminApi }) => {
   const before = writableFields(await adminApi.call("GET", "/settings?locale=de"));
   try {
-    await page.setViewportSize({ width: 1800, height: 900 });
     await page.goto("/admin/system?tab=settings&locale=de");
     const description = page.getByRole("textbox", { name: "Website-Beschreibung", exact: true });
     await expect(description).toBeVisible();

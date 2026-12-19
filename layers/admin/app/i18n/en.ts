@@ -3,7 +3,6 @@ export const en = {
   'common.save': 'Save',
   'common.publish': 'Publish',
   'common.cancel': 'Cancel',
-  'common.more': 'More',
   'common.moreActions': 'More actions',
   'tabs.more': 'Other sections',
   'common.help': 'Help',

@@ -18,8 +18,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/admin/system?tab=settings");
     await expect(page.getByRole("textbox", { name: "Website-Beschreibung", exact: true })).toBeVisible();
-    const bar = page.locator("header.admin-bar");
-    await expect(bar.getByRole("button", { name: "Speichern" }).or(bar.getByRole("button", { name: "Mehr Aktionen" }))).toBeVisible();
+    await expect(page.locator("header.admin-bar").getByRole("button", { name: "Speichern" })).toBeVisible();
     const onSettings = (await page.getByRole("tablist", { name: "System-Bereiche" }).boundingBox())?.y;
 
     const onUsers = await tabRowTop(page, "Benutzer");

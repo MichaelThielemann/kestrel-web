@@ -8,6 +8,8 @@ const originals = {
   offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),
 }
 
+const primary = 200
+
 function room(available: number, natural: number) {
   Object.defineProperty(Element.prototype, 'clientWidth', {
     configurable: true,
@@ -15,18 +17,26 @@ function room(available: number, natural: number) {
   })
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
     configurable: true,
-    get(this: HTMLElement) { return this.classList.contains('admin-bar__inline') ? natural : 0 },
+    get(this: HTMLElement) {
+      if (this.classList.contains('admin-bar__secondary')) return natural
+      return this.classList.contains('admin-bar__primary') ? primary : 0
+    },
   })
 }
 
-const items = [{ label: 'Undo', value: 'undo' }, { label: 'Save', value: 'save', disabled: true }]
+const items = [{ label: 'Undo', value: 'undo' }, { label: 'Redo', value: 'redo', disabled: true }]
 
 async function mountBar(available: number, natural: number, props: Record<string, unknown> = {}) {
   room(available, natural)
   const wrapper = await mountSuspended(AdminBar, {
     attachTo: document.body,
     props: { title: 'System', tabbed: true, moreItems: items, ...props },
-    slots: { tabs: () => 'tabs', default: () => h('button', { type: 'button' }, 'Save'), context: () => 'Core 7.0.0' },
+    slots: {
+      tabs: () => 'tabs',
+      secondary: () => h('button', { type: 'button' }, 'Undo'),
+      default: () => h('button', { type: 'button' }, 'Save'),
+      context: () => 'Core 7.0.0',
+    },
   })
   await nextTick()
   await nextTick()
@@ -42,46 +52,45 @@ afterEach(() => {
 })
 
 describe('KestrelAdminBar, tabbed', () => {
-  it('keeps the actions inline while they fit after the tabs', async () => {
-    const wrapper = await mountBar(300, 240)
+  it('keeps every action inline while they fit after the tabs', async () => {
+    const wrapper = await mountBar(500, 80)
 
     expect(wrapper.find('.admin-bar--tabbed').exists()).toBe(true)
     expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBeUndefined()
-    expect(wrapper.get('.admin-bar__inline').attributes('inert')).toBeUndefined()
+    expect(wrapper.get('.admin-bar__secondary').attributes('inert')).toBeUndefined()
     expect(wrapper.find('.admin-bar__more').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('moves the actions behind a "More" menu when they no longer fit', async () => {
-    const wrapper = await mountBar(100, 240)
+  it('moves only the secondary actions behind the menu and keeps the primary action in view', async () => {
+    const wrapper = await mountBar(250, 80)
 
     expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBe('true')
-    expect(wrapper.get('.admin-bar__inline').attributes('inert')).toBeDefined()
-    const more = wrapper.get('.admin-bar__more')
-    expect(more.text()).toBe('More')
-    expect(more.attributes('aria-label')).toBe('More actions')
+    expect(wrapper.get('.admin-bar__secondary').attributes('inert')).toBeDefined()
+    expect(wrapper.get('.admin-bar__primary').attributes('inert')).toBeUndefined()
+    expect(wrapper.get('.admin-bar__primary').text()).toBe('Save')
+    expect(wrapper.get('.admin-bar__more').attributes('aria-label')).toBe('More actions')
+    wrapper.unmount()
+  })
+
+  it('never builds a menu for a single entry', async () => {
+    const wrapper = await mountBar(250, 80, { moreItems: [items[0]] })
+
+    expect(wrapper.find('.admin-bar__more').exists()).toBe(false)
+    expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBeUndefined()
     wrapper.unmount()
   })
 
   it('never collapses without a menu to collapse into', async () => {
-    const wrapper = await mountBar(100, 240, { moreItems: undefined })
+    const wrapper = await mountBar(250, 80, { moreItems: undefined })
 
     expect(wrapper.find('.admin-bar__more').exists()).toBe(false)
     expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('shows the state of the collapsed actions on the trigger and announces it', async () => {
-    const wrapper = await mountBar(100, 240, { moreMark: 'attention', moreMarkLabel: 'Unsaved changes' })
-
-    expect(wrapper.get('.admin-bar__mark').attributes('data-mark')).toBe('attention')
-    expect(wrapper.get('.admin-bar__mark').attributes('aria-hidden')).toBe('true')
-    expect(wrapper.get('[role="status"]').text()).toBe('Unsaved changes')
-    wrapper.unmount()
-  })
-
   it('puts the context in the end group, ahead of the actions', async () => {
-    const wrapper = await mountBar(300, 240)
+    const wrapper = await mountBar(500, 80)
 
     expect(wrapper.find('.admin-bar__head .admin-bar__context').exists()).toBe(false)
     const end = wrapper.get('.admin-bar__end').element

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { overflows } from '../utils/row-fit'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
@@ -10,8 +10,6 @@ const props = defineProps<{
   title?: string
   tabbed?: boolean
   moreItems?: MenuItem[]
-  moreMark?: 'attention' | 'busy'
-  moreMarkLabel?: string
 }>()
 const emit = defineEmits<{ moreSelect: [value: string] }>()
 useAdminTitle(() => props.title)
@@ -20,23 +18,30 @@ const { t } = useT()
 const isPhone = useIsPhone()
 const fitting = computed(() => props.tabbed === true && !isPhone.value)
 const room = ref<HTMLElement | null>(null)
-const inline = ref<HTMLElement | null>(null)
+const secondary = ref<HTMLElement | null>(null)
+const primary = ref<HTMLElement | null>(null)
 const tooWide = ref(false)
-const collapsed = computed(() => fitting.value && tooWide.value && (props.moreItems?.length ?? 0) > 0)
+const collapsible = computed(() => (props.moreItems?.length ?? 0) > 1)
+const collapsed = computed(() => fitting.value && tooWide.value && collapsible.value)
 let observer: ResizeObserver | null = null
 
 function measure() {
   const box = room.value
-  const actions = inline.value
-  tooWide.value = fitting.value && box !== null && actions !== null && overflows(actions.offsetWidth, box.clientWidth)
+  const second = secondary.value
+  const first = primary.value
+  if (!fitting.value || box === null || second === null || first === null) {
+    tooWide.value = false
+    return
+  }
+  const gap = Number.parseFloat(getComputedStyle(box).columnGap) || 0
+  tooWide.value = overflows(second.offsetWidth + gap + first.offsetWidth, box.clientWidth)
 }
 
 function observe() {
   observer?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
-  if (room.value) observer.observe(room.value)
-  if (inline.value) observer.observe(inline.value)
+  for (const el of [room.value, secondary.value, primary.value]) if (el) observer.observe(el)
 }
 
 onMounted(() => {
@@ -49,7 +54,8 @@ onUnmounted(() => {
   observer = null
 })
 
-const stopFit = watch(fitting, () => {
+const stopFit = watch([fitting, () => props.moreItems?.length], async () => {
+  await nextTick()
   measure()
   observe()
 })
@@ -70,17 +76,15 @@ onUnmounted(stopFit)
     <div class="admin-bar__end">
       <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" /></p>
       <div v-if="$slots.default && tabbed" ref="room" class="admin-bar__actions admin-bar__actions--fit" :data-collapsed="collapsed || undefined">
-        <div ref="inline" class="admin-bar__inline" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
+        <div v-if="$slots.secondary" ref="secondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
+          <slot name="secondary" />
+        </div>
+        <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
+          <KestrelUiIcon name="more-horizontal" :size="16" />
+        </KestrelUiActionMenu>
+        <div ref="primary" class="admin-bar__primary">
           <slot />
         </div>
-        <template v-if="collapsed">
-          <KestrelUiActionMenu :items="moreItems ?? []" :label="t('common.moreActions')" trigger-class="ui-button ui-button--ghost ui-button--sm admin-bar__more" @select="emit('moreSelect', $event)">
-            <span class="admin-bar__mark" :data-mark="moreMark ?? 'none'" aria-hidden="true" />
-            <span>{{ t('common.more') }}</span>
-            <KestrelUiIcon name="chevron-down" :size="16" />
-          </KestrelUiActionMenu>
-          <span class="admin-bar__live" role="status">{{ moreMarkLabel }}</span>
-        </template>
       </div>
       <div v-else-if="$slots.default" class="admin-bar__actions">
         <slot />
@@ -161,45 +165,22 @@ onUnmounted(stopFit)
       min-width: 0;
     }
 
-    &__inline {
+    &__secondary,
+    &__primary {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: flex-end;
       gap: var(--k-space-8);
       min-width: 0;
     }
 
-    &__live {
-      @include mixins.sr-only;
-    }
-
-    &__more {
-      gap: var(--k-space-4);
-    }
-
-    &__mark {
-      display: block;
-      flex: 0 0 auto;
-      inline-size: 8px;
-      block-size: 8px;
-      border-radius: 50%;
-      background: var(--k-warning-icon);
-
-      &[data-mark='busy'] {
-        background: var(--k-accent);
-      }
-
-      &[data-mark='none'] {
-        opacity: 0;
-      }
-    }
   }
 
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
+      --admin-bar-reserve: calc(var(--admin-bar-primary, 14rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
       display: grid;
-      grid-template-columns: auto minmax(0, max-content) minmax(calc(80px + var(--k-space-8) + 28px), 1fr);
+      grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
       align-items: center;
       column-gap: var(--k-space-8);
       block-size: var(--k-h-bar);
@@ -237,13 +218,13 @@ onUnmounted(stopFit)
         justify-content: flex-end;
       }
 
-      .admin-bar__inline {
+      .admin-bar__secondary,
+      .admin-bar__primary {
         flex: 0 0 auto;
-        flex-wrap: nowrap;
         inline-size: max-content;
       }
 
-      .admin-bar__actions--fit[data-collapsed] .admin-bar__inline {
+      .admin-bar__actions--fit[data-collapsed] .admin-bar__secondary {
         position: absolute;
         inset-inline-end: 0;
         opacity: 0;

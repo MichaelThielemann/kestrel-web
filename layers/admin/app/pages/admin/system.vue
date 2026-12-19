@@ -72,7 +72,7 @@ const singletonEditor = computed(() => {
 
 const createPanel = shallowRef<CreatePanel | null>(null)
 provide(CREATE_PANEL, createPanel)
-const barMenu = useSystemBarMenu(singletonEditor, createPanel)
+const barMenu = useSystemBarMenu(singletonEditor)
 
 watch(activeTab, (next, previous) => {
   if (previous === undefined || next === previous || visibleTabs.value.includes(previous)) return
@@ -104,7 +104,7 @@ async function setTab(value: unknown) {
 
 <template>
   <section class="system">
-    <KestrelAdminBar tabbed :more-items="barMenu.items.value" :more-mark="barMenu.mark.value" :more-mark-label="barMenu.markLabel.value" @more-select="barMenu.select">
+    <KestrelAdminBar tabbed :more-items="barMenu.items.value" @more-select="barMenu.select">
       <template #title>
         <h1 ref="titleRef" class="admin-bar__title system__title" tabindex="-1">{{ t('system.title') }}</h1>
       </template>
@@ -119,7 +119,10 @@ async function setTab(value: unknown) {
           @update:model-value="setTab"
         />
       </template>
-      <KestrelSingletonActions v-if="singletonEditor?.canWrite" :editor="singletonEditor" />
+      <template v-if="singletonEditor?.canWrite" #secondary>
+        <KestrelSingletonActions part="secondary" :editor="singletonEditor" />
+      </template>
+      <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" />
       <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="sm" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
     </KestrelAdminBar>
 

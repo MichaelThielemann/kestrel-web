@@ -774,13 +774,14 @@
   ordered list stay in view, and every other format, with its shortcut, moves into a "More" menu at the end of the
   row; its entries show which formats are active. The internal link button is in that menu while the row is narrow.
   The field shows the number of words above the toolbar.
-- The top bar of System and Insights is one 44 px row on a wide screen: the title, the tabs, then the actions and the
-  account at the end. The tabs are laid out first and keep their place whichever tab is open. The actions of the open
-  tab (undo, redo, status and save of the settings, "New user") take the room that is left and move into a "More"
-  menu when it is too small; a dot on the menu marks unsaved changes or a running save. Tabs that do not fit in the
-  row move into a menu at the end of the row, named "Other sections", whose entry shows the open tab when it is one of
-  them. `KestrelUiTabList` takes `overflow="menu"` for this and `KestrelAdminBar` takes `tabbed`; a phone keeps the
-  tab row on its own line and scrolls it. The "New user" button moved from the Users panel into the bar.
+- The top bar of System and Insights is one 44 px row on a wide screen: the title, the tabs, then the status word
+  and the primary action of the open tab ("Save", "New user") and the account at the end. The tabs are laid out first
+  and keep their place whichever tab is open; the bar reserves a fixed space for the status and the primary action,
+  which never leave the row. Secondary actions (undo, redo) move into a "More" menu when the row is too narrow, and a
+  menu is only built for two or more entries. Tabs that still do not fit move into a menu at the end of the row; its
+  entry shows the name of the open tab when it is one of them, and the menu ticks it. `KestrelUiTabList` takes
+  `overflow="menu"` for this and `KestrelAdminBar` takes `tabbed` and the `secondary` slot; a phone keeps the tab row
+  on its own line and scrolls it. The "New user" button moved from the Users panel into the bar.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

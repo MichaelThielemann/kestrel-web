@@ -5,7 +5,6 @@ export const de: Record<CatalogKey, string> = {
   'common.save': 'Speichern',
   'common.publish': 'Veröffentlichen',
   'common.cancel': 'Abbrechen',
-  'common.more': 'Mehr',
   'common.moreActions': 'Mehr Aktionen',
   'tabs.more': 'Weitere Bereiche',
   'common.help': 'Hilfe',

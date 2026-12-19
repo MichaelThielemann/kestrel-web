@@ -239,7 +239,10 @@ export type { TabListItem } from '../../utils/tab-list'
           :aria-hidden="overflowTabs.length === 0 || undefined"
           :style="{ insetInlineStart: `${moreOffset}px` }"
         >
-          <span>{{ t('tabs.more') }}</span>
+          <span class="ui-tabs__more-label">
+            <span class="ui-tabs__more-idle" :aria-hidden="selectedHidden || undefined">{{ t('tabs.more') }}</span>
+            <span v-if="selectedHidden" class="ui-tabs__more-current">{{ selectedLabel }}</span>
+          </span>
           <KestrelUiIcon name="chevron-down" :size="16" />
         </button>
       </DropdownMenuTrigger>
@@ -247,8 +250,8 @@ export type { TabListItem } from '../../utils/tab-list'
         <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8">
           <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
             <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
-              <span class="ui-menu__mark" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
               <span>{{ tab.label }}</span>
+              <span class="ui-menu__tick" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
@@ -400,6 +403,27 @@ export type { TabListItem } from '../../utils/tab-list'
       opacity: 0;
       pointer-events: none;
     }
+  }
+
+  .ui-tabs__more-label {
+    display: grid;
+    min-inline-size: 0;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .ui-tabs__more-idle[aria-hidden] {
+    opacity: 0;
+  }
+
+  .ui-tabs__more-current {
+    inline-size: 0;
+    min-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
