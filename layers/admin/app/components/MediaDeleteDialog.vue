@@ -47,7 +47,7 @@ watch(() => props.state, (next, prev) => {
       <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
       <KestrelUiLiveStatus :message="outcome" />
-      <KestrelUiAlert v-if="error && !state.failures.length && !state.skipped.length" variant="error" class="media-remove__alert">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error && !state.failures.length && !state.skipped.length" variant="error" class="media-remove__alert"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </template>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>

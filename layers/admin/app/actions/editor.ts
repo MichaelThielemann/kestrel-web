@@ -127,7 +127,7 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       if (isStaleConflict(failure)) return
       if (form.marksInput()) return
       if (form.formError()) deps.toast.error(deps.t('editor.notSavedSeeForm'))
-      else toastFailureText(deps, failureText(deps.t, deps.t('editor.saveFailed'), failure), failure)
+      else toastFailureText(deps, failureText(deps.t, deps.t('editor.saveFailed'), failure, { save: true }), failure)
     }),
   ]
 }

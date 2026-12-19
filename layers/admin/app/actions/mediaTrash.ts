@@ -77,6 +77,7 @@ function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   return {
     message: err.message, status: err.status, code: err.code, reached: err.reached,
     ...(err.requestId ? { requestId: err.requestId } : {}), ...(err.runId ? { runId: err.runId } : {}),
+    ...(err.step ? { step: err.step } : {}), ...(err.details ? { details: err.details } : {}),
   }
 }
 

@@ -34,7 +34,7 @@ describe("preset/translation-delete-permission", () => {
   it("names a role that saves a collection without deleting it, once per role, with every such collection", async () => {
     const findings = await translationDeletePermissionRule.check(contextFor({ admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "news.write"] }, GATED));
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ id: "preset/translation-delete-permission:editor", severity: "info", fix: { kind: "none" }, where: { module: AUTHZ_ROLES, file: FILE } });
+    expect(findings[0]).toMatchObject({ id: "preset/translation-delete-permission:editor", severity: "warning", fix: { kind: "none" }, where: { module: AUTHZ_ROLES, file: FILE } });
     expect(findings[0]?.message).toContain('role "editor"');
     expect(findings[0]?.message).toContain("news, pages");
     expect(findings[0]?.suggestion).toContain("news.delete, pages.delete");

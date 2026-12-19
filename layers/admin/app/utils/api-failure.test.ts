@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorText, failureText, retryableMessage, serverDetail } from './api-failure'
+import { answeredMessage, apiErrorText, failureText, retryableMessage, serverDetail, TECHNICAL_LINE } from './api-failure'
 
 const unsaved = vi.hoisted(() => ({ value: false }))
 
@@ -37,19 +37,24 @@ describe('failureText', () => {
 
   const id = (value: string) => t('error.id', { id: value })
 
-  it('names the pipeline and the step of an atomic group that ran out of time in front of the error id', () => {
+  it('words an atomic group that ran out of time with its next step, and puts pipeline, step and error id on the technical line', () => {
     const trace = { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } }
-    expect(failureText(t, 'error.reason.scopeTimeout', trace))
-      .toBe(t('error.withReference', { message: 'error.reason.scopeTimeout', reference: `${t('error.scopeTimeoutAt', { pipeline: 'updatePage', step: 'content.update:pages' })} · ${id('a1b2c3d4e5f6')}` }))
-    expect(failureText(t, 'x', { ...trace, step: undefined }))
-      .toBe(t('error.withReference', { message: 'x', reference: `${t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' })} · ${id('a1b2c3d4e5f6')}` }))
-    expect(failureText(t, 'x', { ...trace, details: { reason: 'scope-timeout' } }))
-      .toBe(t('error.withReference', { message: 'x', reference: `${t('error.scopeTimeoutStep', { step: 'content.update:pages' })} · ${id('a1b2c3d4e5f6')}` }))
+    const technical = [t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' }), t('error.scopeTimeoutStep', { step: 'content.update:pages' }), id('a1b2c3d4e5f6')].join(' · ')
+    expect(failureText(t, 'error.reason.scopeTimeout.', trace, { save: true })).toBe(`error.reason.scopeTimeout. error.scopeTimeoutSaveHint${TECHNICAL_LINE}${technical}`)
+    expect(failureText(t, 'error.reason.scopeTimeout.', trace)).toBe(`error.reason.scopeTimeout. error.scopeTimeoutHint${TECHNICAL_LINE}${technical}`)
   })
 
-  it('names no pipeline or step for any other failure', () => {
+  it('leaves out what the answer does not carry, and asks to report no error id where there is none', () => {
+    const trace = { status: 503, details: { reason: 'scope-timeout' } }
+    expect(failureText(t, 'x', trace, { save: true })).toBe('x. error.scopeTimeoutSaveHintNoId')
+    expect(failureText(t, 'x', { ...trace, step: 'content.remove:pages' })).toBe(`x. error.scopeTimeoutHintNoId${TECHNICAL_LINE}${t('error.scopeTimeoutStep', { step: 'content.remove:pages' })}`)
+    expect(failureText(t, 'x', { ...trace, requestId: 'a1b2c3d4e5f6' }, { id: false })).toBe('x. error.scopeTimeoutHint')
+  })
+
+  it('names no pipeline or step for any other failure, nor for a scope timeout no server answered', () => {
     expect(failureText(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
       .toBe(t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }))
+    expect(failureText(t, 'x', { status: 0, reached: false, step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } })).not.toContain('content.update:pages')
   })
 
   it('keeps what failed in front of the note that the request did not reach the server', () => {

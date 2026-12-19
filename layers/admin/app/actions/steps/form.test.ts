@@ -107,7 +107,7 @@ describe('formMapErrors with the real catalog', () => {
       .toBe('Save failed. Save again.')
   })
 
-  it('reads an atomic group that ran out of time as rolled back, never as a busy server to retry, with pipeline and step beside the error id', () => {
+  it('reads an atomic group that ran out of time as rolled back with the inputs kept, never as a busy server to retry, with pipeline, step and error id on the technical line', () => {
     const failure: SaveFailure = {
       status: 503,
       code: 'TRANSIENT',
@@ -118,10 +118,10 @@ describe('formMapErrors with the real catalog', () => {
       requestId: 'a1b2c3d4e5f6',
     }
     const english = runMapErrorsIn(en, failure)
-    expect(english.formError).toBe('The change took too long and was rolled back (pipeline updatePage, step content.update:pages · error ID a1b2c3d4e5f6)')
+    expect(english.formError).toBe('The change took too long and was rolled back. Your entries are kept. Save again later or report the error ID.\npipeline updatePage · step content.update:pages · error ID a1b2c3d4e5f6')
     expect(english.formError).not.toContain(en['editor.retryable'])
     expect(runMapErrorsIn(de, failure).formError)
-      .toBe('Die Änderung hat zu lange gedauert und wurde zurückgenommen (Pipeline updatePage, Schritt content.update:pages · Fehler-ID a1b2c3d4e5f6)')
+      .toBe('Die Änderung hat zu lange gedauert und wurde zurückgenommen. Ihre Eingaben sind erhalten. Speichern Sie später erneut oder melden Sie die Fehler-ID.\nPipeline updatePage · Schritt content.update:pages · Fehler-ID a1b2c3d4e5f6')
   })
 
   it('keeps the busy-server message for a retryable failure without the scope-timeout reason', () => {

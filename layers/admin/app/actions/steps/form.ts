@@ -163,7 +163,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const { code, retryable, message, details } = failure
     const { t } = deps
     const errorId = isAnsweredRefusal(failure) ? undefined : (failure.requestId ?? failure.runId)
-    const setFormError = (text: string) => form.setFormError(failureText(t, text, failure), 'error', errorId)
+    const setFormError = (text: string) => form.setFormError(failureText(t, text, failure, { save: true }), 'error', errorId)
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return

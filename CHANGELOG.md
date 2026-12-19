@@ -172,7 +172,7 @@
   same as deleting the entry. A role that grants `<name>.write` without `<name>.delete` keeps saving, but the admin no
   longer offers it "Delete only the … translation" (with no delete permission at all, the editor shows no delete
   button), and the server answers 403. A role written as `<name>.*` or `*` is not affected.
-  Upgrade rule: `preset/translation-delete-permission` names each such role and collection (information).
+  Upgrade rule: `preset/translation-delete-permission` names each such role and collection (warning, manual).
 - `create-kestrel` gives the `editor` role `pages.read`, `pages.write` and `pages.manage` instead of `pages.*`, so a
   new project leaves deleting pages and removing their translations to `admin`; the role examples in
   `docs/consuming-kestrel-web.md` do the same. An existing project keeps its roles; see Upgrading.
@@ -673,9 +673,13 @@
   the same meaning.
 - A save, publish or other write whose atomic group ran out of time (`details.reason` `scope-timeout`) reads in the
   admin as "The change took too long and was rolled back." instead of "The server is temporarily busy, try again.",
-  in the editor and in a toast alike, and its reference in brackets names the pipeline and the step that ran in front
-  of the error id. The admin never repeats such a write by itself. Admin strings: `error.reason.scopeTimeout` has the
-  new wording; `error.scopeTimeoutAt`, `error.scopeTimeoutPipeline` and `error.scopeTimeoutStep` are new.
+  in the editor, in a toast and in the media library alike. The next step follows: after a save that the entries are
+  kept and can be saved again later, after any other action to try again later, each with the request to report the
+  error id when there is one. A technical line below names the pipeline, the step that ran and the error id. The
+  admin never repeats such a write by itself. Admin strings: `error.reason.scopeTimeout` has the new wording;
+  `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
+  `error.scopeTimeoutHint` and `error.scopeTimeoutHintNoId` are new. `KestrelUiMessageLines` shows a failure text with
+  its technical line.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.

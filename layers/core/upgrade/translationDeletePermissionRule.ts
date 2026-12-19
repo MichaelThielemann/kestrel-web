@@ -1,4 +1,5 @@
 import { effectiveModuleConfig, pipelineSteps } from "@michaelthielemann/kestrel";
+import { matches } from "@michaelthielemann/kestrel-authz-roles/impl";
 import type { Finding, Rule } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { docsAnchor } from "./ruleHelpers";
 
@@ -12,7 +13,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function grants(granted: readonly string[], permission: string): boolean {
-  return granted.some((entry) => entry === "*" || entry === permission || (entry.endsWith(".*") && permission.startsWith(entry.slice(0, -1))));
+  return granted.some((entry) => matches(entry, permission));
 }
 
 function rolesOf(config: unknown): Array<[string, string[]]> {
@@ -38,7 +39,7 @@ function collectionsGatedByDelete(pipelines: readonly { steps: Parameters<typeof
 /**
  * A role of the `kestrel-authz-roles` entry that grants `<collection>.write` but not `<collection>.delete` for a
  * collection whose translation-removing pipeline requires `<collection>.delete`: such a role saves entries but cannot
- * remove a translation. Information only, the role config is the project's choice.
+ * remove a translation. Never changed automatically, the role config is the project's choice.
  */
 export const translationDeletePermissionRule: Rule = {
   id: RULE,
@@ -55,7 +56,7 @@ export const translationDeletePermissionRule: Rule = {
       findings.push({
         id: `${RULE}:${role}`,
         rule: RULE,
-        severity: "info",
+        severity: "warning",
         tier: "source",
         where: { module: AUTHZ_ROLES_MODULE, file: ctx.project.configFile },
         message: `role "${role}" saves ${affected.join(", ")} but can no longer remove their translations: removing a translation deletes that language's content and version history and needs ${affected.map((c) => `${c}.delete`).join(", ")}`,

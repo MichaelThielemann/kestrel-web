@@ -3755,7 +3755,7 @@ envRobots().policy ?? "allow" }` on the entry; the details are under "3.x → 4.
 
 #### preset-translation-delete-permission
 
-`preset/translation-delete-permission` (information) names each role of the `kestrel-authz-roles` entry that grants
+`preset/translation-delete-permission` (warning, never fixed automatically) names each role of the `kestrel-authz-roles` entry that grants
 `<collection>.write` but not `<collection>.delete` for a collection whose `delete<Name>Translation` requires
 `<collection>.delete`. Removing a translation deletes that language's content and its version history for good, so it
 needs the same permission as deleting the entry; such a role still saves, but the admin no longer offers it to remove a

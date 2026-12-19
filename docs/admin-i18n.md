@@ -115,9 +115,11 @@ or 422. A 5xx answer and a message that is only a status phrase, such as "Bad Re
 
 A failure kestrel marks as worth retrying reads as `editor.retryable`, or `editor.retryableIn` with the wait the answer
 names, except an atomic group that ran out of time (`details.reason` `scope-timeout`): it reads as
-`error.reason.scopeTimeout`, which says that the change was rolled back, and is not retried. Its reference in brackets
-names the pipeline and the step that ran (`error.scopeTimeoutAt`, or `error.scopeTimeoutPipeline` /
-`error.scopeTimeoutStep` when the answer carries only one of them) in front of the error id.
+`error.reason.scopeTimeout`, which says that the change was rolled back, and is not retried. The next step follows:
+`error.scopeTimeoutSaveHint` after a save, `error.scopeTimeoutHint` after any other action, each with a `…NoId`
+variant for an answer without an error id. A technical line below names the pipeline (`error.scopeTimeoutPipeline`),
+the step that ran (`error.scopeTimeoutStep`) and the error id; the editor banner, the toasts and the media library set
+it apart with `KestrelUiMessageLines`.
 
 ## Choosing the language
 

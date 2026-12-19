@@ -29,7 +29,7 @@ withDefaults(defineProps<{
           :value-text="progress.valueText"
           :tone="progress.tone"
         />
-        <p v-if="message" class="ui-progress-row__message">{{ message }}</p>
+        <p v-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" /></p>
         <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span

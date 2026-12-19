@@ -40,20 +40,27 @@ export function isAnsweredRefusal(trace: FailureTrace): boolean {
 
 const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace) && trace.status !== 408
 
-function scopeTimeoutPlace(t: Translate, trace: FailureTrace): string | undefined {
-  if (trace.details?.reason !== 'scope-timeout') return undefined
-  const pipeline = trace.details.pipeline
-  const step = trace.step
-  if (pipeline && step) return t('error.scopeTimeoutAt', { pipeline, step })
-  if (pipeline) return t('error.scopeTimeoutPipeline', { pipeline })
-  return step ? t('error.scopeTimeoutStep', { step }) : undefined
+/** What separates a failure text from its technical line, which `KestrelUiMessageLines` sets apart. */
+export const TECHNICAL_LINE = '\n'
+
+/** Whether kestrel rolled the request back because its atomic group ran out of time. */
+export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
+
+function scopeTimeoutText(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
+  const id = trace.requestId ?? trace.runId
+  const hint = options.save ? (id ? 'error.scopeTimeoutSaveHint' : 'error.scopeTimeoutSaveHintNoId') : (id ? 'error.scopeTimeoutHint' : 'error.scopeTimeoutHintNoId')
+  const technical: string[] = []
+  if (trace.details?.pipeline) technical.push(t('error.scopeTimeoutPipeline', { pipeline: trace.details.pipeline }))
+  if (trace.step) technical.push(t('error.scopeTimeoutStep', { step: trace.step }))
+  if (id && options.id !== false) technical.push(t('error.id', { id }))
+  const lead = message ? `${withoutFinalPeriod(message)}. ` : ''
+  const text = `${lead}${t(hint)}`
+  return technical.length ? `${text}${TECHNICAL_LINE}${technical.join(' · ')}` : text
 }
 
 function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
   const id = showId ? (trace.requestId ?? trace.runId) : undefined
   const parts: string[] = []
-  const place = trace.reached === false ? undefined : scopeTimeoutPlace(t, trace)
-  if (place) parts.push(place)
   if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
   if (id) parts.push(t('error.id', { id }))
   if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
@@ -67,6 +74,8 @@ export const withoutFinalPeriod = (message: string): string => message.replace(/
 export interface FailureTextOptions {
   /** False when the error id is shown elsewhere, such as by a copy button next to the text. */
   id?: boolean
+  /** The failed request saved the open form, so its next step is to save again. */
+  save?: boolean
 }
 
 /**
@@ -77,11 +86,14 @@ export interface FailureTextOptions {
  * server may still have processed it, and after a 408 that its body did not arrive in time. A request kestrel
  * refused because the session expired reads, without the message or the error id, as the request to sign in again
  * in another tab while unsaved changes keep the view open, and only as the expired session once the admin client
- * has left the view for the sign-in page.
+ * has left the view for the sign-in page. An atomic group that ran out of time reads as the message and the next step,
+ * to save again with `options.save` and to try again otherwise, followed after `TECHNICAL_LINE` by the pipeline, the
+ * step and the error id.
  */
 export function failureText(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort')
   if (isAnsweredRefusal(trace)) return message || t('error.refused')
+  if (isScopeTimeout(trace)) return scopeTimeoutText(t, message, trace, options)
   const reference = failureReference(t, trace, options.id !== false)
   if (trace.reached === false) {
     const hint = reference ? t(hintKey(trace), { reference }) : t(hintKey(trace), { reference }).replace(/\s*\(\)$/, '')

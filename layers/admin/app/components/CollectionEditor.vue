@@ -192,7 +192,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
-        <span class="editor__error-text">{{ formError }}</span>
+        <KestrelUiMessageLines class="editor__error-text" :text="formError" />
         <span v-if="formErrorId" class="editor__error-id"><KestrelErrorIdCopy :id="formErrorId" variant="ghost" size="sm" /></span>
         <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>

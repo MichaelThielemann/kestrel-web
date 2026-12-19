@@ -9,6 +9,7 @@ import { INDEX_FILE_PIPELINES, routedPipelineNames } from "./delivery-names";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import type { Feature } from "./checkPreset";
+import { matches } from "@michaelthielemann/kestrel-authz-roles/impl";
 
 /** Where the items of an answer are, for `authz.fields:<resource>?shape=<shape>`. */
 export type FieldCutShape = "item" | "list" | "array" | "file";
@@ -28,7 +29,7 @@ const MEDIA_READ = "media.read";
 const FIELD_STEP = "authz.fields:";
 
 function holds(granted: readonly string[], permission: string): boolean {
-  return granted.some((grant) => grant === "*" || grant === permission || (grant.endsWith(".*") && permission.startsWith(grant.slice(0, -1))));
+  return granted.some((grant) => matches(grant, permission));
 }
 
 function cut(resource: string, shape: FieldCutShape): PresetStep {

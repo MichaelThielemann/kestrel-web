@@ -247,7 +247,7 @@ defineExpose({ clearSelection: selection.clearListed })
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
       @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed"
     />
-    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" :variant="opErrorTone ?? 'error'">{{ opError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog
       :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
       @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"

@@ -97,6 +97,20 @@ describe('trashItems', () => {
       { id: 'a', message: 'Request failed', status: 0, code: 'INTERNAL', reached: false, requestId: '0a0b0c0d0e0f' },
     ])
   })
+
+  it('keeps the step and the details of a group that ran out of time, so its failure text can name them', async () => {
+    const timeout = Object.assign(new Error('timed out'), {
+      status: 503, name: 'ApiError',
+      data: { error: 'timed out', code: 'TRANSIENT', retryable: true, step: 'media.trash', details: { reason: 'scope-timeout', pipeline: 'trashMedia' } },
+    })
+    const { deps } = fakeDeps([timeout])
+
+    const result = await runAction(trashItems, { deps, fileIds: ['a'], folderPaths: [], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.failed).toEqual([
+      { id: 'a', message: 'timed out', status: 503, code: 'TRANSIENT', reached: true, step: 'media.trash', details: { reason: 'scope-timeout', pipeline: 'trashMedia' } },
+    ])
+  })
 })
 
 describe('restoreItems', () => {
