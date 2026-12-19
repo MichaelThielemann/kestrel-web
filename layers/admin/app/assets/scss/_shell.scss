@@ -141,6 +141,7 @@ $bp-phone: 640px;
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
+      letter-spacing: -0.01em;
 
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);

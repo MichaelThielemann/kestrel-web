@@ -8,6 +8,7 @@ import { isSystemFeatureTab, useSystemTabs } from '../../composables/useSystemTa
 import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { ComponentPublicInstance } from 'vue'
 import { isSingletonActionsEditor } from '../../utils/editor-expose'
@@ -39,6 +40,7 @@ const activeTab = computed<string>(() => {
 let pendingTab: string | null = null
 
 const tabItems = computed(() => visibleTabs.value.map((id) => ({ id, label: tabTitle(id) })))
+useAdminTitle(() => (activeTab.value === '' ? t('system.title') : `${tabTitle(activeTab.value)} · ${t('system.title')}`))
 
 const titleRef = ref<HTMLElement | null>(null)
 const singleton = shallowRef<{ tab: string, instance: ComponentPublicInstance } | null>(null)

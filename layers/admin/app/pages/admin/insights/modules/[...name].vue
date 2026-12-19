@@ -4,6 +4,7 @@ import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { InsightsPipelineStep } from '#kestrel-admin/types/api'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
@@ -20,6 +21,7 @@ const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
+useAdminTitle(() => (hasManifestCapability.value && module.value ? `${module.value.name} · ${t('insights.title')}` : t('insights.title')))
 const showModules = ref(false)
 const hasAtomicGroup = computed(() => pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
 

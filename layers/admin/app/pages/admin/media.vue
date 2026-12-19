@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -8,6 +9,7 @@ const capabilities = useCapabilities()
 const route = useRoute()
 const available = computed(() => capabilities.has('listMedia'))
 const showTrash = computed(() => route.query.trash === '1' && capabilities.has('listMediaTrash'))
+useAdminTitle(() => (showTrash.value ? `${t('media.trash.title')} · ${t('media.title')}` : t('media.title')))
 </script>
 
 <template>

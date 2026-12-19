@@ -91,6 +91,12 @@ describe('admin dashboard for a role without users.manage', () => {
     }
   })
 
+  it('names the tab after the view', async () => {
+    const wrapper = await mountSuspended(DashboardPage)
+    await vi.waitFor(() => expect(document.title).toBe('Dashboard'))
+    wrapper.unmount()
+  })
+
   it('never renders the delivery alert without the eventsDeliveryStatus capability', async () => {
     const wrapper = await mountSuspended(DashboardPage)
 

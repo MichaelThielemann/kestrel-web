@@ -17,6 +17,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -62,6 +63,8 @@ const recordName = computed(() => editorRef.value?.recordTitle?.trim() || editor
 const hasRecordTitle = computed(() => id !== 'new' && recordName.value !== '')
 const loading = computed(() => editorRef.value === null)
 const heading = computed(() => (id === 'new' ? newTitle.value : hasRecordTitle.value ? recordName.value : t('common.untitled')))
+
+useAdminTitle(() => (unknownCollection.value || missing.value ? plural.value : loading.value && id !== 'new' ? singular.value : heading.value))
 
 const translationNote = computed(() =>
   editorRef.value?.missingTranslation && editorRef.value.primaryTitle

@@ -129,8 +129,8 @@ const clipped = useOverflowing(labelEl)
       min-inline-size: var(--k-space-20);
       padding-inline: var(--k-space-4);
       border-radius: var(--k-radius-full);
-      background: var(--k-bg-inverse);
-      color: var(--k-on-inverse);
+      background: var(--k-danger-tint);
+      color: var(--k-danger-text);
       font-variant-numeric: tabular-nums;
     }
   }

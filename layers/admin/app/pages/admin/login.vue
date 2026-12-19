@@ -5,6 +5,7 @@ import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { safeRedirect } from '#kestrel-admin/utils/safe-redirect'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
@@ -13,6 +14,7 @@ definePageMeta({ layout: 'admin' })
 type Stage = { kind: 'credentials' } | { kind: 'code' } | { kind: 'enrollment' } | { kind: 'setup'; setup: SecondFactorSetup } | { kind: 'recovery'; codes: string[] }
 
 const { t } = useT()
+useAdminTitle(() => t('login.signIn'))
 const route = useRoute()
 const { error: sessionError, checkSession, login, startSecondFactorSetup } = useAuth()
 const username = ref('')
@@ -98,7 +100,7 @@ async function retry() {
   <div v-if="sessionError" class="login">
     <div class="login__brand">
       <KestrelUiBrand />
-      <span class="login__brand-word">kestrel</span>
+      <span class="login__brand-word">Kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert variant="error">{{ t('login.backendUnreachable') }}</KestrelUiAlert>
@@ -107,7 +109,7 @@ async function retry() {
   <div v-else-if="stage.kind !== 'credentials'" ref="root" class="login">
     <div class="login__brand">
       <KestrelUiBrand />
-      <span class="login__brand-word">kestrel</span>
+      <span class="login__brand-word">Kestrel</span>
     </div>
     <KestrelLoginSecondFactor v-if="stage.kind === 'code'" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
     <KestrelLoginEnrollmentCode v-else-if="stage.kind === 'enrollment'" :busy="loading" :error="error" @submit="beginSetup" @cancel="restart" />
@@ -117,7 +119,7 @@ async function retry() {
   <form v-else ref="root" class="login" @submit.prevent="signIn()">
     <div class="login__brand">
       <KestrelUiBrand />
-      <span class="login__brand-word">kestrel</span>
+      <span class="login__brand-word">Kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
@@ -171,6 +173,7 @@ async function retry() {
       font-size: var(--k-text-lg);
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
+      letter-spacing: -0.01em;
     }
     &__title {
       font-size: var(--k-text-xl);

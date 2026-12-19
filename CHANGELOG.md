@@ -696,6 +696,11 @@
 
 ### Changed
 
+- Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
+  "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
+  wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,
+  Insights shows a bar chart, and the failed-delivery counter at System uses the danger tint instead of the inverse
+  colours.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

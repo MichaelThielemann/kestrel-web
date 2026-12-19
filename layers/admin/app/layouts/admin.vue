@@ -2,6 +2,7 @@
 
 import '#kestrel-admin/assets/scss/main.scss'
 import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
+import { adminFaviconHref } from '#kestrel-admin/utils/admin-favicon'
 import { useAdminBodyClass } from '#kestrel-admin/composables/useAdminBodyClass'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBootStatus } from '#kestrel-admin/composables/useBootStatus'
@@ -51,6 +52,7 @@ const failure = computed(() => (schemaFailed.value ? schemaError.value : bootErr
 useHead(() => ({
   title: 'Kestrel',
   titleTemplate: (title) => (title && title !== 'Kestrel' ? `${title} · Kestrel` : 'Kestrel'),
+  link: [{ rel: 'icon', type: 'image/svg+xml', href: adminFaviconHref() }],
   htmlAttrs: { lang: lang.value, 'data-theme': theme.value, style: 'font-size: initial' },
 }))
 </script>
@@ -67,7 +69,7 @@ useHead(() => ({
       <div class="rail__panel">
         <NuxtLink to="/admin" class="rail__brand">
           <KestrelUiBrand />
-          <span class="rail__brand-word rail__label">kestrel</span>
+          <span class="rail__brand-word rail__label">Kestrel</span>
         </NuxtLink>
 
         <nav class="rail__navigation" :aria-label="t('nav.main')">
@@ -76,7 +78,7 @@ useHead(() => ({
             <KestrelAdminNav />
           </div>
           <div v-if="capabilities.has('insightsManifest') || hasSystemAccess" class="rail__foot">
-            <KestrelAdminRailLink v-if="capabilities.has('insightsManifest')" to="/admin/insights" icon="activity" :label="t('nav.insights')" />
+            <KestrelAdminRailLink v-if="capabilities.has('insightsManifest')" to="/admin/insights" icon="chart" :label="t('nav.insights')" />
             <KestrelAdminSystemLink v-if="hasSystemAccess" />
           </div>
         </nav>
@@ -91,7 +93,7 @@ useHead(() => ({
               :aria-controls="isPhone ? 'admin-rail' : undefined"
               @click="toggleRail"
             >
-              <KestrelUiIcon :name="railCollapsed ? 'panel-left-open' : 'panel-left-close'" class="rail__icon" :size="20" />
+              <KestrelUiIcon :name="railCollapsed ? 'chevrons-right' : 'chevrons-left'" class="rail__icon" :size="20" />
               <span class="rail__label">{{ toggleText }}</span>
             </KestrelUiButton>
           </KestrelAdminRailTip>

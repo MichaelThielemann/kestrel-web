@@ -102,8 +102,25 @@ describe('the admin rail accessible names', () => {
   it('names the brand link after its visible text', async () => {
     const wrapper = await mountRail()
     const brand = wrapper.get('.rail__brand').element
-    expect(accessibleName(brand)).toBe('kestrel')
+    expect(accessibleName(brand)).toBe('Kestrel')
     expect(brand.hasAttribute('aria-label')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('marks the tab with the mark of the brand, in the admin only', async () => {
+    const wrapper = await mountRail()
+    await vi.waitFor(() => {
+      const icon = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]')
+      expect(icon?.getAttribute('type')).toBe('image/svg+xml')
+      expect(icon?.getAttribute('href')?.startsWith('data:image/svg+xml,')).toBe(true)
+    })
+    wrapper.unmount()
+    await vi.waitFor(() => expect(document.head.querySelector('link[rel="icon"]')).toBeNull())
+  })
+
+  it('writes the product name in capitals', async () => {
+    const wrapper = await mountRail()
+    expect(wrapper.get('.rail__brand-word').text()).toBe('Kestrel')
     wrapper.unmount()
   })
 
@@ -118,7 +135,7 @@ describe('the admin rail accessible names', () => {
     document.cookie = 'kestrel-rail-collapsed=1; path=/'
     try {
       const wrapper = await mountRail()
-      expect(accessibleName(wrapper.get('.rail__brand').element)).toBe('kestrel')
+      expect(accessibleName(wrapper.get('.rail__brand').element)).toBe('Kestrel')
       wrapper.unmount()
     } finally {
       document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'

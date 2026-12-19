@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ title?: string }>()
+import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
+const props = defineProps<{ title?: string }>()
+useAdminTitle(() => props.title)
 </script>
 
 <template>
