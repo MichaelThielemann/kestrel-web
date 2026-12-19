@@ -4,6 +4,7 @@ import { uploadFailed } from './useMediaUpload'
 import { nextLimitState, type UploadLimitState } from './useUploadLimit'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+vi.mock('#kestrel/field-types', () => ({ default: {} }))
 
 describe('uploadFailed', () => {
   it('fires for every failed item, with or without a message', () => {

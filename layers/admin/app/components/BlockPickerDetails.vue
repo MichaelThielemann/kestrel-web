@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { fieldTypeLabel } from '../utils/field-type-label'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { blockDetails } from '../utils/block-details'
@@ -11,13 +11,33 @@ const { t } = useT()
 
 const details = computed(() => blockDetails(props.type, props.lang))
 
+const root = ref<HTMLElement | null>(null)
+const moreBelow = ref(false)
+let observer: ResizeObserver | null = null
+
+function measure(): void {
+  const el = root.value
+  moreBelow.value = !!el && el.scrollHeight - el.clientHeight - el.scrollTop > 1
+}
+
+onMounted(() => {
+  measure()
+  if (!root.value || typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(measure)
+  observer.observe(root.value)
+})
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+})
+
 function sizeLabel(size: { width: number; height?: number }): string {
   return size.height !== undefined ? `${size.width}×${size.height}` : `${size.width}px`
 }
 </script>
 
 <template>
-  <div class="block-picker-details">
+  <div ref="root" class="block-picker-details" :class="{ 'block-picker-details--more': moreBelow }" @scroll.passive="measure">
     <p v-if="details.description" class="block-picker-details__desc">{{ details.description }}</p>
 
     <section class="block-picker-details__section">
@@ -66,12 +86,11 @@ function sizeLabel(size: { width: number; height?: number }): string {
     gap: var(--k-space-8);
     max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * var(--k-space-8));
     overflow-y: auto;
-    padding-block-end: var(--k-space-8);
-    background:
-      linear-gradient(var(--k-bg-surface) 0 0) bottom / 100% var(--k-space-16) no-repeat local,
-      linear-gradient(to top, var(--k-border-strong), transparent) bottom / 100% var(--k-space-16) no-repeat scroll;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
+  }
+  .block-picker-details--more {
+    mask-image: linear-gradient(to bottom, var(--k-bg-surface) calc(100% - var(--k-space-24)), transparent);
   }
   .block-picker-details td:not(:first-child),
   .block-picker-details th:not(:first-child) {

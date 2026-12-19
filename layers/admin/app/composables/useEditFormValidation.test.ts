@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+vi.mock('#kestrel/field-types', () => ({ default: {} }))
 vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [] }))
 vi.mock('#kestrel/block-images', () => ({ blockImages: {} }))
 

@@ -3,6 +3,8 @@ import { en } from './en'
 import { de } from './de'
 import { mergeAdminI18n } from './merge'
 
+vi.mock('#kestrel/field-types', () => ({ default: { colorPicker: {} } }))
+
 vi.mock('#kestrel/consumer-admin-i18n', () => ({
   default: {
     en: { 'common.save': 'Store' },
@@ -60,9 +62,14 @@ describe('mergeAdminI18n', () => {
   })
 
   it('accepts a field.type override for a type the admin does not ship', () => {
-    const merged = mergeAdminI18n({ de: { 'field.type.colorPicker': 'Farbe' } })
+    const merged = mergeAdminI18n({ de: { 'field.type.colorPicker': 'Farbe' } }, ['colorPicker'])
     expect(merged.unknownKeys).toEqual({})
     expect(merged.catalogs.de?.['field.type.colorPicker']).toBe('Farbe')
+  })
+
+  it('reports a field.type override for a name that is no declared field type', () => {
+    const merged = mergeAdminI18n({ de: { 'field.type.colr': 'Farbe' } }, ['color'])
+    expect(merged.unknownKeys).toEqual({ de: ['field.type.colr'] })
   })
 
   it('reports keys that no catalog defines', () => {

@@ -24,6 +24,7 @@ const config: StorybookConfig = {
         { find: "#kestrel/cast", replacement: `${coreLayer}/app/utils/cast.ts` },
         { find: "#kestrel/collections-ui", replacement: `${coreLayer}/collections-ui/index.ts` },
         { find: "#kestrel/consumer-admin-i18n", replacement: `${consumerEntries}/admin-i18n.default.ts` },
+        { find: "#kestrel/field-types", replacement: `${consumerEntries}/field-types.default.ts` },
         { find: "#kestrel/consumer-block-tags", replacement: `${consumerEntries}/block-tags.default.ts` },
         { find: /^#app$/, replacement: nuxtStubs },
       ],

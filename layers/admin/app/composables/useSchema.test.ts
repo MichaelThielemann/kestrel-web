@@ -8,6 +8,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { loadSchemaInto, refreshSchemaInto, type SchemaOutcome, type SchemaState } from './useSchema'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+vi.mock('#kestrel/field-types', () => ({ default: {} }))
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },

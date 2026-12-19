@@ -1,7 +1,7 @@
 import type { ImageSize } from '../utils/define-image-sizes'
 import type { MediaAccept } from '../utils/media-accept'
 import type { CollectionVerb } from '#kestrel/pipelines'
-import type { ADMIN_FIELD_TYPES } from '../../field-types'
+import type { ADMIN_FIELD_TYPES } from '../../field-type-names'
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-types'
+import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-type-names'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'

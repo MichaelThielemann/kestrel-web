@@ -143,7 +143,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   }
   &__hidden {
     display: inline-block;
-    margin: var(--space-2, 0.5rem);
+    margin: calc(var(--space-2, 0.5rem) + var(--_line));
     padding: 0.125rem var(--space-2, 0.5rem);
     border: 1px solid var(--_hidden-line);
     border-radius: 999px;

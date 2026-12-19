@@ -1,4 +1,5 @@
 import { boundaryCast } from "./app/utils/cast";
+import { ADMIN_FIELD_TYPES } from "./field-type-names";
 import type { FieldType, SerializedBlock, SerializedField } from "./app/types/kestrel";
 
 export const STORAGE_FIELD_TYPES = ["text", "richtext", "number", "boolean", "date", "slug", "json", "enum", "ref"] as const;
@@ -22,7 +23,6 @@ export type CustomFieldTypes = Record<string, Record<string, string>>;
 
 const FIELD_TYPE_NAME_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
 
-export const ADMIN_FIELD_TYPES = ["text", "slug", "richtext", "number", "boolean", "datetime", "choice", "link", "media", "relation", "repeater", "json"] as const;
 
 const RESERVED_FIELD_TYPE_NAMES = new Set<string>([...STORAGE_FIELD_TYPES, ...ADMIN_FIELD_TYPES]);
 

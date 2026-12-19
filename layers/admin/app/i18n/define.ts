@@ -4,11 +4,17 @@ export type Catalog = Record<string, string>
 
 export type CatalogKey = keyof typeof en
 
+export const FIELD_TYPE_KEY_PREFIX = 'field.type.'
+
 export type FieldTypeKey = `field.type.${string}`
 
-/** `field.type.<name>` is an open key family: a project names its own field types there. */
-export function isFieldTypeKey(key: string): key is FieldTypeKey {
-  return key.startsWith('field.type.')
+export function fieldTypeKey(type: string): FieldTypeKey {
+  return `${FIELD_TYPE_KEY_PREFIX}${type}`
+}
+
+/** Whether `key` names one of the given field types; `field.type.<name>` is an open key family for the project's own types. */
+export function isFieldTypeKey(key: string, typeNames: readonly string[]): key is FieldTypeKey {
+  return typeNames.some((name) => fieldTypeKey(name) === key)
 }
 
 export type CatalogOverrides = Partial<Record<CatalogKey | FieldTypeKey, string>>

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { availabilityOf } from './useInsights'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
+vi.mock('#kestrel/field-types', () => ({ default: {} }))
 
 describe('availabilityOf', () => {
   it('maps a 404 status to notFound', () => {
