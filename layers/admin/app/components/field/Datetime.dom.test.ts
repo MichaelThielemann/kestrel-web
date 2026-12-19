@@ -42,15 +42,15 @@ describe('field/Datetime', () => {
     ['a number that is not finite', Number.NaN],
   ])('says that %s cannot be shown', async (_name, stored) => {
     const wrapper = await mountField({}, stored)
-    const hint = wrapper.get('.ui-field__hint')
-    expect(hint.text()).toBe(en['field.datetime.unreadable'])
-    expect(wrapper.get('[aria-describedby]').attributes('aria-describedby')).toContain(hint.attributes('id'))
+    const notice = wrapper.get('.ui-field__warning')
+    expect(notice.text()).toBe(en['field.datetime.unreadable'])
+    expect(wrapper.get('[aria-describedby]').attributes('aria-describedby')).toContain(notice.attributes('id'))
     wrapper.unmount()
   })
 
-  it.each([[null], [''], [1_767_225_600_000]])('shows no hint for %s', async (stored) => {
+  it.each([[null], [''], [1_767_225_600_000]])('shows no notice for %s', async (stored) => {
     const wrapper = await mountField({}, stored)
-    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
     wrapper.unmount()
   })
 })
@@ -151,7 +151,7 @@ describe('field/Datetime in the site time zone', () => {
     const picker = wrapper.getComponent(UiDatePicker)
     expect(picker.props('disabled')).toBe(true)
     expect(picker.props('modelValue')).toBeNull()
-    expect(wrapper.get('.ui-field__hint').text()).toBe(en['field.datetime.zone_unavailable'])
+    expect(wrapper.get('.ui-field__warning').text()).toBe(en['field.datetime.zone_unavailable'])
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
     await picker.setValue('2026-12-01')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()

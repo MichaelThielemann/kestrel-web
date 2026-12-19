@@ -77,7 +77,7 @@ const submit = guard(async () => {
           <KestrelUiTextInput v-model="current" type="password" autocomplete="current-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('account.password.new')" :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
+      <KestrelUiField :label="t('account.password.new')" hint-visible :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
         <template #default="f">
           <KestrelUiTextInput v-model="next" type="password" autocomplete="new-password" v-bind="f" />
         </template>

@@ -13,10 +13,11 @@ const model = defineModel<string | null>()
 const c = computed(() => fieldConstraints(props.field))
 const lang = computed(() => contentLang(props.field, props.locale))
 const viewOnly = useViewOnly()
+const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model.value ?? '').length} / ${c.value.maxlength}` : undefined))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required" :counter="counter">
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"

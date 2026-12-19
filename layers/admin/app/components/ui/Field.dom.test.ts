@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
 import Field from './Field.vue'
 import Fieldset from './Fieldset.vue'
 
@@ -26,5 +27,98 @@ describe('KestrelUiField messages', () => {
 
     const warning = await mountSuspended(Fieldset, { props: { label: 'Status', warning: 'Prüfen' }, slots: { default: '<input>' } })
     expect(warning.get('.ui-fieldset__warning .ui-icon').attributes('data-icon')).toBe('triangle-alert')
+  })
+})
+
+class ResizeObserverStub implements ResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const helpName = (field: string) => en['field.helpFor'].replace('{name}', field)
+
+describe('KestrelUiField label row', () => {
+  it('puts the hint behind an info button named after the field and keeps it as the described-by text', async () => {
+    const wrapper = await mountSuspended(Field, { props: { label: 'Titel', hint: 'Shown in the browser tab.' }, slots: { default: '<input v-bind="$attrs">' } })
+    const button = wrapper.get('.ui-field__head button')
+    expect(button.attributes('aria-label')).toBe(helpName('Titel'))
+    expect(button.attributes('aria-expanded')).toBe('false')
+    const hint = wrapper.get('.ui-field__hint')
+    expect(hint.classes()).toContain('ui-field__hint--described')
+    expect(hint.text()).toBe('Shown in the browser tab.')
+    expect(wrapper.get('label').text()).toBe('Titel')
+    wrapper.unmount()
+  })
+
+  it('opens the hint in a popover on click and closes it with Escape', async () => {
+    const wrapper = await mountSuspended(Field, { props: { label: 'Titel', hint: 'Shown in the browser tab.' }, slots: { default: '<input>' }, attachTo: document.body })
+    expect(document.body.querySelector('.ui-field-help__text')).toBeNull()
+    await wrapper.get('.ui-field__head button').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-field-help__text')?.textContent).toBe('Shown in the browser tab.'))
+    expect(wrapper.get('.ui-field__head button').attributes('aria-expanded')).toBe('true')
+    document.body.querySelector('.ui-field-help__text')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-field-help__text')).toBeNull())
+    wrapper.unmount()
+  })
+
+  it('prints the hint under the field when it states what a valid value needs or when there is no label', async () => {
+    const visible = await mountSuspended(Field, { props: { label: 'Passwort', hint: 'At least 12 characters.', hintVisible: true }, slots: { default: '<input>' } })
+    expect(visible.find('.ui-field__head button').exists()).toBe(false)
+    expect(visible.get('.ui-field__hint').classes()).not.toContain('ui-field__hint--described')
+
+    const unlabelled = await mountSuspended(Field, { props: { hint: 'Only shown to editors.' }, slots: { default: '<input>' } })
+    expect(unlabelled.find('button').exists()).toBe(false)
+    expect(unlabelled.get('.ui-field__hint').classes()).not.toContain('ui-field__hint--described')
+    visible.unmount()
+    unlabelled.unmount()
+  })
+
+  it('shows a counter right-aligned in the label row, from the prop or the slot', async () => {
+    const prop = await mountSuspended(Field, { props: { label: 'Überschrift', counter: '17 / 60' }, slots: { default: '<input>' } })
+    expect(prop.get('.ui-field__head .ui-field__counter').text()).toBe('17 / 60')
+
+    const slot = await mountSuspended(Field, { props: { label: 'Zeitraum' }, slots: { default: '<input>', counter: '5 Tage' } })
+    expect(slot.get('.ui-field__head .ui-field__counter').text()).toBe('5 Tage')
+
+    const none = await mountSuspended(Field, { props: { label: 'Titel' }, slots: { default: '<input>' } })
+    expect(none.find('.ui-field__counter').exists()).toBe(false)
+    prop.unmount()
+    slot.unmount()
+    none.unmount()
+  })
+
+  it('keeps errors and warnings printed next to a hint behind the button', async () => {
+    const wrapper = await mountSuspended(Field, { props: { label: 'Titel', hint: 'Help.', error: 'Pflichtfeld' }, slots: { default: '<input>' } })
+    expect(wrapper.get('.ui-field__error').text()).toBe('Pflichtfeld')
+    wrapper.unmount()
+  })
+})
+
+describe('KestrelUiFieldset legend row', () => {
+  it('names the group by its label only and puts hint and counter in the legend row', async () => {
+    const wrapper = await mountSuspended(Fieldset, { props: { label: 'Spalten', hint: 'How many columns.', counter: '3 von 6' }, slots: { default: '<input>' } })
+    const legend = wrapper.get('.ui-fieldset__legend')
+    expect(legend.get('button').attributes('aria-label')).toBe(helpName('Spalten'))
+    expect(legend.get('.ui-fieldset__counter').text()).toBe('3 von 6')
+    const labelId = wrapper.get('fieldset').attributes('aria-labelledby') ?? ''
+    expect(wrapper.get(`#${CSS.escape(labelId)}`).text()).toBe('Spalten')
+    expect(wrapper.get('.ui-fieldset__hint').classes()).toContain('ui-fieldset__hint--described')
+    wrapper.unmount()
+  })
+
+  it('prints the hint for a group that needs it to enter a valid value', async () => {
+    const wrapper = await mountSuspended(Fieldset, { props: { label: 'Rollen', hint: 'Pick one.', hintVisible: true }, slots: { default: '<input>' } })
+    expect(wrapper.find('.ui-fieldset__legend button').exists()).toBe(false)
+    expect(wrapper.get('.ui-fieldset__hint').classes()).not.toContain('ui-fieldset__hint--described')
+    wrapper.unmount()
   })
 })

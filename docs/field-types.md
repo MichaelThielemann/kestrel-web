@@ -155,7 +155,8 @@ layer's server answers before the collection's (`GET /ready` and `GET /limits`),
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
 becomes `options: { maxLength: 80 }`. `hint` is a localized help text
-(`textField({ hint: { en: "…", de: "…" } })`) that the admin shows at the field; it is also copied into
+(`textField({ hint: { en: "…", de: "…" } })`) that the admin opens from an info button in the label row, and keeps as the
+field's accessible description; it is also copied into
 `options.hint` until the next major release, so a field type of your own that reads `options.hint` keeps working,
 but should read the `hint` prop. `mediaField`/`relationField` additionally set `single` and
 `relation`; `repeaterField` unwraps its nested declarations back into plain `SerializedField`s under

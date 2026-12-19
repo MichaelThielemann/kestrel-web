@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import UiIcon from './Icon.vue'
+import UiFieldHelp from './FieldHelp.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -8,6 +9,8 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<{
   label?: string
   hint?: string
+  hintVisible?: boolean
+  counter?: string
   error?: string | null
   warning?: string | null
   required?: boolean
@@ -17,6 +20,9 @@ const props = defineProps<{
 const { hintId, errId, describedby, ariaInvalid, ariaRequired } = useFieldA11y(props)
 const viewOnly = useViewOnly()
 const showRequired = computed(() => !!props.required && !viewOnly.value)
+
+const hintBehindHelp = computed(() => !!props.hint && !!props.label && !props.hintVisible)
+const legendId = useId()
 
 const warnId = useId()
 const showWarning = computed(() => !!props.warning && !props.error)
@@ -31,22 +37,26 @@ const slotProps = computed(() => ({
 </script>
 
 <template>
-  <fieldset class="ui-fieldset" :data-invalid="error ? 'true' : undefined">
+  <fieldset class="ui-fieldset" :aria-labelledby="label ? legendId : undefined" :data-invalid="error ? 'true' : undefined">
     <legend v-if="label" class="ui-fieldset__legend">
-      {{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span>
+      <span :id="legendId">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
+      <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      <span v-if="counter || $slots.counter" class="ui-fieldset__counter"><slot name="counter">{{ counter }}</slot></span>
     </legend>
     <slot v-bind="slotProps" />
-    <p v-if="hint" :id="hintId" class="ui-fieldset__hint">{{ hint }}</p>
+    <p v-if="hint" :id="hintId" class="ui-fieldset__hint" :class="{ 'ui-fieldset__hint--described': hintBehindHelp }">{{ hint }}</p>
     <p v-if="error" :id="errId" class="ui-fieldset__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
     <p v-else-if="showWarning" :id="warnId" class="ui-fieldset__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
   </fieldset>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
   .ui-fieldset {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--k-space-4);
@@ -56,6 +66,10 @@ const slotProps = computed(() => ({
     border: 0;
 
     &__legend {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-4);
+      inline-size: 100%;
       padding: 0;
       margin-block-end: var(--k-space-4);
       font-size: var(--k-text-sm);
@@ -66,10 +80,21 @@ const slotProps = computed(() => ({
       color: var(--k-danger-text);
       margin-inline-start: var(--k-space-4);
     }
+    &__counter {
+      margin-inline-start: auto;
+      color: var(--k-text-muted);
+      font-weight: var(--k-weight-regular);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     &__hint {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
+
+      &--described {
+        @include mixins.sr-only;
+      }
     }
     &__error,
     &__warning {

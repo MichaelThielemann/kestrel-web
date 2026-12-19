@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import UiIcon from './Icon.vue'
+import UiFieldHelp from './FieldHelp.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -8,6 +9,8 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<{
   label?: string
   hint?: string
+  hintVisible?: boolean
+  counter?: string
   error?: string | null
   warning?: string | null
   required?: boolean
@@ -17,6 +20,8 @@ const props = defineProps<{
 const { fieldId, hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
 const viewOnly = useViewOnly()
 const showRequired = computed(() => !!props.required && !viewOnly.value)
+
+const hintBehindHelp = computed(() => !!props.hint && !!props.label && !props.hintVisible)
 
 const warnId = computed(() => `${fieldId.value}-warning`)
 const showWarning = computed(() => !!props.warning && !props.error)
@@ -33,27 +38,27 @@ const slotProps = computed(() => ({
 
 <template>
   <div class="ui-field" :data-invalid="error ? 'true' : undefined">
-    <div v-if="label && $slots.aside" class="ui-field__head">
+    <div v-if="label" class="ui-field__head">
       <label :for="fieldId" class="ui-field__label">
         {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
       </label>
-      <span class="ui-field__aside"><slot name="aside" /></span>
+      <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>
-    <label v-else-if="label" :for="fieldId" class="ui-field__label">
-      {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
-    </label>
     <slot v-bind="slotProps" />
-    <p v-if="hint" :id="hintId" class="ui-field__hint">{{ hint }}</p>
+    <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
     <p v-if="error" :id="errId" class="ui-field__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
     <p v-else-if="showWarning" :id="warnId" class="ui-field__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
   </div>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
   .ui-field {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--k-space-4);
@@ -65,14 +70,15 @@ const slotProps = computed(() => ({
     }
     &__head {
       display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: var(--k-space-8);
+      align-items: center;
+      gap: var(--k-space-4);
     }
-    &__aside {
-      color: var(--k-text-secondary);
+    &__counter {
+      margin-inline-start: auto;
+      color: var(--k-text-muted);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     &__required {
@@ -83,6 +89,10 @@ const slotProps = computed(() => ({
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
+
+      &--described {
+        @include mixins.sr-only;
+      }
     }
     &__error,
     &__warning {

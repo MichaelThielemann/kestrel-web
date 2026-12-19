@@ -6,6 +6,7 @@ import UiTextInput from '../ui/TextInput.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
@@ -17,11 +18,20 @@ const unit = computed(() => {
   return fieldIs(field, 'number') ? field.options?.unit : undefined
 })
 const viewOnly = useViewOnly()
+const { t } = useT()
+const range = computed(() => {
+  const { min, max } = c.value
+  if (viewOnly.value) return undefined
+  if (min != null && max != null) return t('field.number.range', { min, max })
+  if (min != null) return t('field.number.rangeFrom', { min })
+  if (max != null) return t('field.number.rangeUpTo', { max })
+  return undefined
+})
 const shown = computed(() => (model.value == null ? '' : [String(model.value), unit.value].filter(Boolean).join(' ')))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required" :counter="range">
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <UiNumberInput

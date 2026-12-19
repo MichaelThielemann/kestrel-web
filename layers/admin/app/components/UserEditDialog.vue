@@ -83,14 +83,14 @@ const submit = guard(async () => {
 
       <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailable')" :disabled="busy" />
 
-      <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :label="t('users.accountActive')" :hint="self ? t('users.selfActiveHint') : undefined">
+      <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :label="t('users.accountActive')" hint-visible :hint="self ? t('users.selfActiveHint') : undefined">
         <template #default="f">
           <KestrelUiCheckbox v-model="active" :disabled="busy || self" v-bind="f" />
         </template>
       </KestrelUiField>
 
       <template v-if="deps.capabilities.has('setPassword')">
-        <KestrelUiField :label="t('users.newPassword')" :hint="limitsSettled ? t('users.passwordOptionalHint', { n: minPasswordLength }) : t('users.passwordOptionalHintPending')">
+        <KestrelUiField :label="t('users.newPassword')" hint-visible :hint="limitsSettled ? t('users.passwordOptionalHint', { n: minPasswordLength }) : t('users.passwordOptionalHintPending')">
           <template #default="f">
             <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
           </template>

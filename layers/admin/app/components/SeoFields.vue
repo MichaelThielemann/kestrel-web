@@ -65,7 +65,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
 
-    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :hint="viewOnly ? undefined : `${titleLen}/${TITLE_MAX}`">
+    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`">
       <template #default="f">
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
@@ -79,7 +79,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       </template>
     </KestrelUiField>
 
-    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :hint="viewOnly ? undefined : `${descLen}/${DESC_MAX}`">
+    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
       <template #default="f">
         <KestrelUiTextarea
           :model-value="value.description ?? ''"

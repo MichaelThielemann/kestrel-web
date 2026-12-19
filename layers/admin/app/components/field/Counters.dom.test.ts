@@ -1,0 +1,37 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { useAdminLang } from '../../composables/useAdminLang'
+import FieldRenderer from './Renderer.vue'
+
+afterEach(() => {
+  useAdminLang().value = 'en'
+})
+
+async function counterOf(field: FieldDef, modelValue: unknown, adminLang = 'en') {
+  useAdminLang().value = adminLang
+  const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'f', locale: 'en', modelValue } })
+  const counter = wrapper.find('.ui-field__head .ui-field__counter')
+  const text = counter.exists() ? counter.text() : null
+  wrapper.unmount()
+  return text
+}
+
+describe('the counter in the label row of a field', () => {
+  it('shows the length against the maximum of a text field', async () => {
+    expect(await counterOf({ type: 'text', label: 'Title', options: { maxLength: 60 } }, 'Our services')).toBe('12 / 60')
+    expect(await counterOf({ type: 'text', label: 'Title', options: { maxLength: 60 } }, null)).toBe('0 / 60')
+  })
+
+  it('shows none for a text field without a maximum', async () => {
+    expect(await counterOf({ type: 'text', label: 'Title' }, 'Our services')).toBeNull()
+  })
+
+  it('names the range of a number field in the language of the admin', async () => {
+    expect(await counterOf({ type: 'number', label: 'Gap', options: { min: 0, max: 10 } }, 2)).toBe('0 to 10')
+    expect(await counterOf({ type: 'number', label: 'Gap', options: { min: 0, max: 10 } }, 2, 'de')).toBe('0 bis 10')
+    expect(await counterOf({ type: 'number', label: 'Gap', options: { max: 10 } }, 2)).toBe('Up to 10')
+    expect(await counterOf({ type: 'number', label: 'Gap', options: { min: 1 } }, 2)).toBe('From 1')
+    expect(await counterOf({ type: 'number', label: 'Gap' }, 2)).toBeNull()
+  })
+})

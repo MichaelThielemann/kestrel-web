@@ -3,7 +3,6 @@ import { computed, reactive } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
-import { joinHints } from '../../utils/field-hint'
 import { resolveLocalized } from '../../utils/localized'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
@@ -63,8 +62,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="shownError" :required="required">
-    <template v-if="duration" #aside>{{ duration }}</template>
+  <UiField :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
     <template #default="f">
       <UiDateRangePicker
         v-model="text"

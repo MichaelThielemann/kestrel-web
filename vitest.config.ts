@@ -62,7 +62,7 @@ export default defineConfig({
           environment: "nuxt",
           environmentOptions: { nuxt: { rootDir: playgroundDir, domEnvironment: "jsdom" } },
           hookTimeout: 30_000,
-          setupFiles: [fileURLToPath(new URL("./test-setup/match-media.ts", import.meta.url))],
+          setupFiles: [fileURLToPath(new URL("./test-setup/match-media.ts", import.meta.url)), fileURLToPath(new URL("./test-setup/resize-observer.ts", import.meta.url))],
         },
       }),
     ],

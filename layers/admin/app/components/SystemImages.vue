@@ -207,9 +207,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div>
+          <div class="ui-heading-help">
             <h2 class="images__section-title">{{ t('images.title') }}</h2>
-            <p class="images__desc">{{ t('images.desc') }}</p>
+            <KestrelUiFieldHelp :name="t('images.title')">{{ t('images.desc') }}</KestrelUiFieldHelp>
           </div>
           <div class="images__actions">
             <KestrelUiButton v-if="canSync" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="syncBusy" @click="onSync">{{ t('images.sync') }}</KestrelUiButton>
@@ -252,9 +252,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div>
+          <div class="ui-heading-help">
             <h2 class="images__section-title">{{ t('images.failedTitle') }}</h2>
-            <p class="images__desc">{{ t('images.failedDesc') }}</p>
+            <KestrelUiFieldHelp :name="t('images.failedTitle')">{{ t('images.failedDesc') }}</KestrelUiFieldHelp>
           </div>
           <div class="images__actions">
             <KestrelUiButton v-if="canRetryFailed" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" @click="retryConfirmOpen = true">{{ t('images.retryFailed') }}</KestrelUiButton>
@@ -266,9 +266,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
       <div class="images__section">
         <div class="images__section-head">
-          <div>
+          <div class="ui-heading-help">
             <h2 class="images__section-title">{{ t('media.reconcile.title') }}</h2>
-            <p class="images__desc">{{ t('media.reconcile.desc') }}</p>
+            <KestrelUiFieldHelp :name="t('media.reconcile.title')">{{ t('media.reconcile.desc') }}</KestrelUiFieldHelp>
           </div>
           <div class="images__actions">
             <KestrelUiButton v-if="canReconcileReport" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="reconcileBusy" @click="runReconcileCheck">{{ t('media.reconcile.check') }}</KestrelUiButton>

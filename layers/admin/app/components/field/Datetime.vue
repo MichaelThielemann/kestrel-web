@@ -4,7 +4,6 @@ import UiField from '../ui/Field.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
-import { joinHints } from '../../utils/field-hint'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { datetimePrecision, isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -34,7 +33,7 @@ const single = computed<string | null>({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="joinHints(hint, notice)" :error="typedInvalid ? null : error" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :warning="notice" :error="typedInvalid ? null : error" :required="required">
     <template #default="f">
       <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneBlocks" v-bind="f" @invalid="typedInvalid = $event" />
       <UiDatePicker

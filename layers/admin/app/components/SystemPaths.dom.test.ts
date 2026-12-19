@@ -28,7 +28,7 @@ describe('SystemPaths', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemPaths)
-    await wrapper.get('.paths__head button').trigger('click')
+    await wrapper.get('.paths__head > button').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('tbody tr').exists()).toBe(true))
 
     expect(wrapper.get('.paths__report p').text()).toBe('12 paths computed.')

@@ -755,6 +755,15 @@
   elsewhere, or that created the record again, still raises its toast. The Save button carries a disk icon instead of
   a check mark. `KestrelEditorStatus` takes a `savedAt` time and a `compact` flag that shows only "Saved" on a phone; `KestrelCollectionEditor` takes `statusShown`, which a page
   sets when its own header shows the state; without it the editor keeps the "Saved" toast.
+- The help text of a field, a field group, a section or a System action sits behind an info button (24 px, named
+  "Help for <name>") that opens it in a popover on click and closes with Escape, including a help text a project
+  writes with `hint`. The text stays the field's accessible description (`aria-describedby`) while the popover is
+  closed. Errors, warnings and what a valid value needs, such as the minimum length of a password, stay printed under
+  the field; `KestrelUiField` and `KestrelUiFieldset` take `hintVisible` for the latter. A figure such as "17 / 60" or
+  "0 to 10" sits right-aligned in the label row: `counter` prop or `counter` slot (the `aside` slot of
+  `KestrelUiField` is the same place). Text fields with a maximum length and number fields with a range show one.
+  A hint without a label is still printed. The date fields show a notice about an unusable time zone or an unreadable
+  stored value as a warning under the field instead of appending it to the hint.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
