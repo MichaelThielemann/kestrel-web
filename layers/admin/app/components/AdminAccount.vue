@@ -52,7 +52,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           <span class="admin-account__sr">{{ t('account.triggerLabel', { name: displayName }) }}</span>
         </KestrelUiButton>
       </DropdownMenuTrigger>
-      <template #content>{{ displayName }}</template>
+      <template #content>{{ t('account.triggerLabel', { name: displayName }) }}</template>
     </KestrelUiTooltip>
 
     <DropdownMenuPortal :to="portalTarget">
@@ -68,7 +68,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           <span class="admin-account__avatar admin-account__avatar--sm" aria-hidden="true">{{ initials }}</span>
           <KestrelUiTooltip side="top" :disabled="!headTruncated">
             <span ref="headName" class="admin-account__head-name">{{ displayName }}</span>
-            <template #content>{{ displayName }}</template>
+            <template #content>{{ t('account.triggerLabel', { name: displayName }) }}</template>
           </KestrelUiTooltip>
         </DropdownMenuLabel>
 
@@ -146,6 +146,10 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     border-radius: var(--k-radius-full);
 
     @include mixins.focus-ring;
+
+    &:focus-visible {
+      outline-offset: 2px;
+    }
 
     &[aria-expanded='true'] .admin-account__avatar {
       box-shadow: 0 0 0 2px var(--k-bg-surface), 0 0 0 4px var(--k-accent);

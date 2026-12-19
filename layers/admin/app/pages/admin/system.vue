@@ -143,21 +143,11 @@ async function setTab(value: unknown) {
     @include mixins.page-frame;
 
     .admin-bar__actions {
-      block-size: var(--k-h-control);
+      min-block-size: var(--k-h-control);
     }
 
     @media (max-width: 40rem) {
-      > .admin-bar > .admin-bar__end {
-        display: contents;
-      }
-
-      .admin-account__trigger {
-        order: 1;
-        margin-inline-start: auto;
-      }
-
       .admin-bar__actions {
-        order: 2;
         flex: 1 0 100%;
       }
     }

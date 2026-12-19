@@ -94,6 +94,25 @@ defineProps<{ title?: string }>()
   }
 
   @media (max-width: 40rem) {
+    .admin-bar {
+      position: relative;
+      padding-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8));
+    }
+
+    .admin-bar__end {
+      display: contents;
+    }
+
+    .admin-bar__actions {
+      margin-inline-start: auto;
+    }
+
+    .admin-bar .admin-account__trigger {
+      position: absolute;
+      inset-block-start: calc((var(--k-h-bar) - 28px) / 2);
+      inset-inline-end: var(--k-space-8);
+    }
+
     .admin-bar__tabs {
       order: 3;
       flex: 1 0 100%;
