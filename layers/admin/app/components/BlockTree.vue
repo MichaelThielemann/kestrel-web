@@ -154,7 +154,7 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
 
         <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
           <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <span class="block-tree__slot-label" :title="slotLabelOf(block.type, name)">{{ slotLabelOf(block.type, name) }}</span>
+            <KestrelUiClipped class="block-tree__slot-label" :text="slotLabelOf(block.type, name)" />
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"

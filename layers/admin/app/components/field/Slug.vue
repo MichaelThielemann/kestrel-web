@@ -123,7 +123,6 @@ function onFocus(event: FocusEvent) {
           :lang="inputLang"
           :disabled="disabled && !viewOnly"
           :readonly="viewOnly"
-          :title="viewOnly && model ? `${prefix}${model}` : undefined"
           @focus="onFocus"
           @blur="onBlur"
         />

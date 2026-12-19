@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { formatMs, formatUptime } from '#kestrel-admin/utils/insights-format'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -34,9 +32,6 @@ onUnmounted(() => {
   timer = null
 })
 
-const { formatDateTime } = useAdminFormat()
-function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -48,7 +43,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refresh">
         {{ t('insights.refresh') }}
       </KestrelUiButton>
-      <span v-if="lastUpdatedAt" class="insights-live__updated" :title="absolute(lastUpdatedAt)">{{ t('insights.lastUpdated', { time: relative(lastUpdatedAt) }) }}</span>
+      <span v-if="lastUpdatedAt" class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt" inline><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
     </div>
 
     <template v-if="stats">
@@ -102,7 +97,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
                 <td class="insights-num">{{ p.errors }}</td>
                 <td class="insights-num">{{ formatMs(p.p50Ms, lang) }}</td>
                 <td class="insights-num">{{ formatMs(p.p95Ms, lang) }}</td>
-                <td :title="absolute(p.lastAt)">{{ relative(p.lastAt) }}</td>
+                <td><KestrelUiRelativeTime :at="p.lastAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -151,7 +146,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               <tr v-for="e in stats.events" :key="e.name">
                 <td>{{ e.name }}</td>
                 <td class="insights-num">{{ e.count }}</td>
-                <td :title="absolute(e.lastAt)">{{ relative(e.lastAt) }}</td>
+                <td><KestrelUiRelativeTime :at="e.lastAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -172,7 +167,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               <tr v-for="b in stats.ratelimit" :key="b.key">
                 <td>{{ b.key }}</td>
                 <td class="insights-num">{{ b.remaining }}</td>
-                <td :title="absolute(b.resetAt)">{{ relative(b.resetAt) }}</td>
+                <td><KestrelUiRelativeTime :at="b.resetAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>

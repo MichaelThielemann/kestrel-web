@@ -7,12 +7,15 @@ import { folderOrigin, typeLabel } from '../utils/library'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useVariantChipText } from '#kestrel-admin/composables/useVariantChipText'
 
 const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null; usagePending?: boolean }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
 const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
+const chipText = useVariantChipText(() => chip.value ?? { state: 'pending' })
+const chipNote = computed(() => (chip.value && (chip.value.state === 'failed' || chip.value.stalled) ? chipText.fullText.value : null))
 const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 </script>
@@ -32,13 +35,14 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
       <span class="media-grid__ai-short" aria-hidden="true">{{ t(provenanceShortKey(provenanceOrigin(file.provenance))) }}</span>
       <span class="media-grid__ai-full">{{ t(provenanceLabelKey(provenanceOrigin(file.provenance))) }}</span>
     </KestrelUiBadge>
-    <span v-if="refused" class="media-grid__processing media-grid__processing--wrap" :title="refused">{{ refused }}</span>
+    <span v-if="refused" class="media-grid__processing media-grid__processing--wrap">{{ refused }}</span>
     <span v-else-if="gated" class="media-grid__processing">{{ t('media.pick.processing') }}</span>
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
     <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
-  <span class="media-grid__name" :title="file.filename">{{ file.filename }}</span>
-  <span v-if="showFolder" class="media-grid__folder" :title="folderLabel"><bdi>{{ folderLabel }}</bdi></span>
+  <span class="media-grid__name">{{ file.filename }}</span>
+  <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
+  <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
 </template>
 
@@ -103,7 +107,8 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
 }
-.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__name { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); overflow-wrap: anywhere; }
+.media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
-.media-grid__folder { direction: rtl; text-align: left; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-start: calc(var(--k-space-4) * -1); }
+.media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow-wrap: anywhere; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

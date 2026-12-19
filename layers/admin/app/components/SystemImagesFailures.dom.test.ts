@@ -17,7 +17,7 @@ describe('SystemImagesFailures', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
-  it('lists media, size, attempts, error and time, with the absolute time in title', async () => {
+  it('lists media, size, attempts, error and time, with the time as a tooltip target', async () => {
     const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
 
     const rows = wrapper.findAll('tbody tr')
@@ -28,7 +28,8 @@ describe('SystemImagesFailures', () => {
     expect(rows[0]!.text()).toContain('thumb')
     expect(rows[0]!.get('.images-failures__num').text()).toBe('3')
     expect(rows[0]!.get('.images-failures__error').text()).toBe('render timed out after 30000ms')
-    expect(rows[0]!.get('.images-failures__when').attributes('title')).toBeTruthy()
+    expect(rows[0]!.get('.images-failures__when time').attributes('tabindex')).toBe('0')
+    expect(rows[0]!.find('[title]').exists()).toBe(false)
 
     expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
   })

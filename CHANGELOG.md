@@ -149,6 +149,10 @@
 
 ### Added
 
+- `KestrelUiRelativeTime` writes a time relative to now and gives the absolute time behind it: as visible text with
+  `inline`, otherwise in a tooltip on a tab stop that a tap also opens. `KestrelUiClipped` clips a label to one line and
+  offers the full text the same way once it is clipped. `KestrelUiDisabledHint` names why a control is disabled, in a
+  tooltip on a tab stop around it, which a disabled control cannot be itself.
 - `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
 - `KestrelUiTooltip` takes a `touch` prop: with it, a tap on the trigger opens the tooltip and the next tap closes it.
@@ -626,6 +630,14 @@
 
 ### Changed
 
+- No admin template sets a native `title` attribute any more, as a hover-only hint is out of reach by touch and
+  keyboard. What a `title` carried is now visible text (a trigger's kind beside its name, the staged restore file,
+  the absolute time of an inline status), a wrapped label in place of a clipped one (file names and folders in the media
+  library, block names in the restore confirmation, reference chips), or a `KestrelUiTooltip` with `touch` on a tab
+  stop (the module of a step, the absolute time in a table, the reason a save is disabled, the hint of an icon-only
+  button). `pnpm test` fails on a `title` attribute in an admin template.
+- The avatar of the signed-in account shows the first two characters of the login name by character, not by UTF-16
+  unit, so an emoji or an accented letter is no longer cut in half.
 - Every action button on a page, in a section or in a toolbar carries an icon beside its label: the re-run and
   rebuild actions of the System tabs (`rotate-cw`), the bulk publish, withdraw and delete of a list, the upload and
   new-folder buttons of the media library, the draft, stored-change and translation banners, the retry buttons of
@@ -1438,6 +1450,7 @@
 
 ### Upgrading
 
+- Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.
 - Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses

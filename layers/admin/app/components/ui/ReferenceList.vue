@@ -26,12 +26,17 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   <ul class="ui-reference-list" role="list">
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
-      <NuxtLink :to="item.to" class="ui-reference-list__chip" :title="item.label">
+      <NuxtLink :to="item.to" class="ui-reference-list__chip">
         <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
       </NuxtLink>
     </li>
-    <li v-if="hidden > 0" class="ui-reference-list__more" :title="rest.map((item) => item.label).join(', ') || undefined">{{ t('refs.referencedByMore', { n: hidden }) }}</li>
+    <li v-if="hidden > 0" class="ui-reference-list__more">
+      <KestrelUiTooltip touch :disabled="rest.length === 0">
+        <span :tabindex="rest.length ? 0 : undefined" :class="{ 'ui-reference-list__more-tip': rest.length }">{{ t('refs.referencedByMore', { n: hidden }) }}</span>
+        <template #content>{{ rest.map((item) => item.label).join(', ') }}</template>
+      </KestrelUiTooltip>
+    </li>
   </ul>
 </template>
 
@@ -98,9 +103,12 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 
   .ui-reference-list__label {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-reference-list__more-tip {
+    text-decoration: underline dotted;
+    text-underline-offset: var(--k-space-4);
   }
 
   .ui-reference-list__lead,

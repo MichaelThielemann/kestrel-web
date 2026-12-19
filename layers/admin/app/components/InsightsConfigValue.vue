@@ -44,7 +44,7 @@ function onCopy(): void {
   </span>
   <span v-else-if="text === null" class="insights-value insights-value--none">—</span>
   <span v-else class="insights-value">
-    <span class="insights-value__text" :title="text"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr v-if="i < parts.length - 1"></template></span>
+    <span class="insights-value__text"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr v-if="i < parts.length - 1"></template></span>
     <KestrelUiButton
       v-if="copyable"
       variant="icon"

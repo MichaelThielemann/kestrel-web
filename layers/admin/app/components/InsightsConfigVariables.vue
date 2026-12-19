@@ -60,7 +60,10 @@ const wrapper = computed(() => (props.scroll
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
             <td class="insights-config__status">
-              <KestrelUiBadge :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'" :title="statusHint(v)">{{ statusLabel(v) }}</KestrelUiBadge>
+              <KestrelUiTooltip touch :disabled="!statusHint(v)">
+                <KestrelUiBadge :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'" :tabindex="statusHint(v) ? 0 : undefined">{{ statusLabel(v) }}</KestrelUiBadge>
+                <template #content>{{ statusHint(v) }}</template>
+              </KestrelUiTooltip>
             </td>
           </tr>
         </template>

@@ -154,7 +154,7 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication)
 
     expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
-    expect(wrapper.get('.ui-alert--warning').text()).toBe(en['replication.pendingRestore'])
+    expect(wrapper.get('.ui-alert--warning').text()).toBe(`${en['replication.pendingRestore']} /data/kestrel.db.restore`)
     wrapper.unmount()
   })
 
@@ -247,7 +247,7 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
 
     expect(wrapper.text()).toContain('1,0 KB')
-    expect(wrapper.find('[title*="19.09.2026"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('19.09.2026')
     wrapper.unmount()
   })
 

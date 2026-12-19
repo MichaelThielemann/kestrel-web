@@ -5,6 +5,7 @@ import {
   DropdownMenuItemIndicator, DropdownMenuItem,
 } from 'reka-ui'
 import type { ComponentPublicInstance } from 'vue'
+import { avatarInitials } from '#kestrel-admin/utils/avatar-initials'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { langLabel } from '#kestrel-admin/i18n/lang'
 import { boundaryCast } from '#kestrel/cast'
@@ -35,7 +36,7 @@ const triggerName = ref<HTMLElement | null>(null)
 const headName = ref<HTMLElement | null>(null)
 const triggerTruncated = useTruncated(triggerName, () => displayName.value)
 const headTruncated = useTruncated(headName, () => displayName.value)
-const initials = computed(() => (username.value.slice(0, 2).toUpperCase() || 'AD'))
+const initials = computed(() => avatarInitials(username.value))
 const accountCollections = computed(() => collections.value.filter((c) => c.mode === 'single' && c.nav !== false && c.placement === 'account' && capabilities.hasVerb(c.name, 'get')))
 
 const changePasswordOpen = ref(false)

@@ -35,7 +35,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
     <div class="insights-pipelines__bar">
       <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
       <p class="insights-pipelines__count" role="status">{{ t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
-      <p v-if="hasAtomicGroup" class="insights-pipelines__legend"><span class="insights-chip-group insights-pipelines__swatch" aria-hidden="true" />{{ t('insights.pipelines.atomicLegend') }}</p>
+      <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
     </div>
 
     <KestrelUiTableScroll :label="t('insights.tabs.pipelines')">
@@ -54,16 +54,16 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
-                  <span v-if="segment.kind === 'step'" class="insights-chip" :title="segment.step.module"><KestrelInsightsName :name="segment.step.spec" /></span>
-                  <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')" :title="t('insights.pipelines.atomic')">
-                    <span v-for="s in segment.steps" :key="s.spec" class="insights-chip" :title="s.module"><KestrelInsightsName :name="s.spec" /></span>
+                  <KestrelInsightsStepChip v-if="segment.kind === 'step'" :spec="segment.step.spec" :module="segment.step.module" />
+                  <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
+                    <KestrelInsightsStepChip v-for="s in segment.steps" :key="s.spec" :spec="s.spec" :module="s.module" />
                   </span>
                 </template>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip" :title="tr.label"><KestrelInsightsName :name="tr.label" /></span>
+                <span v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip"><KestrelInsightsName :name="tr.label" /></span>
               </div>
             </td>
             <td class="insights-num">{{ statsByName.get(p.name)?.count ?? '—' }}</td>
@@ -106,22 +106,6 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 
     &__filter {
       max-width: 20rem;
-    }
-
-    &__legend {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-6);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-
-    &__swatch {
-      flex: none;
-      inline-size: var(--k-space-20);
-      block-size: var(--k-space-12);
-      padding: 0;
     }
 
     &__name {

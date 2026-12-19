@@ -61,13 +61,14 @@ const up = (s: string) => s.toUpperCase()
         <template #content>{{ t('localeBar.notTranslated') }}</template>
       </KestrelUiTooltip>
 
-      <NuxtLink
-        v-else
-        class="locale-bar__item locale-bar__btn locale-bar__btn--add"
-        :to="linkTo(loc)"
-        :title="t('localeBar.createTranslation', { loc: up(loc) })"
-        :aria-label="t('localeBar.createTranslation', { loc: up(loc) })"
-      >{{ up(loc) }}<KestrelUiIcon name="plus" :size="14" /></NuxtLink>
+      <KestrelUiTooltip v-else side="bottom">
+        <NuxtLink
+          class="locale-bar__item locale-bar__btn locale-bar__btn--add"
+          :to="linkTo(loc)"
+          :aria-label="t('localeBar.createTranslation', { loc: up(loc) })"
+        >{{ up(loc) }}<KestrelUiIcon name="plus" :size="14" /></NuxtLink>
+        <template #content>{{ t('localeBar.createTranslation', { loc: up(loc) }) }}</template>
+      </KestrelUiTooltip>
     </template>
   </div>
 </template>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { noticeIcon } from '../utils/notice-icon'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
 import type { KeptReason } from '../utils/block-merge'
@@ -38,6 +39,14 @@ const emit = defineEmits<{
 const { t } = useT()
 const name = computed(() => (props.excerpt ? `${props.label} – ${props.excerpt}` : props.label))
 
+const excerptEl = ref<HTMLElement | null>(null)
+const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '')
+const tipLines = computed(() => [
+  props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
+  props.hidden ? t('blocks.hiddenMarker') : null,
+  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.nestedError ? t('blocks.invalid') : null,
+].filter((line): line is string => !!line))
+
 const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
   { label: t('blocks.menuCopy'), value: 'copy' },
@@ -49,63 +58,64 @@ const rowMenu = computed<MenuItem[]>(() => [
 
 <template>
   <div class="block-tree__row" :class="{ 'block-tree__row--readonly': readonly }">
-    <div
-      v-if="!readonly"
-      class="block-tree__handle"
-      :class="{ 'block-tree__handle--disabled': disabled || total < 2 }"
-      :style="{ touchAction: 'none' }"
-      :title="t('blocks.dragHint')"
-      aria-hidden="true"
-      @pointerdown="emit('pointerdown', $event)"
-      @pointermove="emit('pointermove', $event)"
-      @pointerup="emit('pointerup', $event)"
-      @pointercancel="emit('pointercancel', $event)"
-    >
-      <KestrelUiIcon name="grip" :size="16" />
-    </div>
+    <KestrelUiTooltip v-if="!readonly" touch>
+      <div
+        class="block-tree__handle"
+        :class="{ 'block-tree__handle--disabled': disabled || total < 2 }"
+        :style="{ touchAction: 'none' }"
+        aria-hidden="true"
+        @pointerdown="emit('pointerdown', $event)"
+        @pointermove="emit('pointermove', $event)"
+        @pointerup="emit('pointerup', $event)"
+        @pointercancel="emit('pointercancel', $event)"
+      >
+        <KestrelUiIcon name="grip" :size="16" />
+      </div>
+      <template #content>{{ t('blocks.dragHint') }}</template>
+    </KestrelUiTooltip>
     <span v-else class="block-tree__gutter" aria-hidden="true" />
-    <KestrelUiButton
-      variant="bare"
-      class="block-tree__node-label"
-      :class="{
-        'block-tree__node-label--selected': selected,
-        'block-tree__node-label--hidden': hidden,
-        'block-tree__node-label--hidden-parent': !hidden && hiddenByParent,
-      }"
-      :aria-pressed="selected"
-      @click="emit('select')"
-    >
-      <span class="block-tree__node-text">
-        <span class="block-tree__node-name">{{ label }}</span>
-        <span v-if="excerpt" class="block-tree__node-excerpt" :title="excerptFull || excerpt">{{ excerpt }}</span>
-        <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
-        <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
-        <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
-      </span>
-      <KestrelUiIcon
-        v-if="hidden"
-        name="eye-off"
-        :size="16"
-        class="block-tree__hidden-icon"
-        :label="t('blocks.hiddenMarker')"
-        :title="t('blocks.hiddenMarker')"
-      />
-      <KestrelUiIcon
-        v-if="directError"
-        :name="noticeIcon.error"
-        :size="16"
-        class="block-tree__error-icon"
-        :label="t('blocks.hasProblems')"
-        :title="errorMessage || t('blocks.hasProblems')"
-      />
-      <span
-        v-else-if="nestedError"
-        class="block-tree__error-dot"
-        role="img"
-        :aria-label="t('blocks.invalid')"
-        :title="t('blocks.invalid')"
-      ></span>
-    </KestrelUiButton>
+    <KestrelUiTooltip touch side="bottom" :disabled="tipLines.length === 0">
+      <KestrelUiButton
+        variant="bare"
+        class="block-tree__node-label"
+        :class="{
+          'block-tree__node-label--selected': selected,
+          'block-tree__node-label--hidden': hidden,
+          'block-tree__node-label--hidden-parent': !hidden && hiddenByParent,
+        }"
+        :aria-pressed="selected"
+        @click="emit('select')"
+      >
+        <span class="block-tree__node-text">
+          <span class="block-tree__node-name">{{ label }}</span>
+          <span v-if="excerpt" ref="excerptEl" class="block-tree__node-excerpt">{{ excerpt }}</span>
+          <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
+          <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
+          <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
+        </span>
+        <KestrelUiIcon
+          v-if="hidden"
+          name="eye-off"
+          :size="16"
+          class="block-tree__hidden-icon"
+          :label="t('blocks.hiddenMarker')"
+        />
+        <KestrelUiIcon
+          v-if="directError"
+          :name="noticeIcon.error"
+          :size="16"
+          class="block-tree__error-icon"
+          :label="t('blocks.hasProblems')"
+        />
+        <span
+          v-else-if="nestedError"
+          class="block-tree__error-dot"
+          role="img"
+          :aria-label="t('blocks.invalid')"
+        ></span>
+      </KestrelUiButton>
+      <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
+    </KestrelUiTooltip>
     <div v-if="!readonly" class="block-tree__actions">
       <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="16" /></KestrelUiButton>
       <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="16" /></KestrelUiButton>
@@ -187,6 +197,11 @@ const rowMenu = computed<MenuItem[]>(() => [
       display: flex;
       flex-direction: column;
       min-width: 0;
+    }
+
+    &__tip-line {
+      display: block;
+      overflow-wrap: anywhere;
     }
 
     &__node-excerpt {

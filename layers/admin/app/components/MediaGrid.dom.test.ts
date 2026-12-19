@@ -55,6 +55,8 @@ describe('MediaGrid variant chip', () => {
     })
 
     expect(wrapper.get('.media-variant-chip').classes()).toContain('media-variant-chip--failed')
+    expect(wrapper.get('.media-grid__note').text()).toContain('Some variants could not be generated')
+    expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
   it('shows no chip for a file outside this session whose own variantCounts has a failed and a pending size', async () => {
@@ -310,7 +312,7 @@ describe('MediaGrid folder line', () => {
     const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(nested), libraryItem(top)], isSelected: () => false, showFolder: true } })
 
     expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').text()).toBe('brand › 2026')
-    expect(wrapper.get('[data-test="file-nested-file"] .media-grid__folder').attributes('title')).toBe('brand › 2026')
+    expect(wrapper.find('[title]').exists()).toBe(false)
     expect(wrapper.get('[data-test="file-top-file"] .media-grid__folder').text()).toBe('All media')
   })
 

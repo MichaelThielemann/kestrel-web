@@ -136,21 +136,24 @@ function onOverflowSelect(value: string) {
     <div class="record-actions__main">
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
       <template v-if="canWrite">
-        <KestrelUiButton
-          type="submit"
-          :form="formId"
-          :variant="publishFirst && !isPhone ? 'secondary' : 'primary'"
-          size="sm"
-          icon="check"
-          :loading="saving"
-          :disabled="!canSave"
-          :title="canSave ? undefined : t('editor.noChangesToSave')"
-          :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-        >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+        <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
+          <KestrelUiButton
+            type="submit"
+            :form="formId"
+            :variant="publishFirst && !isPhone ? 'secondary' : 'primary'"
+            size="sm"
+            icon="check"
+            :loading="saving"
+            :disabled="!canSave"
+            :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
+          >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+        </KestrelUiDisabledHint>
         <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
       </template>
       <template v-if="!isPhone">
-        <KestrelUiButton v-if="publishFirst" type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :title="publishBlocked ? t('editor.publishNeedsTranslation') : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+        <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+        </KestrelUiDisabledHint>
         <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
         <KestrelUiActionMenu
           v-if="isCompact && compactItems.length"
@@ -162,7 +165,10 @@ function onOverflowSelect(value: string) {
         ><KestrelUiSpinner v-if="duplicating" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
       </template>
       <template v-else>
-        <KestrelUiButton v-if="historyOnly" type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :title="t('revisions.open')" :aria-label="t('revisions.open')" @click="emit('history')" />
+        <KestrelUiTooltip v-if="historyOnly">
+          <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+          <template #content>{{ t('revisions.open') }}</template>
+        </KestrelUiTooltip>
         <KestrelUiActionMenu
           v-else-if="overflowItems.length"
           :items="overflowItems"

@@ -20,6 +20,7 @@ const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
+const hasAtomicGroup = computed(() => pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
 
 function segmentsOf(steps: InsightsPipelineStep[]) {
   return stepSegments(steps)
@@ -60,15 +61,15 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         <header v-if="module.provides.length || module.requires.length || module.optional.length || module.eventHook || module.atomicScope" class="insights-module__head">
           <div v-if="module.provides.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colProvides') }}</span>
-            <span v-for="c in module.provides" :key="c" class="insights-chip insights-chip--provides" :title="c">{{ c }}</span>
+            <span v-for="c in module.provides" :key="c" class="insights-chip insights-chip--provides">{{ c }}</span>
           </div>
           <div v-if="module.requires.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colRequires') }}</span>
-            <span v-for="c in module.requires" :key="c" class="insights-chip insights-chip--requires" :title="c">{{ c }}</span>
+            <span v-for="c in module.requires" :key="c" class="insights-chip insights-chip--requires">{{ c }}</span>
           </div>
           <div v-if="module.optional.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colOptional') }}</span>
-            <span v-for="c in module.optional" :key="c" class="insights-chip insights-chip--optional" :title="`${c} ${t('insights.optionalSuffix')}`">{{ c }}</span>
+            <span v-for="c in module.optional" :key="c" class="insights-chip insights-chip--optional">{{ c }}</span>
           </div>
           <span v-if="module.eventHook" class="insights-badge insights-badge--info">{{ t('insights.eventHookBadge') }}</span>
           <span v-if="module.atomicScope" class="insights-badge insights-badge--info">{{ t('insights.atomicScopeBadge') }}</span>
@@ -83,6 +84,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
         <section class="insights-module__section">
           <h2 class="insights-module__section-title">{{ t('insights.pipelinesUsingModule') }}</h2>
+          <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
           <p v-if="pipelines.length === 0" class="insights-module__muted">{{ t('insights.noPipelines') }}</p>
           <KestrelUiTableScroll v-else :label="t('insights.pipelinesUsingModule')">
             <KestrelUiTable class="insights-table" stack>
@@ -97,27 +99,27 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
                       <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
-                        <span
+                        <KestrelInsightsStepChip
                           v-if="segment.kind === 'step'"
-                          class="insights-chip"
-                          :class="{ 'insights-chip--highlight': segment.step.module === module.name }"
-                          :title="segment.step.module"
-                        >{{ segment.step.spec }}</span>
-                        <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')" :title="t('insights.pipelines.atomic')">
-                          <span
+                          :spec="segment.step.spec"
+                          :module="segment.step.module"
+                          :highlight="segment.step.module === module.name"
+                        />
+                        <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
+                          <KestrelInsightsStepChip
                             v-for="s in segment.steps"
                             :key="s.spec"
-                            class="insights-chip"
-                            :class="{ 'insights-chip--highlight': s.module === module.name }"
-                            :title="s.module"
-                          >{{ s.spec }}</span>
+                            :spec="s.spec"
+                            :module="s.module"
+                            :highlight="s.module === module.name"
+                          />
                         </span>
                       </template>
                     </div>
                   </td>
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
-                      <span v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip" :title="tr.label">{{ tr.label }}</span>
+                      <span v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip">{{ tr.label }}</span>
                     </div>
                   </td>
                 </tr>
@@ -183,11 +185,6 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
-  }
-
-  .insights-chip--highlight {
-    border-color: var(--k-accent);
-    color: var(--k-accent);
   }
 }
 </style>

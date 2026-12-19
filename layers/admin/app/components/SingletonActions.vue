@@ -32,17 +32,18 @@ function onHistorySelect(value: string) {
     <span v-if="canWrite && !isPhone" class="singleton-actions__sep" aria-hidden="true" />
     <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" steady :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" />
     <template v-if="canWrite">
-      <KestrelUiButton
-        type="submit"
-        :form="editor?.formId"
-        variant="primary"
-        size="sm"
-        icon="check"
-        :loading="saving"
-        :disabled="!canSave"
-        :title="canSave ? undefined : t('editor.noChangesToSave')"
-        :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-      >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+      <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
+        <KestrelUiButton
+          type="submit"
+          :form="editor?.formId"
+          variant="primary"
+          size="sm"
+          icon="check"
+          :loading="saving"
+          :disabled="!canSave"
+          :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
+        >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+      </KestrelUiDisabledHint>
       <span :id="NO_CHANGES_ID" class="singleton-actions__hint">{{ t('editor.noChangesToSave') }}</span>
       <KestrelUiActionMenu
         v-if="isPhone"

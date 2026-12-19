@@ -49,17 +49,17 @@ const filtered = computed(() => {
             <td>{{ m.version ?? '—' }}</td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.provides" :key="c" class="insights-chip insights-chip--provides" :title="c">{{ c }}</span>
+                <span v-for="c in m.provides" :key="c" class="insights-chip insights-chip--provides">{{ c }}</span>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.requires" :key="c" class="insights-chip insights-chip--requires" :title="c">{{ c }}</span>
+                <span v-for="c in m.requires" :key="c" class="insights-chip insights-chip--requires">{{ c }}</span>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.optional" :key="c" class="insights-chip insights-chip--optional" :title="`${c} ${t('insights.optionalSuffix')}`">{{ c }}</span>
+                <span v-for="c in m.optional" :key="c" class="insights-chip insights-chip--optional">{{ c }}</span>
               </div>
             </td>
             <td class="insights-num">{{ m.steps.length }}</td>

@@ -165,7 +165,10 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <span class="collection-tree__text">
               <NuxtLink v-if="canEdit" class="collection-tree__label" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
               <span v-else class="collection-tree__label">{{ labelOf(row) }}</span>
-              <span v-if="fallbackOf(row)" class="collection-tree__fallback" :title="t('list.missingTranslation')">{{ fallbackOf(row) }}</span>
+              <KestrelUiTooltip v-if="fallbackOf(row)" touch>
+                <span class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</span>
+                <template #content>{{ t('list.missingTranslation') }}</template>
+              </KestrelUiTooltip>
               <span class="collection-tree__sub">
                 <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
                 <template v-else>{{ t('tree.noPath') }}</template>

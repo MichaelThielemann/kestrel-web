@@ -1704,7 +1704,6 @@ export const de: Record<CatalogKey, string> = {
   'insights.colKey': 'Schlüssel',
   'insights.colRemaining': 'Verbleibend',
   'insights.colResetAt': 'Zurückgesetzt am',
-  'insights.optionalSuffix': '(optional)',
   'insights.eventHookBadge': 'Event-Hook',
   'insights.atomicScopeBadge': 'Atomarer Scope',
   'insights.pipelines.atomic': 'Atomare Gruppe: Alle Schritte werden gemeinsam übernommen oder keiner',

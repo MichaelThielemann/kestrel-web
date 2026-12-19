@@ -35,7 +35,8 @@ describe('dates in the admin', () => {
     })
     const wide = wrapper.findAll('td.media-trash-table__col-wide')
     expect(wide[1]!.text()).toBe(dateTime(AT))
-    expect(wrapper.html()).toContain(`title="${date(LATER)}"`)
+    expect(wrapper.get('.media-trash-expiry--date').text()).toBe(`(${date(LATER)})`)
+    expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
   it('shows when a file was uploaded with the shared date and time, in its column and in the line for narrow screens', async () => {

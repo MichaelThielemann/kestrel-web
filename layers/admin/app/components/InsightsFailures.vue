@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import type { InsightsRecentFailure } from '#kestrel-admin/types/api'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ failures: readonly InsightsRecentFailure[] }>()
 
-const { t, lang } = useT()
+const { t } = useT()
 
-const { formatDateTime } = useAdminFormat()
-function absolute(ms: number): string { return formatDateTime(ms) }
-function relative(ms: number): string { return humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -31,14 +26,14 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
         </template>
         <template #body>
           <tr v-for="f in failures" :key="f.runId">
-            <td class="insights-nowrap" :title="absolute(f.at)">{{ relative(f.at) }}</td>
-            <td><span class="insights-chip" :title="f.pipeline">{{ f.pipeline }}</span></td>
-            <td><span class="insights-chip" :title="`${f.trigger.kind} ${f.trigger.name}`">{{ f.trigger.name }}</span></td>
+            <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" /></td>
+            <td><span class="insights-chip">{{ f.pipeline }}</span></td>
+            <td><span class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</span></td>
             <td class="insights-num">{{ f.status }}</td>
             <td class="insights-nowrap">{{ f.code ?? '—' }}</td>
-            <td><span v-if="f.step" class="insights-chip" :title="f.step"><code>{{ f.step }}</code></span><template v-else>—</template></td>
+            <td><span v-if="f.step" class="insights-chip"><code>{{ f.step }}</code></span><template v-else>—</template></td>
             <td class="insights-failures__message">{{ f.message ?? '—' }}</td>
-            <td><span class="insights-chip" :title="f.runId"><code>{{ f.runId }}</code></span></td>
+            <td><span class="insights-chip"><code>{{ f.runId }}</code></span></td>
           </tr>
         </template>
       </KestrelUiTable>
@@ -50,6 +45,10 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .insights-failures__kind {
+    color: var(--k-text-secondary);
+  }
+
   .insights-failures__message {
     min-width: 16rem;
     overflow-wrap: anywhere;

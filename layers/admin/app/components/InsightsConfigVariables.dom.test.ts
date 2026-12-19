@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsConfigVariables from './InsightsConfigVariables.vue'
@@ -28,7 +28,9 @@ describe('InsightsConfigVariables', () => {
 
     expect(pill(rows[1]!).attributes('data-variant')).toBe('info')
     expect(rows[1]!.text()).toContain(en['insights.default'])
-    expect(pill(rows[1]!).attributes('title')).toBe(en['insights.defaultHint'])
+    expect(pill(rows[1]!).attributes('title')).toBeUndefined()
+    expect(pill(rows[1]!).attributes('tabindex')).toBe('0')
+    expect(pill(rows[0]!).attributes('tabindex')).toBeUndefined()
 
     expect(pill(rows[2]!).attributes('data-variant')).toBe('danger')
     expect(rows[2]!.text()).toContain(en['insights.notSet'])
@@ -108,12 +110,14 @@ describe('InsightsConfigVariables', () => {
     const fromPreset: InsightsConfigVariable[] = [
       { path: 'dependencies.render', type: 'enum', required: false, secret: false, set: false, status: 'default', source: 'preset', default: 'background' },
     ]
-    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: fromPreset } })
+    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: fromPreset }, attachTo: document.body })
     const row = wrapper.findAll('tbody tr')[0]!
     const pill = row.get('.insights-config__status .ui-badge')
 
     expect(pill.attributes('data-variant')).toBe('info')
     expect(row.text()).toContain('Default · Preset')
-    expect(pill.attributes('title')).toBe('Value the Preset supplies')
+    await pill.trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'))
+    wrapper.unmount()
   })
 })

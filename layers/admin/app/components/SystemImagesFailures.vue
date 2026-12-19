@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import type { ImagesFailedVariant } from '#kestrel-admin/types/api'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
-const { t, lang } = useT()
+const { t } = useT()
 
-const { formatDateTime } = useAdminFormat()
-function absolute(ms: number): string { return formatDateTime(ms) }
-function relative(ms: number): string { return humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -30,12 +25,12 @@ function relative(ms: number): string { return humanizeRelativeTime(ms, lang.val
           <template #body>
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
               <td>
-                <NuxtLink class="images-failures__media" to="/admin/media" :title="f.mediaId">{{ f.mediaId }}</NuxtLink>
+                <NuxtLink class="images-failures__media" to="/admin/media">{{ f.mediaId }}</NuxtLink>
               </td>
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">{{ f.error ?? '—' }}</td>
-              <td class="images-failures__when" :title="absolute(f.updatedAt)">{{ relative(f.updatedAt) }}</td>
+              <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" /></td>
             </tr>
           </template>
         </KestrelUiTable>

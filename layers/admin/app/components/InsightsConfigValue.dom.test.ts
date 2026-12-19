@@ -32,12 +32,12 @@ describe('InsightsConfigValue', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('renders a short value without a copy button and keeps the full text in title', async () => {
+  it('renders a short value without a copy button and without a native title', async () => {
     const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ value: 'short' }) } })
 
     const text = wrapper.get('.insights-value__text')
     expect(text.text()).toBe('"short"')
-    expect(text.attributes('title')).toBe('"short"')
+    expect(text.attributes('title')).toBeUndefined()
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
@@ -45,7 +45,7 @@ describe('InsightsConfigValue', () => {
     const long = 'x'.repeat(200)
     const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ value: long }) } })
 
-    expect(wrapper.get('.insights-value__text').attributes('title')).toBe(JSON.stringify(long))
+    expect(wrapper.get('.insights-value__text').text()).toBe(JSON.stringify(long))
     expect(wrapper.get('button').attributes('aria-label')).toBe((en['insights.copyValue'] ?? '').replace('{path}', 'a.b'))
   })
 
@@ -61,7 +61,6 @@ describe('InsightsConfigValue', () => {
 
     const text = wrapper.get('.insights-value__text')
     expect(text.text()).toBe(JSON.stringify(value))
-    expect(text.attributes('title')).toBe(JSON.stringify(value))
     expect(text.findAll('wbr').length).toBeGreaterThan(2)
     expect(text.html()).toContain('authn.<wbr>confirmPassword')
   })

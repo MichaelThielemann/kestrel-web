@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { DeadEvent, EventsQueueStatus } from '#kestrel-admin/types/api'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { eventsRetryAll, eventsRetryOne } from '#kestrel-admin/actions/system'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '../utils/validation-text'
@@ -90,9 +88,6 @@ function retryOne(event: DeadEvent) {
   })
 }
 
-const { formatDateTime } = useAdminFormat()
-function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -122,15 +117,18 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         </div>
         <div class="events__stat">
           <span class="events__stat-label">{{ t('events.oldestPending') }}</span>
-          <span class="events__stat-value" :title="absolute(status.oldestPendingAt)">{{ relative(status.oldestPendingAt) }}</span>
+          <span class="events__stat-value"><KestrelUiRelativeTime :at="status.oldestPendingAt" inline /></span>
         </div>
         <div class="events__stat">
           <span class="events__stat-label">{{ t('events.worker') }}</span>
           <span class="events__stat-value">
             {{ status.worker.running ? t('events.workerRunning') : t('events.workerStopped') }}
-            <span v-if="status.worker.lastTickAt !== null" :title="absolute(status.worker.lastTickAt)">
-              ({{ t('events.lastTick', { at: relative(status.worker.lastTickAt) }) }})
-            </span>
+            <template v-if="status.worker.lastTickAt !== null">
+              ·
+              <KestrelUiRelativeTime :at="status.worker.lastTickAt" inline>
+                <template #default="{ relative }">{{ t('events.lastTick', { at: relative }) }}</template>
+              </KestrelUiRelativeTime>
+            </template>
           </span>
         </div>
       </div>
@@ -162,9 +160,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               <td class="events__mono">{{ event.pipeline || '—' }}</td>
               <td class="events__mono">{{ event.runId || '—' }}</td>
               <td>{{ event.attempts }}</td>
-              <td class="events__error" :title="event.error">{{ event.error }}</td>
-              <td :title="absolute(event.availableAt)">{{ relative(event.availableAt) }}</td>
-              <td :title="absolute(event.createdAt)">{{ relative(event.createdAt) }}</td>
+              <td class="events__error">{{ event.error }}</td>
+              <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
+              <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
               <td class="ui-table__col--actions">
                 <div class="ui-table__actions">
                   <KestrelUiButton

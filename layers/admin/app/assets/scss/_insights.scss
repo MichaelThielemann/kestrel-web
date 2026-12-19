@@ -27,6 +27,15 @@
   border-style: dashed;
 }
 
+#{$root} .insights-chip--highlight {
+  border-color: var(--k-accent);
+  color: var(--k-accent);
+}
+
+#{$root} .insights-step-chip {
+  cursor: default;
+}
+
 #{$root} :where(.insights-num) {
   white-space: nowrap;
   text-align: right;

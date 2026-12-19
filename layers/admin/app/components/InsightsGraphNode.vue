@@ -39,7 +39,10 @@ const triggerLabel = computed(() => {
       <footer class="insights-graph-node__meta">
         <span v-if="data.module?.steps.length">{{ t(data.module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: data.module.steps.length }) }}</span>
         <span v-if="data.counts.config">{{ t('insights.graph.config', { count: data.counts.config }) }}</span>
-        <span v-if="data.counts.errors" :title="t('insights.graph.errorsHint')">{{ t(data.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: data.counts.errors }) }}</span>
+        <KestrelUiTooltip v-if="data.counts.errors" touch>
+          <span class="nodrag nopan insights-graph-node__errors" tabindex="0">{{ t(data.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: data.counts.errors }) }}</span>
+          <template #content>{{ t('insights.graph.errorsHint') }}</template>
+        </KestrelUiTooltip>
         <span v-if="data.module?.eventHook" class="insights-graph-node__badge">{{ t('insights.graph.eventHook') }}</span>
       </footer>
     </template>
@@ -142,6 +145,11 @@ const triggerLabel = computed(() => {
       line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
       margin-top: auto;
+    }
+
+    &__errors {
+      text-decoration: underline dotted;
+      text-underline-offset: var(--k-space-4);
     }
 
     &__badge {

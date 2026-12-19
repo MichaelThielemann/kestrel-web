@@ -114,7 +114,7 @@ describe('PageHistory restore confirmation', () => {
     const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlocksShown']))
     const items = [...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])]
     expect(items.map((item) => item.textContent)).toEqual([`Hero – ${long}`, 'Hero – Old offer'])
-    expect(items[0]?.getAttribute('title')).toBe(`Hero – ${long}`)
+    expect(items.some((item) => item.hasAttribute('title'))).toBe(false)
   })
 
   it('says what a draft version does to a live page: offline with its files, a moved parent and a field of every language', async () => {

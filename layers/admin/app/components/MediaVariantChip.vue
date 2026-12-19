@@ -1,31 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
-import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { useT } from '#kestrel-admin/composables/useT'
-import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
+import { useVariantChipText } from '#kestrel-admin/composables/useVariantChipText'
 
 const props = defineProps<{ state: 'pending' | 'failed'; stalled?: boolean; done?: number; total?: number }>()
-const { t } = useT()
-const capabilities = useCapabilities()
 
 const modifier = computed(() => (props.state === 'pending' && props.stalled ? 'stalled' : props.state))
 const icon = computed<IconName>(() => (props.state === 'failed' ? 'triangle-alert' : 'clock'))
-const canRetry = computed(() => canRetryVariants(capabilities))
-const fullText = computed(() => {
-  if (props.state === 'failed') return t(canRetry.value ? 'media.tile.variantsFailedRetry' : 'media.tile.variantsFailedAsk')
-  if (props.stalled) return t('media.tile.variantsStalled')
-  return t('media.tile.variantsPending', { done: props.done ?? 0, total: props.total ?? 0 })
-})
-const shortText = computed(() => {
-  if (props.state === 'failed') return t('media.tile.variantsFailedShort')
-  if (props.stalled) return t('media.tile.variantsStalledShort')
-  return `${props.done ?? 0}/${props.total ?? 0}`
-})
+const { fullText, shortText } = useVariantChipText(() => props)
 </script>
 
 <template>
-  <span class="media-variant-chip" :class="`media-variant-chip--${modifier}`" :title="fullText">
+  <span class="media-variant-chip" :class="`media-variant-chip--${modifier}`">
     <KestrelUiIcon :name="icon" :size="14" aria-hidden="true" />
     <span class="media-variant-chip__text" aria-hidden="true">{{ shortText }}</span>
     <span class="media-variant-chip__full">{{ fullText }}</span>

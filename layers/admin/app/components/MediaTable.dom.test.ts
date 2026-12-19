@@ -213,7 +213,7 @@ describe('MediaTable folder column', () => {
     expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('Folder')
     expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').text()).toBe('brand › 2026')
     expect(wrapper.get('[data-test="row-file-top-file"] .media-table__folder').text()).toBe('All media')
-    expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder').attributes('title')).toBe('brand › 2026')
+    expect(wrapper.find('[title]').exists()).toBe(false)
     expect(wrapper.get('[data-test="row-file-nested-file"] .media-table__folder-line').text()).toBe('brand › 2026')
   })
 

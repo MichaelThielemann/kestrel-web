@@ -126,14 +126,14 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <template v-else>
           <td>
             <span class="media-table__name">{{ item.file.filename }}</span>
-            <span v-if="showFolder" class="media-table__folder-line" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span>
+            <span v-if="showFolder" class="media-table__folder-line"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
           </td>
-          <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder" :title="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
+          <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
           <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><template v-else>—</template></td>
@@ -165,7 +165,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row:focus-visible > td:first-child { box-shadow: inset var(--k-focus-width) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__row:focus-visible > td:last-child { box-shadow: inset calc(-1 * var(--k-focus-width)) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__folder,
-.media-table__folder-line { display: block; direction: rtl; text-align: left; max-inline-size: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-table__folder-line { display: block; max-inline-size: 24rem; overflow-wrap: anywhere; }
 .media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__name { overflow-wrap: anywhere; }
 .media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); }

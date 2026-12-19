@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
 import type { RestoreTarget } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
@@ -123,10 +122,8 @@ function confirmRestore() {
   if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
-const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
-function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
+const { formatDateTimeZone, formatSize } = useAdminFormat()
 function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -140,9 +137,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         {{ t('replication.restoreDone', { generation: restoreResult.generation, at: absoluteWithZone(restoreResult.at), file: restoreResult.file }) }}
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning" :title="status.pendingRestore ?? undefined">
+      <KestrelUiAlert v-if="status.pendingRestore || note !== null" class="replication__note" variant="warning">
         <template v-if="note !== null" #title>{{ t('replication.noteTitle') }}</template>
-        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }}</p>
+        <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code>{{ status.pendingRestore }}</code></p>
         <KestrelReplicationNote v-if="note !== null" :note="note" />
       </KestrelUiAlert>
 
@@ -153,15 +150,15 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         </div>
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.lastSync') }}</span>
-          <span class="replication__stat-value" :title="absolute(status.lastSyncAt)">{{ relative(status.lastSyncAt) }}</span>
+          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastSyncAt" inline /></span>
         </div>
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.lastSnapshot') }}</span>
-          <span class="replication__stat-value" :title="absolute(status.lastSnapshotAt)">{{ relative(status.lastSnapshotAt) }}</span>
+          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastSnapshotAt" inline /></span>
         </div>
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.lastCheckpoint') }}</span>
-          <span class="replication__stat-value" :title="absolute(status.lastCheckpointAt)">{{ relative(status.lastCheckpointAt) }}</span>
+          <span class="replication__stat-value"><KestrelUiRelativeTime :at="status.lastCheckpointAt" inline /></span>
         </div>
         <div class="replication__stat">
           <span class="replication__stat-label">{{ t('replication.walBytes') }}</span>
@@ -207,7 +204,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           </template>
           <template #body>
             <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
-              <td :title="absolute(p.at)">{{ relative(p.at) }}</td>
+              <td><KestrelUiRelativeTime :at="p.at" /></td>
               <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
               <td>{{ p.generation }}</td>
               <td class="ui-table__col--actions">

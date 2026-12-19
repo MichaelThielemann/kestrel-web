@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import ReferenceList from './ReferenceList.vue'
 
@@ -17,7 +17,7 @@ describe('KestrelUiReferenceList', () => {
     const links = wrapper.findAll('a.ui-reference-list__chip')
     expect(links.map((a) => a.text())).toEqual(['Startseite', 'Test', 'Kontakt'])
     expect(links.map((a) => a.attributes('href'))).toEqual(['/admin/pages/p1', '/admin/pages/p2', '/admin/pages/p3'])
-    expect(links[0]?.attributes('title')).toBe('Startseite')
+    expect(links[0]?.attributes('title')).toBeUndefined()
   })
 
   it('collapses entries past the limit into a count', async () => {
@@ -34,11 +34,14 @@ describe('KestrelUiReferenceList', () => {
   })
 
   it('puts a label in the same flow as the chips and names the hidden entries in the count', async () => {
-    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, label: 'Used on', extra: 3 } })
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, label: 'Used on', extra: 3 }, attachTo: document.body })
 
     expect(wrapper.get('ul').element.firstElementChild?.textContent).toBe('Used on')
     const more = wrapper.get('.ui-reference-list__more')
     expect(more.text()).toBe(en['refs.referencedByMore'].replace('{n}', '5'))
-    expect(more.attributes('title')).toBe('Test, Kontakt')
+    expect(more.attributes('title')).toBeUndefined()
+    await more.get('[tabindex="0"]').trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Test, Kontakt'))
+    wrapper.unmount()
   })
 })

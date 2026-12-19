@@ -291,7 +291,8 @@ describe('CollectionEditor', () => {
 
     const save = wrapper.get('button[type="submit"]')
     expect(save.attributes('disabled')).toBeDefined()
-    expect(save.attributes('title')).toBe(en['editor.noChangesToSave'])
+    expect(save.attributes('title')).toBeUndefined()
+    expect(save.element.parentElement?.getAttribute('tabindex')).toBe('0')
     const describedBy = save.attributes('aria-describedby') ?? ''
     expect(wrapper.get(`#${describedBy}`).text()).toBe(en['editor.noChangesToSave'])
 

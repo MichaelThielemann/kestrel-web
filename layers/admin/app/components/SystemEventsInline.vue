@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import type { EventDeliveryStatus } from '#kestrel-admin/types/api'
-import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
-import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const { t, lang } = useT()
+const { t } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
@@ -59,9 +57,6 @@ onUnmounted(() => {
 
 const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
-const { formatDateTime } = useAdminFormat()
-function absolute(ms: number | null): string { return ms === null ? '—' : formatDateTime(ms) }
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 </script>
 
 <template>
@@ -76,9 +71,9 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <dt>{{ t('events.failedInline') }}</dt>
         <dd>{{ status.dead }}</dd>
         <dt>{{ t('events.since') }}</dt>
-        <dd :title="absolute(status.since)">{{ relative(status.since) }}</dd>
+        <dd><KestrelUiRelativeTime :at="status.since" inline /></dd>
         <dt>{{ t('events.lastFailure') }}</dt>
-        <dd :title="absolute(status.lastDeadAt)">{{ relative(status.lastDeadAt) }}</dd>
+        <dd><KestrelUiRelativeTime :at="status.lastDeadAt" inline /></dd>
       </dl>
 
       <p class="events-inline__hint">

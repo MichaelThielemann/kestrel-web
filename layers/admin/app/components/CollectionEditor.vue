@@ -212,15 +212,16 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     <KestrelEditorUnsupported v-else :editor="editorType" />
 
     <div v-if="actions" class="editor__actions">
-      <KestrelUiButton
-        type="submit"
-        variant="primary"
-        icon="check"
-        :loading="saving"
-        :disabled="!canSave"
-        :title="canSave ? undefined : t('editor.noChangesToSave')"
-        :aria-describedby="canSave ? undefined : noChangesId"
-      >{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
+        <KestrelUiButton
+          type="submit"
+          variant="primary"
+          icon="check"
+          :loading="saving"
+          :disabled="!canSave"
+          :aria-describedby="canSave ? undefined : noChangesId"
+        >{{ t('common.save') }}</KestrelUiButton>
+      </KestrelUiDisabledHint>
       <KestrelUiButton type="button" variant="secondary" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
       <span :id="noChangesId" class="editor__hint">{{ t('editor.noChangesToSave') }}</span>
     </div>

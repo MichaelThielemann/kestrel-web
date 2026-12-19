@@ -100,21 +100,24 @@ describe('BlockTree', () => {
 
     expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Text', 'Text', 'Text'])
     expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.text())).toEqual(['Intro', 'Fresh spring offers'])
-    expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.attributes('title'))).toEqual(['Intro', 'Fresh spring offers'])
+    expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.attributes('title'))).toEqual([undefined, undefined])
     expect(wrapper.find(`button[aria-label="${moveDownLabel(1, 'Text – Intro')}"]`).exists()).toBe(true)
     expect(wrapper.find(`button[aria-label="${moveUpLabel(2, 'Text – Fresh spring offers')}"]`).exists()).toBe(true)
     expect(wrapper.find(`button[aria-label="${moreLabel(3, 'Text')}"]`).exists()).toBe(true)
   })
 
-  it('keeps the full text of a shortened excerpt in its title', async () => {
+  it('offers the full text of a shortened excerpt in a tooltip on the row', async () => {
     const ctx = createCtx()
     ctx.byName = { ...ctx.byName, text: { name: 'text', label: 'Text', fields: { heading: { type: 'text', required: false, unique: false } } } }
     const long = 'The quick brown fox jumps over the lazy dog again and again'
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [{ id: 't1', type: 'text', props: { heading: long } }], selectedId: null, ctx, root: true } })
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [{ id: 't1', type: 'text', props: { heading: long } }], selectedId: null, ctx, root: true }, attachTo: document.body })
 
     const excerpt = wrapper.get('.block-tree__node-excerpt')
     expect(excerpt.text()).toBe('The quick brown fox jumps over the lazy…')
-    expect(excerpt.attributes('title')).toBe(long)
+    expect(excerpt.attributes('title')).toBeUndefined()
+    await wrapper.get('.block-tree__node-label').trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(long))
+    wrapper.unmount()
   })
 
   it('reads only this browser\'s copy when the picker opens and pastes from the picker through the clipboard', async () => {

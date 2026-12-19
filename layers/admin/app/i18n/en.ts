@@ -1702,7 +1702,6 @@ export const en = {
   'insights.colKey': 'Key',
   'insights.colRemaining': 'Remaining',
   'insights.colResetAt': 'Reset at',
-  'insights.optionalSuffix': '(optional)',
   'insights.eventHookBadge': 'event hook',
   'insights.atomicScopeBadge': 'atomic scope',
   'insights.pipelines.atomic': 'Atomic group: every step commits together, or none does',

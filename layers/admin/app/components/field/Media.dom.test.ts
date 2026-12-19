@@ -565,6 +565,7 @@ describe('field/Media order of a multiple field', () => {
     await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', 'f2.jpg', 'f3.jpg']))
     await wrapper.get('li[data-key="f3"] [data-sort="up"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f1', 'f3', 'f2']])
+    wrapper.unmount()
   })
 
   it('moves a file by pointer drag', async () => {
@@ -580,6 +581,7 @@ describe('field/Media order of a multiple field', () => {
     await grip.trigger('pointermove', { pointerId: 1, clientY: 70 })
     await grip.trigger('pointerup', { pointerId: 1, clientY: 70 })
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f2', 'f1', 'f3']])
+    wrapper.unmount()
   })
 
   it('moves on the ids of the model while a file could not be loaded, so hidden entries keep their place', async () => {
@@ -593,6 +595,7 @@ describe('field/Media order of a multiple field', () => {
     expect(names(wrapper)).toEqual(['f1.jpg', 'f2.jpg'])
     await wrapper.get('li[data-key="f2"] [data-sort="up"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f2', 'f1', 'f9']])
+    wrapper.unmount()
   })
 
   it('names a file that cannot be found with the same words wherever it moves, and marks its row', async () => {
@@ -607,6 +610,7 @@ describe('field/Media order of a multiple field', () => {
     expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
     await row.get('[data-sort="down"]').trigger('click')
     expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.moved'], { label: en['field.media.notFound'], pos: 3, total: 3 }))
+    wrapper.unmount()
   })
 
   it('keeps the set order when the picker confirms again, adding new files at the end', async () => {
@@ -624,6 +628,7 @@ describe('field/Media order of a multiple field', () => {
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toBeDefined())
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f3', 'f1', 'f4']])
+    wrapper.unmount()
   })
 
   it('shows no sorting for a disabled field or a single file field', async () => {
@@ -636,5 +641,7 @@ describe('field/Media order of a multiple field', () => {
     const single = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(names(single)).toEqual(['f1.jpg']))
     expect(single.find('[data-sort="grip"]').exists()).toBe(false)
+    disabled.unmount()
+    single.unmount()
   })
 })
