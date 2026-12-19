@@ -33,11 +33,38 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Normal: Story = {};
-export const Open: Story = {
-  play: ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>("input")?.focus();
+const openList = ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  canvasElement.querySelector<HTMLElement>(".ui-combobox__trigger")?.click();
+};
+export const Open: Story = { play: openList };
+export const OpenSearched: Story = {
+  play: async ({ canvasElement }) => {
+    openList({ canvasElement });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const input = document.querySelector<HTMLInputElement>(".ui-combobox__search-input");
+    if (input) {
+      input.value = "se";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   },
 };
+export const OpenNoResults: Story = {
+  args: { options: [] },
+  play: openList,
+};
+export const OpenGroups: Story = {
+  args: {
+    options: [
+      { value: "about", label: "Über uns", group: "Seiten" },
+      { value: "contact", label: "Kontakt", group: "Seiten" },
+      { value: "press", label: "Pressemitteilung 2026", group: "Artikel", hint: "Entwurf" },
+      { value: "jobs", label: "Karriere" },
+    ],
+  },
+  play: openList,
+};
+export const OpenLoading: Story = { args: { loading: true }, play: openList };
+export const OpenLoadFailed: Story = { args: { loadFailed: true }, play: openList };
 export const Hover: Story = { parameters: forced("hover") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Empty: Story = {
@@ -52,6 +79,7 @@ export const Empty: Story = {
   }),
 };
 export const Multiple: Story = { args: { multiple: true, selected: [PAGES[0], PAGES[1]] } };
+export const MultipleOpen: Story = { args: { multiple: true, selected: [PAGES[0], PAGES[1]] }, play: openList };
 export const MultipleEmpty: Story = {
   args: { multiple: true, selected: [] },
   render: (args) => ({

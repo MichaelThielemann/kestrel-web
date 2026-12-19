@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { selectOptionLabels } from '../../utils/__fixtures__/select'
 import FieldRichtext from './Richtext.vue'
 
 async function mountField(field: FieldDef) {
@@ -16,19 +17,19 @@ async function mountField(field: FieldDef) {
   return wrapper
 }
 
-const blockOptions = (wrapper: Awaited<ReturnType<typeof mountField>>) => wrapper.findAll('.ui-rt-toolbar select option').map((option) => option.text())
-const labels = (wrapper: Awaited<ReturnType<typeof mountField>>) => wrapper.findAll('.ui-rt-toolbar button').map((button) => button.attributes('aria-label'))
+const blockOptions = (wrapper: Awaited<ReturnType<typeof mountField>>) => selectOptionLabels(wrapper.get('.ui-rt-toolbar [role="combobox"]').element)
+const labels = (wrapper: Awaited<ReturnType<typeof mountField>>) => wrapper.findAll('.ui-rt-toolbar button:not([role="combobox"])').map((button) => button.attributes('aria-label'))
 
 describe('field/Richtext options', () => {
   it('limits the editor to the headings and formats of the field', async () => {
     const wrapper = await mountField({ type: 'richtext', options: { headings: [2, 3], formats: ['bold', 'link'] } })
-    expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
+    expect(await blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
     expect(labels(wrapper)).toEqual(['Bold', 'Link', 'Internal link', 'Clear formatting'])
   })
 
   it('keeps the full editor for a field without options', async () => {
     const wrapper = await mountField({ type: 'richtext' })
-    expect(blockOptions(wrapper)).toHaveLength(7)
+    expect(await blockOptions(wrapper)).toHaveLength(7)
     expect(labels(wrapper)).toContain('Highlight')
   })
 })

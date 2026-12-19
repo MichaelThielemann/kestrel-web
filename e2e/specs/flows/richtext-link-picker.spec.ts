@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -12,33 +13,34 @@ test("the internal link picker keeps the chosen record readable next to its stat
   await treeBlock(page, "Fließtext").click();
   await page.getByRole("button", { name: "Interner Link" }).click();
   const collection = page.getByRole("combobox", { name: "Sammlung" });
-  await expect(collection.locator("option:checked")).toHaveText("Sammlung wählen…");
-  await collection.selectOption({ label: "Seiten" });
-  await page.getByRole("combobox", { name: "Einträge suchen…" }).click();
+  await expect(collection).toHaveText("Sammlung wählen…");
+  await chooseOption(page, collection, "Seiten");
+  const record = page.getByRole("combobox", { name: "Einträge suchen…" });
+  await record.click();
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
 
-  const input = page.getByRole("combobox", { name: "Einträge suchen…" });
-  await expect(input).toHaveValue("Unveröffentlichter Entwurf");
-  const width = await input.evaluate((element) => element.getBoundingClientRect().width);
-  expect(width).toBeGreaterThanOrEqual(56);
+  await expect(record).toContainText("Unveröffentlichter Entwurf");
   const anchor = page.locator(".ui-link-internal .ui-combobox__anchor");
   const fit = await anchor.evaluate((element) => {
     const box = element.getBoundingClientRect();
-    const toggle = element.querySelector("button:last-of-type")?.getBoundingClientRect();
+    const trigger = element.querySelector(".ui-combobox__trigger")?.getBoundingClientRect();
+    const clear = element.querySelector(".ui-combobox__icon")?.getBoundingClientRect();
     const hint = element.querySelector(".ui-combobox__hint");
+    const inside = (rect: DOMRect | undefined) => rect !== undefined && rect.left >= box.left && rect.right <= box.right;
     return {
       contained: element.scrollWidth <= element.clientWidth,
-      toggleInside: toggle !== undefined && toggle.left >= box.left && toggle.right <= box.right,
+      triggerInside: inside(trigger),
+      clearInside: inside(clear),
       hintComplete: hint !== null && hint.scrollWidth <= hint.clientWidth,
     };
   });
-  expect(fit).toEqual({ contained: true, toggleInside: true, hintComplete: true });
-  const toggleBox = await page.getByRole("button", { name: "Optionen ein-/ausblenden" }).boundingBox();
+  expect(fit).toEqual({ contained: true, triggerInside: true, clearInside: true, hintComplete: true });
+  const clearBox = await page.getByRole("button", { name: "Auswahl aufheben" }).boundingBox();
   const applyBox = await page.getByRole("button", { name: "Übernehmen" }).boundingBox();
-  expect(toggleBox).not.toBeNull();
+  expect(clearBox).not.toBeNull();
   expect(applyBox).not.toBeNull();
-  if (toggleBox !== null && applyBox !== null) {
-    const separate = toggleBox.x + toggleBox.width <= applyBox.x || applyBox.x + applyBox.width <= toggleBox.x || toggleBox.y + toggleBox.height <= applyBox.y || applyBox.y + applyBox.height <= toggleBox.y;
+  if (clearBox !== null && applyBox !== null) {
+    const separate = clearBox.x + clearBox.width <= applyBox.x || applyBox.x + applyBox.width <= clearBox.x || clearBox.y + clearBox.height <= applyBox.y || applyBox.y + applyBox.height <= clearBox.y;
     expect(separate).toBe(true);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -151,7 +153,7 @@ test("the link button on an internal link opens the internal panel with its targ
   await expect(internalButton).toHaveAttribute("aria-pressed", "true");
   await expect(internalButton).toHaveAttribute("aria-controls", (await panel.getAttribute("id")) ?? "");
   await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
-  await expect(panel.locator("input.ui-combobox__input")).toHaveValue("Über uns");
+  await expect(panel.getByRole("combobox", { name: "Einträge suchen…" })).toContainText("Über uns");
 
   await page.getByRole("button", { name: "Link entfernen" }).click();
   await expect(editor.locator('a[href^="kestrel:"]')).toHaveCount(0);
@@ -166,7 +168,7 @@ test("Escape in the internal panel closes an open list first and the panel after
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
   const panel = page.locator(".ui-rt-toolbar__link--internal");
-  await panel.getByRole("button", { name: "Optionen ein-/ausblenden" }).click();
+  await panel.getByRole("combobox", { name: "Einträge suchen…" }).click();
   await expect(page.locator(".ui-combobox__content")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".ui-combobox__content")).toHaveCount(0);

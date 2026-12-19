@@ -7,6 +7,7 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { useSchema } from '../../composables/useSchema'
 import { en } from '#kestrel-admin/i18n/en'
 import { viewOnlyKey } from '../../composables/useViewOnly'
+import { chooseOption, selectOptionLabels } from '../../utils/__fixtures__/select'
 import FieldMounts from './Mounts.vue'
 
 const field = boundaryCast<FieldDef>({ type: 'mounts', label: 'Collection addresses', options: { collections: ['blog'] } }, 'json')
@@ -41,13 +42,13 @@ describe('field/Mounts', () => {
     unregisterAll.push(registerEndpoint('/api/admin/blog', { method: 'GET', handler: () => ({ items: [], total: entries }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(FieldMounts, { props: { field, name: 'Collection addresses', locale: 'de', modelValue: value } })
-    await vi.waitFor(() => expect(wrapper.findAll('option').length).toBe(2))
+    await vi.waitFor(() => expect(wrapper.find('[role="combobox"]').exists()).toBe(true))
     return wrapper
   }
 
   it('offers the top level and every page but the home page with its path, and shows an example address and how many addresses a change moves', async () => {
     const wrapper = await mounted({ blog: 'p1' })
-    expect(wrapper.findAll('option').map((option) => option.text())).toEqual(['Top level (no page)', 'Journal (/journal)'])
+    expect(await selectOptionLabels(wrapper.get('[role="combobox"]').element)).toEqual(['Top level (no page)', 'Journal (/journal)'])
     expect(wrapper.get('label').text()).toBe('Blog')
     expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /journal/entry-title')
     await vi.waitFor(() => expect(wrapper.get('.ui-field__hint').text()).toBe('A change moves 24 addresses.'))
@@ -59,10 +60,10 @@ describe('field/Mounts', () => {
   it('puts the instruction under the legend, then the select, the example address and the count, in that order', async () => {
     const wrapper = await mounted({ blog: 'p1' })
     await vi.waitFor(() => expect(wrapper.find('.ui-field__hint').exists()).toBe(true))
-    const order = ['.field-mounts__intro', 'select', '.field-mounts__path', '.ui-field__hint'].map((selector) => wrapper.get(selector).element)
+    const order = ['.field-mounts__intro', '[role="combobox"]', '.field-mounts__path', '.ui-field__hint'].map((selector) => wrapper.get(selector).element)
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(wrapper.get('.field-mounts__intro').text()).toBe(en['field.mounts.hint'])
-    const described = wrapper.get('select').attributes('aria-describedby')?.split(' ') ?? []
+    const described = wrapper.get('[role="combobox"]').attributes('aria-describedby')?.split(' ') ?? []
     expect(described).toEqual(expect.arrayContaining([wrapper.get('.field-mounts__intro').attributes('id'), wrapper.get('.field-mounts__path').attributes('id'), wrapper.get('.ui-field__hint').attributes('id')]))
     wrapper.unmount()
   })
@@ -77,9 +78,9 @@ describe('field/Mounts', () => {
   it('assigns a page, and the top level as null', async () => {
     const wrapper = await mounted(null)
     expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /entry-title')
-    await wrapper.get('select').setValue('p1')
+    await chooseOption(wrapper.get('[role="combobox"]').element, 'Journal (/journal)')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: 'p1' }])
-    await wrapper.get('select').setValue('')
+    await chooseOption(wrapper.get('[role="combobox"]').element, 'Top level (no page)')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: null }])
     wrapper.unmount()
   })
@@ -98,7 +99,7 @@ describe('field/Mounts', () => {
     const wrapper = await mountSuspended(Host)
     await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe('Journal (/journal)'))
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
-    expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['field.mounts.hint'])
     expect(wrapper.text()).not.toContain(en['field.mounts.movesAll'])
     wrapper.unmount()

@@ -2,6 +2,7 @@ import { idOf } from "../../support/api.ts";
 import { save } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -17,7 +18,7 @@ test("a translation created from the copied content is published under its own a
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Deutsche Seite");
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English page");
     await page.getByRole("textbox", { name: "Slug" }).fill("translation");
-    await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Veröffentlicht" });
+    await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
     await save(page);
 
     const response = await visitor.get("/en/translation");

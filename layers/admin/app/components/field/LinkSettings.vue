@@ -1,34 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import UiButton from '../ui/Button.vue'
-import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiPopover from '../ui/Popover.vue'
 import type { LinkType } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const TYPE_KEYS: Record<LinkType, string> = {
-  internal: 'field.link.type_internal',
-  external: 'field.link.type_url',
-  email: 'field.link.type_email',
-  tel: 'field.link.type_phone',
-}
-
-const props = defineProps<{
+defineProps<{
   currentType: LinkType
-  allowed: LinkType[]
   disabled?: boolean
   active?: boolean
   lang?: string
 }>()
 
-const typeModel = defineModel<LinkType>('type', { required: true })
 const hash = defineModel<string>('hash', { required: true })
 const label = defineModel<string>('label', { required: true })
 
 const { t } = useT()
 const open = ref(false)
-const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype, label: t(TYPE_KEYS[ltype]) })))
 </script>
 
 <template>
@@ -45,14 +34,6 @@ const typeOptions = computed(() => props.allowed.map((ltype) => ({ value: ltype,
         :aria-label="t('field.link.settings')"
       />
     </template>
-
-    <UiButtonGroup
-      v-if="allowed.length > 1"
-      v-model="typeModel"
-      :options="typeOptions"
-      :disabled="disabled"
-      :aria-label="t('field.link.link_type')"
-    />
 
     <UiTextInput
       v-if="currentType === 'internal'"

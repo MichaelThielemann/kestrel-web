@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { compileString } from 'sass'
+import { describe, expect, it } from 'vitest'
+
+const SCSS_DIR = fileURLToPath(new URL('../../assets/scss/', import.meta.url))
+
+function selectStyles(): string {
+  const source = readFileSync(fileURLToPath(new URL('./Select.vue', import.meta.url)), 'utf8')
+  const block = /<style lang="scss">([\s\S]*?)<\/style>/.exec(source)?.[1] ?? ''
+  return compileString(block.replace(/'\.\.\/\.\.\/assets\/scss\/([^']+)'/g, `'${SCSS_DIR}$1'`), { loadPaths: [SCSS_DIR] }).css
+}
+
+function comboboxStyles(): string {
+  return compileString("@use 'scope' as *;\n@use 'combobox';\n#{$root} { @include combobox.ui-combobox; }", { loadPaths: [SCSS_DIR] }).css
+}
+
+function rule(css: string, selector: string): string {
+  const at = css.indexOf(`${selector} {`)
+  return at === -1 ? '' : css.slice(at, css.indexOf('}', at))
+}
+
+describe('the lists of select and combobox', () => {
+  const select = selectStyles()
+  const combobox = comboboxStyles()
+
+  it('stack above a dialog, so a field inside a dialog can open its list', () => {
+    expect(rule(select, '.ui-select__content')).toContain('z-index: var(--k-z-popover)')
+    expect(rule(combobox, '.ui-combobox__content')).toContain('z-index: var(--k-z-popover)')
+  })
+
+  it('are never narrower than their field and never wider than the viewport', () => {
+    expect(rule(select, '.ui-select__content')).toContain('min-inline-size: var(--reka-select-trigger-width)')
+    expect(rule(select, '.ui-select__content')).toContain('max-inline-size: calc(100vw')
+    expect(rule(combobox, '.ui-combobox__content')).toContain('max-inline-size: calc(100vw')
+  })
+
+  it('fill the viewport width on a phone', () => {
+    expect(select).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-select__content\s*\{\s*inline-size: calc\(100vw/)
+    expect(combobox).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: calc\(100vw/)
+  })
+
+  it('scroll within the viewport when there are many options', () => {
+    expect(rule(select, '.ui-select__viewport')).toContain('overflow-y: auto')
+    expect(rule(select, '.ui-select__content')).toContain('--reka-select-content-available-height')
+    expect(rule(combobox, '.ui-combobox__list')).toContain('overflow-y: auto')
+  })
+})

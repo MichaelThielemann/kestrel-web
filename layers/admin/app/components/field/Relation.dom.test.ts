@@ -63,7 +63,7 @@ describe('field/Relation as the parent picker', () => {
     wrapper.unmount()
   })
 
-  it('disables the picker, its input and its frame while the form is disabled', async () => {
+  it('disables the picker and its frame while the form is disabled', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
     await useSchema().load()
@@ -71,7 +71,7 @@ describe('field/Relation as the parent picker', () => {
       props: { field, name: 'parent', locale: 'de', modelValue: null, disabled: true },
       global: { provide: { [editorFormContextKey]: editing('about') } },
     })
-    expect(wrapper.get('input').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.ui-combobox__trigger').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 

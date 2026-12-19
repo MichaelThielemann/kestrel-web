@@ -2,10 +2,8 @@
 import { computed, ref, watch, nextTick, useId } from 'vue'
 import UiBadge from './Badge.vue'
 import UiIcon from './Icon.vue'
-import {
-  ComboboxRoot, ComboboxAnchor, ComboboxInput, ComboboxTrigger, ComboboxCancel,
-  ComboboxPortal, ComboboxContent, ComboboxViewport, ComboboxItem, ComboboxItemIndicator,
-} from 'reka-ui'
+import ComboboxList from './ComboboxList.vue'
+import { PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import type { FieldOption } from '../../utils/field-component'
 import { reorder } from '../../utils/reorder'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -23,6 +21,7 @@ const props = withDefaults(
     placeholder?: string
     disabled?: boolean
     inputId?: string
+    ariaLabel?: string
     invalid?: boolean
     warning?: boolean
     describedby?: string
@@ -34,64 +33,60 @@ const props = withDefaults(
 const model = defineModel<string | string[] | null>()
 const emit = defineEmits<{ search: [term: string] }>()
 
-const query = ref('')
+const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
 
-const rootModel = computed<string | string[] | undefined>({
-  get: () => (props.multiple
-    ? (Array.isArray(model.value) ? model.value : [])
-    : (typeof model.value === 'string' ? model.value : undefined)),
-  set: (v) => { model.value = props.multiple ? ((v) ?? []) : (typeof v === 'string' ? v : null) },
-})
+const open = ref(false)
+const query = ref('')
+const list = ref<{ focus: () => void } | null>(null)
 
-function labelFor(id: string): string {
-  return props.selected.find((s) => s.value === id)?.label
-    ?? props.options.find((o) => o.value === id)?.label
-    ?? id
-}
-const displayValue = (id: unknown) => (typeof id === 'string' ? labelFor(id) : '')
+const chosen = computed<string[]>(() => (Array.isArray(model.value) ? model.value : typeof model.value === 'string' ? [model.value] : []))
+const current = computed(() => (!props.multiple && typeof model.value === 'string'
+  ? (props.selected.find((s) => s.value === model.value) ?? props.options.find((o) => o.value === model.value) ?? { value: model.value, label: model.value })
+  : undefined))
 
-const currentLabel = computed(() => (!props.multiple && typeof model.value === 'string' ? labelFor(model.value) : null))
-
-const hintId = useId()
 const loadErrorId = useId()
-const searching = ref(false)
-const currentPlaceholder = computed(() => !props.multiple && !searching.value && typeof model.value === 'string'
-  && props.selected.find((s) => s.value === model.value)?.placeholder === true)
-const currentHint = computed(() => {
-  if (props.multiple || searching.value || typeof model.value !== 'string') return undefined
-  const id = model.value
-  return (props.selected.find((s) => s.value === id) ?? props.options.find((o) => o.value === id))?.hint
-})
-const inputDescribedby = computed(() => [props.describedby, currentHint.value ? hintId : undefined, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined)
+const triggerDescribedby = computed(() => [props.describedby, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined)
+const showsPlaceholder = computed(() => !current.value || current.value.placeholder === true)
+const triggerText = computed(() => current.value?.label ?? (props.multiple && props.selected.length ? '' : (props.placeholder ?? '')))
 
-watch(currentLabel, (lbl) => {
-  searching.value = false
-  if (lbl != null) query.value = lbl
+watch(open, (isOpen) => {
+  query.value = ''
+  if (isOpen) emit('search', '')
+})
+watch(query, (term) => {
+  if (open.value) emit('search', term)
 })
 
-function onInput(term: string) {
-  query.value = term
-  searching.value = term !== currentLabel.value
-  if (!searching.value) return
-  emit('search', term)
+function pick(value: string) {
+  if (!props.multiple) {
+    model.value = value
+    open.value = false
+    return
+  }
+  model.value = chosen.value.includes(value) ? chosen.value.filter((v) => v !== value) : [...chosen.value, value]
 }
 
-function onFocus() {
-  if (!query.value.trim()) emit('search', '')
+function clear() {
+  model.value = props.multiple ? [] : null
 }
-function focusInput() {
-  const el = input.value?.$el
-  if (el instanceof HTMLElement) el.focus()
+
+function focusSearch(event: Event) {
+  event.preventDefault()
+  void nextTick(() => list.value?.focus())
 }
+
+function openFromKey(event: KeyboardEvent) {
+  if (props.disabled || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
+  event.preventDefault()
+  open.value = true
+}
+
 function removeChip(id: string) {
   if (Array.isArray(model.value)) model.value = model.value.filter((v) => v !== id)
 }
 
-const { t } = useT()
-
 const chips = ref<HTMLElement | null>(null)
-const input = ref<{ $el?: unknown } | null>(null)
 const liveMessage = ref('')
 
 watch(() => props.loadFailed, (failed) => {
@@ -131,105 +126,106 @@ function moveChip(from: number, to: number) {
 </script>
 
 <template>
-  <ComboboxRoot
-    v-model="rootModel"
-    :multiple="multiple"
-    :disabled="disabled"
-    ignore-filter
-    reset-model-value-on-clear
-    :open-on-click="true"
-    :open-on-focus="true"
-    class="ui-combobox"
-  >
-    <ComboboxAnchor class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :aria-invalid="invalid || undefined">
-      <ul v-if="multiple && selected.length" ref="chips" class="ui-combobox__chips" role="list" @dragleave="onDragLeave">
-        <li
-          v-for="(s, i) in selected"
-          :key="s.value"
-          class="ui-combobox__chip"
-          :class="{ 'is-drop-target': overIndex === i && dragIndex !== i, 'is-dragging': dragIndex === i }"
-          :draggable="!disabled"
-          @dragstart="onDragStart(i, $event)"
-          @dragenter="onDragEnter(i)"
-          @dragover.prevent="onDragEnter(i)"
-          @drop.prevent="onDrop(i)"
-          @dragend="onDragEnd"
-        >
-          <button
-            type="button"
-            draggable="false"
-            class="ui-combobox__chip-move"
-            :aria-label="t('combobox.move_earlier', { label: s.label })"
-            :disabled="disabled || i === 0"
-            @click="moveChip(i, i - 1)"
-          ><UiIcon name="chevron-left" :size="14" /></button>
-          <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
-          <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
-          <button
-            type="button"
-            draggable="false"
-            class="ui-combobox__chip-move"
-            :aria-label="t('combobox.move_later', { label: s.label })"
-            :disabled="disabled || i === selected.length - 1"
-            @click="moveChip(i, i + 1)"
-          ><UiIcon name="chevron-right" :size="14" /></button>
-          <button
-            type="button"
-            draggable="false"
-            class="ui-combobox__chip-remove"
-            :aria-label="t('combobox.remove', { label: s.label })"
-            :disabled="disabled"
-            @click="removeChip(s.value)"
-          ><UiIcon name="x" :size="14" /></button>
-        </li>
-      </ul>
-      <ComboboxInput
-        :id="inputId"
-        ref="input"
-        class="ui-combobox__input"
-        :class="{ 'ui-combobox__input--placeholder': currentPlaceholder }"
-        :model-value="query"
-        :placeholder="placeholder"
-        :display-value="multiple ? undefined : displayValue"
-        :disabled="disabled"
-        :aria-invalid="invalid || undefined"
-        :aria-describedby="inputDescribedby"
-        :required="required || undefined"
-        @update:model-value="onInput"
-        @focus="onFocus"
-      />
-      <UiBadge v-if="currentHint" :id="hintId" class="ui-combobox__hint" @click="focusInput">{{ currentHint }}</UiBadge>
-      <ComboboxCancel v-if="!multiple && !disabled && typeof model === 'string'" class="ui-combobox__icon" :aria-label="t('combobox.clear')"><UiIcon name="x" :size="14" /></ComboboxCancel>
-      <slot name="suffix" />
-      <ComboboxTrigger class="ui-combobox__icon" :aria-label="t('combobox.toggle_options')"><UiIcon name="chevron-down" :size="14" /></ComboboxTrigger>
-    </ComboboxAnchor>
-
-    <ComboboxPortal :to="portalTarget">
-      <ComboboxContent class="ui-combobox__content" position="popper" :side-offset="4" :collision-padding="8">
-        <ComboboxViewport class="ui-combobox__viewport">
-          <p v-if="loading" class="ui-combobox__note">{{ t('combobox.loading') }}</p>
-          <p v-else-if="loadFailed" class="ui-combobox__note ui-combobox__note--error">{{ t('combobox.load_failed') }}</p>
-          <p v-else-if="!options.length" class="ui-combobox__note">{{ t('combobox.no_results') }}</p>
-          <ComboboxItem
-            v-for="o in options"
-            :key="o.value"
-            :value="o.value"
-            class="ui-combobox__item"
-            :aria-label="o.hint ? `${o.label} ${o.hint}` : undefined"
+  <PopoverRoot v-model:open="open">
+    <PopoverAnchor as-child>
+      <div class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :aria-invalid="invalid || undefined">
+        <ul v-if="multiple && selected.length" ref="chips" class="ui-combobox__chips" role="list" @dragleave="onDragLeave">
+          <li
+            v-for="(s, i) in selected"
+            :key="s.value"
+            class="ui-combobox__chip"
+            :class="{ 'is-drop-target': overIndex === i && dragIndex !== i, 'is-dragging': dragIndex === i }"
+            :draggable="!disabled"
+            @dragstart="onDragStart(i, $event)"
+            @dragenter="onDragEnter(i)"
+            @dragover.prevent="onDragEnter(i)"
+            @drop.prevent="onDrop(i)"
+            @dragend="onDragEnd"
           >
-            <span class="ui-combobox__option">
-              <span>{{ o.label }}</span>{{ ' ' }}
-              <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
-            </span>
-            <ComboboxItemIndicator class="ui-combobox__check"><UiIcon name="check" :size="14" /></ComboboxItemIndicator>
-          </ComboboxItem>
-        </ComboboxViewport>
-      </ComboboxContent>
-    </ComboboxPortal>
+            <button
+              type="button"
+              draggable="false"
+              class="ui-combobox__chip-move"
+              :aria-label="t('combobox.move_earlier', { label: s.label })"
+              :disabled="disabled || i === 0"
+              @click="moveChip(i, i - 1)"
+            ><UiIcon name="chevron-left" :size="14" /></button>
+            <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
+            <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
+            <button
+              type="button"
+              draggable="false"
+              class="ui-combobox__chip-move"
+              :aria-label="t('combobox.move_later', { label: s.label })"
+              :disabled="disabled || i === selected.length - 1"
+              @click="moveChip(i, i + 1)"
+            ><UiIcon name="chevron-right" :size="14" /></button>
+            <button
+              type="button"
+              draggable="false"
+              class="ui-combobox__chip-remove"
+              :aria-label="t('combobox.remove', { label: s.label })"
+              :disabled="disabled"
+              @click="removeChip(s.value)"
+            ><UiIcon name="x" :size="14" /></button>
+          </li>
+        </ul>
+        <PopoverTrigger as-child>
+          <button
+            :id="inputId"
+            type="button"
+            role="combobox"
+            class="ui-combobox__trigger"
+            :disabled="disabled"
+            :aria-label="ariaLabel"
+            :aria-invalid="invalid || undefined"
+            :aria-required="required || undefined"
+            :aria-describedby="triggerDescribedby"
+            @keydown="openFromKey"
+          >
+            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }">{{ triggerText }}</span>
+            <UiBadge v-if="current?.hint" class="ui-combobox__hint">{{ current.hint }}</UiBadge>
+            <UiIcon name="chevron-down" :size="14" class="ui-combobox__chevron" />
+          </button>
+        </PopoverTrigger>
+        <button
+          v-if="!multiple && !disabled && typeof model === 'string'"
+          type="button"
+          class="ui-combobox__icon"
+          :aria-label="t('combobox.clear')"
+          @click="clear"
+        ><UiIcon name="x" :size="14" /></button>
+        <slot name="suffix" />
+      </div>
+    </PopoverAnchor>
+
+    <PopoverPortal :to="portalTarget">
+      <PopoverContent
+        class="ui-combobox__content"
+        align="start"
+        :side-offset="4"
+        :collision-padding="8"
+        :aria-label="t('combobox.options')"
+        @open-auto-focus="focusSearch"
+      >
+        <ComboboxList
+          ref="list"
+          v-model:query="query"
+          :options="options"
+          :chosen="chosen"
+          :multiple="multiple"
+          :loading="loading"
+          :load-failed="loadFailed"
+          :count="chosen.length"
+          @pick="pick"
+          @clear="clear"
+        />
+      </PopoverContent>
+    </PopoverPortal>
 
     <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon :name="noticeIcon.error" :size="14" />{{ t('combobox.load_failed') }}</p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
-  </ComboboxRoot>
+  </PopoverRoot>
 </template>
 
 <style lang="scss">

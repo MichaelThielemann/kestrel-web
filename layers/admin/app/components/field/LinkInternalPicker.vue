@@ -88,6 +88,7 @@ const readOnlyText = computed(() => {
       :multiple="false"
       :disabled="disabled || !collection"
       :input-id="inputId"
+      :aria-label="t('field.linkPicker.searchRecords')"
       :invalid="invalid"
       :describedby="describedby"
       :required="required"

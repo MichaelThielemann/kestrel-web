@@ -127,7 +127,7 @@ function openInternalPanel() {
   pickCollection.value = parsed?.collection ?? null
   pickRecordId.value = parsed?.id ?? null
   linkInternalOpen.value = true
-  focusPanel(() => internalPanel.value, 'select, input')
+  focusPanel(() => internalPanel.value, '[role="combobox"], input')
 }
 
 function toggleLink() {

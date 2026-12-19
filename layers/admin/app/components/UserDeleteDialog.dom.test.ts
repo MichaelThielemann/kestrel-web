@@ -1,11 +1,11 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, User } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
+import { chooseOption, selectOptionLabels } from '../utils/__fixtures__/select'
 import UserDeleteDialog from './UserDeleteDialog.vue'
 
 const doomed: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0 }
@@ -21,13 +21,8 @@ const retired: User = { id: 'u3', username: 'retired', roles: ['editor'], active
 
 const users = [doomed, berta, retired]
 
-function selects(): HTMLSelectElement[] {
-  return [...document.body.querySelectorAll<HTMLSelectElement>('select')]
-}
-
-function setSelectValue(select: HTMLSelectElement, value: string) {
-  select.value = value
-  select.dispatchEvent(new Event('change', { bubbles: true }))
+function selects(): HTMLElement[] {
+  return [...document.body.querySelectorAll<HTMLElement>('[role="combobox"]')]
 }
 
 function clickDelete() {
@@ -64,7 +59,7 @@ describe('UserDeleteDialog', () => {
 
     await vi.waitFor(() => expect(selects().length).toBe(1))
     expect(document.body.textContent).toContain(en['users.deleteKeepsContent'])
-    expect(selects()[0]?.value).toBe('anonymize')
+    expect(selects()[0]?.textContent?.trim()).toBe(en['users.deleteAnonymize'])
 
     clickDelete()
     await vi.waitFor(() => expect(receivedBody).not.toBeNull())
@@ -85,12 +80,10 @@ describe('UserDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(selects().length).toBe(1))
-    setSelectValue(selects()[0]!, 'transfer')
-    await nextTick()
+    await chooseOption(selects()[0]!, en['users.deleteTransfer'])
 
     await vi.waitFor(() => expect(selects().length).toBe(2))
-    const targetOptions = [...selects()[1]!.querySelectorAll<HTMLOptionElement>('option:not([disabled])')].map((option) => option.value)
-    expect(targetOptions).toEqual(['u2'])
+    expect(await selectOptionLabels(selects()[1]!)).toEqual(['berta'])
 
     clickDelete()
     await vi.waitFor(() => expect(receivedBody).not.toBeNull())
@@ -110,8 +103,7 @@ describe('UserDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(selects().length).toBe(1))
-    setSelectValue(selects()[0]!, 'transfer')
-    await nextTick()
+    await chooseOption(selects()[0]!, en['users.deleteTransfer'])
     await vi.waitFor(() => expect(selects().length).toBe(2))
 
     clickDelete()

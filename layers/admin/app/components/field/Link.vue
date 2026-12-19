@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiButton from '../ui/Button.vue'
+import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiIcon from '../ui/Icon.vue'
 import LinkInternalPicker from './LinkInternalPicker.vue'
@@ -14,6 +15,13 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const ALL: LinkType[] = ['external', 'email', 'tel', 'internal']
+const SEGMENT_ORDER: LinkType[] = ['internal', 'external', 'email', 'tel']
+const TYPE_KEYS: Record<LinkType, string> = {
+  internal: 'field.link.type_internal',
+  external: 'field.link.type_url',
+  email: 'field.link.type_email',
+  tel: 'field.link.type_phone',
+}
 
 const { t } = useT()
 const viewOnly = useViewOnly()
@@ -34,11 +42,20 @@ const internalCollections = computed(() => {
 const { currentType, typeModel, url, email, tel, label, collection, recordId, hash } = useLinkField(model, allowed)
 
 const hasSettings = computed(() => hasExtras(model.value))
+const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value.includes(ltype)).map((ltype) => ({ value: ltype, label: t(TYPE_KEYS[ltype]) })))
 </script>
 
 <template>
   <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
+      <UiButtonGroup
+        v-if="typeOptions.length > 1 && !viewOnly"
+        v-model="typeModel"
+        class="ui-link__type"
+        :options="typeOptions"
+        :disabled="disabled"
+        :aria-label="t('field.link.link_type')"
+      />
       <div class="ui-link__row">
         <div v-if="currentType === 'external'" class="ui-link__text-wrap">
           <UiTextInput
@@ -60,11 +77,9 @@ const hasSettings = computed(() => hasExtras(model.value))
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
-              v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
               :current-type="currentType"
-              :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
               :lang="lang"
@@ -90,11 +105,9 @@ const hasSettings = computed(() => hasExtras(model.value))
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
-              v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
               :current-type="currentType"
-              :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
               :lang="lang"
@@ -120,11 +133,9 @@ const hasSettings = computed(() => hasExtras(model.value))
             ><UiIcon name="x" :size="14" /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
-              v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
               :current-type="currentType"
-              :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
               :lang="lang"
@@ -146,11 +157,9 @@ const hasSettings = computed(() => hasExtras(model.value))
           <template #suffix>
             <LinkSettings
               v-if="!viewOnly"
-              v-model:type="typeModel"
               v-model:hash="hash"
               v-model:label="label"
               :current-type="currentType"
-              :allowed="allowed"
               :disabled="disabled"
               :active="hasSettings"
               :lang="lang"
@@ -167,6 +176,10 @@ const hasSettings = computed(() => hasExtras(model.value))
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
+  .ui-link__type {
+    inline-size: 100%;
+    margin-block-end: var(--k-space-6);
+  }
   .ui-link__row {
     display: flex;
   }

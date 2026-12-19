@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
+import {
+  SelectRoot, SelectTrigger, SelectPortal, SelectContent, SelectViewport, SelectItem, SelectItemText, SelectItemIndicator,
+} from 'reka-ui'
 import UiIcon from './Icon.vue'
+import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { nextTabbable } from '../../utils/next-tabbable'
 
 defineOptions({ inheritAttrs: false })
 
@@ -15,16 +20,88 @@ const props = withDefaults(
 )
 
 const model = defineModel<string | null>()
-const showsPlaceholder = computed(() => !!props.placeholder && (model.value === null || model.value === undefined || model.value === ''))
+const attrs = useAttrs()
+const { target: portalTarget } = useAdminPortal()
+
+const EMPTY_KEY = '\u0000empty'
+
+const hasEmptyOption = computed(() => props.options.some((o) => o.value === ''))
+const rootValue = computed<string | undefined>(() => {
+  const v = model.value
+  if (v === null || v === undefined) return undefined
+  if (v === '') return hasEmptyOption.value ? EMPTY_KEY : undefined
+  return v
+})
+const items = computed(() => props.options.map((o) => ({ ...o, key: o.value === '' ? EMPTY_KEY : o.value })))
+const chosen = computed(() => items.value.find((o) => o.key === rootValue.value))
+const showsPlaceholder = computed(() => !chosen.value && !!props.placeholder)
+
+function onUpdate(key: unknown) {
+  if (typeof key !== 'string') return
+  model.value = key === EMPTY_KEY ? '' : key
+}
+
+const triggerAttrs = computed(() => {
+  const { required: _required, ...rest } = attrs
+  return rest
+})
+const isRequired = computed(() => attrs.required === true || attrs.required === '' || attrs.required === 'true')
+
+const open = ref(false)
+const trigger = ref<{ $el?: unknown } | null>(null)
+let tabBackwards: boolean | null = null
+
+function onContentKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Tab') return
+  const option = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[role="option"]') : null
+  const key = option?.dataset.key
+  if (key !== undefined && option?.getAttribute('aria-disabled') !== 'true') onUpdate(key)
+  tabBackwards = event.shiftKey
+  open.value = false
+}
+
+function onCloseAutoFocus(event: Event) {
+  if (tabBackwards === null) return
+  const backwards = tabBackwards
+  tabBackwards = null
+  const el = trigger.value?.$el
+  if (!(el instanceof HTMLElement)) return
+  event.preventDefault()
+  ;(nextTabbable(el, backwards) ?? el).focus()
+}
 </script>
 
 <template>
   <span class="ui-select" :class="{ 'ui-select--slim': slim }">
-    <select v-model="model" :disabled="disabled" class="ui-select__field" :class="{ 'ui-select__field--placeholder': showsPlaceholder }" v-bind="$attrs">
-      <option v-if="placeholder" :value="model === '' ? '' : null" disabled>{{ placeholder }}</option>
-      <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
-    </select>
-    <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
+    <SelectRoot v-model:open="open" :model-value="rootValue" :disabled="disabled" :required="isRequired" @update:model-value="onUpdate">
+      <SelectTrigger
+        class="ui-select__field"
+        :class="{ 'ui-select__field--placeholder': showsPlaceholder }"
+        ref="trigger"
+        aria-haspopup="listbox"
+        v-bind="triggerAttrs"
+      >
+        <span class="ui-select__value">{{ chosen?.label ?? placeholder ?? '' }}</span>
+        <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
+      </SelectTrigger>
+      <SelectPortal :to="portalTarget">
+        <SelectContent
+          class="ui-select__content"
+          position="popper"
+          :side-offset="4"
+          :collision-padding="8"
+          @keydown.capture="onContentKeydown"
+          @close-auto-focus="onCloseAutoFocus"
+        >
+          <SelectViewport class="ui-select__viewport">
+            <SelectItem v-for="o in items" :key="o.key" :value="o.key" :data-key="o.key" class="ui-select__item">
+              <SelectItemText>{{ o.label }}</SelectItemText>
+              <SelectItemIndicator class="ui-select__check"><UiIcon name="check" :size="14" /></SelectItemIndicator>
+            </SelectItem>
+          </SelectViewport>
+        </SelectContent>
+      </SelectPortal>
+    </SelectRoot>
   </span>
 </template>
 
@@ -45,43 +122,87 @@ const showsPlaceholder = computed(() => !!props.placeholder && (model.value === 
   }
   .ui-select__field {
     @include mixins.input-base;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--k-space-6);
     width: 100%;
-    appearance: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: start;
     font-family: inherit;
-
-    padding-right: calc(var(--k-space-8) + var(--k-icon-sm) + var(--k-space-6));
     cursor: pointer;
 
     &:disabled {
       cursor: not-allowed;
     }
   }
-  .ui-select__field--placeholder:not(:disabled) {
-    color: var(--k-text-muted);
+  .ui-select__value {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .ui-select__field--placeholder option {
-    color: var(--k-text);
+  .ui-select__field--placeholder:not(:disabled) .ui-select__value {
+    color: var(--k-text-muted);
   }
   .ui-select--slim .ui-select__field {
     @include mixins.input-slim;
-    padding-right: calc(var(--k-space-6) + var(--k-icon-sm) + var(--k-space-6));
-  }
-  .ui-select--slim .ui-select__icon {
-    right: var(--k-space-6);
+    width: auto;
   }
   .ui-select__icon {
-    position: absolute;
-    top: 50%;
-    right: var(--k-space-8);
-    transform: translateY(-50%);
-    pointer-events: none;
+    flex: none;
     color: var(--k-text-secondary);
   }
-  .ui-select:has(.ui-select__field:disabled) .ui-select__icon {
+  .ui-select__field:disabled .ui-select__icon {
     color: var(--k-disabled-text);
+  }
+  .ui-select__content {
+    z-index: var(--k-z-popover);
+    min-inline-size: var(--reka-select-trigger-width);
+    max-inline-size: calc(100vw - 2 * var(--k-space-8));
+    max-block-size: min(20rem, var(--reka-select-content-available-height, 20rem));
+    overflow: hidden;
+    background: var(--k-bg-surface);
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    box-shadow: var(--k-shadow-popover);
+
+    @media (max-width: 30rem) {
+      inline-size: calc(100vw - 2 * var(--k-space-8));
+    }
+  }
+  .ui-select__viewport {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-line);
+    max-block-size: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--k-space-4);
+  }
+  .ui-select__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--k-space-8);
+    min-block-size: var(--k-h-control);
+    padding: 0 var(--k-space-8);
+    border-radius: var(--k-radius-sm);
+    color: var(--k-text);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    cursor: pointer;
+    user-select: none;
+    @include mixins.focus-ring;
+
+    &[data-highlighted] { background: var(--k-bg-subtle); }
+    &:active:not([data-disabled]) { background: var(--k-bg-active); }
+    &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
+    &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+  }
+  .ui-select__check {
+    flex: none;
+    color: var(--k-accent);
   }
 }
 </style>

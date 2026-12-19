@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { computed } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
+import { chooseOption } from '../utils/__fixtures__/select'
 import MediaLibrary from './MediaLibrary.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
@@ -105,7 +106,7 @@ describe('MediaLibrary use of each file', () => {
     const wrapper = await mountLibrary()
     await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 25)
     lookups = []
-    await wrapper.get(`select[aria-label="${en['list.perPage']}"]`).setValue('250')
+    await chooseOption(wrapper.get(`[role="combobox"][aria-label="${en['list.perPage']}"]`).element, '250')
     await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 201)
     expect(lookups.map((ids) => ids.length)).toEqual([200, 1])
   })
@@ -115,7 +116,7 @@ describe('MediaLibrary use of each file', () => {
     referrers = { f1: [page('p1')] }
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(2))
-    await wrapper.get('select[data-test="media-usage-filter"]').setValue('unused')
+    await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
 
     lookupFails = true
@@ -126,8 +127,8 @@ describe('MediaLibrary use of each file', () => {
     expect(wrapper.findAll('[data-test^="file-"]')).toHaveLength(0)
     expect(wrapper.find('.media-usage-mark--unused').exists()).toBe(false)
     expect(wrapper.get('[data-test="media-usage-failed"]').text()).toContain(en['media.usage.listFailed'])
-    expect(wrapper.get<HTMLSelectElement>('select[data-test="media-usage-filter"]').element.disabled).toBe(true)
-    expect(wrapper.get('select[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe('media-usage-failed')
+    expect(wrapper.get<HTMLButtonElement>('[data-test="media-usage-filter"]').element.disabled).toBe(true)
+    expect(wrapper.get('[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe('media-usage-failed')
   })
 
   it('reads the use again when the window regains focus', async () => {
@@ -187,17 +188,17 @@ describe('MediaLibrary use of each file', () => {
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(2))
 
-    const filter = wrapper.get<HTMLSelectElement>('select[data-test="media-usage-filter"]')
-    await filter.setValue('unused')
+    const filter = wrapper.get('[data-test="media-usage-filter"]').element
+    await chooseOption(filter, en['media.usage.filterUnused'])
     expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-count"]').text()).toBe(en['mediaToolbar.resultCountFilteredPlural'].replace('{shown}', '1').replace('{n}', '2'))
 
-    await filter.setValue('used')
+    await chooseOption(filter, en['media.usage.filterUsed'])
     expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(false)
 
-    await filter.setValue('all')
+    await chooseOption(filter, en['media.usage.filterAll'])
     expect(wrapper.findAll('[data-test^="file-"]')).toHaveLength(2)
     expect(lookups).toHaveLength(1)
   })
@@ -207,11 +208,11 @@ describe('MediaLibrary use of each file', () => {
     referrers = { f0: [page('p1')], f1: [page('p2')] }
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(25))
-    await wrapper.get('select[data-test="media-usage-filter"]').setValue('used')
+    await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUsed'])
 
     const count = wrapper.get('[data-test="media-count"]')
     expect(count.text()).toBe(en['mediaToolbar.resultCountFilteredPagePlural'].replace('{shown}', '2').replace('{n}', '25'))
-    expect(wrapper.get('select[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe(count.attributes('id'))
+    expect(wrapper.get('[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe(count.attributes('id'))
   })
 
   it('offers no use filter and no marks without the bulk lookup', async () => {

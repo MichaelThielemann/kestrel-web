@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import UiBadge from './Badge.vue'
+import UiButton from './Button.vue'
+import UiIcon from './Icon.vue'
+import type { FieldOption } from '../../utils/field-component'
+import { groupOptions } from '../../utils/option-groups'
+import { matchParts } from '../../utils/match-parts'
+import { useT } from '#kestrel-admin/composables/useT'
+
+const props = defineProps<{
+  options: FieldOption[]
+  chosen: string[]
+  multiple: boolean
+  loading: boolean
+  loadFailed: boolean
+  query: string
+  count: number
+}>()
+
+const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: [] }>()
+
+const { t } = useT()
+const uid = useId()
+const listId = `${uid}-list`
+
+const groups = computed(() => groupOptions(props.options))
+const flat = computed(() => groups.value.flatMap((g) => g.options))
+const ids = computed(() => new Map(flat.value.map((o, i) => [o.value, `${uid}-opt-${i}`])))
+const optionId = (value: string) => ids.value.get(value)
+const note = computed(() => (props.loading ? t('combobox.loading') : props.loadFailed ? t('combobox.load_failed') : !props.options.length ? t('combobox.no_results') : null))
+
+const activeValue = ref<string | null>(null)
+const search = ref<HTMLInputElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+
+function resetActive() {
+  const first = flat.value.find((o) => props.chosen.includes(o.value)) ?? flat.value[0]
+  activeValue.value = first?.value ?? null
+}
+watch(flat, () => {
+  if (!flat.value.some((o) => o.value === activeValue.value)) resetActive()
+}, { immediate: true })
+
+function move(step: number) {
+  if (!flat.value.length) return
+  const at = flat.value.findIndex((o) => o.value === activeValue.value)
+  const next = (at === -1 ? (step > 0 ? 0 : flat.value.length - 1) : at + step + flat.value.length) % flat.value.length
+  activeValue.value = flat.value[next]?.value ?? null
+  void nextTick(() => list.value?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' }))
+}
+
+function onInput(event: Event) {
+  if (event.target instanceof HTMLInputElement) emit('update:query', event.target.value)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowDown') move(1)
+  else if (event.key === 'ArrowUp') move(-1)
+  else if (event.key === 'Enter' && activeValue.value !== null) emit('pick', activeValue.value)
+  else return
+  event.preventDefault()
+}
+
+defineExpose({ focus: () => search.value?.focus() })
+</script>
+
+<template>
+  <div class="ui-combobox__panel">
+    <div class="ui-combobox__search">
+      <UiIcon name="search" :size="14" class="ui-combobox__search-icon" />
+      <input
+        ref="search"
+        type="text"
+        class="ui-combobox__search-input"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        :aria-controls="listId"
+        :aria-activedescendant="activeValue !== null ? optionId(activeValue) : undefined"
+        :aria-label="t('combobox.search')"
+        :placeholder="t('combobox.search')"
+        :value="query"
+        @input="onInput"
+        @keydown="onKeydown"
+      >
+    </div>
+    <div :id="listId" ref="list" class="ui-combobox__list" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="t('combobox.options')">
+      <p v-if="note" class="ui-combobox__note" :class="{ 'ui-combobox__note--error': loadFailed && !loading }" role="presentation">{{ note }}</p>
+      <template v-else>
+        <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
+          <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>
+          <div
+            v-for="o in g.options"
+            :id="optionId(o.value)"
+            :key="o.value"
+            class="ui-combobox__item"
+            :class="{ 'is-multiple': multiple }"
+            role="option"
+            :aria-selected="chosen.includes(o.value)"
+            :aria-label="o.hint ? `${o.label} ${o.hint}` : undefined"
+            :data-active="activeValue === o.value || undefined"
+            :data-state="chosen.includes(o.value) ? 'checked' : 'unchecked'"
+            @pointermove="activeValue = o.value"
+            @mousedown.prevent
+            @click="emit('pick', o.value)"
+          >
+            <span v-if="multiple" class="ui-combobox__box" aria-hidden="true"><UiIcon v-if="chosen.includes(o.value)" name="check" :size="12" /></span>
+            <span class="ui-combobox__option">
+              <span>
+                <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+              </span>{{ ' ' }}
+              <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
+            </span>
+            <UiIcon v-if="!multiple && chosen.includes(o.value)" name="check" :size="14" class="ui-combobox__check" aria-hidden="true" />
+          </div>
+        </div>
+      </template>
+    </div>
+    <div v-if="multiple" class="ui-combobox__foot">
+      <span class="ui-combobox__count">{{ t('combobox.selected_count', { count }) }}</span>
+      <UiButton type="button" size="sm" variant="secondary" :disabled="count === 0" @click="emit('clear')">{{ t('combobox.clear_all') }}</UiButton>
+    </div>
+  </div>
+</template>

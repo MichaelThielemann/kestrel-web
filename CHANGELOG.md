@@ -724,6 +724,17 @@
   each folder and below it, the open folder highlighted, and a plus button for a new folder. Dropping files or tiles on
   a row of the tree moves or uploads them into that folder. The picker dialog of a field has the same column. On a
   phone the column opens from a button above the grid.
+- `KestrelUiSelect` opens its options in a listbox popover instead of the browser's native list: 30 px options, the
+  chosen one in semibold with a check, tokens and dark mode, as wide as the field and as wide as the viewport on a
+  phone, scrollable within it. It keeps the native keyboard behaviour (arrows, Home and End, typing to jump, Enter,
+  Space, Escape and Tab) and its `v-model` and props. The field is a `button` with `role="combobox"` that carries the
+  attributes you pass; tests that drove the `<select>` element open the field and choose an option instead.
+- `KestrelUiCombobox` is a field with a search box in its popover instead of an input in the field. The popover
+  highlights the matching part of each label, lists options under the heading of their new `FieldOption.group`, and
+  shows the empty, loading and failed lines. A multiple selection shows a checkbox per option and a footer with the
+  count and "Clear all"; the chips stay reorderable.
+- The link field shows the link type (page, URL, email, phone) as a segmented control above the value instead of in
+  the settings popover, which keeps the anchor and the link text.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

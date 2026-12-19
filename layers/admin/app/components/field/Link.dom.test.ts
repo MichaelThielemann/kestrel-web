@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import type { FieldDef, LinkValue } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import Link from './Link.vue'
 
@@ -43,6 +43,55 @@ describe('field/Link language of the edited content', () => {
     const { wrapper, label } = await openSettings({ type: 'link' })
     expect(label).not.toBeNull()
     expect(document.body.querySelector('[lang]')).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('field/Link type segment', () => {
+  async function mountLink(field: FieldDef, modelValue: LinkValue | null = null) {
+    const wrapper = await mountSuspended(Link, { props: { field, name: 'Link', locale: 'en', modelValue }, attachTo: document.body })
+    return wrapper
+  }
+  const segment = (wrapper: Awaited<ReturnType<typeof mountLink>>) => wrapper.find(`[aria-label="${en['field.link.link_type']}"]`)
+
+  it('offers the link types as a segment above the value, the internal one first', async () => {
+    const wrapper = await mountLink({ type: 'link' }, { type: 'external', url: 'https://example.com' })
+    const items = segment(wrapper).findAll('button')
+    expect(items.map((b) => b.text())).toEqual([en['field.link.type_internal'], en['field.link.type_url'], en['field.link.type_email'], en['field.link.type_phone']])
+    expect(items.map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
+    const follows = segment(wrapper).element.compareDocumentPosition(wrapper.get('input').element) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect(follows).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it('switches the value input with the type', async () => {
+    const wrapper = await mountLink({ type: 'link' }, { type: 'external', url: 'https://example.com' })
+    expect(wrapper.get('input').attributes('type')).toBe('url')
+    await segment(wrapper).findAll('button')[2]?.trigger('click')
+    expect(wrapper.get('input').attributes('type')).toBe('email')
+    await segment(wrapper).findAll('button')[3]?.trigger('click')
+    expect(wrapper.get('input').attributes('type')).toBe('tel')
+    wrapper.unmount()
+  })
+
+  it('shows no segment when the field allows a single type', async () => {
+    const wrapper = await mountLink({ type: 'link', options: { types: ['email'] } })
+    expect(segment(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('lists only the allowed types', async () => {
+    const wrapper = await mountLink({ type: 'link', options: { types: ['tel', 'email'] } })
+    expect(segment(wrapper).findAll('button').map((b) => b.text())).toEqual([en['field.link.type_email'], en['field.link.type_phone']])
+    wrapper.unmount()
+  })
+
+  it('keeps the type out of the settings popover', async () => {
+    const wrapper = await mountLink({ type: 'link' }, { type: 'external', url: 'https://example.com' })
+    await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(document.body.querySelectorAll(`[aria-label="${en['field.link.link_type']}"]`)).toHaveLength(1)
+    expect(document.body.querySelector(`input[aria-label="${en['field.link.label_placeholder']}"]`)).not.toBeNull()
     wrapper.unmount()
   })
 })

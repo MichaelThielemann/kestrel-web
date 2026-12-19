@@ -60,7 +60,7 @@ describe('field Renderer and the component registry', () => {
   it.each([
     ['text', { type: 'text', label: 'Title', hint: 'Shown in the browser tab.' }, 'input'],
     ['number', { type: 'number', label: 'Count', hint: 'Shown in the browser tab.' }, 'input'],
-    ['choice as select', { type: 'choice', label: 'Kind', hint: 'Shown in the browser tab.', options: { choices: [{ value: 'a', label: 'A' }], display: 'select' } }, 'select'],
+    ['choice as select', { type: 'choice', label: 'Kind', hint: 'Shown in the browser tab.', options: { choices: [{ value: 'a', label: 'A' }], display: 'select' } }, '[role="combobox"]'],
   ] satisfies Array<[string, FieldDef, string]>)('shows the hint of a %s field and ties it to the input', async (_name, field, control) => {
     const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'title', locale: 'en', modelValue: null } })
     const hint = wrapper.get('.ui-field__hint')

@@ -11,6 +11,10 @@ const STATUS = [
   { label: "Archiviert", value: "archived" },
 ];
 
+const openList = ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  canvasElement.querySelector<HTMLElement>(".ui-select__field")?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+};
+
 const meta = {
   title: "Admin/UI/Select",
   component: Select,
@@ -41,6 +45,17 @@ export const Selected: Story = {
     },
     template: '<Select v-bind="args" v-model="value" aria-label="Status" />',
   }),
+};
+export const Open: Story = {
+  render: (args) => ({
+    components: { Select },
+    setup() {
+      const value = ref<string | null>("published");
+      return { args, value };
+    },
+    template: '<Select v-bind="args" v-model="value" aria-label="Status" />',
+  }),
+  play: openList,
 };
 export const Disabled: Story = { args: { disabled: true } };
 export const Slim: Story = { args: { slim: true } };
@@ -98,6 +113,11 @@ export const LongText: Story = {
 };
 export const ManyItems: Story = {
   args: { options: Array.from({ length: 40 }, (_, i) => ({ label: `Kategorie ${i + 1}`, value: `cat-${i + 1}` })), placeholder: "Kategorie wählen" },
+};
+
+export const ManyItemsOpen: Story = {
+  args: { options: Array.from({ length: 40 }, (_, i) => ({ label: `Kategorie ${i + 1}`, value: `cat-${i + 1}` })), placeholder: "Kategorie wählen" },
+  play: openList,
 };
 
 export const Matrix: Story = {

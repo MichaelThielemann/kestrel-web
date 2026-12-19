@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { save, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -10,11 +11,12 @@ async function createPage(page: Page, fields: { title: string; slug?: string; pa
   await page.goto("/admin/pages/new?locale=de");
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill(fields.title);
   if (fields.parent !== undefined) {
-    await page.getByRole("combobox", { name: "Übergeordnete Seite" }).fill(fields.parent);
+    await page.getByRole("combobox", { name: "Übergeordnete Seite" }).click();
+    await page.getByRole("combobox", { name: "Suchen" }).fill(fields.parent);
     await page.getByRole("option", { name: new RegExp(`^${fields.parent}`) }).first().click();
   }
   if (fields.slug !== undefined) await page.getByRole("textbox", { name: "Slug" }).fill(fields.slug);
-  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Veröffentlicht" });
+  await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
   const response = await save(page);
   expect(response.request().method()).toBe("POST");
   await expect(page.getByRole("heading", { level: 1, name: fields.title })).toBeVisible();

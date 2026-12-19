@@ -8,6 +8,8 @@ export interface FieldOption {
   hint?: string
   /** Marks a stand-in label (loading, not found, not loaded) that is not a record title; it is shown in a muted tone. */
   placeholder?: boolean
+  /** Heading the option is listed under in the open list; options without one come first, without a heading. */
+  group?: string
 }
 
 export interface FieldComponentProps {

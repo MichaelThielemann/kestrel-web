@@ -2,12 +2,13 @@ import { isRecord } from "../../support/api.ts";
 import { save } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
 test("a collection mounted in the settings is reachable under its page and keeps the mount when another locale saves", async ({ page, seed, adminApi, visitor }) => {
   await page.goto("/admin/system?tab=settings");
-  await page.getByRole("combobox", { name: "Blog" }).selectOption({ label: "Aktuelles (/aktuelles)" });
+  await chooseOption(page, page.getByRole("combobox", { name: "Blog" }), "Aktuelles (/aktuelles)");
   await save(page);
 
   expect((await visitor.get("/aktuelles/hallo")).status()).toBe(200);

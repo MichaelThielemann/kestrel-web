@@ -2,6 +2,7 @@ import { idOf } from "../../support/api.ts";
 import { save, submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -36,7 +37,7 @@ test("publishing a subpage in a locale where its parent has no slug is refused a
   await page.goto(`/admin/pages/${child}?locale=en`);
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Subpage");
   await page.getByRole("textbox", { name: "Slug" }).fill("subpage");
-  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Veröffentlicht" });
+  await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
   const response = await submitSave(page);
   expect(response.status()).toBe(400);
   const field = page.getByRole("combobox", { name: "Übergeordnete Seite" });

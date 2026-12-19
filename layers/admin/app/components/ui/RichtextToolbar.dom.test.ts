@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { RichtextFieldDefOptions } from '#kestrel-core/app/types/kestrel'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
+import { selectOptionLabels } from '../../utils/__fixtures__/select'
 import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
 
@@ -21,14 +22,14 @@ async function mountEditor(content: string, options?: Options) {
 }
 
 const buttonLabels = (wrapper: Awaited<ReturnType<typeof mountEditor>>['wrapper']) =>
-  wrapper.findAll('.ui-rt-toolbar button').map((button) => button.attributes('aria-label'))
+  wrapper.findAll('.ui-rt-toolbar button:not([role="combobox"])').map((button) => button.attributes('aria-label'))
 const blockOptions = (wrapper: Awaited<ReturnType<typeof mountEditor>>['wrapper']) =>
-  wrapper.findAll('.ui-rt-toolbar select option').map((option) => option.text())
+  selectOptionLabels(wrapper.get('.ui-rt-toolbar [role="combobox"]').element)
 
 describe('ui/Richtext toolbar without options', () => {
   it('offers the paragraph and H1 to H6', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
-    expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'])
+    expect(await blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'])
   })
 
   it('offers every mark, both link buttons, every block and no alignment', async () => {
@@ -57,12 +58,12 @@ describe('ui/Richtext toolbar groups', () => {
 describe('ui/Richtext toolbar with a restricted set', () => {
   it('offers only the paragraph and the listed heading levels', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { headings: [3, 2] })
-    expect(blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
+    expect(await blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 2', 'Heading 3'])
   })
 
   it('drops the block type menu when no heading is allowed', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { headings: [] })
-    expect(wrapper.find('.ui-rt-toolbar select').exists()).toBe(false)
+    expect(wrapper.find('.ui-rt-toolbar [role="combobox"]').exists()).toBe(false)
   })
 
   it('offers only the listed formats', async () => {

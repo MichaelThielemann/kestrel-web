@@ -103,7 +103,7 @@ function addAndFocus(parentId: string | null, slotName: string | null, type: str
   panel.showFields()
   let attempts = 0
   const tryFocus = () => {
-    const candidates = [...(fieldsPane.value?.querySelectorAll<HTMLElement>('input:not([type="hidden"]), textarea, select, [contenteditable="true"]') ?? [])]
+    const candidates = [...(fieldsPane.value?.querySelectorAll<HTMLElement>('input:not([type="hidden"]), textarea, button[role="combobox"], [contenteditable="true"]') ?? [])]
 
     const first = candidates.find((el) => !el.closest('.ui-rt-toolbar'))
     if (first) first.focus()

@@ -1212,12 +1212,16 @@ Kit inventory:
   carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a
   24 × 24 px click target; the caller's attributes stay on the input either way.
-- `Combobox.vue` — searchable single/multi select with reorderable selection. A `FieldOption` may carry a `hint`:
-  it shows as a `Badge` behind the label in the option list, on the chips of a multiple selection and next to the
-  input of a single choice, where it also describes the input. An option with a hint gets the accessible name
-  "label hint". The search is the caller's and matches labels only. With `loadFailed` set, an empty open list
-  shows "Could not load options" instead of "No results", and the same line stays below the closed field, is
-  announced through the live region and describes the input.
+- `Combobox.vue` — a field that opens a popover with a search box, an option list and, for a multiple selection, a
+  footer ("2 selected", "Clear all"). The field is a button with `role="combobox"` that shows the chosen option, or
+  the chips of a multiple selection, which stay reorderable. The search emits `search` with the typed term (and an
+  empty term when the popover opens); the match in each label is emphasised and the caller filters. Arrow keys move
+  the active option, Enter chooses it, Escape closes and returns the focus to the field. A `FieldOption` may carry a
+  `hint`: it shows as a `Badge` behind the label in the list, on the chips and on the field of a single choice. An
+  option with a hint gets the accessible name "label hint". A `group` lists the option under a heading; options
+  without one come first. With `loadFailed` set, an empty open list shows "Could not load options" instead of "No
+  results", and the same line stays below the closed field, is announced through the live region and describes the
+  field.
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the
@@ -1307,7 +1311,11 @@ Kit inventory:
   wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
   sorted by title; it loads titles for the first 20 pages only.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape.
-- `Select.vue` — native select styled like the other controls.
+- `Select.vue` — a dropdown field that opens a `role="listbox"` popover (30 px options, the chosen one in semibold
+  with a check). It keeps the keyboard behaviour of a native select: arrows, Home and End, typing to jump, Enter or
+  Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
+  field and fills the viewport width on a phone. `v-model` stays a plain string; an option whose value is the empty
+  string is allowed. Attributes (`id`, `aria-*`, `data-*`) land on the field button.
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
   `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
   show the current value (or `valueText`) beside the track.
@@ -1442,7 +1450,7 @@ mixins every rule in `assets/scss/` goes through:
 
 #### The portal host
 reka-ui teleports every overlay — `DialogPortal`, `DropdownMenuPortal`, `ContextMenuPortal`,
-`PopoverPortal`, `TooltipPortal`, `ComboboxPortal` and the portal inside `DatePickerContent` /
+`PopoverPortal`, `SelectPortal`, `TooltipPortal` and the portal inside `DatePickerContent` /
 `DateRangePickerContent` — and its default target is `document.body`, which is outside `.admin`. Scoping
 the stylesheet to the admin roots therefore left every overlay unstyled in a consumer app. The layout
 renders `KestrelUiPortalHost` (`components/ui/PortalHost.vue`) before anything else: one

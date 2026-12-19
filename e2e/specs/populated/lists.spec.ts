@@ -3,6 +3,7 @@ import { Api } from "../../support/api.ts";
 import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 import { NEEDLE_FILE, NEEDLE_PAGE, POPULATED_MEDIA, POPULATED_PAGES, seedPopulated } from "../../support/populated-seed.ts";
 
 const URL = `http://127.0.0.1:${EXTRA_PORTS.populated}`;
@@ -44,7 +45,7 @@ test("the page list shows one page of rows, pages through the rest and reads a l
   await page.getByRole("button", { name: "Zurück" }).click();
   await expect(page.getByText(`Seite 2 von 3 · ${total} gesamt`)).toBeVisible();
 
-  await page.getByRole("combobox", { name: "Pro Seite" }).selectOption({ label: "100" });
+  await chooseOption(page, page.getByRole("combobox", { name: "Pro Seite" }), "100");
   await expect(page.getByRole("row")).toHaveCount(total + 1);
   await expect(page.getByRole("row", { name: new RegExp(NEEDLE_PAGE) })).toBeVisible();
   await expect(page.getByText(`Seite 1 von 1 · ${total} gesamt`)).toBeVisible();
