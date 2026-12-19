@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { TECHNICAL_LINE } from '../../utils/api-failure'
+import { messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
 
-const props = defineProps<{ text: string }>()
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean }>(), { text: null, copyId: true })
 
-const parts = computed(() => {
-  const at = props.text.indexOf(TECHNICAL_LINE)
-  return at === -1 ? { message: props.text, technical: '' } : { message: props.text.slice(0, at), technical: props.text.slice(at + TECHNICAL_LINE.length) }
-})
+const message = computed(() => (props.text ? messageOf(props.text) : ''))
+const technical = computed(() => (props.text ? technicalOf(props.text) : []))
 </script>
 
 <template>
   <span class="ui-message-lines">
-    <span class="ui-message-lines__message">{{ parts.message }}</span>
-    <span v-if="parts.technical" class="ui-message-lines__technical">{{ parts.technical }}</span>
+    <span class="ui-message-lines__message">{{ message }}</span>
+    <span v-if="technical.length" class="ui-message-lines__technical">
+      <template v-for="(part, i) in technical" :key="part.text">
+        <span v-if="i > 0" class="ui-message-lines__sep"> · </span>
+        <span class="ui-message-lines__part">{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
+      </template>
+    </span>
   </span>
 </template>
 
@@ -27,7 +30,17 @@ const parts = computed(() => {
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
+  }
+
+  .ui-message-lines__part {
+    display: inline-block;
+    max-width: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .ui-message-lines__copy {
+    vertical-align: middle;
+    margin-inline-start: var(--k-space-2);
   }
 }
 </style>

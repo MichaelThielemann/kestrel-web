@@ -4,8 +4,9 @@ import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: string | null; undo?: HeldUndo | null }>()
+const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; undo?: HeldUndo | null }>()
 const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()
 
 const { t } = useT()

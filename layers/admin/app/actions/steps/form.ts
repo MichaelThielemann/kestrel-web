@@ -1,6 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, isAnsweredRefusal, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
+import { plainText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -117,14 +118,14 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     if (!form.validateAll()) {
       form.setFormError(deps.t('editor.fixPageFields'))
       out.failed = true
-      ctx.fail(form.formError())
+      ctx.fail(plainText(form.formError()))
     }
 
     const n = form.validateBlocks()
     if (n > 0) {
       form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
       out.failed = true
-      ctx.fail(form.formError())
+      ctx.fail(plainText(form.formError()))
     }
   })
 }
@@ -163,7 +164,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const { code, retryable, message, details } = failure
     const { t } = deps
     const errorId = isAnsweredRefusal(failure) ? undefined : (failure.requestId ?? failure.runId)
-    const setFormError = (text: string) => form.setFormError(failureText(t, text, failure, { save: true }), 'error', errorId)
+    const setFormError = (text: string) => form.setFormError(failureDisplay(t, text, failure, { save: true }), 'error', errorId)
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return
@@ -233,7 +234,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       form.setFormError(text, 'error', errorId)
       return
     }
-    const hint = errorId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
+    const hint = errorIdOf(failure) ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
     form.setFormError(t('error.withHint', { message: withoutFinalPeriod(text), hint: t(hint) }), 'error', errorId)
   })
 }
@@ -247,6 +248,6 @@ export function formRevealError<I extends { form: EditFormPort }>(): ActionStep<
 export function formOutcome<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.outcome', (ctx) => {
     const { form } = ctx.input
-    if (saveOutcome(ctx, 'form.outcome').failed) ctx.fail(form.formError() || 'editor.saveFailed', { step: 'form.outcome' })
+    if (saveOutcome(ctx, 'form.outcome').failed) ctx.fail(plainText(form.formError()) || 'editor.saveFailed', { step: 'form.outcome' })
   })
 }

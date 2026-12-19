@@ -8,6 +8,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
+import type { DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
@@ -26,7 +27,7 @@ export interface UseEditFormActionsOptions {
   saving: Ref<boolean>
   blocksField: ComputedRef<string>
   fields: Ref<Record<string, SerializedField>>
-  formError: Ref<string>
+  formError: Ref<DisplayText>
   formErrorTone: Ref<'error' | 'warning'>
   formErrorId: Ref<string>
   /** Set once a save found the record deleted meanwhile, until it is created again. */

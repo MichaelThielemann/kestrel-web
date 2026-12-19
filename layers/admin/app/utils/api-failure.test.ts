@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorText, failureText, retryableMessage, serverDetail, TECHNICAL_LINE } from './api-failure'
+import { answeredMessage, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail } from './api-failure'
 
 const unsaved = vi.hoisted(() => ({ value: false }))
 
@@ -37,24 +37,42 @@ describe('failureText', () => {
 
   const id = (value: string) => t('error.id', { id: value })
 
-  it('words an atomic group that ran out of time with its next step, and puts pipeline, step and error id on the technical line', () => {
-    const trace = { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } }
-    const technical = [t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' }), t('error.scopeTimeoutStep', { step: 'content.update:pages' }), id('a1b2c3d4e5f6')].join(' · ')
-    expect(failureText(t, 'error.reason.scopeTimeout.', trace, { save: true })).toBe(`error.reason.scopeTimeout. error.scopeTimeoutSaveHint${TECHNICAL_LINE}${technical}`)
-    expect(failureText(t, 'error.reason.scopeTimeout.', trace)).toBe(`error.reason.scopeTimeout. error.scopeTimeoutHint${TECHNICAL_LINE}${technical}`)
+  const timeout = { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } }
+  const technical = [
+    { text: t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' }) },
+    { text: t('error.scopeTimeoutStep', { step: 'content.update:pages' }) },
+    { text: id('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' },
+  ]
+
+  it('words an atomic group that ran out of time with its next step, and gives pipeline, step and error id as technical segments', () => {
+    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout, { save: true })).toEqual({ message: 'error.reason.scopeTimeout. error.scopeTimeoutSaveHint', technical })
+    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout)).toEqual({ message: 'error.reason.scopeTimeout. error.scopeTimeoutHint', technical })
   })
 
   it('leaves out what the answer does not carry, and asks to report no error id where there is none', () => {
     const trace = { status: 503, details: { reason: 'scope-timeout' } }
-    expect(failureText(t, 'x', trace, { save: true })).toBe('x. error.scopeTimeoutSaveHintNoId')
-    expect(failureText(t, 'x', { ...trace, step: 'content.remove:pages' })).toBe(`x. error.scopeTimeoutHintNoId${TECHNICAL_LINE}${t('error.scopeTimeoutStep', { step: 'content.remove:pages' })}`)
-    expect(failureText(t, 'x', { ...trace, requestId: 'a1b2c3d4e5f6' }, { id: false })).toBe('x. error.scopeTimeoutHint')
+    expect(failureParts(t, 'x', trace, { save: true })).toEqual({ message: 'x. error.scopeTimeoutSaveHintNoId' })
+    expect(failureParts(t, 'x', { ...trace, step: 'content.remove:pages' }))
+      .toEqual({ message: 'x. error.scopeTimeoutHintNoId', technical: [{ text: t('error.scopeTimeoutStep', { step: 'content.remove:pages' }) }] })
+    expect(failureParts(t, 'x', { ...trace, requestId: 'a1b2c3d4e5f6' }, { id: false })).toEqual({ message: 'x. error.scopeTimeoutHint' })
+  })
+
+  it('keeps a failure without technical segments a plain string for a display, and one line where only a string fits', () => {
+    expect(failureDisplay(t, 'x', { ...timeout, step: undefined, requestId: undefined, details: { reason: 'scope-timeout' } })).toBe('x. error.scopeTimeoutHintNoId')
+    expect(failureDisplay(t, 'x', timeout)).toEqual({ message: 'x. error.scopeTimeoutHint', technical })
+    expect(failureText(t, 'x', timeout)).toBe(`x. error.scopeTimeoutHint ${technical.map((part) => part.text).join(' · ')}`)
   })
 
   it('names no pipeline or step for any other failure, nor for a scope timeout no server answered', () => {
-    expect(failureText(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
-      .toBe(t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }))
+    expect(failureParts(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
+      .toEqual({ message: t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }) })
     expect(failureText(t, 'x', { status: 0, reached: false, step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } })).not.toContain('content.update:pages')
+  })
+
+  it('labels the request id as the error id, else the run id, and has none without either', () => {
+    expect(errorIdPart(t, { requestId: 'a1b2c3d4e5f6', runId: 'r-1' })).toEqual({ text: id('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' })
+    expect(errorIdPart(t, { runId: 'r-1' })).toEqual({ text: id('r-1'), errorId: 'r-1' })
+    expect(errorIdPart(t, {})).toBeUndefined()
   })
 
   it('keeps what failed in front of the note that the request did not reach the server', () => {
@@ -182,9 +200,10 @@ describe('answeredMessage', () => {
     expect(answeredMessage(t, { message: 'users: name taken' }, '')).toBe('name taken')
   })
 
-  it('words a reason the catalog knows instead of the server message', () => {
+  it('words a reason the catalog knows instead of the server message, as a sentence of its own after the lead', () => {
     expect(answeredMessage(t, { message: 'persistence-sqlite: query took longer than the scope allows', details: { reason: 'scope-timeout' } }, 'Saving failed.'))
-      .toBe(t('error.detail', { lead: 'Saving failed', detail: 'error.reason.scopeTimeout' }))
+      .toBe(t('error.leadReason', { lead: 'Saving failed', reason: 'error.reason.scopeTimeout' }))
+    expect(answeredMessage(t, { details: { reason: 'scope-timeout' } }, '')).toBe('error.reason.scopeTimeout')
   })
 
   it('keeps the server message for an unknown reason, a missing reason and a sentence as reason', () => {

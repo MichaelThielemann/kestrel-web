@@ -2,8 +2,9 @@
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { isValidFolderName, suggestFolderName } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; busy?: boolean; error?: string | null; tone?: 'warning' | null }>()
+const props = defineProps<{ open: boolean; busy?: boolean; error?: DisplayText | null; tone?: 'warning' | null }>()
 const emit = defineEmits<{ create: [string]; 'update:open': [boolean]; 'edit-name': [] }>()
 
 const { t } = useT()
@@ -52,7 +53,7 @@ function onCreate() {
     <div v-if="suggestion" class="folder-suggestion">
       <KestrelUiButton :id="suggestionId" size="sm" wrap data-test="folder-suggestion" @click="applySuggestion">{{ t('media.folderNameSuggestion', { name: suggestion }) }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" class="folder-alert" :variant="tone ?? 'error'">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" class="folder-alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !canCreate" @click="onCreate">{{ t('common.create') }}</KestrelUiButton>

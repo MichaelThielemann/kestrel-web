@@ -1,5 +1,6 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
+import type { DisplayText } from './display-text'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
 import { itemCountLabel, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalProblem } from './media-removal'
 
@@ -17,7 +18,7 @@ export interface RemovalRow {
   tone: ProgressRowTone
   status?: ProgressRowStatus
   meta?: string
-  message?: string
+  message?: DisplayText
   refs: ReferenceTo[]
   requestId?: string
 }

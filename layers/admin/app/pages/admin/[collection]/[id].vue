@@ -18,6 +18,7 @@ import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecor
 import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, key: (route) => route.fullPath })
 
@@ -77,7 +78,7 @@ const skipGuard = ref(false)
 const bypassGuard = () => { skipGuard.value = true }
 
 const deleting = ref(false)
-const deleteError = ref<string | null>(null)
+const deleteError = ref<DisplayText | null>(null)
 const deleteErrorTone = ref<'warning' | null>(null)
 const deleteConflicts = ref<DeleteConflict[]>([])
 const deleteSessionExpired = ref(false)
@@ -86,7 +87,7 @@ const deleteReport = ref<BatchDeleteReport | null>(null)
 const deleteOps = {
   setBusy: (on: boolean) => { deleting.value = on },
   busy: () => deleting.value,
-  setError: (message: string | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
+  setError: (message: DisplayText | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
   setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
 }
 

@@ -5,6 +5,7 @@ import type { BatchDeleteReport } from '../utils/collection-ops'
 import { uniquePages } from '../utils/media-removal'
 import { isMountReferrer } from '../utils/referrer-label'
 import { useT } from '#kestrel-admin/composables/useT'
+import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
 
 export interface TranslationScope {
   locale: string
@@ -17,7 +18,7 @@ const props = withDefaults(defineProps<{
   report: BatchDeleteReport | null
   name?: string
   busy?: boolean
-  error?: string | null
+  error?: DisplayText | null
   errorTone?: 'warning' | null
   translation?: TranslationScope
   canDeleteAll?: boolean
@@ -92,8 +93,8 @@ onUnmounted(() => {
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </template>
-    <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ?? t('error.sessionExpired')" />
-    <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
+    <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ? plainText(error) : t('error.sessionExpired')" />
+    <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template v-else>
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
@@ -117,7 +118,7 @@ onUnmounted(() => {
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
           {{ t('list.deleteRefsUnverified') }}
         </KestrelUiAlert>
-        <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn">{{ error }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </template>
     </template>
     <template #footer>

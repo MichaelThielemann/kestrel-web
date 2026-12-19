@@ -4,6 +4,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from './revisions'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import type { DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = { 400: 'VALIDATION', 404: 'NOT_FOUND', 409: 'CONFLICT', 500: 'INTERNAL' }
 
@@ -14,7 +15,7 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 })
 
 function fakeOps() {
-  const errors: (string | null)[] = []
+  const errors: (DisplayText | null)[] = []
   const refused: boolean[] = []
   const tones: ('warning' | undefined)[] = []
   let busy = false

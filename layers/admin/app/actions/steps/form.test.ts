@@ -16,6 +16,7 @@ import { formMapErrors, formReset } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
+import { plainText, type DisplayText } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -29,7 +30,7 @@ function fakeApiClient(): ApiClient {
 interface FakeFormOptions { collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: string, formErrorId?: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
+  const state: { formError: DisplayText, formErrorId?: string, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -51,7 +52,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
-    setFormError: (message: string, _tone?: 'error' | 'warning', errorId?: string) => { state.formError = message; state.formErrorId = errorId },
+    setFormError: (message: DisplayText, _tone?: 'error' | 'warning', errorId?: string) => { state.formError = message; state.formErrorId = errorId },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: () => {},
@@ -118,10 +119,16 @@ describe('formMapErrors with the real catalog', () => {
       requestId: 'a1b2c3d4e5f6',
     }
     const english = runMapErrorsIn(en, failure)
-    expect(english.formError).toBe('The change took too long and was rolled back. Your entries are kept. Save again later or report the error ID.\npipeline updatePage · step content.update:pages · error ID a1b2c3d4e5f6')
-    expect(english.formError).not.toContain(en['editor.retryable'])
+    expect(english.formError).toEqual({
+      message: 'The change took too long and was rolled back. Your entries are kept. Save again later or report the error ID.',
+      technical: [{ text: 'pipeline updatePage' }, { text: 'step content.update:pages' }, { text: 'error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+    })
+    expect(plainText(english.formError)).not.toContain(en['editor.retryable'])
     expect(runMapErrorsIn(de, failure).formError)
-      .toBe('Die Änderung hat zu lange gedauert und wurde zurückgenommen. Ihre Eingaben sind erhalten. Speichern Sie später erneut oder melden Sie die Fehler-ID.\nPipeline updatePage · Schritt content.update:pages · Fehler-ID a1b2c3d4e5f6')
+      .toEqual({
+        message: 'Die Änderung hat zu lange gedauert und wurde zurückgenommen. Ihre Eingaben sind erhalten. Speichern Sie später erneut oder melden Sie die Fehler-ID.',
+        technical: [{ text: 'Pipeline updatePage' }, { text: 'Schritt content.update:pages' }, { text: 'Fehler-ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+      })
   })
 
   it('keeps the busy-server message for a retryable failure without the scope-timeout reason', () => {

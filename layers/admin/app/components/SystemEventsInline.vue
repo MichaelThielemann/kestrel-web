@@ -62,7 +62,7 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 <template>
   <section class="events-inline">
     <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.deliveryNotAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <template v-else-if="status">
       <KestrelUiAlert variant="info">{{ t('events.inlineNote') }}</KestrelUiAlert>

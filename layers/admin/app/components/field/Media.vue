@@ -160,7 +160,7 @@ async function onConfirm(picked: string[]) {
   <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
       <div class="field-media">
-        <KestrelUiAlert v-if="processingError" variant="error">{{ processingError }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailed" variant="warning">

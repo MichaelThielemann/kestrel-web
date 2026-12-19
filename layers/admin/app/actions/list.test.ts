@@ -4,6 +4,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { fakeDeps, ledFailure, referencedFailure } from './__fixtures__/fake-deps'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
+import type { DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -18,11 +19,11 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 
 function fakeOps() {
   let busy = false
-  const errorLog: (string | null)[] = []
+  const errorLog: (DisplayText | null)[] = []
   return {
     setBusy: vi.fn((on: boolean) => { busy = on }),
     busy: () => busy,
-    setError: vi.fn((message: string | null) => { errorLog.push(message) }),
+    setError: vi.fn((message: DisplayText | null) => { errorLog.push(message) }),
     errorLog,
   }
 }

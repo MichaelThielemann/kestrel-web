@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { compactText, plainText, shownErrorId, withMessage } from './display-text'
+
+const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
+
+describe('display-text', () => {
+  it('keeps a failure without technical segments a plain string', () => {
+    expect(compactText({ message: 'Failed.' })).toBe('Failed.')
+    expect(compactText({ message: 'Failed.', technical: [] })).toBe('Failed.')
+    expect(compactText(timeout)).toBe(timeout)
+  })
+
+  it('writes a failure in one line where only a string fits, and leaves a plain string as it is', () => {
+    expect(plainText(timeout)).toBe('Rolled back. pipeline updatePage · error ID a1b2')
+    expect(plainText('Line one.\nLine two.')).toBe('Line one.\nLine two.')
+  })
+
+  it('changes the sentence and keeps the technical segments', () => {
+    expect(withMessage(timeout, (message) => `2 of 3 saved. ${message}`)).toEqual({ ...timeout, message: '2 of 3 saved. Rolled back.' })
+    expect(withMessage('Failed.', (message) => `${message} Check the list.`)).toBe('Failed. Check the list.')
+  })
+
+  it('finds the error id in the technical line, or in a plain string that names it', () => {
+    expect(shownErrorId(timeout, undefined)).toBe('a1b2')
+    expect(shownErrorId('Failed (error ID f0e1)', 'f0e1')).toBe('f0e1')
+    expect(shownErrorId('Failed.', 'f0e1')).toBeUndefined()
+    expect(shownErrorId({ message: 'Failed.' }, undefined)).toBeUndefined()
+  })
+})

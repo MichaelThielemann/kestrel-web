@@ -218,6 +218,7 @@ export const de: Record<CatalogKey, string> = {
   'error.idCopied': 'Fehler-ID kopiert',
   'error.idCopyFailed': 'Die Fehler-ID konnte nicht kopiert werden.',
   'error.detail': '{lead} — {detail}',
+  'error.leadReason': '{lead}. {reason}',
   'error.reason.scopeTimeout': 'Die Änderung hat zu lange gedauert und wurde zurückgenommen.',
   'error.scopeTimeoutPipeline': 'Pipeline {pipeline}',
   'error.scopeTimeoutStep': 'Schritt {step}',

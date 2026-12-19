@@ -3,7 +3,8 @@ import type { DeleteItemsResult } from '../actions/media'
 import type { BulkFailure, BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
-import { answeredMessage, failureText } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, failureText } from './api-failure'
+import { plainText, type DisplayText } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referencedBy } from './references'
@@ -18,7 +19,7 @@ export interface RemovalEntry { id: string; name: string; path: string | null; c
 export interface RemovalFolder { path: string; files: number | null; refs: ReferenceTo[] }
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
-export interface RemovalProblem { id: string; name: string; reason: string; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
+export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -95,9 +96,9 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
   })
 }
 
-/** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureText`. */
-export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string): string {
-  return failureText(t, answeredMessage(t, failure, lead), failure)
+/** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
+export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string): DisplayText {
+  return failureDisplay(t, answeredMessage(t, failure, lead), failure)
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */
@@ -121,7 +122,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       continue
     }
     const reason = answeredMessage(t, item, t('media.remove.deleteFailed'))
-    failures.push({ id: item.id, name: nameOf(item.id), reason: failureText(t, reason, item), ...(item.requestId ? { requestId: item.requestId } : {}) })
+    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, reason, item), ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
 }
@@ -142,14 +143,14 @@ export interface RunMessage { type: 'success' | 'info' | 'error'; message: strin
 function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (id: string) => string): RunMessage[] {
   const byRequest = new Map<string, BulkFailure[]>()
   for (const f of failed) {
-    const key = f.requestId ?? f.runId ?? `${f.status} ${f.message}`
+    const key = errorIdOf(f) ?? `${f.status} ${f.message}`
     byRequest.set(key, [...(byRequest.get(key) ?? []), f])
   }
   return [...byRequest.values()].flatMap((group) => {
     const first = group[0]
     if (!first) return []
-    const message = bulkFailureText(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') }))
-    const id = first.requestId ?? first.runId
+    const message = failureText(t, answeredMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
+    const id = errorIdOf(first)
     return [{ type: 'error' as const, message, ...(id && message.includes(id) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }
@@ -159,7 +160,7 @@ export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: s
   const skipped = skippedProblems(t, report, nameOf)
   const messages: RunMessage[] = []
   if (report.done.length) messages.push({ type: 'success', message: countMessage(t, 'media.trash.restored', report.done.length) })
-  if (skipped.length) messages.push({ type: 'info', message: t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${p.reason})`).join(', ') }) })
+  if (skipped.length) messages.push({ type: 'info', message: t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${plainText(p.reason)})`).join(', ') }) })
   messages.push(...restoreFailures(t, report.failed, nameOf))
   if (report.renamed.length) messages.push({ type: 'info', message: t('media.trash.renamed', { names: report.renamed.map((rn) => `${rn.from} → ${rn.to}`).join(', ') }) })
   return messages

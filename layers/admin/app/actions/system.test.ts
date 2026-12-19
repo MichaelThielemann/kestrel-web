@@ -29,6 +29,7 @@ import {
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import type { DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -69,7 +70,7 @@ function fakeMigrationsOrEventsDeps(responses: Array<unknown | Error> = []) {
 
 function fakeOps() {
   const busyLog: boolean[] = []
-  const errors: (string | null)[] = []
+  const errors: (DisplayText | null)[] = []
   let busy = false
   const ops: BusyPort = {
     setBusy: (on) => { busy = on; busyLog.push(on) },

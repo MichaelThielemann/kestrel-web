@@ -216,6 +216,7 @@ export const en = {
   'error.idCopied': 'Error ID copied',
   'error.idCopyFailed': 'The error ID could not be copied.',
   'error.detail': '{lead} — {detail}',
+  'error.leadReason': '{lead}. {reason}',
   'error.reason.scopeTimeout': 'The change took too long and was rolled back.',
   'error.scopeTimeoutPipeline': 'pipeline {pipeline}',
   'error.scopeTimeoutStep': 'step {step}',

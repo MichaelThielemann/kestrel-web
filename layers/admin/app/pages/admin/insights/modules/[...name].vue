@@ -49,7 +49,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       <p v-if="!hasManifestCapability" class="insights-module__missing">{{ t('capability.unavailable') }}</p>
       <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="availability === 'error'" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="availability === 'error'" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
 
       <KestrelUiEmptyState
         v-else-if="!module"

@@ -66,7 +66,7 @@ const { formatDateTime } = useAdminFormat()
       <KestrelUiButton v-if="deps.capabilities.has('createUser')" type="button" variant="primary" size="sm" icon="plus" @click="newOpen = true">{{ t('users.new') }}</KestrelUiButton>
     </div>
 
-    <KestrelUiAlert v-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <KestrelUiTable v-else stack class="users__table">
       <template #head>

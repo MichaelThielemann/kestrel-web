@@ -16,6 +16,7 @@ import { useEditForm } from '#kestrel-admin/composables/useEditForm'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
+import type { DisplayText } from '../utils/display-text'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -41,7 +42,7 @@ const {
 
 const noChangesId = useId()
 
-const lastWarning = ref('')
+const lastWarning = ref<DisplayText>('')
 watch(formError, (text) => {
   if (text && formErrorTone.value === 'warning') lastWarning.value = text
 })
@@ -189,8 +190,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
-      <KestrelUiAlert v-if="heldNotice" variant="warning">{{ heldNotice }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning">{{ formError }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
         <KestrelUiMessageLines class="editor__error-text" :text="formError" />
         <span v-if="formErrorId" class="editor__error-id"><KestrelErrorIdCopy :id="formErrorId" variant="ghost" size="sm" /></span>

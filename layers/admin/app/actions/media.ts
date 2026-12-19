@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, failureText, retryableMessage, serverDetail } from '../utils/api-failure'
+import { answeredMessage, answerTimedOut, failureDisplay, failureText, retryableMessage, serverDetail } from '../utils/api-failure'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { UploadTransportError, type UploadProgress, type UploadTransport } from '../composables/useUploadTransport'
@@ -11,7 +11,7 @@ import { pluralRule } from '../utils/validation-text'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
-import { opsBusy, toastError, toastSuccess, withNote } from './steps/notify'
+import { opsBusy, toastError, toastSuccess, withDisplayNote } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
 import type { ActionDeps, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
@@ -42,6 +42,7 @@ export interface RenameOrMoveResult {
   code: string
   retryable: boolean
   runId?: string
+  step?: string
   details?: ApiErrorDetails
   requestId?: string
   reached?: boolean
@@ -100,7 +101,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const message = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(failureText(t, message, err), ...warning(isConflict(err)))
+        ctx.input.ops.setError?.(failureDisplay(t, message, err), ...warning(isConflict(err)))
         ctx.fail(message)
       },
     }),
@@ -174,12 +175,13 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.code = err.code
     result.retryable = err.retryable
     result.runId = err.runId
+    result.step = err.step
     result.details = err.details
     result.requestId = err.requestId
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
     result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    ops.setError?.(withNote(failureText(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)))
+    ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)))
     ctx.fail(message)
   }
 })
@@ -195,7 +197,7 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
       (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message && !ctx.result.warned
-        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, note: ctx.result.note }
+        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note }
         : null)),
   ],
 })
@@ -238,7 +240,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const reason = item.reached === false || !item.message ? '' : serverDetail(item.message)
         const message = reason ? t('media.deleteBlocked', { name, reason }) : name
-        ctx.input.ops.setError?.(failureText(t, message, item))
+        ctx.input.ops.setError?.(failureDisplay(t, message, item))
       },
       onDone: (ctx, report) => {
         ctx.result = { files: report, folders: EMPTY_EACH_REPORT }
@@ -252,7 +254,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureText(t, answeredMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
       },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
@@ -404,7 +406,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureText(t, answeredMessage(t, err, t('media.metaSaveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.metaSaveFailed')), err))
         ctx.fail(err.message || 'media.metaSaveFailed')
       },
     }),
@@ -422,7 +424,7 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureText(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err))
         ctx.fail(err.message || 'media.provenanceSaveFailed')
       },
     }),
@@ -447,7 +449,7 @@ export const setMediaFraming = defineAction<SetMediaFramingInput, MediaItem>({
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureText(t, answeredMessage(t, err, t('mediaCrop.saveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('mediaCrop.saveFailed')), err))
         ctx.fail(err.message || 'mediaCrop.saveFailed')
       },
     }),

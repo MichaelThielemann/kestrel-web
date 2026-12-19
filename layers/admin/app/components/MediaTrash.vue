@@ -75,7 +75,7 @@ function onKeydown(e: KeyboardEvent) {
       </KestrelUiBulkBar>
       <KestrelUiButton v-else-if="trash.canEmpty.value && total > 0" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="!loading && !items.length" icon="trash" :title="t('media.trash.empty')" />
     <div v-else class="media-trash__table">
       <KestrelMediaTrashTable

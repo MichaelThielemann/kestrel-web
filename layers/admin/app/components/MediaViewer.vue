@@ -12,8 +12,9 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: string | null }>()
+const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: DisplayText | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem] }>()
 const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -171,7 +172,7 @@ function save() {
               @update:model-value="switchLocale"
             />
           </div>
-          <KestrelUiAlert v-if="metaError" variant="error">{{ metaError }}</KestrelUiAlert>
+          <KestrelUiAlert v-if="metaError" variant="error"><KestrelUiMessageLines :text="metaError" /></KestrelUiAlert>
           <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
             <template #default="f">
               <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
@@ -206,7 +207,7 @@ function save() {
             </template>
           </KestrelUiField>
         </div>
-        <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </aside>
     </div>
     <template v-if="file" #footer>

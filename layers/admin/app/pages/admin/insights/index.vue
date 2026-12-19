@@ -66,7 +66,7 @@ function onTabSelect(id: string) {
       <p v-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
       <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="view === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="view === 'error'" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-else-if="view === 'error'" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
 
       <div v-else-if="view === 'ready' && manifest" class="insights__tabs">
         <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">

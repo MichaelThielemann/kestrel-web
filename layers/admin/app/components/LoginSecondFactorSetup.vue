@@ -21,7 +21,7 @@ const qr = computed(() => qrPath(props.setup.uri))
     </svg>
     <p class="login-factor__hint">{{ t('secondFactor.manualHint') }}</p>
     <code class="login-factor__secret">{{ groupedSecret(props.setup.secret) }}</code>
-    <KestrelUiAlert v-if="props.error" variant="error">{{ props.error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="props.error" variant="error"><KestrelUiMessageLines :text="props.error" /></KestrelUiAlert>
     <KestrelUiField :label="t('secondFactor.code')">
       <template #default="f">
         <KestrelUiTextInput v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code" v-bind="f" />

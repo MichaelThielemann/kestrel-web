@@ -2,8 +2,9 @@
 import { ref, computed, watch } from 'vue'
 import { isValidFolderName } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; name: string; kind?: 'file' | 'folder'; busy?: boolean; error?: string | null; tone?: 'warning' | null }>()
+const props = defineProps<{ open: boolean; name: string; kind?: 'file' | 'folder'; busy?: boolean; error?: DisplayText | null; tone?: 'warning' | null }>()
 const emit = defineEmits<{ rename: [string]; 'update:open': [boolean]; 'edit-name': [] }>()
 
 const draft = ref(props.name)
@@ -27,7 +28,7 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
         <KestrelUiTextInput v-model="draft" v-bind="f" @keydown.enter="submit" />
       </template>
     </KestrelUiField>
-    <KestrelUiAlert v-if="error" class="media-rename__alert" :variant="tone ?? 'error'">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" class="media-rename__alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>

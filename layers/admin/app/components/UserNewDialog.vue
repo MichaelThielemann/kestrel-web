@@ -8,6 +8,7 @@ import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
 import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ created: [] }>()
@@ -19,7 +20,7 @@ const username = ref('')
 const password = ref('')
 const passwordConfirm = ref('')
 const roles = ref<string[]>([])
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const usernameError = ref<string | null>(null)
 const { field: usernameField, focus: focusUsername } = useFieldFocus()
 const confirmError = ref<string | null>(null)
@@ -73,7 +74,7 @@ const submit = guard(async () => {
 <template>
   <KestrelUiDialog :open="open" :title="t('users.new')" @update:open="(v) => (open = v)">
     <form :id="formId" class="user-new" @submit.prevent="submit">
-      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" />

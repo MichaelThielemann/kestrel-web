@@ -73,7 +73,7 @@ const submit = guard(async () => {
 <template>
   <KestrelUiDialog :open="open" :title="t('users.edit')" @update:open="(v) => { if (!v) close() }">
     <form :id="formId" class="user-edit" @submit.prevent="submit">
-      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
 
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
         <template #default="f">

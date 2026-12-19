@@ -108,7 +108,8 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 
 `{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
 After the lead of the action, a failure shows the first of these that applies: the catalog text of a known
-`details.reason` (`error.reason.scopeTimeout` for `scope-timeout`); `error.referenced` for a 409 that names the records referring to the target; the sentence `error.status.<code>` for an answer
+`details.reason` (`error.reason.scopeTimeout` for `scope-timeout`, joined to the lead as a sentence of its own by
+`error.leadReason`); `error.referenced` for a 409 that names the records referring to the target; the sentence `error.status.<code>` for an answer
 with the status 401, 403, 404, 413, 415 or 429 (the six keys `error.status.401`, `error.status.403`,
 `error.status.404`, `error.status.413`, `error.status.415`, `error.status.429`); the message of the answer for a 400, 409
 or 422. A 5xx answer and a message that is only a status phrase, such as "Bad Request", leave the lead alone.
@@ -118,8 +119,8 @@ names, except an atomic group that ran out of time (`details.reason` `scope-time
 `error.reason.scopeTimeout`, which says that the change was rolled back, and is not retried. The next step follows:
 `error.scopeTimeoutSaveHint` after a save, `error.scopeTimeoutHint` after any other action, each with a `…NoId`
 variant for an answer without an error id. A technical line below names the pipeline (`error.scopeTimeoutPipeline`),
-the step that ran (`error.scopeTimeoutStep`) and the error id; the editor banner, the toasts and the media library set
-it apart with `KestrelUiMessageLines`.
+the step that ran (`error.scopeTimeoutStep`) and the error id (`error.id`), each kept whole on a line; every inline
+error, toast and progress row shows it with `KestrelUiMessageLines`, which also offers to copy the error id.
 
 ## Choosing the language
 

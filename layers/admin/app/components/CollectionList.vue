@@ -145,7 +145,7 @@ await fetchRows()
       </div>
 
       <KestrelUiAlert v-if="error" variant="error" class="list__error">
-        {{ error }}
+        <KestrelUiMessageLines :text="error" />
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
 

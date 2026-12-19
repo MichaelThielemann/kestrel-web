@@ -130,7 +130,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
 <template>
   <section class="replication">
     <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <template v-else-if="status">
       <KestrelUiAlert v-if="restoreResult" ref="resultAlert" variant="success" tabindex="-1">
@@ -194,7 +194,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
         <p>{{ t('replication.restoreHintCommand') }} <code class="replication__command">kestrel restore</code></p>
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="pointsError" variant="error">{{ pointsError }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="pointsError" variant="error"><KestrelUiMessageLines :text="pointsError" /></KestrelUiAlert>
       <KestrelUiTableScroll v-else-if="canPoints" class="replication__points" :label="t('replication.colWhen')">
         <KestrelUiTable>
           <template #head>

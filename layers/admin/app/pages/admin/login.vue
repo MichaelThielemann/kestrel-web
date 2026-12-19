@@ -120,7 +120,7 @@ async function retry() {
       <span class="login__brand-word">kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiField :label="t('login.username')">
       <template #default="f">
         <KestrelUiTextInput

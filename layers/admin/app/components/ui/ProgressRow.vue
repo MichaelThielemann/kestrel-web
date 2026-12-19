@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DisplayText } from '../../utils/display-text'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone } from '../../utils/progress-row'
 
 withDefaults(defineProps<{
@@ -6,7 +7,7 @@ withDefaults(defineProps<{
   meta?: string
   status?: ProgressRowStatus
   progress?: ProgressRowProgress
-  message?: string
+  message?: DisplayText
   tone?: ProgressRowTone
   truncate?: boolean
 }>(), { tone: 'default', truncate: false })
@@ -29,7 +30,7 @@ withDefaults(defineProps<{
           :value-text="progress.valueText"
           :tone="progress.tone"
         />
-        <p v-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" /></p>
+        <p v-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></p>
         <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span

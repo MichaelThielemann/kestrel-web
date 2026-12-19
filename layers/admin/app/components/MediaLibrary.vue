@@ -209,7 +209,7 @@ defineExpose({ clearSelection: selection.clearListed })
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
-        <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <template v-else>
         <KestrelMediaGrid v-if="showList && view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
@@ -239,7 +239,7 @@ defineExpose({ clearSelection: selection.clearListed })
       :variant-results="variantResults" :stalled-ids="stalledIds" :announcement="mediaUploads.announcement.value"
       @retry="mediaUploads.retry" @retry-failed="mediaUploads.retryFailed" @cancel="mediaUploads.cancel" @close="onCloseUploads"
     />
-    <KestrelUiAlert v-if="limitError" variant="error">{{ limitError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="limitError" variant="error"><KestrelUiMessageLines :text="limitError" /></KestrelUiAlert>
     <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
     <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />

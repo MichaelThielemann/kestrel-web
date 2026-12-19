@@ -1,6 +1,6 @@
 import type { EventRelayStatus, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText } from '../utils/api-failure'
+import { answeredMessage, failureDisplay } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { humanizeSize } from '../utils/library'
 import { pluralRule } from '../utils/validation-text'
@@ -345,7 +345,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
           showNameTaken(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
-        ctx.input.ops.setError?.(failureText(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
         ctx.fail(err.message || 'users.createFailed')
       },
     }),
@@ -384,7 +384,7 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
     if (operation === 'update' && isNameTaken(err)) showNameTaken(ctx.input, message)
-    else ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+    else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
     ctx.fail(message)
   }
 }
@@ -444,7 +444,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
-    ops.setError?.(failureText(deps.t, message, err))
+    ops.setError?.(failureDisplay(deps.t, message, err))
     ctx.fail(message)
   }
 })
@@ -548,7 +548,7 @@ export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.pruneFailed'))
-        ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+        ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },
@@ -575,7 +575,7 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.retryFailedError'))
-        ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+        ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },
@@ -597,7 +597,7 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
-        ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+        ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },
@@ -620,7 +620,7 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
-        ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
+        ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },

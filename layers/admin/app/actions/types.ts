@@ -3,6 +3,7 @@ import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
 import type { BlockRow } from '../utils/block-tree'
+import type { DisplayText } from '../utils/display-text'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 
@@ -21,12 +22,12 @@ export type ApiClient = <T>(route: ApiRoute, options?: ApiRequestOptions) => Pro
 export type Translate = (key: string, params?: Record<string, unknown>) => string
 
 export interface ToastPort {
-  success: (message: string) => unknown
+  success: (message: DisplayText) => unknown
   /** `timeout` in milliseconds overrides how long the toast stays. */
-  error: (message: string, timeout?: number) => unknown
-  info: (message: string, timeout?: number) => unknown
+  error: (message: DisplayText, timeout?: number) => unknown
+  info: (message: DisplayText, timeout?: number) => unknown
   /** A refusal the editor can resolve; a port without it shows such a refusal as an error. */
-  warning?: (message: string, timeout?: number) => unknown
+  warning?: (message: DisplayText, timeout?: number) => unknown
   /** Takes down a toast by what `info` answered; a port without it leaves the toast to its timeout. */
   dismiss?: (id: number) => void
 }
@@ -58,7 +59,7 @@ export interface BusyPort {
   setBusy: (on: boolean) => void
   busy: () => boolean
   /** `tone: 'warning'` marks a refusal the editor can resolve by changing the input, such as a taken name. */
-  setError?: (message: string | null, tone?: 'warning') => void
+  setError?: (message: DisplayText | null, tone?: 'warning') => void
   /** Marks the operation as refused because the session expired, see `guardAnySucceeded`. */
   setSessionExpired?: (on: boolean) => void
 }
@@ -78,7 +79,7 @@ export interface EditFormPort {
   bodyFor: (keys: string[]) => Record<string, unknown>
   blocks: () => BlockRow[]
   repeaterField: () => string | null
-  formError: () => string
+  formError: () => DisplayText
   setField: (name: string, value: unknown) => void
   clearErrors: () => void
   /** `reason` is the code the server gave the field error, kept beside its text so the editor need not read the sentence. */
@@ -89,7 +90,7 @@ export interface EditFormPort {
    * `warning` marks an expected refusal, such as a save against a record changed meanwhile, rather than an error.
    * `errorId` is the error id of a failure the editor cannot fix, offered to copy beside the message.
    */
-  setFormError: (message: string, tone?: 'error' | 'warning', errorId?: string) => void
+  setFormError: (message: DisplayText, tone?: 'error' | 'warning', errorId?: string) => void
   /** Shows or hides the editor's notice that the session expired and the user should sign in again in another tab. */
   setSessionExpired: (on: boolean) => void
   /** Whether the editor stayed open with the expired-session notice: false once it was left for the sign-in page. */

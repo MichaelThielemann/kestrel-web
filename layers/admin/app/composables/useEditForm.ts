@@ -7,6 +7,7 @@ import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import type { StoredRecord } from '../utils/save-conflict'
+import type { DisplayText } from '../utils/display-text'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { useValueVersions } from './useValueVersions'
@@ -58,7 +59,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const values = reactive<Record<string, unknown>>({})
   const versions = useValueVersions()
   const savedVersions = shallowRef<ValueVersions>({})
-  const formError = ref('')
+  const formError = ref<DisplayText>('')
   const formErrorTone = ref<'error' | 'warning'>('error')
   const formErrorId = ref('')
   const gone = ref(false)

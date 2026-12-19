@@ -4,6 +4,7 @@ import { setMediaMeta, setMediaProvenance } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
+import type { DisplayText } from '../utils/display-text'
 import { useMediaSettle } from './useMediaSettle'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -13,7 +14,7 @@ export interface UseMediaViewerStateOptions {
   ops: BusyPort
   refresh: RefreshPort
   /** The last inline error the ops port reported, shown when a save fails. */
-  opError: Ref<string | null>
+  opError: Ref<DisplayText | null>
   saveFailed: () => string
 }
 
@@ -22,7 +23,7 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
   const viewerOpen = ref(false)
   const viewerFile = ref<MediaItem | null>(null)
   const viewerBusy = ref(false)
-  const viewerError = ref('')
+  const viewerError = ref<DisplayText>('')
   const { primary } = useContentLocales()
 
   async function reread(id: string) {

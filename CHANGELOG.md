@@ -672,14 +672,15 @@
   block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use
   the same meaning.
 - A save, publish or other write whose atomic group ran out of time (`details.reason` `scope-timeout`) reads in the
-  admin as "The change took too long and was rolled back." instead of "The server is temporarily busy, try again.",
-  in the editor, in a toast and in the media library alike. The next step follows: after a save that the entries are
-  kept and can be saved again later, after any other action to try again later, each with the request to report the
-  error id when there is one. A technical line below names the pipeline, the step that ran and the error id. The
-  admin never repeats such a write by itself. Admin strings: `error.reason.scopeTimeout` has the new wording;
+  admin as "The change took too long and was rolled back.", in the editor, in a toast, in a dialog and in the media
+  library alike; after what failed, such as "Re-rendering failed.", it follows as a sentence of its own. The next step
+  follows: after a save that the entries are kept and can be saved again later, after any other action to try again
+  later, each with the request to report the error id when there is one. A technical line below names the pipeline,
+  the step that ran and the error id, each kept whole on a line, with a button that copies the error id. The admin
+  never repeats such a write by itself. New admin strings: `error.reason.scopeTimeout`, `error.leadReason`,
   `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
-  `error.scopeTimeoutHint` and `error.scopeTimeoutHintNoId` are new. `KestrelUiMessageLines` shows a failure text with
-  its technical line.
+  `error.scopeTimeoutHint` and `error.scopeTimeoutHintNoId`. `KestrelUiMessageLines` shows a failure, plain or with
+  its technical line; the toast, inline error and progress row ports take either.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -1481,12 +1482,11 @@
   stored number that is not finite is reported as an invalid date or time.
 - A field's validation message, the messages of the server's JSON schema for a field, a repeater row or a block, the message of
   the JSON field and the note of a field type the admin has no component for are worded in the admin language
-  instead of English. The new keys are `validation.*`, `field.unsupported`, `error.reason.scopeTimeout` and
+  instead of English. The new keys are `validation.*`, `field.unsupported` and
   `editor.blocksHaveProblems_one`; a catalog of your own falls back to English for them. Numbers in a validation
   message follow the number format of the admin language, the item limits of a schema message pick the singular or
   the plural form, and the count of blocks with problems no longer reads "block(s)". A schema message about a length
-  or a range now reads like the field's own ("Must be at least 3 characters."). A save the server answers with
-  `details.reason` `scope-timeout` says that the server is busy instead of quoting the server's text.
+  or a range now reads like the field's own ("Must be at least 3 characters.").
   A save that the server refuses only for problems the form marks on fields or rows says so in one sentence, without the
   server's text and the error ID, and a refusal that only partly marks fields or rows names just the problems it could
   not place; a refusal for blocks no longer shows the HTTP status and the error ID. The note above

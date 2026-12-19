@@ -93,7 +93,7 @@ function retryOne(event: DeadEvent) {
 <template>
   <section class="events">
     <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
-    <KestrelUiAlert v-else-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <template v-else-if="status">
       <KestrelUiAlert variant="info">{{ t('events.atLeastOnce') }}</KestrelUiAlert>

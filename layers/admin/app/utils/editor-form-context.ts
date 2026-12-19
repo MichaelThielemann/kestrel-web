@@ -3,6 +3,7 @@ import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
 import type { KeptReason } from './block-merge'
+import type { DisplayText } from './display-text'
 
 export interface PageFieldsBindings {
   translatable?: boolean
@@ -34,7 +35,7 @@ export interface EditorFormContext {
   blockErrors: Ref<BlockErrors>
 
   following: Record<string, boolean>
-  formError: Ref<string>
+  formError: Ref<DisplayText>
 
   setField: (name: string, value: unknown, coalesceAs?: string) => void
 

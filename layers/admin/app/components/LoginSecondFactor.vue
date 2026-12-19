@@ -12,7 +12,7 @@ const code = ref('')
   <form class="login-factor" @submit.prevent="emit('submit', compactCode(code))">
     <h1 class="login__title" tabindex="-1">{{ t('secondFactor.title') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.codeHint') }}</p>
-    <KestrelUiAlert v-if="props.error" variant="error">{{ props.error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="props.error" variant="error"><KestrelUiMessageLines :text="props.error" /></KestrelUiAlert>
     <KestrelUiField :label="t('secondFactor.code')">
       <template #default="f">
         <KestrelUiTextInput v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code" v-bind="f" />

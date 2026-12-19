@@ -1,6 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
+import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
@@ -13,6 +14,7 @@ export interface ToastErrorPick {
   requestId?: string
   reached?: boolean
   retryable?: boolean
+  step?: string
   details?: ApiErrorDetails
   note?: string
 }
@@ -21,15 +23,14 @@ export interface ToastErrorPick {
 export const FAILURE_TOAST_MS = 0
 
 /** Toasts `text`, which already names its request; a toast that shows the error id stays until it is dismissed. */
-export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text: string, trace: FailureTrace): void {
-  const id = trace.requestId ?? trace.runId
-  if (id && text.includes(id)) deps.toast.error(text, FAILURE_TOAST_MS)
+export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text: DisplayText, trace: FailureTrace): void {
+  if (shownErrorId(text, errorIdOf(trace))) deps.toast.error(text, FAILURE_TOAST_MS)
   else deps.toast.error(text)
 }
 
 type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
 
-function toastOutcome(deps: ToastDeps, text: string, trace: FailureTrace): void {
+function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): void {
   if (isAnsweredRefusal(trace) && deps.toast.warning) deps.toast.warning(text)
   else toastFailureText(deps, text, trace)
 }
@@ -59,10 +60,10 @@ export function itemLead(t: Translate, lead: ItemLead, id: string): string {
  * The last failure of `report` as `lead`, followed by the message of its answer and the error id of its request, see
  * `answeredMessage` and `failureText`; null when it has none.
  */
-export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead): string | null {
+export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead): DisplayText | null {
   const last = [...report.results].reverse().find((item) => !item.ok)
   if (!last) return null
-  return failureText(t, answeredMessage(t, last, itemLead(t, lead, last.id)), last)
+  return failureDisplay(t, answeredMessage(t, last, itemLead(t, lead, last.id)), last)
 }
 
 /** Whether the inline error of a failed run is an expected refusal the editor cannot retry, so it shows as a warning. */
@@ -88,8 +89,8 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     if (!last) return
     const { t } = ctx.input.deps
     const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
-    const failure = failureText(t, answeredMessage(t, last, itemLead(t, lead(ctx.input), last.id)), last)
-    toastOutcome(ctx.input.deps, `${outcome} ${failure}`, last)
+    const failure = failureDisplay(t, answeredMessage(t, last, itemLead(t, lead(ctx.input), last.id)), last)
+    toastOutcome(ctx.input.deps, withMessage(failure, (message) => `${outcome} ${message}`), last)
   })
 }
 
@@ -127,9 +128,12 @@ export function withNote(text: string, note: string | undefined): string {
   return `${text}${/[.!?]$/.test(text) ? ' ' : '. '}${note}`
 }
 
+/** `withNote` for a text that may carry a technical line, which stays after the note. */
+export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => withMessage(text, (message) => withNote(message, note))
+
 /** Toasts `message` as `failureText` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
 export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string): void {
-  toastOutcome(deps, withNote(failureText(deps.t, message, trace), note), trace)
+  toastOutcome(deps, withDisplayNote(failureDisplay(deps.t, message, trace), note), trace)
 }
 
 export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {

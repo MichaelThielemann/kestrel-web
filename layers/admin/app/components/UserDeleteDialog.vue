@@ -6,6 +6,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = withDefaults(defineProps<{ user: User | null, users?: User[], self?: boolean }>(), { users: () => [], self: false })
 const emit = defineEmits<{ 'update:user': [User | null], deleted: [] }>()
@@ -14,7 +15,7 @@ const { t } = useT()
 const deps = useActionDeps()
 
 const busy = ref(false)
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const mode = ref<string | null>('anonymize')
 const target = ref<string | null>(null)
 
@@ -94,7 +95,7 @@ async function confirm() {
         </KestrelUiField>
       </template>
 
-      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>

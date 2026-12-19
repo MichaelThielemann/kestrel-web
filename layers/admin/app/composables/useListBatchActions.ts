@@ -7,6 +7,7 @@ import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 /** A record the server refused to delete, with the records that refer to it. */
 export interface DeleteConflict { id: string; refs: ReferenceTo[] }
@@ -21,12 +22,12 @@ export function useListBatchActions(
   const { schema } = useSchema()
 
   const busy = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
   const errorTone = ref<'warning' | null>(null)
   const ops = {
     setBusy: (on: boolean) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message: string | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
+    setError: (message: DisplayText | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
   }
 
   const deleteOpen = ref(false)

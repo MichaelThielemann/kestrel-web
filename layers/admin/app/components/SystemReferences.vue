@@ -106,7 +106,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
           <h2 class="refs__section-title">{{ t('refs.title') }}</h2>
           <KestrelUiButton v-if="canRebuildReferences" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
         </div>
-        <KestrelUiAlert v-if="refsError" variant="error">{{ refsError }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="refsError" variant="error"><KestrelUiMessageLines :text="refsError" /></KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
         <KestrelUiTable v-else :sticky="false" stack class="refs__table">
           <template #head>
@@ -129,7 +129,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
           <h2 class="refs__section-title">{{ t('references.links.title') }}</h2>
           <KestrelUiButton v-if="canRebuildLinks" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
         </div>
-        <KestrelUiAlert v-if="linksError" variant="error">{{ linksError }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="linksError" variant="error"><KestrelUiMessageLines :text="linksError" /></KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
         <KestrelUiTable v-else :sticky="false" stack class="refs__table">
           <template #head>

@@ -8,8 +8,9 @@ import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: string | null; refusal?: UploadRefusal | null; types?: string }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -110,7 +111,7 @@ function confirm() {
         </template>
       </KestrelUiField>
     </template>
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || !sendable" @click="confirm">{{ confirmLabel }}</KestrelUiButton>

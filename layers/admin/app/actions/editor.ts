@@ -1,7 +1,7 @@
 import type { EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText } from '../utils/api-failure'
+import { answeredMessage, failureDisplay } from '../utils/api-failure'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
@@ -127,7 +127,7 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       if (isStaleConflict(failure)) return
       if (form.marksInput()) return
       if (form.formError()) deps.toast.error(deps.t('editor.notSavedSeeForm'))
-      else toastFailureText(deps, failureText(deps.t, deps.t('editor.saveFailed'), failure, { save: true }), failure)
+      else toastFailureText(deps, failureDisplay(deps.t, deps.t('editor.saveFailed'), failure, { save: true }), failure)
     }),
   ]
 }

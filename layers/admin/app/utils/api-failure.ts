@@ -3,6 +3,7 @@ import { toApiError, UNREACHED_MESSAGE } from '#kestrel-core/app/utils/api-error
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
+import { compactText, plainText, type DisplayText, type FailureParts, type TechnicalPart } from './display-text'
 import { referrersOf } from './references'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
@@ -40,29 +41,34 @@ export function isAnsweredRefusal(trace: FailureTrace): boolean {
 
 const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace) && trace.status !== 408
 
-/** What separates a failure text from its technical line, which `KestrelUiMessageLines` sets apart. */
-export const TECHNICAL_LINE = '\n'
-
 /** Whether kestrel rolled the request back because its atomic group ran out of time. */
 export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
 
-function scopeTimeoutText(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
-  const id = trace.requestId ?? trace.runId
+/** The error id of the request behind `trace`, which a support report names: its request id, else its run id. */
+export const errorIdOf = (trace: FailureTrace): string | undefined => trace.requestId ?? trace.runId
+
+/** The error id of `trace` as a labelled technical segment; undefined when the request has none. */
+export function errorIdPart(t: Translate, trace: FailureTrace): TechnicalPart | undefined {
+  const id = errorIdOf(trace)
+  return id ? { text: t('error.id', { id }), errorId: id } : undefined
+}
+
+function scopeTimeoutParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
+  const id = errorIdPart(t, trace)
   const hint = options.save ? (id ? 'error.scopeTimeoutSaveHint' : 'error.scopeTimeoutSaveHintNoId') : (id ? 'error.scopeTimeoutHint' : 'error.scopeTimeoutHintNoId')
-  const technical: string[] = []
-  if (trace.details?.pipeline) technical.push(t('error.scopeTimeoutPipeline', { pipeline: trace.details.pipeline }))
-  if (trace.step) technical.push(t('error.scopeTimeoutStep', { step: trace.step }))
-  if (id && options.id !== false) technical.push(t('error.id', { id }))
+  const technical: TechnicalPart[] = []
+  if (trace.details?.pipeline) technical.push({ text: t('error.scopeTimeoutPipeline', { pipeline: trace.details.pipeline }) })
+  if (trace.step) technical.push({ text: t('error.scopeTimeoutStep', { step: trace.step }) })
+  if (id && options.id !== false) technical.push(id)
   const lead = message ? `${withoutFinalPeriod(message)}. ` : ''
-  const text = `${lead}${t(hint)}`
-  return technical.length ? `${text}${TECHNICAL_LINE}${technical.join(' · ')}` : text
+  return technical.length ? { message: `${lead}${t(hint)}`, technical } : { message: `${lead}${t(hint)}` }
 }
 
 function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
-  const id = showId ? (trace.requestId ?? trace.runId) : undefined
+  const id = showId ? errorIdPart(t, trace) : undefined
   const parts: string[] = []
   if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
-  if (id) parts.push(t('error.id', { id }))
+  if (id) parts.push(id.text)
   if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
   return parts.join(' · ')
 }
@@ -79,7 +85,7 @@ export interface FailureTextOptions {
 }
 
 /**
- * A failure message for an editor. An answered 4xx refusal reads as its message alone, with a generic sentence when
+ * A failure message for an editor, as its sentence and its technical segments. An answered 4xx refusal reads as its message alone, with a generic sentence when
  * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
  * support reference of an unexpected error. When no server answered the request, the message is followed by the
  * note that the request did not reach the server or was refused in front of it, after a timeout or a 504 that the
@@ -87,13 +93,25 @@ export interface FailureTextOptions {
  * refused because the session expired reads, without the message or the error id, as the request to sign in again
  * in another tab while unsaved changes keep the view open, and only as the expired session once the admin client
  * has left the view for the sign-in page. An atomic group that ran out of time reads as the message and the next step,
- * to save again with `options.save` and to try again otherwise, followed after `TECHNICAL_LINE` by the pipeline, the
- * step and the error id.
+ * to save again with `options.save` and to try again otherwise, with the pipeline, the step and the error id as the
+ * technical segments apart from it; no other failure has any.
  */
-export function failureText(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string {
-  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort')
-  if (isAnsweredRefusal(trace)) return message || t('error.refused')
-  if (isScopeTimeout(trace)) return scopeTimeoutText(t, message, trace, options)
+export function failureParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
+  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
+  if (isAnsweredRefusal(trace)) return { message: message || t('error.refused') }
+  if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
+  return { message: failureSentence(t, message, trace, options) }
+}
+
+/** `failureParts` for a toast, an alert or a progress row: a plain string unless the failure has technical segments. */
+export const failureDisplay = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): DisplayText =>
+  compactText(failureParts(t, message, trace, options))
+
+/** `failureParts` in one line, for a place that takes only a string. */
+export const failureText = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string =>
+  plainText(failureParts(t, message, trace, options))
+
+function failureSentence(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
   const reference = failureReference(t, trace, options.id !== false)
   if (trace.reached === false) {
     const hint = reference ? t(hintKey(trace), { reference }) : t(hintKey(trace), { reference }).replace(/\s*\(\)$/, '')
@@ -131,7 +149,7 @@ export function serverDetail(message: string): string {
 
 /**
  * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
- * shows it, or by the catalog's wording of a `details.reason` it knows; `lead` alone when the answer carries no
+ * shows it, or by the catalog's wording of a `details.reason` it knows as a sentence of its own; `lead` alone when the answer carries no
  * message, when the answer is a 5xx or a bare status phrase, or when no server answered the request. A 409 that names the records referring to the target reads as the number of those records. An answer with a
  * status of 401, 403, 404, 413, 415 or 429 and no known reason reads as the catalog's sentence for that status
  * in place of the English text of the server.
@@ -140,7 +158,7 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
-  if (key) return withDetail(t, lead, t(key))
+  if (key) return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: t(key) }) : t(key)
   const status = err.status ?? 0
   if (status === 409) {
     const referrers = uniqueReferrers(referrersOf(err.details))

@@ -59,7 +59,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
 
 <template>
   <section class="migrations">
-    <KestrelUiAlert v-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <template v-else-if="list">
       <div v-if="canApply" class="migrations__bar">

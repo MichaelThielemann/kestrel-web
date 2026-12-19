@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import type { UserSnapshot } from '../actions/system'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 export interface RoleOption { label: string, value: string, badge?: string }
 
@@ -11,7 +12,7 @@ export function useUserEditForm(user: Ref<User | null>, assignableRoles: Ref<rea
   const active = ref(true)
   const password = ref('')
   const passwordConfirm = ref('')
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
   const confirmError = ref<string | null>(null)
 
   watch(user, (value) => {

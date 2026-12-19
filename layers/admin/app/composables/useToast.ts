@@ -1,11 +1,12 @@
 import { reactive } from 'vue'
+import type { DisplayText } from '../utils/display-text'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
 /** A button inside the toast; running it dismisses the toast. */
 export interface ToastAction { label: string; run: () => void }
 
-export interface Toast { id: number; type: ToastType; message: string; action?: ToastAction }
+export interface Toast { id: number; type: ToastType; message: DisplayText; action?: ToastAction }
 
 /** Options for `push`; a bare number as the third argument is the timeout. */
 export interface ToastOptions {
@@ -52,7 +53,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     }
   }
 
-  function push(type: ToastType, message: string, options: number | ToastOptions = {}): number {
+  function push(type: ToastType, message: DisplayText, options: number | ToastOptions = {}): number {
     const { timeout = defaultTimeout, action } = typeof options === 'number' ? { timeout: options } : options
     const id = ++seq
     items.push(action ? { id, type, message, action } : { id, type, message })
@@ -102,10 +103,10 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     release,
     runAction,
     clear,
-    success: (m: string, t?: number) => push('success', m, t),
-    error: (m: string, t?: number) => push('error', m, t),
-    warning: (m: string, t?: number) => push('warning', m, t),
-    info: (m: string, t?: number) => push('info', m, t),
+    success: (m: DisplayText, t?: number) => push('success', m, t),
+    error: (m: DisplayText, t?: number) => push('error', m, t),
+    warning: (m: DisplayText, t?: number) => push('warning', m, t),
+    info: (m: DisplayText, t?: number) => push('info', m, t),
   }
 }
 

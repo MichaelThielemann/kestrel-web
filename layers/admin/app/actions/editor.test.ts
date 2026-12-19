@@ -11,6 +11,7 @@ import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-confl
 import { noConflict } from './__fixtures__/conflict-port'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import type { DisplayText } from '../utils/display-text'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
 
@@ -32,7 +33,7 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 const pagesReferrers = { method: 'GET' as const, path: '/admin/references/to/pages/:id' }
 
 interface FormState {
-  formError: string
+  formError: DisplayText
   formErrorTone: 'error' | 'warning'
   saving: boolean
   savingLog: boolean[]

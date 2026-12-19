@@ -97,7 +97,7 @@ async function onLabel(label: string | null): Promise<void> {
     <div class="page-history">
       <div class="page-history__tree">
         <p v-if="history.loading.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
-        <KestrelUiAlert v-else-if="history.error.value" variant="error">{{ history.error.value }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="history.error.value" variant="error"><KestrelUiMessageLines :text="history.error.value" /></KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="history.items.value.length === 0" icon="history" :title="t('revisions.empty')" :description="t('revisions.emptyHint')" />
         <KestrelPageHistoryTree
           v-else
@@ -141,7 +141,7 @@ async function onLabel(label: string | null): Promise<void> {
       :title="staleRefusal ? t('revisions.restoreRefusedTitle') : t('revisions.confirmTitle')"
       @update:open="confirmOpen = $event"
     >
-      <KestrelUiAlert v-if="staleRefusal" variant="warning">{{ history.restoreError.value }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="staleRefusal" variant="warning"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       <template v-else>
         <p>{{ t('revisions.confirmBody') }}</p>
         <KestrelPageHistoryConsequences v-if="!history.restoreRefused.value" :consequences="consequences" :field-labels="fieldLabels" />
@@ -150,7 +150,7 @@ async function onLabel(label: string | null): Promise<void> {
           <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>
         </KestrelUiAlert>
         <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'">{{ history.restoreError.value }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       </template>
       <template #footer>
         <KestrelUiButton v-if="staleRefusal" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>

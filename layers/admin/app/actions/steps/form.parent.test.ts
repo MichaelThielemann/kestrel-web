@@ -7,11 +7,12 @@ import type { ApiRoute } from '../../utils/capabilities'
 import { answeredFailure } from '../__fixtures__/error-answers'
 import { fullAccessCapabilities } from '../__fixtures__/fake-deps'
 import { formMapErrors } from './form'
+import type { DisplayText } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
 function run(failure: SaveFailure) {
-  const state: { formError: string, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined> } = { formError: '', fieldErrors: {}, reasons: {} }
+  const state: { formError: DisplayText, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined> } = { formError: '', fieldErrors: {}, reasons: {} }
   const form: EditFormPort = {
     collection: 'pages',
     id: 'p1',

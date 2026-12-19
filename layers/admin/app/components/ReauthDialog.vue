@@ -65,7 +65,7 @@ function onOpen(open: boolean) {
   <KestrelUiDialog :open="reauth.open.value" :title="t('reauth.title')" nested @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
     <form :id="formId" class="reauth" @submit.prevent="submit">
       <p class="reauth__intro">{{ t('reauth.intro') }}</p>
-      <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="passwordField" :label="t('reauth.password')" :error="passwordError">
         <template #default="f">
           <KestrelUiTextInput v-model="password" type="password" autocomplete="current-password" v-bind="f" />

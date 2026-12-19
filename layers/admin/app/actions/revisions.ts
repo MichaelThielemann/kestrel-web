@@ -1,6 +1,6 @@
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureText, withDetail } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, withDetail } from '../utils/api-failure'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
@@ -121,7 +121,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
         ctx.input.ops.setRefused(refused)
-        ctx.input.ops.setError?.(conflict ? message : failureText(t, message, err))
+        ctx.input.ops.setError?.(conflict ? message : failureDisplay(t, message, err))
         ctx.fail(message)
       },
     }),
@@ -149,7 +149,7 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
       },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureText(t, answeredMessage(t, err, t('revisions.labelFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('revisions.labelFailed')), err))
         ctx.fail(err.message || 'revisions.labelFailed')
       },
     }),

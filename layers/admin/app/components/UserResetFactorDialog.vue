@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { User } from '#kestrel-admin/types/api'
 import { userErrorMessage } from '../utils/user-errors'
-import { failureText } from '#kestrel-admin/utils/api-failure'
+import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ user: User | null; enrolled: boolean }>()
 const emit = defineEmits<{ 'update:user': [User | null], reset: [] }>()
@@ -14,7 +15,7 @@ const emit = defineEmits<{ 'update:user': [User | null], reset: [] }>()
 const { t } = useT()
 const deps = useActionDeps()
 const busy = ref(false)
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const enrollmentCode = ref<string | null>(null)
 const { copy } = useClipboardCopy('users.enrollmentCodeCopied', 'users.enrollmentCodeCopyFailed')
 const copied = ref(false)
@@ -63,7 +64,7 @@ async function confirm() {
     emit('reset')
   } catch (e) {
     const err = toApiError(e)
-    error.value = failureText(t, userErrorMessage(t, text.value.operation, err), err)
+    error.value = failureDisplay(t, userErrorMessage(t, text.value.operation, err), err)
   } finally {
     busy.value = false
   }
@@ -72,7 +73,7 @@ async function confirm() {
 
 <template>
   <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" @update:open="(v) => { if (!v) requestClose() }">
-    <KestrelUiAlert v-if="error" variant="error">{{ error }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template v-if="enrollmentCode === null">
       <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
     </template>

@@ -9,6 +9,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const { t, lang } = useT()
 const variantFiles = (n: number) => t(`images.variantFiles_${pluralRule(lang.value, n)}`, { n })
@@ -65,7 +66,7 @@ async function onSync() {
 
 const pruneTarget = ref<PrunePreview | null>(null)
 const pruneBusy = ref(false)
-const pruneError = ref<string | null>(null)
+const pruneError = ref<DisplayText | null>(null)
 
 async function onPreviewPrune() {
   const r = await runAction(previewPrune, { deps })
@@ -99,7 +100,7 @@ const failedVariants = computed(() => status.value?.failed?.variants ?? 0)
 const recentFailures = computed(() => status.value?.failed?.recent ?? [])
 
 const retryBusy = ref(false)
-const retryError = ref<string | null>(null)
+const retryError = ref<DisplayText | null>(null)
 const retryConfirmOpen = ref(false)
 
 function closeRetry() {
@@ -127,7 +128,7 @@ async function onConfirmRetryFailed() {
 
 const reconcileReport = ref<MediaReconcileReport | null>(null)
 const reconcileBusy = ref(false)
-const reconcileError = ref<string | null>(null)
+const reconcileError = ref<DisplayText | null>(null)
 const reconcileConfirmOpen = ref(false)
 const orphanBlobs = computed(() => reconcileReport.value?.blobsWithoutRow ?? [])
 const missingBlobs = computed(() => reconcileReport.value?.rowsWithoutBlob ?? [])
@@ -135,7 +136,7 @@ const missingBlobs = computed(() => reconcileReport.value?.rowsWithoutBlob ?? []
 const reconcileOps = {
   setBusy: (on: boolean) => { reconcileBusy.value = on },
   busy: () => reconcileBusy.value,
-  setError: (message: string | null) => { reconcileError.value = message },
+  setError: (message: DisplayText | null) => { reconcileError.value = message },
 }
 
 async function runReconcileCheck() {
@@ -189,7 +190,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
 <template>
   <section class="images">
-    <KestrelUiAlert v-if="loadError" variant="error">{{ loadError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
     <template v-else-if="status">
       <KestrelUiAlert v-if="missingSizes.length" variant="info">
@@ -259,7 +260,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <KestrelUiButton v-if="canRetryFailed" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" @click="retryConfirmOpen = true">{{ t('images.retryFailed') }}</KestrelUiButton>
           </div>
         </div>
-        <KestrelUiAlert v-if="retryError" variant="error">{{ retryError }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="retryError" variant="error"><KestrelUiMessageLines :text="retryError" /></KestrelUiAlert>
         <KestrelSystemImagesFailures :variants="failedVariants" :recent="recentFailures" />
       </div>
 
@@ -274,7 +275,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <KestrelUiButton v-if="canReconcileDelete" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanBlobs.length" @click="reconcileConfirmOpen = true">{{ t('media.reconcile.delete') }}</KestrelUiButton>
           </div>
         </div>
-        <KestrelUiAlert v-if="reconcileError" variant="error">{{ reconcileError }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="reconcileError" variant="error"><KestrelUiMessageLines :text="reconcileError" /></KestrelUiAlert>
         <template v-else-if="reconcileReport">
           <p v-if="!orphanBlobs.length && !missingBlobs.length" class="images__desc">{{ t('media.reconcile.clean') }}</p>
           <template v-else>
@@ -315,7 +316,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
     <KestrelUiDialog :open="pruneTarget !== null" :title="t('images.pruneOrphans')" @update:open="(v) => { if (!v) closePrune() }">
       <p v-if="pruneTarget">{{ t(`images.pruneConfirm_${pluralRule(lang, pruneTarget.sizes.length)}`, { sizes: pruneTarget.sizes.join(', '), variants: variantFiles(pruneTarget.variants) }) }}</p>
-      <KestrelUiAlert v-if="pruneError" variant="error">{{ pruneError }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="pruneError" variant="error"><KestrelUiMessageLines :text="pruneError" /></KestrelUiAlert>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="pruneBusy" @click="closePrune">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger-primary" :loading="pruneBusy" @click="onConfirmPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>

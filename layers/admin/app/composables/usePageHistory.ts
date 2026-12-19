@@ -2,6 +2,7 @@ import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from '../actions/revisions'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
+import type { DisplayText } from '../utils/display-text'
 import { layoutRevisions } from '../utils/revision-lanes'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -29,8 +30,8 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const loading = ref(false)
   const loadingMore = ref(false)
   const busy = ref(false)
-  const error = ref<string | null>(null)
-  const restoreError = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
+  const restoreError = ref<DisplayText | null>(null)
   const restoreRefused = ref(false)
   const restoreWarning = ref(false)
   const selectedId = ref<string | null>(null)

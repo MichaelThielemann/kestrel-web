@@ -37,7 +37,7 @@ onUnmounted(() => {
 <template>
   <section class="insights-live">
     <KestrelUiAlert variant="info">{{ t('insights.perProcess') }}</KestrelUiAlert>
-    <KestrelUiAlert v-if="statsError" variant="error">{{ statsError }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="statsError" variant="error"><KestrelUiMessageLines :text="statsError" /></KestrelUiAlert>
 
     <div class="insights-live__bar">
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refresh">
