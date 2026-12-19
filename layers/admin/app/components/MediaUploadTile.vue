@@ -47,10 +47,13 @@ function retry() {
 <template>
   <div ref="root" class="media-upload-tile" tabindex="-1" :data-upload-id="item.id" :aria-busy="!ready && !failed">
     <div v-if="skipped" class="media-upload-tile__failed media-upload-tile__failed--muted media-upload-tile__refused">
-      <span class="media-upload-tile__badge media-upload-tile__badge--text" :title="fullMessage ?? undefined">
-        <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
-        <span class="media-upload-tile__clamp">{{ item.shortMessage ?? fullMessage ?? state.status.text }}</span>
-      </span>
+      <KestrelUiTooltip touch :disabled="!fullMessage">
+        <span class="media-upload-tile__badge media-upload-tile__badge--text" :tabindex="fullMessage ? 0 : undefined">
+          <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
+          <span class="media-upload-tile__clamp">{{ item.shortMessage ?? fullMessage ?? state.status.text }}</span>
+        </span>
+        <template #content>{{ fullMessage }}</template>
+      </KestrelUiTooltip>
       <p class="media-upload-tile__name">{{ item.filename }}</p>
       <KestrelUiButton
         class="media-upload-tile__dismiss"

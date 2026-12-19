@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { UploadItem } from '../composables/useMediaUpload'
 import MediaUploadTile from './MediaUploadTile.vue'
 
@@ -100,6 +100,31 @@ describe('MediaUploadTile', () => {
 
     expect(wrapper.find('[aria-label="Retry a.png"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Dismiss a.png"]').exists()).toBe(true)
+  })
+
+  it('offers the full refusal of a skipped tile as a tooltip on a tab stop, also where the tile shows a short one', async () => {
+    const short = await mountSuspended(MediaUploadTile, {
+      props: { item: item({ status: 'skipped', code: 'TOO_LARGE', message: 'The image is larger than the allowed 20 MB', shortMessage: 'Over 20 MB' }), retryable: false },
+    })
+    const badge = short.get('.media-upload-tile__badge--text')
+    expect(badge.text()).toContain('Over 20 MB')
+    expect(badge.attributes('tabindex')).toBe('0')
+    expect(badge.attributes('title')).toBeUndefined()
+    await badge.trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('The image is larger than the allowed 20 MB'))
+    short.unmount()
+
+    const long = 'The server refused the file because it does not accept files of this kind in this folder'
+    const plain = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', code: 'REFUSED', message: long }), retryable: false } })
+    const plainBadge = plain.get('.media-upload-tile__badge--text')
+    expect(plainBadge.attributes('tabindex')).toBe('0')
+    await plainBadge.trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(long))
+    plain.unmount()
+
+    const bare = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', code: 'TOO_LARGE' }), retryable: false } })
+    expect(bare.get('.media-upload-tile__badge--text').attributes('tabindex')).toBeUndefined()
+    bare.unmount()
   })
 
   it('shows a cancelled tile with its state text and a retry', async () => {
