@@ -71,8 +71,10 @@ function onHiddenChange(hidden: boolean): void {
 <template>
   <div class="block-fields">
     <div class="block-fields__head">
-      <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" :size="16" /></span>
-      <p ref="titleEl" class="block-fields__title" tabindex="-1">{{ title }}</p>
+      <div class="block-fields__name">
+        <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" :size="16" /></span>
+        <p ref="titleEl" class="block-fields__title" tabindex="-1">{{ title }}</p>
+      </div>
       <KestrelUiBadge v-if="block.hidden === true" class="block-fields__hidden" icon="eye-off">{{ t('blocks.hiddenMarker') }}</KestrelUiBadge>
     </div>
     <KestrelBlockFieldsToolbar
@@ -128,10 +130,18 @@ function onHiddenChange(hidden: boolean): void {
 
     &__head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-8);
       min-height: var(--k-h-panel-head);
       padding: var(--k-space-4) var(--k-space-10);
+    }
+    &__name {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+      flex: 1 1 auto;
+      min-inline-size: 0;
     }
     &__tile {
       display: flex;
@@ -153,7 +163,8 @@ function onHiddenChange(hidden: boolean): void {
       flex: 0 1 auto;
       margin: 0;
       min-width: 0;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
+      hyphens: auto;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-semibold);
