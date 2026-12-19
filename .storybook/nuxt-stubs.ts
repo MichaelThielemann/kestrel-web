@@ -66,6 +66,9 @@ export function useRoute(): { path: string; query: Record<string, string>; param
   return { path: "/admin", fullPath: "/admin", query: {}, params: {} };
 }
 
+/** Stand-in for Nuxt's `useHead`: stories have no document head to manage. */
+export function useHead(): void {}
+
 /** Stand-in for `<NuxtLink>`: a plain link that keeps its attributes and slot. */
 export const NuxtLink = defineComponent({
   name: "NuxtLink",

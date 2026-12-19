@@ -58,7 +58,7 @@ export const Tabbed: Story = {
   render: (args) => ({
     components: { AdminBar, Button, TabList },
     setup: () => ({ args, tabs: TABS }),
-    template: `<AdminBar v-bind="args"><template #tabs><TabList :tabs="tabs" model-value="modules" id-prefix="story" label="Bereiche" overflow="menu" /></template><Button variant="primary" size="sm" icon="check">Speichern</Button></AdminBar>`,
+    template: `<AdminBar v-bind="args"><template #tabs><TabList :tabs="tabs" model-value="modules" id-prefix="story" label="Bereiche" overflow="menu" /></template><Button variant="primary" size="sm" icon="check">Speichern</Button></AdminBar><div v-for="tab in tabs" :id="'story-panel-' + tab.id" :key="tab.id" role="tabpanel" :aria-labelledby="'story-tab-' + tab.id" :hidden="tab.id !== 'modules'" style="padding: 12px">Bereich „{{ tab.label }}“</div>`,
   }),
 };
 
