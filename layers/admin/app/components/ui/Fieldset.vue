@@ -39,8 +39,10 @@ const slotProps = computed(() => ({
 <template>
   <fieldset class="ui-fieldset" :aria-labelledby="label ? legendId : undefined" :data-invalid="error ? 'true' : undefined">
     <legend v-if="label" class="ui-fieldset__legend">
-      <span :id="legendId" class="ui-fieldset__label">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
-      <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      <span class="ui-fieldset__title">
+        <span :id="legendId">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
+        <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      </span>
       <span v-if="counter || $slots.counter" class="ui-fieldset__counter"><slot name="counter">{{ counter }}</slot></span>
     </legend>
     <slot v-bind="slotProps" />
@@ -67,8 +69,7 @@ const slotProps = computed(() => ({
 
     &__legend {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       gap: var(--k-space-6);
       inline-size: 100%;
       padding: 0;
@@ -81,11 +82,18 @@ const slotProps = computed(() => ({
       color: var(--k-danger-text);
       margin-inline-start: var(--k-space-4);
     }
-    &__label {
+    &__title {
       flex: 0 1 auto;
-      min-inline-size: auto;
+      min-inline-size: 0;
+      hyphens: auto;
+      overflow-wrap: break-word;
+
+      .ui-field-help {
+        margin-inline-start: var(--k-space-6);
+      }
     }
     &__counter {
+      flex: 0 0 auto;
       margin-inline-start: auto;
       color: var(--k-text-muted);
       font-weight: var(--k-weight-regular);

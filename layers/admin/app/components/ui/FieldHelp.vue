@@ -26,6 +26,10 @@ const { t } = useT()
 #{$root} {
   .ui-field-help {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
     inline-size: 24px;
     min-inline-size: 24px;
     block-size: 24px;

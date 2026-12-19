@@ -39,10 +39,12 @@ const slotProps = computed(() => ({
 <template>
   <div class="ui-field" :data-invalid="error ? 'true' : undefined">
     <div v-if="label" class="ui-field__head">
-      <label :for="fieldId" class="ui-field__label">
-        {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
-      </label>
-      <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      <span class="ui-field__title">
+        <label :for="fieldId" class="ui-field__label">
+          {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
+        </label>
+        <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+      </span>
       <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>
     <slot v-bind="slotProps" />
@@ -63,20 +65,28 @@ const slotProps = computed(() => ({
     flex-direction: column;
     gap: var(--k-space-4);
 
-    &__label {
+    &__title {
       flex: 0 1 auto;
-      min-inline-size: auto;
+      min-inline-size: 0;
+      hyphens: auto;
+      overflow-wrap: break-word;
+
+      .ui-field-help {
+        margin-inline-start: var(--k-space-6);
+      }
+    }
+    &__label {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
     }
     &__head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       gap: var(--k-space-6);
     }
     &__counter {
+      flex: 0 0 auto;
       margin-inline-start: auto;
       color: var(--k-text-muted);
       font-size: var(--k-text-sm);
