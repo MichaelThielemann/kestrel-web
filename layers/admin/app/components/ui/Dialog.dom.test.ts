@@ -34,6 +34,36 @@ describe('Dialog hooks', () => {
     await vi.waitFor(() => expect(open.value).toBe(false))
   })
 
+  it('ignores Escape and disables the close button while it is locked, and closes on Escape once unlocked', async () => {
+    const open = ref(true)
+    const locked = ref(true)
+    const Host = defineComponent({
+      setup() {
+        return () => h(Dialog, {
+          'open': open.value,
+          'title': 'Remove',
+          'locked': locked.value,
+          'onUpdate:open': (v: boolean) => { open.value = v },
+        }, () => h('p', 'body'))
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+
+    const close = document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')
+    expect(close?.disabled).toBe(true)
+    escape()
+    await nextTick()
+    expect(open.value).toBe(true)
+
+    locked.value = false
+    await nextTick()
+    expect(close?.disabled).toBe(false)
+    escape()
+    await vi.waitFor(() => expect(open.value).toBe(false))
+  })
+
   it('lets the caller choose where focus starts', async () => {
     const Host = defineComponent({
       setup() {

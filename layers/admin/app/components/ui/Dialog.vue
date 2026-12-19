@@ -6,7 +6,15 @@ import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 
-const props = defineProps<{ open: boolean; title: string; description?: string; size?: 'md' | 'lg' | 'xl' | 'screen'; nested?: boolean; persistent?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  title: string
+  description?: string
+  size?: 'md' | 'lg' | 'xl' | 'screen'
+  nested?: boolean
+  persistent?: boolean
+  locked?: boolean
+}>()
 const emit = defineEmits<{
   'update:open': [boolean]
   'openAutoFocus': [Event]
@@ -44,7 +52,11 @@ const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'rad
 
 function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
   const target = e.detail.originalEvent.target
-  if (props.persistent || (target instanceof Element && target.closest('.ui-toasts'))) e.preventDefault()
+  if (props.persistent || props.locked || (target instanceof Element && target.closest('.ui-toasts'))) e.preventDefault()
+}
+function onEscapeKeyDown(e: KeyboardEvent) {
+  if (props.locked) e.preventDefault()
+  emit('escapeKeyDown', e)
 }
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return
@@ -75,13 +87,13 @@ function onKeydown(e: KeyboardEvent) {
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @keydown="onKeydown"
         @open-auto-focus="emit('openAutoFocus', $event)"
-        @escape-key-down="emit('escapeKeyDown', $event)"
+        @escape-key-down="onEscapeKeyDown"
         @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"
       >
         <header class="ui-dialog__header">
           <DialogTitle class="ui-dialog__title">{{ title }}</DialogTitle>
-          <DialogClose data-test="dialog-close" class="ui-dialog__close" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
+          <DialogClose data-test="dialog-close" class="ui-dialog__close" :disabled="locked" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
         </header>
         <DialogDescription v-if="description" class="ui-dialog__desc">{{ description }}</DialogDescription>
         <div
@@ -221,6 +233,12 @@ function onKeydown(e: KeyboardEvent) {
 
     @include mixins.hover { background: var(--k-bg-subtle); color: var(--k-text); }
     &:active { background: var(--k-bg-active); color: var(--k-text); }
+
+    &:disabled {
+      background: none;
+      color: var(--k-disabled-text);
+      cursor: not-allowed;
+    }
   }
   .ui-dialog__footer {
     display: flex;

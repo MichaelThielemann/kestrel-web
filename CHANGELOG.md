@@ -396,6 +396,8 @@
   schema checks another mode than the `shared/collections-ui` it serves, and `kestrel check` reports it as
   `date-range-schema`. `formatFieldDateRange()` renders it in the site time zone
   (`docs/consuming-kestrel-web.md` §5, "Date ranges"; `docs/field-types.md`).
+- `KestrelUiDialog` takes a `locked` prop that disables the close button and ignores Escape and a click outside,
+  for a dialog whose action is running.
 - `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
   relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and
   drops the parameter; a file the library no longer holds is reported in a toast, and a failed lookup in an error toast.
@@ -1108,7 +1110,8 @@
   brackets.
 - System, Images, "Remove orphaned" warns in its confirmation that published pages showing images in those sizes
   lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a page can
-  show a broken image in their place.
+  show a broken image in their place. The dialog names up to six sizes (five and a count of the rest beyond that),
+  stays open while the removal runs, and shows a failure in the dialog only, without a toast beside it.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -2004,6 +2007,9 @@
   optional or use a condition the block schema can state (see Breaking).
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
   becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.
+- Admin strings: `images.pruneConfirm_one` / `images.pruneConfirm_other` take `{n}` and `{variants}` and no longer
+  `{sizes}`; the sizes come from the new `images.pruneSizes_one` / `images.pruneSizes_other` and
+  `images.pruneMoreSizes`. An override of these keys in `shared/admin-i18n.ts` has to follow.
 - Code that reads one of the admin API types listed under Breaking checks what the type no longer promises:
   `identity.claims.username` may be absent, `BrokenLink.ok` and the `checkedAt` of a broken reference or link may
   be `null`, and `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent. A

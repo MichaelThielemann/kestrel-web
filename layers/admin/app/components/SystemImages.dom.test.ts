@@ -165,7 +165,7 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
-  it('warns before removing orphaned sizes that published pages lose those image versions', async () => {
+  it('asks about the orphaned sizes as the dialog description and warns that published pages lose those image versions', async () => {
     const orphaned: ImagesStatus = { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
     const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => prunable }))
@@ -179,8 +179,28 @@ describe('SystemImages retry of failed variants', () => {
 
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     const dialog = document.querySelector('.ui-dialog__content')
-    expect(dialog?.textContent).toContain(en['images.pruneConfirm_one'].replace('{variants}', en['images.variantFiles_other'].replace('{n}', '4')).replace('{sizes}', 'banner-old'))
-    expect(dialog?.querySelector('[role="alert"]')?.textContent).toContain(en['images.prunePublishedLoss'])
+    const describedBy = dialog?.getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(describedBy)?.textContent).toBe(en['images.pruneConfirm_one'].replace('{variants}', '4'))
+    expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent).toBe('Size: banner-old')
+    expect(dialog?.querySelector('[role="note"]')?.textContent).toContain(en['images.prunePublishedLoss'])
+    wrapper.unmount()
+  })
+
+  it('names the first orphaned sizes and counts the rest when there are many', async () => {
+    const sizes = ['a-1', 'a-2', 'a-3', 'a-4', 'a-5', 'a-6', 'a-7', 'a-8']
+    const orphaned: ImagesStatus = { ...status, orphaned: { sizes, variants: 30 } }
+    const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => prunable }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => orphaned }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+    const remove = wrapper.findAll('button').find((button) => button.text() === en['images.pruneOrphans'])
+    if (!remove) throw new Error('expected the remove button')
+    await remove.trigger('click')
+
+    await vi.waitFor(() => expect(document.querySelector('.prune-dialog__sizes')).not.toBeNull())
+    expect(document.querySelector('.prune-dialog__sizes')?.textContent).toBe('Sizes: a-1, a-2, a-3, a-4, a-5 +3 more')
     wrapper.unmount()
   })
 

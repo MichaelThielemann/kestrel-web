@@ -551,7 +551,6 @@ export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.pruneFailed'))
         ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
-        toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },
     }),

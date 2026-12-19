@@ -991,7 +991,7 @@ describe('prune', () => {
     expect(busyLog).toEqual([true, false])
   })
 
-  it('sets the inline error and toasts what failed with the server detail on a 400, and clears busy', async () => {
+  it('sets the inline error with the server detail on a 400 without a toast beside it, and clears busy', async () => {
     const message = 'images: size "thumb" is not a registered size'
     const { deps, toast } = fakeDeps([apiError(400, message)])
     const { ops, errors, busyLog } = fakeOps()
@@ -1001,19 +1001,19 @@ describe('prune', () => {
 
     expect(result.ok).toBe(false)
     expect(errors).toContain(referencedFailure(ledFailure('images.pruneFailed', 'size "thumb" is not a registered size'), 400))
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('images.pruneFailed', 'size "thumb" is not a registered size'), 400))
+    expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })
 
-  it('names the prune as what failed when the request did not reach the server', async () => {
+  it('names the prune as what failed in the inline error when the request did not reach the server', async () => {
     const { deps, toast } = fakeDeps([unansweredFetchError('0a0b0c0d0e0f')])
     const { ops, errors } = fakeOps()
 
     await runAction(prune, { deps, sizes: ['thumb'], confirmed: true, ops, refresh: fakeRefresh().refresh })
 
     expect(errors).toContain(noAnswerFailure('images.pruneFailed', '0a0b0c0d0e0f'))
-    expect(toast.error).toHaveBeenCalledWith(noAnswerFailure('images.pruneFailed', '0a0b0c0d0e0f'), 0)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })
 
