@@ -26,6 +26,9 @@ const conditions: Condition[] = [
   { field: "a", op: { notIn: ["x"] } },
   { field: "a", op: { notIn: [] } },
   { field: "a", op: { regexp: "^x" } },
+  { field: "a", op: { regexp: "^\\p{Lu}" } },
+  { field: "a", op: { regexp: "^.$" } },
+  { field: "a", op: { regexp: "^[\\u{1F600}-\\u{1F64F}]" } },
   { field: "a", op: { empty: true } },
   { field: "a", op: { empty: false } },
   { and: [{ field: "a", is: "x" }, { field: "b" }] },
@@ -35,7 +38,7 @@ const conditions: Condition[] = [
   { not: { field: "a", op: { in: ["x", "y"] } } },
 ];
 
-const values: unknown[] = [undefined, null, "", "x", "y", "xyz", 0, 5, 10, true, [], ["x"]];
+const values: unknown[] = [undefined, null, "", "x", "y", "xyz", "Äb", "äb", "😀", 0, 5, 10, true, [], ["x"]];
 const samples: Record<string, unknown>[] = values.flatMap((a) => [undefined, "x"].map((b) => ({ ...(a === undefined ? {} : { a }), ...(b === undefined ? {} : { b }) })));
 
 const blocks: SerializedBlock[] = conditions.map((condition, i) => ({
@@ -60,7 +63,7 @@ afterAll(() => {
 const accepts = (i: number, props: Record<string, unknown>): boolean => validator.check("pages.body", [{ type: `c${String(i)}`, props }]).ok;
 
 describe("a required block field with a condition", () => {
-  it("is required by the server exactly where the admin shows it", () => {
+  it("is required by the server exactly where the admin shows it, Unicode patterns and astral characters included", () => {
     const mismatches: string[] = [];
     conditions.forEach((condition, i) => {
       for (const sample of samples) {

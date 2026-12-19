@@ -31,7 +31,7 @@ function matchOperator(dep: unknown, op: ConditionOperator): boolean {
       case 'notIn': ok = Array.isArray(target) && !(target as unknown[]).includes(dep); break
       case 'regexp': {
         if (typeof dep !== 'string' || typeof target !== 'string') { ok = false; break }
-        try { ok = new RegExp(target).test(dep) } catch { ok = false }
+        try { ok = new RegExp(target, 'u').test(dep) } catch { ok = false }
         break
       }
       case 'empty': ok = target ? isEmptyValue(dep) : !isEmptyValue(dep); break
