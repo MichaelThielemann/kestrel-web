@@ -9054,6 +9054,9 @@ export interface operations {
                         };
                         identity: {
                             claims: {
+                                roles: string[];
+                                username: string;
+                            } & {
                                 [key: string]: unknown;
                             };
                             id: string;
@@ -9312,6 +9315,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         claims: {
+                            roles: string[];
+                            username: string;
+                        } & {
                             [key: string]: unknown;
                         };
                         id: string;
