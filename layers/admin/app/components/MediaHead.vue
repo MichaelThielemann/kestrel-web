@@ -8,6 +8,7 @@ const props = defineProps<{
   canUpload: boolean
   canCreateFolder: boolean
   disabled?: boolean
+  quiet?: boolean
   accept?: MediaAccept
   trashCount?: number | null
   trashTo?: string
@@ -32,7 +33,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
     </KestrelUiButton>
     <template v-if="canUpload">
       <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-      <KestrelUiButton variant="primary" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
+      <KestrelUiButton :variant="quiet ? 'secondary' : 'primary'" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
         <span class="media-head__label">{{ t('mediaToolbar.upload') }}</span>
       </KestrelUiButton>
     </template>

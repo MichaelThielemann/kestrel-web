@@ -8,7 +8,7 @@ export interface ProgressRowStatus {
   text: string
   icon?: IconName
   tone?: ProgressRowTone
-  /** Shows the kit spinner in place of the icon. */
+  /** Shows the bird mark with beating wings in place of the icon. */
   busy?: boolean
 }
 

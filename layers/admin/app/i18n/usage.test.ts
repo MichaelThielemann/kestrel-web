@@ -206,6 +206,7 @@ const UNREFERENCED = [
   'seo.publishedDateHint',
   'seo.socialImage',
   'seo.socialImageHint',
+  'tree.empty',
   'users.changePassword',
   'users.roleAdd',
   'users.roleAdmin',

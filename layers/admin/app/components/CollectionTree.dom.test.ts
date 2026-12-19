@@ -398,7 +398,7 @@ describe('CollectionTree', () => {
       await wrapper.setProps({ search: 'Sommerfest' })
       expect(wrapper.findAll('[aria-level]')).toHaveLength(0)
       expect(wrapper.text()).toContain(en['tree.noSearchMatch.desc'].replace('{query}', 'Sommerfest'))
-      expect(wrapper.text()).not.toContain(en['tree.empty'])
+      expect(wrapper.text()).not.toContain(en['list.empty.title'])
       expect(wrapper.find('.collection-tree__count').exists()).toBe(false)
       await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(en['tree.searchResults'].replace('{total}', '0')))
       wrapper.unmount()

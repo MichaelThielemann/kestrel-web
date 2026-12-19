@@ -92,7 +92,7 @@ function retry() {
         :value-text="progressValueText"
       />
       <span class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></span>
-      <span v-if="!ready" class="media-upload-tile__status" aria-hidden="true"><KestrelUiSpinner v-if="state.status.busy" /> {{ progressText }}</span>
+      <span v-if="!ready" class="media-upload-tile__status" aria-hidden="true"><KestrelUiMark v-if="state.status.busy" :size="16" busy /> {{ progressText }}</span>
     </template>
   </div>
 </template>
@@ -200,6 +200,10 @@ function retry() {
     line-height: var(--k-leading-sm);
     color: var(--k-text-secondary);
     font-variant-numeric: tabular-nums;
+
+    .ui-mark {
+      color: var(--k-accent);
+    }
   }
 
   .media-upload-tile__actions {

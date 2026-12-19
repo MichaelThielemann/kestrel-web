@@ -27,13 +27,13 @@ describe('MediaUploadRow', () => {
     expect(bar.attributes('aria-valuetext')).toBe('42 %')
     expect(bar.attributes('aria-label')).toBe('Progress: holiday.jpg')
     expect(wrapper.get('.ui-progress-row__status').text()).toBe(en['media.upload.uploading'])
-    expect(wrapper.find('.ui-progress-row__status .ui-spinner').exists()).toBe(true)
+    expect(wrapper.find('.ui-progress-row__status .ui-mark--busy').exists()).toBe(true)
   })
 
-  it('shows a spinner and "Processing…" while the server works on the file', async () => {
+  it('shows the beating bird mark and "Processing…" while the server works on the file', async () => {
     const wrapper = await mountSuspended(MediaUploadRow, { props: { item: item({ status: 'processing', progress: 100 }) } })
 
-    expect(wrapper.find('.ui-progress-row__status .ui-spinner').exists()).toBe(true)
+    expect(wrapper.find('.ui-progress-row__status .ui-mark--busy').exists()).toBe(true)
     expect(wrapper.get('.ui-progress-row__status').text()).toBe(en['media.tile.processing'])
   })
 
@@ -47,12 +47,12 @@ describe('MediaUploadRow', () => {
     expect(bar.classes()).not.toContain('ui-progress--indeterminate')
   })
 
-  it('shows the variants generated so far with a spinner on a labelled indeterminate bar while they are generated', async () => {
+  it('shows the variants generated so far with the beating bird mark on a labelled indeterminate bar while they are generated', async () => {
     const wrapper = await mountSuspended(MediaUploadRow, { props: { item: item({ status: 'done', progress: 100 }), variants: { kind: 'pending', done: 2, total: 4, generating: true } } })
 
     const status = wrapper.get('.ui-progress-row__status')
     expect(status.text()).toBe('Generating variants (2 of 4)')
-    expect(status.find('.ui-spinner').exists()).toBe(true)
+    expect(status.find('.ui-mark--busy').exists()).toBe(true)
     const bar = wrapper.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuenow')).toBeUndefined()
     expect(bar.classes()).toContain('ui-progress--indeterminate')

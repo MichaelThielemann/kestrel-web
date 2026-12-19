@@ -163,6 +163,7 @@ await fetchRows()
         :search="search"
         :can-duplicate="canDuplicate"
         :duplicating-id="duplicatingId"
+        :new-label="newLabel"
         @delete="askTreeDelete"
         @duplicate="duplicate"
       />
@@ -212,7 +213,7 @@ await fetchRows()
         />
         <KestrelUiEmptyState
           v-else-if="!rows.length && !error"
-          icon="file-text"
+          illustration
           :title="t('list.empty.title')"
           :description="t('list.empty.desc', { name: pluralLabel })"
         >

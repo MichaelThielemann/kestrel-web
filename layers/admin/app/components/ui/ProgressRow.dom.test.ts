@@ -57,10 +57,10 @@ describe('KestrelUiProgressRow', () => {
     expect(bar.classes()).toContain('ui-progress--sm')
   })
 
-  it('shows a spinner in place of the status icon while busy', async () => {
+  it('shows the beating bird mark in place of the status icon while busy', async () => {
     const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', status: { text: 'Processing…', icon: 'clock', busy: true } } })
 
-    expect(wrapper.find('.ui-progress-row__status .ui-spinner').exists()).toBe(true)
+    expect(wrapper.find('.ui-progress-row__status .ui-mark--busy').exists()).toBe(true)
     expect(wrapper.find('.ui-progress-row__status svg[data-icon="clock"]').exists()).toBe(false)
   })
 

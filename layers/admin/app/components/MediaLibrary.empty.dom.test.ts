@@ -1,0 +1,72 @@
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { computed } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
+import type { AdminSchema } from '#kestrel-admin/types/api'
+import MediaLibrary from './MediaLibrary.vue'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: {
+    listMediaFolders: { method: 'GET', path: '/media/folders' },
+    listMedia: { method: 'GET', path: '/media' },
+    uploadMedia: { method: 'POST', path: '/media' },
+    createMediaFolder: { method: 'POST', path: '/media/folders' },
+  },
+}
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+const unregisterAll: (() => void)[] = []
+
+beforeEach(async () => {
+  unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+  unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
+  unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+  await useSchema().load()
+})
+
+afterEach(() => {
+  unregisterAll.splice(0).forEach((unregister) => unregister())
+})
+
+describe('MediaLibrary with nothing in it', () => {
+  it('shows the illustrated empty page with the upload and folder actions once the library is known to be empty', async () => {
+    const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(true))
+
+    const empty = wrapper.get('[data-test="media-empty"]')
+    expect(empty.text()).toContain(en['media.empty.title'])
+    expect(empty.find('.ui-empty__art').attributes('aria-hidden')).toBe('true')
+    expect(empty.get('[data-test="media-empty-upload"]').text()).toBe(en['mediaToolbar.upload'])
+    expect(empty.get('[data-test="media-empty-new-folder"]').text()).toBe(en['mediaToolbar.newFolder'])
+    expect(wrapper.find('.media-library__empty').exists()).toBe(false)
+  })
+
+  it('leaves the primary upload to the empty page and drops the count line', async () => {
+    const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="media-upload"]').classes()).toContain('ui-button--secondary')
+    expect(wrapper.get('[data-test="media-empty-upload"]').classes()).toContain('ui-button--primary')
+    expect(wrapper.get('[data-test="media-count"]').text()).toBe('')
+  })
+
+  it('keeps the plain line for an empty search and for a picker', async () => {
+    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.media-library__empty').exists()).toBe(true))
+    expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(false)
+
+    await wrapper.get('input[type="search"]').setValue('nothing')
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
+  })
+})

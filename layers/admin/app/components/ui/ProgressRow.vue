@@ -40,7 +40,7 @@ withDefaults(defineProps<{
       >
         <slot name="status">
           <template v-if="status">
-            <KestrelUiSpinner v-if="status.busy" class="ui-progress-row__status-icon" />
+            <KestrelUiMark v-if="status.busy" :size="16" busy class="ui-progress-row__status-icon" />
             <KestrelUiIcon v-else-if="status.icon" :name="status.icon" :size="16" class="ui-progress-row__status-icon" />
             <span>{{ status.text }}</span>
           </template>
@@ -154,6 +154,9 @@ withDefaults(defineProps<{
     color: var(--k-text-secondary);
   }
 
+  .ui-progress-row__status .ui-mark.ui-progress-row__status-icon {
+    color: var(--k-accent);
+  }
   .ui-progress-row__status--success .ui-progress-row__status-icon {
     color: var(--k-success-text);
   }

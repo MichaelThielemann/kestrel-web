@@ -62,6 +62,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const page = ref(1)
   const perPage = ref(DEFAULT_PER_PAGE)
   const loading = ref(false)
+  const loaded = ref(false)
   const searchActive = computed(() => search.value.trim() !== '')
   const searchListed = ref(false)
   const error = ref<string | null>(null)
@@ -139,6 +140,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
       files.value = page1.items
       total.value = page1.total
       searchListed.value = q !== ''
+      loaded.value = true
       checkFolder()
     } catch (e) {
       if (my !== token) return await latestFiles
@@ -216,7 +218,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   onMounted(() => fetchLibrary())
 
   return {
-    folder, folders, files, search, sort, view, loading, error, searchActive, searchListed,
+    folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed,
     page, perPage, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,

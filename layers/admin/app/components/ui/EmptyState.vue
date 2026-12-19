@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import type { IconName } from '../../utils/icons'
 
-defineProps<{ icon?: IconName; title: string; description?: string }>()
+defineProps<{ icon?: IconName; title: string; description?: string; illustration?: boolean }>()
 </script>
 
 <template>
-  <div class="ui-empty">
-    <KestrelUiIcon v-if="icon" :name="icon" :size="22" class="ui-empty__icon" />
-    <p class="ui-empty__title">{{ title }}</p>
-    <p v-if="description" class="ui-empty__desc">{{ description }}</p>
-    <div v-if="$slots.action" class="ui-empty__action"><slot name="action" /></div>
+  <div class="ui-empty" :class="{ 'ui-empty--page': illustration }">
+    <div class="ui-empty__body">
+      <KestrelUiIcon v-if="icon && !illustration" :name="icon" :size="22" class="ui-empty__icon" />
+      <p class="ui-empty__title">{{ title }}</p>
+      <p v-if="description" class="ui-empty__desc">{{ description }}</p>
+      <div v-if="$slots.action" class="ui-empty__action"><slot name="action" /></div>
+    </div>
+    <div v-if="illustration" class="ui-empty__art" aria-hidden="true"><KestrelUiMarkIllustration /></div>
   </div>
 </template>
 
@@ -22,7 +25,6 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--k-space-6);
     padding: var(--k-space-24) var(--k-space-12);
     text-align: center;
     border: var(--k-line-strong) dashed var(--k-border-strong);
@@ -36,6 +38,12 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
       color: var(--k-text);
     }
 
+    &__body {
+      display: flex;
+      flex-direction: column;
+      align-items: inherit;
+      gap: var(--k-space-6);
+    }
     &__icon {
       margin-bottom: var(--k-space-4);
     }
@@ -53,6 +61,76 @@ defineProps<{ icon?: IconName; title: string; description?: string }>()
     }
     &__action {
       margin-top: var(--k-space-6);
+    }
+
+    &--page {
+      container-type: inline-size;
+      position: relative;
+      align-items: stretch;
+      justify-content: flex-start;
+      min-block-size: min(28rem, 55vh);
+      padding: var(--k-space-24) var(--k-space-20);
+      overflow: hidden;
+      border: 0;
+      background: var(--k-bg-canvas);
+      text-align: start;
+
+      .ui-empty__body {
+        position: relative;
+        z-index: 1;
+        align-items: flex-start;
+        gap: var(--k-space-8);
+        max-inline-size: 22rem;
+      }
+      .ui-empty__title {
+        font-size: var(--k-text-lg);
+        line-height: var(--k-leading-lg);
+        font-weight: var(--k-weight-semibold);
+      }
+      .ui-empty__desc {
+        font-size: var(--k-text-md);
+        line-height: var(--k-leading-md);
+        color: var(--k-text-secondary);
+      }
+      .ui-empty__action {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--k-space-8);
+      }
+      .ui-empty__art {
+        position: relative;
+        flex: none;
+        block-size: 11rem;
+        margin-block-start: var(--k-space-12);
+        margin-inline: calc(-1 * var(--k-space-20));
+        margin-block-end: calc(-1 * var(--k-space-24));
+        overflow: hidden;
+        pointer-events: none;
+
+        > .ui-art {
+          position: absolute;
+          inset-inline-end: -4rem;
+          inset-block-end: -8rem;
+          inline-size: 18rem;
+        }
+      }
+    }
+  }
+
+  @container (min-width: 40rem) {
+    .ui-empty--page .ui-empty__art {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: 24rem;
+      block-size: auto;
+      margin: 0;
+
+      > .ui-art {
+        inset-inline-end: -7.375rem;
+        inset-block-end: -9.375rem;
+        inline-size: 26.875rem;
+      }
     }
   }
 }

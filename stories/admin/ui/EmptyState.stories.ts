@@ -26,6 +26,14 @@ export const WithAction: Story = {
     template: "<EmptyState v-bind=\"args\"><template #action><Button variant=\"primary\">Seite anlegen</Button></template></EmptyState>",
   }),
 };
+export const WholePage: Story = {
+  args: { title: "Noch keine Medien", description: "Laden Sie Bilder, Dateien und Videos hoch. Sie erscheinen dann hier.", illustration: true },
+  render: (args) => ({
+    components: { EmptyState, Button },
+    setup: () => ({ args }),
+    template: "<EmptyState v-bind=\"args\"><template #action><Button variant=\"primary\" icon=\"upload\">Hochladen</Button><Button icon=\"folder-plus\">Ordner anlegen</Button></template></EmptyState>",
+  }),
+};
 export const DropTarget: Story = {
   args: { icon: "upload", title: "Dateien hier ablegen", description: "Lassen Sie die Dateien los, um sie hochzuladen." },
   render: (args) => ({

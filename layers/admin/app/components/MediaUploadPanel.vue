@@ -71,7 +71,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
       <div class="media-upload-panel__summary">
         <p class="media-upload-panel__count">
           <span class="media-upload-panel__status" :class="run.status.tone ? `media-upload-panel__status--${run.status.tone}` : undefined">
-            <KestrelUiSpinner v-if="run.status.busy" :size="16" />
+            <KestrelUiMark v-if="run.status.busy" :size="16" busy />
             <KestrelUiIcon v-else-if="run.status.icon" :name="run.status.icon" :size="16" />
             {{ run.status.text }}
           </span>
@@ -139,6 +139,10 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-4);
+}
+
+.media-upload-panel__status .ui-mark {
+  color: var(--k-accent);
 }
 
 .media-upload-panel__status--success .ui-icon {

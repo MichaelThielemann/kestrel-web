@@ -275,7 +275,7 @@ describe('MediaUploadPanel variant phase', () => {
   const entry = (variantCounts: MediaVariantCounts): VariantWatchEntry => ({ variants: [], variantCounts, available: true })
   const rowStatus = (wrapper: Awaited<ReturnType<typeof mountRun>>, index: number) => wrapper.findAll('.ui-progress-row__status')[index]
 
-  it('shows each image row generating its variants with a spinner, the count and a labelled bar, and the header counting files', async () => {
+  it('shows each image row generating its variants with the beating bird mark, the count and a labelled bar, and the header counting files', async () => {
     schema.features = ['images']
     const first = upload(media('a', counts(0, 8)))
     const second = upload(media('b', counts(0, 8)))
@@ -283,7 +283,7 @@ describe('MediaUploadPanel variant phase', () => {
 
     const pending = rowStatus(wrapper, 1)
     expect(pending?.text()).toBe('Generating variants (3 of 8)')
-    expect(pending?.find('.ui-spinner[aria-hidden="true"]').exists()).toBe(true)
+    expect(pending?.find('.ui-mark--busy[aria-hidden="true"]').exists()).toBe(true)
     const bar = wrapper.findAll('.ui-progress-row')[1]?.get('[role="progressbar"]')
     expect(bar?.attributes('aria-valuenow')).toBeUndefined()
     expect(bar?.classes()).toContain('ui-progress--indeterminate')
@@ -294,8 +294,8 @@ describe('MediaUploadPanel variant phase', () => {
     const head = wrapper.get('.media-upload-panel__summary')
     const parts = head.findAll('.media-upload-panel__count > span')
     expect(parts.map((part) => part.text())).toEqual(['Generating variants (1 of 2 files)', '2 of 2 uploaded'])
-    expect(parts[0]?.find('.ui-spinner').exists()).toBe(true)
-    expect(head.find('.ui-spinner').exists()).toBe(true)
+    expect(parts[0]?.find('.ui-mark--busy').exists()).toBe(true)
+    expect(head.find('.ui-mark--busy').exists()).toBe(true)
     expect(head.find('svg[data-icon="circle-check"]').exists()).toBe(false)
     const overall = wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`)
     expect(overall.attributes('aria-valuenow')).toBeUndefined()
@@ -390,7 +390,7 @@ describe('MediaUploadPanel variant phase', () => {
     const wrapper = await mountRun([sending])
 
     expect(rowStatus(wrapper, 0)?.text()).toBe(en['media.upload.processing'])
-    expect(rowStatus(wrapper, 0)?.find('.ui-spinner').exists()).toBe(true)
+    expect(rowStatus(wrapper, 0)?.find('.ui-mark--busy').exists()).toBe(true)
     expect(wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]').classes()).toContain('ui-progress--indeterminate')
     expect(wrapper.get('.media-upload-panel__summary').text()).toContain('0 of 1 uploaded')
   })

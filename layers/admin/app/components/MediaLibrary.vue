@@ -168,6 +168,10 @@ const { contextMenu, onContextMenu, onMenuSelect, tileMenu, onTileMenu } = useMe
 onMounted(() => { if (mode === 'library') void trashCount.refresh() })
 if (mode === 'library') useMediaViewSwitch(mediaLibraryRef, () => mediaLibraryRef.value)
 
+const libraryEmpty = computed(() =>
+  mode === 'library' && lib.loaded.value && !loading.value && !error.value && !searchActive.value && folder.value === '' && lib.typeFilter.value === 'all'
+  && listedItems.value.length === 0 && !(view.value === 'grid' && gridTileUploads.value.length > 0),
+)
 const showList = computed(() => items.value.length > 0 || parentPath.value != null || (view.value === 'grid' && gridTileUploads.value.length > 0))
 const trashEntry = computed(() => `/admin/media?trash=1${folder.value ? `&folder=${encodeURIComponent(folder.value)}` : ''}`)
 
@@ -176,7 +180,7 @@ defineExpose({ clearSelection: selection.clearListed })
 
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
+    <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept" :quiet="libraryEmpty"
       :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
     <KestrelMediaFolderTree
@@ -196,7 +200,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :loading="loading && !error" :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
+        :loading="loading && !error" :result-count="loading || error || libraryEmpty ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
@@ -229,6 +233,7 @@ defineExpose({ clearSelection: selection.clearListed })
         <p v-if="loading && !files.length" class="media-library__empty" :class="{ 'media-library__empty--after': showList }" role="status">{{ t('media.loading') }}</p>
         <p v-else-if="!items.length && listedItems.length && usagePending" class="media-library__empty" role="status">{{ t('media.usage.loading') }}</p>
         <p v-else-if="!items.length && listedItems.length" class="media-library__empty" data-test="media-usage-empty">{{ t('media.usage.filterEmpty') }}</p>
+        <KestrelMediaEmpty v-else-if="libraryEmpty" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :accept="lib.accept" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
         <p v-else-if="!items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t(searchActive ? 'media.searchEmpty' : 'media.folderEmpty') }}</p>
         </template>
       </div>

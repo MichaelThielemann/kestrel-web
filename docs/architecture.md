@@ -1279,7 +1279,8 @@ Kit inventory:
   field outside a form, or one whose own `keydown` already prevented Enter, keeps Enter blocked. A footer button
   reaches a form in the body with `type="submit"` and `form="<id>"`. A body that scrolls and holds nothing
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
-- `EmptyState.vue` — empty-list placeholder with an optional action slot.
+- `EmptyState.vue` — empty-list placeholder with an optional action slot. `illustration` turns it into a whole-page empty state with the bird illustration (`MarkIllustration.vue`, decoration only, `aria-hidden`) beside or below the text; use it only where the whole page is empty, panels keep the dashed box.
+- `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;

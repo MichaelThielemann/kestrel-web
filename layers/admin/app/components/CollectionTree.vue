@@ -15,7 +15,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import type { MenuItem } from './ui/Menu.vue'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; newLabel?: string }>()
 const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id: string] }>()
 
 const { t, lang } = useT()
@@ -34,6 +34,7 @@ const matchLabel = computed(() => (filtering.value ? t(matchCount.value === 1 ? 
 const matchStatus = useSettledText(() => matchLabel.value)
 const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(row.node.id)
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
+const canCreate = computed(() => deps.capabilities.hasVerb(props.collection, 'create'))
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
 const isPhone = useIsPhone()
 
@@ -138,7 +139,16 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       :title="t('list.noSearchMatch.title')"
       :description="t('tree.noSearchMatch.desc', { query: search?.trim() ?? '' })"
     />
-    <p v-else-if="!loading && rows.length === 0" class="collection-tree__empty">{{ t('tree.empty') }}</p>
+    <KestrelUiEmptyState
+      v-else-if="!loading && rows.length === 0"
+      illustration
+      :title="t('list.empty.title')"
+      :description="t('list.empty.desc', { name: label })"
+    >
+      <template #action>
+        <KestrelUiButton v-if="canCreate && newLabel" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus">{{ newLabel }}</KestrelUiButton>
+      </template>
+    </KestrelUiEmptyState>
     <KestrelUiTable v-else role="treegrid" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
       <template #head>
         <th scope="col">{{ t('list.col.title') }}</th>
@@ -230,9 +240,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     min-height: 0;
     overflow: auto;
 
-    &__empty {
-      color: var(--k-text-secondary);
-    }
     &__row--context .collection-tree__label {
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-regular);

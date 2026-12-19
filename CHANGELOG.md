@@ -220,6 +220,10 @@
   away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
   `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
   toggle (an eye with `aria-pressed`, pressed while the block is hidden) between the arrows and Duplicate.
+- `KestrelUiEmptyState` takes `illustration` for a page that is empty as a whole: the bird illustration, decorative
+  and hidden from assistive technology, sits beside the text (below it on a narrow container) and never behind it;
+  the title, description and action stay. Panels keep the dashed box. The illustration is the new
+  `KestrelUiMarkIllustration`, drawn from the accent and canvas tokens in both themes.
 - `MenuItem.separatorBefore` draws a rule above an item of `KestrelUiMenu` and `KestrelUiActionMenu`.
 - `KestrelUiActionMenu` takes a `trigger` slot that replaces its default button, so any `KestrelUiButton` can open
   the menu.
@@ -772,6 +776,14 @@
   "More" menu, undo and redo, status, Save and Publish. Below 1400 px "More" holds version history, duplicate,
   Cancel (Close on a read-only record) and, behind a rule, Delete. The German text of `editor.moreActions` is now
   "Mehr Aktionen" and `editor.moreShort` is the visible "More".
+- A running upload shows the bird mark with beating wings in the upload panel, its rows and the upload tiles in place
+  of the spinner (still under `prefers-reduced-motion`). An empty media library and an empty collection show the
+  illustrated empty page; an empty folder, a search without a hit and a picker keep the plain line.
+- `KestrelUiEmptyState` wraps its title, description and action in a `.ui-empty__body` element and the gap between them
+  moved there; a consumer that styled the direct children of `.ui-empty` should target `.ui-empty__body` instead.
+- The empty page tree names the collection and offers its create action like an empty list; the empty media library
+  shows its Upload and New folder buttons on the page itself, so the header's Upload turns secondary and the count
+  line goes.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,
@@ -1719,6 +1731,8 @@
 
 ### Upgrading
 
+- Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
+  override of it to those keys.
 - Admin strings: `blocks.moveUp`, `blocks.moveDown` and `blocks.moveHint` are gone; moving lives in the row menu
   (`blocks.menuMoveUp` / `blocks.menuMoveDown`).
 - Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.
