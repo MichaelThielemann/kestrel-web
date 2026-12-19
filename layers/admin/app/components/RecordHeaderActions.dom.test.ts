@@ -168,6 +168,22 @@ describe('RecordHeaderActions', () => {
     expect(open.findAll('button').find((b) => b.text() === en['common.publish'])!.attributes('aria-describedby')).toBeUndefined()
   })
 
+  it('shows Publish and no Unpublish for a draft, and keeps Unpublish for a published record whose publish is blocked', async () => {
+    stubMatchMedia(false)
+    const buttonTexts = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) => wrapper.findAll('button').map((b) => b.text())
+    const draft = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+    onTestFinished(() => draft.unmount())
+    await nextTick()
+    expect(buttonTexts(draft)).toContain(en['common.publish'])
+    expect(buttonTexts(draft)).not.toContain(en['common.unpublish'])
+
+    const live = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true, publishBlocked: true }, attachTo: document.body })
+    onTestFinished(() => live.unmount())
+    await nextTick()
+    expect(buttonTexts(live)).toContain(en['common.unpublish'])
+    expect(buttonTexts(live)).not.toContain(en['common.publish'])
+  })
+
   it('hides save, and its "no changes" hint, without the write verb', async () => {
     stubMatchMedia(false)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })

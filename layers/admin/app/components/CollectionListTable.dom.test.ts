@@ -1,0 +1,57 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
+import CollectionListTable from './CollectionListTable.vue'
+
+const props = {
+  columns: [{ key: 'title' as const, labelKey: 'list.col.title', sortable: true }],
+  collection: 'pages',
+  localeQuery: '?locale=en',
+  locale: 'en',
+  primaryLocale: 'de',
+  sort: '',
+  busy: false,
+  selected: new Set<string>(),
+  allSelected: false,
+  headerIndeterminate: false,
+  statusChoices: [],
+}
+
+function stubMatchMedia() {
+  const base: MediaQueryList = {
+    matches: false,
+    media: '',
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }
+  window.matchMedia = (media: string) => ({ ...base, media })
+}
+
+describe('CollectionListTable', () => {
+  beforeEach(stubMatchMedia)
+
+  it('says in words that a row has no translation when no fallback title can be offered', async () => {
+    const rows = [
+      { id: 'a', title: null, _translations: { en: false } },
+      { id: 'b', title: 'Hello', _translations: { en: true } },
+    ]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
+    const cells = wrapper.findAll('td.list-table__col--title')
+    expect(cells[0]!.find('.list-table__missing').text()).toBe(en['list.missingTranslation'])
+    expect(cells[1]!.find('.list-table__missing').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('offers the fallback badge instead of the sentence when the primary title exists', async () => {
+    const rows = [{ id: 'a', title: null, _translations: { en: false } }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, fallbackTitles: { a: 'Startseite' } } })
+    const cell = wrapper.get('td.list-table__col--title')
+    expect(cell.find('.list__badge').text()).toBe('DE')
+    expect(cell.find('.list-table__missing').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

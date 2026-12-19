@@ -20,6 +20,10 @@ describe('avatar initials', () => {
     expect(avatarInitials('e\u0301a')).toBe('E\u0301A')
   })
 
+  it('upper-cases before it takes two letters, so a letter that grows cannot exceed two', () => {
+    expect(avatarInitials('ßa')).toBe('SS')
+  })
+
   it('returns one character for a one-character name', () => {
     expect(avatarInitials('x')).toBe('X')
     expect(avatarInitials('😀')).toBe('😀')

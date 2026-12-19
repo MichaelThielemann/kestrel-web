@@ -43,7 +43,6 @@ const excerptEl = ref<HTMLElement | null>(null)
 const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '')
 const tipLines = computed(() => [
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
-  props.hidden ? t('blocks.hiddenMarker') : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.nestedError ? t('blocks.invalid') : null,
 ].filter((line): line is string => !!line))
 
