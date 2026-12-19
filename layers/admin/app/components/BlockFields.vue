@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { computed, nextTick, provide, readonly, ref } from 'vue'
+import { computed, nextTick, provide, readonly, ref, useId } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
@@ -35,7 +35,9 @@ const emit = defineEmits<{
   remove: []
 }>()
 
+const visibilityNoteId = useId()
 const { t, lang } = useT()
+const visibilityNote = computed(() => t(props.hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote'))
 const viewOnly = useViewOnly()
 const title = computed(() => resolveLocalized(props.def?.label, lang.value) ?? humanizeFieldName(props.block.type))
 const subFields = computed(() =>
@@ -88,16 +90,18 @@ function onShownChange(shown: boolean): void {
           <KestrelUiTextInput :model-value="block.hidden === true ? t('switch.off') : t('switch.on')" readonly v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField v-else-if="hideable || block.hidden === true" class="block-fields__visibility" :hint="t(hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote')">
-        <template #default="f">
+      <KestrelUiField v-else-if="hideable || block.hidden === true" class="block-fields__visibility">
+        <div class="block-fields__switch">
           <KestrelUiSwitch
             :model-value="block.hidden !== true"
             :label="t('blocks.showOnSite')"
             :disabled="disabled"
-            :aria-describedby="f['aria-describedby']"
+            :aria-describedby="visibilityNoteId"
             @update:model-value="onShownChange"
           />
-        </template>
+          <KestrelUiFieldHelp :name="t('blocks.showOnSite')">{{ visibilityNote }}</KestrelUiFieldHelp>
+        </div>
+        <p :id="visibilityNoteId" class="block-fields__note">{{ visibilityNote }}</p>
       </KestrelUiField>
       <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="viewOnly ? undefined : t('blocks.aliasHint')">
         <template #default="f">
@@ -164,6 +168,18 @@ function onShownChange(shown: boolean): void {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
+    }
+    &__switch {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-6);
+
+      .ui-switch {
+        flex: 1 1 auto;
+      }
+    }
+    &__note {
+      @include mixins.sr-only;
     }
     &__alert {
       margin: 0;
