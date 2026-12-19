@@ -27,9 +27,10 @@ function inertLinkAttrs(): Record<string, unknown> {
 const unstyled = computed(() => props.variant === 'icon' || props.variant === 'bare')
 
 const classes = computed(() => {
-  if (props.variant === 'icon') return ['ui-button--icon', props.size ? `ui-button--icon-${props.size}` : null]
-  if (props.variant === 'bare') return ['ui-button--bare']
-  return ['ui-button', `ui-button--${props.variant}`, `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`, props.wrap ? 'ui-button--wrap' : null]
+  const loading = props.loading ? 'ui-button--loading' : null
+  if (props.variant === 'icon') return ['ui-button--icon', props.size ? `ui-button--icon-${props.size}` : null, loading]
+  if (props.variant === 'bare') return ['ui-button--bare', loading]
+  return [loading, 'ui-button', `ui-button--${props.variant}`, `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`, props.wrap ? 'ui-button--wrap' : null]
 })
 
 const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
@@ -296,7 +297,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
     cursor: progress;
   }
 
-  .ui-button:is(.ui-button--primary, .ui-button--danger-primary)[aria-busy='true']:focus-visible {
+  .ui-button:is(.ui-button--primary, .ui-button--danger-primary).ui-button--loading:focus-visible {
     outline-offset: calc(-1 * var(--k-focus-width));
     box-shadow: inset 0 0 0 calc(var(--k-focus-width) + var(--k-line)) var(--k-bg-surface);
   }
@@ -389,13 +390,13 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   cursor: not-allowed;
 }
 
-#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] {
+#{$root} :where(.ui-button--bare, .ui-button--icon).ui-button--loading {
   color: var(--k-disabled-text);
 }
-#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] > :where(:not(.ui-button__spinner)) {
+#{$root} :where(.ui-button--bare, .ui-button--icon).ui-button--loading > :where(:not(.ui-button__spinner)) {
   opacity: 0.6;
 }
-#{$root} :where(.ui-button--bare, .ui-button--icon)[aria-busy='true'] .ui-button__spinner {
+#{$root} :where(.ui-button--bare, .ui-button--icon).ui-button--loading .ui-button__spinner {
   color: var(--k-text-secondary);
 }
 
