@@ -1076,15 +1076,6 @@
   page down, so the two states stay apart at any zoom.
 - The block picker's details popover names the content areas of a block and the type of each field in plain words,
   in German and English, and no longer shows the source file of the block.
-- The editor refuses to save while a block has an empty required field, the same as for the fields of the page,
-  instead of saving and then reporting that a block has problems without marking it. The block is marked in the
-  block tree, opened, and its field takes the focus; on a phone the editor switches to the fields. A required field
-  of a block that its condition hides is not checked. When a page field holds the error on a phone, the editor also
-  switches to the fields and focuses it.
-- A save the editor refuses is reported once above the form and once at the field, without a toast beside them: the
-  toast covered fields on a phone. The parent path in front of a slug ends in an ellipsis when it does not fit and
-  shows the whole path in a tooltip. A slug note (an address that is not reachable, or that uses the part of an
-  unpublished page) takes the whole row instead of the slug's share of it.
 - A save the editor refuses because of a field or a block is reported once above the form and once at the field or
   block, without a toast beside them: the toast covered fields on a phone. A failure with no field to blame (a server
   error with its error id, a body too large, a lost connection) keeps the toast that points to the notice. After the
