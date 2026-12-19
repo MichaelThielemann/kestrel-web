@@ -180,6 +180,24 @@ describe('CollectionList bulk bar', () => {
       wrapper.unmount()
     })
 
+    it('counts the hits in the footer while a search is active and the whole collection otherwise', async () => {
+      const few = [{ id: 'a', title: 'Apple', updatedAt: 0 }, { id: 'b', title: 'Apricot', updatedAt: 0 }, { id: 'c', title: 'Banana', updatedAt: 0 }]
+      serve(() => few)
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+      await vi.waitFor(() => expect(wrapper.get('.list__page').text()).toBe(en['list.page'].replace('{page}', '1').replace('{totalPages}', '1').replace('{total}', '3')))
+
+      await wrapper.get('input[type="search"]').setValue('ap')
+      await vi.waitFor(() => expect(wrapper.get('.list__page').text()).toBe(en['list.pageHits_other'].replace('{page}', '1').replace('{totalPages}', '1').replace('{hits}', '2')))
+
+      await wrapper.get('input[type="search"]').setValue('ban')
+      await vi.waitFor(() => expect(wrapper.get('.list__page').text()).toBe(en['list.pageHits_one'].replace('{page}', '1').replace('{totalPages}', '1')))
+
+      await wrapper.get('input[type="search"]').setValue('')
+      await vi.waitFor(() => expect(wrapper.get('.list__page').text()).toContain('3'))
+      expect(wrapper.get('.list__page').text()).toBe(en['list.page'].replace('{page}', '1').replace('{totalPages}', '1').replace('{total}', '3'))
+      wrapper.unmount()
+    })
+
     it('stops reading further pages when the search is cleared', async () => {
       const many = Array.from({ length: 250 }, (_, index) => ({ id: `m${index + 1}`, title: `Entry ${index + 1}`, updatedAt: 0 }))
       let release = (): void => {}

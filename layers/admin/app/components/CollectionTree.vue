@@ -22,7 +22,7 @@ const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
 const { titles, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
-const nodeLabel = (node: PageTreeNode) => titles.value[node.id] || node.label || node.id
+const nodeLabel = (node: PageTreeNode) => titles.value[node.id] || (node.label !== node.id ? node.label : '') || t('common.untitled')
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
 const filter = () => {
@@ -67,6 +67,8 @@ function statusOf(row: PageTreeRow): { live: boolean; label: string } {
   if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
   return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
 }
+
+const showsWorkflow = computed(() => props.workflow !== undefined && Object.keys(statuses.value).length > 0)
 
 function isLive(row: PageTreeRow): boolean {
   return row.node.live[props.locale] === true
@@ -139,7 +141,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       <template #head>
         <th scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
-        <th scope="col" class="collection-tree__status">{{ t('list.col.status') }}</th>
+        <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.status' : 'tree.col.live') }}</th>
         <th scope="col"><span class="collection-tree__vh">{{ t('a11y.rowActions') }}</span></th>
       </template>
       <template #body>

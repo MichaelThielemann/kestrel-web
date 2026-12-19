@@ -404,7 +404,7 @@ describe('migrationsApply', () => {
     const result = await runAction(migrationsApply, { deps, confirmed: true, ops, refresh })
 
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/migrations/apply' }, body: { dry: false }, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('migrations.applyDone:{"count":1}')
+    expect(toast.success).toHaveBeenCalledWith('migrations.applyDone_one:{"count":1}')
     expect(result.ok && result.result?.applied.length).toBe(1)
     expect(refreshCalls.length).toBe(1)
   })
@@ -544,7 +544,7 @@ describe('userCreate', () => {
     const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: ['typo'], ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors.at(-1)).toBe(referencedFailure('users.unknownRoles:{"names":"typo"}', 400))
+    expect(errors.at(-1)).toBe(referencedFailure('users.unknownRoles_one:{"names":"typo"}', 400))
   })
 
   it('says that a create without an answer did not reach the server, with its error id', async () => {
@@ -1044,7 +1044,7 @@ describe('imagesRetryFailed', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/images/retry-failed' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('images.retryFailedDone:{"variants":4,"media":2}')
+    expect(toast.success).toHaveBeenCalledWith('images.retryFailedDone:{"variants":"images.variantCount_other:{\\"n\\":4}","media":"images.mediaCount_other:{\\"n\\":2}"}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
   })
@@ -1222,7 +1222,7 @@ describe('eventsRetryAll', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/retry' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('events.retriedAll:{"count":3}')
+    expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":3}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
   })

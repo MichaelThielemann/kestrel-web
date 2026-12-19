@@ -8,8 +8,10 @@ import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
+const variantFiles = (n: number) => t(`images.variantFiles_${pluralRule(lang.value, n)}`, { n })
 const deps = useActionDeps()
 const canSync = computed(() => deps.capabilities.has('registerImageSizes') && deps.capabilities.has('syncImages'))
 const canPrune = computed(() => deps.capabilities.has('pruneImages'))
@@ -191,10 +193,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
     <template v-else-if="status">
       <KestrelUiAlert v-if="missingSizes.length" variant="info">
-        {{ t('images.registryMissing', { count: missingSizes.length }) }}
+        {{ t(`images.registryMissing_${pluralRule(lang, missingSizes.length)}`, { count: missingSizes.length }) }}
       </KestrelUiAlert>
       <KestrelUiAlert v-if="conflictingSizes.length" variant="warning">
-        {{ t('images.registryConflict', { count: conflictingSizes.length }) }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}
+        {{ t(`images.registryConflict_${pluralRule(lang, conflictingSizes.length)}`, { count: conflictingSizes.length }) }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}
       </KestrelUiAlert>
 
       <KestrelUiAlert v-if="job && (job.state === 'running' || job.state === 'error')" :variant="job.state === 'error' ? 'error' : 'info'">
@@ -213,7 +215,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanCount" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
           </div>
         </div>
-        <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: orphanCount, variants: status.orphaned.variants }) }}</p>
+        <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
       </div>
 
       <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
@@ -312,7 +314,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     </KestrelUiDialog>
 
     <KestrelUiDialog :open="pruneTarget !== null" :title="t('images.pruneOrphans')" @update:open="(v) => { if (!v) closePrune() }">
-      <p v-if="pruneTarget">{{ t('images.pruneConfirm', { sizes: pruneTarget.sizes.join(', '), variants: pruneTarget.variants }) }}</p>
+      <p v-if="pruneTarget">{{ t(`images.pruneConfirm_${pluralRule(lang, pruneTarget.sizes.length)}`, { sizes: pruneTarget.sizes.join(', '), variants: variantFiles(pruneTarget.variants) }) }}</p>
       <KestrelUiAlert v-if="pruneError" variant="error">{{ pruneError }}</KestrelUiAlert>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="pruneBusy" @click="closePrune">{{ t('common.cancel') }}</KestrelUiButton>

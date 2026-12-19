@@ -7,9 +7,11 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const { t } = useT()
+const { t, lang } = useT()
 const deps = useActionDeps()
+const pendingCount = computed(() => list.value?.pending.length ?? 0)
 const canApply = computed(() => deps.capabilities.has('applyMigrations'))
 
 const list = ref<MigrationsListResult | null>(null)
@@ -143,7 +145,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
     </template>
 
     <KestrelUiDialog :open="confirmApply" :title="t('migrations.apply')" @update:open="(v) => { if (!v) confirmApply = false }">
-      <p>{{ t('migrations.confirmApply', { count: list?.pending.length ?? 0 }) }}</p>
+      <p>{{ t(`migrations.confirmApply_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="applyBusy" @click="confirmApply = false">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="primary" :loading="applyBusy" @click="apply">{{ t('migrations.apply') }}</KestrelUiButton>

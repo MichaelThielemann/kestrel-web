@@ -2,10 +2,11 @@
 import type { ImagesFailedVariant } from '#kestrel-admin/types/api'
 import { useMediaNames } from '#kestrel-admin/composables/useMediaNames'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const props = defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId))
 
 </script>
@@ -14,7 +15,7 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
   <div class="images-failures">
     <KestrelUiEmptyState v-if="recent.length === 0" icon="check" :title="t('images.noFailures')" :description="t('images.noFailuresHint')" />
     <template v-else>
-      <p class="images-failures__count">{{ t('images.failedCount', { variants, shown: recent.length }) }}</p>
+      <p class="images-failures__count">{{ t(`images.failedCount_${pluralRule(lang, variants)}`, { variants, shown: recent.length }) }}</p>
       <KestrelUiTableScroll :label="t('images.failedTitle')">
         <KestrelUiTable :sticky="false" class="images-failures__table">
           <template #head>

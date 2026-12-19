@@ -309,7 +309,7 @@ export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsAppl
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), body: { dry: false } }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('migrations.applyDone', { count: value.applied.length }))
+        ctx.input.deps.toast.success(ctx.input.deps.t(`migrations.applyDone_${pluralRule(ctx.input.deps.lang?.(), value.applied.length)}`, { count: value.applied.length }))
       },
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('migrations.applyFailed')), err)
@@ -345,7 +345,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
           showNameTaken(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
-        ctx.input.ops.setError?.(failureText(t, unknownRolesMessage(t, err) ?? answeredMessage(t, err, t('users.createFailed')), err))
+        ctx.input.ops.setError?.(failureText(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
         ctx.fail(err.message || 'users.createFailed')
       },
     }),
@@ -362,7 +362,7 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route(ctx.input.active ? 'deactivateUser' : 'activateUser', { id: ctx.input.userId }) }),
       onSuccess: () => {},
       onError: (ctx, err) => {
-        const message = userErrorMessage(ctx.input.deps.t, ctx.input.active ? 'deactivate' : 'activate', err)
+        const message = userErrorMessage(ctx.input.deps.t, ctx.input.active ? 'deactivate' : 'activate', err, ctx.input.deps.lang?.())
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)
       },
@@ -382,7 +382,7 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
     await ctx.input.deps.api(call.route, { ...(call.body === undefined ? {} : { body: call.body }) })
   } catch (e) {
     const err = toApiError(e)
-    const message = userErrorMessage(ctx.input.deps.t, operation, err)
+    const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
     if (operation === 'update' && isNameTaken(err)) showNameTaken(ctx.input, message)
     else ctx.input.ops.setError?.(failureText(ctx.input.deps.t, message, err))
     ctx.fail(message)
@@ -443,7 +443,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
     ctx.result = { reassignTo: value.reassignTo, events: value._events ?? null }
   } catch (e) {
     const err = toApiError(e)
-    const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err)
+    const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
     ops.setError?.(failureText(deps.t, message, err))
     ctx.fail(message)
   }
@@ -568,7 +568,10 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryFailedImages') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('images.retryFailedDone', { variants: value.variants, media: value.media }))
+        ctx.input.deps.toast.success(ctx.input.deps.t('images.retryFailedDone', {
+          variants: ctx.input.deps.t(`images.variantCount_${pluralRule(ctx.input.deps.lang?.(), value.variants)}`, { n: value.variants }),
+          media: ctx.input.deps.t(`images.mediaCount_${pluralRule(ctx.input.deps.lang?.(), value.media)}`, { n: value.media }),
+        }))
       },
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.retryFailedError'))
@@ -696,7 +699,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryDead') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('events.retriedAll', { count: value.retried }))
+        ctx.input.deps.toast.success(ctx.input.deps.t(`events.retriedAll_${pluralRule(ctx.input.deps.lang?.(), value.retried)}`, { count: value.retried }))
       },
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('events.retryFailed')), err)

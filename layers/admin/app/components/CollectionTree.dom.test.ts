@@ -245,6 +245,36 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('heads the status column with the live word when no workflow status is read', async () => {
+    const wrapper = await mounted()
+    expect(wrapper.get('th.collection-tree__status').text()).toBe(en['tree.col.live'])
+    wrapper.unmount()
+  })
+
+  it('heads the status column with the workflow word once the workflow statuses are read', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'contact', status: 'draft' }], total: 2 }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('th.collection-tree__status').text()).toBe(en['list.col.status']))
+    wrapper.unmount()
+  })
+
+  it('names a page without a title with the common untitled word and never with its id', async () => {
+    const untitled: PageTreeNode[] = [
+      { id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', parent: null, label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', paths: { de: '/leer', en: null }, live: { de: true, en: false } },
+      { id: 'about', parent: null, label: 'Über uns', paths: { de: '/ueber-uns', en: null }, live: { de: true, en: false } },
+    ]
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => untitled }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
+    expect(wrapper.text()).not.toContain('3f2b7c1e')
+    wrapper.unmount()
+  })
+
   it('falls back to the tree\'s own live word when the collection offers no listAll', async () => {
     const wrapper = await mounted()
     await wrapper.setProps(workflowProps)

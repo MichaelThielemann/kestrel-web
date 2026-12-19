@@ -9,6 +9,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import { noticeIcon } from '../../utils/notice-icon'
+import { pluralRule } from '../../utils/validation-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -111,7 +112,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         </p>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-          <span>{{ t('refs.dashAlert', { n: brokenCount }) }}</span>
+          <span>{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}</span>
         </NuxtLink>
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />

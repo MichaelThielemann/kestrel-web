@@ -7,6 +7,7 @@ import { UploadTransportError, type UploadProgress, type UploadTransport } from 
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import type { OpItem } from '../utils/ops'
 import { referencedBy } from '../utils/references'
+import { pluralRule } from '../utils/validation-text'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
@@ -264,7 +265,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     foldersDeletedGuard,
     toastSuccess<DeleteItemsInput, DeleteItemsResult>((ctx) => {
       const n = (ctx.result?.files.succeeded ?? 0) + (ctx.result?.folders.succeeded ?? 0)
-      return n > 0 ? { key: 'media.deleted', params: { n } } : null
+      return n > 0 ? { key: `media.deleted_${pluralRule(ctx.input.deps.lang?.(), n)}`, params: { n } } : null
     }),
   ],
   always: [opsBusy<DeleteItemsInput, DeleteItemsResult>(false)],

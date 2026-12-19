@@ -31,7 +31,7 @@ function patch(next: Partial<PageSeo>) {
 
 const { text: siteDescription, status: siteStatus } = useSiteDescription(toRef(props, 'locale'))
 
-const previewTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || t('seo.untitled'))
+const previewTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || t('common.untitled'))
 const ownDescription = computed(() => props.value.description?.trim() ?? '')
 const previewDesc = computed(() => {
   if (ownDescription.value || siteDescription.value) return ownDescription.value || siteDescription.value

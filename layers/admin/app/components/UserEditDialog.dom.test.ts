@@ -255,7 +255,7 @@ describe('UserEditDialog', () => {
       if (!alert) throw new Error('the error banner is not shown yet')
       return alert
     })
-    expect(banner.textContent).toContain(en['users.unknownRoles'].replace('{names}', 'typo').replace(/\.$/, ''))
+    expect(banner.textContent).toContain(en['users.unknownRoles_one'].replace('{names}', 'typo').replace(/\.$/, ''))
     expect(banner.textContent).not.toContain('authz.validateRoles')
   })
 

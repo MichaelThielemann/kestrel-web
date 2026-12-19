@@ -167,6 +167,6 @@ describe('SystemImagesFailures', () => {
   it('reports the total next to the sample size', async () => {
     const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
 
-    expect(wrapper.get('.images-failures__count').text()).toBe((en['images.failedCount'] ?? '').replace('{variants}', '7').replace('{shown}', '2'))
+    expect(wrapper.get('.images-failures__count').text()).toBe((en['images.failedCount_other'] ?? '').replace('{variants}', '7').replace('{shown}', '2'))
   })
 })

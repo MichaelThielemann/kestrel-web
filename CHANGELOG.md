@@ -1031,6 +1031,15 @@
 
 ### Fixed
 
+- An entry without a title reads "Untitled" ("Ohne Titel") in the page tree, the list, the SEO preview, the editor
+  heading and the reference lists; the tree no longer shows the entry's id.
+- The list footer counts the search hits while a search is active ("Page 1 of 1 · 2 matches") instead of the
+  entries of the whole collection.
+- The status column of the page tree is headed "Live" when it shows whether a page is published and with the list's
+  workflow word when it shows the workflow state; the list names that column "Workflow" ("Bearbeitungsstand")
+  instead of "Status".
+- Counts in admin messages use a singular and a plural form in German and English ("1 Datei gelöscht", "3 Dateien
+  gelöscht") instead of endings in brackets such as "file(s)".
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow

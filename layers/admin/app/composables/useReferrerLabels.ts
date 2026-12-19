@@ -32,7 +32,7 @@ export function useReferrerLabels(refs: Ref<ReferenceTo[]>) {
             return null
           })
         : null
-      const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, { single, label: collectionName(r), untitled: t('list.untitled') })
+      const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, { single, label: collectionName(r), untitled: t('common.untitled') })
       loaded.value = { ...loaded.value, [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc } }
     }))
   }, { immediate: true })

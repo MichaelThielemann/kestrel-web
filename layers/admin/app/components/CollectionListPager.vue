@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { PER_PAGE_OPTIONS } from '#kestrel-admin/utils/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = defineProps<{ page: number; totalPages: number; total: number; perPage: number }>()
+const props = defineProps<{ page: number; totalPages: number; total: number; perPage: number; hits?: number }>()
 const emit = defineEmits<{ 'update:page': [page: number]; 'update:perPage': [perPage: number] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 
 const perPageId = useId()
 const perPageOptions = PER_PAGE_OPTIONS.map((n) => ({ label: String(n), value: String(n) }))
@@ -26,7 +27,7 @@ function next() {
 <template>
   <div class="list__pager">
     <KestrelUiButton type="button" size="sm" :disabled="page <= 1" @click="prev">{{ t('list.prev') }}</KestrelUiButton>
-    <span class="list__page">{{ t('list.page', { page, totalPages, total }) }}</span>
+    <span class="list__page">{{ hits === undefined ? t('list.page', { page, totalPages, total }) : t(`list.pageHits_${pluralRule(lang, hits)}`, { page, totalPages, hits }) }}</span>
     <KestrelUiButton type="button" size="sm" :disabled="page >= totalPages" @click="next">{{ t('list.next') }}</KestrelUiButton>
     <label class="list__perpage" :for="perPageId">
       <span class="list__perpage-label">{{ t('list.perPage') }}</span>

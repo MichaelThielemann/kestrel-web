@@ -321,7 +321,7 @@ describe('deleteItems', () => {
       { route: { method: 'DELETE', path: '/media/f1' }, body: undefined, query: undefined },
       { route: { method: 'DELETE', path: '/media/f2' }, body: undefined, query: undefined },
     ])
-    expect(toast.success).toHaveBeenCalledWith('media.deleted:{"n":2}')
+    expect(toast.success).toHaveBeenCalledWith('media.deleted_other:{"n":2}')
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
@@ -339,7 +339,7 @@ describe('deleteItems', () => {
 
     expect(calls).toHaveLength(1)
     expect(progress).toEqual([[1, 3]])
-    expect(toast.success).toHaveBeenCalledWith('media.deleted:{"n":1}')
+    expect(toast.success).toHaveBeenCalledWith('media.deleted_one:{"n":1}')
     expect(reports.map((r) => [r.files.cancelled, r.files.succeeded, r.folders.cancelled, r.folders.succeeded])).toEqual([[true, 1, true, 0]])
   })
 

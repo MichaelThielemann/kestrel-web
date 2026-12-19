@@ -160,7 +160,7 @@ describe('SystemImages retry of failed variants', () => {
     const icon = wrapper.get('tbody tr.images__row--orphaned [role="img"]')
     expect(icon.attributes('aria-label')).toBe(en['images.orphanedSize'])
     expect(icon.attributes('aria-label')).not.toContain('{')
-    expect(wrapper.get('.images__orphan-hint').text()).toBe('1 orphaned size(s), 4 variant file(s).')
+    expect(wrapper.get('.images__orphan-hint').text()).toBe('1 orphaned size, 4 variant files.')
     wrapper.unmount()
   })
 

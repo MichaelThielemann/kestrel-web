@@ -72,7 +72,7 @@ function untranslated(row: Record<string, unknown>): boolean {
 const canDuplicateRow = (row: Record<string, unknown>): boolean => props.canDuplicate === true && !untranslated(row)
 
 function rowTitle(row: Record<string, unknown>): string {
-  return stringOrEmpty(row.title) || props.fallbackTitles?.[String(row.id)] || t('list.untitled')
+  return stringOrEmpty(row.title) || props.fallbackTitles?.[String(row.id)] || t('common.untitled')
 }
 const rowLabel = (row: Record<string, unknown>) => rowTitle(row)
 
