@@ -189,10 +189,10 @@ export function apiErrorText(t: Translate, e: unknown, lead: string): string {
   return failureText(t, answeredMessage(t, err, lead), err)
 }
 
-/** `apiErrorText` with the technical segments kept apart, for a display that renders them. */
+/** `apiErrorText` with the error id and any other technical segment kept apart, for a display that renders them. */
 export function apiErrorDisplay(t: Translate, e: unknown, lead: string): DisplayText {
   const err = toApiError(e)
-  return failureDisplay(t, answeredMessage(t, err, lead), err)
+  return failureDisplay(t, answeredMessage(t, err, lead), err, { idApart: true })
 }
 
 /**

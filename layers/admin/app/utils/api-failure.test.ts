@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail } from './api-failure'
+import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail } from './api-failure'
 
 const unsaved = vi.hoisted(() => ({ value: false }))
 
@@ -238,6 +238,16 @@ describe('answeredMessage', () => {
       expect(catalogEntry('en', key)).toBeTypeOf('string')
       expect(catalogEntry('de', key)).toBeTypeOf('string')
     }
+  })
+})
+
+describe('apiErrorDisplay', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+
+  it('gives the error id of a server error as a technical segment, and a refusal without one', () => {
+    const failed = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
+    expect(apiErrorDisplay(t, failed, 'Changing failed.')).toEqual({ message: 'Changing failed.', technical: [{ text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
+    expect(apiErrorDisplay(t, new ApiError(403, '', 'FORBIDDEN', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'Changing failed.')).toBe(t('error.detail', { lead: 'Changing failed', detail: 'error.status.403' }))
   })
 })
 
