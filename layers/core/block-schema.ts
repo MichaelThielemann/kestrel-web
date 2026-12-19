@@ -4,7 +4,7 @@ import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { Condition, SerializedBlock, SerializedField } from "./app/types/kestrel";
 import type { FieldTypes } from "./field-types";
-import { ConditionSchemaError, conditionSchema } from "./condition-schema";
+import { ConditionSchemaError, checkConditionPatterns, conditionSchema } from "./condition-schema";
 
 type Schema = Record<string, unknown>;
 
@@ -77,11 +77,21 @@ function conditionalRequired(name: string, condition: Condition, where: string):
   }
 }
 
+function checkPatterns(name: string, condition: Condition, where: string): void {
+  try {
+    checkConditionPatterns(condition);
+  } catch (error) {
+    if (!(error instanceof ConditionSchemaError)) throw error;
+    throw new Error(`${where}: the field "${name}" cannot be shown, because ${error.message}. Rewrite the pattern so it is valid with the u flag.`, { cause: error });
+  }
+}
+
 function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string): Schema {
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
   const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
+    if (field.condition !== undefined) checkPatterns(name, field.condition, where);
     if (field.required && field.condition !== undefined) {
       properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
       conditional.push(conditionalRequired(name, field.condition, where));

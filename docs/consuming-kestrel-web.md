@@ -1892,7 +1892,10 @@ required only while its condition shows it: the admin skips it while
 it is hidden, and the block schema the server checks says the same. A required prop whose condition the schema
 cannot state fails the build with the block and the prop named: a `field` path outside the block (`../x`,
 `a.b`), `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid with the `u` flag. Make such a
-prop optional or use another condition.
+prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, so a
+pattern that is not valid with it (such as `\-` outside a character class) fails the build for any block prop,
+required or not, and the boot for a collection field or a `fieldOverrides` entry, naming the block or collection
+and the field.
 
 `defineBlock({ label, slots, slotLabels, icon, image })` is optional; without it the block gets no label,
 no slots and no icon. `slotLabels` names each slot for editors, as a string or a `{ locale: string }` map

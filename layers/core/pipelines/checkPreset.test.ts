@@ -892,3 +892,25 @@ describe("the accept option of a collection's media field override", () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe("the regexp of a collection field's condition", () => {
+  const talks = (condition: unknown) => ({
+    talks: { kind: "multi", fields: { title: { type: "text" }, url: { type: "text", condition }, items: { type: "repeater", options: { fields: { note: { type: "text", condition } } } } } },
+  });
+  const withCondition = (condition: unknown, overrides?: unknown) =>
+    options({ modules: baseModules, features: [], unlimitedLogin: true, collections: talks(condition), ...(overrides === undefined ? {} : { collectionsUi: { talks: { fieldOverrides: { title: { condition: overrides } } } } }) });
+
+  it("refuses to boot on a pattern that is not valid with the u flag, naming the collection and the field", () => {
+    const { problems } = checkPreset(withCondition({ field: "title", op: { regexp: "^a\\-b$" } }));
+    expect(problems.map((problem) => problem.code)).toEqual(["preset/condition-pattern-invalid", "preset/condition-pattern-invalid"]);
+    expect(problems[0]?.message).toBe('preset: collection "talks", field "url" cannot be shown, because its condition matches "title" against /^a\\-b$/, which is not a valid pattern with the u flag; rewrite the pattern so it is valid with the u flag');
+    expect(problems[1]?.message).toContain('field "items.note" cannot be shown');
+    expect(() => definePreset(withCondition({ not: { field: "title", op: { regexp: "\\-" } } }))).toThrow(/collection "talks", field "url" cannot be shown/);
+  });
+
+  it("refuses a field override's condition too, and boots with a pattern valid with the u flag", () => {
+    expect(checkPreset(withCondition({ field: "title", op: { regexp: "^a-b$" } }, { field: "url", op: { regexp: "\\-" } })).problems.map((problem) => problem.message))
+      .toEqual([expect.stringContaining('collection "talks", field "title" cannot be shown')]);
+    expect(checkPreset(withCondition({ field: "title", op: { regexp: "^\\p{Lu}" } })).problems).toEqual([]);
+  });
+});

@@ -13,6 +13,11 @@
   admin hid it. A required prop whose condition the block schema cannot state fails the build and names the block and
   the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
   with the `u` flag. A write through the API is not checked for empty text; the server rule for `''` is unchanged.
+- A `regexp` field condition is evaluated with the `u` flag in the admin, as the server's block schema does, so a
+  Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match alike in both. A
+  pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
+  prop and the boot for a collection field or a `fieldOverrides` entry, naming the block or collection and the field,
+  whether the field is required or not; before, the admin evaluated it without the flag and showed the field.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
@@ -654,9 +659,6 @@
   an empty list (several media, a relation to many, a repeater) is refused like a missing value, on the page and in a
   block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use
   the same meaning.
-- A `regexp` field condition is evaluated with the `u` flag in the admin, as the server's block schema does, so a
-  Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match alike in both. A pattern
-  that is not valid with the `u` flag no longer shows its field.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -1524,6 +1526,8 @@
   saved, published or unpublished in the admin until the field is filled; the editor leads to the block. Records written
   through the API are not affected. A required block prop with a `condition` that the build refuses has to become
   optional or use a condition the block schema can state (see Breaking).
+- Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
+  becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.
 - Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.

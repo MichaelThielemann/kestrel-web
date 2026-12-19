@@ -17,6 +17,14 @@ function fieldKey(path: string): string {
   return key;
 }
 
+function checkPattern(key: string, pattern: string): void {
+  try {
+    new RegExp(pattern, "u");
+  } catch {
+    throw new ConditionSchemaError(`its condition matches "${key}" against /${pattern}/, which is not a valid pattern with the u flag`);
+  }
+}
+
 const allOf = (schemas: Schema[]): Schema => (schemas.length > 0 ? { allOf: schemas } : {});
 const holds = (key: string, value: Schema): Schema => ({ required: [key], properties: { [key]: value } });
 const isEmpty = (key: string): Schema => ({ properties: { [key]: EMPTY } });
@@ -40,11 +48,7 @@ function operatorSchema(key: string, op: string, target: unknown): Schema {
       return target.length > 0 ? { not: holds(key, { enum: target }) } : {};
     case "regexp":
       if (typeof target !== "string") return NEVER;
-      try {
-        new RegExp(target, "u");
-      } catch {
-        throw new ConditionSchemaError(`its condition matches "${key}" against /${target}/, which is not a pattern the server can check`);
-      }
+      checkPattern(key, target);
       return holds(key, { type: "string", pattern: target });
     case "empty":
       return target ? isEmpty(key) : { not: isEmpty(key) };
@@ -71,4 +75,17 @@ export function conditionSchema(condition: Condition): Schema {
   if ("or" in condition) return condition.or.length > 0 ? { anyOf: condition.or.map(conditionSchema) } : NEVER;
   if ("not" in condition) return { not: conditionSchema(condition.not) };
   return ruleSchema(condition);
+}
+
+/**
+ * Throws {@link ConditionSchemaError} for the first `regexp` in `condition` that is not a valid pattern with the
+ * `u` flag, which the admin and the server's block schema both evaluate it with: such a condition never shows its
+ * field.
+ */
+export function checkConditionPatterns(condition: Condition): void {
+  if ("and" in condition) return condition.and.forEach(checkConditionPatterns);
+  if ("or" in condition) return condition.or.forEach(checkConditionPatterns);
+  if ("not" in condition) return checkConditionPatterns(condition.not);
+  const pattern = condition.op?.regexp;
+  if (typeof pattern === "string") checkPattern(condition.field, pattern);
 }
