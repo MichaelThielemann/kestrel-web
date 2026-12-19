@@ -165,17 +165,24 @@ ctx.registerRevealError(() => {
   if (flagged) {
     tree.select(flagged)
     if (panel.isPhone.value) panel.showFields()
-    else focusRequest.value = { id: flagged }
-    void revealFieldError(panel.isPhone.value)
-  } else if (selectedId.value) tree.select(null)
+    void revealFieldError(flagged)
+    return
+  }
+  if (selectedId.value) tree.select(null)
+  if (!Object.values(ctx.errors).some(Boolean)) return
+  if (panel.isPhone.value) panel.showFields()
+  void revealFieldError(null)
 })
 
-async function revealFieldError(focus: boolean): Promise<void> {
+async function revealFieldError(id: string | null): Promise<void> {
   await nextTick()
   afterToastsPainted(() => {
     const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
-    if (!target) return
-    if (focus) target.focus({ preventScroll: true })
+    if (!target) {
+      if (id && !panel.isPhone.value) focusRequest.value = { id }
+      return
+    }
+    target.focus({ preventScroll: true })
     void revealAboveToasts(target)
   })
 }

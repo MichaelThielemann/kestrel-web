@@ -129,7 +129,7 @@ const formEl = ref<HTMLFormElement | null>(null)
 
 async function focusFirstInvalid() {
   await nextTick()
-  const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')
   if (!target) {
     const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
     if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })

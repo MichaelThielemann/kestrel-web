@@ -88,8 +88,10 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       for (const b of arr) {
         const def = byName[b.type]
         const list: { field?: string; message: string }[] = []
+        const props = b.props ?? {}
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          const msg = problemText(field, b.props?.[name])
+          if (!isFieldVisible(field, props)) continue
+          const msg = problemText(field, props[name])
           if (msg) list.push({ field: name, message: msg })
         }
         for (const label of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {

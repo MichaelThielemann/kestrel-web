@@ -157,15 +157,17 @@ describe('saveRecord', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('treats client block problems as advisory', async () => {
-    const { deps, calls } = fakeDeps([doc()])
+  it('refuses to save while a block has an empty required field, and leads to the block', async () => {
+    const { deps, calls, toast } = fakeDeps([doc()])
     const { form, state } = fakeForm({}, { blockProblems: 2 })
 
     const result = await runAction(saveRecord, { deps, form })
 
-    expect(result.ok).toBe(true)
-    expect(calls).toHaveLength(1)
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(0)
     expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":2}')
+    expect(state.revealed).toBe(1)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('refuses to save while a block holds input it cannot turn into a value', async () => {

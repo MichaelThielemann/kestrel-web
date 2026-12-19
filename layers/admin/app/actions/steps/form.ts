@@ -121,8 +121,8 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     }
 
     const n = form.validateBlocks()
-    if (n > 0) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
-    if (form.invalidBlockInputs() > 0) {
+    if (n > 0) {
+      form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
       out.failed = true
       ctx.fail(form.formError())
     }
