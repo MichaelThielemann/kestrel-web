@@ -17,7 +17,7 @@ const { translate } = await import('../composables/useT')
 
 describe('mergeAdminI18n', () => {
   it('keeps the shipped catalogs when nothing is overridden', () => {
-    const merged = mergeAdminI18n({})
+    const merged = mergeAdminI18n({}, [])
     expect(merged.langs).toEqual(['en', 'de'])
     expect(merged.catalogs.en).toEqual(en)
     expect(merged.catalogs.de).toEqual(de)
@@ -25,20 +25,20 @@ describe('mergeAdminI18n', () => {
   })
 
   it('overrides single keys and leaves the rest alone', () => {
-    const merged = mergeAdminI18n({ de: { 'common.save': 'Sichern' } })
+    const merged = mergeAdminI18n({ de: { 'common.save': 'Sichern' } }, [])
     expect(merged.catalogs.de?.['common.save']).toBe('Sichern')
     expect(merged.catalogs.de?.['common.cancel']).toBe(de['common.cancel'])
     expect(de['common.save']).not.toBe('Sichern')
   })
 
   it('appends an additional language with only the strings it brings', () => {
-    const merged = mergeAdminI18n({ fr: { 'common.save': 'Enregistrer' } })
+    const merged = mergeAdminI18n({ fr: { 'common.save': 'Enregistrer' } }, [])
     expect(merged.langs).toEqual(['en', 'de', 'fr'])
     expect(merged.catalogs.fr).toEqual({ 'common.save': 'Enregistrer' })
   })
 
   it('maps a tag that differs from a shipped one only in case onto the shipped catalog', () => {
-    const merged = mergeAdminI18n({ DE: { 'common.save': 'Sichern' } })
+    const merged = mergeAdminI18n({ DE: { 'common.save': 'Sichern' } }, [])
     expect(merged.langs).toEqual(['en', 'de'])
     expect(merged.catalogs.DE).toBeUndefined()
     expect(merged.catalogs.de?.['common.save']).toBe('Sichern')
@@ -58,7 +58,7 @@ describe('mergeAdminI18n', () => {
   })
 
   it('does not start a regional tag of an unshipped language from anything', () => {
-    expect(mergeAdminI18n({ 'fr-CA': { 'common.save': 'Sauvegarder' } }).catalogs['fr-CA']).toEqual({ 'common.save': 'Sauvegarder' })
+    expect(mergeAdminI18n({ 'fr-CA': { 'common.save': 'Sauvegarder' } }, []).catalogs['fr-CA']).toEqual({ 'common.save': 'Sauvegarder' })
   })
 
   it('accepts a field.type override for a type the admin does not ship', () => {
@@ -74,7 +74,7 @@ describe('mergeAdminI18n', () => {
 
   it('reports keys that no catalog defines', () => {
     const overrides: Record<string, Record<string, string>> = { fr: { 'common.save': 'Enregistrer', 'common.notAKey': 'x' } }
-    expect(mergeAdminI18n(overrides).unknownKeys).toEqual({ fr: ['common.notAKey'] })
+    expect(mergeAdminI18n(overrides, []).unknownKeys).toEqual({ fr: ['common.notAKey'] })
   })
 })
 

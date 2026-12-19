@@ -1,6 +1,5 @@
 import { en } from './en'
 import { de } from './de'
-import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-type-names'
 import { isFieldTypeKey, type AdminI18n, type Catalog } from './define'
 
 export interface MergedAdminI18n {
@@ -9,7 +8,7 @@ export interface MergedAdminI18n {
   unknownKeys: Record<string, string[]>
 }
 
-export function mergeAdminI18n(overrides: AdminI18n, fieldTypeNames: readonly string[] = ADMIN_FIELD_TYPES): MergedAdminI18n {
+export function mergeAdminI18n(overrides: AdminI18n, declaredFieldTypes: readonly string[]): MergedAdminI18n {
   const catalogs: Record<string, Catalog> = { en: { ...en }, de: { ...de } }
   const langs = ['en', 'de']
   const unknownKeys: Record<string, string[]> = {}
@@ -28,7 +27,7 @@ export function mergeAdminI18n(overrides: AdminI18n, fieldTypeNames: readonly st
     const unknown: string[] = []
     for (const [key, value] of Object.entries(strings)) {
       if (value === undefined) continue
-      if (!(key in en) && !isFieldTypeKey(key, fieldTypeNames)) unknown.push(key)
+      if (!(key in en) && !isFieldTypeKey(key, declaredFieldTypes)) unknown.push(key)
       catalog[key] = value
     }
     if (unknown.length > 0) unknownKeys[lang] = [...(unknownKeys[lang] ?? []), ...unknown]

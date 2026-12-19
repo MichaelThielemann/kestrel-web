@@ -186,7 +186,8 @@ export default defineAdminI18n({
 - **`field.type.<name>`** is an open key family: it names a field type in the block details of the block picker.
   The admin ships the built-in types (`field.type.text`, `field.type.choice` and so on); add
   `field.type.<name>` for a type you declared in `shared/field-types.ts`, in each language you offer. Without it
-  the type name is shown in readable form. These keys are never reported as unknown.
+  the type name is shown in readable form. A `field.type.*` key is accepted for a built-in type and for a type declared in `shared/field-types.ts`; any other
+  `field.type.*` key is reported like any unknown key.
 - **A language the admin ships** (`en`, `de`) takes the keys you name and keeps the others (about 1,400). A tag that differs from `en` or `de` only in
   case (`DE`) is the shipped language.
 - **A regional tag of a shipped language** (`de-DE`, `de-CH`) starts from that language, with its overrides, and

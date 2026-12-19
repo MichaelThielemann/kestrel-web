@@ -1,9 +1,8 @@
 import adminI18n from '#kestrel/consumer-admin-i18n'
 import fieldTypes from '#kestrel/field-types'
-import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-type-names'
 import { mergeAdminI18n } from './merge'
 
-const merged = mergeAdminI18n(adminI18n, [...ADMIN_FIELD_TYPES, ...Object.keys(fieldTypes)])
+const merged = mergeAdminI18n(adminI18n, Object.keys(fieldTypes))
 
 export const adminCatalogs = merged.catalogs
 export const adminLangs: readonly string[] = merged.langs
