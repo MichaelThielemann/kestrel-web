@@ -18,10 +18,19 @@ const CORE_FILE_HEADERS = new Set([
   "access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "vary", "date", "connection", "keep-alive", "transfer-encoding",
 ]);
 
+const DELIVERY_STATIC = "@michaelthielemann/kestrel-delivery-static";
+const INDEX_EXPORT_NEVER_MS = 24 * 60 * 60 * 1000;
 const PER_REQUEST_HEADERS = new Set(["date", "x-kestrel-run-id", "x-request-id"]);
 
 type Grant = Map<string, Grant | true>;
 type Json = Record<string, unknown>;
+
+function withoutBackgroundIndexExport<Entry extends { use: string; config?: unknown }>(entry: Entry): Entry {
+  if (entry.use !== DELIVERY_STATIC) return entry;
+  const given = isRecord(entry.config) ? entry.config : {};
+  const dependencies = isRecord(given.dependencies) ? given.dependencies : {};
+  return { ...entry, config: { ...given, dependencies: { ...dependencies, indexesDelayMs: INDEX_EXPORT_NEVER_MS } } };
+}
 
 function isRecord(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -242,7 +251,7 @@ describe("the playground preset: what a caller without a session receives", () =
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
     const modules = presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights });
-    kestrel = await boot({ config: { ...playground, http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, validateOutput: true, logger: silentLogger });
+    kestrel = await boot({ config: { ...playground, modules: playground.modules.map(withoutBackgroundIndexExport), http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, validateOutput: true, logger: silentLogger });
     const started = await kestrel.start();
     base = `http://127.0.0.1:${started.http?.port ?? 0}`;
     manifest = kestrel.describe();
