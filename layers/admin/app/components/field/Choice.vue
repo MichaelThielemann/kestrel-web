@@ -52,7 +52,7 @@ const multi = computed<string[]>({
   set: (v) => { model.value = v },
 })
 
-const counter = computed(() => (cfg.value.multiple ? t('field.choice.count', { n: multi.value.length, total: cfg.value.choices.length }) : undefined))
+const counter = computed(() => (cfg.value.multiple ? t('field.choice.count', { n: multi.value.length - unavailable.value.length, total: cfg.value.choices.length }) : undefined))
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
 const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))

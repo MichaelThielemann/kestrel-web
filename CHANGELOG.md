@@ -761,10 +761,11 @@
   closed. Errors, warnings and what a valid value needs, such as the minimum length of a password, stay printed under
   the field; `KestrelUiField` and `KestrelUiFieldset` take `hintVisible` for the latter. A figure such as "17 / 60" or
   "0 to 10" sits right-aligned in the label row: `counter` prop or `counter` slot (the `aside` slot of
-  `KestrelUiField` is the same place). Text fields with a maximum length, number fields with a range and multiple choices ("2 of 3") show one.
-  The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help` stays in the catalogue but no
-  admin view uses it any more. A hint without a label is still printed. The date fields show a notice about an unusable time zone or an unreadable
-  stored value as a warning under the field instead of appending it to the hint.
+  `KestrelUiField` is the same place). Text fields with a maximum length, number fields with a range and multiple
+  choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help`
+  stays in the catalogue but no admin view uses it any more. A hint without a label is still printed. The date fields
+  show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
+  appending it to the hint.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next

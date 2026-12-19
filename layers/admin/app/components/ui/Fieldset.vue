@@ -39,7 +39,7 @@ const slotProps = computed(() => ({
 <template>
   <fieldset class="ui-fieldset" :aria-labelledby="label ? legendId : undefined" :data-invalid="error ? 'true' : undefined">
     <legend v-if="label" class="ui-fieldset__legend">
-      <span :id="legendId">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
+      <span :id="legendId" class="ui-fieldset__label">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
       <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
       <span v-if="counter || $slots.counter" class="ui-fieldset__counter"><slot name="counter">{{ counter }}</slot></span>
     </legend>
@@ -79,6 +79,10 @@ const slotProps = computed(() => ({
     &__required {
       color: var(--k-danger-text);
       margin-inline-start: var(--k-space-4);
+    }
+    &__label {
+      flex: 0 1 auto;
+      min-inline-size: 0;
     }
     &__counter {
       margin-inline-start: auto;

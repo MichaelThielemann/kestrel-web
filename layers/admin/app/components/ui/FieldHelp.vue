@@ -35,6 +35,9 @@ const { t } = useT()
     border-radius: var(--k-radius-full);
     color: var(--k-text-muted);
 
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--k-focus-width));
+    }
     @include mixins.hover {
       background: var(--k-bg-subtle);
       color: var(--k-text);

@@ -64,6 +64,8 @@ const slotProps = computed(() => ({
     gap: var(--k-space-4);
 
     &__label {
+      flex: 0 1 auto;
+      min-inline-size: 0;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
