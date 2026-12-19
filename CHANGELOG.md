@@ -209,6 +209,7 @@
 
 ### Added
 
+- Admin string `media.remove.trashHintPlural`, the note of the trash dialog for several files or folders.
 - `KestrelUiButtonGroup` options take an optional `count`, shown after the label in a muted, tabular figure. The
   Insights config tab uses it for the number of variables behind each status.
 - The `kestrel-preview:selected` message carries an optional `label`, and `KestrelBlockPreview`,
@@ -234,6 +235,13 @@
   panel take the height of the page. The admin strings `delivery.status*`, `refs.pill*`, `migrations.pill*`,
   `events.queueTitle` and `events.pill*`, `images.pill*`, `media.reconcile.pill*` and `replication.statusTitle`,
   `replication.restoreTitle`, `replication.pointsTitle` and `replication.pill*` are new.
+- The media library shows a detail column beside the file list from 64 rem on: preview, type, size, dimensions,
+  upload date, the file name and the alt text of the default language as inputs, where the file is used, a download
+  link, delete, and "All details", which opens the viewer. Below 64 rem "Details" in the selection bar opens the same
+  content in a dialog. Input in the column is never dropped silently: when the selection moves, the column stays on
+  the file with unsaved input and says so until it is saved or discarded, and leaving the page asks first, and the delete dialog of such a file says the input is lost, with the undo until it
+  expires. With several files selected the empty column shows their count. The picker
+  dialog of a media field has no column. New admin strings `mediaDetail.*` and `media.head.total`.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -809,6 +817,9 @@
   `delivery.repairPanelTitle`, `images.jobFailedHint`, `images.pillJobFailed`, `images.pillConflict` and
   `images.pillPending`. A system tab that is still loading shows a loading line (`system.loading`) in its panel instead
   of leaving the page blank.
+- A click on a file in the media library selects only that file from 64 rem on, so the detail column follows it;
+  Ctrl or Cmd, Shift and the checkboxes still extend the selection, and below 64 rem a click toggles as before. The
+  title bar shows the number of files in the library.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,
@@ -1758,6 +1769,12 @@
 
 - Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
   override of it to those keys.
+- Admin string: `media.remove.trashHint` now applies to exactly one file; an override of it must also set
+  `media.remove.trashHintPlural` for several files or folders.
+- Admin strings: `field.media.select` and `field.media.replace` are no longer used; an override of either does not
+  apply. The media field reads `field.media.library`, `field.media.upload`, `field.media.add`,
+  `field.media.replaceName`, `field.media.drop`, `field.media.dropMany`, `field.media.oneFile` and
+  `field.media.uploadKept`.
 - Admin strings: `blocks.moveUp`, `blocks.moveDown` and `blocks.moveHint` are gone; moving lives in the row menu
   (`blocks.menuMoveUp` / `blocks.menuMoveDown`).
 - Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.

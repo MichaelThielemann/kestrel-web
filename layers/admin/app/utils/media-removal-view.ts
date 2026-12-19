@@ -120,6 +120,6 @@ export function removalView(t: Translate, state: RemovalDialogState): RemovalVie
     rows,
     more: state.finished ? 0 : Math.max(0, previewCount(state) - PREVIEW_ROWS),
     alerts: alertsOf(t, state, blocked, partlyUsed),
-    hint: showHint ? t(HINT_KEYS[state.mode]) : null,
+    hint: showHint ? t(state.mode === 'trash' && !(state.files === 1 && state.folders === 0) ? 'media.remove.trashHintPlural' : HINT_KEYS[state.mode]) : null,
   }
 }

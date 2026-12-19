@@ -11,6 +11,8 @@ import { onMediaChanged } from '../composables/useMediaChanges'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
 import { countMessage } from '../utils/media-removal'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useMediaDetail } from '#kestrel-admin/composables/useMediaDetail'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useMediaBulkActions } from '#kestrel-admin/composables/useMediaBulkActions'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
 import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
@@ -67,7 +69,8 @@ const selection = useMediaSelection({
     && (!matchesMediaAccept(item.file.contentType, acceptPatterns) || isPickGated(item.file.id, variantResults.value.get(item.file.id) ?? item.file, storedIds)),
 })
 const canHoldSelection = (item: LibraryItem) => mode === 'library' || item.type === 'file'
-const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0)
+const columnShowsSelection = computed(() => mode === 'library' && detailWide.value && selection.count.value === 1 && detail.selected.value !== null)
+const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0 && !columnShowsSelection.value)
 const selectionLabel = (n: number) => countMessage(t, mode === 'pick-multi' ? 'media.selection.countHere' : 'media.selection.count', n)
 const selectionStatus = useSelectionAnnouncement(() => selection.count.value, selectionLabel, () => t('media.selection.cleared'))
 
@@ -90,15 +93,25 @@ if (!props.pick) useMediaFileLink(openViewer)
 const removal = useMediaBulkActions({
   deps: () => deps, ops: opsPort, refresh: mediaRefresh, files, folderCounts, inlineUndo: mode !== 'library',
   canDeleteTargets: (targets) => mediaCaps.canDeleteTargets(targets),
-  onRemoved: (ids) => pickState.forget(ids),
+  onRemoved: (ids) => { pickState.forget(ids); detail.forget(ids) },
   onSettled: () => focusReturn.settle(),
-  onRestored: (ids) => focusReturn.restored(ids, true),
+  onRestored: (ids) => { focusReturn.restored(ids, true); detail.restored(ids) },
   onDeletedFromViewer: () => {
     closeViewer()
     focusReturn.toRoot()
   },
 })
 const askRemove = removal.askRemove
+const removalHoldsUnsaved = computed(() => {
+  const id = detail.file.value?.id
+  return detail.dirty.value && id !== undefined && (removal.state.value?.entries.some((entry) => entry.id === id) ?? false)
+})
+const detail = useMediaDetail({
+  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
+})
+const detailWide = useMediaQuery('(min-width: 64rem)')
+const detailOpen = ref(false)
+watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value })
 watch(() => removal.state.value !== null, (open) => { if (open) usage.refresh() })
 
 const rovingKeys = computed(() => [...(parentPath.value != null ? ['up'] : []), ...items.value.map(itemKey)])
@@ -129,7 +142,8 @@ function onOpenItem(item: LibraryItem, pointer = false) {
 function onSelect(item: LibraryItem, mods: SelectMods) {
   pickState.resetNotice()
   const wasSelected = selection.isSelected(item)
-  selection.activate(item, mods)
+  if (mode === 'library' && detailWide.value && !mods.toggle && !mods.range) selection.select(item)
+  else selection.activate(item, mods)
   deselectedByClick = mode === 'library' && wasSelected && !selection.isSelected(item) ? itemKey(item) : null
 }
 
@@ -181,7 +195,7 @@ defineExpose({ clearSelection: selection.clearListed })
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept" :quiet="libraryEmpty"
-      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
+      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" :total="error || !detailWide ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
     <KestrelMediaFolderTree
       v-if="lib.foldersAvailable.value"
@@ -208,7 +222,7 @@ defineExpose({ clearSelection: selection.clearListed })
       <KestrelMediaSelectionBar
         v-if="showBar"
         :label="selectionLabel(selection.count.value)" :page-count="selection.selectableCount.value" :all-selected="selection.allSelected.value"
-        :can-delete="mediaCaps.canDeleteTargets(selection.selectedTargets())" :trash="removal.trashing.value" :busy="opsBusy"
+        :can-delete="mediaCaps.canDeleteTargets(selection.selectedTargets())" :trash="removal.trashing.value" :busy="opsBusy" :can-details="!detailWide && detail.selected.value !== null" @details="detailOpen = true"
         @select-all="selection.selectAll" @clear="onBarClear" @delete="askRemove(selection.selectedTargets())" @keydown="keyboard.onBarKeydown"
       />
     </div>
@@ -259,9 +273,9 @@ defineExpose({ clearSelection: selection.clearListed })
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
       @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed"
     />
-    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog
-      :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
+      :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
       @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
     />
     <KestrelMediaRenameDialog
@@ -269,6 +283,13 @@ defineExpose({ clearSelection: selection.clearListed })
       @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"
     />
     </div>
+    <KestrelMediaDetailColumn
+      v-if="mode === 'library'"
+      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value"
+      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :selection-count="selection.count.value" :draft="detail.draft.value"
+      @save="detail.save" @discard="detail.discard" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
+      @update:draft="detail.draft.value = $event"
+    />
     </div>
     <div v-if="dragActive && dropFolder === null && !error && mediaCaps.canUpload.value" class="media-library__dropzone" aria-hidden="true"><span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span></div>
   </section>

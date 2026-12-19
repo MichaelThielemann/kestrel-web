@@ -1021,6 +1021,13 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   label: in the top right corner of the grid thumbnail, clear of the checkbox and the menu button at the left,
   and beside the filename in the table. The picker (`pick`) and the media field's tiles show none, so
   nothing covers the remove and crop buttons there.
+- Detail column. `MediaDetailColumn.vue` sits beside the listing of the library page (not in the picker) from 64 rem
+  on and shows `MediaDetail.vue` for the one selected file: preview, facts, the file name and the alt text of the
+  default language as inputs, the usage section, download, delete, and "All details" for the viewer. Below 64 rem the
+  same content opens in a dialog from "Details" in the selection bar. `useMediaDetail()` holds the shown file and the
+  save (rename first, then the alt text). While the column holds unsaved input it stays on that file when the
+  selection moves and says so, so nothing is dropped silently; leaving the route asks first. From 64 rem on a plain
+  click on a file selects only that file, so the column follows it; Ctrl or Cmd, Shift and the checkboxes extend.
 - Selection in `MediaLibrary.vue`, the same in the media library and in the media picker.
   - Model. `useMediaSelection()` is the one selection of the listing, the multi-pick and the context menu.
     In the library it holds files and folders; after every load it keeps only the listed items, so a

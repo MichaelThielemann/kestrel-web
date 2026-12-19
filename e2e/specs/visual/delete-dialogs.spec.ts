@@ -34,7 +34,9 @@ async function openDelete(page: Page, names: string[]): Promise<Locator> {
   await withoutTrash(page);
   await page.goto("/admin/media");
   for (const name of names) await page.getByRole("checkbox", { name: `${name} auswählen` }).check();
-  await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
+  const oneFile = names.length === 1 && /\.\w+$/.test(names[0] ?? "") && (page.viewportSize()?.width ?? 0) >= 1024;
+  const scope = oneFile ? page.getByRole("complementary", { name: "Dateidetails" }) : page.getByRole("toolbar");
+  await scope.getByRole("button", { name: "Löschen", exact: true }).click();
   return page.getByRole("dialog");
 }
 

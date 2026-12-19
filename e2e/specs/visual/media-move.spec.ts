@@ -30,7 +30,7 @@ for (const setup of SETUPS) {
         await expect(toasts.getByText(/1 Datei wurde bereits nach „Entwuerfe“ verschoben/)).toBeVisible();
         await expect(page.getByRole("button", { name: /^Frei-zwei\.png/ })).toBeHidden();
         await expect(page.getByRole("button", { name: /^Frei-eins\.png/ })).toBeVisible();
-        await expect(page).toHaveScreenshot(`library-${setup.name}.png`, { mask: [toasts, page.locator(".ui-alert--error")] });
+        await expect(page).toHaveScreenshot(`library-${setup.name}.png`, { mask: [toasts, page.locator(".ui-alert--error"), page.locator(".media-detail__facts")] });
       } finally {
         for (const id of [seed.fileFree, seed.fileFreeToo]) await adminApi.call("PATCH", `/media/${id}`, { folder: "" });
       }

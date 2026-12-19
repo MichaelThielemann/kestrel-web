@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
+import { countMessage } from '../utils/media-removal'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
   accept?: MediaAccept
   trashCount?: number | null
   trashTo?: string
+  total?: number | null
 }>()
 const emit = defineEmits<{ upload: [File[]]; 'new-folder': [] }>()
 
@@ -25,6 +27,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
     <template #title>
       <h1 class="admin-bar__title">{{ title }}</h1>
     </template>
+    <template v-if="total != null" #context>{{ countMessage(t, 'media.head.total', total) }}</template>
     <KestrelUiButton v-if="trashCount != null && trashTo" variant="ghost" icon="trash" :to="trashTo" data-test="media-trash-entry">
       <span class="media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
     </KestrelUiButton>

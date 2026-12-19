@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { MediaItem } from '#kestrel-admin/types/api'
+import type { MediaDetailDraft } from '../utils/media-detail'
+import { dimensionsLabel } from '../utils/media-crop'
+import { typeLabel } from '../utils/library'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
+
+const props = defineProps<{
+  file: MediaItem
+  dirty: boolean
+  canSave: boolean
+  canDelete: boolean
+  trash?: boolean
+  busy?: boolean
+  error?: DisplayText | null
+  errorTone?: 'warning' | null
+  diverged?: boolean
+  hideName?: boolean
+}>()
+const draft = defineModel<MediaDetailDraft>('draft', { required: true })
+const emit = defineEmits<{ save: []; discard: []; delete: []; 'open-viewer': [] }>()
+
+const { t } = useT()
+const { formatSize, formatDateTime } = useAdminFormat()
+
+const filename = computed({ get: () => draft.value.filename, set: (filename: string) => { draft.value = { ...draft.value, filename } } })
+const alt = computed({ get: () => draft.value.alt, set: (value: string) => { draft.value = { ...draft.value, alt: value } } })
+const nameEmpty = computed(() => draft.value.filename.trim() === '')
+const isImage = computed(() => props.file.contentType.startsWith('image/'))
+const altMissing = computed(() => isImage.value && draft.value.alt.trim() === '')
+const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
+const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : '—'))
+const canSubmit = computed(() => props.canSave && props.dirty && !nameEmpty.value && !props.busy)
+const showDelete = computed(() => props.canDelete && !props.diverged)
+const deleteLabel = computed(() => (props.trash ? t('media.menu.trash') : t('common.delete')))
+
+function submit() {
+  if (canSubmit.value) emit('save')
+}
+</script>
+
+<template>
+  <div class="media-detail" data-test="media-detail">
+    <div v-if="!hideName" class="media-detail__head">
+      <h2 class="media-detail__name">{{ file.filename }}</h2>
+      <KestrelUiTooltip v-if="showDelete">
+        <KestrelUiButton variant="icon" size="sm" class="media-detail__delete" :aria-label="deleteLabel" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><KestrelUiIcon name="trash" :size="16" /></KestrelUiButton>
+        <template #content>{{ deleteLabel }}</template>
+      </KestrelUiTooltip>
+    </div>
+    <div class="media-detail__actions">
+      <KestrelUiTooltip>
+        <KestrelUiButton variant="icon" size="sm" :to="file.path" external :download="file.filename" :aria-label="t('mediaDetail.download', { name: file.filename })" data-test="media-detail-download"><KestrelUiIcon name="download" :size="16" /></KestrelUiButton>
+        <template #content>{{ t('mediaDetail.download', { name: file.filename }) }}</template>
+      </KestrelUiTooltip>
+      <KestrelUiButton size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
+      <KestrelUiButton v-if="hideName && showDelete" size="sm" variant="danger-ghost" icon="trash" class="media-detail__delete-text" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')">{{ deleteLabel }}</KestrelUiButton>
+    </div>
+    <div class="media-detail__preview">
+      <KestrelMediaThumb :path="file.path" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
+    </div>
+    <dl class="media-detail__facts">
+      <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
+      <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
+      <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensionsLabel(file) }}</dd></div>
+      <div><dt>{{ t('media.colUploaded') }}</dt><dd>{{ uploaded }}</dd></div>
+    </dl>
+    <form class="media-detail__form" novalidate @submit.prevent="submit">
+      <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
+        <template #default="f">
+          <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!canSave" v-bind="f" />
+        </template>
+      </KestrelUiField>
+      <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
+        <template #default="f">
+          <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!canSave" v-bind="f" />
+        </template>
+      </KestrelUiField>
+      <KestrelUiAlert v-if="diverged" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <div v-if="canSave" class="media-detail__save">
+        <KestrelUiButton type="submit" size="sm" variant="primary" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+        <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
+      </div>
+    </form>
+    <KestrelMediaUsageSection :file-id="file.id" :open="true" />
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.media-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-10);
+  min-width: 0;
+}
+.media-detail__name {
+  margin: 0;
+  font-size: var(--k-text-lg);
+  line-height: var(--k-leading-lg);
+  font-weight: var(--k-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.media-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-4); }
+.media-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k-space-6); }
+.media-detail__head .media-detail__name { flex: 1 1 auto; min-width: 0; }
+.media-detail__delete { flex: none; color: var(--k-danger-text); }
+.media-detail__delete-text { margin-inline-start: auto; }
+.media-detail__preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--k-bg-active);
+  border-radius: var(--k-radius-md);
+
+  :deep(img) { width: 100%; height: 100%; object-fit: contain; }
+}
+.media-detail__facts { display: flex; flex-direction: column; gap: var(--k-space-4); margin: 0; }
+.media-detail__facts > div { display: flex; justify-content: space-between; gap: var(--k-space-8); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
+.media-detail__facts dt { flex: 0 0 auto; color: var(--k-text-secondary); }
+.media-detail__facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-detail__form { display: flex; flex-direction: column; gap: var(--k-space-8); }
+.media-detail__save { display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
+</style>

@@ -22,10 +22,18 @@ test("the media library has no WCAG 2.2 AA violation", async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
+test("the media library with one file in the detail column has no WCAG 2.2 AA violation", async ({ page }) => {
+  await page.goto("/admin/media");
+  await page.getByRole("checkbox", { name: /^landscape\.png auswählen$/ }).check();
+  await expect(page.getByRole("complementary", { name: "Dateidetails" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
 test("the media library with a selection has no WCAG 2.2 AA violation", async ({ page }) => {
   await page.goto("/admin/media");
   await page.getByRole("checkbox", { name: /^landscape\.png auswählen$/ }).check();
-  await expect(page.getByRole("toolbar", { name: "1 Element ausgewählt" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /^spare\.png auswählen$/ }).check();
+  await expect(page.getByRole("toolbar", { name: "2 Elemente ausgewählt" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 

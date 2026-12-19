@@ -61,6 +61,12 @@ describe('removalView before a final delete', () => {
     expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
   })
 
+  it('words the trash hint for one file in the singular and for several in the plural', () => {
+    const trash = (entries: RemovalEntry[]) => removalState('trash', { files: entries.length, entries, deletable: null, deletableFolders: null })
+    expect(removalView(t, trash([entry('a')])).hint).toBe(en['media.remove.trashHint'])
+    expect(removalView(t, trash([entry('a'), entry('b')])).hint).toBe(en['media.remove.trashHintPlural'])
+  })
+
   it('keeps the rule hint when nothing is in use and drops it once the rows say it', () => {
     expect(removalView(t, deleteState([entry('a')])).hint).toBe(en['media.deleteHint'])
     expect(removalView(t, deleteState([entry('a'), entry('b', [page('p1')])])).hint).toBeNull()
