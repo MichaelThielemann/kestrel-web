@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { computed } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
+import { en } from '#kestrel-admin/i18n/en'
+import { useToast } from '#kestrel-admin/composables/useToast'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const schema: AdminSchema = {
@@ -64,5 +66,6 @@ describe('MediaLibrary opening one file from a link', () => {
 
     await vi.waitFor(() => expect(useRoute().query.file).toBeUndefined())
     expect(document.body.querySelector('.media-viewer')).toBeNull()
+    await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'warning', message: en['field.media.notFound'] }))
   })
 })

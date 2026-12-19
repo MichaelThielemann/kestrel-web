@@ -1558,6 +1558,8 @@ export const en = {
   'images.colError': 'Error',
   'images.colWhen': 'When',
   'images.failureGeneric': 'The variant could not be generated.',
+  'images.fileDeleted': 'Deleted file',
+  'images.fileUnknown': 'File',
   'images.empty.title': 'No image sizes',
   'images.empty.desc': 'No image size is declared or registered yet.',
 

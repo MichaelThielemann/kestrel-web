@@ -6,7 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 const props = defineProps<{ variants: number, recent: readonly ImagesFailedVariant[] }>()
 
 const { t } = useT()
-const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
+const { names, status } = useMediaNames(() => props.recent.map((f) => f.mediaId))
 
 </script>
 
@@ -28,7 +28,8 @@ const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
               <td>
                 <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }">{{ names.get(f.mediaId) }}</NuxtLink>
-                <code v-else class="images-failures__media">{{ f.mediaId }}</code>
+                <span v-else-if="status === 'loading'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
+                <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" :summary="t(status === 'ready' ? 'images.fileDeleted' : 'images.fileUnknown')" />
               </td>
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
@@ -36,7 +37,7 @@ const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
                 <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="t('images.failureGeneric')" />
                 <template v-else>—</template>
               </td>
-              <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" /></td>
+              <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -46,6 +47,7 @@ const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -69,6 +71,17 @@ const names = useMediaNames(() => props.recent.map((f) => f.mediaId))
       min-width: 9rem;
       overflow-wrap: break-word;
       vertical-align: bottom;
+    }
+
+    &__pending {
+      display: block;
+      block-size: var(--k-leading-md);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-subtle);
+    }
+
+    &__sr {
+      @include mixins.sr-only;
     }
 
     &__num {

@@ -3,22 +3,31 @@ import { lookUpMedia } from './useMediaPick'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
-/** File names of the given media ids, read through the media list; an id the library no longer knows (or while the answer is pending) is missing from the map. */
-export function useMediaNames(ids: () => readonly string[]): Ref<ReadonlyMap<string, string>> {
+export type MediaNamesStatus = 'loading' | 'ready' | 'unavailable'
+
+/** File names of the given media ids, read through the media list. `status` is `loading` until the first answer, `ready` once the library answered (an id missing from `names` is not in the library), and `unavailable` when the role cannot list media or the lookup failed. Only the latest request's answer is kept. */
+export function useMediaNames(ids: () => readonly string[]): { names: Ref<ReadonlyMap<string, string>>; status: Ref<MediaNamesStatus> } {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const names = ref<ReadonlyMap<string, string>>(new Map())
+  const status = ref<MediaNamesStatus>(capabilities.has('listMedia') ? 'loading' : 'unavailable')
+  let latest = 0
 
   async function load(wanted: readonly string[]) {
-    if (wanted.length === 0 || !capabilities.has('listMedia')) return
+    const request = ++latest
+    if (!capabilities.has('listMedia')) { status.value = 'unavailable'; return }
+    if (wanted.length === 0) { names.value = new Map(); status.value = 'ready'; return }
     try {
       const found = await lookUpMedia(api, capabilities.route('listMedia'), wanted)
+      if (request !== latest) return
       names.value = new Map(found.map((item) => [item.id, item.filename]))
+      status.value = 'ready'
     } catch {
-      return
+      if (request !== latest) return
+      status.value = 'unavailable'
     }
   }
 
   watch(() => ids().join(','), () => { void load([...new Set(ids())]) }, { immediate: true })
-  return names
+  return { names, status }
 }

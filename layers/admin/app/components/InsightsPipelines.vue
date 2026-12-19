@@ -36,8 +36,8 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
     <div class="insights-pipelines__bar">
       <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
       <p class="insights-pipelines__count" role="status">{{ t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
-      <KestrelUiSwitch v-model="showModules" :label="t('insights.showModules')" />
       <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
+      <KestrelUiSwitch v-model="showModules" class="insights-pipelines__switch" :label="t('insights.showModules')" />
     </div>
 
     <KestrelUiTableScroll :label="t('insights.tabs.pipelines')">
@@ -104,6 +104,10 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
+    }
+
+    &__switch {
+      margin-inline-start: auto;
     }
 
     &__filter {

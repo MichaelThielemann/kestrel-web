@@ -149,6 +149,9 @@
 
 ### Added
 
+- `KestrelUiRelativeTime` takes a `stacked` prop that writes the absolute time as visible second line under the
+  relative one, without a tab stop. The media page opens the viewer of one file for `/admin/media?file=<id>` and
+  drops the parameter; a file the library no longer holds is reported in a toast.
 - `KestrelUiRelativeTime` writes a time relative to now and gives the absolute time behind it: as visible text with
   `inline`, otherwise in a tooltip on a tab stop that a tap also opens. `KestrelUiClipped` clips a label to one line and
   offers the full text the same way once it is clipped. `KestrelUiDisabledHint` names why a control is disabled, in a
@@ -630,6 +633,12 @@
 
 ### Changed
 
+- The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
+  as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
+  the times of the live and failure tables show the absolute time as visible second line.
+- System, Images, "Failed variants" shows the file name (linked to the file in the library) in place of the media id,
+  a translated message in place of the backend text, and the backend text behind "Technical details" with a copy
+  button.
 - No admin template sets a native `title` attribute any more, as a hover-only hint is out of reach by touch and
   keyboard. What a `title` carried is now visible text (a trigger's kind beside its name, the staged restore file,
   the absolute time of an inline status), a wrapped label in place of a clipped one (file names and folders in the media

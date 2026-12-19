@@ -66,12 +66,44 @@ describe('SystemImagesFailures', () => {
       expect(rows[0]!.get('.images-failures__num').text()).toBe('3')
       expect(rows[0]!.get('.images-failures__error').text()).toContain(en['images.failureGeneric'])
       expect(rows[0]!.get('.images-failures__error details code').text()).toBe('render timed out after 30000ms')
-      expect(rows[0]!.get('.images-failures__when time').attributes('tabindex')).toBe('0')
+      expect(rows[0]!.find('.images-failures__when [tabindex]').exists()).toBe(false)
+      expect(rows[0]!.get('.images-failures__when .ui-relative-time__absolute--stacked').text()).not.toBe('')
       expect(rows[0]!.find('[title]').exists()).toBe(false)
 
       expect(rows[1]!.find('a').exists()).toBe(false)
-      expect(rows[1]!.get('.images-failures__media').text()).toBe('med-2')
+      expect(rows[1]!.get('.images-failures__media').text()).toContain(en['images.fileDeleted'])
+      expect(rows[1]!.get('.images-failures__media details code').text()).toBe('med-2')
       expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+    })
+
+    it('reserves the name cell without showing the id while the lookup is pending', async () => {
+      let release: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => { release = resolve })
+      unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: async () => { await gate; return { items: [], total: 0 } } }))
+
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
+
+      const pending = wrapper.get('[data-test="name-pending"]')
+      expect(pending.text()).toBe(en['media.loading'])
+      expect(wrapper.text()).not.toContain('med-1')
+      release()
+      await vi.waitFor(() => expect(wrapper.find('[data-test="name-pending"]').exists()).toBe(false))
+    })
+  })
+
+  describe('without the media list', () => {
+    afterEach(() => {
+      schema.capabilities.listMedia = { method: 'GET', path: '/media' }
+    })
+
+    it('labels the file neutrally and keeps the id in the technical details', async () => {
+      delete schema.capabilities.listMedia
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
+
+      const cell = wrapper.findAll('tbody tr')[0]!.get('.images-failures__media')
+      expect(cell.text()).toContain(en['images.fileUnknown'])
+      expect(cell.get('details code').text()).toBe('med-1')
+      expect(cell.find('a').exists()).toBe(false)
     })
   })
 
