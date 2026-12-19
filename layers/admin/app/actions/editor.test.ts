@@ -939,6 +939,22 @@ describe('duplicateRecord', () => {
     expect(text).not.toContain('ENOENT')
   })
 
+  it('keeps pipeline, step and error id of a create that ran out of time on the technical line of its toast', async () => {
+    const timedOut = new ApiError(503, 'atomic scope timed out', 'TRANSIENT', true, undefined, 'content.create:pages', { reason: 'scope-timeout', pipeline: 'createPage' }, { requestId: 'a1b2c3d4e5f6' })
+    const { deps, toast } = fakeDeps([source(), timedOut])
+    const { input } = duplicateInput(deps)
+
+    await runAction(duplicateRecord, input)
+
+    expect(toast.error).toHaveBeenCalledWith(expect.objectContaining({
+      technical: [
+        { text: 'error.scopeTimeoutPipeline:{"pipeline":"createPage"}' },
+        { text: 'error.scopeTimeoutStep:{"step":"content.create:pages"}' },
+        { text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' },
+      ],
+    }), expect.any(Number))
+  })
+
   it('says that the copy may exist when the answer to the create request is lost', async () => {
     const { deps, toast } = fakeDeps([source(), Object.assign(new Error('fetch failed'), { options: {} })])
     const { input } = duplicateInput(deps)
