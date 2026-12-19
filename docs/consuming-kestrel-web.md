@@ -1886,6 +1886,14 @@ Every factory also takes `required`, `unique`, `label` (a string or a `{ locale:
 that type once in `shared/field-types.ts` and it validates here and on a collection field alike:
 [`docs/field-types.md`](field-types.md).
 
+The admin refuses to save a required prop that is blank (no value, `null`, `''` or an empty list), as it does for
+the fields of the page; a write through the API is not checked for that. A `required` prop with a `condition` is
+required only while its condition shows it: the admin skips it while
+it is hidden, and the block schema the server checks says the same. A required prop whose condition the schema
+cannot state fails the build with the block and the prop named: a `field` path outside the block (`../x`,
+`a.b`), `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid with the `u` flag. Make such a
+prop optional or use another condition.
+
 `defineBlock({ label, slots, slotLabels, icon, image })` is optional; without it the block gets no label,
 no slots and no icon. `slotLabels` names each slot for editors, as a string or a `{ locale: string }` map
 like `label`: `slots: ["left", "right"], slotLabels: { left: { en: "Left column", de: "Linke Spalte" } }`.

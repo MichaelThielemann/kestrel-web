@@ -4,6 +4,15 @@
 
 ### Breaking
 
+- The editor refuses to save, publish or unpublish while a block has an empty required field (no value, `null`, `''`
+  or an empty list), the same as for the fields of the page. Before, the check was only advice: the block was stored
+  and the editor then reported that a block has problems without marking it. Now the block is marked in the block
+  tree and opened, and its field takes the focus; on a phone the editor switches to the fields, also when a page field
+  holds the error. A required block prop with a `condition` is required only while its condition shows it, in the
+  admin and in the block schema the server checks alike (`if`/`then`); before, the server required it even while the
+  admin hid it. A required prop whose condition the block schema cannot state fails the build and names the block and
+  the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
+  with the `u` flag. A write through the API is not checked for empty text; the server rule for `''` is unchanged.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
@@ -641,6 +650,10 @@
 
 ### Changed
 
+- "Empty" means one thing everywhere in the admin: no value, `null`, `''` or an empty list. A required field that holds
+  an empty list (several media, a relation to many, a repeater) is refused like a missing value, on the page and in a
+  block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use
+  the same meaning.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -695,7 +708,8 @@
   phone a switch shows either the structure or the fields. A singleton's head is an admin bar as well. An unknown collection or
   record shows a not-found notice inside the admin with a link back, instead of the site's error page.
 - A failed save keeps its reason, with any error id, in the error notice above the form, and the notice scrolls into
-  view when no field is to blame; the error toast now only points to that notice instead of repeating it.
+  view when no field is to blame. A failure with no field or block to mark adds an error toast that points to that
+  notice instead of repeating it; a refusal the form marks at a field or block adds none.
 - The expired-session notice is a warning notice with a button that opens the sign-in page in a new tab, and the
   editor's "Session expired" toast uses the warning tone.
 - On a phone the record head shows the title, then cancel, save and the "More actions" menu in one row, then the
@@ -1063,6 +1077,14 @@
   toast covered fields on a phone. The parent path in front of a slug ends in an ellipsis when it does not fit and
   shows the whole path in a tooltip. A slug note (an address that is not reachable, or that uses the part of an
   unpublished page) takes the whole row instead of the slug's share of it.
+- A save the editor refuses because of a field or a block is reported once above the form and once at the field or
+  block, without a toast beside them: the toast covered fields on a phone. A failure with no field to blame (a server
+  error with its error id, a body too large, a lost connection) keeps the toast that points to the notice. After the
+  refusal the editor scrolls to the field only when it is not in view, so the notice stays readable on a phone. The
+  "Jump to the first block with problems" button shows only while it would move to another block. The parent path in
+  front of a slug is cut at its start with an ellipsis when it does not fit, so the segment next to the page stays
+  readable, and shows the whole path in a tooltip. A slug note (an address that is not reachable, or that uses the part
+  of an unpublished page) takes the whole row instead of the slug's share of it.
 - Relation and internal link fields share the record list of a collection: all fields that list the same collection
   in the same content locale use one running load, or one that finished less than 30 seconds ago, instead of each
   paging through up to 2000 records of their own. The shared list keeps only each record's id, label field and workflow
@@ -1455,7 +1477,7 @@
   typed since was lost. This holds for a JSON field on the top level, in a repeater row (the repeater is marked) and
   in a block, where the save is refused with the note that blocks have problems and the block names the problem.
 - After a refused save the editor puts the focus on the first field it marked and scrolls it into view. The error toast
-  of a refused save goes away once a later save succeeds, so it no longer stands next to "Saved". At widths up to
+  of a failed save goes away once a later save succeeds, so it no longer stands next to "Saved". At widths up to
   1100 px the field pane of a block grows with its content instead of cutting its border off.
 - A field the form marked as invalid shows the focus ring when it takes the focus, also after a click on Save, in
   addition to the error colour of its border. Leaving a block while one of its fields holds invalid JSON, by choosing
@@ -1493,6 +1515,10 @@
 ### Upgrading
 
 - Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.
+- A record stored under 3.x with an empty required field in a block (for example a heading saved as `''`) cannot be
+  saved, published or unpublished in the admin until the field is filled; the editor leads to the block. Records written
+  through the API are not affected. A required block prop with a `condition` that the build refuses has to become
+  optional or use a condition the block schema can state (see Breaking).
 - Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.

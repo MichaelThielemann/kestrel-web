@@ -186,8 +186,13 @@ the admin's fallback, below — and it hands the map to `layers/core/block-schem
 }
 ```
 
-A required prop drops the `null` branch. A type that was never declared still falls back to `{}`, and
+A required prop drops the `null` branch; a required prop with a `condition` keeps it and is required through an
+`if`/`then` on the condition instead. A type that was never declared still falls back to `{}`, and
 `additionalProperties: false` still rejects props the block does not declare.
+
+The schema asks only that a required value is there and not `null`. The admin goes further: it refuses to save a
+required field, on the page or in a block, that is blank — no value, `null`, `''` or an empty list. A write through the
+API is not checked for that: it may store `''` or `[]` in a required field.
 
 ## How the admin picks a component
 
