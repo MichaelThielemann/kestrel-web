@@ -96,8 +96,13 @@ export type RedirectRuleReason = ResponseOf<'publishAllPages', 200>['redirects']
 
 export interface ApiErrorBody { error: string; code: string; retryable: boolean; runId?: string; step?: string; details?: ApiErrorDetails }
 
-export interface Identity { id: string; claims: { username: string; roles: string[] } }
-export interface LoginResponse { token: string; identity: Identity }
+/** The claims every identity carries: `authn-multi` sets `username` and `roles`, `authn-single` only `roles` (its `id` is the username). */
+export interface IdentityClaims { roles: string[]; username?: string }
+
+/** The signed-in caller as `GET /auth/me` answers it, with the claims the authn modules set. */
+export type Identity = Omit<ResponseOf<'me', 200>, 'claims'> & { claims: IdentityClaims }
+
+export type LoginResponse = Omit<ResponseOf<'login', 200>, 'identity'> & { identity: Identity }
 
 export type User = ResponseOf<'getUser', 200>
 
@@ -171,19 +176,12 @@ export type PublicSiteResponse = PublicPageDocument | { redirect: RedirectHit } 
 
 export interface RedirectRule { from: string; to: string; status?: string }
 
-export interface RedirectsDocument extends Document {
-  rules: RedirectRule[] | null
-}
+/** The redirects single; `rules` follows the layer's `redirects.rules` schema, which every write is validated against. */
+export type RedirectsDocument = Omit<FullOf<'getRedirects'>, 'rules'> & { rules?: RedirectRule[] | null }
 
 export interface PublicRedirectRule { from: string; pattern: string; target: string; status: number }
 
-export interface SettingsDocument extends Document {
-  title: string | null
-  description?: unknown
-  navigation: unknown
-  titleSeparator?: unknown
-  titlePosition?: unknown
-}
+export type SettingsDocument = FullOf<'getSettings'>
 
 export interface BlockNode {
   id?: string
@@ -219,7 +217,7 @@ export type MediaFolder = ResponseOf<'listMediaFolders', 200>[number]
 
 export type MediaFolderRenameResponse = ResponseOf<'renameMediaFolder', 200>
 
-export interface MediaFolderDeleteResponse { ok: boolean; removed: number }
+export type MediaFolderDeleteResponse = ResponseOf<'deleteMediaFolder', 200>
 
 /** One page of `GET /media/trash`: trashed items with no public path, newest first. */
 export type MediaTrashPage = ResponseOf<'listMediaTrash', 200>
@@ -245,28 +243,9 @@ export interface ReferenceTo {
   locales?: string[]
 }
 
-export interface BrokenReference {
-  fromType: string
-  fromId: string
-  field: string
-  locale: string | null
-  toTarget: string
-  toId: string
-  broken: boolean
-  checkedAt: number
-}
+export type BrokenReference = ResponseOf<'brokenReferences', 200>[number]
 
-export interface BrokenLink {
-  url: string
-  fromType: string
-  fromId: string
-  field: string
-  locale: string | null
-  ok: boolean
-  status: number | null
-  error: string | null
-  checkedAt: number
-}
+export type BrokenLink = ResponseOf<'brokenLinks', 200>[number]
 
 export type RebuildReport = ResponseOf<'rebuildReferences', 200>
 
@@ -295,7 +274,7 @@ export interface RevisionDetail extends Revision {
 export type RevisionRestoreResponse = Document & { restore?: RestoreReport; _events?: EventRelayStatus }
 
 /** What "Re-render all pages" answers: how many page outputs it marked for a re-render in the background. */
-export interface PublishAllReport { marked: number }
+export type PublishAllReport = ResponseOf<'publishAllPages', 200>
 
 /** The static delivery's re-render backlog: `stale` outputs wait, `failed` gave up after every attempt, `unknown` were rendered before their dependencies were recorded. */
 export type StaleStatus = ResponseOf<'pagesStaleStatus', 200>
@@ -320,31 +299,24 @@ export type ReplicationRestoreResult = ResponseOf<'replicationRestore', 200>
 
 export type MediaExportReport = ResponseOf<'exportMedia', 200>
 
-type ImagesStatusResponse = ResponseOf<'imagesStatus', 200>
+export type ImagesStatus = ResponseOf<'imagesStatus', 200>
 
-export type ImageSizeRow = ImagesStatusResponse['sizes'][number]
+export type ImageSizeRow = ImagesStatus['sizes'][number]
 
-export type ImagesJob = NonNullable<ImagesStatusResponse['job']>
+export type ImagesJob = NonNullable<ImagesStatus['job']>
 
 /** A failed variant as an older kestrel sends it (no `code`) or a current one. */
-export type ImagesFailedVariant = Omit<ImagesStatusResponse['failed']['recent'][number], 'code'> & { code?: ImagesStatusResponse['failed']['recent'][number]['code'] }
-
-export interface ImagesStatus {
-  sizes: ImageSizeRow[]
-  job: ImagesJob | null
-  orphaned: { sizes: string[]; variants: number }
-  failed?: { variants: number; recent: ImagesFailedVariant[] }
-}
+export type ImagesFailedVariant = Omit<ImagesStatus['failed']['recent'][number], 'code'> & { code?: ImagesStatus['failed']['recent'][number]['code'] }
 
 export type ImagesPruneResult = ResponseOf<'pruneImages', 200>
 
 export type ImagesRetryFailedResult = ResponseOf<'retryFailedImages', 200>
 
-export interface MediaReconcileReport { blobsWithoutRow: string[]; rowsWithoutBlob: string[] }
+export type MediaReconcileReport = ResponseOf<'reconcileMediaReport', 200>
 
-export interface MediaPublicSync { written: number; removed: number; missing: number }
+export type MediaRepairPublicReport = ResponseOf<'repairPublicMedia', 200>
 
-export interface MediaRepairPublicReport { _publicMedia: MediaPublicSync; _publicVariants?: MediaPublicSync & { planned: number } }
+export type MediaPublicSync = MediaRepairPublicReport['_publicMedia']
 
 export type { LedgerEntry as MigrationLedgerEntry, PendingMigration } from '@michaelthielemann/kestrel-contracts/migrations'
 export type MigrationsListResult = Returns<Migrations['list']>
@@ -354,20 +326,6 @@ export type MigrationsApplyResult = Exclude<ApplyResult, { dry: true }>
 
 export type JsonSchema = Record<string, unknown>
 
-export interface InsightsStepDescription {
-  summary: string
-  reads: string[]
-  writes: string[]
-  input?: JsonSchema
-  output?: JsonSchema
-  extendsOutput?: JsonSchema
-  extendsItems?: JsonSchema
-  query?: Record<string, JsonSchema>
-  errors?: Record<string, string>
-  security?: 'required' | 'optional'
-  multipart?: boolean
-  binary?: boolean
-}
 
 export type InsightsVariableType = 'string' | 'number' | 'integer' | 'boolean' | 'array' | 'object' | 'record' | 'enum' | 'union' | 'literal' | 'function' | 'unknown'
 
@@ -388,12 +346,9 @@ type InsightsManifestBody = ResponseOf<'insightsManifest', 200>
 
 export type InsightsModule = Omit<InsightsManifestBody['modules'][number], 'config'> & { config: { schema: JsonSchema; variables: InsightsConfigVariable[] } }
 
-export interface InsightsStep {
-  name: string
-  module: string
-  factory: boolean
-  description: InsightsStepDescription | null
-}
+export type InsightsStep = InsightsManifestBody['steps'][number]
+
+export type InsightsStepDescription = InsightsStep['description']
 
 export type InsightsPipelineStep = InsightsManifestBody['pipelines'][number]['steps'][number]
 
@@ -423,27 +378,11 @@ export type InsightsStepStats = InsightsStatsBody['steps'][number]
 export type InsightsEventStats = InsightsStatsBody['events'][number]
 export type InsightsRatelimitBucket = InsightsStatsBody['ratelimit'][number]
 
-export type InsightsRecentFailure = NonNullable<InsightsStatsBody['recentFailures']>[number]
+export type InsightsRecentFailure = InsightsStatsBody['recentFailures'][number]
 
-export interface InsightsStats {
-  generatedAt: number
-  process: { pid: number; startedAt: number; uptimeMs: number }
-  runs: { active: number; total: number; failed: number; errors: number }
-  pipelines: InsightsPipelineStats[]
-  steps: InsightsStepStats[]
-  events: InsightsEventStats[]
-  ratelimit: InsightsRatelimitBucket[]
-  recentFailures?: InsightsRecentFailure[]
-}
+export type InsightsStats = InsightsStatsBody
 
-export interface EventsQueueStatus {
-  pending: number
-  running: number
-  dead: number
-  done24h: number
-  oldestPendingAt: number | null
-  worker: { running: boolean; lastTickAt: number | null }
-}
+export type EventsQueueStatus = ResponseOf<'eventsQueueStatus', 200>
 
 export type DeadEventsResponse = ResponseOf<'eventsDead', 200>
 export type DeadEvent = DeadEventsResponse['items'][number]

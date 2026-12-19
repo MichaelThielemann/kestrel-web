@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AnonymousOf, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStepStats, MediaExportReport, MediaFolder, MediaFolderRenameResponse, MediaItem, PublishStatusEntry, RebuildReport, RedirectHit, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, StaleStatus, User } from './api'
+import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
 
 interface ExpectedMediaItem {
   alt: string | null
@@ -200,6 +200,154 @@ interface ExpectedInsightsRecentFailure {
 
 interface ExpectedEventsRetryResult { retried: number }
 
+interface ExpectedIdentity { id: string; claims: { roles: string[]; username?: string } }
+
+interface ExpectedLoginResponse { token: string; identity: ExpectedIdentity; recoveryCodes?: string[]; _events: ExpectedEventRelayStatus }
+
+interface ExpectedMediaFolderDeleteResponse { ok: boolean; removed: number; ids: string[]; _events: ExpectedEventRelayStatus }
+
+interface ExpectedPublishAllReport {
+  marked: number
+  redirects: {
+    rules: number
+    skipped: string[]
+    skippedRules: { field?: 'from' | 'to' | 'status'; path?: string; reason: import('./api').RedirectRuleReason; row: number }[]
+  }
+}
+
+interface ExpectedBrokenReference {
+  broken: boolean
+  checkedAt: number | null
+  field: string
+  fromId: string
+  fromType: string
+  locale: string
+  toId: string
+  toTarget: string
+  via: 'field' | 'body'
+}
+
+interface ExpectedBrokenLink {
+  checkedAt: number | null
+  error: string | null
+  field: string
+  fromId: string
+  fromType: string
+  locale: string
+  ok: boolean | null
+  status: number | null
+  url: string
+}
+
+interface ExpectedImageSizeRow {
+  fit: 'inside' | 'cover'
+  format: 'webp' | 'original'
+  height?: number | null
+  name: string
+  quality: number
+  source: 'default' | 'config' | 'registered'
+  updatedAt: number
+  used: boolean
+  variants: { done: number; error: number; failed: number; pending: number }
+  width: number
+}
+
+interface ExpectedImagesStatus {
+  failed: {
+    recent: {
+      attempts: number
+      code: 'undecodable' | 'render-timeout' | 'content-mismatch' | 'render-failed' | 'empty-render' | 'storage-write-failed' | 'attempts-exhausted' | 'unknown'
+      error: string | null
+      mediaId: string
+      size: string
+      updatedAt: number
+    }[]
+    variants: number
+  }
+  job: ExpectedImagesJob | null
+  orphaned: { sizes: string[]; variants: number }
+  registrySeen: boolean
+  sizes: ExpectedImageSizeRow[]
+}
+
+interface ExpectedMediaReconcileReport { blobsWithoutRow: string[]; legacyKeys: string[]; rowsWithoutBlob: string[] }
+
+interface ExpectedMediaRepairPublicReport {
+  _publicMedia: { missing: number; removed: number; written: number }
+  _publicVariants: { missing: number; planned: number; removed: number; written: number }
+}
+
+interface ExpectedQueueBlocked { event: string; id: string; pipeline: string; startedAt: number }
+
+interface ExpectedEventsQueueStatus {
+  dead: number
+  done24h: number
+  lanes: { [lane: string]: { blocked: ExpectedQueueBlocked | null; oldestPendingAt: number | null; pending: number; running: number } }
+  oldestPendingAt: number | null
+  pending: number
+  running: number
+  worker: { blocked: ExpectedQueueBlocked | null; lastTickAt: number | null; running: boolean }
+}
+
+interface ExpectedInsightsStats {
+  events: ExpectedInsightsEventStats[]
+  generatedAt: number
+  pipelines: ExpectedInsightsPipelineStats[]
+  process: { pid: number; startedAt: number; uptimeMs: number }
+  ratelimit: ExpectedInsightsRatelimitBucket[]
+  recentFailures: ExpectedInsightsRecentFailure[]
+  runs: { active: number; errors: number; failed: number; total: number }
+  steps: ExpectedInsightsStepStats[]
+}
+
+interface ExpectedJsonSchema { [key: string]: unknown }
+
+interface ExpectedInsightsStep {
+  description: {
+    anonymous?: 'required'
+    atomicSafe?: boolean
+    binary?: boolean
+    errors?: { [key: string]: string }
+    extendsItems?: ExpectedJsonSchema
+    extendsOutput?: ExpectedJsonSchema
+    input?: ExpectedJsonSchema
+    multipart?: boolean
+    narrows?: { answers: { [key: string]: string[] }; shape: 'item' | 'list' | 'array' | 'file' }
+    output?: ExpectedJsonSchema
+    query?: { [key: string]: ExpectedJsonSchema }
+    reads: string[]
+    security?: 'required' | 'optional'
+    summary: string
+    terminalOutput?: ExpectedJsonSchema
+    writes: string[]
+  }
+  factory: boolean
+  module: string
+  name: string
+}
+
+interface ExpectedSingleMeta {
+  _locales?: { [key: string]: string }
+  _translations?: { [key: string]: boolean }
+  createdAt?: number
+  id?: string
+  updatedAt?: number
+}
+
+interface ExpectedRedirectsDocument extends ExpectedSingleMeta {
+  rules?: { from: string; to: string; status?: string }[] | null
+}
+
+interface ExpectedSettingsDocument extends ExpectedSingleMeta {
+  _links?: { [key: string]: { broken?: boolean; locale?: string; path?: string } }
+  description?: string | null
+  mounts?: unknown
+  navigation?: unknown
+  title?: string | null
+  titlePosition?: 'suffix' | 'prefix' | null
+  titleSeparator?: string | null
+}
+
 describe('the public API types keep exactly their published shape', () => {
   it('MediaItem', () => {
     expectTypeOf<MediaItem>().toEqualTypeOf<ExpectedMediaItem>()
@@ -317,6 +465,62 @@ describe('the public API types keep exactly their published shape', () => {
 
   it('EventsRetryResult', () => {
     expectTypeOf<EventsRetryResult>().toEqualTypeOf<ExpectedEventsRetryResult>()
+  })
+
+  it('Identity, with the roles every authn module sets and the username only authn-multi sets', () => {
+    expectTypeOf<Identity>().branded.toEqualTypeOf<ExpectedIdentity>()
+  })
+
+  it('LoginResponse, with the recovery codes of a first sign-in and the relay status', () => {
+    expectTypeOf<LoginResponse>().branded.toEqualTypeOf<ExpectedLoginResponse>()
+  })
+
+  it('MediaFolderDeleteResponse, with the ids of the removed items', () => {
+    expectTypeOf<MediaFolderDeleteResponse>().toEqualTypeOf<ExpectedMediaFolderDeleteResponse>()
+  })
+
+  it('PublishAllReport, with the redirect rules the re-render compiled and skipped', () => {
+    expectTypeOf<PublishAllReport>().toEqualTypeOf<ExpectedPublishAllReport>()
+  })
+
+  it('BrokenReference, with where the reference sits and an unchecked time as null', () => {
+    expectTypeOf<BrokenReference>().toEqualTypeOf<ExpectedBrokenReference>()
+  })
+
+  it('BrokenLink, with an unchecked link as ok null', () => {
+    expectTypeOf<BrokenLink>().toEqualTypeOf<ExpectedBrokenLink>()
+  })
+
+  it('ImagesStatus, with the failed variants always present', () => {
+    expectTypeOf<ImagesStatus>().toEqualTypeOf<ExpectedImagesStatus>()
+  })
+
+  it('MediaReconcileReport, with the blobs kept in the old key layout', () => {
+    expectTypeOf<MediaReconcileReport>().toEqualTypeOf<ExpectedMediaReconcileReport>()
+  })
+
+  it('MediaRepairPublicReport, with the public variants always present', () => {
+    expectTypeOf<MediaRepairPublicReport>().toEqualTypeOf<ExpectedMediaRepairPublicReport>()
+  })
+
+  it('EventsQueueStatus, with the lanes and the event that blocks a lane', () => {
+    expectTypeOf<EventsQueueStatus>().toEqualTypeOf<ExpectedEventsQueueStatus>()
+  })
+
+  it('InsightsStats, with the recent failures always present', () => {
+    expectTypeOf<InsightsStats>().toEqualTypeOf<ExpectedInsightsStats>()
+  })
+
+  it('InsightsStep, whose description is always present', () => {
+    expectTypeOf<InsightsStep>().toEqualTypeOf<ExpectedInsightsStep>()
+  })
+
+  it('RedirectsDocument, the redirects single with its rules in the shape every write is validated against', () => {
+    expectTypeOf<RedirectsDocument>().branded.toEqualTypeOf<ExpectedRedirectsDocument>()
+  })
+
+  it('SettingsDocument, the settings single as a caller with every field receives it', () => {
+    expectTypeOf<SettingsDocument>().toEqualTypeOf<ExpectedSettingsDocument>()
   })
 
   it('AnonymousOf reads the anonymous answer of an operation that documents one, and refuses any other', () => {

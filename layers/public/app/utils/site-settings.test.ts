@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { SettingsDocument } from '#kestrel-core/app/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { emptySiteSettings, metaDescription, toSiteSettings } from './site-settings'
 
-function settings(extra: Partial<SettingsDocument> = {}): SettingsDocument {
-  return { id: 'settings', createdAt: 0, updatedAt: 0, title: 'Kestrel', navigation: [], ...extra }
+function settings(extra: { [Field in keyof SettingsDocument]?: unknown } = {}): SettingsDocument {
+  return boundaryCast<SettingsDocument>({ id: 'settings', createdAt: 0, updatedAt: 0, title: 'Kestrel', navigation: [], ...extra }, 'json')
 }
 
 describe('toSiteSettings', () => {

@@ -58,7 +58,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
       </KestrelUiStatStrip>
 
       <div class="insights-live__content">
-        <KestrelInsightsFailures :failures="stats.recentFailures ?? []" />
+        <KestrelInsightsFailures :failures="stats.recentFailures" />
 
         <div class="insights-live__section">
           <h2 class="insights-live__title">{{ t('insights.colPipelines') }}</h2>

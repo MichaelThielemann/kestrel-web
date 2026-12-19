@@ -95,8 +95,8 @@ async function onConfirmPrune() {
   if (r.ok) closePrune()
 }
 
-const failedVariants = computed(() => status.value?.failed?.variants ?? 0)
-const recentFailures = computed(() => status.value?.failed?.recent ?? [])
+const failedVariants = computed(() => status.value?.failed.variants ?? 0)
+const recentFailures = computed(() => status.value?.failed.recent ?? [])
 
 const retryBusy = ref(false)
 const retryError = ref<DisplayText | null>(null)

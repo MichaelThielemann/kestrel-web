@@ -1993,7 +1993,6 @@ export const en = {
   'insights.extendsItems': 'Extends items',
   'insights.colErrorMessage': 'Message',
   'insights.noErrors': 'No documented errors.',
-  'insights.descriptionDependsOnArgument': 'The description for this step depends on its argument.',
   'insights.schemaRequired': 'required',
   'insights.schemaOneOf': 'one of',
   'insights.schemaItems': 'items:',

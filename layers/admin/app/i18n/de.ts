@@ -1995,7 +1995,6 @@ export const de: Record<CatalogKey, string> = {
   'insights.extendsItems': 'Erweitert Items',
   'insights.colErrorMessage': 'Meldung',
   'insights.noErrors': 'Keine dokumentierten Fehler.',
-  'insights.descriptionDependsOnArgument': 'Die Beschreibung dieses Steps hängt von seinem Argument ab.',
   'insights.schemaRequired': 'erforderlich',
   'insights.schemaOneOf': 'eines von',
   'insights.schemaItems': 'Items:',

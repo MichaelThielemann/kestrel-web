@@ -75,6 +75,20 @@
   one end (`"from"` or `"to"`) or both (`true`). The `dateRange.chooseRange` string is gone, `dateRange.openCalendar`
   takes the label of the end.
   Upgrade rule: none; rename `start` and `end` in code that reads or writes the picker's value.
+- The admin API types follow the answers a Kestrel 7 backend documents. `LoginResponse` carries `_events` and
+  `recoveryCodes?`. `Identity.claims` is `{ roles: string[]; username?: string }`, the new `IdentityClaims`:
+  `authn-single` sends no `username`. `MediaFolderDeleteResponse` carries `ids` and `_events`. `PublishAllReport`
+  carries `redirects` (the rules the re-render compiled and the ones it skipped). `BrokenReference` carries `via`;
+  in it and in `BrokenLink`, `locale` is a `string` and `checkedAt` is `number | null`, and `BrokenLink.ok` is
+  `boolean | null` for a link not checked yet. `ImagesStatus.failed` is required and `ImagesStatus` carries
+  `registrySeen`. `MediaReconcileReport` carries `legacyKeys`. `MediaRepairPublicReport._publicVariants` is
+  required. `EventsQueueStatus` carries `lanes` and `worker.blocked`. `InsightsStats.recentFailures` is required.
+  `InsightsStep.description` is never `null` and `InsightsStepDescription` carries `anonymous`, `atomicSafe`,
+  `narrows` and `terminalOutput`. `RedirectsDocument` and `SettingsDocument` are the settings and redirects singles
+  as `GET` answers them to a caller with every field: `id`, `createdAt` and `updatedAt` are absent while the single
+  was never stored, `SettingsDocument` types `description`, `titleSeparator` and `titlePosition` and carries
+  `mounts` and `_links`. The admin string `insights.descriptionDependsOnArgument` is gone.
+  Upgrade rule: none, `pnpm typecheck` names each place that reads a changed field.
 - The admin takes its look from one set of tokens named `--k-*`, declared on the admin roots
   (`.admin`, `.admin-portal`) in light, dark and more contrast (`prefers-contrast: more`), with Schibsted Grotesk as
   its font, shipped with the layer under the SIL Open Font License, and the Kestrel icon set and bird mark. The 3.x
@@ -1990,6 +2004,11 @@
   optional or use a condition the block schema can state (see Breaking).
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
   becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.
+- Code that reads one of the admin API types listed under Breaking checks what the type no longer promises:
+  `identity.claims.username` may be absent, `BrokenLink.ok` and the `checkedAt` of a broken reference or link may
+  be `null`, and `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent. A
+  fixture typed with one of these types adds the fields that became required. An override of
+  `insights.descriptionDependsOnArgument` in `shared/admin-i18n.ts` is removed.
 - Admin string: `insights.optionalSuffix` is gone; the optional chips of a module sit under the "Optional" heading.
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.

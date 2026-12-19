@@ -170,17 +170,19 @@ export interface EventsRetryOneInput extends WithDeps {
   id: string
 }
 
-export const publishAll = defineAction<PublishAllInput, PublishAllReport>({
+type MarkedReport = Pick<PublishAllReport, 'marked'>
+
+export const publishAll = defineAction<PublishAllInput, MarkedReport>({
   name: 'publishAll',
   exclusive: true,
   steps: [
-    opsBusy<PublishAllInput, PublishAllReport>(true),
-    defineUiStep<PublishAllInput, PublishAllReport>('api.request', async (ctx) => {
+    opsBusy<PublishAllInput, MarkedReport>(true),
+    defineUiStep<PublishAllInput, MarkedReport>('api.request', async (ctx) => {
       const { deps, collections = [] } = ctx.input
       const routes = [deps.capabilities.route('publishAllPages'), ...collections.filter((name) => deps.capabilities.hasVerb(name, 'publishAll')).map((name) => deps.capabilities.verbRoute(name, 'publishAll'))]
       let marked = 0
       try {
-        for (const route of routes) marked += (await deps.api<PublishAllReport>(route)).marked
+        for (const route of routes) marked += (await deps.api<MarkedReport>(route)).marked
       } catch (e) {
         const err = toApiError(e)
         toastFailure(deps, answeredMessage(deps.t, err, deps.t('delivery.failed')), err)
@@ -190,7 +192,7 @@ export const publishAll = defineAction<PublishAllInput, PublishAllReport>({
       deps.toast.success(staleCountText(deps.t, 'queued', marked))
     }),
   ],
-  always: [opsBusy<PublishAllInput, PublishAllReport>(false)],
+  always: [opsBusy<PublishAllInput, MarkedReport>(false)],
 })
 
 export const retryStale = defineAction<RetryStaleInput, RetryStaleReport>({
@@ -638,9 +640,9 @@ export const repairPublicMedia = defineAction<RepairPublicMediaInput, MediaRepai
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('repairPublicMedia') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        const written = value._publicMedia.written + (value._publicVariants?.written ?? 0)
-        const removed = value._publicMedia.removed + (value._publicVariants?.removed ?? 0)
-        const missing = value._publicMedia.missing + (value._publicVariants?.missing ?? 0)
+        const written = value._publicMedia.written + value._publicVariants.written
+        const removed = value._publicMedia.removed + value._publicVariants.removed
+        const missing = value._publicMedia.missing + value._publicVariants.missing
         ctx.input.deps.toast.success(ctx.input.deps.t('delivery.repairPublicDone', { written, removed, missing }))
       },
       onError: (ctx, err) => {

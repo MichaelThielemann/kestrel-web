@@ -30,6 +30,7 @@ const stats: InsightsStats = {
   steps: [],
   events: [],
   ratelimit: [],
+  recentFailures: [],
 }
 
 describe('InsightsPipelines trigger chips', () => {

@@ -31,7 +31,8 @@ const status: EventsQueueStatus = {
   dead: 1,
   done24h: 4,
   oldestPendingAt: Date.UTC(2026, 8, 19, 9, 0, 0),
-  worker: { running: true, lastTickAt: Date.UTC(2026, 8, 19, 10, 0, 0) },
+  worker: { running: true, lastTickAt: Date.UTC(2026, 8, 19, 10, 0, 0), blocked: null },
+  lanes: {},
 }
 
 const dead: DeadEvent[] = [

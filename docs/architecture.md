@@ -98,9 +98,12 @@ The types that used to come from a backend package's `impl` subpath (`ImageSizeR
 `ImagesFailedVariant`, `Provenance`, `MediaVariant`, `MediaStatus`, `MediaItem`, `PublishStatusEntry`,
 `DeliveryState`, `ReplicationStatus`, `ReplicationPoint`, `RestorePointKind`, `ReplicationSnapshotResult`,
 `ReplicationRestoreResult`) now alias a piece of `operations[...]` instead. A field a pipeline's
-`describe().output` leaves undeclared renders as `unknown` in the generated file (for example
-`SettingsDocument.navigation`, still hand-written); such a field would need casting to be usable, so it
-stays hand-written rather than being derived.
+`describe().output` leaves undeclared or declares as a free map renders as `unknown` or an index signature in
+the generated file. A type keeps a hand-written narrowing of such a field only where something other than the
+schema guarantees the shape, and says what in its TSDoc: `Identity.claims` (the authn modules set `roles`, and
+`authn-multi` also `username`) and `RedirectsDocument.rules` (every write is validated against the layer's
+`redirects.rules` schema). Every other response type aliases `operations[...]` or `FullOf`, including fields that
+stay `unknown` such as `SettingsDocument.navigation`, which its readers check at runtime.
 
 `MediaItem`, `ReplicationStatus` and `ReplicationSnapshotResult` alias `operations[...]` directly, with no
 optionality workaround: the backend packages' `describe().output` marks every field of these three

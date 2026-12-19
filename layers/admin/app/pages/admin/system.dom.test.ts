@@ -54,7 +54,7 @@ describe('the system page Events tab', () => {
       eventsQueueStatus: { method: 'GET', path: '/admin/events/status' },
       eventsDead: { method: 'GET', path: '/admin/events/dead' },
     }
-    const queueStatus: EventsQueueStatus = { pending: 0, running: 0, dead: 0, done24h: 0, oldestPendingAt: null, worker: { running: true, lastTickAt: null } }
+    const queueStatus: EventsQueueStatus = { pending: 0, running: 0, dead: 0, done24h: 0, oldestPendingAt: null, worker: { running: true, lastTickAt: null, blocked: null }, lanes: {} }
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => queueStatus }))
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: [] }) }))
 

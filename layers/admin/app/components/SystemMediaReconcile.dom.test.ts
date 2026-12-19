@@ -11,8 +11,8 @@ const both: AdminSchema['capabilities'] = {
   reconcileMediaReport: { method: 'GET', path: '/admin/media/reconcile' },
   reconcileMediaDelete: { method: 'POST', path: '/admin/media/reconcile/delete' },
 }
-const clean: MediaReconcileReport = { blobsWithoutRow: [], rowsWithoutBlob: [] }
-const findings: MediaReconcileReport = { blobsWithoutRow: ['media/a.png', 'media/b.png'], rowsWithoutBlob: [] }
+const clean: MediaReconcileReport = { blobsWithoutRow: [], legacyKeys: [], rowsWithoutBlob: [] }
+const findings: MediaReconcileReport = { blobsWithoutRow: ['media/a.png', 'media/b.png'], legacyKeys: [], rowsWithoutBlob: [] }
 
 function button(root: ParentNode, label: string): HTMLButtonElement {
   const found = [...root.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent?.trim() === label)
