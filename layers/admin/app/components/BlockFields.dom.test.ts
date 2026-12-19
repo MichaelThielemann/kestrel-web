@@ -187,6 +187,7 @@ describe('BlockFields visibility switch', () => {
     expect(note.text()).toBe(en['blocks.hiddenNote'])
     expect(en['blocks.hiddenNote']).toMatch(/not mean confidential.*exports/)
     expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === 'Help for Show on the website')).toBe(true)
+    expect(wrapper.get('[role="switch"]').attributes('aria-labelledby')).toBeTruthy()
   })
 
   it('offers the switch for a hidden block where blocks cannot be hidden, says it cannot be hidden again, and keeps focus in the pane once shown', async () => {
@@ -194,7 +195,10 @@ describe('BlockFields visibility switch', () => {
     onTestFinished(() => wrapper.unmount())
     const toggle = wrapper.get('[role="switch"]')
     expect(toggle.attributes('aria-checked')).toBe('false')
-    expect(wrapper.get(`[id="${toggle.attributes('aria-describedby')}"]`).text()).toBe(en['blocks.showOnlyNote'])
+    const printed = wrapper.get(`[id="${toggle.attributes('aria-describedby')}"]`)
+    expect(printed.text()).toBe(en['blocks.showOnlyNote'])
+    expect(printed.classes()).not.toContain('block-fields__note--described')
+    expect(wrapper.find('.ui-field-help').exists()).toBe(false)
     await toggle.trigger('click')
     expect(wrapper.emitted('update-hidden')).toEqual([[false]])
     await wrapper.setProps({ block })

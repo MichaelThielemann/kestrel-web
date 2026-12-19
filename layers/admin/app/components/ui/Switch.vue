@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useT } from '#kestrel-admin/composables/useT'
 
-withDefaults(defineProps<{ label: string, disabled?: boolean }>(), { disabled: false })
+withDefaults(defineProps<{ label: string, disabled?: boolean, labelHidden?: boolean }>(), { disabled: false, labelHidden: false })
 
 const model = defineModel<boolean>({ default: false })
 const { t } = useT()
@@ -18,7 +18,7 @@ const { t } = useT()
     @click="model = !model"
   >
     <span class="ui-switch__track" aria-hidden="true"><span class="ui-switch__thumb" /></span>
-    <span class="ui-switch__label">{{ label }}</span>
+    <span class="ui-switch__label" :class="{ 'ui-switch__label--hidden': labelHidden }">{{ label }}</span>
   </button>
 </template>
 
@@ -55,6 +55,10 @@ const { t } = useT()
 
     &__label {
       order: 1;
+
+      &--hidden {
+        @include mixins.sr-only;
+      }
     }
 
     &__track {

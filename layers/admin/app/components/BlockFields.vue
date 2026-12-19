@@ -36,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const visibilityNoteId = useId()
+const visibilityLabelId = useId()
 const { t, lang } = useT()
 const visibilityNote = computed(() => t(props.hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote'))
 const viewOnly = useViewOnly()
@@ -92,16 +93,21 @@ function onShownChange(shown: boolean): void {
       </KestrelUiField>
       <KestrelUiField v-else-if="hideable || block.hidden === true" class="block-fields__visibility">
         <div class="block-fields__switch">
+          <span class="block-fields__switch-title">
+            <span :id="visibilityLabelId">{{ t('blocks.showOnSite') }}</span>
+            <KestrelUiFieldHelp v-if="hideable" :name="t('blocks.showOnSite')">{{ visibilityNote }}</KestrelUiFieldHelp>
+          </span>
           <KestrelUiSwitch
             :model-value="block.hidden !== true"
             :label="t('blocks.showOnSite')"
+            label-hidden
             :disabled="disabled"
+            :aria-labelledby="visibilityLabelId"
             :aria-describedby="visibilityNoteId"
             @update:model-value="onShownChange"
           />
-          <KestrelUiFieldHelp :name="t('blocks.showOnSite')">{{ visibilityNote }}</KestrelUiFieldHelp>
         </div>
-        <p :id="visibilityNoteId" class="block-fields__note">{{ visibilityNote }}</p>
+        <p :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
       </KestrelUiField>
       <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="viewOnly ? undefined : t('blocks.aliasHint')">
         <template #default="f">
@@ -178,8 +184,19 @@ function onShownChange(shown: boolean): void {
         flex: 1 1 auto;
       }
     }
+    &__switch-title {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
     &__note {
-      @include mixins.sr-only;
+      margin: 0;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      color: var(--k-text-secondary);
+
+      &--described {
+        @include mixins.sr-only;
+      }
     }
     &__alert {
       margin: 0;
