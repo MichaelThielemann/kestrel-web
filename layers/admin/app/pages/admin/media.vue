@@ -39,10 +39,6 @@ useAdminTitle(() => (showTrash.value ? `${t('media.trash.title')} · ${t('media.
       }
     }
 
-    > .media-library .media-library__items {
-      margin-inline: calc(-1 * (var(--k-focus-width) + var(--k-space-4) + 2 * var(--k-line-strong)));
-    }
-
     &__missing {
       padding: var(--k-space-12);
       color: var(--k-text-secondary);

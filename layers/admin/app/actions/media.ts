@@ -183,7 +183,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
     result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err), result.note), ...warning(e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)))
+    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err), result.note), ...warning(result.warned))
     ctx.fail(message)
   }
 })

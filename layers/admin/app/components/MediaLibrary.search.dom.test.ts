@@ -175,7 +175,7 @@ describe('MediaLibrary search', () => {
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-a"]').exists()).toBe(false)
     expect(wrapper.get('.media-library__empty').text()).toBe(en['media.loading'])
-    expect(wrapper.get('.media-toolbar__count').text()).toBe('')
+    expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.loading'])
     releaseHeld()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
     gate.hold = true

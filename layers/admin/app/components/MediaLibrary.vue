@@ -196,7 +196,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
+        :loading="loading && !error" :result-count="loading || error ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :quiet-count="mediaUploads.active.value"
         :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
@@ -298,7 +298,7 @@ defineExpose({ clearSelection: selection.clearListed })
   .media-library__body { flex-direction: column; }
   .media-library__body > :deep(.media-folders) { padding: var(--k-space-12) var(--k-space-12) 0; }
   .media-library__main { padding-block-start: var(--k-space-8); }
-  .media-library__main--tree > :deep(.media-pathbar) { display: none; }
+  .media-library__main--tree > :deep(.media-pathbar .media-pathbar__segments) { display: none; }
 }
 .media-library__tools { display: flex; flex-direction: column; gap: var(--k-space-10); }
 .media-library__tools--stacked {
@@ -320,6 +320,7 @@ defineExpose({ clearSelection: selection.clearListed })
   min-height: min(10rem, 25svh);
   overflow: auto;
   padding: var(--media-library-pad);
+  margin-inline: calc(-1 * var(--media-library-pad));
 }
 .media-library__dropzone {
   position: absolute;

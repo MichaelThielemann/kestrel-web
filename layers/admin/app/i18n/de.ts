@@ -955,6 +955,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaToolbar.filterImages': 'Bilder',
   'mediaToolbar.filterVideos': 'Videos',
   'mediaToolbar.filterOther': 'Sonstige',
+  'mediaToolbar.loading': 'Wird geladen …',
   'mediaToolbar.resultCount': '{n} Datei',
   'mediaToolbar.resultCountPlural': '{n} Dateien',
   'mediaToolbar.resultCountSearch': '{n} Datei in allen Ordnern',

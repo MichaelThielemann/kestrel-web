@@ -953,6 +953,7 @@ export const en = {
   'mediaToolbar.filterImages': 'Images',
   'mediaToolbar.filterVideos': 'Videos',
   'mediaToolbar.filterOther': 'Other',
+  'mediaToolbar.loading': 'Loading…',
   'mediaToolbar.resultCount': '{n} file',
   'mediaToolbar.resultCountPlural': '{n} files',
   'mediaToolbar.resultCountSearch': '{n} file in all folders',

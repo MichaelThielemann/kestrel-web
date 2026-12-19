@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import MediaFolderTree from './MediaFolderTree.vue'
 
 const counts = new Map([['brand', 1], ['brand/logos', 2], ['brand/logos/old', 4], ['events', 8]])
@@ -11,6 +11,23 @@ async function mountTree(props: Partial<InstanceType<typeof MediaFolderTree>['$p
 }
 
 const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folder-name').map((el) => el.text())
+
+describe('MediaFolderTree selected row', () => {
+  it('scrolls the selected row into view on mount and when the folder changes', async () => {
+    const seen: string[] = []
+    const original = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement, arg?: boolean | ScrollIntoViewOptions) {
+      seen.push(`${this.dataset.test}:${typeof arg === 'object' ? arg.block : ''}`)
+    }
+    onTestFinished(() => { HTMLElement.prototype.scrollIntoView = original })
+
+    const wrapper = await mountTree({ folder: 'brand/logos' })
+    await vi.waitFor(() => expect(seen).toContain('tree-brand/logos:nearest'))
+
+    await wrapper.setProps({ folder: 'events' })
+    await vi.waitFor(() => expect(seen).toContain('tree-events:nearest'))
+  })
+})
 
 describe('MediaFolderTree rows', () => {
   it('lists all media and the top-level folders with the files of each folder and everything below it', async () => {

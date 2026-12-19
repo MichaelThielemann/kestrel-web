@@ -19,6 +19,7 @@ const props = defineProps<{
   resultCount?: number
   rootTotal?: number | null
   quietCount?: boolean
+  loading?: boolean
   searching?: boolean
   hideActions?: boolean
   sort?: string
@@ -91,7 +92,7 @@ const COUNT_KEYS = {
 
 const resultLabel = computed(() => {
   const n = props.resultCount
-  if (n === undefined) return ''
+  if (n === undefined) return props.loading ? t('mediaToolbar.loading') : ''
   if (props.usageShown !== undefined && props.usageFilter && props.usageFilter !== 'all') {
     const listed = props.usagePageOnly ? props.usageListed ?? n : n
     const key = props.usagePageOnly ? 'mediaToolbar.resultCountFilteredPage' : 'mediaToolbar.resultCountFiltered'
@@ -151,7 +152,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
         </template>
       </div>
     </div>
-    <span id="media-toolbar-count" class="media-toolbar__count" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
+    <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
   </div>
 </template>
 

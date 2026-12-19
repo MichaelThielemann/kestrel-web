@@ -65,3 +65,19 @@ describe('MediaToolbar count line at the top level', () => {
     expect(await mount({ resultCount: 4, rootTotal: 13, searching: true })).toBe('4 files in all folders')
   })
 })
+
+describe('MediaToolbar count line while loading', () => {
+  it('shows a busy status instead of an empty line until the count is known', async () => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, loading: true } })
+    onTestFinished(() => wrapper.unmount())
+
+    const count = wrapper.get('[data-test="media-count"]')
+    expect(count.text()).toBe('Loading…')
+    expect(count.attributes('role')).toBe('status')
+    expect(count.attributes('aria-busy')).toBe('true')
+
+    await wrapper.setProps({ loading: false, resultCount: 2 })
+    expect(count.text()).toBe('2 files')
+    expect(count.attributes('aria-busy')).toBeUndefined()
+  })
+})

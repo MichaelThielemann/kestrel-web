@@ -120,6 +120,18 @@ describe('renameOrMove', () => {
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
   })
 
+  it('reports a failed drop once: the toast carries a server error, the inline alert stays unset', async () => {
+    const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom' } })])
+    const ops = fakeOps()
+
+    await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }], dest: 'dst' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
+    })
+
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(ops.setError.mock.calls.filter(([message]) => message !== null)).toEqual([])
+  })
+
   it('names the run id in a server error toast when the request id is unknown', async () => {
     const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-7' } })])
     const ops = fakeOps()
@@ -129,7 +141,7 @@ describe('renameOrMove', () => {
     })
 
     expect(toast.error).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'), FAILURE_TOAST_MS)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'))
+    expect(ops.setError).not.toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'))
   })
 
   it('renames a folder and maps a 409 through the shared mapper', async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { folderAncestors, folderTreeRows, type FolderTreeRow } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -99,6 +99,16 @@ function onKeydown(event: KeyboardEvent, row: TreeRow, index: number) {
   }
   event.preventDefault()
 }
+
+async function revealSelected() {
+  await nextTick()
+  const el = items.get(props.folder)
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+}
+
+onMounted(() => { void revealSelected() })
+watch(() => props.folder, () => { void revealSelected() })
+watch(phoneOpen, (on) => { if (on) void revealSelected() })
 
 onUnmounted(() => { items.clear() })
 </script>
