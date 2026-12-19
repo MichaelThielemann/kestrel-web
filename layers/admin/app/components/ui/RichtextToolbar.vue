@@ -315,7 +315,7 @@ function onMenuClosed(event: Event) {
 
       <DropdownMenuRoot v-if="overflowItems.length > 0">
         <DropdownMenuTrigger as-child>
-          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
+          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-expanded="moreActive ? 'true' : undefined" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
             <UiIcon name="more-horizontal" :size="16" />
           </button>
         </DropdownMenuTrigger>
@@ -434,7 +434,8 @@ function onMenuClosed(event: Event) {
       flex: 1 1 0;
       gap: var(--k-space-2);
       min-inline-size: 0;
-      overflow: hidden;
+      overflow: clip;
+      overflow-clip-margin: var(--k-space-4);
 
       > .ui-button.ui-button {
         flex: 0 0 auto;
