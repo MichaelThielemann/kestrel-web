@@ -4,6 +4,7 @@
   "description": "Nuxt 4 layer with the Kestrel admin UI and public site renderer; embeds a Kestrel backend in the app's own Nitro server.",
   "type": "module",
   "license": "Apache-2.0",
+  "author": "Michael Thielemann",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MichaelThielemann/kestrel-web.git"

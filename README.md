@@ -150,6 +150,8 @@ overrides:
 
 Apache-2.0 — see `LICENSE`.
 
+Security vulnerabilities are reported privately, see [`SECURITY.md`](SECURITY.md).
+
 The admin icons are taken from [Lucide](https://lucide.dev) (ISC; the icons derived from Feather under MIT). The full notice is in `layers/admin/app/utils/icons.ts` and, after a build, in `third-party-notices.txt` in the public output.
 
 A built `.output` contains the native image library libvips (LGPL-3.0-or-later and others) through sharp; see [`docs/deployment.md`](docs/deployment.md) (Third-party native code).

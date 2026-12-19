@@ -4,6 +4,7 @@
   "description": "renderer@1 backed by the running Nuxt app: renders a page through Nitro's localFetch and ships the build assets it references.",
   "type": "module",
   "license": "Apache-2.0",
+  "author": "Michael Thielemann",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MichaelThielemann/kestrel-web.git",
