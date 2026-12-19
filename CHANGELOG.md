@@ -671,6 +671,11 @@
   an empty list (several media, a relation to many, a repeater) is refused like a missing value, on the page and in a
   block; before, only a multiple choice refused it. The `empty` operator of a field condition and the revision diff use
   the same meaning.
+- A save, publish or other write whose atomic group ran out of time (`details.reason` `scope-timeout`) reads in the
+  admin as "The change took too long and was rolled back." instead of "The server is temporarily busy, try again.",
+  in the editor and in a toast alike, and its reference in brackets names the pipeline and the step that ran in front
+  of the error id. The admin never repeats such a write by itself. Admin strings: `error.reason.scopeTimeout` has the
+  new wording; `error.scopeTimeoutAt`, `error.scopeTimeoutPipeline` and `error.scopeTimeoutStep` are new.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.

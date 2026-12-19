@@ -113,6 +113,12 @@ with the status 401, 403, 404, 413, 415 or 429 (the six keys `error.status.401`,
 `error.status.404`, `error.status.413`, `error.status.415`, `error.status.429`); the message of the answer for a 400, 409
 or 422. A 5xx answer and a message that is only a status phrase, such as "Bad Request", leave the lead alone.
 
+A failure kestrel marks as worth retrying reads as `editor.retryable`, or `editor.retryableIn` with the wait the answer
+names, except an atomic group that ran out of time (`details.reason` `scope-timeout`): it reads as
+`error.reason.scopeTimeout`, which says that the change was rolled back, and is not retried. Its reference in brackets
+names the pipeline and the step that ran (`error.scopeTimeoutAt`, or `error.scopeTimeoutPipeline` /
+`error.scopeTimeoutStep` when the answer carries only one of them) in front of the error id.
+
 ## Choosing the language
 
 `useAdminLang()` is a cookie, and the cookie wins whenever it is set:

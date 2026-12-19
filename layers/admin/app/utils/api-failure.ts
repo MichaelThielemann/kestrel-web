@@ -16,6 +16,9 @@ export interface FailureTrace {
   reached?: boolean
   /** `TIMEOUT` with status 0 marks a request the browser stopped waiting for. */
   code?: string
+  /** The step that ran when the request failed. */
+  step?: string
+  details?: Pick<ApiErrorDetails, 'reason' | 'pipeline'>
 }
 
 /** Whether the request failed because no answer came in time: a 504, or a browser timeout with status 0. A 408 is not one: there the request body did not arrive in time. */
@@ -37,9 +40,20 @@ export function isAnsweredRefusal(trace: FailureTrace): boolean {
 
 const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace) && trace.status !== 408
 
+function scopeTimeoutPlace(t: Translate, trace: FailureTrace): string | undefined {
+  if (trace.details?.reason !== 'scope-timeout') return undefined
+  const pipeline = trace.details.pipeline
+  const step = trace.step
+  if (pipeline && step) return t('error.scopeTimeoutAt', { pipeline, step })
+  if (pipeline) return t('error.scopeTimeoutPipeline', { pipeline })
+  return step ? t('error.scopeTimeoutStep', { step }) : undefined
+}
+
 function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
   const id = showId ? (trace.requestId ?? trace.runId) : undefined
   const parts: string[] = []
+  const place = trace.reached === false ? undefined : scopeTimeoutPlace(t, trace)
+  if (place) parts.push(place)
   if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
   if (id) parts.push(t('error.id', { id }))
   if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
@@ -141,7 +155,13 @@ export function apiErrorText(t: Translate, e: unknown, lead: string): string {
   return failureText(t, answeredMessage(t, err, lead), err)
 }
 
+/**
+ * The message of a failure kestrel marks as worth retrying: the wait the answer names, or the request to try again.
+ * An atomic group that ran out of time (`details.reason` `scope-timeout`) reads as its own sentence instead, since a
+ * second attempt would run just as long.
+ */
 export const retryableMessage = (t: Translate, details?: ApiErrorDetails): string => {
+  if (details?.reason === 'scope-timeout') return t('error.reason.scopeTimeout')
   const seconds = details?.retryAfterSeconds
   return typeof seconds === 'number' && seconds > 0 ? t('editor.retryableIn', { seconds }) : t('editor.retryable')
 }

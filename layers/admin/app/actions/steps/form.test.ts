@@ -106,6 +106,28 @@ describe('formMapErrors with the real catalog', () => {
     expect(runMapErrorsIn(en, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
       .toBe('Save failed. Save again.')
   })
+
+  it('reads an atomic group that ran out of time as rolled back, never as a busy server to retry, with pipeline and step beside the error id', () => {
+    const failure: SaveFailure = {
+      status: 503,
+      code: 'TRANSIENT',
+      retryable: true,
+      message: 'persistence/sqlite: atomic scope timed out',
+      step: 'content.update:pages',
+      details: { reason: 'scope-timeout', pipeline: 'updatePage' },
+      requestId: 'a1b2c3d4e5f6',
+    }
+    const english = runMapErrorsIn(en, failure)
+    expect(english.formError).toBe('The change took too long and was rolled back (pipeline updatePage, step content.update:pages · error ID a1b2c3d4e5f6)')
+    expect(english.formError).not.toContain(en['editor.retryable'])
+    expect(runMapErrorsIn(de, failure).formError)
+      .toBe('Die Änderung hat zu lange gedauert und wurde zurückgenommen (Pipeline updatePage, Schritt content.update:pages · Fehler-ID a1b2c3d4e5f6)')
+  })
+
+  it('keeps the busy-server message for a retryable failure without the scope-timeout reason', () => {
+    expect(runMapErrorsIn(en, { status: 503, code: 'TRANSIENT', retryable: true, message: 'busy', step: 'content.update:pages', details: { retryAfterSeconds: 1 } }).formError)
+      .not.toContain('content.update:pages')
+  })
 })
 
 describe('formMapErrors', () => {

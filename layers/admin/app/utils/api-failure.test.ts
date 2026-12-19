@@ -25,12 +25,32 @@ describe('retryableMessage', () => {
     expect(retryableMessage(t, undefined)).toBe('editor.retryable')
     expect(retryableMessage(t, { retryAfterSeconds: 0 })).toBe('editor.retryable')
   })
+
+  it('words an atomic group that ran out of time as rolled back instead of asking to retry, whatever the wait', () => {
+    expect(retryableMessage(t, { reason: 'scope-timeout', pipeline: 'updatePage' })).toBe('error.reason.scopeTimeout')
+    expect(retryableMessage(t, { reason: 'scope-timeout', retryAfterSeconds: 5 })).toBe('error.reason.scopeTimeout')
+  })
 })
 
 describe('failureText', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
   const id = (value: string) => t('error.id', { id: value })
+
+  it('names the pipeline and the step of an atomic group that ran out of time in front of the error id', () => {
+    const trace = { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } }
+    expect(failureText(t, 'error.reason.scopeTimeout', trace))
+      .toBe(t('error.withReference', { message: 'error.reason.scopeTimeout', reference: `${t('error.scopeTimeoutAt', { pipeline: 'updatePage', step: 'content.update:pages' })} · ${id('a1b2c3d4e5f6')}` }))
+    expect(failureText(t, 'x', { ...trace, step: undefined }))
+      .toBe(t('error.withReference', { message: 'x', reference: `${t('error.scopeTimeoutPipeline', { pipeline: 'updatePage' })} · ${id('a1b2c3d4e5f6')}` }))
+    expect(failureText(t, 'x', { ...trace, details: { reason: 'scope-timeout' } }))
+      .toBe(t('error.withReference', { message: 'x', reference: `${t('error.scopeTimeoutStep', { step: 'content.update:pages' })} · ${id('a1b2c3d4e5f6')}` }))
+  })
+
+  it('names no pipeline or step for any other failure', () => {
+    expect(failureText(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
+      .toBe(t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }))
+  })
 
   it('keeps what failed in front of the note that the request did not reach the server', () => {
     expect(failureText(t, 'delivery.failed.', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))

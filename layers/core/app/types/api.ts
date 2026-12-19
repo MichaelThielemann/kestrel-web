@@ -81,6 +81,8 @@ export interface ApiErrorDetails {
   field?: string
   reason?: string
   path?: string
+  /** The pipeline whose atomic group ran out of time, beside `reason: "scope-timeout"`. */
+  pipeline?: string
   /** The stored `updatedAt` of a write refused as stale; `null` for a single type that was never stored. */
   updatedAt?: number | null
 }
