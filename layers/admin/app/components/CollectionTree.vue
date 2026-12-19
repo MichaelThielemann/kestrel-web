@@ -176,7 +176,10 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
               <span class="collection-tree__sub">
                 <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
                 <template v-else>{{ t('tree.noPath') }}</template>
-                <span v-if="statusOf(row).unknown" class="collection-tree__badge collection-tree__unknown">{{ statusOf(row).label }}</span>
+                <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
+                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+                  <template #content>{{ t('tree.statusUnknown') }}</template>
+                </KestrelUiTooltip>
                 <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
               </span>
             </span>
@@ -186,7 +189,10 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <span v-if="statusOf(row).unknown" class="collection-tree__unknown">{{ statusOf(row).label }}</span>
+            <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
+              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+              <template #content>{{ t('tree.statusUnknown') }}</template>
+            </KestrelUiTooltip>
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">

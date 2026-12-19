@@ -59,6 +59,11 @@ function next() {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
+
+      @media (max-width: 48rem) {
+        order: 2;
+        flex: 1 0 100%;
+      }
     }
 
     &__perpage {
@@ -70,6 +75,10 @@ function next() {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
+
+      @media (max-width: 48rem) {
+        order: 1;
+      }
     }
   }
 }

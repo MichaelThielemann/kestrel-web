@@ -426,7 +426,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   it('places the block problems of the schema check on their blocks, from the problems of the answer whatever its message says', () => {
     const state = runMapErrors(reworded(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
     expect(blockErrorsOf(state)).toEqual(expectedBlocks)
-    expect(state.formError).toBe('editor.blocksHaveProblems:{"n":3}')
+    expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":3}')
   })
 
   it('places the same block problems from the message when the answer carries neither step nor problems', () => {

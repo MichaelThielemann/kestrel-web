@@ -268,7 +268,7 @@ describe('CollectionTree', () => {
     await useSchema().load()
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
     await vi.waitFor(() => expect(statusTexts(wrapper)).toContain('Published'))
-    expect(statusTexts(wrapper)).toEqual(['—', 'Published'])
+    expect(statusTexts(wrapper)).toEqual(['—' + en['tree.statusUnknown'], 'Published'])
     wrapper.unmount()
   })
 

@@ -18,7 +18,7 @@ export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string)
 }
 
 function blocksProblemText(t: Translate, lang: string | undefined, n: number): string {
-  return t(pluralRule(lang, n) === 'one' ? 'editor.blocksHaveProblems_one' : 'editor.blocksHaveProblems', { n })
+  return t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n })
 }
 
 function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {

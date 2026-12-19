@@ -165,7 +165,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(1)
-    expect(state.formError).toBe('editor.blocksHaveProblems:{"n":2}')
+    expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":2}')
   })
 
   it('refuses to save while a block holds input it cannot turn into a value', async () => {

@@ -162,7 +162,7 @@ describe('CollectionList bulk bar', () => {
 
       await wrapper.get('input[type="search"]').setValue('sommerfest')
       await vi.waitFor(() => expect(titles(wrapper).some((text) => text.includes('Sommerfest'))).toBe(true))
-      await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchResult'].replace('{total}', '1')))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchResult_one'].replace('{total}', '1')))
       expect(titles(wrapper)).toHaveLength(1)
       expect(wrapper.find('.list__pager').exists()).toBe(false)
       expect(asked.filter((query) => query.limit === '100').map((query) => [query.offset, query.sort])).toEqual([['0', '-updatedAt']])

@@ -20,6 +20,10 @@ const PLURAL_BASES = [
   'migrations.applyDone',
   'migrations.confirmApply',
   'events.retriedAll',
+  'list.result',
+  'list.searchResult',
+  'list.quarantined',
+  'editor.blocksHaveProblems',
 ]
 
 const BRACKET_PLURAL = /[A-Za-zÄÖÜäöüß]\((?:n|en|e|se|r|s|ien|es)\)(?![\w-])/

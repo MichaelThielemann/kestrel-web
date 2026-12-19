@@ -1503,7 +1503,9 @@
   `_one` / `_other` pairs, chosen by the caller with `pluralRule`: `refs.dashAlert`, `media.conflicts.desc`,
   `media.conflictItems`, `media.deleted`, `users.unknownRoles`, `images.pruneConfirm`, `images.registryMissing`,
   `images.registryConflict`, `images.failedCount`, `migrations.applyDone`, `migrations.confirmApply` and
-  `events.retriedAll`. The list footer has `list.pageHits_one` / `_other` and `list.pageHitsOnPage_one` / `_other`
+  `events.retriedAll`, `list.result` (formerly `list.result` / `list.results`), `list.searchResult` (formerly `list.searchResult` / `list.searchResults`),
+  `list.quarantined` (formerly `list.quarantinedOne` / `list.quarantinedCount`) and `editor.blocksHaveProblems`
+  (now `_one` / `_other`; the bare key is gone). The list footer has `list.pageHits_one` / `_other` and `list.pageHitsOnPage_one` / `_other`
   for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
   `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
   `images.retryFailedDone` no longer takes effect.

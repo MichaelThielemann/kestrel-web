@@ -14,6 +14,7 @@ import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const props = defineProps<{ schema: SerializedCollection; locale?: string; title?: string }>()
 
@@ -107,11 +108,11 @@ function askTreeDelete(ids: string[], name: string) {
 const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
 const rowsBusy = computed(() => opsBusy.value || duplicating.value)
 
-const resultsLabel = computed(() => t(total.value === 1 ? 'list.result' : 'list.results', { total: total.value }))
+const resultsLabel = computed(() => t(`list.result_${pluralRule(lang.value, total.value)}`, { total: total.value }))
 const searchLabel = computed(() => {
   if (searchScope.value === 'loading') return t('list.searchLoading', searchProgress.value)
   const n = filteredRows.value.length
-  return t(n === 1 ? 'list.searchResult' : 'list.searchResults', { total: n })
+  return t(`list.searchResult_${pluralRule(lang.value, n)}`, { total: n })
 })
 const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value))
 const srStatus = computed(() => {
