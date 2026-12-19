@@ -15,6 +15,11 @@ export interface ViewportPreset {
 
 export type PresetKey = ViewportPreset['key'] | 'custom'
 
+/** The four choices of the preview size switch: the three presets and free width and height. */
+export type ViewportMode = ViewportPreset['key'] | 'free'
+
+export const VIEWPORT_MODES: readonly ViewportMode[] = ['desktop', 'tablet', 'mobile', 'free']
+
 export const DIM_MIN = 320
 export const WIDTH_MAX = 3840
 export const HEIGHT_MAX = 4320

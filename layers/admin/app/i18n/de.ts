@@ -356,6 +356,8 @@ export const de: Record<CatalogKey, string> = {
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',
   'preview.device.mobile': 'Mobil',
+  'preview.device.free': 'Frei',
+  'preview.sizeLabel': '{size} · {scale} %',
   'preview.refresh': 'Vorschau neu laden',
   'preview.auto': 'Auto',
   'preview.width': 'Breite',

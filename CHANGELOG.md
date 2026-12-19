@@ -211,6 +211,11 @@
 
 - `KestrelUiButtonGroup` options take an optional `count`, shown after the label in a muted, tabular figure. The
   Insights config tab uses it for the number of variables behind each status.
+- The `kestrel-preview:selected` message carries an optional `label`, and `KestrelBlockPreview`,
+  `KestrelBlocksPreviewPane` and `KestrelBlockRenderer` take `selectedLabel`: the preview page draws it as a tab with
+  the block's type name at the top-left corner of the selection frame (`.block-marker__name`, `aria-hidden`).
+  `KestrelBlockPreviewBar` is the preview toolbar. The admin strings `preview.device.free` and `preview.sizeLabel`
+  name the free size and write the width with the scale.
 - `KestrelBlockAlias` (`alias`, `disabled`, event `update`) is the alias of a block as a section the inspector folds
   away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
   `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
@@ -737,6 +742,10 @@
   hints that were a tooltip on the status are gone, the source of a default stays in the status ("Default active ·
   Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
   `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
+- The preview toolbar switches the size with a text switch, Desktop, Tablet, Mobile and Free, and writes the shown
+  width and the scale beside it ("1280 px · 54 %"). The width and height fields appear only for Free, which stays
+  chosen when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the
+  word "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue).
 - The inspector of a block opens with a tile that shows the icon of the block type beside its name, and names a
   hidden block with the word "Hidden" in that row. The switch "Show on the website" is gone from the field list: the
   toolbar carries the visibility as an eye toggle with the note "Hidden does not mean confidential" behind its info

@@ -11,6 +11,7 @@ const props = defineProps<{
   nodes: BlockNode[]
   editable?: boolean
   selectedId?: string | null
+  selectedLabel?: string
 
   unknownLabel?: (type: string) => string
   errorLabel?: string
@@ -27,6 +28,7 @@ if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComp
 
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
+const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
 const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
@@ -51,14 +53,15 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     class="block-marker"
     :class="{
       'block-marker--editable': editable,
-      'block-marker--selected': editable && !!node.id && node.id === selectedId,
+      'block-marker--selected': isSelected(node),
       'block-marker--hidden': isHidden(node),
     }"
     :data-type="node.type"
-    v-bind="blockMarkerAttrs(!!editable, !!editable && !!node.id && node.id === selectedId)"
+    v-bind="blockMarkerAttrs(!!editable, isSelected(node))"
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
+    <span v-if="isSelected(node) && selectedLabel" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
@@ -67,6 +70,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
             :nodes="children"
             :editable="editable"
             :selected-id="selectedId"
+            :selected-label="selectedLabel"
             :unknown-label="unknownLabel"
             :error-label="errorLabel"
             :unknown-lang="unknownLang"
@@ -131,7 +135,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
       outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
     }
 
-    > :not(.block-marker__hidden) {
+    > :not(.block-marker__hidden, .block-marker__name) {
       opacity: 0.5;
     }
   }
@@ -140,6 +144,28 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   }
   &--hidden &--hidden > &__hidden {
     display: none;
+  }
+  &__name {
+    position: absolute;
+    z-index: 2147483647;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: calc(4px / var(--kestrel-preview-zoom, 1)) calc(8px / var(--kestrel-preview-zoom, 1));
+    border-end-end-radius: calc(6px / var(--kestrel-preview-zoom, 1));
+    background: var(--kestrel-selection);
+    color: var(--color-on-accent, #fff);
+    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / 1.3 system-ui, sans-serif;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  &__name + &__hidden {
+    margin-block-start: calc(var(--space-2, 0.5rem) + var(--_line) + 28px / var(--kestrel-preview-zoom, 1));
   }
   &__hidden {
     display: inline-block;

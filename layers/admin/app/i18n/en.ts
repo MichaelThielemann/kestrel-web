@@ -354,6 +354,8 @@ export const en = {
   'preview.device.desktop': 'Desktop',
   'preview.device.tablet': 'Tablet',
   'preview.device.mobile': 'Mobile',
+  'preview.device.free': 'Free',
+  'preview.sizeLabel': '{size} · {scale} %',
   'preview.refresh': 'Reload preview',
   'preview.auto': 'Auto',
   'preview.width': 'Width',

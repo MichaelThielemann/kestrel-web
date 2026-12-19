@@ -18,6 +18,10 @@ describe("build helpers", () => {
     expect(selectedMessage(null)).toEqual({ type: "kestrel-preview:selected", id: null });
   });
 
+  it("builds a selected message with the label of the frame", () => {
+    expect(selectedMessage("b1", "Hero")).toEqual({ type: "kestrel-preview:selected", id: "b1", label: "Hero" });
+  });
+
 
   it("builds a zoom message", () => {
     expect(zoomMessage(0.27)).toEqual({ type: "kestrel-preview:zoom", scale: 0.27 });
@@ -38,6 +42,11 @@ describe("parsePreviewMessage", () => {
   });
 
 
+
+  it("parses a selected message with a label and rejects one whose label is no string", () => {
+    expect(parsePreviewMessage(messageEvent(selectedMessage("b1", "Hero")), ORIGIN)).toEqual(selectedMessage("b1", "Hero"));
+    expect(parsePreviewMessage(messageEvent({ type: "kestrel-preview:selected", id: "b1", label: 4 }), ORIGIN)).toBeNull();
+  });
 
   it("parses a zoom message with a positive finite scale", () => {
     expect(parsePreviewMessage(messageEvent(zoomMessage(0.5)), ORIGIN)).toEqual(zoomMessage(0.5));

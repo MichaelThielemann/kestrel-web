@@ -186,6 +186,7 @@ const UNREFERENCED = [
   'pageSettings.statusHint',
   'pageSettings.statusLabel',
   'pageSettings.statusPublished',
+  'preview.label',
   'refs.colReason',
   'refs.conflictAfterPrecheck',
   'refs.lede',

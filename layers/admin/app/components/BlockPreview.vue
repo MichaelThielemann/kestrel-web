@@ -2,7 +2,6 @@
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { BlockNode, PageSeo } from '#kestrel-admin/types/api'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { DIM_MIN, WIDTH_MAX, HEIGHT_MAX } from '../utils/preview-viewport'
 import { holdsString } from '../utils/holds-string'
 import { boundaryCast } from '#kestrel/cast'
 import {
@@ -18,7 +17,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { coalesceCalls } from '#kestrel-admin/utils/coalesce-calls'
 
-const props = defineProps<{ content: BlockNode[]; selectedId?: string | null }>()
+const props = defineProps<{ content: BlockNode[]; selectedId?: string | null; selectedLabel?: string }>()
 const emit = defineEmits<{ select: [id: string | null] }>()
 const { t } = useT()
 const toast = useToast()
@@ -69,7 +68,7 @@ watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
 const stage = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
 const frame = usePreviewFrame(stage, 1440)
-const { presets, width, height, fit, shownWidth, activePreset, scale, scalePct, canvasStyle, viewportStyle } = frame
+const { width, height, fit, mode, shownWidth, scale, scalePct, canvasStyle, viewportStyle } = frame
 
 function onDimCommit(target: 'w' | 'h', e: Event) {
   if (e.target instanceof HTMLInputElement) frame.commitDim(target, e.target)
@@ -92,7 +91,7 @@ function onWindowMessage(event: MessageEvent) {
   if (!message) return
   if (message.type === 'kestrel-preview:select') emit('select', message.id)
   else if (message.type === 'kestrel-preview:ready') {
-    iframeEl.value?.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null), window.location.origin)
+    postSelected()
     postZoom()
   }
 }
@@ -103,10 +102,11 @@ function postZoom() {
 
 watch(scale, postZoom)
 
-watch(
-  () => props.selectedId,
-  (id) => iframeEl.value?.contentWindow?.postMessage(selectedMessage(id ?? null), window.location.origin),
-)
+function postSelected(): void {
+  iframeEl.value?.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null, props.selectedLabel), window.location.origin)
+}
+
+watch(() => [props.selectedId, props.selectedLabel], postSelected)
 
 onMounted(() => {
   publishSnapshot()
@@ -120,100 +120,20 @@ onUnmounted(() => {
 
 <template>
   <section class="block-preview" :aria-label="t('preview.ariaLabel')">
-    <div class="block-preview__bar">
-      <p class="block-preview__label">{{ t('preview.label') }}</p>
-
-      <div class="block-preview__tools">
-        <KestrelUiTooltip side="bottom">
-          <KestrelUiButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon="rotate-cw"
-            :aria-label="t('preview.refresh')"
-            @click="reloadPreview"
-          />
-          <template #content>{{ t('preview.refresh') }}</template>
-        </KestrelUiTooltip>
-        <span class="block-preview__sep" aria-hidden="true" />
-
-        <template v-if="ctx">
-          <KestrelUiTooltip side="bottom">
-            <KestrelUiButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              icon="external-link"
-              :aria-label="t('editor.previewUnsaved')"
-              @click="openPreviewTab"
-            />
-            <template #content>{{ t('editor.previewUnsaved') }}</template>
-          </KestrelUiTooltip>
-          <span class="block-preview__sep" aria-hidden="true" />
-        </template>
-
-        <div class="block-preview__group" role="group" :aria-label="t('preview.deviceLabel')">
-          <KestrelUiTooltip side="bottom">
-            <KestrelUiButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              icon="move-horizontal"
-              :aria-label="t('preview.fit')"
-              :aria-pressed="fit"
-              :class="{ 'block-preview__seg--active': fit }"
-              @click="frame.fitToWidth"
-            />
-            <template #content>{{ t('preview.fit') }} · {{ shownWidth }} × {{ t('preview.auto') }}</template>
-          </KestrelUiTooltip>
-          <KestrelUiTooltip v-for="p in presets" :key="p.key" side="bottom">
-            <KestrelUiButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              :icon="p.icon"
-              :aria-label="t(p.label)"
-              :aria-pressed="activePreset === p.key"
-              :class="{ 'block-preview__seg--active': activePreset === p.key }"
-              @click="frame.selectPreset(p)"
-            />
-            <template #content>{{ t(p.label) }} · {{ p.w }} × {{ p.h === 'auto' ? t('preview.auto') : p.h }}</template>
-          </KestrelUiTooltip>
-        </div>
-
-        <span class="block-preview__sep" aria-hidden="true" />
-
-        <span class="block-preview__pct" aria-hidden="true">{{ scalePct }}%</span>
-
-        <span class="block-preview__sep" aria-hidden="true" />
-
-        <div class="block-preview__dims">
-
-          <KestrelUiNumberInput
-            slim
-            class="block-preview__dim"
-            :model-value="fit || width === 'auto' ? null : width"
-            :min="DIM_MIN"
-            :max="WIDTH_MAX"
-            :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
-            :aria-label="t('preview.width')"
-            @change="onDimCommit('w', $event)"
-          />
-          <span class="block-preview__x" aria-hidden="true">×</span>
-          <KestrelUiNumberInput
-            slim
-            class="block-preview__dim"
-            :model-value="fit || height === 'auto' ? null : height"
-            :min="DIM_MIN"
-            :max="HEIGHT_MAX"
-            :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
-            :aria-label="t('preview.height')"
-            @change="onDimCommit('h', $event)"
-          />
-          <span class="block-preview__unit" aria-hidden="true">px</span>
-        </div>
-      </div>
-    </div>
+    <KestrelBlockPreviewBar
+      :mode="mode"
+      :fit="fit"
+      :width="width"
+      :height="height"
+      :shown-width="shownWidth"
+      :scale-pct="scalePct"
+      :can-open-tab="!!ctx"
+      @select-mode="frame.selectMode"
+      @fit="frame.fitToWidth"
+      @refresh="reloadPreview"
+      @open-tab="openPreviewTab"
+      @commit-dim="onDimCommit"
+    />
 
     <div ref="stage" class="block-preview__stage">
       <div class="block-preview__viewport" :style="viewportStyle">
@@ -240,82 +160,6 @@ onUnmounted(() => {
     min-height: 0;
     display: flex;
     flex-direction: column;
-
-    &__bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--k-space-6);
-      flex: 0 0 auto;
-      min-height: var(--k-h-panel-head);
-      padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-10);
-      border-bottom: var(--k-line) solid var(--k-border);
-      background: var(--k-bg-surface);
-    }
-
-    &__label {
-      margin: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-semibold);
-      color: var(--k-text);
-      flex: 0 0 auto;
-    }
-
-    &__tools {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: var(--k-space-6);
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    &__group {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-4);
-    }
-
-    .ui-button.block-preview__seg--active {
-      color: var(--k-accent);
-      background: var(--k-accent-tint);
-      box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
-
-      @include mixins.hover {
-        color: var(--k-accent);
-        background: var(--k-accent-tint-hover);
-      }
-    }
-
-    &__sep {
-      align-self: stretch;
-      width: 1px;
-      min-height: 1.25rem;
-      background: var(--k-border);
-    }
-    &__pct {
-      min-width: 3.5ch;
-      text-align: right;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-    &__dims {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-4);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-    }
-
-    &__dims .ui-number {
-      width: 6rem;
-      flex: none;
-      font-variant-numeric: tabular-nums;
-    }
 
     &__stage {
       flex: 1 1 auto;

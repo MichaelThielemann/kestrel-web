@@ -89,4 +89,63 @@ describe('usePreviewFrame', () => {
     expect(frame.height.value).toBe(800)
     wrapper.unmount()
   })
+
+  it('reads the fit as the desktop mode, and each preset as its own mode', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    expect(frame.mode.value).toBe('desktop')
+    frame.selectMode('tablet')
+    expect(frame.mode.value).toBe('tablet')
+    expect(frame.width.value).toBe(768)
+    expect(frame.height.value).toBe(1024)
+    frame.selectMode('mobile')
+    expect(frame.mode.value).toBe('mobile')
+    frame.selectMode('desktop')
+    expect(frame.mode.value).toBe('desktop')
+    expect(frame.fit.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps choosing the desktop mode while fitting as no change', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    frame.selectMode('desktop')
+    expect(frame.fit.value).toBe(true)
+    expect(frame.mode.value).toBe('desktop')
+    wrapper.unmount()
+  })
+
+  it('keeps the free mode with the size it started from, also when that size equals a preset', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    frame.selectMode('tablet')
+    frame.selectMode('free')
+    expect(frame.mode.value).toBe('free')
+    expect(frame.width.value).toBe(768)
+    expect(frame.height.value).toBe(1024)
+    expect(frame.activePreset.value).toBe('tablet')
+
+    frame.selectMode('mobile')
+    expect(frame.mode.value).toBe('mobile')
+    wrapper.unmount()
+  })
+
+  it('starts the free mode from the width the fit showed, and fits again out of it', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    frame.selectMode('free')
+    expect(frame.mode.value).toBe('free')
+    expect(frame.width.value).toBe(2000)
+    expect(frame.height.value).toBe('auto')
+
+    frame.fitToWidth()
+    expect(frame.fit.value).toBe(true)
+    expect(frame.mode.value).toBe('desktop')
+    wrapper.unmount()
+  })
+
+  it('reads a stored size that is no preset as the free mode', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    const input = document.createElement('input')
+    input.value = '1000'
+    frame.commitDim('w', input)
+    expect(frame.mode.value).toBe('free')
+    wrapper.unmount()
+  })
 })

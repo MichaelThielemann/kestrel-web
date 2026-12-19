@@ -2,7 +2,7 @@
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { BlockTreeCtx } from '../utils/block-tree'
-import { blockDisplayName, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
+import { blockDisplayName, blockTypeLabel, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
 import { collectionLabel } from '../utils/referrer-label'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
 import { useBlockAliases } from '../composables/useBlockAliases'
@@ -53,6 +53,7 @@ const recordLabel = computed(() => collectionLabel(ownCollection.value, ctx.page
 const toast = useToast()
 const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.value })
 
+const selectedLabel = computed(() => (selectedBlock.value ? blockTypeLabel(selectedBlock.value, byName.value[selectedBlock.value.type], lang.value) : undefined))
 const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 'json'))
 
 const panel = useEditorPanelView(selectedId)
@@ -233,7 +234,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 
-    <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" @select="select" />
+    <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" :selected-label="selectedLabel" @select="select" />
 
     <section v-show="!panel.isPhone.value || panel.view.value === 'fields'" ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
       <KestrelBlockFields

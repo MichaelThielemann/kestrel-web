@@ -113,6 +113,20 @@ describe('BlockPreview', () => {
     expect(titles()).toEqual(['Startcd'])
   })
 
+  it('tells the preview page the name of the selected block with its id, again when the name changes', async () => {
+    const { wrapper } = await mountPreview()
+    const iframe = wrapper.get('iframe').element
+    const post = vi.fn()
+    Object.defineProperty(iframe, 'contentWindow', { value: { postMessage: post }, configurable: true })
+
+    await wrapper.setProps({ selectedId: 'b1', selectedLabel: 'Hero' })
+    expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: 'b1', label: 'Hero' }, window.location.origin)
+    await wrapper.setProps({ selectedLabel: 'Banner' })
+    expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: 'b1', label: 'Banner' }, window.location.origin)
+    await wrapper.setProps({ selectedId: null, selectedLabel: undefined })
+    expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: null }, window.location.origin)
+  })
+
   it('publishes the current state when the pane is opened again', async () => {
     const { wrapper, values } = await mountPreview()
     wrapper.unmount()

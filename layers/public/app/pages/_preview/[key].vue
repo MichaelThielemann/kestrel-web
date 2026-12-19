@@ -27,6 +27,7 @@ const showBanner = computed(() => previewBanner && (!isEmbed.value || (import.me
 const snapshot = ref<PreviewSnapshot | null>(null)
 const content = ref<HTMLElement | null>(null)
 const selectedId = ref<string | null>(null)
+const selectedLabel = ref<string | undefined>(undefined)
 
 const previewLocale = computed(() => snapshot.value?.locale ?? defaultLocale)
 const texts = useSiteTexts(previewLocale)
@@ -75,7 +76,10 @@ function onSelect(id: string | null): void {
 function onWindowMessage(event: MessageEvent): void {
   if (event.source !== window.parent) return
   const message = parsePreviewMessage(event, window.location.origin)
-  if (message?.type === 'kestrel-preview:selected') selectedId.value = message.id
+  if (message?.type === 'kestrel-preview:selected') {
+    selectedId.value = message.id
+    selectedLabel.value = message.label
+  }
   else if (message?.type === 'kestrel-preview:zoom') document.documentElement.style.setProperty('--kestrel-preview-zoom', String(message.scale))
 }
 
@@ -146,6 +150,7 @@ useHead(() => {
           :nodes="page.body ?? []"
           :editable="isEmbed"
           :selected-id="selectedId"
+          :selected-label="selectedLabel"
           :unknown-label="unknownLabel"
           :error-label="texts.text('previewBlockError')"
           :unknown-lang="texts.lang('previewUnknownBlock')"

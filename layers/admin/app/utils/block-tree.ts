@@ -413,9 +413,14 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, 
   return ''
 }
 
+/** The name of a block's type in the admin language: its label, or its humanized type name. */
+export function blockTypeLabel(block: BlockRow, def: SerializedBlock | undefined, lang: string): string {
+  return resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type)
+}
+
 /** How the block tree names a block: its type label, followed by its alias or excerpt when it has one; `full` keeps the excerpt unshortened. */
 export function blockDisplayName(block: BlockRow, def: SerializedBlock | undefined, lang: string, full = false): string {
-  const label = resolveLocalized(def?.label, lang) ?? humanizeFieldName(block.type)
+  const label = blockTypeLabel(block, def, lang)
   const excerpt = blockExcerpt(block, def, full)
   return excerpt ? `${label} – ${excerpt}` : label
 }

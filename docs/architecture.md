@@ -3008,7 +3008,9 @@ The editor and the preview iframe are different documents, so block selection cr
 `event.source` against the iframe's `contentWindow` before acting on a message. The preview page posts
 `ready` from `onMounted` once its own message listener is registered (client-only mount plus an awaited
 `useSiteSettings` in the layout otherwise make the very first `select` reply arrive too early to be heard);
-`BlockPreview` replies with `selected` on `ready` and on every `selectedId` change, and sends `zoom` (a finite scale
+`BlockPreview` replies with `selected` on `ready` and on every `selectedId` change, with the name of the selected block
+as `label`, which the preview page draws as a tab on the selection frame (`.block-marker__name`, hidden from assistive
+technology), and sends `zoom` (a finite scale
 greater than 0) on `ready` and on every change of the preview scale; the preview page, which only accepts messages
 from `window.parent`, writes it to `--kestrel-preview-zoom` on `<html>`, and the block frames widen by the inverse
 factor so they stay visible when the page is scaled down. `?embed=1` puts

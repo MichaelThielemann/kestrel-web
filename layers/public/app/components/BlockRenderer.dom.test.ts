@@ -96,6 +96,22 @@ describe('BlockRenderer', () => {
     expect(wrapper.findAll('.block-marker__hidden')).toHaveLength(1)
   })
 
+  it('names the selected block on its frame, hidden from assistive technology, and nowhere else', async () => {
+    const outer = [{ id: 'o', type: 'shell', slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' } }] } }, { id: 'a', type: 'plain', props: { text: 'Other' } }]
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: outer, editable: true, selectedId: 'i', selectedLabel: 'Plain text' } })
+
+    const names = wrapper.findAll('.block-marker__name')
+    expect(names).toHaveLength(1)
+    expect(names[0]!.text()).toBe('Plain text')
+    expect(names[0]!.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.findAll('.shell .block-marker--selected > .block-marker__name')).toHaveLength(1)
+
+    await wrapper.setProps({ selectedLabel: undefined })
+    expect(wrapper.find('.block-marker__name').exists()).toBe(false)
+    await wrapper.setProps({ selectedLabel: 'Plain text', editable: false })
+    expect(wrapper.find('.block-marker__name').exists()).toBe(false)
+  })
+
   it('passes the hidden label down to the blocks inside a slot', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: {
