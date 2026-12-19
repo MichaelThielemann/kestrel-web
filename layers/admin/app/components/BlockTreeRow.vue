@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { noticeIcon } from '../utils/notice-icon'
@@ -11,6 +12,8 @@ const props = defineProps<{
   label: string
   excerpt?: string
   excerptFull?: string
+  icon: string
+  depth: number
   index: number
   total: number
   disabled?: boolean
@@ -23,11 +26,13 @@ const props = defineProps<{
   directError: boolean
   nestedError: boolean
   errorMessage?: string
-  moveHintId: string
+  collapsible?: boolean
+  expanded?: boolean
 }>()
 
 const emit = defineEmits<{
   select: []
+  toggle: []
   move: [dir: -1 | 1]
   menu: [action: string]
   pointerdown: [event: PointerEvent]
@@ -37,6 +42,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const isPhone = useIsPhone()
+const slots = useSlots()
 const name = computed(() => (props.excerpt ? `${props.label} – ${props.excerpt}` : props.label))
 
 const excerptEl = ref<HTMLElement | null>(null)
@@ -50,13 +57,25 @@ const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
   { label: t('blocks.menuCopy'), value: 'copy' },
   { label: t('blocks.menuPaste'), value: 'paste' },
+  { label: t('blocks.menuMoveUp'), value: 'up', disabled: props.index === 0 },
+  { label: t('blocks.menuMoveDown'), value: 'down', disabled: props.index === props.total - 1 },
   ...(props.hidden ? [{ label: t('blocks.menuShow'), value: 'show' }] : props.hideable ? [{ label: t('blocks.menuHide'), value: 'hide' }] : []),
   { label: t('blocks.menuRemove'), value: 'remove', danger: true },
 ])
+
+function onMenu(action: string): void {
+  if (action === 'up') emit('move', -1)
+  else if (action === 'down') emit('move', 1)
+  else emit('menu', action)
+}
 </script>
 
 <template>
-  <div class="block-tree__row" :class="{ 'block-tree__row--readonly': readonly }">
+  <div
+    class="block-tree__row"
+    :class="{ 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone }"
+    :style="{ '--block-tree-depth': depth }"
+  >
     <KestrelUiTooltip v-if="!readonly" touch>
       <div
         class="block-tree__handle"
@@ -73,6 +92,17 @@ const rowMenu = computed<MenuItem[]>(() => [
       <template #content>{{ t('blocks.dragHint') }}</template>
     </KestrelUiTooltip>
     <span v-else class="block-tree__gutter" aria-hidden="true" />
+    <KestrelUiButton
+      v-if="collapsible"
+      variant="bare"
+      class="block-tree__toggle"
+      :aria-expanded="expanded"
+      :aria-label="t(expanded ? 'blocks.collapse' : 'blocks.expand', { name })"
+      @click="emit('toggle')"
+    >
+      <KestrelUiIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
+    </KestrelUiButton>
+    <span v-else class="block-tree__toggle-gap" aria-hidden="true" />
     <KestrelUiTooltip side="bottom" :disabled="tipLines.length === 0">
       <KestrelUiButton
         variant="bare"
@@ -83,22 +113,19 @@ const rowMenu = computed<MenuItem[]>(() => [
           'block-tree__node-label--hidden-parent': !hidden && hiddenByParent,
         }"
         :aria-pressed="selected"
+        :aria-expanded="collapsible ? expanded : undefined"
         @click="emit('select')"
       >
-        <span class="block-tree__node-text">
-          <span class="block-tree__node-name">{{ label }}</span>
-          <span v-if="excerpt" ref="excerptEl" class="block-tree__node-excerpt">{{ excerpt }}</span>
-          <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
-          <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
-          <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
+        <KestrelUiIcon :name="icon" :size="16" class="block-tree__type-icon" />
+        <span class="block-tree__node-name">{{ label }}</span>
+        <span v-if="excerpt" ref="excerptEl" class="block-tree__node-excerpt">{{ excerpt }}</span>
+        <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
+        <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
+        <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
+        <span v-if="hidden" class="block-tree__hidden">
+          <KestrelUiIcon name="eye-off" :size="14" class="block-tree__hidden-icon" :label="t('blocks.hiddenMarker')" />
+          <span class="block-tree__hidden-word" aria-hidden="true">{{ t('blocks.hiddenOff') }}</span>
         </span>
-        <KestrelUiIcon
-          v-if="hidden"
-          name="eye-off"
-          :size="16"
-          class="block-tree__hidden-icon"
-          :label="t('blocks.hiddenMarker')"
-        />
         <KestrelUiIcon
           v-if="directError"
           :name="noticeIcon.error"
@@ -116,15 +143,16 @@ const rowMenu = computed<MenuItem[]>(() => [
       <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
     </KestrelUiTooltip>
     <div v-if="!readonly" class="block-tree__actions">
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === 0" :aria-label="t('blocks.moveUp', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', -1)"><KestrelUiIcon name="chevron-up" :size="16" /></KestrelUiButton>
-      <KestrelUiButton variant="icon" class="block-tree__btn" :disabled="disabled || index === total - 1" :aria-label="t('blocks.moveDown', { n: index + 1, name })" :aria-describedby="moveHintId" @click="emit('move', 1)"><KestrelUiIcon name="chevron-down" :size="16" /></KestrelUiButton>
-      <KestrelUiActionMenu
-        :items="rowMenu"
-        :label="t('blocks.more', { n: index + 1, name })"
-        :disabled="disabled"
-        trigger-class="block-tree__btn"
-        @select="(action) => emit('menu', action)"
-      ><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
+      <div v-if="slots.add" class="block-tree__row-add"><slot name="add" /></div>
+      <div class="block-tree__row-more">
+        <KestrelUiActionMenu
+          :items="rowMenu"
+          :label="t('blocks.more', { n: index + 1, name })"
+          :disabled="disabled"
+          trigger-class="block-tree__btn"
+          @select="onMenu"
+        ><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
+      </div>
     </div>
   </div>
 </template>
@@ -135,6 +163,26 @@ const rowMenu = computed<MenuItem[]>(() => [
 
 #{$root} {
   .block-tree {
+    &__row {
+      --_indent: calc(var(--block-tree-depth, 0) * 16px);
+      --_reserve: 0px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-2);
+      min-height: var(--k-h-row);
+      padding-inline-start: calc(var(--k-space-4) + var(--_indent));
+      border: var(--k-line) solid transparent;
+      border-radius: var(--k-radius-md);
+      transition: background-color var(--k-duration) var(--k-ease);
+    }
+    &__row:not(.block-tree__row--readonly) {
+      --_reserve: calc(var(--k-h-target-min) + var(--k-space-4));
+    }
+    &__row--add:not(.block-tree__row--readonly) {
+      --_reserve: calc(2 * var(--k-h-target-min) + var(--k-space-4));
+    }
+
     &__node-label {
       @include mixins.focus-ring;
       display: flex;
@@ -142,8 +190,8 @@ const rowMenu = computed<MenuItem[]>(() => [
       gap: var(--k-space-6);
       flex: 1;
       min-width: 0;
-      min-height: var(--k-h-row);
-      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-10);
+      min-height: calc(var(--k-h-row) - 2 * var(--k-line));
+      padding: 0 var(--_reserve) 0 var(--k-space-2);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
@@ -152,29 +200,50 @@ const rowMenu = computed<MenuItem[]>(() => [
       text-align: left;
       color: var(--k-text);
       cursor: pointer;
-      transition: background-color var(--k-duration) var(--k-ease);
 
       &[aria-pressed='true'] {
-        background: var(--k-accent-tint);
-        box-shadow: inset 4px 0 0 var(--k-accent);
         font-weight: var(--k-weight-semibold);
       }
     }
 
-    &__node-label--hidden,
-    &__node-label--hidden-parent {
-      border-inline-start: var(--k-line-strong) solid var(--k-text-muted);
-      border-start-start-radius: 0;
-      border-end-start-radius: 0;
+    &__type-icon {
+      color: var(--k-text-secondary);
     }
 
-    &__node-label--hidden-parent {
-      border-inline-start-style: dashed;
+    &__type-icon,
+    &__kept,
+    &__hidden-icon,
+    &__error-icon {
+      flex-shrink: 0;
+    }
+
+    &__node-name {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &__node-excerpt {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: var(--k-weight-regular);
+      color: var(--k-text-muted);
     }
 
     &__node-label--hidden .block-tree__node-name,
-    &__node-label--hidden-parent .block-tree__node-name {
+    &__node-label--hidden-parent .block-tree__node-name,
+    &__node-label--hidden .block-tree__type-icon,
+    &__node-label--hidden-parent .block-tree__type-icon {
       color: var(--k-text-muted);
+    }
+
+    &__node-label--hidden-parent .block-tree__type-icon {
+      opacity: 0.7;
     }
 
     &__node-label[aria-pressed='true'] .block-tree__node-name {
@@ -183,19 +252,18 @@ const rowMenu = computed<MenuItem[]>(() => [
 
     &__kept {
       display: inline-flex;
-      align-self: flex-start;
-      margin-top: var(--k-space-2);
     }
 
-    &__hidden-icon {
+    &__hidden {
+      display: inline-flex;
+      align-items: center;
       flex-shrink: 0;
+      gap: var(--k-space-4);
+      margin-inline-start: auto;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-medium);
       color: var(--k-text-muted);
-    }
-
-    &__node-text {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
     }
 
     &__tip-line {
@@ -203,37 +271,11 @@ const rowMenu = computed<MenuItem[]>(() => [
       overflow-wrap: anywhere;
     }
 
-    &__node-excerpt {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-regular);
-      color: var(--k-text-secondary);
-    }
-
-    &__node-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     &__node--error .block-tree__node-name {
       color: var(--k-danger-text);
     }
 
-    &__row {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-2);
-      border: var(--k-line) solid transparent;
-      border-radius: var(--k-radius-md);
-    }
-
     &__error-icon {
-      flex-shrink: 0;
       color: var(--k-danger-text);
     }
     &__error-dot {
@@ -267,6 +309,29 @@ const rowMenu = computed<MenuItem[]>(() => [
       cursor: default;
     }
 
+    &__toggle,
+    &__toggle-gap {
+      flex-shrink: 0;
+      width: var(--k-h-target-min);
+      height: var(--k-h-target-min);
+    }
+    &__toggle {
+      @include mixins.focus-ring;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: var(--k-radius-md);
+      background: transparent;
+      color: var(--k-text-secondary);
+      cursor: pointer;
+
+      @include mixins.hover {
+        background: var(--k-bg-active);
+        color: var(--k-text);
+      }
+    }
+
     &__actions {
       position: absolute;
       top: 0;
@@ -274,35 +339,32 @@ const rowMenu = computed<MenuItem[]>(() => [
       bottom: 0;
       display: flex;
       align-items: center;
-      gap: var(--k-space-2);
-      padding-inline: var(--k-space-16) var(--k-space-2);
-      border-radius: var(--k-radius-md);
-      opacity: 0;
+      padding-inline-end: var(--k-space-2);
       pointer-events: none;
-      transition: opacity var(--k-duration) var(--k-ease);
     }
-    &__row:focus-within .block-tree__actions,
-    &__node--selected > .block-tree__row .block-tree__actions {
-      opacity: 1;
+    &__row-add,
+    &__row-more {
       pointer-events: auto;
     }
-    &__row:not(.block-tree__row--readonly):focus-within .block-tree__node-label,
-    &__node--selected > .block-tree__row:not(.block-tree__row--readonly) .block-tree__node-label {
-      padding-right: 96px;
+    &__row-more {
+      transition: opacity var(--k-duration) var(--k-ease);
     }
     @media (hover: hover) {
-      &__row:hover > .block-tree__node-label {
+      &__row:hover {
         background: var(--k-bg-subtle);
       }
-      &__row:hover > .block-tree__node-label[aria-pressed='true'] {
+      &__row:not(:hover, :focus-within, .block-tree__row--touch) .block-tree__row-more {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+    &__node--selected > .block-tree__row {
+      background: var(--k-accent-tint);
+      box-shadow: inset 4px 0 0 var(--k-accent);
+    }
+    @media (hover: hover) {
+      &__node--selected > .block-tree__row:hover {
         background: var(--k-accent-tint-hover);
-      }
-      &__row:hover .block-tree__actions {
-        opacity: 1;
-        pointer-events: auto;
-      }
-      &__row:not(.block-tree__row--readonly):hover .block-tree__node-label {
-        padding-right: 96px;
       }
     }
     &__btn {
@@ -322,14 +384,11 @@ const rowMenu = computed<MenuItem[]>(() => [
 
       @include mixins.hover {
         &:not(:disabled) {
-          background: var(--k-bg-subtle);
+          background: var(--k-bg-active);
           color: var(--k-text);
         }
       }
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: calc(-1 * var(--k-focus-width));
-      }
+      @include mixins.focus-ring;
       &:disabled {
         color: var(--k-disabled-text);
         cursor: default;

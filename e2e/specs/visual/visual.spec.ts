@@ -31,7 +31,7 @@ for (const viewport of VIEWPORTS) {
       if (viewport.width < 600) await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
       await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Über uns");
       await settle(page);
-      await expect(page).toHaveScreenshot(`editor-${viewport.name}.png`, { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//)] });
+      await expect(page).toHaveScreenshot(`editor-${viewport.name}.png`, { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//), page.locator(".editor-status__word")] });
     });
 
     test("the media library looks as recorded", async ({ page }) => {
@@ -53,6 +53,6 @@ test.describe("at 390 px, scrolled to the page fields", () => {
     await settle(page);
     await page.locator(".editor3__pane-label").evaluate((element) => element.scrollIntoView({ block: "start" }));
     await settle(page);
-    await expect(page).toHaveScreenshot("editor-phone-fields.png", { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//)] });
+    await expect(page).toHaveScreenshot("editor-phone-fields.png", { mask: [page.locator("iframe"), page.getByText(/^127\.0\.0\.1:\d+\//), page.locator(".editor-status__word")] });
   });
 });

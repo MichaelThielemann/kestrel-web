@@ -235,8 +235,9 @@ async function reorderedOnBothSides(page: Page, adminApi: Api, slug: string): Pr
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Ausgangstitel", status: "draft", body: blocks }));
   await openPage(page, id);
   await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [blocks[2]!, blocks[0]!, blocks[1]!] });
-  await page.getByRole("button", { name: /^Block 1 nach unten verschieben/ }).focus();
-  await page.keyboard.press("Enter");
+  await treeBlock(page, "Fließtext").first().hover();
+  await page.getByRole("button", { name: /^Weitere Aktionen für / }).first().click();
+  await page.getByRole("menuitem", { name: "Nach unten" }).click();
   await expect(treeBlock(page, "Fließtext").first()).toContainText("Zweiter Absatz.");
   return id;
 }

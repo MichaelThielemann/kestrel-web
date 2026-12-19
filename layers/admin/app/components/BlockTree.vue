@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { ref, useId, watch } from 'vue'
-import { blockExcerpt, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
+import { ref, watch } from 'vue'
+import { blockExcerpt, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
 import BlockTreeAdd from './BlockTreeAdd.vue'
+import BlockTreeSlot from './BlockTreeSlot.vue'
+import { provideBlockTreeCollapse, useBlockTreeCollapse } from '#kestrel-admin/composables/useBlockTreeCollapse'
 import { useBlockPointerDrag } from '#kestrel-admin/composables/useBlockPointerDrag'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -23,8 +25,6 @@ const props = withDefaults(
     readonly?: boolean
 
     rootLabel?: string
-    parentId?: string | null
-    slotName?: string | null
     slotTitle?: string | null
     hiddenParent?: boolean
 
@@ -32,33 +32,39 @@ const props = withDefaults(
 
     sectionLabel?: string
 
+    depth?: number
+
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), sectionLabel: '', focusRequest: null },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), sectionLabel: '', focusRequest: null, depth: 0 },
 )
 
 const { t, lang } = useT()
 
+const collapse = props.root
+  ? provideBlockTreeCollapse(() => props.blocks, () => props.selectedId, () => props.focusRequest?.id ?? null)
+  : useBlockTreeCollapse()
+
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
 const slotLabelOf = (type: string, name: string): string => slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
 const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
+const iconOf = (block: BlockRow): string => props.ctx.byName[block.type]?.icon ?? 'layout-grid'
 
 const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])
 
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
-const moveHintId = `${useId()}-move-hint`
-
 const rootEl = ref<HTMLElement | null>(null)
 
-watch(() => props.focusRequest, (request) => {
+const stopFocusWatch = watch(() => props.focusRequest, (request) => {
   if (!props.root || !request) return
   const el = rootEl.value?.querySelector<HTMLElement>(`[data-block-id="${request.id}"] .block-tree__node-label`)
   if (!el) return
   el.focus()
   if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' })
 }, { flush: 'post' })
+onUnmounted(stopFocusWatch)
 
 function onRowMenu(id: string, action: string): void {
   if (action === 'duplicate') props.ctx.ops.duplicate(id)
@@ -83,10 +89,33 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
     props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: to + 1, total: props.blocks.length }))
   },
 })
+
+function onKeydown(event: KeyboardEvent): void {
+  const target = event.target
+  if (!props.root || !(target instanceof HTMLElement) || !target.classList.contains('block-tree__node-label')) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const stops = [...(rootEl.value?.querySelectorAll<HTMLElement>('.block-tree__root, .block-tree__node-label') ?? [])]
+  const at = stops.indexOf(target)
+  const node = target.closest<HTMLElement>('[data-block-id]')
+  const expanded = target.getAttribute('aria-expanded')
+  const id = node?.dataset.blockId
+  let next: HTMLElement | null | undefined
+  if (event.key === 'ArrowDown') next = stops[at + 1]
+  else if (event.key === 'ArrowUp') next = stops[at - 1]
+  else if (event.key === 'ArrowRight' && id && expanded !== null) {
+    if (expanded === 'false') collapse.expand(id)
+    else next = stops[at + 1]
+  } else if (event.key === 'ArrowLeft') {
+    if (id && expanded === 'true') collapse.collapse(id)
+    else next = node?.parentElement?.closest<HTMLElement>('[data-block-id]')?.querySelector<HTMLElement>('.block-tree__node-label')
+  } else return
+  event.preventDefault()
+  next?.focus()
+}
 </script>
 
 <template>
-  <div ref="rootEl" class="block-tree">
+  <div ref="rootEl" class="block-tree" @keydown="onKeydown">
     <KestrelUiButton
       v-if="root"
       variant="bare"
@@ -99,14 +128,15 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
       <span class="block-tree__root-label">{{ rootLabel ?? t('blocks.page') }}</span>
     </KestrelUiButton>
 
-    <p v-if="sectionLabel" class="block-tree__section">
+    <div v-if="root" class="block-tree__section">
       <span class="block-tree__section-icon" aria-hidden="true"><KestrelUiIcon name="list" :size="16" /></span>
-      <span class="block-tree__section-text">{{ sectionLabel }}</span>
-    </p>
+      <p v-if="sectionLabel" class="block-tree__section-text">{{ sectionLabel }}</p>
+      <BlockTreeAdd v-if="!readonly" variant="header" :ctx="ctx" :disabled="disabled" />
+    </div>
 
     <p v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</p>
 
-    <ul ref="listEl" class="block-tree__list">
+    <ul v-if="blocks.length" ref="listEl" class="block-tree__list" :aria-label="slotTitle || undefined">
       <li
         v-for="(block, i) in blocks"
         :key="block.id"
@@ -128,6 +158,8 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
           :label="labelOf(block)"
           :excerpt="excerptOf(block)"
           :excerpt-full="blockExcerpt(block, ctx.byName[block.type], true)"
+          :icon="iconOf(block)"
+          :depth="depth"
           :index="i"
           :total="blocks.length"
           :disabled="disabled"
@@ -140,21 +172,42 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
           :direct-error="hasDirectError(block)"
           :nested-error="hasNestedError(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
-          :move-hint-id="moveHintId"
+          :collapsible="hasChildBlocks(block)"
+          :expanded="!collapse.isCollapsed(block.id)"
           @select="ctx.ops.select(block.id)"
+          @toggle="collapse.toggle(block.id)"
           @move="(dir) => onMove(block, i, dir)"
           @menu="(action) => onRowMenu(block.id, action)"
           @pointerdown="onHandleDown(i, $event)"
           @pointermove="onHandleMove($event)"
           @pointerup="onHandleUp($event)"
           @pointercancel="onHandleCancel($event)"
-        />
+        >
+          <template v-if="slotNamesOf(block.type).length === 1 && !readonly" #add>
+            <BlockTreeAdd
+              :ctx="ctx"
+              :disabled="disabled"
+              :parent-id="block.id"
+              :slot-name="slotNamesOf(block.type)[0]"
+              :label="t('blocks.addToBlock', { name: labelOf(block) })"
+            />
+          </template>
+        </BlockTreeRow>
 
         <div v-if="i === blocks.length - 1 && dropGap === blocks.length" class="block-tree__indicator block-tree__indicator--after is-drop-target" aria-hidden="true"></div>
 
-        <div v-if="slotNamesOf(block.type).length" class="block-tree__slots">
-          <div v-for="name in slotNamesOf(block.type)" :key="name" class="block-tree__slot">
-            <KestrelUiClipped class="block-tree__slot-label" :text="slotLabelOf(block.type, name)" />
+        <div v-if="slotNamesOf(block.type).length && !collapse.isCollapsed(block.id)" class="block-tree__slots">
+          <template v-for="name in slotNamesOf(block.type)" :key="name">
+            <BlockTreeSlot
+              v-if="slotNamesOf(block.type).length > 1"
+              :label="slotLabelOf(block.type, name)"
+              :depth="depth + 1"
+              :ctx="ctx"
+              :disabled="disabled"
+              :readonly="readonly"
+              :parent-id="block.id"
+              :slot-name="name"
+            />
             <BlockTree
               :blocks="(block.slots?.[name] as BlockRow[]) ?? []"
               :selected-id="selectedId"
@@ -163,19 +216,14 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"
-              :parent-id="block.id"
-              :slot-name="name"
-              :slot-title="slotLabelOf(block.type, name)"
+              :depth="slotNamesOf(block.type).length > 1 ? depth + 2 : depth + 1"
+              :slot-title="slotNamesOf(block.type).length > 1 ? slotLabelOf(block.type, name) : labelOf(block)"
               :hidden-parent="hiddenParent || block.hidden === true"
             />
-          </div>
+          </template>
         </div>
       </li>
     </ul>
-
-    <p v-if="blocks.length" :id="moveHintId" class="block-tree__sr-only">{{ t('blocks.moveHint') }}</p>
-
-    <BlockTreeAdd v-if="!readonly" :ctx="ctx" :disabled="disabled" :parent-id="parentId" :slot-name="slotName" :slot-title="slotTitle" />
   </div>
 </template>
 
@@ -261,7 +309,6 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
       align-items: center;
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
-      margin: 0;
       padding-inline-start: var(--k-line);
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-medium);
@@ -277,7 +324,14 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
     }
 
     &__section-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
       padding: var(--k-space-4) var(--k-space-6);
+    }
+
+    &__section > .block-tree__add {
+      margin-inline-start: auto;
     }
 
     &__empty {
@@ -293,14 +347,12 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-2);
     }
 
     &__node {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-4);
     }
 
     &__node.is-dragging {
@@ -342,27 +394,6 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
     &__slots {
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-4);
-      margin: var(--k-space-2) 0 var(--k-space-4) var(--k-space-8);
-      padding-left: calc(var(--k-space-8) - var(--k-line));
-      border-left: var(--k-line) solid var(--k-border);
-    }
-
-    &__slot {
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-2);
-    }
-
-    &__slot-label {
-      overflow: hidden;
-      padding: 0 var(--k-space-6);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-semibold);
-      color: var(--k-text-secondary);
     }
   }
 }

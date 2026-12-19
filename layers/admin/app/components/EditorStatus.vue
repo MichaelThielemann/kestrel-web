@@ -10,6 +10,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { noticeIcon } from '../utils/notice-icon'
 import { savedAgo } from '../utils/saved-ago'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 
 const props = defineProps<{
   dirty: boolean
@@ -77,8 +78,10 @@ const storedAt = computed(() => {
   return at > 0 ? at : null
 })
 
+const phone = useIsPhone()
+
 function savedWord(at: number | null, reference: number): string {
-  if (at === null) return t('editorStatus.word.saved')
+  if (at === null || (props.steady && phone.value)) return t('editorStatus.word.saved')
   const ago = savedAgo(at, reference, lang.value)
   if (ago.kind === 'moment') return t('editorStatus.word.savedMoment')
   if (ago.kind === 'ago') return t('editorStatus.word.savedAgo', { time: ago.text })
@@ -88,12 +91,12 @@ function savedWord(at: number | null, reference: number): string {
 const saveWords = computed(() => {
   const at = now.value
   const samples = [59 * 60_000, 23 * 3_600_000, 6 * 86_400_000, 8 * 86_400_000]
-  return [
+  return [...new Set([
     t('editorStatus.word.saving'),
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.saved'),
     ...samples.map((age) => savedWord(at - age, at)),
-  ]
+  ])]
 })
 const pillWords = computed(() => {
   const workflow = props.workflow

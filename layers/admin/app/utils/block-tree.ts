@@ -341,6 +341,27 @@ export function errorBearingIds(blocks: BlockRow[], directIds: Set<string>): Set
   return out
 }
 
+/** Whether a block holds at least one block in any of its slots. */
+export function hasChildBlocks(block: BlockRow): boolean {
+  return Object.values(block.slots ?? {}).some((sub) => Array.isArray(sub) && sub.length > 0)
+}
+
+/** The ids of the blocks that hold block `id`, outermost first; empty for a top-level block and for an id that is not in the tree. */
+export function ancestorIds(blocks: BlockRow[], id: string): string[] {
+  function walk(level: BlockRow[], trail: string[]): string[] | null {
+    for (const block of level) {
+      if (block.id === id) return trail
+      for (const sub of Object.values(block.slots ?? {})) {
+        if (!Array.isArray(sub)) continue
+        const hit = walk(boundaryCast<BlockRow[]>(sub, 'json'), [...trail, block.id])
+        if (hit) return hit
+      }
+    }
+    return null
+  }
+  return walk(blocks, []) ?? []
+}
+
 export function firstMatchingId(blocks: BlockRow[], ids: Set<string>): string | null {
   for (const b of blocks) {
     if (ids.has(b.id)) return b.id

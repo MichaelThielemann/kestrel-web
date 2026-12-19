@@ -4,18 +4,20 @@ import type { BlockTreeCtx } from '../utils/block-tree'
 import BlockPicker from './BlockPicker.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   ctx: BlockTreeCtx
   disabled?: boolean
   parentId?: string | null
   slotName?: string | null
   slotTitle?: string | null
-}>()
+  label?: string
+  variant?: 'header' | 'icon'
+}>(), { variant: 'icon', label: undefined })
 
 const { t, lang } = useT()
 
 const picking = ref(false)
-const addLabel = computed(() => (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')))
+const addLabel = computed(() => props.label ?? (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')))
 
 function openPicker(): void {
   picking.value = true
@@ -33,18 +35,32 @@ function pasteFromPicker(): void {
 </script>
 
 <template>
-  <div class="block-tree__add">
+  <div class="block-tree__add" :class="`block-tree__add--${variant}`">
     <KestrelUiButton
-      variant="bare"
+      v-if="variant === 'header'"
+      variant="secondary"
+      size="sm"
+      icon="plus"
       class="block-tree__add-btn"
       :class="{ 'block-tree__add-btn--active': picking }"
       :disabled="disabled"
+      :aria-label="addLabel"
+      aria-haspopup="dialog"
+      :aria-expanded="picking"
+      @click="openPicker"
+    >{{ t('blocks.addShort') }}</KestrelUiButton>
+    <KestrelUiButton
+      v-else
+      variant="bare"
+      class="block-tree__add-btn block-tree__add-btn--icon"
+      :class="{ 'block-tree__add-btn--active': picking }"
+      :disabled="disabled"
+      :aria-label="addLabel"
       aria-haspopup="dialog"
       :aria-expanded="picking"
       @click="openPicker"
     >
       <KestrelUiIcon name="plus" :size="16" />
-      <span>{{ addLabel }}</span>
     </KestrelUiButton>
 
     <BlockPicker
@@ -70,33 +86,27 @@ function pasteFromPicker(): void {
   .block-tree {
     &__add {
       position: relative;
-      margin-top: var(--k-space-2);
+      flex-shrink: 0;
     }
-    &__add-btn {
+
+    &__add-btn--icon {
       display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-6);
-      width: 100%;
-      min-height: var(--k-h-row);
-      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-10);
+      align-items: center;
+      justify-content: center;
+      width: var(--k-h-target-min);
+      height: var(--k-h-target-min);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
       color: var(--k-text-secondary);
-      font: inherit;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      text-align: left;
       cursor: pointer;
-      min-width: 0;
       transition:
         background-color var(--k-duration) var(--k-ease),
         color var(--k-duration) var(--k-ease);
 
       @include mixins.hover {
         &:not(:disabled) {
-          background: var(--k-bg-subtle);
+          background: var(--k-bg-active);
           color: var(--k-text);
         }
       }
@@ -104,28 +114,15 @@ function pasteFromPicker(): void {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
         outline-offset: calc(-1 * var(--k-focus-width));
       }
-      > svg {
-        flex-shrink: 0;
-        margin-top: var(--k-space-2);
-      }
       &:disabled {
         color: var(--k-disabled-text);
         cursor: default;
       }
     }
 
-    &__add-btn--active {
-      background: var(--k-accent-tint);
-      box-shadow: inset 4px 0 0 var(--k-accent);
+    &__add-btn--icon.block-tree__add-btn--active {
+      background: var(--k-bg-active);
       color: var(--k-text);
-      font-weight: var(--k-weight-semibold);
-
-      @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-accent-tint-hover);
-          color: var(--k-text);
-        }
-      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, moveToIndex, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import { aliasMapOf, ancestorIds, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, hasChildBlocks, moveToIndex, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
 import type { BlockRow } from './block-tree'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
@@ -261,5 +261,30 @@ describe('hidden blocks', () => {
     const def: SerializedBlock = { name: 'hero', label: { en: 'Hero', de: 'Bühne' }, fields: { heading: { type: 'text', required: false, unique: false } } }
     expect(blockDisplayName({ id: 'a', type: 'hero', props: { heading: 'Welcome' } }, def, 'de')).toBe('Bühne – Welcome')
     expect(blockDisplayName({ id: 'a', type: 'call_to_action', props: {} }, undefined, 'en')).toBe('Call to action')
+  })
+})
+
+describe('ancestorIds', () => {
+  const tree: BlockRow[] = [
+    { id: 'p', type: 'container', props: {}, slots: { left: [{ id: 'q', type: 'container', props: {}, slots: { items: [block('leaf')] } }], right: [block('r')] } },
+    block('top'),
+  ]
+
+  it('lists the holders of a nested block, outermost first', () => {
+    expect(ancestorIds(tree, 'leaf')).toEqual(['p', 'q'])
+    expect(ancestorIds(tree, 'r')).toEqual(['p'])
+  })
+
+  it('is empty for a top-level block and for an id that is not in the tree', () => {
+    expect(ancestorIds(tree, 'top')).toEqual([])
+    expect(ancestorIds(tree, 'missing')).toEqual([])
+  })
+})
+
+describe('hasChildBlocks', () => {
+  it('is true only when a slot holds a block', () => {
+    expect(hasChildBlocks({ id: 'a', type: 'container', props: {}, slots: { items: [block('c')] } })).toBe(true)
+    expect(hasChildBlocks({ id: 'a', type: 'container', props: {}, slots: { items: [] } })).toBe(false)
+    expect(hasChildBlocks(block('a'))).toBe(false)
   })
 })

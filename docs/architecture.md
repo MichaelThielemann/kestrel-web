@@ -2086,13 +2086,22 @@ tree (which keeps it inline, for the picker's search) and the two separately per
 
 ### The left pane
 `BlockTree.vue` with `root` owns the whole pane in one reading order: the page entry (which selects the
-page fields), then the section label (`sectionLabel`, "Block structure"), then the block rows and the
-add button. DOM order is the visual order, so the keyboard walks it top to bottom. The three leading
-boxes are one column: the page entry's icon, the section label's icon and a row's drag handle are all
-`1rem` wide, and the text that follows each sits behind the same `3px` accent slot plus padding
-(`--block-tree-gutter` / `--block-tree-text-inset`), so labels line up whether or not the row has a
-handle. Selection uses the shared `selected-accent` mixin (`assets/scss/_mixins.scss`) — the same
-token, width, squared leading corners and background the version-history row uses.
+page fields), then the structure header (`sectionLabel`, "Block structure", with the add button for the top
+level), then the block rows. DOM order is the visual order, so the keyboard walks it top to bottom.
+
+A row is one line of 28 px: drag handle, a chevron for a block that holds blocks, the block's icon
+(`SerializedBlock.icon`), its name, and the alias or the start of its first text as a muted, truncated rest of the
+same line. A hidden block shows a struck-through eye and the word "Off" at the end of the line, a block with an
+error an error icon, and a folded block holding an error a dot. Each level indents by 16 px (`--block-tree-depth`).
+The selected row takes the accent tint and a 4 px bar and carries no inline buttons; its "More actions" menu
+(Duplicate, Copy, Paste after, Move up, Move down, Hide or Show, Remove) shows on hover and on focus, and always
+on a phone, where moving a block needs no dragging.
+
+A block with exactly one slot has no slot row: its children hang directly below it and the add button sits on its
+row. A block with several slots gets a 28 px group row per slot, with the slot's label and an add button.
+Folding is kept in the browser only (`useBlockTreeCollapse`): selecting or focusing a block opens its holders. On
+a row, Up and Down move the focus through the visible rows, Left folds or goes to the holder, Right unfolds or goes
+to the first child.
 
 ### Block clipboard
 `layers/admin/app/utils/block-tree.ts` (`BlockTree.vue`'s per-row Copy/Paste entries in the "More actions" menu and Ctrl/Cmd+C /

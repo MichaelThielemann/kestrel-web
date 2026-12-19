@@ -40,8 +40,6 @@ function createCtx(): BlockTreeCtx {
   }
 }
 
-const moveUpLabel = (n: number, name = 'Hero') => interpolate(en['blocks.moveUp'], { n, name })
-const moveDownLabel = (n: number, name = 'Hero') => interpolate(en['blocks.moveDown'], { n, name })
 const moreLabel = (n: number, name = 'Hero') => interpolate(en['blocks.more'], { n, name })
 const movedMessage = (label: string, pos: number, total: number) => interpolate(en['blocks.moved'], { label, pos, total })
 
@@ -51,14 +49,36 @@ async function firePointer(el: Element, type: string, init: { pointerId: number;
 }
 
 describe('BlockTree', () => {
-  it('names the add button after a named slot, and plainly for the default slot', async () => {
-    const named = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), parentId: 'c1', slotName: 'items', slotTitle: 'Linke Spalte' } })
-    expect(named.find('.block-tree__add-btn').text()).toBe(interpolate(en['blocks.addInto'], { slot: 'Linke Spalte' }))
-    const plain = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, slotName: 'default' } })
-    expect(plain.find('.block-tree__add-btn').text()).toBe(en['blocks.add'])
+  it('puts the add button for the top level in the structure header, named plainly', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, sectionLabel: en['blocks.treeLabel'] } })
+    const add = wrapper.get('.block-tree__section .block-tree__add-btn')
+    expect(add.attributes('aria-label')).toBe(en['blocks.add'])
+    expect(add.text()).toBe(en['blocks.addShort'])
+    expect(wrapper.findAll('.block-tree__add-btn')).toHaveLength(1)
   })
 
-  it('shows the declared slot label in the slot head and the add button, and names an unlabelled default slot Content', async () => {
+  it('gives a block with exactly one slot no slot row: its children hang directly below and the add button sits on its row', async () => {
+    const ctx = createCtx()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })
+    expect(wrapper.find('.block-tree__group').exists()).toBe(false)
+    expect(wrapper.find('.block-tree__slot-label').exists()).toBe(false)
+    const rowAdd = wrapper.get('[data-block-id="c1"] .block-tree__row .block-tree__add-btn')
+    expect(rowAdd.attributes('aria-label')).toBe(interpolate(en['blocks.addToBlock'], { name: 'Container' }))
+    expect(wrapper.find('[data-block-id="c1a"] .block-tree__row .block-tree__add-btn').exists()).toBe(false)
+    expect(wrapper.get('[data-block-id="c1a"] .block-tree__row').attributes('style')).toContain('--block-tree-depth: 1')
+  })
+
+  it('adds into the only slot of a block through the picker', async () => {
+    const ctx = createCtx()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.get('[data-block-id="c1"] .block-tree__row .block-tree__add-btn').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.block-picker-item__pick')).not.toBeNull())
+    document.body.querySelector<HTMLButtonElement>('.block-picker-item__pick')?.click()
+    await vi.waitFor(() => expect(ctx.ops.add).toHaveBeenCalledWith('c1', 'items', expect.any(String)))
+  })
+
+  it('gives a block with several slots a group row for each, with the declared label and an add button', async () => {
     const ctx = createCtx()
     ctx.byName = {
       ...ctx.byName,
@@ -67,11 +87,20 @@ describe('BlockTree', () => {
     const blocks: BlockRow[] = [{ id: 'k1', type: 'columns', props: {}, slots: {} }]
     const wrapper = await mountSuspended(BlockTree, { props: { blocks, selectedId: null, ctx, root: true } })
     expect(wrapper.findAll('.block-tree__slot-label').map((w) => w.text())).toEqual(['Left column', 'Right', 'Content'])
-    const adds = wrapper.findAll('.block-tree__add-btn').map((w) => w.text())
-    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Left column' }))
-    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Right' }))
-    expect(adds).toContain(interpolate(en['blocks.addInto'], { slot: 'Content' }))
-    expect(adds.filter((text) => text === en['blocks.add'])).toHaveLength(1)
+    const groupAdds = wrapper.findAll('.block-tree__group .block-tree__add-btn').map((w) => w.attributes('aria-label'))
+    expect(groupAdds).toEqual([
+      interpolate(en['blocks.addInto'], { slot: 'Left column' }),
+      interpolate(en['blocks.addInto'], { slot: 'Right' }),
+      interpolate(en['blocks.addInto'], { slot: 'Content' }),
+    ])
+    expect(wrapper.find('[data-block-id="k1"] .block-tree__row .block-tree__add-btn').exists()).toBe(false)
+  })
+
+  it('shows the icon the block definition names, and a grid icon for a block without one', async () => {
+    const ctx = createCtx()
+    ctx.byName = { ...ctx.byName, hero: { ...heroBlock, icon: 'image' } }
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [flatBlocks[0]!, { id: 'c9', type: 'container', props: {} }], selectedId: null, ctx, root: true } })
+    expect(wrapper.findAll('.block-tree__type-icon').map((icon) => icon.attributes('data-icon'))).toEqual(['image', 'layout-grid'])
   })
 
   it('renders a node per block, labelled from the block definition', async () => {
@@ -101,8 +130,8 @@ describe('BlockTree', () => {
     expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Text', 'Text', 'Text'])
     expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.text())).toEqual(['Intro', 'Fresh spring offers'])
     expect(wrapper.findAll('.block-tree__node-excerpt').map((w) => w.attributes('title'))).toEqual([undefined, undefined])
-    expect(wrapper.find(`button[aria-label="${moveDownLabel(1, 'Text – Intro')}"]`).exists()).toBe(true)
-    expect(wrapper.find(`button[aria-label="${moveUpLabel(2, 'Text – Fresh spring offers')}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-label="${moreLabel(1, 'Text – Intro')}"]`).exists()).toBe(true)
+    expect(wrapper.find(`button[aria-label="${moreLabel(2, 'Text – Fresh spring offers')}"]`).exists()).toBe(true)
     expect(wrapper.find(`button[aria-label="${moreLabel(3, 'Text')}"]`).exists()).toBe(true)
   })
 
@@ -156,7 +185,6 @@ describe('BlockTree', () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true } })
     const nestedTrees = wrapper.findAllComponents(BlockTree)
     expect(nestedTrees.length).toBeGreaterThanOrEqual(1)
-    expect(wrapper.get('.block-tree__slot-label').text()).toBe('Items')
     expect(wrapper.findAll('.block-tree__node-name').map((w) => w.text())).toEqual(['Container', 'Hero'])
   })
 
@@ -182,24 +210,36 @@ describe('BlockTree', () => {
     expect(ctx.ops.select).toHaveBeenCalledWith(null)
   })
 
-  it('moves a block when its native, keyboard-reachable move controls are activated (Enter/Space activate a real button the same way)', async () => {
-    const ctx = createCtx()
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
-    const moveDown = wrapper.get(`button[aria-label="${moveDownLabel(1)}"]`)
-    expect(moveDown.element.tagName).toBe('BUTTON')
-    expect(moveDown.attributes('tabindex')).toBeUndefined()
-    await moveDown.trigger('click')
-    expect(ctx.ops.move).toHaveBeenCalledWith('b1', 1)
+  async function rowMenu(wrapper: { get(selector: string): { trigger(event: string): Promise<void> } }, n: number, name = 'Hero'): Promise<HTMLElement[]> {
+    await wrapper.get(`button[aria-label="${moreLabel(n, name)}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    return [...document.querySelectorAll<HTMLElement>('.ui-menu__item')]
+  }
 
-    await wrapper.get(`button[aria-label="${moveUpLabel(2)}"]`).trigger('click')
-    expect(ctx.ops.move).toHaveBeenCalledWith('b2', -1)
+  it('moves a block from its row menu, without inline arrows and without dragging', async () => {
+    const ctx = createCtx()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.find('.block-tree__actions > .block-tree__btn').exists()).toBe(false)
+
+    const first = await rowMenu(wrapper, 1)
+    first.find((item) => item.textContent === en['blocks.menuMoveDown'])!.click()
+    await vi.waitFor(() => expect(ctx.ops.move).toHaveBeenCalledWith('b1', 1))
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())
+
+    const second = await rowMenu(wrapper, 2)
+    second.find((item) => item.textContent === en['blocks.menuMoveUp'])!.click()
+    await vi.waitFor(() => expect(ctx.ops.move).toHaveBeenCalledWith('b2', -1))
   })
 
-  it('disables move-up on the first block and move-down on the last block', async () => {
-    const ctx = createCtx()
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
-    expect(wrapper.get(`button[aria-label="${moveUpLabel(1)}"]`).attributes('disabled')).toBeDefined()
-    expect(wrapper.get(`button[aria-label="${moveDownLabel(2)}"]`).attributes('disabled')).toBeDefined()
+  it('disables Move up on the first block and Move down on the last block in the row menu', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const first = await rowMenu(wrapper, 1)
+    const up = first.find((item) => item.textContent === en['blocks.menuMoveUp'])!
+    const down = first.find((item) => item.textContent === en['blocks.menuMoveDown'])!
+    expect(up.hasAttribute('data-disabled') || up.getAttribute('aria-disabled') === 'true').toBe(true)
+    expect(down.hasAttribute('data-disabled') || down.getAttribute('aria-disabled') === 'true').toBe(false)
   })
 
   it('gives the "more actions" trigger an accessible name from the i18n table', async () => {
@@ -218,20 +258,13 @@ describe('BlockTree', () => {
     }
   })
 
-  it('announces the new position through ctx.announce when a block is moved with the arrow buttons', async () => {
+  it('announces the new position through ctx.announce when a block is moved from its menu', async () => {
     const ctx = createCtx()
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
-    await wrapper.get(`button[aria-label="${moveDownLabel(1)}"]`).trigger('click')
-    expect(ctx.announce).toHaveBeenCalledWith(movedMessage('Hero', 2, 2))
-  })
-
-  it('describes the move buttons with a shared hint that arrows reorder blocks at this level', async () => {
-    const ctx = createCtx()
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
-    const moveDown = wrapper.get(`button[aria-label="${moveDownLabel(1)}"]`)
-    const describedbyId = moveDown.attributes('aria-describedby')
-    expect(describedbyId).toBeTruthy()
-    expect(wrapper.get(`[id="${describedbyId}"]`).text()).toBe(en['blocks.moveHint'])
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const items = await rowMenu(wrapper, 1)
+    items.find((item) => item.textContent === en['blocks.menuMoveDown'])!.click()
+    await vi.waitFor(() => expect(ctx.announce).toHaveBeenCalledWith(movedMessage('Hero', 2, 2)))
   })
 
   it('marks a block that directly has a validation error: styling class, aria-invalid, and an icon with an accessible name', async () => {
@@ -376,7 +409,7 @@ describe('BlockTree hidden blocks', () => {
     return [...document.querySelectorAll<HTMLElement>('.ui-menu__item')]
   }
 
-  it('marks a hidden block with a grey line and an eye-off icon that names the state, not by colour alone', async () => {
+  it('marks a hidden block with an eye-off icon and the word Off, which name the state, not by colour alone', async () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true } })
     const label = wrapper.get('[data-block-id="c1"] .block-tree__node-label')
     expect(label.classes()).toContain('block-tree__node-label--hidden')
@@ -384,11 +417,12 @@ describe('BlockTree hidden blocks', () => {
     expect(icon.attributes('data-icon')).toBe('eye-off')
     expect(icon.attributes('role')).toBe('img')
     expect(icon.attributes('aria-label')).toBe(en['blocks.hiddenMarker'])
+    expect(label.get('.block-tree__hidden-word').text()).toBe(en['blocks.hiddenOff'])
     expect(wrapper.get('[data-block-id="b2"] .block-tree__node-label').classes()).not.toContain('block-tree__node-label--hidden')
     expect(wrapper.find('[data-block-id="b2"] .block-tree__hidden-icon').exists()).toBe(false)
   })
 
-  it('marks the children of a hidden block with a dashed line and words for a screen reader, without the icon', async () => {
+  it('marks the children of a hidden block with words for a screen reader, without the icon', async () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: hiddenNested, selectedId: null, ctx: createCtx(), root: true } })
     const child = wrapper.get('[data-block-id="c1a"] .block-tree__node-label')
     expect(child.classes()).toContain('block-tree__node-label--hidden-parent')
@@ -413,8 +447,8 @@ describe('BlockTree hidden blocks', () => {
     onTestFinished(() => wrapper.unmount())
 
     const shown = await menuItems(wrapper, 2, 'Hero')
-    expect(shown.map((item) => item.textContent)).toEqual([en['blocks.menuDuplicate'], en['blocks.menuCopy'], en['blocks.menuPaste'], en['blocks.menuHide'], en['blocks.menuRemove']])
-    shown[3]!.click()
+    expect(shown.map((item) => item.textContent)).toEqual([en['blocks.menuDuplicate'], en['blocks.menuCopy'], en['blocks.menuPaste'], en['blocks.menuMoveUp'], en['blocks.menuMoveDown'], en['blocks.menuHide'], en['blocks.menuRemove']])
+    shown[5]!.click()
     await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('b2', true))
   })
 
@@ -453,5 +487,75 @@ describe('BlockTree hidden blocks', () => {
     expect(show).toBeDefined()
     show!.click()
     await vi.waitFor(() => expect(ctx.ops.setHidden).toHaveBeenCalledWith('c1', false))
+  })
+})
+
+describe('BlockTree folding', () => {
+  const toggleOf = (wrapper: { get(selector: string): { attributes(name: string): string | undefined, trigger(event: string, init?: object): Promise<void> } }, id: string) =>
+    wrapper.get(`[data-block-id="${id}"] .block-tree__toggle`)
+
+  it('shows a chevron only for a block that holds blocks, and folds and unfolds its children', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [...nestedBlocks, { id: 'b9', type: 'hero', props: {} }], selectedId: null, ctx: createCtx(), root: true } })
+    expect(wrapper.findAll('.block-tree__toggle')).toHaveLength(1)
+    expect(toggleOf(wrapper, 'c1').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(true)
+
+    await toggleOf(wrapper, 'c1').trigger('click')
+    expect(toggleOf(wrapper, 'c1').attributes('aria-expanded')).toBe('false')
+    expect(toggleOf(wrapper, 'c1').attributes('aria-label')).toBe(interpolate(en['blocks.expand'], { name: 'Container' }))
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(false)
+    expect(wrapper.get('[data-block-id="c1"] .block-tree__node-label').attributes('aria-expanded')).toBe('false')
+
+    await toggleOf(wrapper, 'c1').trigger('click')
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(true)
+  })
+
+  it('keeps the error dot on a folded block whose child has an error', async () => {
+    const errorMessages = new Map([['c1a', ['Heading is required.']]])
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx: createCtx(), root: true, errorIds: new Set(['c1', 'c1a']), errorMessages } })
+    await toggleOf(wrapper, 'c1').trigger('click')
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(false)
+    expect(wrapper.find('[data-block-id="c1"] .block-tree__error-dot').exists()).toBe(true)
+  })
+
+  it('opens the holders of a block that gets selected or focused', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx: createCtx(), root: true, focusRequest: null }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await toggleOf(wrapper, 'c1').trigger('click')
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(false)
+
+    await wrapper.setProps({ selectedId: 'c1a' })
+    expect(wrapper.find('[data-block-id="c1a"]').exists()).toBe(true)
+
+    await wrapper.setProps({ selectedId: null })
+    await toggleOf(wrapper, 'c1').trigger('click')
+    await wrapper.setProps({ focusRequest: { id: 'c1a' } })
+    expect(document.activeElement).toBe(wrapper.get('[data-block-id="c1a"] .block-tree__node-label').element)
+  })
+
+  it('moves focus with the arrow keys and folds and unfolds with Left and Right', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: [...nestedBlocks, { id: 'b9', type: 'hero', props: {} }], selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const label = (id: string) => wrapper.get(`[data-block-id="${id}"] .block-tree__node-label`)
+    const press = async (id: string, key: string) => { await label(id).trigger('keydown', { key }) }
+
+    document.querySelector<HTMLElement>('[data-block-id="c1"] .block-tree__node-label')?.focus()
+    await press('c1', 'ArrowDown')
+    expect(document.activeElement).toBe(label('c1a').element)
+    await press('c1a', 'ArrowLeft')
+    expect(document.activeElement).toBe(label('c1').element)
+    await press('c1', 'ArrowDown')
+    await press('c1a', 'ArrowDown')
+    expect(document.activeElement).toBe(label('b9').element)
+    await press('b9', 'ArrowUp')
+    await press('c1a', 'ArrowUp')
+    expect(document.activeElement).toBe(label('c1').element)
+
+    await press('c1', 'ArrowLeft')
+    expect(label('c1').attributes('aria-expanded')).toBe('false')
+    await press('c1', 'ArrowRight')
+    expect(label('c1').attributes('aria-expanded')).toBe('true')
+    await press('c1', 'ArrowRight')
+    expect(document.activeElement).toBe(label('c1a').element)
   })
 })

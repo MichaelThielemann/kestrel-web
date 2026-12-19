@@ -741,6 +741,14 @@
   phone the column opens from a button above the grid.
 - The link field shows the link type (page, URL, email, phone) as a segmented control above the value instead of in
   the settings popover, which keeps the anchor and the link text.
+- The block tree is one line per block: a drag handle, a chevron that folds the block's children (kept in the browser
+  only), the block's icon (`defineBlock({ icon })`, else a grid), the name, and the alias or the start of its text as
+  a muted, truncated rest of the line. The selected row takes a tint and a bar and carries no inline buttons; a
+  hidden block shows a struck-through eye and the word "Off". A block with exactly one slot has no slot row: its
+  children hang directly below it and its add button sits on its row; a block with several slots shows a row per slot
+  with its label and an add button. The add button for the top level moved from below the list to the structure
+  header. The move arrows left the row: "Move up" and "Move down" are entries of the row menu, so a block moves
+  without dragging, also on a phone. Up and Down move the focus between the rows, Left and Right fold and unfold.
 - The editor header shows a record's status as a neutral pill (Draft, Published, Finished) and, next to it, how long
   ago the record was saved in muted text ("Saved 2 min. ago"). The check mark shows only for a few seconds after a
   save, and a plain save no longer raises a "Saved" toast, since the header says it; a save that merged changes made
