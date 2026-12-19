@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nameParts } from '../utils/name-parts'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { itemKey, rovingTabindex, type LibraryItem } from '../utils/library'
@@ -112,7 +113,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           <span class="media-grid__thumb-wrap">
             <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder" :size="40" /></span>
           </span>
-          <span class="media-grid__name">{{ item.folder.name }}</span>
+          <span class="media-grid__name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></span>
         </KestrelUiButton>
       </li>
     </template>

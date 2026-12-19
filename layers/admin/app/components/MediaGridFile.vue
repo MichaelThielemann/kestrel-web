@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nameParts } from '../utils/name-parts'
 import { computed } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
@@ -40,7 +41,7 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
     <KestrelMediaVariantChip v-else-if="chip" class="media-grid__variant-chip" :state="chip.state" :stalled="chip.stalled" :done="chip.done" :total="chip.total" />
     <span v-else class="media-grid__meta" aria-hidden="true">{{ formatSize(file.size) }}</span>
   </span>
-  <span class="media-grid__name">{{ file.filename }}</span>
+  <span class="media-grid__name"><template v-for="(part, n) in nameParts(file.filename)" :key="n">{{ part }}<wbr></template></span>
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
   <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nameParts } from '../utils/name-parts'
 import { folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
@@ -118,14 +119,14 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             :label="t('media.selection.selectItem', { name: name(item) })" @select="(m) => emit('select', item, m)" />
         </td>
         <template v-if="item.type === 'folder'">
-          <td><span class="media-table__up"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" />{{ item.folder.name }}</span></td>
+          <td><span class="media-table__up"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" /><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></span></td>
           <td v-if="showFolder" class="media-table__col-folder">—</td>
           <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage">—</td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
           <td>
-            <span class="media-table__name">{{ item.file.filename }}</span>
+            <span class="media-table__name"><template v-for="(part, n) in nameParts(item.file.filename)" :key="n">{{ part }}<wbr></template></span>
             <span v-if="showFolder" class="media-table__folder-line"><bdi>{{ folderLabel(item.file) }}</bdi></span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />

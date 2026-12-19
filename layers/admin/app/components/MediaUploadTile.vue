@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nameParts } from '../utils/name-parts'
 import { computed, nextTick, ref } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { uploadStateView, uploadVariantPhase } from '../utils/upload-state'
@@ -45,7 +46,7 @@ function retry() {
       <span class="media-upload-tile__thumb-wrap">
         <span class="media-upload-tile__badge" aria-hidden="true"><KestrelUiIcon :name="state.status.icon ?? 'circle-x'" :size="24" /></span>
       </span>
-      <p class="media-upload-tile__name">{{ item.filename }}</p>
+      <p class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></p>
       <p class="media-upload-tile__message">{{ state.message ?? state.status.text }}</p>
       <div class="media-upload-tile__actions">
         <KestrelErrorIdCopy v-if="errorId" :id="errorId" variant="ghost" size="sm" />
@@ -89,7 +90,7 @@ function retry() {
         :label="t('media.upload.progressLabel', { name: item.filename })"
         :value-text="progressValueText"
       />
-      <span class="media-upload-tile__name">{{ item.filename }}</span>
+      <span class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></span>
       <span v-if="!ready" class="media-upload-tile__status" aria-hidden="true"><KestrelUiSpinner v-if="state.status.busy" /> {{ progressText }}</span>
     </template>
   </div>

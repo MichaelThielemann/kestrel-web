@@ -61,7 +61,6 @@ const { t } = useT()
     &__media {
       display: inline-block;
       min-width: 9rem;
-      max-width: 14rem;
       overflow-wrap: break-word;
       vertical-align: bottom;
     }
