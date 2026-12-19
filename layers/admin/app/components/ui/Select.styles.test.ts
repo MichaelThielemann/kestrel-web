@@ -40,9 +40,24 @@ describe('the lists of select and combobox', () => {
     expect(combobox).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: calc\(100vw/)
   })
 
+  it('ring the highlighted option of a select only for keyboard use', () => {
+    expect(select).toContain('.ui-select__content.is-keyboard .ui-select__item[data-highlighted]')
+    expect(rule(select, '.ui-select__item:focus')).toContain('outline: none')
+  })
+
   it('scroll within the viewport when there are many options', () => {
     expect(rule(select, '.ui-select__viewport')).toContain('overflow-y: auto')
     expect(rule(select, '.ui-select__content')).toContain('--reka-select-content-available-height')
     expect(rule(combobox, '.ui-combobox__list')).toContain('overflow-y: auto')
+  })
+
+  it('keep a floor under the shown value of a combobox so its hint badge gives way first', () => {
+    expect(rule(combobox, '.ui-combobox__value')).toContain('min-inline-size: 3.5rem')
+    expect(rule(combobox, '.ui-combobox__hint')).toMatch(/flex: 0 \d+ auto/)
+  })
+
+  it('show a ring on the active option of a combobox only for keyboard use', () => {
+    expect(combobox).toContain('.ui-combobox__list.is-keyboard .ui-combobox__item[data-active]')
+    expect(rule(combobox, '.ui-combobox__item.is-multiple[data-state=checked]')).toContain('font-weight: var(--k-weight-regular)')
   })
 })

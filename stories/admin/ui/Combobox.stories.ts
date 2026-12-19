@@ -15,6 +15,15 @@ const PAGES: [FieldOption, FieldOption, ...FieldOption[]] = [
 
 const MANY = Array.from({ length: 12 }, (_, i) => ({ value: `page-${i + 1}`, label: `Seite ${i + 1}` }));
 
+const LONG: FieldOption[] = [
+  { value: "l1", label: "Pressemitteilung zur Eröffnung des neuen Standorts", hint: "Entwurf" },
+  { value: "l2", label: "Kontakt" },
+  { value: "l3", label: "Datenschutzerklärung und Hinweise zur Verarbeitung personenbezogener Daten", hint: "Seite" },
+  { value: "l4", label: "Karriere" },
+  { value: "l5", label: "Über uns und unsere Geschichte seit der Gründung" },
+  { value: "l6", label: "Impressum" },
+];
+
 const meta = {
   title: "Admin/UI/Combobox",
   component: Combobox,
@@ -23,9 +32,11 @@ const meta = {
     components: { Combobox },
     setup() {
       const value = ref<string | string[] | null>(args.multiple ? ["about", "press"] : "about");
-      return { args, value };
+      const term = ref("");
+      const matches = (label: string) => label.toLowerCase().includes(term.value.trim().toLowerCase());
+      return { args, value, matches, term };
     },
-    template: '<div style="max-width: 24rem"><label for="combo-input" style="display: block">Verknüpfte Seite</label><Combobox v-bind="args" v-model="value" /></div>',
+    template: '<div style="max-width: 24rem"><label for="combo-input" style="display: block">Verknüpfte Seite</label><Combobox v-bind="args" :options="args.options.filter((o) => matches(o.label))" v-model="value" @search="term = $event" /></div>',
   }),
 } satisfies Meta<typeof Combobox>;
 
@@ -43,7 +54,7 @@ export const OpenSearched: Story = {
     await new Promise((resolve) => setTimeout(resolve, 200));
     const input = document.querySelector<HTMLInputElement>(".ui-combobox__search-input");
     if (input) {
-      input.value = "se";
+      input.value = "ta";
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
   },
@@ -64,7 +75,41 @@ export const OpenGroups: Story = {
   play: openList,
 };
 export const OpenLoading: Story = { args: { loading: true }, play: openList };
-export const OpenLoadFailed: Story = { args: { loadFailed: true }, play: openList };
+export const OpenLoadFailed: Story = { args: { loadFailed: true, options: [] }, play: openList };
+export const OpenLongLabels: Story = {
+  args: {
+    options: [
+      { value: "long", label: "Pressemitteilung zur Eröffnung des neuen Standorts mit allen Terminen und Ansprechpartnern", hint: "Entwurf" },
+      { value: "about", label: "Über uns", hint: "Seite" },
+    ],
+    selected: [{ value: "long", label: "Pressemitteilung zur Eröffnung des neuen Standorts mit allen Terminen und Ansprechpartnern", hint: "Entwurf" }],
+  },
+  render: (args) => ({
+    components: { Combobox },
+    setup() {
+      const value = ref<string | null>("long");
+      return { args, value };
+    },
+    template: '<div style="max-width: 24rem"><label for="combo-input" style="display: block">Verknüpfte Seite</label><Combobox v-bind="args" v-model="value" /></div>',
+  }),
+  play: openList,
+};
+export const DisabledMultiple: Story = { args: { disabled: true, multiple: true, selected: [PAGES[0], PAGES[1]] } };
+export const MultipleLongChips: Story = {
+  args: {
+    multiple: true,
+    options: LONG,
+    selected: LONG,
+  },
+  render: (args) => ({
+    components: { Combobox },
+    setup() {
+      const value = ref<string[]>(LONG.map((s) => s.value));
+      return { args, value };
+    },
+    template: '<div style="max-width: 24rem"><label for="combo-input" style="display: block">Verknüpfte Seiten</label><Combobox v-bind="args" v-model="value" /></div>',
+  }),
+};
 export const Hover: Story = { parameters: forced("hover") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Empty: Story = {

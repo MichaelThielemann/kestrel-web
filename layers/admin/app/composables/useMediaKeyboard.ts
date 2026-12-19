@@ -73,7 +73,7 @@ const isItemCheck = (target: EventTarget | null): boolean => target instanceof E
 
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement) || isItemCheck(target)) return false
-  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable || target.closest('[role="combobox"], [role="listbox"]') !== null
 }
 
 /** Keyboard model of the media library: one tab stop (roving tabindex), arrow keys move it (up and down by row), Shift+arrow selects from the anchor to the focus, Space toggles, Ctrl/Cmd+A selects the page, Escape clears the listed selection, Delete and Backspace delete the selection while focus is on an entry that can be selected, or that entry alone when nothing is selected or in a single pick. An item's selection checkbox (`data-item-check`) acts for its tile or row, except that Space is left to the checkbox itself. The selection bar takes Ctrl/Cmd+A, Escape and Delete/Backspace through `onBarKeydown`. Keys pressed in a form field or outside a tile, row or the bar are left alone. */

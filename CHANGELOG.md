@@ -4,6 +4,19 @@
 
 ### Breaking
 
+- `KestrelUiSelect` opens its options in a listbox popover instead of the browser's native list: 30 px options, the
+  chosen one in semibold with a check, tokens and dark mode, as wide as the field and as wide as the viewport on a
+  phone, scrollable within it. It keeps the native keyboard behaviour (arrows, Home and End, typing to jump, Enter,
+  Space, Escape and Tab) and its `v-model` and props. The field is a `button` with `role="combobox"` instead of a
+  `<select>`. Upgrade rule: listen on `update:modelValue` (`v-model`) instead of a native `change` or `input` event,
+  and in tests open the field by its role `combobox` and choose by the role `option` instead of `selectOption`.
+- `KestrelUiCombobox` is a field with a search box in its popover instead of an input in the field. The popover
+  highlights the matching part of each label, lists options under the heading of their new `FieldOption.group`, and
+  shows the empty, loading and failed lines, with a retry. A multiple selection shows a checkbox per option and a
+  footer with the count and "Clear all"; the chips stay reorderable. The input is gone: `inputId` names a button with
+  `role="combobox"` (new prop `ariaLabel` names it), the search input lives in the popover, and the admin string
+  `combobox.toggle_options` is no longer used. Upgrade rule: drive the field in tests through the role `combobox` and
+  the role `option`, and fill the search in the popover.
 - The editor refuses to save, publish or unpublish while a block has an empty required field (no value, `null`, `''`
   or an empty list), the same as for the fields of the page. Before, the check was only advice: the block was stored
   and the editor then reported that a block has problems without marking it. Now the block is marked in the block
@@ -724,15 +737,6 @@
   each folder and below it, the open folder highlighted, and a plus button for a new folder. Dropping files or tiles on
   a row of the tree moves or uploads them into that folder. The picker dialog of a field has the same column. On a
   phone the column opens from a button above the grid.
-- `KestrelUiSelect` opens its options in a listbox popover instead of the browser's native list: 30 px options, the
-  chosen one in semibold with a check, tokens and dark mode, as wide as the field and as wide as the viewport on a
-  phone, scrollable within it. It keeps the native keyboard behaviour (arrows, Home and End, typing to jump, Enter,
-  Space, Escape and Tab) and its `v-model` and props. The field is a `button` with `role="combobox"` that carries the
-  attributes you pass; tests that drove the `<select>` element open the field and choose an option instead.
-- `KestrelUiCombobox` is a field with a search box in its popover instead of an input in the field. The popover
-  highlights the matching part of each label, lists options under the heading of their new `FieldOption.group`, and
-  shows the empty, loading and failed lines. A multiple selection shows a checkbox per option and a footer with the
-  count and "Clear all"; the chips stay reorderable.
 - The link field shows the link type (page, URL, email, phone) as a segmented control above the value instead of in
   the settings popover, which keeps the anchor and the link text.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,

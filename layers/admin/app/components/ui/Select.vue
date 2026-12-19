@@ -50,8 +50,10 @@ const isRequired = computed(() => attrs.required === true || attrs.required === 
 const open = ref(false)
 const trigger = ref<{ $el?: unknown } | null>(null)
 let tabBackwards: boolean | null = null
+const viaKeyboard = ref(false)
 
 function onContentKeydown(event: KeyboardEvent) {
+  viaKeyboard.value = true
   if (event.key !== 'Tab') return
   const option = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[role="option"]') : null
   const key = option?.dataset.key
@@ -80,6 +82,8 @@ function onCloseAutoFocus(event: Event) {
         ref="trigger"
         aria-haspopup="listbox"
         v-bind="triggerAttrs"
+        @keydown="viaKeyboard = true"
+        @pointerdown="viaKeyboard = false"
       >
         <span class="ui-select__value">{{ chosen?.label ?? placeholder ?? '' }}</span>
         <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
@@ -87,9 +91,11 @@ function onCloseAutoFocus(event: Event) {
       <SelectPortal :to="portalTarget">
         <SelectContent
           class="ui-select__content"
+          :class="{ 'is-keyboard': viaKeyboard }"
           position="popper"
           :side-offset="4"
           :collision-padding="8"
+          @pointermove="viaKeyboard = false"
           @keydown.capture="onContentKeydown"
           @close-auto-focus="onCloseAutoFocus"
         >
@@ -193,12 +199,17 @@ function onCloseAutoFocus(event: Event) {
     line-height: var(--k-leading-md);
     cursor: pointer;
     user-select: none;
-    @include mixins.focus-ring;
+
+    &:focus { outline: none; }
 
     &[data-highlighted] { background: var(--k-bg-subtle); }
     &:active:not([data-disabled]) { background: var(--k-bg-active); }
     &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
     &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+  }
+  .ui-select__content.is-keyboard .ui-select__item[data-highlighted] {
+    outline: var(--k-focus-width) solid var(--k-focus-ring);
+    outline-offset: calc(-1 * var(--k-focus-width));
   }
   .ui-select__check {
     flex: none;

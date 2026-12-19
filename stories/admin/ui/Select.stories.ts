@@ -120,6 +120,43 @@ export const ManyItemsOpen: Story = {
   play: openList,
 };
 
+export const LongTextOpen: Story = {
+  ...LongText,
+  render: (args) => ({
+    components: { Select },
+    setup() {
+      const value = ref<string | null>("long");
+      return { args, value };
+    },
+    template: '<Select v-bind="args" v-model="value" aria-label="Status" />',
+  }),
+  play: openList,
+};
+
+const pressKey = (key: string) => ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  openList({ canvasElement });
+  setTimeout(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  }, 300);
+};
+
+export const ManyItemsScrolled: Story = {
+  args: { options: Array.from({ length: 40 }, (_, i) => ({ label: `Kategorie ${i + 1}`, value: `cat-${i + 1}` })), placeholder: "Kategorie wählen" },
+  play: pressKey("End"),
+};
+
+export const NearBottomOpen: Story = {
+  render: (args) => ({
+    components: { Select },
+    setup() {
+      const value = ref<string | null>("published");
+      return { args, value };
+    },
+    template: '<div style="position: fixed; inset-inline: 1rem; inset-block-end: 1rem"><Select v-bind="args" v-model="value" aria-label="Status" /></div>',
+  }),
+  play: openList,
+};
+
 export const Matrix: Story = {
   parameters: forcedOn({ hover: ["#sel-hover"], active: ["#sel-pressed"], focusVisible: ["#sel-focus"] }),
   render: (args) => ({

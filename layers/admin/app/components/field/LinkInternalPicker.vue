@@ -48,7 +48,7 @@ function onPickCollection(value: string | null | undefined) {
 
 const coll = computed(() => collection.value ?? '')
 const ids = computed(() => (recordId.value != null ? [recordId.value] : []))
-const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(coll, ids, toRef(props, 'locale'))
+const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(coll, ids, toRef(props, 'locale'))
 
 const viewOnly = useViewOnly()
 const readOnlyText = computed(() => {
@@ -85,6 +85,7 @@ const readOnlyText = computed(() => {
       :selected="selected"
       :loading="loading"
       :load-failed="loadFailed"
+      :load-error="loadError"
       :multiple="false"
       :disabled="disabled || !collection"
       :input-id="inputId"
@@ -94,6 +95,7 @@ const readOnlyText = computed(() => {
       :required="required"
       :placeholder="t('field.linkPicker.searchRecords')"
       @search="onSearch"
+      @retry="retry"
     >
       <template #suffix>
         <slot name="suffix" />

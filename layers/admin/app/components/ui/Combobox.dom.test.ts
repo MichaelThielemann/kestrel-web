@@ -181,9 +181,34 @@ describe('KestrelUiCombobox load failure', () => {
   it('keeps the failure visible and described on the closed field and announces it', async () => {
     const wrapper = await mountBox({ options: [], loadFailed: true, describedby: 'picker-help' })
     const error = wrapper.get('.ui-combobox__error')
-    expect(error.text()).toBe('Could not load options')
+    expect(error.get('.ui-message-lines__message').text()).toBe('Could not load options')
     expect(wrapper.get('.ui-combobox__trigger').attributes('aria-describedby')).toBe(`picker-help ${error.attributes('id')}`)
     expect(wrapper.get('.ui-combobox__live').text()).toBe('Could not load options')
+  })
+
+  it('shows the technical segment of the failure next to its message', async () => {
+    const wrapper = await mountBox({ options: [], loadFailed: true, loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] } })
+    expect(wrapper.get('.ui-combobox__error .ui-message-lines__message').text()).toBe('The server did not answer.')
+    expect(wrapper.get('.ui-combobox__error .ui-message-lines__technical').text()).toContain('Error ID r-17')
+  })
+
+  it('asks for a new load from the failure line and from the open list', async () => {
+    const wrapper = await mountBox({ options: [], loadFailed: true })
+    await wrapper.get('.ui-combobox__retry').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+    await wrapper.get('.ui-combobox__trigger').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__note-row button')).not.toBeNull())
+    document.body.querySelector<HTMLElement>('.ui-combobox__note-row button')?.click()
+    expect(wrapper.emitted('retry')).toHaveLength(2)
+  })
+
+  it('announces an empty result once the list is open, and loading while it loads', async () => {
+    const wrapper = await mountBox({ options: [], loading: true })
+    expect(wrapper.get('.ui-combobox__live').text()).toBe('')
+    await wrapper.get('.ui-combobox__trigger').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('.ui-combobox__live').text()).toBe('Loading…'))
+    await wrapper.setProps({ loading: false })
+    await vi.waitFor(() => expect(wrapper.get('.ui-combobox__live').text()).toBe('No results'))
   })
 
   it('shows no failure line without a failure', async () => {
@@ -343,5 +368,19 @@ describe('KestrelUiCombobox multiple selection', () => {
     await press('ArrowDown')
     await press('Enter')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['development']])
+  })
+})
+
+describe('KestrelUiCombobox active option', () => {
+  const list = () => document.body.querySelector('.ui-combobox__list')
+
+  it('marks the list as keyboard driven after an arrow key and not after the pointer moves', async () => {
+    await mountOpen()
+    expect(list()?.classList.contains('is-keyboard')).toBe(false)
+    await press('ArrowDown')
+    expect(list()?.classList.contains('is-keyboard')).toBe(true)
+    items()[0]?.dispatchEvent(new Event('pointermove', { bubbles: true }))
+    await nextTick()
+    expect(list()?.classList.contains('is-keyboard')).toBe(false)
   })
 })

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, useId } from 'vue'
 import UiBadge from './Badge.vue'
+import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import ComboboxList from './ComboboxList.vue'
 import { PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import type { FieldOption } from '../../utils/field-component'
+import type { DisplayText } from '../../utils/display-text'
 import { reorder } from '../../utils/reorder'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { noticeIcon } from '../../utils/notice-icon'
@@ -18,6 +20,7 @@ const props = withDefaults(
     multiple?: boolean
     loading?: boolean
     loadFailed?: boolean
+    loadError?: DisplayText | null
     placeholder?: string
     disabled?: boolean
     inputId?: string
@@ -31,7 +34,7 @@ const props = withDefaults(
 )
 
 const model = defineModel<string | string[] | null>()
-const emit = defineEmits<{ search: [term: string] }>()
+const emit = defineEmits<{ search: [term: string]; retry: [] }>()
 
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
@@ -89,8 +92,14 @@ function removeChip(id: string) {
 const chips = ref<HTMLElement | null>(null)
 const liveMessage = ref('')
 
-watch(() => props.loadFailed, (failed) => {
-  if (failed) liveMessage.value = t('combobox.load_failed')
+const listStatus = computed(() => {
+  if (props.loadFailed) return t('combobox.load_failed')
+  if (!open.value) return ''
+  if (props.loading) return t('combobox.loading')
+  return props.options.length === 0 ? t('combobox.no_results') : ''
+})
+watch(listStatus, (message) => {
+  if (message) liveMessage.value = message
 }, { immediate: true })
 
 function announceMove(label: string, to: number) {
@@ -219,11 +228,16 @@ function moveChip(from: number, to: number) {
           :count="chosen.length"
           @pick="pick"
           @clear="clear"
+          @retry="emit('retry')"
         />
       </PopoverContent>
     </PopoverPortal>
 
-    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error"><UiIcon :name="noticeIcon.error" :size="14" />{{ t('combobox.load_failed') }}</p>
+    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">
+      <UiIcon :name="noticeIcon.error" :size="14" />
+      <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
+      <UiButton type="button" size="sm" variant="secondary" class="ui-combobox__retry" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
+    </p>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </PopoverRoot>
 </template>

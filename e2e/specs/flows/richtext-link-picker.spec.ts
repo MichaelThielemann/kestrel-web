@@ -20,6 +20,9 @@ test("the internal link picker keeps the chosen record readable next to its stat
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
 
   await expect(record).toContainText("Unveröffentlichter Entwurf");
+  await expect(record.locator(".ui-combobox__hint")).toBeVisible();
+  const valueWidth = await record.locator(".ui-combobox__value").evaluate((element) => element.getBoundingClientRect().width);
+  expect(valueWidth).toBeGreaterThanOrEqual(56);
   const anchor = page.locator(".ui-link-internal .ui-combobox__anchor");
   const fit = await anchor.evaluate((element) => {
     const box = element.getBoundingClientRect();

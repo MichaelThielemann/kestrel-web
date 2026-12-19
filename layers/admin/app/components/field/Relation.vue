@@ -46,7 +46,7 @@ const exclude = computed<ReadonlySet<string>>(() => {
   return new Set([id, ...descendantsOf(ownTree.nodes.value, id)])
 })
 
-const { options, selected, loading, error: loadFailed, onSearch } = useRecordOptions(collection, ids, locale, labelField, exclude)
+const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t } = useT()
 const viewOnly = useViewOnly()
 const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
@@ -73,6 +73,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :multiple="cfg.many"
         :loading="loading"
         :load-failed="loadFailed"
+        :load-error="loadError"
         :disabled="disabled"
         :placeholder="t('field.relation.placeholder')"
         :input-id="f.id"
@@ -80,6 +81,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :describedby="f['aria-describedby']"
         :required="f.required"
         @search="onSearch"
+        @retry="retry"
       />
     </template>
   </UiField>

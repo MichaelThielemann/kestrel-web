@@ -18,7 +18,7 @@ const props = defineProps<{
   count: number
 }>()
 
-const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: [] }>()
+const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
 
 const { t } = useT()
 const uid = useId()
@@ -31,6 +31,7 @@ const optionId = (value: string) => ids.value.get(value)
 const note = computed(() => (props.loading ? t('combobox.loading') : props.loadFailed ? t('combobox.load_failed') : !props.options.length ? t('combobox.no_results') : null))
 
 const activeValue = ref<string | null>(null)
+const viaKeyboard = ref(false)
 const search = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 
@@ -44,6 +45,7 @@ watch(flat, () => {
 
 function move(step: number) {
   if (!flat.value.length) return
+  viaKeyboard.value = true
   const at = flat.value.findIndex((o) => o.value === activeValue.value)
   const next = (at === -1 ? (step > 0 ? 0 : flat.value.length - 1) : at + step + flat.value.length) % flat.value.length
   activeValue.value = flat.value[next]?.value ?? null
@@ -87,8 +89,12 @@ defineExpose({ focus: () => search.value?.focus() })
         @keydown="onKeydown"
       >
     </div>
-    <div :id="listId" ref="list" class="ui-combobox__list" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="t('combobox.options')">
-      <p v-if="note" class="ui-combobox__note" :class="{ 'ui-combobox__note--error': loadFailed && !loading }" role="presentation">{{ note }}</p>
+    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="t('combobox.options')">
+      <div v-if="loadFailed && !loading" class="ui-combobox__note-row" role="presentation">
+        <p class="ui-combobox__note ui-combobox__note--error">{{ note }}</p>
+        <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
+      </div>
+      <p v-else-if="note" class="ui-combobox__note" role="presentation">{{ note }}</p>
       <template v-else>
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
           <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>
@@ -103,7 +109,7 @@ defineExpose({ focus: () => search.value?.focus() })
             :aria-label="o.hint ? `${o.label} ${o.hint}` : undefined"
             :data-active="activeValue === o.value || undefined"
             :data-state="chosen.includes(o.value) ? 'checked' : 'unchecked'"
-            @pointermove="activeValue = o.value"
+            @pointermove="activeValue = o.value; viaKeyboard = false"
             @mousedown.prevent
             @click="emit('pick', o.value)"
           >

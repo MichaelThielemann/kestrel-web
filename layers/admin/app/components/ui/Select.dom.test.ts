@@ -217,3 +217,16 @@ describe('UiSelect keyboard, the same as a native select', () => {
     wrapper.unmount()
   })
 })
+
+describe('KestrelUiSelect ring on the highlighted option', () => {
+  const content = () => document.body.querySelector('.ui-select__content')
+
+  it('shows for a list opened with the keyboard and goes away when the pointer moves', async () => {
+    const { trigger } = await mountSelect('posts')
+    await openWithKeyboard(trigger.element)
+    expect(content()?.classList.contains('is-keyboard')).toBe(true)
+    content()?.dispatchEvent(new Event('pointermove', { bubbles: true }))
+    await nextTick()
+    expect(content()?.classList.contains('is-keyboard')).toBe(false)
+  })
+})

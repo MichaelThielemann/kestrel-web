@@ -3,6 +3,8 @@ import type { Ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import { sharedRecordList, type ListedRecord } from '../utils/record-lists'
 import type { FieldOption } from '../utils/field-component'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { statusHint } from '../utils/workflow-status'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -41,6 +43,7 @@ export function useRecordOptions(
   const options = computed(() => (term.value ? all.value.filter((o) => o.label.toLowerCase().includes(term.value)) : all.value))
   const loading = ref(false)
   const error = ref(false)
+  const errorText = ref<DisplayText | null>(null)
   const cache = computed(() => new Map([...loaded.value, ...fetchedDocs.value.map(toOption)].map((o) => [o.value, o])))
 
   const pending = ref<ReadonlySet<string>>(new Set())
@@ -138,6 +141,7 @@ export function useRecordOptions(
     const current = ++run
     loading.value = true
     error.value = false
+    errorText.value = null
     requested = new Set()
     pending.value = new Set()
     notLoaded.value = new Set()
@@ -158,10 +162,11 @@ export function useRecordOptions(
         const primary = new Map(primaryDocs.map((doc) => [doc.id, rawLabel(doc) ?? '']))
         loadedDocs.value = docs.map((doc) => ({ value: doc.id, label: labelOf(doc, primary), doc }))
         term.value = ''
-      } catch {
+      } catch (e) {
         if (current === run) {
           loadedDocs.value = []
           error.value = true
+          errorText.value = apiErrorDisplay(t, e, t('combobox.load_failed'))
         }
       }
     } else {
@@ -194,5 +199,9 @@ export function useRecordOptions(
     term.value = value.trim().toLowerCase()
   }
 
-  return { options, selected, loading, error, onSearch }
+  function retry() {
+    if (collection.value) void load(collection.value)
+  }
+
+  return { options, selected, loading, error, errorText, onSearch, retry }
 }
