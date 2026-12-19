@@ -31,7 +31,9 @@ export async function selectOptionLabels(trigger: Element): Promise<string[]> {
 /** Chooses the option with this label the way a keyboard user does: move onto it, press Enter. */
 export async function chooseOption(trigger: Element, label: string): Promise<void> {
   await openSelect(trigger)
-  const target = optionElements().find((el) => el.textContent?.trim() === label)
+  const find = () => optionElements().find((el) => el.textContent?.trim() === label)
+  await vi.waitFor(() => expect(find(), `no option "${label}"`).toBeDefined())
+  const target = find()
   if (!target) throw new Error(`no option "${label}"`)
   target.focus()
   await key(target, 'Enter')
