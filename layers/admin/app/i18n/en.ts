@@ -1701,6 +1701,7 @@ export const en = {
   'images.pruneOrphans': 'Remove orphaned',
   'images.pruneConfirm_one': 'Remove {variants} for the orphaned size: {sizes}?',
   'images.pruneConfirm_other': 'Remove {variants} for the orphaned sizes: {sizes}?',
+  'images.prunePublishedLoss': 'Published pages that show images in these sizes lose those image versions: the files are deleted from the site and those pages can show a broken image in their place. This cannot be undone.',
   'images.pruneDone': 'Orphaned variants removed.',
   'images.pruneFailed': 'Removing orphaned variants failed.',
   'images.registryMissing_one': '{count} declared size not yet registered — synchronize to register it.',

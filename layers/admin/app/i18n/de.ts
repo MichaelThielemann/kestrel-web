@@ -1703,6 +1703,7 @@ export const de: Record<CatalogKey, string> = {
   'images.pruneOrphans': 'Verwaiste entfernen',
   'images.pruneConfirm_one': '{variants} für die verwaiste Größe entfernen: {sizes}?',
   'images.pruneConfirm_other': '{variants} für die verwaisten Größen entfernen: {sizes}?',
+  'images.prunePublishedLoss': 'Veröffentlichte Seiten, die Bilder in diesen Größen zeigen, verlieren diese Bildversionen: Die Dateien werden von der Website gelöscht und diese Seiten können an ihrer Stelle ein fehlendes Bild zeigen. Das lässt sich nicht rückgängig machen.',
   'images.pruneDone': 'Verwaiste Varianten entfernt.',
   'images.pruneFailed': 'Entfernen der verwaisten Varianten fehlgeschlagen.',
   'images.registryMissing_one': '{count} deklarierte Größe noch nicht registriert — mit „Synchronisieren" registrieren.',

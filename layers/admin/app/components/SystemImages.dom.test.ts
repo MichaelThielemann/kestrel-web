@@ -164,6 +164,25 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
+  it('warns before removing orphaned sizes that published pages lose those image versions', async () => {
+    const orphaned: ImagesStatus = { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
+    const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => prunable }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => orphaned }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+    const remove = wrapper.findAll('button').find((button) => button.text() === en['images.pruneOrphans'])
+    if (!remove) throw new Error('expected the remove button')
+    await remove.trigger('click')
+
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    const dialog = document.querySelector('.ui-dialog__content')
+    expect(dialog?.textContent).toContain(en['images.pruneConfirm_one'].replace('{variants}', en['images.variantFiles_other'].replace('{n}', '4')).replace('{sizes}', 'banner-old'))
+    expect(dialog?.querySelector('[role="alert"]')?.textContent).toContain(en['images.prunePublishedLoss'])
+    wrapper.unmount()
+  })
+
   it('shows whether a size is in use as a pill with a dot in every row', async () => {
     const row = { width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, variants: { done: 4, pending: 0, error: 0, failed: 0 } } as const
     const sized: ImagesStatus = { ...status, sizes: [{ ...row, name: 'banner', used: true }, { ...row, name: 'banner-old', used: false }] }

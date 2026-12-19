@@ -250,14 +250,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       </template>
     </KestrelUiDialog>
 
-    <KestrelUiDialog :open="pruneTarget !== null" :title="t('images.pruneOrphans')" @update:open="(v) => { if (!v) closePrune() }">
-      <p v-if="pruneTarget">{{ t(`images.pruneConfirm_${pluralRule(lang, pruneTarget.sizes.length)}`, { sizes: pruneTarget.sizes.join(', '), variants: variantFiles(pruneTarget.variants) }) }}</p>
-      <KestrelUiAlert v-if="pruneError" variant="error"><KestrelUiMessageLines :text="pruneError" /></KestrelUiAlert>
-      <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="pruneBusy" @click="closePrune">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger-primary" :loading="pruneBusy" @click="onConfirmPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
-      </template>
-    </KestrelUiDialog>
+    <KestrelSystemImagesPruneDialog :target="pruneTarget" :busy="pruneBusy" :error="pruneError" @close="closePrune" @confirm="onConfirmPrune" />
   </section>
 </template>
 

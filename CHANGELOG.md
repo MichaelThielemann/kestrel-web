@@ -1092,6 +1092,9 @@
   the same, with the row's or tile's own copy button, and so does the password dialog. The crop editor and the restore
   notice set the technical line of a timed-out atomic group apart as well; their other failures keep the error id in
   brackets.
+- System, Images, "Remove orphaned" warns in its confirmation that published pages showing images in those sizes
+  lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a page can
+  show a broken image in their place.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
