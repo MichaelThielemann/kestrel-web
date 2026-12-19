@@ -30,12 +30,35 @@ const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? bl
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
 const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
-const placeName = (el: unknown): void => {
-  if (!(el instanceof HTMLElement) || !el.parentElement) return
+const nameEls = new Map<string, HTMLElement>()
+let nameObserver: ResizeObserver | null = null
+const placeNameEl = (el: HTMLElement): void => {
+  if (!el.parentElement) return
   const top = el.parentElement.getBoundingClientRect().top + window.scrollY
   if (top < el.offsetHeight) el.dataset.inside = ''
   else delete el.dataset.inside
 }
+const placeName = (id: string, el: unknown): void => {
+  const previous = nameEls.get(id)
+  if (previous) nameObserver?.unobserve(previous)
+  if (!(el instanceof HTMLElement)) {
+    nameEls.delete(id)
+    return
+  }
+  nameEls.set(id, el)
+  placeNameEl(el)
+  if (typeof ResizeObserver === 'undefined') return
+  if (!nameObserver) {
+    nameObserver = new ResizeObserver(() => nameEls.forEach(placeNameEl))
+    nameObserver.observe(document.documentElement)
+  }
+  nameObserver.observe(el)
+}
+onUnmounted(() => {
+  nameObserver?.disconnect()
+  nameObserver = null
+  nameEls.clear()
+})
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
 }
@@ -67,7 +90,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
-    <span v-if="isSelected(node) && selectedLabel" :ref="placeName" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
+    <span v-if="isSelected(node) && selectedLabel" :ref="(el) => placeName(node.id ?? String(i), el)" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">

@@ -214,8 +214,8 @@
 - The `kestrel-preview:selected` message carries an optional `label`, and `KestrelBlockPreview`,
   `KestrelBlocksPreviewPane` and `KestrelBlockRenderer` take `selectedLabel`: the preview page draws it as a tab with
   the block's type name at the top-left corner of the selection frame (`.block-marker__name`, `aria-hidden`).
-  `KestrelBlockPreviewBar` is the preview toolbar. The admin strings `preview.device.free` and `preview.sizeLabel`
-  name the free size and write the width with the scale.
+  `KestrelBlockPreviewBar` is the preview toolbar. The admin strings `preview.device.free`, `preview.sizeLabel` and
+  `preview.scaleLabel` name the free size and write the width with the scale, or the scale alone.
 - `KestrelBlockAlias` (`alias`, `disabled`, event `update`) is the alias of a block as a section the inspector folds
   away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
   `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
@@ -757,7 +757,7 @@
   that it cannot be hidden again. A reader who may not write still sees the visibility as text. The alias is a folded
   section whose input is named by the toggle and which opens by itself when the server refuses the alias. The admin string
   `blocks.inspectorHide` names the toggle. The classes `.block-fields__switch*` and `.block-fields__visibility` are
-  gone. While a block is dragged in the tree, its copy is offset and half transparent, so the drop line shows.
+  gone. While a block is dragged in the tree, its copy is offset below the pointer, so the drop line shows.
 - The info button after a field label stays on the line of the label's last word instead of wrapping alone,
   and long German label words hyphenate only when they have ten characters or more.
 - While a block row is dragged in the block tree, no drop line is drawn at its own place, where it ran through the text

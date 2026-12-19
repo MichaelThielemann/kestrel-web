@@ -52,31 +52,30 @@ function holdsBlock(blocks: BlockRow[], id: string): boolean {
   return blocks.some((block) => block.id === id || Object.values(block.slots ?? {}).some((children) => Array.isArray(children) && holdsBlock(boundaryCast<BlockRow[]>(children, 'json'), id)))
 }
 
-function aliasRefusals(failure: SaveFailure, collection: string): [string, string][] {
-  const out: [string, string][] = []
-  for (const problem of schemaProblemsOf(failure, `${collection}.${BLOCK_ALIASES_FIELD}`) ?? []) {
-    const id = problem.path.split(/[./]/).filter(Boolean).at(-1)
-    if (id) out.push([id, problem.message])
-  }
-  for (const entry of failure.details?.fields ?? []) {
-    const id = typeof entry?.field === 'string' ? new RegExp(`^${BLOCK_ALIASES_FIELD}[./][^./]+[./](.+)$`).exec(entry.field)?.[1] : undefined
-    if (id && typeof entry.message === 'string') out.push([id, entry.message])
-  }
-  return out
+function aliasRefusals(failure: SaveFailure, collection: string): { blockId: string | undefined, message: string }[] {
+  return (schemaProblemsOf(failure, `${collection}.${BLOCK_ALIASES_FIELD}`) ?? []).map((problem) => ({
+    blockId: problem.path.split(/[./]/).filter(Boolean).at(-1),
+    message: problem.message,
+  }))
 }
 
 function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
   if (!form.fieldKeys().includes(BLOCK_ALIASES_FIELD)) return false
+  const refusals = aliasRefusals(failure, form.collection)
   const map: BlockErrors = new Map()
-  for (const [blockId, message] of aliasRefusals(failure, form.collection)) {
-    if (!holdsBlock(form.blocks(), blockId)) continue
+  let unmapped = refusals.length === 0
+  for (const { blockId, message } of refusals) {
+    if (!blockId || !holdsBlock(form.blocks(), blockId)) {
+      unmapped = true
+      continue
+    }
     const list = map.get(blockId) ?? []
     list.push({ message: humanizeSchemaMessage(t, lang, serverDetail(message)), alias: true })
     map.set(blockId, list)
   }
-  if (!map.size) return false
+  if (map.size) form.setBlockErrors(map)
+  if (unmapped || !map.size) return false
 
-  form.setBlockErrors(map)
   form.setFormError(blocksProblemText(t, lang, map.size))
   return true
 }

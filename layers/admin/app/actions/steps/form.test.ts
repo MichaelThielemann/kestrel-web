@@ -566,15 +566,18 @@ describe('formMapErrors on a refused block alias', () => {
     expect(state.fieldErrors).toEqual({})
   })
 
-  it('reads a field error named blockAliases.<locale>.<block id> the same way', () => {
-    const failure: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.b1', message: 'too long' }] } }
-    expect(aliasOf(runMapErrors(failure, fullAccessCapabilities, options))).toEqual({ b1: [{ alias: true, field: undefined }] })
+  it('hands the whole refusal to the generic form error when one of its problems names no block of the page', () => {
+    const failure: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', step: 'validate.check:pages.blockAliases', details: { problems: [{ path: '/de/b3', message: 'too long' }, { path: '/de', message: 'must be object' }] } }
+    const state = runMapErrors(failure, fullAccessCapabilities, options)
+    expect(aliasOf(state)).toEqual({ b3: [{ alias: true, field: undefined }] })
+    expect(state.formError).not.toBe('')
+    expect(state.fieldErrors.blockAliases).toBeDefined()
   })
 
   it('leaves a refusal naming no block of the page, or a collection without block aliases, alone', () => {
-    const unknown: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.zz', message: 'too long' }] } }
+    const unknown: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', step: 'validate.check:pages.blockAliases', details: { problems: [{ path: '/de/zz', message: 'too long' }] } }
     expect(runMapErrors(unknown, fullAccessCapabilities, options).blockErrors).toBeUndefined()
-    const known: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'blockAliases.de.b1', message: 'too long' }] } }
+    const known: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', step: 'validate.check:pages.blockAliases', details: { problems: [{ path: '/de/b1', message: 'too long' }] } }
     expect(runMapErrors(known, fullAccessCapabilities, { blocks, blocksField: 'body' }).blockErrors).toBeUndefined()
   })
 })

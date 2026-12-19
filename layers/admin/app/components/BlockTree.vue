@@ -365,7 +365,6 @@ function onKeydown(event: KeyboardEvent): void {
         border-color: var(--k-accent);
         background: var(--k-bg-surface);
         box-shadow: var(--k-shadow-drag);
-        opacity: 0.6;
         cursor: grabbing;
       }
     }
