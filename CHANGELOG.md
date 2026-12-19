@@ -1113,8 +1113,8 @@
   brackets.
 - System, Images, "Remove orphaned" warns in its confirmation that published pages showing images in those sizes
   lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a page can
-  show a broken image in their place. The dialog names up to six sizes (five and a count of the rest beyond that),
-  stays open while the removal runs, and shows a failure in the dialog only, without a toast beside it.
+  show a broken image in their place. The dialog names every size it removes, stays open while
+  the removal runs, and shows a failure in the dialog only, without a toast beside it.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
   the times of the live and failure tables show the absolute time as visible second line.
@@ -2011,8 +2011,8 @@
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
   becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.
 - Admin strings: `images.pruneConfirm_one` / `images.pruneConfirm_other` take `{n}` and `{variants}` and no longer
-  `{sizes}`; the sizes come from the new `images.pruneSizes_one` / `images.pruneSizes_other` and
-  `images.pruneMoreSizes`. An override of these keys in `shared/admin-i18n.ts` has to follow.
+  `{sizes}`; `images.pruneSizes_one` / `images.pruneSizes_other` label the list of sizes, and `images.pruneBusy` labels
+  the button while it runs. An override of these keys in `shared/admin-i18n.ts` has to follow.
 - Code that reads one of the admin API types listed under Breaking checks what the type no longer promises:
   `identity.claims.username` may be absent, `BrokenLink.ok` and the `checkedAt` of a broken reference or link may
   be `null`, `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent, and so may

@@ -8,19 +8,10 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
 
 const { t } = useT()
 
-const SHOWN_SIZES = 6
-
 const count = computed(() => props.target?.sizes.length ?? 0)
 const question = computed(() => props.target
   ? t(count.value === 1 ? 'images.pruneConfirm_one' : 'images.pruneConfirm_other', { n: count.value, variants: props.target.variants })
   : '')
-const sizeList = computed(() => {
-  const sizes = props.target?.sizes ?? []
-  const shown = sizes.length > SHOWN_SIZES ? sizes.slice(0, SHOWN_SIZES - 1) : sizes
-  const rest = sizes.length - shown.length
-  const names = shown.join(', ')
-  return rest > 0 ? `${names} ${t('images.pruneMoreSizes', { n: rest })}` : names
-})
 
 function onOpenChange(open: boolean) {
   if (!open && !props.busy) emit('close')
@@ -30,13 +21,16 @@ function onOpenChange(open: boolean) {
 <template>
   <KestrelUiDialog :open="target !== null" :title="t('images.pruneOrphans')" :description="question" :locked="busy" @update:open="onOpenChange">
     <div v-if="target" class="ui-dialog__stack">
-      <p class="prune-dialog__sizes">{{ t(count === 1 ? 'images.pruneSizes_one' : 'images.pruneSizes_other', { sizes: sizeList }) }}</p>
+      <p class="prune-dialog__sizes">
+        {{ t(count === 1 ? 'images.pruneSizes_one' : 'images.pruneSizes_other') }}
+        <template v-for="(size, i) in target.sizes" :key="size"><span class="prune-dialog__size">{{ size }}{{ i < target.sizes.length - 1 ? ',' : '' }}</span>{{ ' ' }}</template>
+      </p>
       <KestrelUiAlert variant="warning" live="off">{{ t('images.prunePublishedLoss') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('confirm')">{{ t('images.pruneOrphans') }}</KestrelUiButton>
+      <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('confirm')">{{ busy ? t('images.pruneBusy') : t('images.pruneOrphans') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -47,6 +41,11 @@ function onOpenChange(open: boolean) {
 #{$root} {
   .prune-dialog__sizes {
     margin: 0;
+  }
+
+  .prune-dialog__size {
+    display: inline-block;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
   }
 }

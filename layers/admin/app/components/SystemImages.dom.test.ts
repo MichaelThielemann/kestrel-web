@@ -181,12 +181,12 @@ describe('SystemImages retry of failed variants', () => {
     const dialog = document.querySelector('.ui-dialog__content')
     const describedBy = dialog?.getAttribute('aria-describedby') ?? ''
     expect(document.getElementById(describedBy)?.textContent).toBe(en['images.pruneConfirm_one'].replace('{variants}', '4'))
-    expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent).toBe('Size: banner-old')
+    expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Size: banner-old')
     expect(dialog?.querySelector('[role="note"]')?.textContent).toContain(en['images.prunePublishedLoss'])
     wrapper.unmount()
   })
 
-  it('names the first orphaned sizes and counts the rest when there are many', async () => {
+  it('names every orphaned size, each as a unit of its own, when there are many', async () => {
     const sizes = ['a-1', 'a-2', 'a-3', 'a-4', 'a-5', 'a-6', 'a-7', 'a-8']
     const orphaned: ImagesStatus = { ...status, orphaned: { sizes, variants: 30 } }
     const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
@@ -200,7 +200,8 @@ describe('SystemImages retry of failed variants', () => {
     await remove.trigger('click')
 
     await vi.waitFor(() => expect(document.querySelector('.prune-dialog__sizes')).not.toBeNull())
-    expect(document.querySelector('.prune-dialog__sizes')?.textContent).toBe('Sizes: a-1, a-2, a-3, a-4, a-5 +3 more')
+    expect(document.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Sizes: a-1, a-2, a-3, a-4, a-5, a-6, a-7, a-8')
+    expect([...document.querySelectorAll('.prune-dialog__size')].map((size) => size.textContent?.replace(/,$/, ''))).toEqual(sizes)
     wrapper.unmount()
   })
 
