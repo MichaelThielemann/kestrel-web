@@ -63,5 +63,6 @@ test("while the internal link panel is open behind Mehr, the menu button shows a
   await page.getByRole("menuitemcheckbox", { name: "Interner Link" }).click();
   await expect(page.locator(".ui-rt-toolbar__link-title")).toHaveText("Interner Link");
   await expect(more).toHaveClass(/rt-on/);
-  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(more).not.toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("group", { name: "Interner Link" })).toBeVisible();
 });

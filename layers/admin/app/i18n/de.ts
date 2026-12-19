@@ -942,6 +942,7 @@ export const de: Record<CatalogKey, string> = {
   'richtext.blockType': 'Blocktyp',
   'richtext.link': 'Link',
   'richtext.linkInternal': 'Interner Link',
+  'richtext.linkInternalOpened': 'Bereich für interne Links geöffnet',
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link-URL',
   'richtext.apply': 'Übernehmen',

@@ -240,8 +240,10 @@ export type { TabListItem } from '../../utils/tab-list'
           :style="{ insetInlineStart: `${moreOffset}px` }"
         >
           <span class="ui-tabs__more-face">
-            <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
-            <KestrelUiIcon name="chevron-down" :size="16" />
+            <span class="ui-tabs__more-fit">
+              <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
+              <KestrelUiIcon name="chevron-down" :size="16" />
+            </span>
           </span>
           <span class="ui-tabs__more-reserve" aria-hidden="true">{{ t('tabs.more') }}</span>
         </button>
@@ -395,8 +397,16 @@ export type { TabListItem } from '../../utils/tab-list'
     }
 
     &[data-current] {
-      border-block-end-color: var(--k-accent);
       font-weight: var(--k-weight-semibold);
+
+      .ui-tabs__more-fit::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: calc(-1 * var(--k-line-strong));
+        block-size: var(--k-line-strong);
+        background: var(--k-accent);
+      }
     }
 
     &[data-idle] {
@@ -416,10 +426,18 @@ export type { TabListItem } from '../../utils/tab-list'
 
   .ui-tabs__more-face {
     display: flex;
-    align-items: center;
-    gap: var(--k-space-4);
+    align-items: stretch;
     inline-size: 0;
     min-inline-size: 100%;
+  }
+
+  .ui-tabs__more-fit {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--k-space-4);
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .ui-tabs__more-label {

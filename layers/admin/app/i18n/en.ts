@@ -940,6 +940,7 @@ export const en = {
   'richtext.blockType': 'Block type',
   'richtext.link': 'Link',
   'richtext.linkInternal': 'Internal link',
+  'richtext.linkInternalOpened': 'Internal link panel opened',
   'richtext.urlPlaceholder': 'https://…',
   'richtext.linkUrl': 'Link URL',
   'richtext.apply': 'Apply',

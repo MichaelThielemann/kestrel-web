@@ -96,6 +96,8 @@ const pickCollection = ref<string | null>(null)
 const pickRecordId = ref<string | null>(null)
 const linkPanelId = useId()
 const internalPanelId = useId()
+const internalTitleId = useId()
+const announcement = ref('')
 const linkPanel = ref<HTMLElement | null>(null)
 const internalPanel = ref<HTMLElement | null>(null)
 
@@ -218,7 +220,6 @@ const overflowItems = computed(() => items.value.filter((item) => hiddenSet.valu
 const moreActive = computed(() => overflowItems.value.some((item) => item.expanded === true))
 const blockLabel = computed(() => BLOCK_OPTIONS.value.find((option) => option.value === blockValue.value)?.label ?? '')
 const blockCut = ref(false)
-const blockShort = computed(() => (blockValue.value === 'p' ? BLOCK_OPTIONS.value[0]!.label : blockValue.value.toUpperCase()))
 const { target: portalTarget } = useAdminPortal()
 let observer: ResizeObserver | null = null
 let chosenFromMenu = false
@@ -237,7 +238,7 @@ function fit() {
     const box = item.getBoundingClientRect()
     return { id: item.dataset.item ?? '', right: rtl ? origin.right - box.left : box.right - origin.left }
   })
-  const shown = blockBox.value?.querySelector<HTMLElement>('.ui-rt-toolbar__block-value > span')
+  const shown = blockBox.value?.querySelector<HTMLElement>('.ui-select__value')
   blockCut.value = shown ? shown.scrollWidth > shown.clientWidth : false
   const next = hiddenFromRow(boxes, room, unit + gap)
   if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
@@ -260,6 +261,8 @@ onUnmounted(() => {
   observer?.disconnect()
   observer = null
 })
+const stopAnnounce = watch(linkInternalOpen, (open) => { announcement.value = open ? t('richtext.linkInternalOpened') : '' })
+onUnmounted(stopAnnounce)
 const stopFit = watch(() => [items.value.map((item) => item.key).join(), blockValue.value], async () => {
   await nextTick()
   fit()
@@ -290,7 +293,6 @@ function onMenuClosed(event: Event) {
           :disabled="disabled"
           @update:model-value="onBlock"
         />
-        <span class="ui-rt-toolbar__block-value" aria-hidden="true"><span>{{ blockShort }}</span></span>
       </span>
       <template #content>{{ blockLabel }}</template>
       </UiTooltip>
@@ -315,7 +317,7 @@ function onMenuClosed(event: Event) {
 
       <DropdownMenuRoot v-if="overflowItems.length > 0">
         <DropdownMenuTrigger as-child>
-          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-expanded="moreActive ? 'true' : undefined" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
+          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
             <UiIcon name="more-horizontal" :size="16" />
           </button>
         </DropdownMenuTrigger>
@@ -337,6 +339,7 @@ function onMenuClosed(event: Event) {
       </DropdownMenuRoot>
     </div>
 
+    <p class="ui-rt-toolbar__live" role="status">{{ announcement }}</p>
     <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
       <UiTextInput
         v-model="linkUrl"
@@ -353,8 +356,8 @@ function onMenuClosed(event: Event) {
       <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
     </div>
 
-    <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" role="group" :aria-label="t('richtext.linkInternal')" @keydown.esc="closePanelOnEscape">
-      <p class="ui-rt-toolbar__link-title">{{ t('richtext.linkInternal') }}</p>
+    <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" role="group" :aria-labelledby="internalTitleId" @keydown.esc="closePanelOnEscape">
+      <p :id="internalTitleId" class="ui-rt-toolbar__link-title">{{ t('richtext.linkInternal') }}</p>
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
       <UiButton type="button" size="sm" variant="primary" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
       <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
@@ -390,43 +393,16 @@ function onMenuClosed(event: Event) {
       inline-size: calc(var(--k-space-24) * 3 + var(--k-space-20));
 
       .ui-select__field {
-        color: transparent;
         min-block-size: var(--k-h-control-sm);
-
-        option {
-          color: var(--k-text);
-        }
-
-        &:disabled + .ui-select__icon {
-          color: var(--k-disabled-text);
-        }
+        padding-inline: var(--k-space-6);
       }
-    }
 
-    &__block-value {
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--k-space-6) calc(var(--k-space-6) + var(--k-icon-sm));
-      display: flex;
-      align-items: center;
-      color: var(--k-text);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      pointer-events: none;
-      > span {
+      .ui-select__value {
+        min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-    }
-
-    &__block:has(select:disabled) .ui-rt-toolbar__block-value {
-      color: var(--k-disabled-text);
-    }
-
-    @media (forced-colors: active) {
-      &__block-value { display: none; }
-      &__block .ui-select__field { color: CanvasText; }
     }
 
     &__strip {
@@ -472,6 +448,10 @@ function onMenuClosed(event: Event) {
         flex: 1 1 100%;
         min-inline-size: 0;
       }
+    }
+
+    &__live {
+      @include mixins.sr-only;
     }
 
     &__link-title {

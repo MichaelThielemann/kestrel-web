@@ -177,7 +177,7 @@ onUnmounted(stopFit)
 
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
-      --admin-bar-reserve: calc(var(--admin-bar-primary, 14rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
+      --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
       display: grid;
       grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
       align-items: center;
@@ -212,6 +212,7 @@ onUnmounted(stopFit)
       .admin-bar__actions--fit {
         position: relative;
         display: flex;
+        flex-wrap: nowrap;
         flex: 1 1 0;
         align-items: center;
         justify-content: flex-end;
