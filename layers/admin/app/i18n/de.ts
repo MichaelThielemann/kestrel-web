@@ -1499,6 +1499,7 @@ export const de: Record<CatalogKey, string> = {
   'refs.referencedBy_one': 'Referenziert von einem Eintrag:',
   'refs.referencedBy_other': 'Referenziert von {n} Einträgen:',
   'refs.referencedByMore': '+ {n} weitere',
+  'refs.locales': 'Sprachen:',
   'refs.conflictAfterPrecheck': 'Inzwischen referenziert von — nicht gelöscht:',
 
   'nav.system': 'System',

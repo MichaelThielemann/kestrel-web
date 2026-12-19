@@ -796,8 +796,9 @@
   "About us DE, EN", from kestrel 7's `locales` of each referrer; a use in a field that is not localized holds in every
   language and shows none. Entries of one document are merged: their languages are joined, unless one of them holds
   in every language. A chip opens the document in the current content language when the use is there, else in its
-  first language. `ReferenceTo` carries the optional `locales`, and a `KestrelUiReferenceList` item the optional
-  `detail` shown after its label.
+  first language the site configures, else in the editor's default. Screen readers hear the languages after
+  "Languages:". `ReferenceTo` carries the optional `locales`, and a `KestrelUiReferenceList` item the optional
+  `detail` shown after its label and `detailLabel` read before it. New admin string: `refs.locales`.
 - System → Images names why a variant failed from kestrel 7's `code` of each failed variant: an original that cannot
   be read as an image, a render that took too long, content that does not match the image type, a render error, an
   empty result, a storage write that failed and a render that was begun too often each read as their own message in

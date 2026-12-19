@@ -42,9 +42,12 @@ export function referrerHref(ref: ReferenceTo, collections: readonly Pick<AdminC
   return `${single ? `/admin/${ref.type}` : referrerPath(ref)}${query}`
 }
 
-/** The locale a link to a referrer opens: `current` when the referrer uses the target there, else its first locale, else none. */
-export function referrerLocale(ref: ReferenceTo, current: string | undefined): string | undefined {
-  const locales = ref.locales ?? []
+/**
+ * The locale a link to a referrer opens: `current` when the referrer uses the target there, else its first locale
+ * among the `configured` content locales; none when it lists none of them, so the editor opens in its own default.
+ */
+export function referrerLocale(ref: ReferenceTo, current: string | undefined, configured: readonly string[]): string | undefined {
+  const locales = (ref.locales ?? []).filter((l) => configured.includes(l))
   return current !== undefined && locales.includes(current) ? current : locales[0]
 }
 

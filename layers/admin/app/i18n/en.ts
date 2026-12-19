@@ -1497,6 +1497,7 @@ export const en = {
   'refs.referencedBy_one': 'Referenced by one entry:',
   'refs.referencedBy_other': 'Referenced by {n} entries:',
   'refs.referencedByMore': '+ {n} more',
+  'refs.locales': 'Languages:',
   'refs.conflictAfterPrecheck': 'Referenced in the meantime — not deleted:',
 
   'nav.system': 'System',

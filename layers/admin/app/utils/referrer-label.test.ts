@@ -88,19 +88,26 @@ describe('isMountReferrer', () => {
 
 describe('referrerLocale', () => {
   const ref = { type: 'pages', id: 'p1', field: 'body', locales: ['de', 'fr'] }
+  const configured = ['en', 'de', 'fr']
 
   it('opens the current content locale when the referrer uses the target there', () => {
-    expect(referrerLocale(ref, 'fr')).toBe('fr')
+    expect(referrerLocale(ref, 'fr', configured)).toBe('fr')
   })
 
   it('opens the first locale of the referrer when the current one is not among them', () => {
-    expect(referrerLocale(ref, 'en')).toBe('de')
-    expect(referrerLocale(ref, undefined)).toBe('de')
+    expect(referrerLocale(ref, 'en', configured)).toBe('de')
+    expect(referrerLocale(ref, undefined, configured)).toBe('de')
+  })
+
+  it('skips a locale the site does not configure, and opens no particular locale when none of them is', () => {
+    expect(referrerLocale({ ...ref, locales: ['it', 'fr'] }, 'en', configured)).toBe('fr')
+    expect(referrerLocale({ ...ref, locales: ['it'] }, 'it', configured)).toBeUndefined()
+    expect(referrerLocale({ ...ref, locales: ['it', 'nl'] }, 'en', configured)).toBeUndefined()
   })
 
   it('opens no particular locale for a use in every locale or from a kestrel without locales', () => {
-    expect(referrerLocale({ ...ref, locales: [] }, 'de')).toBeUndefined()
-    expect(referrerLocale({ type: 'pages', id: 'p1', field: 'body' }, 'de')).toBeUndefined()
+    expect(referrerLocale({ ...ref, locales: [] }, 'de', configured)).toBeUndefined()
+    expect(referrerLocale({ type: 'pages', id: 'p1', field: 'body' }, 'de', configured)).toBeUndefined()
   })
 })
 

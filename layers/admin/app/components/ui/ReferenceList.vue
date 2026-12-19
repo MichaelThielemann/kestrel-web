@@ -9,6 +9,8 @@ export interface ReferenceListItem {
   icon?: string
   /** A short second text after the label, such as the locales of a use. */
   detail?: string
+  /** What screen readers hear before `detail`, so the link's name stays clear; not shown. */
+  detailLabel?: string
 }
 
 const props = defineProps<{
@@ -31,7 +33,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
       <NuxtLink :to="item.to" class="ui-reference-list__chip">
         <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
-        <span v-if="item.detail" class="ui-reference-list__detail">{{ item.detail }}</span>
+        <span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span>
       </NuxtLink>
     </li>
     <li v-if="hidden > 0" class="ui-reference-list__more">
@@ -113,6 +115,10 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     flex: none;
     color: var(--k-text-secondary);
     font-weight: var(--k-weight-regular);
+  }
+
+  .ui-reference-list__sr {
+    @include mixins.sr-only;
   }
 
   .ui-reference-list__more-tip {
