@@ -30,7 +30,7 @@ function onHistorySelect(value: string) {
   <div class="singleton-actions">
     <KestrelEditHistoryButtons v-if="canWrite && !isPhone" :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
     <span v-if="canWrite && !isPhone" class="singleton-actions__sep" aria-hidden="true" />
-    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" steady :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+    <KestrelEditorStatus v-if="canWrite" class="singleton-actions__ampel" steady compact :dirty="editor?.dirty ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
     <template v-if="canWrite">
       <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
         <KestrelUiButton

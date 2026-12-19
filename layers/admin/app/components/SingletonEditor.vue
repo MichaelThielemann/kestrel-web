@@ -34,6 +34,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       :form-id="EDITOR_FORM_ID"
       :locale-param="localeParam"
       :actions="false"
+      status-shown
     />
     <KestrelRedirectsAuto v-if="collection === 'redirects'" />
   </section>

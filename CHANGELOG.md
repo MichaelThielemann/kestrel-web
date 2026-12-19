@@ -753,8 +753,8 @@
   ago the record was saved in muted text ("Saved 2 min. ago"). The check mark shows only for a few seconds after a
   save, and a plain save no longer raises a "Saved" toast, since the header says it; a save that merged changes made
   elsewhere, or that created the record again, still raises its toast. The Save button carries a disk icon instead of
-  a check mark. `KestrelEditorStatus` takes a `savedAt` time; `KestrelCollectionEditor` with `actions` set keeps the
-  toast, as it has no header to show the state.
+  a check mark. `KestrelEditorStatus` takes a `savedAt` time; `KestrelCollectionEditor` takes `statusShown`, which a page
+  sets when its own header shows the state; without it the editor keeps the "Saved" toast.
 - The account is a round avatar at the end of the top bar on every admin page, with the menu (language, theme,
   password, account entries, sign out) opening below it, instead of an entry in the lower group of the rail. The
   rail's lower group keeps Insights, System and the collapse toggle. On a phone the avatar stays in the top bar next
@@ -1634,6 +1634,8 @@
 
 ### Upgrading
 
+- Admin strings: `blocks.moveUp`, `blocks.moveDown` and `blocks.moveHint` are gone; moving lives in the row menu
+  (`blocks.menuMoveUp` / `blocks.menuMoveDown`).
 - Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.
 - A record stored under 3.x with an empty required field in a block (for example a heading saved as `''`) cannot be
   saved, published or unpublished in the admin until the field is filled; the editor leads to the block. Records written

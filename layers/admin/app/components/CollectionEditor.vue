@@ -26,13 +26,13 @@ type EditorExposeSource = {
 
 const props = withDefaults(
 
-  defineProps<{ collection: string; id: string; localeParam?: string; actions?: boolean; formId?: string }>(),
+  defineProps<{ collection: string; id: string; localeParam?: string; actions?: boolean; formId?: string; statusShown?: boolean }>(),
   { actions: true },
 )
 const emit = defineEmits<{ saved: [record: unknown]; cancel: []; missing: [] }>()
 
 const { t } = useT()
-const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: !props.actions })
+const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: props.statusShown })
 
 const {
   formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,

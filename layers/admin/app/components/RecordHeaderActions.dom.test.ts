@@ -94,7 +94,7 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.find(`[aria-label="${en['revisions.open']}"]`).exists()).toBe(false)
     expect(wrapper.find(`[aria-label="${en['history.undo']}"]`).exists()).toBe(false)
     expect(wrapper.find(`[aria-label="${en['history.redo']}"]`).exists()).toBe(false)
-    expect(wrapper.text()).not.toContain(en['common.publish'])
+    expect(wrapper.findAll('button').some((el) => el.text() === en['common.publish'])).toBe(false)
 
     expect(wrapper.text()).toContain(en['common.cancel'])
     expect(wrapper.findAll('button').some((el) => el.text() === en['common.delete'])).toBe(false)

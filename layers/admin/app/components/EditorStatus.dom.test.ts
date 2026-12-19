@@ -313,10 +313,14 @@ describe('a steady save status', () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf' } })
     const word = wrapper.get('.editor-status__word')
     const ghosts = word.findAll('.editor-status__ghost')
-    expect(ghosts.map((ghost) => ghost.text()).slice(0, 3)).toEqual([
+    const ago = (time: string) => en['editorStatus.word.savedAgo'].replace('{time}', time)
+    const texts = ghosts.map((ghost) => ghost.text())
+    expect(texts.slice(0, 6)).toEqual([
       en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.saved'],
+      ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
     ])
-    expect(ghosts.length).toBeGreaterThan(3)
+    expect(texts).toHaveLength(7)
+    expect(texts[6]).toMatch(/^Saved on /)
     const pillGhosts = wrapper.findAll('.editor-status-pill .editor-status__ghost')
     expect(pillGhosts.map((ghost) => ghost.text())).toEqual([en['editorStatus.word.draft'], en['editorStatus.word.published']])
     expect([...ghosts, ...pillGhosts].every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)

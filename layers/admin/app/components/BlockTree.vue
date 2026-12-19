@@ -172,7 +172,7 @@ function onKeydown(event: KeyboardEvent): void {
           :direct-error="hasDirectError(block)"
           :nested-error="hasNestedError(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
-          :collapsible="hasChildBlocks(block)"
+          :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
           @select="ctx.ops.select(block.id)"
           @toggle="collapse.toggle(block.id)"

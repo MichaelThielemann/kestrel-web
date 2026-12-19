@@ -94,6 +94,10 @@ describe('BlockTree', () => {
       interpolate(en['blocks.addInto'], { slot: 'Content' }),
     ])
     expect(wrapper.find('[data-block-id="k1"] .block-tree__row .block-tree__add-btn').exists()).toBe(false)
+    const toggle = wrapper.get('[data-block-id="k1"] .block-tree__toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    await toggle.trigger('click')
+    expect(wrapper.find('.block-tree__group').exists()).toBe(false)
   })
 
   it('shows the icon the block definition names, and a grid icon for a block without one', async () => {
@@ -240,6 +244,16 @@ describe('BlockTree', () => {
     const down = first.find((item) => item.textContent === en['blocks.menuMoveDown'])!
     expect(up.hasAttribute('data-disabled') || up.getAttribute('aria-disabled') === 'true').toBe(true)
     expect(down.hasAttribute('data-disabled') || down.getAttribute('aria-disabled') === 'true').toBe(false)
+  })
+
+  it('disables Move down on the last block in its row menu', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const last = await rowMenu(wrapper, 2)
+    const up = last.find((item) => item.textContent === en['blocks.menuMoveUp'])!
+    const down = last.find((item) => item.textContent === en['blocks.menuMoveDown'])!
+    expect(down.hasAttribute('data-disabled') || down.getAttribute('aria-disabled') === 'true').toBe(true)
+    expect(up.hasAttribute('data-disabled') || up.getAttribute('aria-disabled') === 'true').toBe(false)
   })
 
   it('gives the "more actions" trigger an accessible name from the i18n table', async () => {

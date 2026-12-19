@@ -34,6 +34,8 @@ const props = defineProps<{
 
   steady?: boolean
 
+  compact?: boolean
+
   savedAt?: number | null
 }>()
 const { t } = useT()
@@ -81,7 +83,7 @@ const storedAt = computed(() => {
 const phone = useIsPhone()
 
 function savedWord(at: number | null, reference: number): string {
-  if (at === null || (props.steady && phone.value)) return t('editorStatus.word.saved')
+  if (at === null || (props.compact && phone.value)) return t('editorStatus.word.saved')
   const ago = savedAgo(at, reference, lang.value)
   if (ago.kind === 'moment') return t('editorStatus.word.savedMoment')
   if (ago.kind === 'ago') return t('editorStatus.word.savedAgo', { time: ago.text })

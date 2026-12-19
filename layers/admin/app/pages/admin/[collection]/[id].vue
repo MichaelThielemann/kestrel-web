@@ -257,7 +257,7 @@ async function confirmDeleteTranslation() {
       />
     </KestrelAdminBar>
     <Suspense>
-      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" @saved="onSaved" @missing="missing = true" />
+      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" status-shown @saved="onSaved" @missing="missing = true" />
       <template #fallback>
         <p class="record__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('editor.loading') }}</p>
       </template>

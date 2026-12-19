@@ -46,9 +46,12 @@ const isPhone = useIsPhone()
 const slots = useSlots()
 const name = computed(() => (props.excerpt ? `${props.label} – ${props.excerpt}` : props.label))
 
+const nameEl = ref<HTMLElement | null>(null)
+const nameClipped = useTruncated(nameEl, () => props.label)
 const excerptEl = ref<HTMLElement | null>(null)
 const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '')
 const tipLines = computed(() => [
+  nameClipped.value ? props.label : null,
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.nestedError ? t('blocks.invalid') : null,
 ].filter((line): line is string => !!line))
@@ -117,7 +120,7 @@ function onMenu(action: string): void {
         @click="emit('select')"
       >
         <KestrelUiIcon :name="icon" :size="16" class="block-tree__type-icon" />
-        <span class="block-tree__node-name">{{ label }}</span>
+        <span ref="nameEl" class="block-tree__node-name">{{ label }}</span>
         <span v-if="excerpt" ref="excerptEl" class="block-tree__node-excerpt">{{ excerpt }}</span>
         <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
@@ -165,7 +168,8 @@ function onMenu(action: string): void {
   .block-tree {
     &__row {
       --_indent: calc(var(--block-tree-depth, 0) * 16px);
-      --_reserve: 0px;
+      --_add: 0px;
+      --_more: 0px;
       position: relative;
       display: flex;
       align-items: center;
@@ -176,11 +180,16 @@ function onMenu(action: string): void {
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }
-    &__row:not(.block-tree__row--readonly) {
-      --_reserve: calc(var(--k-h-target-min) + var(--k-space-4));
-    }
     &__row--add:not(.block-tree__row--readonly) {
-      --_reserve: calc(2 * var(--k-h-target-min) + var(--k-space-4));
+      --_add: calc(2 * var(--k-h-target-min) + var(--k-space-4));
+    }
+    &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(:hover, :focus-within, .block-tree__row--touch) {
+      --_more: calc(var(--k-h-target-min) + var(--k-space-4));
+    }
+    @media (hover: none) {
+      &__row:not(.block-tree__row--readonly, .block-tree__row--add) {
+        --_more: calc(var(--k-h-target-min) + var(--k-space-4));
+      }
     }
 
     &__node-label {
@@ -191,7 +200,7 @@ function onMenu(action: string): void {
       flex: 1;
       min-width: 0;
       min-height: calc(var(--k-h-row) - 2 * var(--k-line));
-      padding: 0 var(--_reserve) 0 var(--k-space-2);
+      padding: 0 calc(var(--_add) + var(--_more)) 0 var(--k-space-2);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
@@ -235,25 +244,18 @@ function onMenu(action: string): void {
       color: var(--k-text-muted);
     }
 
-    &__node-label--hidden .block-tree__node-name,
-    &__node-label--hidden-parent .block-tree__node-name,
-    &__node-label--hidden .block-tree__type-icon,
-    &__node-label--hidden-parent .block-tree__type-icon {
+    &__node-label:is(.block-tree__node-label--hidden, .block-tree__node-label--hidden-parent) :is(.block-tree__node-name, .block-tree__type-icon) {
       color: var(--k-text-muted);
     }
 
     &__node-label--hidden-parent .block-tree__type-icon {
       opacity: 0.7;
     }
-
     &__node-label[aria-pressed='true'] .block-tree__node-name {
       color: var(--k-text);
     }
 
-    &__kept {
-      display: inline-flex;
-    }
-
+    &__kept,
     &__hidden {
       display: inline-flex;
       align-items: center;
@@ -270,7 +272,6 @@ function onMenu(action: string): void {
       display: block;
       overflow-wrap: anywhere;
     }
-
     &__node--error .block-tree__node-name {
       color: var(--k-danger-text);
     }
@@ -283,7 +284,7 @@ function onMenu(action: string): void {
       width: 6px;
       height: 6px;
       border-radius: var(--k-radius-full);
-      background: var(--k-text-secondary);
+      background: var(--k-danger-text);
     }
 
     &__handle {

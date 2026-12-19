@@ -179,7 +179,7 @@ describe('CollectionEditor', () => {
 
     const toast = useToast()
     const successesBefore = toast.items.filter((item) => item.type === 'success').length
-    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1', actions: false } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1', actions: false, statusShown: true } })
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
