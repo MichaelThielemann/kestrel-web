@@ -3,7 +3,7 @@ import { readBody } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
-import type { AdminSchema, ReplicationStatus, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
+import type { AdminSchema, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import type { VueWrapper } from '@vue/test-utils'
 import UiDatePicker from './ui/DatePicker.vue'
@@ -21,7 +21,7 @@ const schema: AdminSchema = {
   },
 }
 
-const status: ReplicationStatus = {
+const status: ReplicationStatusWithNote = {
   generation: '3',
   lineage: 1,
   shippedFrames: 42,

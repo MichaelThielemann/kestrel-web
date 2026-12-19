@@ -125,7 +125,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
     expect(objectField(refused.json, "error")).toBe(`media/${file} is referenced by pages/${id} (body)`);
 
     const preview = await call("GET", `/admin/references/to/media?ids=${file}`);
-    expect(objectField(preview.json, file)).toEqual([{ type: "pages", field: "body", id, via: "body" }]);
+    expect(objectField(preview.json, file)).toEqual([{ type: "pages", field: "body", id, via: "body", locales: ["de"] }]);
   });
 
   it("refuses for a multiple media field, a repeater and a block nested in a slot", async () => {

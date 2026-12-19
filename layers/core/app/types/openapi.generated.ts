@@ -913,7 +913,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status; `note` carries the same hint as the module health, null when there is none */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status; `note` carries the same hint as the module health, null when there is none; `notes` lists the same hints one by one, each with a stable code */
         get: operations["replicationStatus"];
         put?: never;
         post?: never;
@@ -4289,6 +4289,11 @@ export interface operations {
                         failed: {
                             recent: {
                                 attempts: number;
+                                /**
+                                 * @description the stable code of error; unknown for a row stored before codes were recorded
+                                 * @enum {string}
+                                 */
+                                code: "undecodable" | "render-timeout" | "content-mismatch" | "render-failed" | "empty-render" | "storage-write-failed" | "attempts-exhausted" | "unknown";
                                 error: string | null;
                                 mediaId: string;
                                 size: string;
@@ -7135,6 +7140,8 @@ export interface operations {
                         [key: string]: {
                             field: string;
                             id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
                             type: string;
                             /** @enum {string} */
                             via: "field" | "body";
@@ -7211,6 +7218,8 @@ export interface operations {
                     "application/json": {
                         field: string;
                         id: string;
+                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                        locales: string[];
                         type: string;
                         /** @enum {string} */
                         via: "field" | "body";
@@ -7287,6 +7296,8 @@ export interface operations {
                         [key: string]: {
                             field: string;
                             id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
                             type: string;
                             /** @enum {string} */
                             via: "field" | "body";
@@ -7363,6 +7374,8 @@ export interface operations {
                     "application/json": {
                         field: string;
                         id: string;
+                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                        locales: string[];
                         type: string;
                         /** @enum {string} */
                         via: "field" | "body";
@@ -7439,6 +7452,8 @@ export interface operations {
                         [key: string]: {
                             field: string;
                             id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
                             type: string;
                             /** @enum {string} */
                             via: "field" | "body";
@@ -7515,6 +7530,8 @@ export interface operations {
                     "application/json": {
                         field: string;
                         id: string;
+                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                        locales: string[];
                         type: string;
                         /** @enum {string} */
                         via: "field" | "body";
@@ -7825,6 +7842,11 @@ export interface operations {
                         lastSyncAt: number | null;
                         lineage: number;
                         note: string | null;
+                        notes: {
+                            /** @enum {string} */
+                            code: "restore-prepared" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-heartbeat-failed" | "lock-lost";
+                            text: string;
+                        }[];
                         pendingRestore: string | null;
                         /** @description WAL segments written or queued since the last snapshot */
                         segmentsSinceSnapshot: number;

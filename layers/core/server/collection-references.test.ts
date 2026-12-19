@@ -92,7 +92,7 @@ describe("references of a collection that is not mounted, over HTTP", () => {
     const refused = await call("DELETE", `/authors/${author}`);
     expect(refused.status).toBe(409);
     expect(objectField(refused.json, "error")).toBe(`authors/${author} is referenced by pages/${id} (body)`);
-    expect(objectField((await call("GET", `/admin/references/to/authors?ids=${author}`)).json, author)).toEqual([{ type: "pages", field: "body", id, via: "body" }]);
+    expect(objectField((await call("GET", `/admin/references/to/authors?ids=${author}`)).json, author)).toEqual([{ type: "pages", field: "body", id, via: "body", locales: ["de"] }]);
   });
 
   it("re-indexes an author on update, so a link it dropped no longer blocks the page", async () => {

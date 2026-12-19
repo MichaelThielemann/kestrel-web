@@ -72,6 +72,7 @@ interface ExpectedReplicationStatus {
   lastSyncAt: number | null
   lineage: number
   note: string | null
+  notes: { code: 'restore-prepared' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-heartbeat-failed' | 'lock-lost', text: string }[]
   pendingRestore: string | null
   segmentsSinceSnapshot: number
   shippedFrames: number

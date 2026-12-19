@@ -298,8 +298,11 @@ export type RetryStaleReport = ResponseOf<'retryStalePages', 200>
 
 export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
 
-/** The replication status as an older kestrel sends it (no `note`) or a current one (`note` is the health hint or null). */
-export type ReplicationStatusWithNote = ReplicationStatus & { note?: string | null }
+/** One hint of the replication's health: a stable `code` and the server's English `text`. */
+export type ReplicationStatusNote = ReplicationStatus['notes'][number]
+
+/** The replication status as an older kestrel sends it (no `note`, no `notes`) or a current one (`note` joins the `text` of every entry of `notes`). */
+export type ReplicationStatusWithNote = Omit<ReplicationStatus, 'note' | 'notes'> & { note?: string | null, notes?: ReplicationStatusNote[] }
 
 export type ReplicationPoint = ResponseOf<'replicationPoints', 200>[number]
 
@@ -317,7 +320,8 @@ export type ImageSizeRow = ImagesStatusResponse['sizes'][number]
 
 export type ImagesJob = NonNullable<ImagesStatusResponse['job']>
 
-export type ImagesFailedVariant = ImagesStatusResponse['failed']['recent'][number]
+/** A failed variant as an older kestrel sends it (no `code`) or a current one. */
+export type ImagesFailedVariant = Omit<ImagesStatusResponse['failed']['recent'][number], 'code'> & { code?: ImagesStatusResponse['failed']['recent'][number]['code'] }
 
 export interface ImagesStatus {
   sizes: ImageSizeRow[]
