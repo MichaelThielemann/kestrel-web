@@ -73,7 +73,6 @@ const slotProps = computed(() => ({
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     &__required {
