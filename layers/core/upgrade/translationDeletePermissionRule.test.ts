@@ -59,6 +59,7 @@ describe("preset/translation-delete-permission", () => {
         { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: {} } },
         { use: "@michaelthielemann/kestrel-events-inmemory" },
         { use: "@michaelthielemann/kestrel-events-direct" },
+        { use: "@michaelthielemann/kestrel-ratelimit-memory" },
       ],
       features: [],
       collections: { pages: { kind: "multi", fields: { title: { type: "string", localized: true } } } },
