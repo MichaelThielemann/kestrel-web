@@ -29,6 +29,7 @@ export default defineConfig({
         },
         test: {
           name: "admin",
+          css: { include: [/_tokens\.scss/] },
           include: ["layers/admin/**/*.test.ts"],
           exclude: [...defaultExclude, DOM_TEST_PATTERN],
           environment: "node",
@@ -56,6 +57,7 @@ export default defineConfig({
       await defineVitestProject({
         test: {
           name: "components",
+          css: { include: [/_tokens\.scss/] },
           include: ["layers/**/*.dom.test.ts"],
           environment: "nuxt",
           environmentOptions: { nuxt: { rootDir: playgroundDir, domEnvironment: "jsdom" } },

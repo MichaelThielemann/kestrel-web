@@ -92,7 +92,15 @@ async function loadBroken() {
   }
 }
 
-await Promise.all([loadCounts(), loadBroken()])
+const loading = ref(true)
+void Promise.all([loadCounts(), loadBroken()]).finally(() => { loading.value = false })
+
+const countFailures = computed(() => [
+  ...cards.value.map((c) => ({ label: resolveLocalized(c.labelSrc, lang.value) ?? humanizeFieldName(c.name), message: c.countError })),
+  { label: t('media.title'), message: mediaCountError.value },
+  { label: t('users.title'), message: usersCountError.value },
+].filter((f): f is { label: string, message: string } => f.message !== null))
+const countShort = (message: string | null) => (message === null ? null : t('dash.countError'))
 
 const hasAnyCard = computed(() => cards.value.length > 0 || capabilities.has('listMedia') || capabilities.has('listUsers'))
 const noCollectionsDefined = computed(() => collections.value.length === 0)
@@ -117,6 +125,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
         <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
+        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><p v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></p></KestrelUiAlert>
       </div>
 
       <div v-if="!hasAnyCard" class="dash__empty">
@@ -126,7 +135,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
         />
       </div>
-      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')">
+      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')" :busy="loading" :busy-label="t('dash.loading')">
         <KestrelUiStat
           v-for="c in cards"
           :key="c.name"
@@ -134,10 +143,12 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :label="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)"
           :value="c.mode === 'single' ? t('dash.mode.singleton') : c.count"
           :plain="c.mode === 'single'"
-          :error="c.countError"
+          :error="countShort(c.countError)"
+          :loading="loading && c.mode === 'multi'"
+         
         />
-        <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="mediaCountError" />
-        <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="usersCountError" />
+        <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="countShort(mediaCountError)" :loading="loading" />
+        <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="countShort(usersCountError)" :loading="loading" />
       </KestrelUiStatStrip>
     </div>
   </section>
@@ -164,6 +175,10 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       &:empty {
         display: none;
       }
+    }
+
+    &__failure {
+      margin: 0;
     }
 
     &__empty {

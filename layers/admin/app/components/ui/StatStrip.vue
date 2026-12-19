@@ -1,16 +1,18 @@
 <script setup lang="ts">
-defineProps<{ label?: string }>()
+defineProps<{ label?: string, busy?: boolean, busyLabel?: string }>()
 </script>
 
 <template>
   <div class="ui-stat-strip">
-    <ul class="ui-stat-strip__list" :aria-label="label">
+    <p v-if="busy && busyLabel" class="ui-stat-strip__busy" role="status">{{ busyLabel }}</p>
+    <ul class="ui-stat-strip__list" :aria-label="label" :aria-busy="busy ? 'true' : undefined">
       <slot />
     </ul>
   </div>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -18,6 +20,10 @@ defineProps<{ label?: string }>()
     flex: 0 0 auto;
     overflow: hidden;
     background: var(--k-bg-surface);
+
+    &__busy {
+      @include mixins.sr-only;
+    }
 
     &__list {
       display: flex;

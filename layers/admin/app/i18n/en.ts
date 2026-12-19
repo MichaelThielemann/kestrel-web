@@ -49,6 +49,7 @@ export const en = {
 
   'dash.title': 'Dashboard',
   'dash.countError': 'Count unavailable',
+  'dash.loading': 'Loading figures …',
   'dash.statsLabel': 'Content at a glance',
   'insights.liveStatsLabel': 'Live counters',
   'dash.lede': 'Choose an area to manage its content.',
@@ -57,8 +58,8 @@ export const en = {
   'dash.empty.unavailable.title': 'Nothing available',
   'dash.mode.singleton': 'Single entry',
   'dash.mode.collection': 'Collection',
-  'dash.deliveryStaleFailedOne': '{n} page could not be re-rendered',
-  'dash.deliveryStaleFailed': '{n} pages could not be re-rendered',
+  'dash.deliveryStaleFailedOne': '{n} page could not be re-rendered — review',
+  'dash.deliveryStaleFailed': '{n} pages could not be re-rendered — review',
 
   'collection.unknown': 'Unknown collection: {name}',
   'capability.unavailable': 'This view is not available to your account.',

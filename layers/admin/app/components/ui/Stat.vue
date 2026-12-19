@@ -8,9 +8,11 @@ const props = defineProps<{
   hint?: string
   error?: string | null
   plain?: boolean
+  loading?: boolean
 }>()
 
 const NuxtLink = resolveComponent('NuxtLink')
+const numeric = computed(() => typeof props.value === 'number')
 const tag = computed(() => (props.to ? NuxtLink : 'div'))
 </script>
 
@@ -18,9 +20,13 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
   <li class="ui-stat">
     <component :is="tag" :to="to" class="ui-stat__body" :class="{ 'ui-stat__body--link': to }">
       <span class="ui-stat__label">{{ label }}</span>
-      <span class="ui-stat__value" :class="{ 'ui-stat__value--plain': plain }">{{ value ?? '—' }}</span>
+      <KestrelUiIcon v-if="to" name="chevron-right" :size="16" class="ui-stat__go" />
+      <span v-if="loading" class="ui-stat__value ui-stat__value--loading">
+        <span class="ui-stat__skeleton" aria-hidden="true" />
+      </span>
+      <span v-else class="ui-stat__value" :class="{ 'ui-stat__value--number': numeric, 'ui-stat__value--plain': plain }">{{ value ?? '—' }}</span>
       <span v-if="hint" class="ui-stat__hint">{{ hint }}</span>
-      <span v-if="error" class="ui-stat__error" role="alert">
+      <span v-if="error" class="ui-stat__error">
         <KestrelUiIcon name="circle-x" :size="14" />
         {{ error }}
       </span>
@@ -41,6 +47,7 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
     border-block-end: var(--k-line) solid var(--k-border);
 
     &__body {
+      position: relative;
       display: flex;
       flex: 1 1 auto;
       flex-direction: column;
@@ -50,6 +57,10 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       text-decoration: none;
 
       &--link {
+        .ui-stat__label {
+          padding-inline-end: var(--k-space-20);
+        }
+
         @include mixins.hover {
           background: var(--k-bg-subtle);
         }
@@ -78,8 +89,17 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       font-size: var(--k-text-xl);
       line-height: var(--k-leading-xl);
       font-weight: var(--k-weight-semibold);
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
+
+      &--number {
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      &--loading {
+        display: flex;
+        align-items: center;
+        min-height: var(--k-leading-xl);
+      }
 
       &--plain {
         display: flex;
@@ -91,6 +111,24 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
         font-weight: var(--k-weight-regular);
         letter-spacing: normal;
       }
+    }
+
+    &__skeleton {
+      inline-size: 3rem;
+      block-size: var(--k-space-12);
+      border-radius: var(--k-radius-sm);
+      background: var(--k-bg-active);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: ui-stat-pulse 1.2s ease-in-out infinite;
+      }
+    }
+
+    &__go {
+      position: absolute;
+      inset-block-start: var(--k-space-8);
+      inset-inline-end: var(--k-space-8);
+      color: var(--k-text-muted);
     }
 
     &__error {
@@ -107,5 +145,9 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       }
     }
   }
+}
+
+@keyframes ui-stat-pulse {
+  50% { opacity: 0.45; }
 }
 </style>

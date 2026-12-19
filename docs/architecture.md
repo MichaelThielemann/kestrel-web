@@ -1189,7 +1189,8 @@ returns the keyboard to that row.
 Kit inventory:
 - `ActionMenu.vue` — dropdown menu behind a caller-styled trigger button; `triggerTabindex` lets a roving
   listing keep the trigger out of the tab order except on the active item.
-- `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise.
+- `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
+  full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
@@ -1310,6 +1311,11 @@ Kit inventory:
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
   `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
   show the current value (or `valueText`) beside the track.
+- `Stat.vue` / `StatStrip.vue` — a strip of figures with 1 px dividers. `StatStrip` (`label`, `busy`, `busyLabel`) is the
+  list and announces a busy state once as a status; `Stat` (`label`, `value`, `to`, `hint`, `error`, `plain`, `loading`)
+  is one cell: a number gets tracking and tabular figures, a text value does not, `to` makes the cell a link with a
+  chevron, `error` is a short text beside the value (the full message belongs in an `Alert` band), `loading` shows a
+  skeleton instead of the value.
 - `Spinner.vue` — the busy ring `Button.vue` shows while `loading`; it stops rotating under
   `prefers-reduced-motion`.
 - `Switch.vue` — an on/off switch bound to a boolean: a `button` with `role="switch"` and `aria-checked`,

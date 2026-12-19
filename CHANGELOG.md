@@ -1127,6 +1127,10 @@
   deprecated and has no effect; `field.datetime.range_start` and `field.datetime.range_end` are removed in
   kestrel-web 4 together with it. A period is a `dateRange` field.
 
+### Removed
+
+- The admin component `KestrelDashTile`; the dashboard uses `KestrelUiStatStrip` and `KestrelUiStat`.
+
 ### Fixed
 
 - An entry without a title reads "Untitled" ("Ohne Titel") in the page tree, the list, the SEO preview, the editor
