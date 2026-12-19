@@ -79,6 +79,7 @@ afterEach(() => {
   window.localStorage.removeItem(CLIPBOARD_STORAGE_KEY)
 })
 
+const HIDE_TOGGLE = `.editor3__fields button[aria-label="${en['blocks.inspectorHide']}"]`
 const welcome = { id: 'b1', type: 'hero', props: { heading: 'Willkommen' } }
 
 function stored(body: unknown[] = [welcome]): Document {
@@ -111,14 +112,15 @@ async function mountSingle(collection: string, body: unknown[] = [welcome]) {
 }
 
 describe('hiding a block in the editor', () => {
-  it('hides the selected block with the switch, marks it in the tree, announces it and saves the flag', async () => {
+  it('hides the selected block with the toggle, marks it in the tree, announces it and saves the flag', async () => {
     const { wrapper, saved } = await mountSingle('hideHome')
-    const toggle = wrapper.get('.editor3__fields [role="switch"]')
-    expect(toggle.attributes('aria-checked')).toBe('true')
+    const toggle = wrapper.get(HIDE_TOGGLE)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
 
     await toggle.trigger('click')
 
-    expect(wrapper.get('.editor3__fields [role="switch"]').attributes('aria-checked')).toBe('false')
+    expect(wrapper.get(HIDE_TOGGLE).attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('.editor3__fields .block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
     expect(wrapper.get('[data-block-id="b1"] .block-tree__hidden-icon').attributes('aria-label')).toBe(en['blocks.hiddenMarker'])
     expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.hiddenAnnounce'], { name: 'Hero – Willkommen' }))
 
@@ -130,25 +132,25 @@ describe('hiding a block in the editor', () => {
 
   it('shows the block again, announces it and drops the key', async () => {
     const { wrapper } = await mountSingle('hideHome')
-    await wrapper.get('.editor3__fields [role="switch"]').trigger('click')
-    await wrapper.get('.editor3__fields [role="switch"]').trigger('click')
+    await wrapper.get(HIDE_TOGGLE).trigger('click')
+    await wrapper.get(HIDE_TOGGLE).trigger('click')
 
     expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }))
     expect(wrapper.find('[data-block-id="b1"] .block-tree__hidden-icon').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('offers no switch where the collection cannot hide blocks', async () => {
+  it('offers no toggle where the collection cannot hide blocks', async () => {
     const { wrapper } = await mountSingle('fixedHome')
-    expect(wrapper.find('.editor3__fields [role="switch"]').exists()).toBe(false)
+    expect(wrapper.find(HIDE_TOGGLE).exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('shows the visibility as read-only text, without a switch, to a role that cannot change the content', async () => {
+  it('shows the visibility as read-only text, without a toggle, to a role that cannot change the content', async () => {
     const readOnlyValues = (w: Awaited<ReturnType<typeof mountSingle>>['wrapper']) =>
       w.findAll('.editor3__fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
     const { wrapper } = await mountSingle('readHome')
-    expect(wrapper.find('.editor3__fields [role="switch"]').exists()).toBe(false)
+    expect(wrapper.find(HIDE_TOGGLE).exists()).toBe(false)
     expect(readOnlyValues(wrapper)).toContain(en['switch.on'])
     expect(wrapper.find('.editor3__tree .block-tree__actions').exists()).toBe(false)
     wrapper.unmount()
@@ -160,17 +162,17 @@ describe('hiding a block in the editor', () => {
 })
 
 describe('a hidden block where the collection cannot hide blocks', () => {
-  it('keeps a stored hidden block marked and lets the switch show it, with a note that it cannot be hidden again', async () => {
+  it('keeps a stored hidden block marked and lets the toggle show it, with a note that it cannot be hidden again', async () => {
     const { wrapper, saved } = await mountSingle('fixedHome', [{ ...welcome, hidden: true }])
     expect(wrapper.find('[data-block-id="b1"] .block-tree__hidden-icon').exists()).toBe(true)
-    const toggle = wrapper.get('.editor3__fields [role="switch"]')
-    expect(toggle.attributes('aria-checked')).toBe('false')
+    const toggle = wrapper.get(HIDE_TOGGLE)
+    expect(toggle.attributes('aria-pressed')).toBe('true')
     expect(wrapper.get(`[id="${toggle.attributes('aria-describedby')}"]`).text()).toBe(en['blocks.showOnlyNote'])
 
     await toggle.trigger('click')
 
     expect(wrapper.find('[data-block-id="b1"] .block-tree__hidden-icon').exists()).toBe(false)
-    expect(wrapper.find('.editor3__fields [role="switch"]').exists()).toBe(false)
+    expect(wrapper.find(HIDE_TOGGLE).exists()).toBe(false)
     expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }))
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(saved).toHaveLength(1))

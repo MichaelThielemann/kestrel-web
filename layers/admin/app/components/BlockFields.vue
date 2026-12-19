@@ -36,10 +36,10 @@ const emit = defineEmits<{
 }>()
 
 const visibilityNoteId = useId()
-const visibilityLabelId = useId()
 const { t, lang } = useT()
 const visibilityNote = computed(() => t(props.hideable ? 'blocks.hiddenNote' : 'blocks.showOnlyNote'))
 const viewOnly = useViewOnly()
+const icon = computed(() => props.def?.icon ?? 'layout-grid')
 const title = computed(() => resolveLocalized(props.def?.label, lang.value) ?? humanizeFieldName(props.block.type))
 const subFields = computed(() =>
   localizedSubFields(Object.fromEntries(Object.entries(props.def?.fields ?? {}).map(([k, v]) => [k, asFieldDef(v)])), props.localized),
@@ -62,65 +62,45 @@ provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
 
 const titleEl = ref<HTMLElement | null>(null)
-function onShownChange(shown: boolean): void {
-  emit('update-hidden', !shown)
-  if (shown && !props.hideable) void nextTick(() => titleEl.value?.focus())
+function onHiddenChange(hidden: boolean): void {
+  emit('update-hidden', hidden)
+  if (!hidden && !props.hideable) void nextTick(() => titleEl.value?.focus())
 }
 </script>
 
 <template>
   <div class="block-fields">
     <div class="block-fields__head">
+      <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" :size="16" /></span>
       <p ref="titleEl" class="block-fields__title" tabindex="-1">{{ title }}</p>
+      <KestrelUiBadge v-if="block.hidden === true" class="block-fields__hidden" icon="eye-off">{{ t('blocks.hiddenMarker') }}</KestrelUiBadge>
     </div>
     <KestrelBlockFieldsToolbar
       v-if="position"
       :name="title"
       :can-up="position.canUp"
       :can-down="position.canDown"
+      :hidden="block.hidden === true"
+      :can-hide="hideable || block.hidden === true"
+      :hint-on-hide="hideable"
+      :visibility-note-id="visibilityNoteId"
+      :visibility-note="visibilityNote"
       :disabled="disabled"
       @move="(dir) => emit('move', dir)"
       @duplicate="emit('duplicate')"
       @remove="emit('remove')"
+      @update-hidden="onHiddenChange"
     />
     <div class="block-fields__body">
       <slot name="notice" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
+      <p v-if="position && (hideable || block.hidden === true)" :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
       <KestrelUiField v-if="viewOnly && (hideable || block.hidden === true)" :label="t('blocks.showOnSite')">
         <template #default="f">
           <KestrelUiTextInput :model-value="block.hidden === true ? t('switch.off') : t('switch.on')" readonly v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField v-else-if="hideable || block.hidden === true" class="block-fields__visibility">
-        <div class="block-fields__switch">
-          <span class="block-fields__switch-title">
-            <span :id="visibilityLabelId">{{ t('blocks.showOnSite') }}</span>
-            <KestrelUiFieldHelp v-if="hideable" :name="t('blocks.showOnSite')">{{ visibilityNote }}</KestrelUiFieldHelp>
-          </span>
-          <KestrelUiSwitch
-            :model-value="block.hidden !== true"
-            :label="t('blocks.showOnSite')"
-            label-hidden
-            :disabled="disabled"
-            :aria-labelledby="visibilityLabelId"
-            :aria-describedby="visibilityNoteId"
-            @update:model-value="onShownChange"
-          />
-        </div>
-        <p :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
-      </KestrelUiField>
-      <KestrelUiField v-if="aliasable" :label="t('blocks.aliasLabel')" :hint="viewOnly ? undefined : t('blocks.aliasHint')">
-        <template #default="f">
-          <KestrelUiTextInput
-            :model-value="block.alias ?? ''"
-            :disabled="disabled && !viewOnly"
-            :readonly="viewOnly"
-            maxlength="200"
-            v-bind="f"
-            @update:model-value="(v) => emit('update-alias', v ?? '')"
-          />
-        </template>
-      </KestrelUiField>
+      <KestrelBlockAlias v-if="aliasable" :alias="block.alias" :disabled="disabled" @update="(v) => emit('update-alias', v)" />
       <KestrelFieldDatetimeZoneNotice :fields="subFields" />
       <KestrelFieldLayout
         :layout="blockLayout"
@@ -151,10 +131,26 @@ function onShownChange(shown: boolean): void {
       align-items: center;
       gap: var(--k-space-8);
       min-height: var(--k-h-panel-head);
-      padding: 0 var(--k-space-10);
+      padding: var(--k-space-4) var(--k-space-10);
+    }
+    &__tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      inline-size: 28px;
+      block-size: 28px;
+      border-radius: var(--k-radius-md);
+      background: var(--k-accent-tint);
+      color: var(--k-accent);
+    }
+    &__hidden {
+      flex: 0 0 auto;
+      margin-inline-start: auto;
     }
     &__title {
       @include mixins.focus-ring;
+      flex: 0 1 auto;
       margin: 0;
       min-width: 0;
       overflow-wrap: anywhere;
@@ -174,19 +170,6 @@ function onShownChange(shown: boolean): void {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
-    }
-    &__switch {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
-
-      .ui-switch {
-        flex: 1 1 auto;
-      }
-    }
-    &__switch-title {
-      flex: 1 1 auto;
-      min-inline-size: 0;
     }
     &__note {
       margin: 0;

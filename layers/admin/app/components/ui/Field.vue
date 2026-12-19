@@ -42,8 +42,7 @@ const slotProps = computed(() => ({
       <span class="ui-field__title">
         <label :for="fieldId" class="ui-field__label">
           {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
-        </label>
-        <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
+        </label>&#8288;<UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
       </span>
       <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>
@@ -69,6 +68,7 @@ const slotProps = computed(() => ({
       flex: 0 1 auto;
       min-inline-size: 0;
       hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
       overflow-wrap: break-word;
 
       .ui-field-help {

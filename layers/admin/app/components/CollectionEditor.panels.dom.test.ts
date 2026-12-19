@@ -139,7 +139,7 @@ describe('block editor panels', () => {
   it('shows the visibility of a block as read-only text to a reader who may not write', async () => {
     const wrapper = await mountSingle('readHome')
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
-    expect(wrapper.find('.block-fields [role="switch"]').exists()).toBe(false)
+    expect(wrapper.find(`.block-fields button[aria-label="${en['blocks.inspectorHide']}"]`).exists()).toBe(false)
     const shown = wrapper.findAll('.block-fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
     expect(shown).toContain(en['switch.on'])
   })

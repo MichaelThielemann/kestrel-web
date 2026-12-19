@@ -61,6 +61,13 @@ describe('KestrelUiField label row', () => {
     wrapper.unmount()
   })
 
+  it('joins the last word of the label to the info button, so the button never sits alone on a line', async () => {
+    const field = await mountSuspended(Field, { props: { label: 'Titel', hint: 'Wie der Block heißt.' }, slots: { default: '<input>' } })
+    const label = field.get('label').element
+    expect(label.nextSibling?.textContent).toBe('\u2060')
+    expect(label.nextElementSibling?.classList.contains('ui-field-help')).toBe(true)
+  })
+
   it('opens the hint in a popover on click and closes it with Escape', async () => {
     const wrapper = await mountSuspended(Field, { props: { label: 'Titel', hint: 'Shown in the browser tab.' }, slots: { default: '<input>' }, attachTo: document.body })
     expect(document.body.querySelector('.ui-field-help__text')).toBeNull()

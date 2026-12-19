@@ -1,12 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { defineComponent, h, inject } from 'vue'
+import { defineComponent, h, inject, ref } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BlockRow } from '../utils/block-tree'
 import { blockImageSizesKey } from '../utils/media-crop'
 import { boundaryCast } from '#kestrel/cast'
 import { editorFormContextKey } from '../utils/editor-form-context'
+import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import type { EditorFormContext } from '../utils/editor-form-context'
 import BlockFields from './BlockFields.vue'
 
@@ -153,48 +154,51 @@ describe('BlockFields and the language of the edited content', () => {
   })
 })
 
-describe('BlockFields visibility switch', () => {
+describe('BlockFields visibility toggle', () => {
   const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
+  const position = { canUp: true, canDown: true }
+  const toggleIn = (wrapper: { find: (selector: string) => { exists: () => boolean } }) => wrapper.find(`button[aria-label="${en['blocks.inspectorHide']}"]`)
 
-  it('offers no switch for a visible block where blocks cannot be hidden', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
-    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+  it('offers no toggle for a visible block where blocks cannot be hidden', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', position } })
+    expect(toggleIn(wrapper).exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['blocks.hiddenNote'])
   })
 
-  it('shows a visible block switched on and hides it when switched off', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true } })
-    const toggle = wrapper.get('[role="switch"]')
-    expect(toggle.text()).toBe(en['blocks.showOnSite'])
-    expect(toggle.attributes('aria-checked')).toBe('true')
+  it('shows a visible block as not pressed and hides it when pressed', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, position } })
+    const toggle = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('.block-fields__hidden').exists()).toBe(false)
     await toggle.trigger('click')
     expect(wrapper.emitted('update-hidden')).toEqual([[true]])
   })
 
-  it('shows a hidden block switched off and shows it again when switched on', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true } })
-    const toggle = wrapper.get('[role="switch"]')
-    expect(toggle.attributes('aria-checked')).toBe('false')
+  it('shows a hidden block as pressed, names it Hidden in the head and shows it again when pressed', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true, position } })
+    const toggle = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`)
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('.block-fields__head .block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
     await toggle.trigger('click')
     expect(wrapper.emitted('update-hidden')).toEqual([[false]])
   })
 
-  it('describes the switch with the note that hidden is not confidential', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true } })
-    const describedby = wrapper.get('[role="switch"]').attributes('aria-describedby')
+  it('describes the toggle with the note that hidden is not confidential, and puts the note behind a help button', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, position } })
+    const describedby = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`).attributes('aria-describedby')
     expect(describedby).toBeTruthy()
     const note = wrapper.get(`[id="${describedby}"]`)
     expect(note.text()).toBe(en['blocks.hiddenNote'])
+    expect(note.classes()).toContain('block-fields__note--described')
     expect(en['blocks.hiddenNote']).toMatch(/not mean confidential.*exports/)
-    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === 'Help for Show on the website')).toBe(true)
-    expect(wrapper.get('[role="switch"]').attributes('aria-labelledby')).toBeTruthy()
+    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === `Help for ${en['blocks.inspectorHide']}`)).toBe(true)
   })
 
-  it('offers the switch for a hidden block where blocks cannot be hidden, says it cannot be hidden again, and keeps focus in the pane once shown', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en' }, attachTo: document.body })
+  it('offers the toggle for a hidden block where blocks cannot be hidden, prints that it cannot be hidden again, and keeps focus in the pane once shown', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', position }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    const toggle = wrapper.get('[role="switch"]')
-    expect(toggle.attributes('aria-checked')).toBe('false')
+    const toggle = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`)
+    expect(toggle.attributes('aria-pressed')).toBe('true')
     const printed = wrapper.get(`[id="${toggle.attributes('aria-describedby')}"]`)
     expect(printed.text()).toBe(en['blocks.showOnlyNote'])
     expect(printed.classes()).not.toContain('block-fields__note--described')
@@ -202,12 +206,41 @@ describe('BlockFields visibility switch', () => {
     await toggle.trigger('click')
     expect(wrapper.emitted('update-hidden')).toEqual([[false]])
     await wrapper.setProps({ block })
-    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    expect(toggleIn(wrapper).exists()).toBe(false)
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.block-fields__title').element))
   })
 
-  it('keeps the switch disabled while the fields are', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, disabled: true } })
-    expect(wrapper.get('[role="switch"]').attributes('disabled')).toBeDefined()
+  it('keeps the toggle disabled while the fields are', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, disabled: true, position } })
+    expect(wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`).attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the visibility as text without a toggle to a reader who may not write', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true }, global: { provide: { [viewOnlyKey]: ref(true) } } })
+    expect(toggleIn(wrapper).exists()).toBe(false)
+    expect(wrapper.get('.block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
+    expect(wrapper.get<HTMLInputElement>('input[readonly]').element.value).toBe(en['switch.off'])
+  })
+})
+
+describe('BlockFields head and alias', () => {
+  const def: SerializedBlock = { name: 'hero', label: 'Hero', fields, icon: 'image' }
+
+  it('shows the icon of the block type in a tile beside its name', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
+    expect(wrapper.get('.block-fields__tile svg').attributes('data-icon')).toBe('image')
+    const plain = await mountSuspended(BlockFields, { props: { block, def: { ...def, icon: undefined }, locale: 'en' } })
+    expect(plain.get('.block-fields__tile svg').attributes('data-icon')).toBe('layout-grid')
+  })
+
+  it('folds the alias away until it is opened, and shows the alias value on the closed row', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
+    const toggle = wrapper.get('.block-alias__toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.text()).toContain('Teaser')
+    expect(wrapper.get('.block-alias__panel').attributes('style')).toContain('display: none')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.block-alias__panel').attributes('style') ?? '').not.toContain('display: none')
   })
 })

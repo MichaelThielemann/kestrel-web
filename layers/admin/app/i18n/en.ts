@@ -613,6 +613,7 @@ export const en = {
   'blocks.inspectorUp': 'Move block up',
   'blocks.inspectorDown': 'Move block down',
   'blocks.inspectorDuplicate': 'Duplicate block',
+  'blocks.inspectorHide': 'Hide block',
   'blocks.viewFieldsReadOnly': 'Fields',
   'blocks.viewSwitch': 'Editor view',
   'blocks.viewStructure': 'Structure',

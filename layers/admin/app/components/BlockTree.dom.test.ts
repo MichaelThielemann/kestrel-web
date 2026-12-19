@@ -390,6 +390,24 @@ describe('BlockTree', () => {
       expect(ctx.announce).toHaveBeenCalledWith(movedMessage('Hero', 2, 3))
     })
 
+    it('draws no drop line while the pointer is over the dragged row, so the line never rides on its text', async () => {
+      const ctx = createCtx()
+      const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
+
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function mockRect(this: HTMLElement) {
+        const index = Array.from(this.parentElement?.children ?? []).indexOf(this)
+        const top = index * 40
+        return { top, bottom: top + 40, height: 40, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) }
+      })
+
+      const handle = wrapper.findAll('.block-tree__handle')[0]!
+      await firePointer(handle.element, 'pointerdown', { pointerId: 1, clientY: 10 })
+      expect(wrapper.find('.block-tree__indicator').exists()).toBe(false)
+      await firePointer(handle.element, 'pointermove', { pointerId: 1, clientY: 15 })
+      expect(wrapper.find('.block-tree__indicator').exists()).toBe(false)
+      await firePointer(handle.element, 'pointercancel', { pointerId: 1, clientY: 15 })
+    })
+
     it('does not reorder when the pointer is released back over the source row', async () => {
       const ctx = createCtx()
       const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })

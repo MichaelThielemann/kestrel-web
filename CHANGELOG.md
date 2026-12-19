@@ -211,6 +211,10 @@
 
 - `KestrelUiButtonGroup` options take an optional `count`, shown after the label in a muted, tabular figure. The
   Insights config tab uses it for the number of variables behind each status.
+- `KestrelBlockAlias` (`alias`, `disabled`, event `update`) is the alias of a block as a section the inspector folds
+  away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
+  `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
+  toggle (an eye with `aria-pressed`, pressed while the block is hidden) between the arrows and Duplicate.
 - `KestrelUiFieldHelp` (`name`, `side`, `align`) is the info button with its popover, `KestrelUiHeadingHelp` (`name`,
   slot `help`) puts one after a heading, and `KestrelUiSwitch` takes `labelHidden` to hide its label visually while it
   stays the accessible name, for a label rendered next to the switch.
@@ -733,6 +737,16 @@
   hints that were a tooltip on the status are gone, the source of a default stays in the status ("Default active ·
   Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
   `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
+- The inspector of a block opens with a tile that shows the icon of the block type beside its name, and names a
+  hidden block with the word "Hidden" in that row. The switch "Show on the website" is gone from the field list: the
+  toolbar carries the visibility as an eye toggle with the note "Hidden does not mean confidential" behind its info
+  button; where blocks cannot be hidden, the toolbar offers the toggle for a block that is hidden anyway and prints
+  that it cannot be hidden again. A reader who may not write still sees the visibility as text. The alias is a folded
+  section. The admin string `blocks.inspectorHide` names the toggle.
+- The info button after a field label stays on the line of the label's last word instead of wrapping alone,
+  and long German label words hyphenate only when they have ten characters or more.
+- While a block row is dragged in the block tree, no drop line is drawn at its own place, where it ran through the text
+  of the moving row.
 - Every admin view names its browser tab: "Dashboard · Kestrel", the record's title in the editor, the tab and
   "System" on the system page. The admin tab shows the Kestrel mark as its icon; the public site is unchanged. The
   wordmark in the rail and on the sign-in page reads "Kestrel", the rail's collapse toggle shows double chevrons,

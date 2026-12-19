@@ -615,6 +615,7 @@ export const de: Record<CatalogKey, string> = {
   'blocks.inspectorUp': 'Block nach oben',
   'blocks.inspectorDown': 'Block nach unten',
   'blocks.inspectorDuplicate': 'Block duplizieren',
+  'blocks.inspectorHide': 'Block ausblenden',
   'blocks.viewFieldsReadOnly': 'Felder',
   'blocks.viewSwitch': 'Ansicht des Editors',
   'blocks.viewStructure': 'Struktur',
