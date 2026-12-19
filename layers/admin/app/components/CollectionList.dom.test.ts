@@ -241,6 +241,7 @@ describe('CollectionList bulk bar', () => {
 
       await wrapper.get('input[type="search"]').setValue('Sommerfest')
       await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchPageOnly']))
+      expect(wrapper.get('.list__page').text()).toBe(en['list.pageHitsOnPage_other'].replace('{page}', '1').replace('{totalPages}', '4').replace('{hits}', '0'))
       expect(wrapper.text()).toContain(en['list.noSearchMatch.desc'].replace('{query}', 'Sommerfest'))
       expect(wrapper.find('.list__pager').exists()).toBe(true)
       wrapper.unmount()

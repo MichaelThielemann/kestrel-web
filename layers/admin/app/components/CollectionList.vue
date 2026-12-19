@@ -243,6 +243,7 @@ await fetchRows()
         :total="total"
         :per-page="perPage"
         :hits="search.trim() ? filteredRows.length : undefined"
+        :hits-on-page="searchScope === 'page'"
         @update:page="setPage"
         @update:per-page="setPerPage"
       />

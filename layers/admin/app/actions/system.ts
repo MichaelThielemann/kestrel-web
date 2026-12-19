@@ -568,7 +568,7 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryFailedImages') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('images.retryFailedDone', {
+        ctx.input.deps.toast.success(ctx.input.deps.t('images.retryFailedQueued', {
           variants: ctx.input.deps.t(`images.variantCount_${pluralRule(ctx.input.deps.lang?.(), value.variants)}`, { n: value.variants }),
           media: ctx.input.deps.t(`images.mediaCount_${pluralRule(ctx.input.deps.lang?.(), value.media)}`, { n: value.media }),
         }))

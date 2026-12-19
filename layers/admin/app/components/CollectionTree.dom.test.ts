@@ -257,7 +257,18 @@ describe('CollectionTree', () => {
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'contact', status: 'draft' }], total: 2 }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.get('th.collection-tree__status').text()).toBe(en['list.col.status']))
+    await vi.waitFor(() => expect(wrapper.get('th.collection-tree__status').text()).toBe(en['list.col.workflow']))
+    wrapper.unmount()
+  })
+
+  it('shows a dash instead of the live word for a page the status read does not list', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }], total: 1 }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    await vi.waitFor(() => expect(statusTexts(wrapper)).toContain('Published'))
+    expect(statusTexts(wrapper)).toEqual(['—', 'Published'])
     wrapper.unmount()
   })
 
@@ -272,6 +283,7 @@ describe('CollectionTree', () => {
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
     await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
     expect(wrapper.text()).not.toContain('3f2b7c1e')
+    expect(wrapper.findAll('.collection-tree__label--untitled').map((item) => item.text())).toEqual([en['common.untitled']])
     wrapper.unmount()
   })
 

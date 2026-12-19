@@ -62,9 +62,10 @@ const activeId = computed(() => (focusedId.value !== null && rows.value.some((ro
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
 const pathParts = (row: PageTreeRow): string[] => pathOf(row).split(/(?<=\/)/)
 
-function statusOf(row: PageTreeRow): { live: boolean; label: string } {
+function statusOf(row: PageTreeRow): { live: boolean; label: string; unknown?: boolean } {
   const status = statuses.value[row.node.id]
   if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
+  if (showsWorkflow.value) return { live: false, label: '—', unknown: true }
   return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
 }
 
@@ -85,6 +86,7 @@ const translatedIn = (row: PageTreeRow): boolean => {
 const canDuplicateRow = (row: PageTreeRow): boolean => props.canDuplicate === true && translatedIn(row)
 const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}${props.localeQuery}`
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
+const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
 
 async function focusRow(id: string | null | undefined) {
@@ -141,7 +143,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       <template #head>
         <th scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
-        <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.status' : 'tree.col.live') }}</th>
+        <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.workflow' : 'tree.col.live') }}</th>
         <th scope="col"><span class="collection-tree__vh">{{ t('a11y.rowActions') }}</span></th>
       </template>
       <template #body>
@@ -165,8 +167,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
               <KestrelUiIcon v-if="row.children.length > 0" :name="isOpen(row) ? 'chevron-down' : 'chevron-right'" />
             </span>
             <span class="collection-tree__text">
-              <NuxtLink v-if="canEdit" class="collection-tree__label" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
-              <span v-else class="collection-tree__label">{{ labelOf(row) }}</span>
+              <NuxtLink v-if="canEdit" class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
+              <span v-else class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }">{{ labelOf(row) }}</span>
               <KestrelUiTooltip v-if="fallbackOf(row)" touch>
                 <span class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</span>
                 <template #content>{{ t('list.missingTranslation') }}</template>
@@ -174,7 +176,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
               <span class="collection-tree__sub">
                 <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
                 <template v-else>{{ t('tree.noPath') }}</template>
-                <KestrelUiBadge class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+                <span v-if="statusOf(row).unknown" class="collection-tree__badge collection-tree__unknown">{{ statusOf(row).label }}</span>
+                <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
               </span>
             </span>
           </td>
@@ -183,7 +186,8 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <KestrelUiBadge class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+            <span v-if="statusOf(row).unknown" class="collection-tree__unknown">{{ statusOf(row).label }}</span>
+            <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
@@ -274,6 +278,14 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       @include mixins.hover {
         text-decoration: underline;
       }
+    }
+    &__label--untitled,
+    &__row--context .collection-tree__label--untitled {
+      color: var(--k-text-muted);
+      font-style: italic;
+    }
+    &__unknown {
+      color: var(--k-text-muted);
     }
     &__fallback {
       display: inline-block;

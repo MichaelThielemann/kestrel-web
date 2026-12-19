@@ -75,6 +75,7 @@ function rowTitle(row: Record<string, unknown>): string {
   return stringOrEmpty(row.title) || props.fallbackTitles?.[String(row.id)] || t('common.untitled')
 }
 const rowLabel = (row: Record<string, unknown>) => rowTitle(row)
+const isUntitledRow = (row: Record<string, unknown>) => !stringOrEmpty(row.title) && !props.fallbackTitles?.[String(row.id)]
 
 const fallbackLocale = (row: Record<string, unknown>) =>
   !row.title && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''
@@ -132,7 +133,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         </td>
         <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
           <template v-if="c.key === 'title'">
-            <span>{{ rowTitle(row) }}</span>
+            <span :class="{ 'list-table__untitled': isUntitledRow(row) }">{{ rowTitle(row) }}</span>
             <KestrelUiTooltip v-if="fallbackLocale(row)" touch>
               <span class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</span>
               <template #content>{{ t('list.missingTranslation') }}</template>
@@ -206,6 +207,11 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     .list-table__sub > span {
       overflow-wrap: break-word;
     }
+  }
+
+  .list-table__untitled {
+    color: var(--k-text-muted);
+    font-style: italic;
   }
 
   .list-table__missing {

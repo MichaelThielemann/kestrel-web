@@ -25,6 +25,7 @@ describe('SeoFields language of the edited content', () => {
     const wrapper = await mountSuspended(SeoFields, { props: { value: { title: '', description: '' }, locale: 'en' } })
     expect(wrapper.get('.seo-preview').text()).toContain(en['common.untitled'])
     expect(wrapper.get('.seo-preview').text()).not.toContain('(')
+    expect(wrapper.find('.seo-preview__title--untitled').exists()).toBe(true)
     wrapper.unmount()
   })
 })

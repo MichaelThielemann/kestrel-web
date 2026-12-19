@@ -31,7 +31,8 @@ function patch(next: Partial<PageSeo>) {
 
 const { text: siteDescription, status: siteStatus } = useSiteDescription(toRef(props, 'locale'))
 
-const previewTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || t('common.untitled'))
+const ownTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || '')
+const previewTitle = computed(() => ownTitle.value || t('common.untitled'))
 const ownDescription = computed(() => props.value.description?.trim() ?? '')
 const previewDesc = computed(() => {
   if (ownDescription.value || siteDescription.value) return ownDescription.value || siteDescription.value
@@ -59,7 +60,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
     <div class="seo-preview" :aria-busy="previewPending">
       <div class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
-      <div class="seo-preview__title" aria-hidden="true">{{ previewTitle }}</div>
+      <div class="seo-preview__title" :class="{ 'seo-preview__title--untitled': !ownTitle }" aria-hidden="true">{{ previewTitle }}</div>
       <p v-if="previewFailed" class="seo-preview__note" role="status">{{ t('seo.siteDescriptionFailed') }}</p>
       <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
@@ -163,6 +164,11 @@ const descLen = computed(() => (props.value.description ?? '').length)
       -webkit-line-clamp: 1;
       line-clamp: 1;
       -webkit-box-orient: vertical;
+
+      &--untitled {
+        color: var(--k-text-muted);
+        font-style: italic;
+      }
     }
     &__note {
       margin: var(--k-space-4) 0 0;

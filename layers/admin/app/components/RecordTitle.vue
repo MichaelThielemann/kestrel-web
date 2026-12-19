@@ -2,7 +2,7 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean }>()
+const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean }>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
@@ -22,7 +22,7 @@ defineExpose({ element: titleEl })
       <h1
         ref="titleEl"
         class="record-title__heading"
-        :class="{ 'record-title__heading--generic': generic }"
+        :class="{ 'record-title__heading--generic': generic, 'record-title__heading--untitled': untitled }"
         :tabindex="clipped ? 0 : focusable ? -1 : undefined"
       >{{ heading }}</h1>
       <template #content>{{ heading }}</template>
@@ -81,6 +81,10 @@ defineExpose({ element: titleEl })
 
       &--generic {
         color: var(--k-text-secondary);
+      }
+      &--untitled {
+        color: var(--k-text-muted);
+        font-style: italic;
       }
     }
 

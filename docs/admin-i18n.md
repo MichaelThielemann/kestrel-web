@@ -57,14 +57,12 @@ export function useT() {
   UI.
 - **Interpolation** is a `{name}` replacement over the params object. A param that is `null` or absent
   leaves the placeholder in place.
-- **Plurals** do not exist as a mechanism: no key is chosen by a count, and the 19 older `{count}` strings carry
-  one fixed wording that reads in both forms (`'{count} file(s) already exist.'`). The exceptions are keys that come
-  as a pair and whose caller picks the form with `Intl.PluralRules` of the admin language: `validation.minItems_one` /
-  `_other`, `validation.maxItems_one` / `_other`, `editor.blocksHaveProblems_one` next to `editor.blocksHaveProblems`,
-  and for failed event deliveries `nav.systemDead_one` / `_other`, `events.dashDead_one` / `_other`,
-  `events.dashFailedInline_one` / `_other` and `events.confirmRetryAll_one` / `_other`, and for the Insights header
-  `insights.moduleCount_one` / `_other` and `insights.pipelineCount_one` / `_other`. The form comes from
-  `pluralRule` in `utils/validation-text.ts`.
+- **Plurals** come as `_one` / `_other` pairs of keys: the caller picks the form with `pluralRule` of the admin
+  language (`utils/validation-text.ts`) and passes the count, for example ``t(`media.deleted_${pluralRule(lang, n)}`, { n })``.
+  A text with two counts is built from one pair per count and joined in a key without a suffix, such as
+  `images.orphanedSummary` and `images.retryFailedQueued`. Pairs exist for the validation limits, the editor's block
+  problems and the conflict count, the failed deliveries, the Insights header, the list footer with a search, and the
+  counts in toasts and confirmations (files deleted, migrations applied, events queued, orphaned sizes and variant files).
   A language with more plural forms than one and other reads every other count as `other`.
 
 ## Rejected redirect rules

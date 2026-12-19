@@ -215,7 +215,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanCount" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
           </div>
         </div>
-        <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphaned', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
+        <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphanedSummary', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
       </div>
 
       <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />

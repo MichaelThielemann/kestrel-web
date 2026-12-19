@@ -11,7 +11,7 @@ export function listColumns(schema: SerializedCollection): ListColumn[] {
   if ('title' in schema.fields) columns.push({ key: 'title', labelKey: 'list.col.title', sortable: true })
   if (schema.routed) columns.push({ key: 'path', labelKey: 'list.col.path', sortable: false })
   else if (schema.hasSlug) columns.push({ key: 'slug', labelKey: 'list.col.slug', sortable: true })
-  if (schema.status) columns.push({ key: 'status', labelKey: 'list.col.status', sortable: true })
+  if (schema.status) columns.push({ key: 'status', labelKey: 'list.col.workflow', sortable: true })
   columns.push({ key: 'updatedAt', labelKey: 'list.col.updatedAt', sortable: true })
   return columns
 }

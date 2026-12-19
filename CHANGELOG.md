@@ -15,6 +15,10 @@
   Upgrade rule: `admin/theme-tokens` reports such an override or read in a stylesheet under `app/` that styles
   `.admin` or `.admin-portal`, and in a component registered with `registerFieldComponent`, and names its replacement
   (manual). A component the admin renders by other means is not found.
+- Admin string keys changed: some became `_one` / `_other` pairs, three were renamed (`list.col.status` to
+  `list.col.workflow`, `images.orphaned` to `images.orphanedSummary`, `images.retryFailedDone` to
+  `images.retryFailedQueued`) and the three untitled words became `common.untitled`. A project that overrides such a
+  key in `shared/admin-i18n.ts` moves the override to the new key; the list is under Upgrading.
 - The layer's upgrade plugin no longer carries the rules for the 2.x to 3.0 step: `deps/layer-range`,
   `scripts/host-binary`, the `preset/*` rules for overrides, delivery, grants, lanes, schemas and `llms`,
   `consumer/slug-url`, `model/parent-offer`, `model/page-like-mount`, `ops/*`, `site/*` (except `site/raw-html`),
@@ -1036,7 +1040,7 @@
 - The list footer counts the search hits while a search is active ("Page 1 of 1 · 2 matches") instead of the
   entries of the whole collection.
 - The status column of the page tree is headed "Live" when it shows whether a page is published and with the list's
-  workflow word when it shows the workflow state; the list names that column "Workflow" ("Bearbeitungsstand")
+  workflow word when it shows the workflow state; the list names that column "Editing status" ("Bearbeitungsstand")
   instead of "Status".
 - Counts in admin messages use a singular and a plural form in German and English ("1 Datei gelöscht", "3 Dateien
   gelöscht") instead of endings in brackets such as "file(s)".
@@ -1489,6 +1493,20 @@
   `events.seeInsightsAt`, a sentence with a `{place}` slot, and `events.insightsLive`, the link text that fills it.
   An override of an old key in `shared/admin-i18n.ts` has to move to the new ones, or `pnpm typecheck` fails on the
   unknown key.
+- Admin strings, counts and labels: `list.untitled`, `editor.untitled` and `seo.untitled` are gone; one
+  `common.untitled` serves the page tree, the list, the SEO preview, the editor heading and the reference lists.
+  `list.col.status` became `list.col.workflow` (now "Editing status" / "Bearbeitungsstand"), and the page tree's
+  status column uses the new `tree.col.live` where it shows whether a page is published. `images.orphaned` became
+  `images.orphanedSummary` and `images.retryFailedDone` became `images.retryFailedQueued`; both take whole phrases
+  (built from `images.orphanedSizes_one` / `_other`, `images.variantFiles_one` / `_other`, `images.variantCount_one` /
+  `_other` and `images.mediaCount_one` / `_other`) in their placeholders instead of numbers. These keys became
+  `_one` / `_other` pairs, chosen by the caller with `pluralRule`: `refs.dashAlert`, `media.conflicts.desc`,
+  `media.conflictItems`, `media.deleted`, `users.unknownRoles`, `images.pruneConfirm`, `images.registryMissing`,
+  `images.registryConflict`, `images.failedCount`, `migrations.applyDone`, `migrations.confirmApply` and
+  `events.retriedAll`. The list footer has `list.pageHits_one` / `_other` and `list.pageHitsOnPage_one` / `_other`
+  for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
+  `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
+  `images.retryFailedDone` no longer takes effect.
 - A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
   `getAny<Name>`; grant it, or its editors see the single view only.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`

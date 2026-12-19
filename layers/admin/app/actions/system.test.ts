@@ -1044,7 +1044,7 @@ describe('imagesRetryFailed', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/images/retry-failed' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('images.retryFailedDone:{"variants":"images.variantCount_other:{\\"n\\":4}","media":"images.mediaCount_other:{\\"n\\":2}"}')
+    expect(toast.success).toHaveBeenCalledWith('images.retryFailedQueued:{"variants":"images.variantCount_other:{\\"n\\":4}","media":"images.mediaCount_other:{\\"n\\":2}"}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
   })
