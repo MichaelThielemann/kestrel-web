@@ -626,6 +626,12 @@ describe("the rate limit of the sign-in pipelines", () => {
     expect(checkPreset(testOptions).problems).toEqual([]);
   });
 
+  it("composes without problems and without a login pipeline when login is excluded", () => {
+    const testOptions = options({ modules: baseModules, features: [], exclude: ["login"] });
+    expect(checkPreset(testOptions).problems).toEqual([]);
+    expect(stepsOf(testOptions, "login")).toBeUndefined();
+  });
+
   it("refuses a module list without ratelimit-memory, unlimitedLogin or not, naming presetModuleConfig()", () => {
     const withoutLimit = baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-ratelimit-memory");
     const message = 'preset: every instance needs module "@michaelthielemann/kestrel-ratelimit-memory" – it limits sign-ins and password checks per address and per account – use presetModuleConfig()';

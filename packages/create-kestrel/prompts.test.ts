@@ -173,6 +173,15 @@ describe("collectAnswers", () => {
     expect(answers.features).toEqual(DEFAULT_FEATURES);
   });
 
+  it("neither lists nor selects the rate limit, which every preset carries", async () => {
+    const interactive = scriptedIo({ answers: [], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const asked = await collectAnswers(interactive.io, options([]), "npm");
+    expect(interactive.written.some((entry) => entry.includes("] ratelimit "))).toBe(false);
+    expect(asked.features).not.toContain("ratelimit");
+    const unattended = await collectAnswers(scriptedIo({ answers: [], secrets: [] }).io, options(["--yes"]), "pnpm");
+    expect(unattended.features).not.toContain("ratelimit");
+  });
+
   it("refuses a password from a flag that is too short", async () => {
     const { io } = scriptedIo({ answers: [], secrets: [] });
     await expect(collectAnswers(io, options(["--yes", "--admin-password", "short"]), "pnpm")).rejects.toBeInstanceOf(PromptError);
