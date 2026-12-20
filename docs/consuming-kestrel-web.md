@@ -544,7 +544,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: resolve(dataDir, "kestrel.db") } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file: resolve(dataDir, "kestrel.db") } },
   { use: "@michaelthielemann/kestrel-sanitize-svg", config: {} },
-  { use: "@michaelthielemann/kestrel-media-default", config: { prefix: "media/", publicPath: "/media", allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], maxBytes: 5242880, locales: ["de", "en"], defaultLocale: "de", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations(), trashRetentionDays: 30 } },
+  { use: "@michaelthielemann/kestrel-media-default", config: { prefix: "media/", publicPath: "/media", allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], maxBytes: 5242880, locales: ["de", "en"], defaultLocale: "de", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations(), trashRetentionDays: 30, maxPixels: 52000000 } },
   { use: "@michaelthielemann/kestrel-images-default", config: { publicPath: "/media", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations() } },
   { use: "@michaelthielemann/kestrel-authn-multi", config: { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, bootstrap: { username: "admin", passwordHash: adminPasswordHash(), roles: ["admin"] }, storageMigrations: envStorageMigrations() } },
   {
@@ -563,7 +563,7 @@ const modules = [
       ...presetAuthzPipelines(features),
     },
   },
-  { use: "@michaelthielemann/kestrel-content-default", config: contentModel },
+  { use: "@michaelthielemann/kestrel-content-default", config: { ...contentModel, liveWhen: { pages: { status: "published" }, blog: { status: "published" } } } },
   { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "home", liveWhen: { status: "published" }, parentField: "parent" }, blog: { mount: true, liveWhen: { status: "published" } } }, mounts: { type: "settings", field: "mounts" }, prefixPrimary: false, reservedPaths: ["/api", "/admin", "/media"] } },
   { use: "@michaelthielemann/kestrel-references-default", config: { targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
   { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 } },
@@ -576,6 +576,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-events-direct", config: {} },
   { use: "@michaelthielemann/kestrel-ratelimit-memory", config: { buckets: { login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900, key: "username", field: "username", counts: "failures", knownDevices: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900, key: "identity", counts: "failures" } }, deviceCookies: { ...deviceKeys(), secure: true } } },
   { use: "@michaelthielemann/kestrel-insights", config: {} },
+  { use: "@michaelthielemann/kestrel-presence-memory", config: {} },
 ];
 ```
 

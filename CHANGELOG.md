@@ -2004,6 +2004,9 @@
 - Admin strings: `blocks.moveUp`, `blocks.moveDown` and `blocks.moveHint` are gone; moving lives in the row menu
   (`blocks.menuMoveUp` / `blocks.menuMoveDown`).
 - Admin string: `blocks.pickerDetailsSource` is gone; the block details no longer show the source file of a block.
+- Admin string: `media.upload.finished` is gone; the finished upload panel names its outcome in one summary line
+  from `media.upload.uploadedCount` or `media.upload.noneUploaded` and the counts `media.upload.countFailed`,
+  `media.upload.countSkipped` and `media.upload.countCancelled`; an override of it in `shared/admin-i18n.ts` is removed.
 - A record stored under 3.x with an empty required field in a block (for example a heading saved as `''`) cannot be
   saved, published or unpublished in the admin until the field is filled; the editor leads to the block. Records written
   through the API are not affected. A required block prop with a `condition` that the build refuses has to become
