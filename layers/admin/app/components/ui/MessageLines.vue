@@ -19,7 +19,7 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
     <span v-if="technical.length" class="ui-message-lines__technical">
       <template v-for="(part, i) in technical" :key="i">
         <template v-if="i > 0">{{ ' ' }}</template>
-        <span class="ui-message-lines__part"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
+        <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
       </template>
     </span>
   </span>
@@ -47,6 +47,10 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
     display: inline-block;
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .ui-message-lines__part--id {
+    overflow-wrap: normal;
   }
 
   .ui-message-lines__copy {

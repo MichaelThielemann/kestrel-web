@@ -413,8 +413,9 @@
 - Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
   collections, settings and, with their feature, redirects) names the other people who have the same record open
   next to its save status, with "+2" for names that do not fit or only their number when none fits, and the full
-  sentence ("Also being edited by Ada") in its tooltip; on wide screens the line keeps room for one name, so the bar
-  does not move when someone comes or goes. The delete, remove-translation and restore confirmations name them too.
+  sentence ("Also being edited by Ada") in its tooltip; the line keeps its room, for one name from 1600 px and for a
+  short name or the number below, so the bar does not move when someone comes or goes. Below 1600 px the save status of
+  the editor head reads "Saved" and names the time in its details. The delete, remove-translation and restore confirmations name them too.
   Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
   `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The
   preset then composes `touch<Name>Presence` and `leave<Name>Presence` (`POST` and
@@ -810,9 +811,10 @@
   reports an error", "Replication reports 3 notices"); the dashboard card takes the strongest tone, its title and
   icon, and lists errors first. A code the admin does not know reads as a neutral further hint, and a status with
   `note` alone as the generic line. New admin strings: `replication.notes.<code>` for the seven codes,
-  `replication.notes.unknown`, `replication.errorTitle_one` and `replication.errorTitle_other`.
+  `replication.notes.unknown`, `replication.errorTitle_one` and `replication.errorTitle_other`; with an error the
+  status chip of the replication panel reads `replication.pillError` ("Error") instead of "Notice".
 - The chips of the documents that use a file or a record name the languages of that use after the title, such as
-  "About us DE, EN", from kestrel 7's `locales` of each referrer; a use in a field that is not localized holds in every
+  "About us · DE, EN", from kestrel 7's `locales` of each referrer; a use in a field that is not localized holds in every
   language and shows none. Entries of one document are merged: their languages are joined, unless one of them holds
   in every language. A chip opens the document in the current content language when the use is there, else in its
   first language the site configures, else in the editor's default. Screen readers hear the languages after

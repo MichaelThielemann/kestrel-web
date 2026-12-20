@@ -10,7 +10,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { noticeIcon } from '../utils/notice-icon'
 import { savedAgo } from '../utils/saved-ago'
-import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useIsPhone, WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
 const props = defineProps<{
   dirty: boolean
@@ -81,9 +82,15 @@ const storedAt = computed(() => {
 })
 
 const phone = useIsPhone()
+const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
+const short = computed(() => props.compact && (phone.value || narrow.value))
 
 function savedWord(at: number | null, reference: number): string {
-  if (at === null || (props.compact && phone.value)) return t('editorStatus.word.saved')
+  if (at === null || short.value) return t('editorStatus.word.saved')
+  return savedWhen(at, reference)
+}
+
+function savedWhen(at: number, reference: number): string {
   const ago = savedAgo(at, reference, lang.value)
   if (ago.kind === 'moment') return t('editorStatus.word.savedMoment')
   if (ago.kind === 'ago') return t('editorStatus.word.savedAgo', { time: ago.text })
@@ -109,12 +116,13 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
   return null
 })
 
-const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string }>(() => {
+const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string; when?: string }>(() => {
   if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
-  return { state: 'rest', tone: 'neutral', word: savedWord(storedAt.value, now.value), detail }
+  const at = storedAt.value
+  return { state: 'rest', tone: 'neutral', word: savedWord(at, now.value), detail, ...(short.value && at !== null ? { when: savedWhen(at, now.value) } : {}) }
 })
 
 type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -179,7 +187,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
-        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="`${save.word} — ${save.detail}`">
+        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="save.when ? `${save.when} — ${save.detail}` : `${save.word} — ${save.detail}`">
           <KestrelUiMark v-if="save.state === 'saving'" :size="14" busy class="editor-status__mark" />
           <KestrelUiIcon v-else-if="save.state === 'saved-now'" :name="noticeIcon.success" :size="14" class="editor-status__mark" />
           <span v-else-if="save.state === 'unsaved'" class="editor-status__dot" aria-hidden="true" />
@@ -190,7 +198,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
           <span v-else class="editor-status__word">{{ save.word }}</span>
         </KestrelUiButton>
       </template>
-      <EditorStatusDetail :detail="save.detail" />
+      <EditorStatusDetail :detail="save.detail" :when="save.when" />
     </KestrelUiPopover>
 
     <KestrelUiPopover v-if="live" side="bottom" align="start">

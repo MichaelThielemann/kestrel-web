@@ -65,6 +65,29 @@ describe('EditorStatus save state', () => {
     wrapper.unmount()
   })
 
+  it('says only saved in a compact head below the wide breakpoint and keeps the time in its accessible name', async () => {
+    const original = window.matchMedia
+    window.matchMedia = (query: string): MediaQueryList => ({
+      matches: query.includes('max-width: 1599px'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })
+    try {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, compact: true, savedAt: Date.now() - 2 * 60_000 - 5_000 } })
+      const when = en['editorStatus.word.savedAgo'].replace('{time}', '2 min. ago')
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.saved'])
+      expect(wrapper.find('.editor-status').attributes('aria-label')).toBe(`${when} — ${en['editorStatus.detail.saved']}`)
+      wrapper.unmount()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('shows unsaved changes with the warning tone and the saving state as busy', async () => {
     const unsaved = await mountSuspended(EditorStatus, { props: { dirty: true } })
     expect(unsaved.find('.editor-status').attributes('data-state')).toBe('unsaved')

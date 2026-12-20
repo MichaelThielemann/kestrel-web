@@ -78,7 +78,7 @@ onUnmounted(() => {
 
 <template>
   <KestrelUiLiveStatus :message="text" />
-  <span v-if="enabled || text" ref="slot" class="presence-slot" :class="{ 'presence-slot--empty': !text }">
+  <span v-if="enabled || text" ref="slot" class="presence-slot">
     <KestrelUiTooltip v-if="text" side="bottom" touch>
       <KestrelUiButton variant="bare" class="presence-status" :class="{ 'presence-status--compact': compact }" :aria-label="label" :aria-describedby="undefined">
         <KestrelUiIcon name="users" :size="14" class="presence-status__icon" />
@@ -119,12 +119,6 @@ onUnmounted(() => {
 
     @media (min-width: 1600px) {
       width: var(--presence-slot-wide);
-    }
-
-    &--empty {
-      @media (max-width: 1599px) {
-        display: none;
-      }
     }
 
     &__probes {

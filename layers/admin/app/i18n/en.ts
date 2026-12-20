@@ -1632,6 +1632,7 @@ export const en = {
   'replication.pointsTitle': 'Restore points',
   'replication.pillOk': 'Replicating',
   'replication.pillNote': 'Notice',
+  'replication.pillError': 'Error',
   'replication.pillRestoreStaged': 'Restore staged',
 
   'editor.blocksHaveProblems_other': '{n} blocks have problems.',

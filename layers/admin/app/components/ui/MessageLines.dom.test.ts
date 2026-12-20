@@ -30,6 +30,12 @@ describe('KestrelUiMessageLines', () => {
     expect(wrapper.findAll('.ui-message-lines__part')).toHaveLength(2)
   })
 
+  it('marks only the error id segment as one that never breaks inside the id', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: timeout, copyId: false } })
+
+    expect(wrapper.findAll('.ui-message-lines__part').map((part) => part.classes('ui-message-lines__part--id'))).toEqual([false, true])
+  })
+
   it('offers to copy the error id beside it, unless the display copies it elsewhere', async () => {
     const withCopy = await mountSuspended(MessageLines, { props: { text: timeout } })
     expect(withCopy.findAll('.ui-message-lines__part')[1]!.find('button').attributes('aria-label')).toContain('a1b2')

@@ -1634,6 +1634,7 @@ export const de: Record<CatalogKey, string> = {
   'replication.pointsTitle': 'Wiederherstellungspunkte',
   'replication.pillOk': 'Repliziert',
   'replication.pillNote': 'Hinweis',
+  'replication.pillError': 'Fehler',
   'replication.pillRestoreStaged': 'Wiederherstellung vorgemerkt',
 
   'editor.blocksHaveProblems_other': '{n} Blöcke haben Probleme.',

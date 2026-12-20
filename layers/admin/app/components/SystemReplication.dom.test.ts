@@ -103,6 +103,12 @@ describe('SystemReplication', () => {
     expect(head.get('button.ui-button--primary').text()).toBe(en['replication.snapshotNow'])
     noted.unmount()
 
+    current = { ...status, note: 'b', notes: [{ code: 'lock-lost', text: 'b' }] }
+    const failing = await mountSuspended(SystemReplication)
+    expect(failing.get('.ui-panel__head .ui-badge').text()).toBe(en['replication.pillError'])
+    expect(failing.get('.ui-panel__head .ui-badge').attributes('data-variant')).toBe('danger')
+    failing.unmount()
+
     current = { ...status, note: null }
     const quiet = await mountSuspended(SystemReplication)
     expect(quiet.get('.ui-panel__head .ui-badge').text()).toBe(en['replication.pillOk'])

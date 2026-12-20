@@ -141,7 +141,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 function absolute(ms: number | null): string | undefined { return ms === null ? undefined : formatDateTime(ms) }
 
 const pill = computed<{ variant: 'success' | 'warning' | 'danger', text: string }>(() => {
-  if (notes.value.length) return { variant: errorNotes.value.length ? 'danger' : 'warning', text: t('replication.pillNote') }
+  if (errorNotes.value.length) return { variant: 'danger', text: t('replication.pillError') }
+  if (notes.value.length) return { variant: 'warning', text: t('replication.pillNote') }
   if (status.value?.pendingRestore) return { variant: 'warning', text: t('replication.pillRestoreStaged') }
   return { variant: 'success', text: t('replication.pillOk') }
 })

@@ -117,6 +117,10 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     font-weight: var(--k-weight-regular);
   }
 
+  .ui-reference-list__detail::before {
+    content: '·\00a0' / '';
+  }
+
   .ui-reference-list__sr {
     @include mixins.sr-only;
   }
