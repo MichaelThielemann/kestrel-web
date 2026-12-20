@@ -29,6 +29,7 @@ function run(failure: SaveFailure) {
     blocks: () => [],
     repeaterField: () => null,
     formError: () => state.formError,
+    formErrorTone: () => 'error',
     setField: () => {},
     clearErrors: () => {},
     setFieldError: (name, message, reason) => { state.fieldErrors[name] = message; state.reasons[name] = reason },

@@ -83,6 +83,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     blocks: () => opts.blocks ?? [],
     repeaterField: () => null,
     formError: () => state.formError,
+    formErrorTone: () => state.formErrorTone,
     setField: (name, value) => { state.values[name] = value },
     clearErrors: () => { state.cleared++; state.formError = ''; state.sessionExpired = false },
     setFieldError: (name, message) => { state.fieldErrors[name] = message },
@@ -210,11 +211,22 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps: marked.deps, form: fakeForm({}, { blocks }).form })
     expect(marked.toast.error).not.toHaveBeenCalled()
 
-    const unmarked = fakeDeps([apiError(413, '')])
+    const unmarked = fakeDeps([apiError(500, '')])
     const { form, state } = fakeForm()
     await runAction(saveRecord, { deps: unmarked.deps, form })
     expect(state.formError).not.toBe('')
     expect(unmarked.toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
+  })
+
+  it('shows a request that is too large as a warning in the notice and in the toast', async () => {
+    const tooLarge = fakeDeps([apiError(413, '')])
+    const warning = vi.fn()
+    tooLarge.deps.toast.warning = warning
+    const { form, state } = fakeForm()
+    await runAction(saveRecord, { deps: tooLarge.deps, form })
+    expect(state.formErrorTone).toBe('warning')
+    expect(warning).toHaveBeenCalledExactlyOnceWith('editor.notSavedSeeForm')
+    expect(tooLarge.toast.error).not.toHaveBeenCalled()
   })
 
   it('maps a 400 row error onto the repeater field', async () => {

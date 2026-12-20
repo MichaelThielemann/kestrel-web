@@ -25,6 +25,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     blocks: () => [],
     repeaterField: () => null,
     formError: () => '',
+    formErrorTone: () => 'error',
     setField: () => {},
     clearErrors: () => {},
     setFieldError: () => {},

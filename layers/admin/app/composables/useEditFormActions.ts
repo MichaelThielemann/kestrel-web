@@ -102,6 +102,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       blocks: () => blocksOf(values, blocksField.value),
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,
+      formErrorTone: () => formErrorTone.value,
       setField: (name, value) => setField(name, value),
       clearErrors: () => {
         formError.value = ''

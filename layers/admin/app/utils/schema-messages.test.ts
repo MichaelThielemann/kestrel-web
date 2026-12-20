@@ -21,9 +21,15 @@ const KNOWN = [
   'must match format "uri"',
   'must be equal to one of the allowed values',
   'must be null',
+  'required',
 ]
 
 describe('humanizeSchemaMessage', () => {
+  it('words the bare required answer of the content store in the admin language', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'required')).toBe('This field is required.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'required')).not.toBe('required')
+  })
+
   it('turns type failures into the required message', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must be object')).toBe('This field is required.')
     expect(humanizeSchemaMessage(t, 'en', 'must be string')).toBe('This field is required.')

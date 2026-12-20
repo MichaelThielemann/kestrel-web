@@ -37,4 +37,19 @@ describe('KestrelUiMessageLines', () => {
     const without = await mountSuspended(MessageLines, { props: { text: timeout, copyId: false } })
     expect(without.find('.ui-message-lines__technical button').exists()).toBe(false)
   })
+
+  it('keeps a hyphenated name together on one line and offers break points inside it when asked to', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: 'Not restored: old-flyer.png and more', keepNames: true } })
+
+    const names = wrapper.findAll('.ui-message-lines__name')
+    expect(names.map((name) => name.text())).toEqual(['old-flyer.png'])
+    expect(names[0]!.findAll('wbr')).toHaveLength(2)
+    expect(wrapper.get('.ui-message-lines__message').text()).toBe('Not restored: old-flyer.png and more')
+  })
+
+  it('leaves the message as it is without keepNames', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: 'Not restored: old-flyer.png' } })
+
+    expect(wrapper.find('.ui-message-lines__name').exists()).toBe(false)
+  })
 })

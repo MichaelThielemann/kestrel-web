@@ -177,4 +177,19 @@ describe('Repeater and the language of the edited content', () => {
     expect(label).toEqual({ type: 'text' })
     wrapper.unmount()
   })
+
+  it('shows a required repeater with its error as the shared field error and marks the empty box invalid', async () => {
+    const required: FieldDef = { type: 'repeater', required: true, options: { fields: subFields } }
+    const wrapper = await mountSuspended(Repeater, {
+      props: { field: required, name: 'Facts', locale: 'en', modelValue: [], error: 'This field is required.' },
+    })
+    expect(wrapper.get('.ui-fieldset__required').text()).toBe('*')
+    expect(wrapper.get('.ui-fieldset').attributes('data-invalid')).toBe('true')
+    expect(wrapper.get('.ui-repeater__add').attributes('aria-invalid')).toBe('true')
+    const error = wrapper.get('.ui-fieldset__error')
+    expect(error.attributes('role')).toBe('alert')
+    expect(error.find('svg, .ui-icon').exists()).toBe(true)
+    expect(error.text()).toBe('This field is required.')
+    wrapper.unmount()
+  })
 })

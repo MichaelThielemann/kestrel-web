@@ -83,9 +83,9 @@ describe('field Renderer and the component registry', () => {
     const wrapper = await mountSuspended(FieldRenderer, {
       props: { field: { type: 'repeater', label: 'Items', hint: 'One line per item.', options: { fields: { label: { type: 'text' } } } }, name: 'items', locale: 'en', modelValue: [] },
     })
-    const hint = wrapper.get('.ui-repeater__hint')
+    const hint = wrapper.get('.ui-fieldset__hint')
     expect(hint.text()).toBe('One line per item.')
-    expect(wrapper.get('fieldset').attributes('aria-describedby')).toContain(hint.attributes('id'))
+    expect(wrapper.get('.ui-repeater__add').attributes('aria-describedby')).toContain(hint.attributes('id'))
     wrapper.unmount()
   })
 

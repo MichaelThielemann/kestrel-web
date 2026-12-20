@@ -86,6 +86,20 @@
   outline-offset: var(--k-focus-offset);
 }
 
+@mixin invalid-frame($shadow: true, $focus: false) {
+  border-color: var(--k-danger);
+
+  @if $shadow {
+    box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
+  }
+
+  @if $focus {
+    &:focus {
+      @include field-ring;
+    }
+  }
+}
+
 @mixin input-base {
   min-block-size: var(--k-h-control);
   padding: var(--k-space-4) var(--k-space-8);
@@ -107,12 +121,7 @@
     border-color: var(--k-accent);
   }
   &[aria-invalid='true'] {
-    border-color: var(--k-danger);
-    box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
-
-    &:focus {
-      @include field-ring;
-    }
+    @include invalid-frame($focus: true);
   }
   &.is-warning {
     border-color: var(--k-warning-icon);
@@ -183,8 +192,7 @@
     background: var(--k-bg-subtle);
   }
   &#{$invalid} {
-    border-color: var(--k-danger);
-    box-shadow: inset 0 0 0 var(--k-line) var(--k-danger);
+    @include invalid-frame;
   }
   &#{$disabled} {
     border-color: var(--k-disabled-border);

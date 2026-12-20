@@ -14,6 +14,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must match pattern/, () => ({ key: 'validation.invalidFormat' })],
   [/^must match format/, () => ({ key: 'validation.invalidFormat' })],
   [/^must be equal to one of the allowed values$/, () => ({ key: 'validation.allowedValue' })],
+  [/^required$/, () => REQUIRED],
   [/^must be null$/, () => ({ key: 'validation.unexpected' })],
 ]
 

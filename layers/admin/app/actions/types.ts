@@ -80,6 +80,8 @@ export interface EditFormPort {
   blocks: () => BlockRow[]
   repeaterField: () => string | null
   formError: () => DisplayText
+  /** The tone of the form notice; a port that leaves it out reads as `error`. */
+  formErrorTone?: () => 'error' | 'warning'
   setField: (name: string, value: unknown) => void
   clearErrors: () => void
   /** `reason` is the code the server gave the field error, kept beside its text so the editor need not read the sentence. */

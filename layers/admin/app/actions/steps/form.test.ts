@@ -31,6 +31,7 @@ interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
+  let tone: 'error' | 'warning' = 'error'
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -47,12 +48,13 @@ function fakeForm(options: FakeFormOptions = {}) {
     blocks: () => options.blocks ?? [],
     repeaterField: () => options.repeater ?? null,
     formError: () => state.formError,
+    formErrorTone: () => tone,
     setField: () => {},
     clearErrors: () => { state.formError = ''; state.fieldErrors = {}; state.rowErrors = {}; state.sessionExpired = false },
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
-    setFormError: (message: DisplayText) => { state.formError = message },
+    setFormError: (message: DisplayText, next = 'error') => { state.formError = message; tone = next },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: () => {},

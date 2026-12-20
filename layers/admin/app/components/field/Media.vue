@@ -272,13 +272,16 @@ async function onConfirm(picked: string[]) {
 </template>
 
 <style lang="scss" scoped>
+@use '../../assets/scss/mixins';
+
 .field-media { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
 .field-media__list { align-self: stretch; }
 .field-media__read { align-self: stretch; }
 .field-media__upload { align-self: stretch; }
 .field-media__pick { align-self: stretch; }
-.field-media__pick[aria-invalid='true'] { border-color: var(--k-danger); box-shadow: inset 0 0 0 var(--k-line) var(--k-danger); }
-.field-media__pick[aria-invalid='true']:focus { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-focus-offset); }
+.field-media__pick[aria-invalid='true'] {
+  @include mixins.invalid-frame($focus: true);
+}
 .field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
 .field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
 .field-media__row-action { display: inline-flex; }

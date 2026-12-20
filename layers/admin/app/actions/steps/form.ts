@@ -208,7 +208,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (!failure) return
     const { code, retryable, message, details } = failure
     const { t } = deps
-    const setFormError = (text: string) => form.setFormError(failureDisplay(t, text, failure, { save: true, idApart: true }))
+    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(failureDisplay(t, text, failure, { save: true, idApart: true }), tone)
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return
@@ -261,7 +261,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     if (code === 'PAYLOAD_TOO_LARGE') {
-      setFormError(t('editor.tooLarge'))
+      setFormError(t('editor.tooLarge'), 'warning')
       return
     }
 

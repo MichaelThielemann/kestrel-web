@@ -4,6 +4,11 @@
 
 ### Breaking
 
+- The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
+  `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
+  every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
+  `ui-repeater__error`, `ui-repeater__required` and `ui-repeater--empty` are removed. Upgrade rule: none, by hand; a
+  test or style that used one of these hooks is adjusted.
 - The buttons of a media field have new accessible names. An empty field offers "Library, <field name>" and "Upload,
   <field name>" instead of "Select media, <field name>", a field with several files "Add media, <field name>", and a
   single file "Replace <file name>" instead of "Replace, <field name>". Upgrade rule: tests that find the picker button
@@ -232,6 +237,9 @@
 
 ### Added
 
+- `EditFormPort` has the optional member `formErrorTone(): 'error' | 'warning'`, which the editor actions read to show a
+  save notice that the editor can fix, such as a request that is too large, as a warning. A port without it reads as
+  `error`.
 - Admin string `media.remove.trashHintPlural`, the note of the trash dialog for several files or folders.
 - `KestrelUiButtonGroup` options take an optional `count`, shown after the label in a muted, tabular figure. The
   Insights config tab uses it for the number of variables behind each status.
@@ -786,6 +794,7 @@
 
 ### Changed
 
+- The hint of a repeater sits behind the "Help for <field>" button, like the hint of every other field.
 - The Insights graph arranges modules in columns by dependency depth ("Level N" with an explanation behind an info
   button) and draws 148 by 40 px cards with curved edges on a dot grid. Event connections run from the module a sending
   pipeline starts with (or that lists the event in `emits`) to the pipelines its events start. The toolbar gains a module search, a Graph/List switch (the list replaces the text
@@ -1371,6 +1380,12 @@
   column within the whole file, and a malformed script block (two `<script setup>` blocks, an unclosed one, `<script
   setup src>`) or any other SFC syntax error now fails with the parser's message, as the Vue build already does. A
   block file with an unclosed `<script setup>` that the old extractor accepted is now rejected.
+- A required repeater without rows that failed a save shows the same field error as every other field (icon, small text),
+  draws its empty box in the error colour and sets its label and required star in the shared label style. A request
+  that is too large to save shows as a warning in the notice and the toast, since the editor can fix it. The admin
+  words the bare answer `required` of the content store in the admin language, and a file name in a toast moves to
+  the next line as a whole instead of breaking at its own hyphen. The "add media" button of an invalid media field uses
+  the shared invalid frame and shows the focus ring on every focus.
 - The scrolling tab list shows the selected tab completely: it scrolls into view when the tab changes and on load
   (without animation under `prefers-reduced-motion`), and the neighbouring tabs fade out beside the scroll buttons
   instead of being cut off.

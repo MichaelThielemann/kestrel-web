@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
+import { breakParts } from '../../utils/break-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean }>(), { text: null, copyId: true })
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean }>(), { text: null, copyId: true, keepNames: false })
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
+const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
 const technical = computed(() => (props.text ? technicalOf(props.text) : []))
 </script>
 
 <template>
   <span class="ui-message-lines">
-    <span class="ui-message-lines__message">{{ message }}</span>
+    <span class="ui-message-lines__message">
+      <template v-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
+      <template v-else>{{ message }}</template>
+    </span>
     <span v-if="technical.length" class="ui-message-lines__technical">
       <template v-for="(part, i) in technical" :key="i">
         <template v-if="i > 0">{{ ' ' }}</template>
@@ -24,6 +29,12 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
+  .ui-message-lines__name {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .ui-message-lines__technical {
     display: block;
     margin-block-start: var(--k-space-2);

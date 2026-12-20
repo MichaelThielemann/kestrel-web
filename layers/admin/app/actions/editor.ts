@@ -131,7 +131,11 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       const failure = ctx.result.failure ?? {}
       if (isStaleConflict(failure)) return
       if (form.marksInput()) return
-      if (form.formError()) deps.toast.error(deps.t('editor.notSavedSeeForm'))
+      if (form.formError()) {
+        const notice = deps.t('editor.notSavedSeeForm')
+        if (form.formErrorTone?.() === 'warning' && deps.toast.warning) deps.toast.warning(notice)
+        else deps.toast.error(notice)
+      }
       else toastFailureText(deps, failureDisplay(deps.t, deps.t('editor.saveFailed'), failure, { save: true }), failure)
     }),
   ]

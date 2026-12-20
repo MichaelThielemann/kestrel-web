@@ -4,11 +4,10 @@ import UiIcon from '../ui/Icon.vue'
 import FieldLayout from './Layout.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import { useRepeater } from '../../composables/useRepeater'
-import { useFieldA11y } from '../../utils/useFieldA11y'
 import { fieldScopeKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
-import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, type RowErrorMap } from '../../utils/row-errors'
+import { useRepeaterRowErrors } from '../../composables/useRepeaterRowErrors'
 import { fieldIs, type FieldDef, type LayoutNode } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -24,46 +23,14 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
   const field = props.field
   return fieldIs(field, 'repeater') ? field.options.fieldLayout : undefined
 })
-const required = computed(() => !!props.field.required)
 const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
-const { hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
 const { t } = useT()
 const viewOnly = useViewOnly()
 
 const scope = inject(fieldScopeKey, null) ?? props.fieldKey
 if (scope) provide(fieldScopeKey, scope)
-
-function rowAlert(i: number): string | null {
-  return rowMessage(props.rowErrors?.[i])
-}
-
-const EMPTY_SCALAR_ERRORS: Record<string, string> = {}
-const EMPTY_NESTED_ERRORS: Record<string, RowErrorMap> = {}
-
-const rowScalarErrorsMap = computed<Record<number, Record<string, string>>>(() => {
-  const out: Record<number, Record<string, string>> = {}
-  for (const key of Object.keys(props.rowErrors ?? {})) {
-    const i = Number(key)
-    out[i] = scalarErrorsOf(rowFieldErrors(props.rowErrors?.[i]))
-  }
-  return out
-})
-const rowNestedErrorsMap = computed<Record<number, Record<string, RowErrorMap>>>(() => {
-  const out: Record<number, Record<string, RowErrorMap>> = {}
-  for (const key of Object.keys(props.rowErrors ?? {})) {
-    const i = Number(key)
-    out[i] = nestedRowErrorsOf(rowFieldErrors(props.rowErrors?.[i]))
-  }
-  return out
-})
-
-function rowScalarErrors(i: number): Record<string, string> {
-  return rowScalarErrorsMap.value[i] ?? EMPTY_SCALAR_ERRORS
-}
-function rowNestedErrors(i: number): Record<string, RowErrorMap> {
-  return rowNestedErrorsMap.value[i] ?? EMPTY_NESTED_ERRORS
-}
+const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
 
 const rowsEl = ref<HTMLElement | null>(null)
 const addEl = ref<{ focus: () => void } | null>(null)
@@ -160,17 +127,16 @@ function insertRowAt(at: number) {
 </script>
 
 <template>
-  <fieldset
+  <KestrelUiFieldset
     class="ui-repeater"
-    :class="{ 'ui-repeater--empty': !rows.length, 'ui-repeater--readonly': viewOnly }"
-    :aria-describedby="describedby"
-    :aria-invalid="ariaInvalid"
+    :class="{ 'ui-repeater--readonly': viewOnly }"
+    :id="id"
+    :label="name"
+    :hint="hint"
+    :error="error"
+    :required="!!field.required"
   >
-    <legend class="ui-repeater__legend">
-      {{ name }}<span v-if="required" aria-hidden="true">*</span>
-    </legend>
-    <p v-if="hint" :id="hintId" class="ui-repeater__hint">{{ hint }}</p>
-
+    <template #default="f">
     <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="onDragLeave">
       <template v-for="(row, i) in rows" :key="keys[i]">
         <div v-if="!viewOnly" class="ui-repeater__insert-zone">
@@ -204,11 +170,9 @@ function insertRowAt(at: number) {
             @remove="removeRowAt(i)"
           >
             <div class="ui-repeater__fields">
-
               <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
                 {{ rowAlert(i) }}
               </KestrelUiAlert>
-
               <FieldLayout
                 :layout="subLayout"
                 :fields="renderedSubFields"
@@ -240,11 +204,20 @@ function insertRowAt(at: number) {
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
     <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" icon="list" :title="t('field.repeater.empty')" />
 
-    <KestrelUiButton v-if="!viewOnly" ref="addEl" size="sm" icon="plus" class="ui-repeater__add" :disabled="disabled" @click="addRow">{{ t('field.repeater.add') }}</KestrelUiButton>
-
-    <p v-if="error" :id="errId" class="ui-repeater__error" role="alert">{{ error }}</p>
+    <KestrelUiButton
+      v-if="!viewOnly"
+      ref="addEl"
+      size="sm"
+      icon="plus"
+      class="ui-repeater__add"
+      :disabled="disabled"
+      :aria-invalid="f['aria-invalid']"
+      :aria-describedby="f['aria-describedby']"
+      @click="addRow"
+    >{{ t('field.repeater.add') }}</KestrelUiButton>
     <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
-  </fieldset>
+    </template>
+  </KestrelUiFieldset>
 </template>
 
 <style lang="scss">
@@ -253,43 +226,18 @@ function insertRowAt(at: number) {
 
 #{$root} {
   .ui-repeater {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-8);
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-
-    &__legend {
-      padding: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      margin-bottom: var(--k-space-4);
-    }
-
-    .ui-repeater--readonly > .ui-repeater__legend {
-      margin-bottom: 0;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-semibold);
-    }
-    &--readonly > .ui-repeater__rows {
-      gap: var(--k-space-24);
-    }
-
     &__none {
       margin: 0;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-muted);
     }
-    &__hint {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-      margin-bottom: var(--k-space-4);
+    &.ui-fieldset {
+      gap: var(--k-space-8);
+    }
+
+    &--readonly > .ui-repeater__rows {
+      gap: var(--k-space-24);
     }
 
     &__rows {
@@ -357,32 +305,11 @@ function insertRowAt(at: number) {
       &__insert-zone::before { opacity: 1; }
       &__insert { opacity: 1; }
     }
-
     &__fields {
       display: flex;
       flex-direction: column;
       gap: var(--k-space-6);
       min-inline-size: 0;
-    }
-
-    &--empty {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-
-      .ui-repeater__legend {
-        margin-bottom: 0;
-      }
-
-      .ui-repeater__add {
-        align-self: center;
-      }
-
-      .ui-repeater__hint,
-      .ui-repeater__error,
-      .ui-repeater__live {
-        flex-basis: 100%;
-      }
     }
 
     &__empty {
@@ -394,10 +321,11 @@ function insertRowAt(at: number) {
       align-self: flex-start;
     }
 
-    &__error {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-danger-text);
+    &[data-invalid='true'] > .ui-repeater__empty.ui-empty {
+      @include mixins.invalid-frame($shadow: false);
+    }
+    &__add[aria-invalid='true'] {
+      @include mixins.invalid-frame($shadow: false, $focus: true);
     }
 
     &__live {

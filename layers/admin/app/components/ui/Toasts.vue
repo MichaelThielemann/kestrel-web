@@ -70,7 +70,7 @@ onUnmounted(() => toasts.clear())
             @focusout="onFocusOut(toast.id, $event)"
           >
             <KestrelUiIcon :name="noticeIcon[toast.type]" :size="16" class="ui-toast__icon" />
-            <KestrelUiMessageLines class="ui-toast__msg" :text="toast.message" />
+            <KestrelUiMessageLines class="ui-toast__msg" :text="toast.message" keep-names />
             <KestrelUiButton v-if="toast.action" variant="ghost" size="sm" class="ui-toast__action" @click="leave($event, () => toasts.runAction(toast.id))">{{ toast.action.label }}</KestrelUiButton>
             <button type="button" class="ui-toast__close" :aria-label="t('toast.dismiss')" @click="leave($event, () => toasts.dismiss(toast.id))">
               <KestrelUiIcon name="x" :size="14" />
