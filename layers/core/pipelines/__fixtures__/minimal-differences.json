@@ -127,9 +127,11 @@
           "site.announcePaths",
           "events.emit:page.translationRemoved",
           "events.relay"
-        ]
+        ],
+        "until": "7.0.0"
       }
-    ]
+    ],
+    "converges": true
   },
   "exportMedia": {
     "reason": "the preset's export directory is a placeholder the host fills",
