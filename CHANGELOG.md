@@ -1371,6 +1371,9 @@
   column within the whole file, and a malformed script block (two `<script setup>` blocks, an unclosed one, `<script
   setup src>`) or any other SFC syntax error now fails with the parser's message, as the Vue build already does. A
   block file with an unclosed `<script setup>` that the old extractor accepted is now rejected.
+- The scrolling tab list shows the selected tab completely: it scrolls into view when the tab changes and on load
+  (without animation under `prefers-reduced-motion`), and the neighbouring tabs fade out beside the scroll buttons
+  instead of being cut off.
 - An entry without a title reads "Untitled" ("Ohne Titel") in the page tree, the list, the SEO preview, the editor
   heading and the reference lists; the tree no longer shows the entry's id.
 - The list footer counts the search hits while a search is active ("Page 1 of 1 · 2 matches") instead of the

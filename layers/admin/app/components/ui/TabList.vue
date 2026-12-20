@@ -102,7 +102,11 @@ function fit() {
   moreOffset.value = shown.length > 0 ? shown[shown.length - 1]!.right : 0
 }
 
-function revealSelected() {
+function prefersReducedMotion(): boolean {
+  return import.meta.client && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
+
+function revealSelected(behavior: ScrollBehavior = 'auto') {
   const el = list.value
   if (!el || props.orientation === 'vertical' || menuMode.value) return
   const tab = document.getElementById(`${props.idPrefix}-tab-${props.modelValue}`)
@@ -112,8 +116,12 @@ function revealSelected() {
   const padRight = Number.parseFloat(style.scrollPaddingRight) || 0
   const frame = el.getBoundingClientRect()
   const box = tab.getBoundingClientRect()
-  if (box.left < frame.left + padLeft) el.scrollLeft += box.left - frame.left - padLeft
-  else if (box.right > frame.right - padRight) el.scrollLeft += box.right - frame.right + padRight
+  let delta = 0
+  if (box.left < frame.left + padLeft) delta = box.left - frame.left - padLeft
+  else if (box.right > frame.right - padRight) delta = box.right - frame.right + padRight
+  if (delta === 0) return
+  if (typeof el.scrollBy === 'function') el.scrollBy({ left: delta, behavior: prefersReducedMotion() ? 'auto' : behavior })
+  else el.scrollLeft += delta
 }
 
 function observe() {
@@ -136,7 +144,12 @@ onMounted(() => {
   fit()
   list.value?.addEventListener('scroll', updateFade, { passive: true })
   observe()
-  if (import.meta.client) void document.fonts?.ready.then(fit)
+  if (import.meta.client) {
+    void document.fonts?.ready.then(() => {
+      fit()
+      revealSelected()
+    })
+  }
 })
 
 onUnmounted(() => {
@@ -150,8 +163,9 @@ const stopWatch = watch(() => [props.tabs, props.orientation, menuMode.value], a
   updateFade()
   fit()
   observe()
+  revealSelected()
 })
-const stopReveal = watch(() => props.modelValue, () => { void nextTick(revealSelected) })
+const stopReveal = watch(() => props.modelValue, () => { void nextTick(() => revealSelected('smooth')) })
 onUnmounted(() => {
   stopWatch()
   stopReveal()
@@ -160,7 +174,7 @@ onUnmounted(() => {
 function page(direction: 1 | -1) {
   const el = list.value
   if (!el) return
-  const reduce = import.meta.client && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const reduce = prefersReducedMotion()
   const rtl = getComputedStyle(el).direction === 'rtl' ? -1 : 1
   el.scrollBy({ left: direction * rtl * el.clientWidth * 0.75, behavior: reduce ? 'auto' : 'smooth' })
 }
@@ -315,7 +329,7 @@ export type { TabListItem } from '../../utils/tab-list'
   > .ui-tabs {
     flex: 1 1 auto;
     min-inline-size: 0;
-    scroll-padding-inline: var(--k-h-target-min);
+    scroll-padding-inline: calc(var(--k-h-target-min) + var(--k-space-24));
   }
 
   &[data-orientation='vertical'] {
@@ -333,7 +347,9 @@ export type { TabListItem } from '../../utils/tab-list'
     inline-size: var(--k-h-target-min);
     padding: 0;
     border: 0;
-    background: var(--ui-tabs-cue-bg, var(--k-bg-surface));
+    --_cue-bg: var(--ui-tabs-cue-bg, var(--k-bg-surface));
+    --_cue-fade: var(--k-space-24);
+    background: var(--_cue-bg);
     color: var(--k-text-secondary);
     cursor: pointer;
 
@@ -341,12 +357,38 @@ export type { TabListItem } from '../../utils/tab-list'
       color: var(--k-text);
     }
 
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inline-size: var(--_cue-fade);
+      pointer-events: none;
+    }
+
     &--start {
       inset-inline-start: 0;
+
+      &::after {
+        inset-inline-start: 100%;
+        background: linear-gradient(to right, var(--_cue-bg) 40%, transparent);
+      }
+
+      &:dir(rtl)::after {
+        background: linear-gradient(to left, var(--_cue-bg) 40%, transparent);
+      }
     }
 
     &--end {
       inset-inline-end: 0;
+
+      &::after {
+        inset-inline-end: 100%;
+        background: linear-gradient(to left, var(--_cue-bg) 40%, transparent);
+      }
+
+      &:dir(rtl)::after {
+        background: linear-gradient(to right, var(--_cue-bg) 40%, transparent);
+      }
     }
 
     &:dir(rtl) > * {
@@ -465,26 +507,6 @@ export type { TabListItem } from '../../utils/tab-list'
   overflow-y: hidden;
   scrollbar-width: thin;
   border-block-end: var(--k-line) solid var(--k-border);
-
-  &[data-fade-end] {
-    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
-  }
-
-  &[data-fade-start] {
-    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
-  }
-
-  &[data-fade-start][data-fade-end] {
-    mask-image: linear-gradient(to right, transparent, currentcolor calc(var(--k-space-24) * 2), currentcolor calc(100% - var(--k-space-24) * 2), transparent);
-  }
-
-  &:dir(rtl)[data-fade-end] {
-    mask-image: linear-gradient(to left, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
-  }
-
-  &:dir(rtl)[data-fade-start] {
-    mask-image: linear-gradient(to right, currentcolor calc(100% - var(--k-space-24) * 2), transparent);
-  }
 
   &[data-orientation='vertical'] {
     flex-direction: column;

@@ -209,4 +209,34 @@ describe('KestrelUiTabList', () => {
       wrapper.unmount()
     })
   })
+
+  it('scrolls the selected tab fully into view when it changes, smoothly unless reduced motion is preferred', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+    const list = document.querySelector<HTMLElement>('.ui-tabs')!
+    const calls: ScrollToOptions[] = []
+    list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40)
+    document.getElementById('tiles-tab-square')!.getBoundingClientRect = () => new DOMRect(180, 0, 80, 40)
+
+    await wrapper.setProps({ modelValue: 'square' })
+    await nextTick()
+    await nextTick()
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.behavior).toBe('smooth')
+    expect(calls[0]!.left).toBeGreaterThan(80)
+
+    const matchMedia = window.matchMedia
+    window.matchMedia = (query: string) => ({ ...matchMedia(query), matches: query.includes('reduce') })
+    try {
+      await wrapper.setProps({ modelValue: 'focus' })
+      document.getElementById('tiles-tab-wide')!.getBoundingClientRect = () => new DOMRect(-120, 0, 80, 40)
+      await wrapper.setProps({ modelValue: 'wide' })
+      await nextTick()
+      await nextTick()
+      expect(calls.at(-1)!.behavior).toBe('auto')
+    } finally {
+      window.matchMedia = matchMedia
+      wrapper.unmount()
+    }
+  })
 })
