@@ -413,9 +413,9 @@
 - Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
   collections, settings and, with their feature, redirects) names the other people who have the same record open
   next to its save status, with "+2" for names that do not fit or only their number when none fits, and the full
-  sentence ("Also being edited by Ada") in its tooltip; the line keeps its room, for one name from 1600 px and for a
+  sentence ("Also being edited by Ada") in its tooltip; the line keeps its room, for one name from 1680 px and for a
   short name or the number below, and on a phone it sits in the title row of a record editor, so the bar does not
-  move when someone comes or goes. Below 1600 px the save status of
+  move when someone comes or goes. Below 1680 px the save status of
   the editor head reads "Saved" and names the time in its details. The delete, remove-translation and restore confirmations name them too.
   Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
   `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The

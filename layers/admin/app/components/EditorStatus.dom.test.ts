@@ -4,6 +4,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
+import { WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -68,7 +69,7 @@ describe('EditorStatus save state', () => {
   it('says only saved in a compact head below the wide breakpoint and keeps the time in its accessible name', async () => {
     const original = window.matchMedia
     window.matchMedia = (query: string): MediaQueryList => ({
-      matches: query.includes('max-width: 1599px'),
+      matches: query.includes(`max-width: ${WIDE_HEAD_PX - 1}px`),
       media: query,
       onchange: null,
       addEventListener: () => {},

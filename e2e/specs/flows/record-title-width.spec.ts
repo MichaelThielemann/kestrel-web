@@ -81,3 +81,18 @@ test("the translation note sits right after the title", async ({ page, adminApi 
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("from the width where the save status shows its time, a long title keeps the status and the actions in its row", async ({ page, adminApi }) => {
+  const long = await openWithTitle(page, adminApi, LONG, "titel-lang-breit");
+  try {
+    for (const width of [1600, 1679, 1680, 1720]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator(".editor-status").first()).toBeVisible();
+      const title = await long.heading.boundingBox();
+      const save = await page.getByRole("button", { name: "Speichern" }).boundingBox();
+      expect(Math.abs(title!.y + title!.height / 2 - (save!.y + save!.height / 2)), `at ${width} px`).toBeLessThan(8);
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${long.id}`);
+  }
+});

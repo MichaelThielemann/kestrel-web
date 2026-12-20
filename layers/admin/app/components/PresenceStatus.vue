@@ -117,7 +117,7 @@ onUnmounted(() => {
       width: calc(14px + 2 * var(--k-space-6) + 2 * var(--k-space-4) + 6ch);
     }
 
-    @media (min-width: 1600px) {
+    @media (min-width: 1680px) {
       width: var(--presence-slot-wide);
     }
 
