@@ -242,6 +242,8 @@ function retry() {
   }
 
   .media-upload-tile__message {
+    max-width: 100%;
+    min-width: 0;
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
     overflow-wrap: anywhere;
