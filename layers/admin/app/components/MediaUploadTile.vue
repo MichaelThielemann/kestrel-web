@@ -247,6 +247,11 @@ function retry() {
     overflow-wrap: anywhere;
   }
 
+  .media-upload-tile__message .ui-message-lines__part--id {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .media-upload-tile__status {
     display: inline-flex;
     align-items: center;

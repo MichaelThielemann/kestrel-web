@@ -51,6 +51,7 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
 
   .ui-message-lines__part--id {
     overflow-wrap: normal;
+    white-space: nowrap;
   }
 
   .ui-message-lines__copy {

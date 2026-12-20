@@ -16,6 +16,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
+import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
@@ -118,6 +119,7 @@ const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const recordRoot = ref<HTMLElement | null>(null)
 const { present, enabled: presenceEnabled } = usePresence({ collection, id, root: recordRoot })
+const isPhone = useIsPhone()
 
 const fieldLabels = computed(() =>
   Object.fromEntries(
@@ -221,6 +223,7 @@ async function confirmDeleteTranslation() {
     <KestrelAdminBar class="record__bar">
       <template #title>
         <KestrelRecordTitle fit :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
+        <KestrelPresenceStatus v-if="isPhone" :names="present" :enabled="presenceEnabled" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"
@@ -259,7 +262,7 @@ async function confirmDeleteTranslation() {
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
       >
-        <template #status><KestrelPresenceStatus :names="present" :enabled="presenceEnabled" /></template>
+        <template v-if="!isPhone" #status><KestrelPresenceStatus :names="present" :enabled="presenceEnabled" /></template>
       </KestrelRecordHeaderActions>
     </KestrelAdminBar>
     <Suspense>
